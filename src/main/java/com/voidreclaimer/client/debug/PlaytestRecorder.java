@@ -138,7 +138,7 @@ public final class PlaytestRecorder {
         Minecraft mc = Minecraft.getInstance();
         Path game = mc.gameDirectory.toPath();
         String player = mc.player == null ? "" : mc.player.getGameProfile().getName();
-        Path zip = game.resolve(PlaytestBundle.OUT).resolve(PlaytestBundle.zipName(PlaytestLines.stamp(LocalDateTime.now()), player));
+        Path zip = PlaytestBundle.freeZip(game.resolve(PlaytestBundle.OUT), PlaytestLines.stamp(LocalDateTime.now()), player);
         String system = systemText(mc, player);
         boolean recording = running();
         source.sendSuccess(() -> Component.literal("Making a bundle" + (recording ? " (still recording: the last few seconds may not be in it)" : "") + "..."), false);

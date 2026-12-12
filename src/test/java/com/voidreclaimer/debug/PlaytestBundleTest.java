@@ -98,6 +98,17 @@ class PlaytestBundleTest {
     }
 
     @Test
+    void aSecondBundleInTheSameSecondGetsItsOwnName() throws IOException {
+        Path out = game.resolve("void_reclaimer/playtest-bundles");
+        assertEquals(out.resolve("20261212-090507-server.zip"), PlaytestBundle.freeZip(out, "20261212-090507", "server"));
+        Files.createDirectories(out);
+        Files.writeString(out.resolve("20261212-090507-server.zip"), "one");
+        assertEquals(out.resolve("20261212-090507-server-2.zip"), PlaytestBundle.freeZip(out, "20261212-090507", "server"));
+        Files.writeString(out.resolve("20261212-090507-server-2.zip.part"), "being written");
+        assertEquals(out.resolve("20261212-090507-server-3.zip"), PlaytestBundle.freeZip(out, "20261212-090507", "server"));
+    }
+
+    @Test
     void theZipIsNamedByWhenAndWhoseGame() {
         assertEquals("20261212-090507-Ada_1.zip", PlaytestBundle.zipName("20261212-090507", "Ada_1"));
         assertEquals("20261212-090507-a_b_.zip", PlaytestBundle.zipName("20261212-090507", "a/b:"));

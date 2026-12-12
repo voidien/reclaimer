@@ -113,7 +113,7 @@ public final class PlaytestServerBundle {
         }
         Path dir = server.getServerDirectory();
         Path world = server.getWorldPath(LevelResource.ROOT);
-        Path zip = dir.resolve(PlaytestBundle.OUT).resolve(PlaytestBundle.zipName(PlaytestFormat.folder(LocalDateTime.now()), "server"));
+        Path zip = PlaytestBundle.freeZip(dir.resolve(PlaytestBundle.OUT), PlaytestFormat.folder(LocalDateTime.now()), "server");
         String system;
         try {
             system = systemText(server);
