@@ -64,8 +64,7 @@ class PayloadGatesTest {
             Map.entry("HopShellPayload", "HopPicker.pick checks the shell is the player's own and linked"),
             Map.entry("RecoverShellPayload", "the seat must be there and in reach, or the body carry an uplink; ShellRecovery checks the rest"),
             Map.entry("HeldMovePayload", "movement in a ship's hold, like vanilla's move packet: non-finite dropped, a wrong ship or up corrected (Holds.acceptMove)"),
-            Map.entry("RelicScanPayload", "RelicScanner.ping keeps an item cooldown and charges energy"),
-            Map.entry("BlueprintFilePayload", "UNGUARDED: see known issue blueprint-file-ask-unlimited"));
+            Map.entry("RelicScanPayload", "RelicScanner.ping keeps an item cooldown and charges energy"));
 
     private static final Pattern REGISTERED = Pattern.compile("playToServer\\(\\s*(\\w+)\\.TYPE\\s*,[^;]*?(\\w+)::(\\w+)\\s*\\)\\s*;");
     private static final Pattern CALL = Pattern.compile("(?<![\\w.])(?:payload\\.)?(\\w+)\\s*\\(");
