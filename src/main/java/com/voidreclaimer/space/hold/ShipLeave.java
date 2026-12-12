@@ -21,7 +21,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * back on with the server's copy ahead of the client's packets by the ship's travel over the round trip, and vanilla pulled the player
  * back. So each server tick a player is tracked marks the ship's carry at its feet, and for {@link ReleaseGrace#TICKS} ticks after the
  * last such tick one tick's packets back along that carry, within its reach and the slack, are spared, as after a let-go. The grace is
- * used up as that one is; a new one needs Sable to track the player again, which only a ship near it moving does. Server only.
+ * used up as that one is; a new one needs Sable to track the player again. Sable tracks a player by its own client's claim (a move
+ * packet in a ship's plot, {@code sable$handle}), so a modified client can open this grace at will, once every second tick at most and
+ * only back along a ship's carry; Sable itself turns the whole check off for any player it tracks, which that client can already claim.
+ * Server only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipLeave {
@@ -41,7 +44,7 @@ public final class ShipLeave {
 
     /** {@code player}'s mark: the last tick Sable tracked it on a ship, or null. */
     @Nullable
-    static ReleaseGrace.Mark mark(ServerPlayer player) {
+    public static ReleaseGrace.Mark mark(ServerPlayer player) {
         return LAST.get(player);
     }
 
@@ -69,8 +72,10 @@ public final class ShipLeave {
             return;
         }
         SubLevelAccess ship = Sable.HELPER.getTrackingSubLevel(player);
-        if (ship != null) {
-            noteTracked(player, ShipMotion.speedAt(player.level(), ship, player.position()));
+        ReleaseGrace.Mark mark = next(LAST.get(player), ship != null, player.server.getTickCount(),
+                ship == null ? Vec3.ZERO : ShipMotion.speedAt(player.level(), ship, player.position()));
+        if (mark != null) {
+            LAST.put(player, mark);
         }
     }
 }

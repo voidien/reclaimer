@@ -609,22 +609,21 @@ public final class Holds {
         long now = player.server.getTickCount();
         double slack = com.voidreclaimer.Config.HOLD_LET_GO_SLACK.get();
         boolean spared = ReleaseGrace.allows(mark, now, gap, slack);
-        if (mark != null) {
-            // A play-test recording's grace line, read before the mark is used up; it changes nothing.
-            com.voidreclaimer.debug.PlaytestRecorder.grace(player, mark, now, gap, slack, spared, "let_go");
+        // The same grace just after Sable stopped carrying the player on a ship (ShipLeave), whose pose it was placed by on each side.
+        ReleaseGrace.Mark left = ShipLeave.mark(player);
+        boolean leftSpared = !spared && ReleaseGrace.allows(left, now, gap, slack);
+        // A play-test recording's grace line, one a packet, read before the mark is used up; it changes nothing. It is the grace that
+        // spared the packet, else the later of the two marks.
+        boolean byLetGo = spared || !leftSpared && (left == null || mark != null && mark.at() >= left.at());
+        ReleaseGrace.Mark said = byLetGo ? mark : left;
+        if (said != null) {
+            com.voidreclaimer.debug.PlaytestRecorder.grace(player, said, now, gap, slack, spared || leftSpared, byLetGo ? "let_go" : "ship_leave");
         }
         if (spared) {
             // Used up: the packets of this tick are spared, a later tick's are checked as before.
             held.void_reclaimer$setReleased(ReleaseGrace.spent(mark, now));
             return true;
         }
-        // The same grace just after Sable stopped carrying the player on a ship (ShipLeave), whose pose it was placed by on each side.
-        ReleaseGrace.Mark left = ShipLeave.mark(player);
-        if (left == null) {
-            return false;
-        }
-        boolean leftSpared = ReleaseGrace.allows(left, now, gap, slack);
-        com.voidreclaimer.debug.PlaytestRecorder.grace(player, left, now, gap, slack, leftSpared, "ship_leave");
         if (leftSpared) {
             ShipLeave.spend(player, now);
         }

@@ -616,7 +616,7 @@ public final class HeldPlayerGameTests {
      * one that was never carried, one ahead, and one the tick after the grace was used are pulled back as before.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
-    public static void aPlayerSableStopsCarryingIsNotPulledBackByItsLaggingPacket(GameTestHelper helper) {
+    public static void theShipLeaveGraceSparesOneLaggingTickAfterTheLastCarriedOne(GameTestHelper helper) {
         BlockPos pos = new BlockPos(394_800, 230, 3_200);
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
@@ -643,6 +643,56 @@ public final class HeldPlayerGameTests {
                 helper.assertTrue(ahead, "a packet ahead along the ship's carry was spared: " + facts);
                 helper.assertTrue(!back && Math.abs(moved - 12.0) < 1.0E-6, "the lagging packet just after the ship was pulled back: " + facts);
                 helper.assertTrue(next, "a packet of the tick after the grace was used was spared: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The real path of {@code theShipLeaveGraceSparesOneLaggingTickAfterTheLastCarriedOne}: a player beside a deck moving at 20 b/s sends a
+     * move packet in the deck's own coordinates, so Sable tracks it on the deck ({@code sable$handle}) and its tick marks the deck's carry
+     * ({@code ShipLeave}); then a packet in the world's, 12 blocks back along the deck's motion, as a lagging client sends on leaving it: Sable
+     * stops tracking it and the packet is taken, not pulled back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
+    public static void aPlayerLeavingAMovingDeckSableCarriedIsNotPulledBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(395_200, 230, 3_200);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            HeldDecks.setMoving(deck, 0.0, new Vec3(20.0, 0.0, 0.0));
+            helper.runAfterDelay(5, () -> {
+                Vec3 local = deck.local(0.5, 0.0, 0.5);
+                ServerPlayer player = playerAt(helper, deck, local);
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                StringBuilder facts = new StringBuilder();
+                // The client claims the deck: its packet is in the deck's coordinates, which Sable turns into the world's by its pose.
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(local.x, local.y, local.z, true));
+                boolean claimPulled = TestPlayers.pulledBack(player);
+                TestPlayers.acceptTeleports(player);
+                boolean tracked = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) != null;
+                player.connection.tick();
+                var mark = com.voidreclaimer.space.hold.ShipLeave.mark(player);
+                Vec3 along = deck.speed().normalize();
+                facts.append(String.format(Locale.ROOT, "claim in the deck's coordinates: %s, tracked %s, mark %s, deck at %s b/s; ",
+                        claimPulled ? "pulled back" : "taken", tracked, mark, deck.speed().length()));
+                Vec3 before = player.position();
+                Vec3 lagging = before.subtract(along.scale(12.0));
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(lagging.x, lagging.y, lagging.z, true));
+                boolean back = TestPlayers.pulledBack(player);
+                boolean stillTracked = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) != null;
+                double off = player.position().distanceTo(lagging);
+                facts.append(String.format(Locale.ROOT, "12 back in the world's: %s, %.3f off it, tracked after %s", back ? "pulled back" : "taken",
+                        off, stillTracked));
+                VoidReclaimer.LOGGER.info("HOLD ship leave, real path: {}", facts);
+                com.voidreclaimer.space.hold.ShipLeave.forget(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(!claimPulled && tracked, "Sable did not track the player on the deck: " + facts);
+                helper.assertTrue(mark != null && mark.carry().length() > 0.5, "its tick did not mark the deck's carry: " + facts);
+                helper.assertTrue(!stillTracked, "Sable still tracks the player after a packet in the world's coordinates: " + facts);
+                helper.assertTrue(!back && off <= 0.3, "the lagging packet on leaving the deck was pulled back: " + facts);
                 helper.succeed();
             });
         });
