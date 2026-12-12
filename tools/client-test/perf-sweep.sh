@@ -65,6 +65,15 @@ fi
 run="$(date +%Y-%m-%d_%H.%M.%S)"
 out="$SWEEPS/$run"
 mkdir -p "$out" run/logs
+# The client's renderer, kept with the run: Xvfb's client draws with Mesa's llvmpipe on the CPU unless started with VR_GPU=1
+# (docs/machine.md), and then the game's drawing, and any path that waits on it, says nothing of a graphics card (perf-1212b).
+renderer="$(grep -m1 -h 'OpenGL Renderer:' run/logs/latest.log 2>/dev/null | sed 's/.*OpenGL Renderer: //')"
+if [ -n "$renderer" ]; then
+    echo "$renderer" > "$out/renderer.txt"
+    case "$renderer" in
+        *llvmpipe*|*softpipe*) echo "renderer: $renderer, drawing on the CPU: the drawing and the paths that wait on it are not a card's; start the client with VR_GPU=1 (docs/machine.md)" >&2 ;;
+    esac
+fi
 marker="$out/.marker"
 measured=0
 
