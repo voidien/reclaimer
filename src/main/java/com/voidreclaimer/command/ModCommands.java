@@ -1050,6 +1050,17 @@ public final class ModCommands {
         return space == null ? 0 : com.voidreclaimer.debug.OrbitScene.goToHole(source, player, space, ride, launch);
     }
 
+    /** {@code scene orbit rock aboard}: a deck by the nearest big rock, its Artificial Mass lit, you at its Helm ({@code OrbitRockScene.goTo}). */
+    private static int sceneRock(CommandSourceStack source, String name) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (!name.equals(com.voidreclaimer.debug.TestScenes.Scene.ORBIT.id())) {
+            source.sendFailure(Component.literal("The test scene " + name + " has no rock variant: only orbit has"));
+            return 0;
+        }
+        ServerPlayer player = source.getPlayerOrException();
+        net.minecraft.server.level.ServerLevel space = source.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        return space == null ? 0 : com.voidreclaimer.debug.OrbitRockScene.goTo(source, player, space);
+    }
+
     /** {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's. */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneHoleRide(String word, boolean shell) {
         return Commands.literal(word)
@@ -1086,6 +1097,7 @@ public final class ModCommands {
     private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up,
             boolean parked) {
         int done = 0;
+        int floorless = 0;
         for (net.minecraft.world.entity.Entity target : targets) {
             if (up == null) {
                 if (com.voidreclaimer.space.hold.Holds.isHeld(target)) {
@@ -1105,12 +1117,33 @@ public final class ModCommands {
                 } else {
                     com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
                 }
+                if (!deckUnder(level, ship.get(), target.position(), up)) {
+                    floorless++;
+                }
                 done++;
             }
         }
-        int count = done;
-        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : parked ? "Parked " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
-        return count;
+        String reply = com.voidreclaimer.debug.HoldReply.text(up, parked, done, floorless);
+        source.sendSuccess(() -> Component.literal(reply), false);
+        return done;
+    }
+
+    /**
+     * Whether a block of {@code ship} lies under {@code at} along {@code up}'s opposite, in the ship's own coordinates, within
+     * {@link com.voidreclaimer.debug.HoldReply#DECK_LOOK} blocks: a body held with none falls through the frame without end, since the hold pulls it with no field.
+     * Read only.
+     */
+    static boolean deckUnder(net.minecraft.server.level.ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, net.minecraft.world.phys.Vec3 at,
+            net.minecraft.core.Direction up) {
+        net.minecraft.world.phys.Vec3 local = ship.logicalPose().transformPositionInverse(at);
+        net.minecraft.core.BlockPos.MutableBlockPos pos = net.minecraft.core.BlockPos.containing(local).mutable();
+        for (int i = 0; i <= com.voidreclaimer.debug.HoldReply.DECK_LOOK; i++) {
+            if (!level.getBlockState(pos).isAir()) {
+                return true;
+            }
+            pos.move(up.getOpposite());
+        }
+        return false;
     }
 
     /** {@code debug spin <rate> [axis]}: sets the vessel here turning, then reads it back. */
@@ -2118,6 +2151,10 @@ public final class ModCommands {
                                         .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null))
                                         .then(sceneHoleRide("aboard", false))
                                         .then(sceneHoleRide("shell", true)))
+                                // A deck with a lit Artificial Mass by a big rock, you at its Helm (the owner's Build it, n1211w-idea-scene-orbit-rock-aboard).
+                                .then(Commands.literal("rock")
+                                        .then(Commands.literal("aboard")
+                                                .executes(ctx -> sceneRock(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name")))))
                                 .then(Commands.literal("launch")
                                         .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), null, true))
                                         // You stood on the launch deck through its burn (the owner's Build it, n1210u-idea-launch-aboard).
