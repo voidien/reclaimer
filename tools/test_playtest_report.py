@@ -120,12 +120,16 @@ class Report(unittest.TestCase):
             event(T0 + 9900, "Alex", "correction", gap=3.0),
             event(T0 + 9950, "Alex", "gforce", g=4.5, level="warn"),
             event(T0 + 8000, "Alex", "long_frame", ms=250.0),
-            event(T0 + 7100, "Alex", "held", held=False),
+            event(T0 + 7100, "Alex", "held", held=False, x=0.0, y=100.0, z=-3.0, vx=0.0, vy=0.0, vz=-40.0),
             event(T0 + 8100, "Alex", "held", held=True),
         ]) + "\n")
         # Kim's release on the server is not Alex's client's to pair.
         server = self.rec / "events.jsonl"
-        server.write_text(event(T0 + 7000, "Kim", "release", speed_bps=1.0) + "\n" + server.read_text())
+        # The server let Alex go at 0 100 0 carried at 50 b/s along -z: 200 ms on, it has Alex at z -10; the client is at -3, 7 behind.
+        text = server.read_text().replace('"speed_bps": 5.0}}\n{"t": %d' % (T0 + 7200), '"speed_bps": 5.0, "pos": "0.00 100.00 0.00",'
+                                          ' "vel": "0.00 0.00 -50.00"}}\n{"t": %d' % (T0 + 7200))
+        self.assertIn('"vel"', text)
+        server.write_text(event(T0 + 7000, "Kim", "release", speed_bps=1.0) + "\n" + text)
         out = self.run_tool(self.rec, self.root / "20261212-195950-client.csv", self.root / "20261212-195950-client-events.jsonl")
         client = self.section(out, "## Client 20261212-195950")
         self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", client)
@@ -141,6 +145,8 @@ class Report(unittest.TestCase):
         # The server let Alex go at 6.9 s; Alex's client saw it 200 ms later.
         self.assertIn("let-gos: 1 server release, 1 client let-go, 1 paired within 3000 ms; client minus server: median +200 ms,"
                       " min +200, max +200 (two machines' clocks)", client)
+        self.assertIn(f"  - t_ms {T0 + 6900}: let go 7.0 blocks behind the server's carry (7.0 off it in all), at 40.0 b/s against the"
+                      " server's 50.0", client)
         # A folder of client files reads the same.
         self.assertEqual(client, self.section(self.run_tool(self.rec, self.root), "## Client 20261212-195950"))
         marks = self.section(out, f"### t_ms {T0 + 8000}")

@@ -492,17 +492,44 @@ def letgo_lines(names, events, server_events):
     if not releases and not letgos:
         return []
     gaps = []
+    motions = []
     for release in releases:
         near = [e for e in letgos if abs(e["t"] - release["t"]) <= LETGO_MS]
         if near:
-            gaps.append(min(near, key=lambda e: abs(e["t"] - release["t"]))["t"] - release["t"])
+            letgo = min(near, key=lambda e: abs(e["t"] - release["t"]))
+            gaps.append(letgo["t"] - release["t"])
+            motion = letgo_motion(release, letgo)
+            if motion:
+                motions.append(motion)
     line = (f"- let-gos: {plural(len(releases), 'server release')}, {plural(len(letgos), 'client let-go')},"
             f" {len(gaps)} paired within {LETGO_MS} ms")
     if gaps:
         gaps.sort()
         middle = gaps[len(gaps) // 2] if len(gaps) % 2 else (gaps[len(gaps) // 2 - 1] + gaps[len(gaps) // 2]) // 2
         line += f"; client minus server: median {middle:+d} ms, min {gaps[0]:+d}, max {gaps[-1]:+d} (two machines' clocks)"
-    return [line]
+    return [line] + motions[:10] + ([f"  - {len(motions) - 10} more"] if len(motions) > 10 else [])
+
+
+def vector(text):
+    parts = str(text or "").split()
+    values = [number(part) for part in parts]
+    return values if len(values) == 3 and None not in values else None
+
+
+def letgo_motion(release, letgo):
+    """Where and how fast the client let go beside the server's carry, moved on to the client's moment (lines since record-letgo-motion)."""
+    data, own = release.get("data", {}), letgo.get("data", {})
+    pos, vel = vector(data.get("pos")), vector(data.get("vel"))
+    mine = [own.get(k) for k in ("x", "y", "z")]
+    speed = [own.get(k) for k in ("vx", "vy", "vz")]
+    if pos is None or vel is None or not all(isinstance(v, (int, float)) for v in mine + speed):
+        return None
+    dt = (letgo["t"] - release["t"]) / 1000.0
+    off = [p + v * dt - m for p, v, m in zip(pos, vel, mine)]
+    carry = math.sqrt(sum(v * v for v in vel))
+    behind = sum(o * v for o, v in zip(off, vel)) / carry if carry > 0 else 0.0
+    return (f"  - t_ms {release['t']}: let go {behind:.1f} blocks behind the server's carry ({math.sqrt(sum(o * o for o in off)):.1f} off it"
+            f" in all), at {math.sqrt(sum(v * v for v in speed)):.1f} b/s against the server's {carry:.1f}")
 
 
 def client_files(paths):
