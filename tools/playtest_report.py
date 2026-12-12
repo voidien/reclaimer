@@ -2,6 +2,7 @@
 """Sums up a play-test recording as Markdown (playtest-report, 2026-12-11).
 
     python3 tools/playtest_report.py DIR [CLIENT_FILES...]
+    python3 tools/playtest_report.py BUNDLE.zip... [DIR] [CLIENT_FILES...]
 
 DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jsonl`; `debug/PlaytestRecorder`). CLIENT_FILES are the
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
@@ -10,12 +11,22 @@ biggest gap, how many within half a second of a release), snaps (a jump of over 
 not explain), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
+
+BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
+files can be given as they came in. Each bundle's `void_reclaimer/playtest/` is read: its server recordings (a LAN host's, or the
+server's own) and its client files, each client headed with the bundle's player. With no DIR the newest server recording found in the
+bundles is the one reported (the same recording in two bundles counts once); the others are named at the top. A "Bundles" section
+gives each bundle's player, server kind, Java, memory and GPU from its `system.txt`, and every mod whose version is not the same in all of
+them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server).
 """
 import csv
 import json
 import math
 import pathlib
+import shutil
 import sys
+import tempfile
+import zipfile
 
 SNAP_BLOCKS = 8.0
 NEAR_RELEASE_MS = 500
@@ -342,13 +353,78 @@ def client_files(paths):
     return clients
 
 
-def report(folder, client_paths=()):
+def is_recording(folder):
+    return (folder / "samples.csv").exists() or (folder / "events.jsonl").exists()
+
+
+def read_system(text):
+    """A bundle's system.txt as ({key: value}, {mod id: version}); the mods are the indented lines after `mods:`."""
+    keys, mods, in_mods = {}, {}, False
+    for line in text.splitlines():
+        if in_mods and line.startswith(" "):
+            mod_id, _, version = line.strip().partition(" ")
+            mods[mod_id] = version
+            continue
+        key, _, value = line.partition(":")
+        in_mods = key.strip() == "mods"
+        if not in_mods and value:
+            keys[key.strip()] = value.strip()
+    return keys, mods
+
+
+def unpack(bundles, into, systems=None):
+    """Unpacks each bundle's `void_reclaimer/playtest/` under `into`: ({stamp: server folder}, {heading: client}).
+    Each bundle's system.txt, read, goes on `systems` as (bundle name, player, keys, mods)."""
+    servers, clients = {}, {}
+    for index, bundle in enumerate(map(pathlib.Path, bundles)):
+        dest = pathlib.Path(into) / str(index)
+        try:
+            with zipfile.ZipFile(bundle) as zipped:
+                if systems is not None and "system.txt" in zipped.namelist():
+                    keys, mods = read_system(zipped.read("system.txt").decode("utf-8", "replace"))
+                    systems.append((bundle.name, keys.get("player", bundle.stem), keys, mods))
+                for info in zipped.infolist():
+                    parts = pathlib.PurePosixPath(info.filename).parts
+                    if info.is_dir() or len(parts) < 3 or parts[:2] != ("void_reclaimer", "playtest") or ".." in parts:
+                        continue
+                    target = dest.joinpath(*parts[2:])
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with zipped.open(info) as source, open(target, "wb") as sink:
+                        shutil.copyfileobj(source, sink)
+        except (OSError, zipfile.BadZipFile) as error:
+            raise SystemExit(f"not a readable bundle: {bundle} ({error})")
+        if not dest.is_dir():
+            continue
+        for folder in sorted(p for p in dest.rglob("*") if p.is_dir() and is_recording(p)):
+            servers.setdefault(folder.name, folder)
+        # The bundle's name is <YYYYMMDD-HHMMSS>-<player>.zip: its player heads each of its clients.
+        player = bundle.stem.split("-", 2)[2] if bundle.stem.count("-") >= 2 else bundle.stem
+        for stamp, client in client_files([dest]).items():
+            clients[f"{stamp} ({player})"] = client
+    return servers, clients
+
+
+def bundle_section(systems):
+    out = ["## Bundles"]
+    for name, player, keys, mods in systems:
+        said = ", ".join(f"{k} {keys[k]}" for k in ("server", "java", "memory", "gpu") if k in keys)
+        out.append(f"- {player} ({name}): {said or 'no system.txt'}; {len(mods)} mods")
+    listed = [(player, mods) for _, player, _, mods in systems if mods]
+    differ = sorted(m for m in {m for _, mods in listed for m in mods} if len({mods.get(m) for _, mods in listed}) > 1)
+    if len(listed) > 1:
+        out.append(f"Mods not the same in all {len(listed)} bundles: {len(differ)}" + ("" if differ else " (every version matches)"))
+        for mod in differ:
+            out.append(f"- {mod}: " + ", ".join(f"{player} {mods.get(mod, 'none')}" for player, mods in listed))
+    return out
+
+
+def report(folder, client_paths=(), clients=None, notes=(), systems=()):
     folder = pathlib.Path(folder)
     rows = read_csv(folder / "samples.csv") if (folder / "samples.csv").exists() else []
     events = read_jsonl(folder / "events.jsonl") if (folder / "events.jsonl").exists() else []
-    clients = client_files(client_paths)
+    clients = {**(clients or {}), **client_files(client_paths)}
     players = by_player(rows)
-    out = [f"# Play test {folder.name}", ""]
+    out = [f"# Play test {folder.name}", ""] + list(notes)
     if rows:
         span = (int(max(r["t_ms"] for r in rows)) - int(min(r["t_ms"] for r in rows))) / 60000.0
         out.append(f"{len(rows)} samples of {len(players)} players over {span:.1f} min; {len(events)} events.")
@@ -357,7 +433,13 @@ def report(folder, client_paths=()):
     stop = [e for e in events if e.get("type") == "stop"]
     if not stop:
         out.append("No stop line: the server ended without a clean stop (a crash?), or the recording still runs.")
+    moved = [e for e in events if e.get("type") in ("pullback", "respawn", "dimension")]
+    if moved and not any(e.get("type") == "teleport" for e in events):
+        out.append(f"No teleport lines, but {len(moved)} pull back, respawn or dimension lines: if the server's build is from "
+                   "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
     out.append("")
+    if systems:
+        out += bundle_section(systems) + [""]
     out += server_section(rows) + [""]
     out.append("## Players")
     for name, prows in sorted(players.items()):
@@ -374,11 +456,30 @@ def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 0 if len(argv) >= 2 else 2
-    folder = pathlib.Path(argv[1])
-    if not folder.is_dir():
-        print(f"no such recording folder: {folder}", file=sys.stderr)
-        return 2
-    sys.stdout.write(report(folder, argv[2:]))
+    bundles = [a for a in argv[1:] if a.endswith(".zip")]
+    rest = [a for a in argv[1:] if not a.endswith(".zip")]
+    if not bundles:
+        folder = pathlib.Path(argv[1])
+        if not folder.is_dir():
+            print(f"no such recording folder: {folder}", file=sys.stderr)
+            return 2
+        sys.stdout.write(report(folder, argv[2:]))
+        return 0
+    with tempfile.TemporaryDirectory() as into:
+        systems = []
+        servers, clients = unpack(bundles, into, systems)
+        notes = []
+        if rest and pathlib.Path(rest[0]).is_dir() and is_recording(pathlib.Path(rest[0])):
+            folder = pathlib.Path(rest.pop(0))
+        elif servers:
+            folder = servers[max(servers)]
+            if len(servers) > 1:
+                notes.append(f"Reporting the newest of {len(servers)} server recordings in the bundles; the others: "
+                             f"{', '.join(sorted(s for s in servers if s != folder.name))} (unzip a bundle and pass its folder to report one).")
+        else:
+            print("no server recording in the bundles: pass the server's recording folder (or its bundle) too", file=sys.stderr)
+            return 2
+        sys.stdout.write(report(folder, rest, clients, notes, systems))
     return 0
 
 
