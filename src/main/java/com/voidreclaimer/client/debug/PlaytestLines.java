@@ -2,6 +2,7 @@ package com.voidreclaimer.client.debug;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -33,6 +34,25 @@ public final class PlaytestLines {
      */
     public static boolean bundleOnLeave(boolean autoStart, boolean recorded) {
         return autoStart && recorded;
+    }
+
+    /**
+     * The data of a {@code held} line. A let-go also carries where the client let go ({@code x}, {@code y}, {@code z}) and its velocity
+     * then in blocks a second ({@code vx}, {@code vy}, {@code vz}, from blocks a tick), for the report to set beside the server's
+     * {@code release} line: how far behind the server's carry the client let go, and at what speed. A grab carries only {@code held}.
+     */
+    public static Map<String, Object> heldData(boolean held, double x, double y, double z, double vxPerTick, double vyPerTick, double vzPerTick) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("held", held);
+        if (!held) {
+            data.put("x", x);
+            data.put("y", y);
+            data.put("z", z);
+            data.put("vx", vxPerTick * 20.0);
+            data.put("vy", vyPerTick * 20.0);
+            data.put("vz", vzPerTick * 20.0);
+        }
+        return data;
     }
 
     public static String eventsName(String stamp) {

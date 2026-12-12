@@ -355,6 +355,9 @@ public final class PlaytestRecorder {
                 Map<String, Object> data = new LinkedHashMap<>();
                 data.put("speed_bps", player.getDeltaMovement().length() * 20.0);
                 data.put("pos", position(player));
+                // Its velocity in blocks a second, for the report to set the client's own let-go beside (report-letgo-motion).
+                Vec3 v = player.getDeltaMovement().scale(20.0);
+                data.put("vel", PlaytestFormat.fixed(v.x, 2) + " " + PlaytestFormat.fixed(v.y, 2) + " " + PlaytestFormat.fixed(v.z, 2));
                 write(name(player), "release", data);
             }
             recording.releases.clear();

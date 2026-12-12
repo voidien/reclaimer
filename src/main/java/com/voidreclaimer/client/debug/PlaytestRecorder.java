@@ -387,7 +387,8 @@ public final class PlaytestRecorder {
         movedByServer = false;
         boolean held = Holds.isHeld(player);
         if (wasHeld != null && held != wasHeld) {
-            event("held", Map.of("held", held));
+            Vec3 v = player.getDeltaMovement();
+            event("held", PlaytestLines.heldData(held, pos.x, pos.y, pos.z, v.x, v.y, v.z));
         }
         wasHeld = held;
         String dimension = player.level().dimension().location().toString();

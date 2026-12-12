@@ -112,4 +112,12 @@ class PlaytestLinesTest {
         assertEquals(0.0, quiet.speedBps(), 1e-9);
         assertEquals(0, quiet.corrections());
     }
+
+    @Test
+    void aLetGoCarriesWhereTheClientLetGoAndItsVelocityInBlocksASecondAndAGrabOnlyThatItIsHeld() {
+        String letGo = PlaytestLines.event(1L, 2L, "Alex", "held", PlaytestLines.heldData(false, 10.5, 200.0, -3.25, 2.75, 0.0, -0.5));
+        assertEquals("{\"t\":1,\"tick\":2,\"player\":\"Alex\",\"type\":\"held\",\"data\":{\"held\":false,\"x\":10.5,\"y\":200,"
+                + "\"z\":-3.25,\"vx\":55,\"vy\":0,\"vz\":-10}}", letGo);
+        assertEquals(Map.of("held", true), PlaytestLines.heldData(true, 10.5, 200.0, -3.25, 2.75, 0.0, -0.5));
+    }
 }
