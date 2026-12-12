@@ -76,9 +76,10 @@ import org.joml.Vector3d;
 public final class ShipCatchUp {
     /**
      * A vessel woken behind: the ticks it owes (its time away, capped), the game tick it woke, what its row said, and whether the rules
-     * have let it go (only then is its row stamped earlier: one the rules keep where it woke owes nothing).
+     * have let it go (only then is its row stamped earlier: one the rules keep where it woke owes nothing), and its hull's middle as it woke,
+     * from which an armed guest keeps their place (rejoin-dampener-frame).
      */
-    record Behind(long lag, long woke, ShipCatchUpRules.Row row, boolean going) {}
+    record Behind(long lag, long woke, ShipCatchUpRules.Row row, boolean going, Vec3 wokeAt) {}
 
     /** How a vessel behind fared this tick: still waiting, or done (moved, or left where it woke). */
     enum Step {
@@ -119,7 +120,7 @@ public final class ShipCatchUp {
             return;
         }
         BEHIND.computeIfAbsent(level, key -> Collections.synchronizedMap(new HashMap<>()))
-                .put(ship.getUniqueId(), new Behind(Math.min(away, cap), now, new ShipCatchUpRules.Row(row.stamped(), samePlace, cancelled), false));
+                .put(ship.getUniqueId(), new Behind(Math.min(away, cap), now, new ShipCatchUpRules.Row(row.stamped(), samePlace, cancelled), false, middle(ship)));
     }
 
     /**
@@ -248,7 +249,7 @@ public final class ShipCatchUp {
         if (!one.going()) {
             Map<UUID, Behind> list = BEHIND.get(level);
             if (list != null) {
-                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true));
+                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true, one.wokeAt()));
             }
         }
         if (!ready(level, ship, box, landing)) {
@@ -297,7 +298,7 @@ public final class ShipCatchUp {
         if (NeoForge.EVENT_BUS.post(new ShipCaughtUpEvent(level, ship.getUniqueId(), middle, to, endsAt)).isCanceled()) {
             return stayed(level, ship, ShipCatchUpRules.Reason.CANCELLED, "an addon cancelled the catch-up (ShipCaughtUpEvent)", now);
         }
-        move(level, ship, box, middle, new Vec3(v.x, v.y, v.z), end);
+        move(level, ship, box, middle, one.wokeAt(), new Vec3(v.x, v.y, v.z), end);
         if (crashArea != null) {
             // Held while it meets what it lands against, live (n1129k-wake-crash-gap: up to 200 ticks).
             hold(level, CRASH, crashArea.inflate(CRASH_MARGIN));
@@ -330,7 +331,7 @@ public final class ShipCatchUp {
         if (!one.going()) {
             Map<UUID, Behind> list = BEHIND.get(level);
             if (list != null) {
-                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true));
+                list.put(ship.getUniqueId(), new Behind(one.lag(), one.woke(), one.row(), true, one.wokeAt()));
             }
         }
         if (!ready(level, ship, box, box)) {
@@ -472,7 +473,7 @@ public final class ShipCatchUp {
      * ship-move-frame-spike). The orbit watch is left alone: its next look judges the vessel at its true
      * speed on the same orbit, and forgetting it would tell addons it was removed.
      */
-    private static void move(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 speed, OrbitMath.Flight end) {
+    private static void move(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 wokeAt, Vec3 speed, OrbitMath.Flight end) {
         Vec3 to = end.at();
         UUID id = ship.getUniqueId();
         // What rides the hull stands on its faces, not in its blocks: a flat deck's box ends at its top face, where a player's feet and an
@@ -497,14 +498,26 @@ public final class ShipCatchUp {
         // the server sees it), so they go on with the hull rather than drift off it at its speed before (bh5-rejoin-kick: in solo 12-12b's
         // LAN look a guest so carried round a black hole fell in 4 s later).
         Vec3 change = end.velocity().subtract(speed);
-        Jumps.carry(riders, to.subtract(from), rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
-                ? guestKick(end.velocity(), guest.getData(ModAttachments.FLIGHT_TRACKER).motion()) : change, () -> {
+        // An armed guest keeps their place to the hull as it woke, not as it is now: they came back at rest and stayed there while it flew on
+        // through the wait for their client (kick-resend), about 24 blocks in solo 12-12c's LAN look (rejoin-dampener-frame).
+        Vec3 by = to.subtract(from);
+        Vec3 crewBy = to.subtract(wokeAt);
+        Jumps.carry(riders, rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? crewBy : by,
+                rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
+                ? guestKick(end.velocity(), guest.getData(ModAttachments.FLIGHT_TRACKER).motion()) : change,
+                rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? id : null, () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
             ShipCrash.forget(id);
             BlackHoleShips.moved(id, to);
             ShipG.reset(ship);
         });
+        // Their server-side frame too, as their client takes it with the kick (the owner's answer n1212b-q-rejoin-dampener-frame).
+        for (ServerPlayer guest : crew) {
+            if (riders.contains(guest)) {
+                com.voidreclaimer.flight.ShipFrame.carried(guest, id, end.velocity().scale(1 / 20.0));
+            }
+        }
         ShipSpeed.set(ship, end.velocity());
     }
 
