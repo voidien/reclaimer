@@ -57,16 +57,36 @@ public final class DebugMarkers {
             // The Orbital Computer's burn mark: where to point for the burn that rounds the orbit.
             new Spot(MarkerShape.BURN, "", 14, -8, false, 0));
 
-    private static volatile boolean on;
+    /**
+     * {@code /vrphoto markers top} (vrphoto-markers-top, the owner's "Build it" on n1212b-idea-vrphoto-markers-top): labelled marks
+     * crowded at the top, some pinned to the top edge and some just under it, all within a few degrees of straight ahead, so a look at
+     * how labels keep under the top edge and stack is one command.
+     */
+    static final List<Spot> TOP_SPOTS = List.of(
+            new Spot(MarkerShape.WRECK, "wreck", -4, 60, true, 120),
+            new Spot(MarkerShape.RELIC, "small", 0, 64, true, 300),
+            new Spot(MarkerShape.STATION, "", 5, 58, true, 90),
+            new Spot(MarkerShape.BLACK_HOLE, "", -8, 70, true, 9_000),
+            new Spot(MarkerShape.ORE, "", -3, 24, false, 20),
+            new Spot(MarkerShape.DEATH, "", 2, 23, false, 64),
+            new Spot(MarkerShape.PIN, "", 6, 22, false, 18),
+            new Spot(MarkerShape.WRECK, "shell", -7, 25, false, 45));
+
+    /** The fake marks shown: none, every kind ({@link #SPOTS}) or the crowd at the top ({@link #TOP_SPOTS}). */
+    private static volatile List<Spot> shown = List.of();
 
     private DebugMarkers() {}
 
     public static void set(boolean value) {
-        on = value;
+        shown = value ? SPOTS : List.of();
+    }
+
+    public static void top() {
+        shown = TOP_SPOTS;
     }
 
     public static boolean on() {
-        return on;
+        return !shown.isEmpty();
     }
 
     /** The colour and label a spot has, the same as the layer of its kind gives a real mark. */
@@ -137,13 +157,14 @@ public final class DebugMarkers {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (!on || mc.options.hideGui || mc.level == null) {
+        List<Spot> spots = shown;
+        if (spots.isEmpty() || mc.options.hideGui || mc.level == null) {
             return;
         }
         Camera camera = mc.gameRenderer.getMainCamera();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        for (Spot spot : SPOTS) {
+        for (Spot spot : spots) {
             Look look = look(spot);
             ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), HudFov.current(),
                     width, height, MARGIN, BOTTOM_MARGIN);

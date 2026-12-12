@@ -135,6 +135,17 @@ public final class Relics {
         return entry.design().shape().built().filter(Graveyards.SHAPE::equals).isPresent();
     }
 
+    /**
+     * The blocks of a built wreck that a look hunts for (relic-build-says-where, the owner's "Build it" on n1212b-idea-relic-build-says-where):
+     * its crawlspace's cache (the block holding the design's crawlspace loot) and each of its heavy parts, in build order.
+     */
+    public static List<Placed> landmarks(Entry entry, List<Placed> blocks) {
+        Set<Block> heavy = new HashSet<>();
+        entry.design().heavyParts().forEach(part -> heavy.add(part.getBlock()));
+        Object cache = entry.design().crawlspace().orElse(null);
+        return blocks.stream().filter(block -> (cache != null && cache.equals(block.loot())) || heavy.contains(block.state().getBlock())).toList();
+    }
+
     /** Every block of a wreck, the same every time for the same spot. */
     public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
