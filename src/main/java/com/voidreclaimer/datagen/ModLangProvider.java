@@ -172,6 +172,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.orbit_off", "Orbit camera: OFF.");
         add("message.void_reclaimer.orbit_third_person", "The orbit camera works in third person: %s changes the view.");
         add("key.void_reclaimer.assembly", "Body Assembly");
+        add("key.void_reclaimer.mark_moment", "Mark This Moment (play-test recording)");
+        add("message.void_reclaimer.playtest_mark", "Moment marked (%s)");
+        add("message.void_reclaimer.playtest_mark_started", "Moment marked (%s); recording started");
         add("key.void_reclaimer.photo_mode", "Photo Mode");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
         add("screen.void_reclaimer.photo_mode.strip.drag", "Drag");
