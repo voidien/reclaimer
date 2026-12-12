@@ -47,7 +47,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Start the test client, run a command in it | `quick.sh start [world]`, `quick.sh cmd "/command"` | In the running game |
 | Play on a dedicated server, with a second player | `tools/client-test/mp.sh` | Scripts |
 | Check that a player let go from a fast deck under lag is not pulled back, in one command | `tools/client-test/mp.sh check-held [--lag MS] [--letgos N]` | Scripts |
-| Play a LAN game (Open to LAN) with a second player, as testers host one | `tools/client-test/mp.sh lan [PORT]`, then `mp.sh second start`; `mp.sh check-held --lan` | Scripts |
+| Play a LAN game (Open to LAN) with a second player, as testers host one | `tools/client-test/mp.sh` (its lan, then second start), `tools/client-test/mp.sh check-held [--lag MS] [--letgos N]` (with --lan) | Scripts |
 | See a screen, the HUD or an action-bar line | `quick.sh shot NAME`, `quick.sh crop NAME WxH+X+Y [OUT]`, `quick.sh hud NAME [STATE] [chat]` | In the running game |
 | A photo of a body with its facts | `quick.sh photo NAME [distance]`, `vrphoto at <x> <y> <z> <yaw> <pitch> [fov]` | In the running game, Client commands |
 | Open one of our screens, read an open screen's buttons | `vrphoto screen`, `debug screen`, `quick.sh gui` | Client commands, Ready-made setups, In the running game |
