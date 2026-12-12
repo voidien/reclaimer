@@ -41,7 +41,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (the owner's multiplayer play test of
  * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
  * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
- * leave, hold, release, pullback, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
+ * leave, hold, release, pullback, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
  * second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
  *
  * <p>No disk on the server thread (the owner, 2026-12-11): a tick only builds the second's rows and any event lines and hands them to
@@ -57,6 +57,8 @@ public final class PlaytestRecorder {
     public static final String PROPERTY = "void_reclaimer.record";
     /** The most a stop waits for the writer to drain its queue. */
     public static final long DRAIN_MS = 2000L;
+    /** The most stack frames a teleport's cause is read from: a command's own call sits well within it. */
+    private static final int MAX_FRAMES = 96;
 
     /** One running recording. */
     private static final class Recording {
@@ -213,6 +215,42 @@ public final class PlaytestRecorder {
         data.put("since_let_go_ticks", sinceLetGo);
         data.put("total", recording.pullbacks.get(player.getUUID()));
         write(name(player), "pullback", data);
+    }
+
+    /**
+     * The server is about to move {@code player} to {@code x y z} ({@code mixin/PlaytestTeleportMixin}, at the head of the connection's
+     * {@code teleport}, which every server-side move of a player goes through): a {@code teleport} line with where from, where to and the
+     * cause read from the call's stack ({@link PlaytestTeleports}), so the report does not count a {@code /tp} as a lag snap. Vanilla's own
+     * pull backs and a join are left out, and so is a move that goes nowhere (a wake, a mount). Returns at once with no recording running; the stack is read only then.
+     */
+    public static void teleport(ServerPlayer player, double x, double y, double z) {
+        Recording recording = running;
+        if (recording == null) {
+            return;
+        }
+        List<PlaytestTeleports.Frame> frames = StackWalker.getInstance().walk(stream -> stream.limit(MAX_FRAMES)
+                .map(frame -> new PlaytestTeleports.Frame(frame.getClassName(), frame.getMethodName())).toList());
+        PlaytestTeleports.Cause cause = PlaytestTeleports.of(frames);
+        if (cause == null) {
+            return;
+        }
+        String dim = player.level().dimension().location().toString();
+        // In a respawn the connection still holds the old body, so its place is where the player died.
+        double fromX = player.getX();
+        double fromY = player.getY();
+        double fromZ = player.getZ();
+        double distance = Math.sqrt((x - fromX) * (x - fromX) + (y - fromY) * (y - fromY) + (z - fromZ) * (z - fromZ));
+        if (distance < 0.01) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("cause", cause.cause());
+        data.put("site", cause.site());
+        data.put("dim", dim);
+        data.put("from", PlaytestFormat.fixed(fromX, 2) + " " + PlaytestFormat.fixed(fromY, 2) + " " + PlaytestFormat.fixed(fromZ, 2));
+        data.put("to", PlaytestFormat.fixed(x, 2) + " " + PlaytestFormat.fixed(y, 2) + " " + PlaytestFormat.fixed(z, 2));
+        data.put("distance", distance);
+        write(name(player), "teleport", data);
     }
 
     @SubscribeEvent
