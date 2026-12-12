@@ -2789,6 +2789,7 @@
   "screen.void_reclaimer.fabricator.tree.queue": "Queue",
   "screen.void_reclaimer.fabricator.tree.runs": "Runs: %s",
   "screen.void_reclaimer.fabricator.tree.takes": "Takes: %s",
+  "screen.void_reclaimer.far_screens.block": "%s, %s block",
   "screen.void_reclaimer.far_screens.blocks": "%s, %s blocks",
   "screen.void_reclaimer.far_screens.elsewhere": "%s, in %s",
   "screen.void_reclaimer.far_screens.empty": "No machines yet. A machine joins this list when you place it or open it by hand.",

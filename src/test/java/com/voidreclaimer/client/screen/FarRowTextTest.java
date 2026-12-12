@@ -56,6 +56,20 @@ class FarRowTextTest {
     }
 
     @Test
+    void aBlockOfTheShipTheBodyIsAboardIsInReachAtOneBlock() {
+        // n1211w-idea-cp-reach-aboard: the orbit scene's Helm, one block from the body, with no relay reaching it.
+        FarScreenRow helm = row(SPACE, 2, "helm", 0.6, FarScreenRow.OUT_OF_REACH, 0f);
+        assertEquals("Helm, 1 block: out of reach", english(label(helm, "Helm")));
+        assertEquals("Helm, 1 block: 100%", english(label(helm.aboard(), "Helm")));
+        assertEquals("Helm, 1 block: 100%", english(label(row(SPACE, 2, "helm", 1.4, FarScreenRow.READY, 0.3f).aboard(), "Helm")));
+        assertEquals("Helm, 2 blocks: 100%", english(label(row(SPACE, 2, "helm", 1.5, FarScreenRow.OUT_OF_REACH, 0f).aboard(), "Helm")));
+        assertEquals("Helm, 0 blocks: 100%", english(label(row(SPACE, 2, "helm", 0.2, FarScreenRow.OUT_OF_REACH, 0f).aboard(), "Helm")));
+        // A row aboard a ship that is not loaded stays so: there is no place to read it at.
+        FarScreenRow unloaded = row(SPACE, 2, "helm", FarScreenRow.NOT_HERE, FarScreenRow.NOT_LOADED, 0f);
+        assertEquals(unloaded, unloaded.aboard());
+    }
+
+    @Test
     void aNotLoadedRowGivesItsNameAloneAndAKindNotKnownYetIsAMachine() {
         FarScreenRow row = row(SPACE, 4, "gravity_generator", FarScreenRow.NOT_HERE, FarScreenRow.NOT_LOADED, 0f);
         assertEquals("Gravity Generator: not loaded", english(label(row, "Gravity Generator")));

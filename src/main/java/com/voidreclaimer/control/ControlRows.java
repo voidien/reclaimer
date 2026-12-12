@@ -60,12 +60,13 @@ public final class ControlRows {
         List<ControlRowsPayload.Section> sections = new ArrayList<>();
         int[] settingsLeft = {ControlRowsPayload.MOST_SETTINGS};
         if (plan.own() != null) {
-            sections.add(section(player, signal, plan.own().grid().kind(), plan.own().grid().name(), plan.own().rows(), plan.own().cut(), settingsLeft));
+            sections.add(section(player, signal, plan.own().grid().kind(), plan.own().grid().name(), plan.own().rows(), plan.own().cut(),
+                    plan.aboard(), settingsLeft));
         }
         Set<GlobalPos> onRelayGrids = new HashSet<>();
         for (RelayGrids.Listed far : plan.relays()) {
             ResourceLocation kind = far.grid().loaded() ? ControlRowsPayload.RELAY_GRID : ControlRowsPayload.RELAY_GRID_UNLOADED;
-            sections.add(section(player, signal, kind, Optional.of(far.grid().name()), far.rows(), far.cut(), settingsLeft));
+            sections.add(section(player, signal, kind, Optional.of(far.grid().name()), far.rows(), far.cut(), false, settingsLeft));
             far.rows().stream().filter(row -> row.kind().equals(GridRow.BLOCK)).forEach(row -> onRelayGrids.add(row.place()));
         }
         List<ControlRowsPayload.Row> remote = new ArrayList<>();
@@ -78,23 +79,29 @@ public final class ControlRows {
         return new ControlRowsPayload(sections);
     }
 
-    /** A grid's section: {@code rows} read the far list's way, each keeping its kind, under a header of {@code kind} and {@code name}. */
+    /**
+     * A grid's section: {@code rows} read the far list's way, each keeping its kind, under a header of {@code kind} and {@code name}; with
+     * {@code aboard} (the ship the player is on, {@link Plan#aboard}), each loaded row is in reach whatever the relays say
+     * ({@link FarScreenRow#aboard}, row {@code n1211w-idea-cp-reach-aboard}), as a write to it is ({@link ControlReach}).
+     */
     private static ControlRowsPayload.Section section(ServerPlayer player, Signal.FromBody signal, ResourceLocation kind, Optional<String> name,
-            List<GridRow> rows, int cut, int[] settingsLeft) {
+            List<GridRow> rows, int cut, boolean aboard, int[] settingsLeft) {
         List<ControlRowsPayload.Row> sent = new ArrayList<>(rows.size());
         for (GridRow row : rows) {
-            sent.add(row(player, FarMenus.row(player, signal, row.place(), Optional.of(row.block())), row.kind(), settingsLeft));
+            FarScreenRow read = FarMenus.row(player, signal, row.place(), Optional.of(row.block()));
+            sent.add(row(player, aboard ? read.aboard() : read, row.kind(), settingsLeft));
         }
         return new ControlRowsPayload.Section(kind, name.map(text -> ControlRowsPayload.cap(text, ControlRowsPayload.TITLE_CHARS)), sent, cut);
     }
 
     /**
-     * What an answer lists, before any row is read: the player's own grid as gathered ({@code null} with none), the far screens list's
+     * What an answer lists, before any row is read: the player's own grid as gathered ({@code null} with none), whether that grid is a ship
+     * the player is aboard (on it, held in it or on a rock it holds: {@link Grids#of}; a world station beside the body is not), the far screens list's
      * rows not on it, and the far grids the player's relays reach (Grid part 4, {@link RelayGrids}), each less the rows above it, at
      * most what {@link ControlRowsPayload#MOST_ROWS} leaves after the own grid and the far list. A far list row a far grid lists is
      * left out of Remote by {@link #of}, not here, so a far grid's room never hangs on it.
      */
-    record Plan(@javax.annotation.Nullable GridCensus.Gathered own, List<FarScreens.Row> far, List<RelayGrids.Listed> relays) {}
+    record Plan(@javax.annotation.Nullable GridCensus.Gathered own, boolean aboard, List<FarScreens.Row> far, List<RelayGrids.Listed> relays) {}
 
     static Plan plan(ServerPlayer player, Signal.FromBody signal) {
         Set<GlobalPos> onGrid = new HashSet<>();
@@ -114,7 +121,7 @@ public final class ControlRows {
         UUID ownShip = grid == null || grid.ship() == null ? null : grid.ship().getUniqueId();
         int budget = ControlRowsPayload.MOST_ROWS - (own == null ? 0 : own.rows().size()) - far.size();
         List<RelayGrids.Listed> relays = RelayGrids.listed(RelayGrids.grids(player, RelayGrids.reached(player, signal, ownShip)), listed, budget);
-        return new Plan(own, far, relays);
+        return new Plan(own, grid != null && grid.ship() != null, far, relays);
     }
 
     /** The far grids {@code player}'s answer lists now, read with {@code signal}: a write's last gate reads them ({@link RelayGrids#lists}). */
