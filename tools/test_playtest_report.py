@@ -343,10 +343,13 @@ class Report(unittest.TestCase):
             z.writestr("crash-reports/crash-2026-12-12_20.05.00-server.txt", crash)
             z.writestr("crash-reports/crash-2026-12-12_20.06.00-client.txt", other)
             z.writestr("logs/latest.log", log)
+            z.writestr("system.txt", "made: 2026-12-12\nserver: dedicated\nmods:\n  void_reclaimer 0.9.1\n")
         quiet = self.root / "20261212-201600-Kim.zip"
         with zipfile.ZipFile(quiet, "w") as z:
             z.writestr("logs/latest.log", "[20:00:01] [Render thread/WARN] [mixin/]: nothing of ours\n")
         out = self.section(self.run_tool(host, quiet), "## Problems")
+        # A server's system.txt names no player: its bundle is "server" in Bundles too, as here.
+        self.assertIn("- server (20261212-201500-server.zip): server dedicated; 1 mods", self.section(self.run_tool(host, quiet), "## Bundles"))
         self.assertIn("- server (20261212-201500-server.zip): 2 crash reports, 5 log lines worth a look (4 kinds)", out)
         self.assertIn('  - crash crash-2026-12-12_20.05.00-server.txt: "Ticking entity"; java.lang.NullPointerException: Cannot read field '
                       '"x" because "vec" is null; suspected: Void Reclaimer (void_reclaimer); our code in the trace', out)
