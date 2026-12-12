@@ -582,16 +582,15 @@ public final class AsteroidTugGameTests {
     private static final long PLOT_PACE_MILLIS = 10;
 
     /**
-     * Whether the block entity at {@code pos} (in a ship's plot) ticks now, as {@code LevelChunk.isTicking} asks: its chunk at block-ticking
-     * status and the chunk's entities loaded. The entities load on the IO worker, in real time, and the GameTest server ticks unthrottled
+     * Whether the block entity at {@code pos} (in a ship's plot) ticks now: {@code LevelChunk.isTicking}, which needs its chunk at
+     * block-ticking status and the chunk's entities loaded (and {@code --chunk-delay}'s hold, {@code GameTestPlotDelayMixin}). The entities load on the IO worker, in real time, and the GameTest server ticks unthrottled
      * (101 ticks in 284 ms on CI), so a new ship's plot can take more of a test's ticks than its timeout: the clamp on a station made a tick
      * before never looked in 100 ticks (the full CI on c3dd68c5f, 2026-12-12). Not yet ticking, this holds the server thread
      * {@link #PLOT_PACE_MILLIS}, so the wait is paced in real time, as {@code CCRealComputerGameTests.pace} paces a computer.
      */
     private static boolean plotTicks(ServerLevel level, BlockPos pos) {
-        long chunk = net.minecraft.world.level.ChunkPos.asLong(pos);
         boolean ticks = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) instanceof net.minecraft.world.level.chunk.LevelChunk loaded
-                && loaded.getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING) && level.areEntitiesLoaded(chunk);
+                && ((com.voidreclaimer.mixin.LevelChunkInvoker) loaded).void_reclaimer$isTicking(pos);
         if (!ticks) {
             try {
                 Thread.sleep(PLOT_PACE_MILLIS);
