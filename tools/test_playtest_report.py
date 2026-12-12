@@ -203,6 +203,22 @@ class Report(unittest.TestCase):
         # A correction is no deliberate move: its snap stays a snap.
         self.assertIn(f"t_ms {T0 + 9500}: correction (ServerFlightHandler.pullBack), 25.0 blocks to 255.00 100.00 0.00\n", lee + "\n")
 
+    def test_a_sample_across_a_deliberate_teleport_sets_no_speed_but_one_across_a_correction_does(self):
+        rec = self.teleported()
+        rows = (rec / "samples.csv").read_text().splitlines()
+        # The recorder's speed is the move since the last sample: the /tp's second reads 200 b/s, the correction's 25.
+        rows[6] = rows[6].replace(",0.00,30.00,", ",200.00,30.00,")
+        rows[11] = rows[11].replace(",0.00,30.00,", ",25.00,30.00,")
+        rows[3] = rows[3].replace(",0.00,30.00,", ",6.00,30.00,")
+        (rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("- speed: top 25.0 b/s, average 3.1 b/s (body's top speed 30.0 b/s); 1 sample across a teleport left out", lee)
+        # A mark round the /tp reads the speeds either side of it, not the jump.
+        events = (rec / "events.jsonl").read_text().splitlines()
+        events.insert(1, event(T0 + 4000, "Lee", "mark", text="tp", by="Lee"))
+        (rec / "events.jsonl").write_text("\n".join(events) + "\n")
+        self.assertIn("- Lee: speed 0.0 to 6.0 b/s", self.section(self.run_tool(rec), f"### t_ms {T0 + 4000}"))
+
     def test_a_teleport_far_off_in_time_or_distance_explains_nothing(self):
         rec = self.teleported()
         text = (rec / "events.jsonl").read_text().replace('"distance": 200.0', '"distance": 90.0')
