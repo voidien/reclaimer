@@ -3,7 +3,7 @@ Fixes known issue `blueprint-file-ask-unlimited`, found by payload-gate-lint: ev
 
 - `network/BlueprintFilePayload.ask`: at most one file sent to a player in any `ANSWER_TICKS` (10) ticks, through an `AskLimit` as `AskBlockNamePayload` has. A client asks for each file only once, so an ask inside the window is not dropped (as the name ask drops it) but waits in the player's queue, answered in turn as windows end; a repeat of one already waiting is not sent twice, and past 32 different files waiting an ask is dropped (no honest client has that many blueprints at once). The queue and the limit forget a player at logout, and everyone when the server stops.
 - `PayloadGatesTest`: `BlueprintFilePayload` is off `NO_GATE` (the lint now holds it gated). `docs/design/ships-and-stations.md` (showing a blueprint).
-- Tests: GameTest `BlueprintGameTests.aClientsAsksForFilesAreAnsweredOneAWindowEachOnce` (four asks in one tick, three of them different: one answered at once, then the others in order, the repeat not twice). Fault: see below.
+- Tests: GameTest `BlueprintGameTests.aClientsAsksForFilesAreAnsweredOneAWindowEachOnce` (four asks in one tick, three of them different: one answered at once, then the others in order, the repeat not twice). Fault (every ask answered at once, the limit ignored): baseline green, caught ("answered at once: 4 of 4 asks").
 - Not seen in a client: a blueprint's hologram arrives as before; a second blueprint's up to half a second later.
 
 ## Decisions pending (for the owner)
