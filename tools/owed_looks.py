@@ -5,8 +5,8 @@ docs/progress/*.md notes, so the owed list at a stretch's end comes without a ha
 
     python3 tools/owed_looks.py [--since YYYY-MM-DD] [--root DIR]
 
-An entry is a `## ` heading ending "(DATE, SLUG)" (or "## SLUG: title (DATE)" in the archived part); a note in
-docs/progress/ is its file name, dated today. A "Not seen in a client" line owes a look for the slugs it names in
+An entry is a `## ` heading ending "(DATE, SLUG)" (or "## SLUG: title (DATE)" in the archived part, or a date anywhere and the slug
+alone in its last parenthesis, "## Batch client look, DATE (`SLUG`)"); a note in docs/progress/ is its file name, dated today. A "Not seen in a client" line owes a look for the slugs it names in
 backticks (only known slugs count), or for its own entry when it names none; a "Client look" line pays it the same
 way. Entries are read oldest first, and within one entry a not-seen beats a look, since such a line marks a part
 left unseen. Prints one line per owed slug, oldest first, then a count; exit 0 either way.
@@ -20,25 +20,55 @@ import sys
 HEAD = re.compile(r'^## (?:(?P<pre>[a-z0-9][a-z0-9-]*): .*?\((?P<d1>\d{4}-\d{2}-\d{2})[^)]*\)'
                   r'|.*\((?P<d2>\d{4}-\d{2}-\d{2}), (?P<post>[a-z0-9][a-z0-9-]*)\))\s*$')
 # A mark opens its line (after a bullet or bold) or a sentence: "Client look:" or "Not seen in a client:".
-MARK = re.compile(r'(?:^[-*\s]*|[.;]\s+)(Client look|Not seen in a client)\s*:')
+# The slug may stand in brackets before the colon: "Client look (names-jade):".
+MARK = re.compile(r'(?:^[-*\s]*|[.;]\s+)(Client look|Not seen in a client)(?:\s*\(`?(?P<paren>[a-z0-9][a-z0-9-]*)`?\))?\s*:')
 # A not-seen whose reason says nothing is there to see owes no look: a tool, docs, a test, the server alone.
 NOTHING = re.compile(r"no (player|text a player|change is meant|game)|nothing (a player|is drawn|to see)|docs\b|\btools?\b|\btests?\b|"
                      r"test[- ](code|harness|only)|server[- ](only|side)|\bCI\b|script|debug (command|readout)|chat (line|readout)|"
                      r"Mission Control|recorder|not player-visible|\bpage\b|server command|nothing (new|drawn)|no screen|no (client )?text|unchanged|"
-                     r"tags\b|pure math", re.I)
+                     r"tags\b|pure math|nothing shows|log line|build setting|GameTest change|CC functions|debug text|server readout|"
+                     r"report file|look comes with|"
+                     r"cannot be heard|command's (text|chat)|file name|config default|key's default|no new text|CC function|crash report|"
+                     r"command-line|drafts", re.I)
 TICKED = re.compile(r'`([a-z0-9][a-z0-9-]*)`')
 
 
+DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
+# The heading's last parenthesis, and in it a part that is a slug alone, ticked or not: "(DATE, `slug`)", "(`slug`, DATE)", "(slug)".
+LAST_PAREN = re.compile(r'\(([^()]*)\)\s*$')
+SLUG_PART = re.compile(r'^\s*`?([a-z0-9][a-z0-9-]*)`?\s*$')
+# An entry with a date but no slug of its own (a batch look titled by its date) gets this mark: it pays the looks it names, owes none.
+NO_SLUG = '#'
+
+
+def heading(line):
+    """(date or None, slug or None) of a `## ` heading."""
+    m = HEAD.match(line)
+    if m:
+        return m.group('d1') or m.group('d2'), m.group('pre') or m.group('post')
+    date = DATE.search(line)
+    slug = None
+    paren = LAST_PAREN.search(line)
+    for part in re.split(r'[,;]', paren.group(1)) if paren else []:
+        s = SLUG_PART.match(part)
+        if s and not DATE.fullmatch(s.group(1)):
+            slug = s.group(1)
+    return date.group(0) if date else None, slug
+
+
 def entries(text):
-    """(date, slug, lines) for each entry of a PROGRESS.md-like text, in file order."""
-    out, cur = [], None
-    for line in text.splitlines():
-        m = HEAD.match(line)
-        if m:
-            cur = (m.group('d1') or m.group('d2'), m.group('pre') or m.group('post'), [])
+    """(date, slug, lines) for each entry of a PROGRESS.md-like text, in file order. A heading with neither a date nor a slug
+    ("## Tests" inside a folded note) goes on the entry above; one with a slug but no date takes the date above (the file runs oldest
+    first); one with a date but no slug is an entry named NO_SLUG plus its line number."""
+    out, cur, last = [], None, '0000-00-00'
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.startswith('## '):
+            date, slug = heading(line)
+            if date is None and slug is None:
+                continue
+            last = date or last
+            cur = (last, slug or f'{NO_SLUG}{n}', [])
             out.append(cur)
-        elif line.startswith('## '):
-            cur = None
         elif cur is not None:
             cur[2].append(line)
     return out
@@ -46,7 +76,7 @@ def entries(text):
 
 def owed(all_entries, since=None):
     """{slug: (date, line)} of the looks still owed. all_entries: (date, slug, lines), any order."""
-    known = {slug for _, slug, _ in all_entries}
+    known = {slug for _, slug, _ in all_entries if not slug.startswith(NO_SLUG)}
     state = {}
     # A batch look (an entry whose "Client look" names another entry's slug) is read after the other entries of its date, so it pays what
     # they owe whichever comes first in the file (look-1212c sorted before station-reach, the look it paid).
@@ -60,10 +90,13 @@ def owed(all_entries, since=None):
             for n, m in enumerate(found):
                 seg = line[m.end():found[n + 1].start() if n + 1 < len(found) else len(line)]
                 head = seg.split(':', 1)[0]
-                named = [s for s in TICKED.findall(head) if s in known] or before
+                named = [s for s in TICKED.findall(head) if s in known] if head.lstrip().startswith('`') else []
+                if m.group('paren') in known:
+                    named = [m.group('paren')]
+                named = named or before
                 before = named
                 k = 'owe' if m.group(1).startswith('Not') else 'pay'
-                if k == 'owe' and named == [slug] and NOTHING.search(seg[:120]):
+                if k == 'owe' and named == [slug] and (slug.startswith(NO_SLUG) or NOTHING.search(seg[:120])):
                     continue
                 for s in named:
                     if k == 'owe':
@@ -85,7 +118,9 @@ def pays_others(entry, known):
         for m in MARK.finditer(line):
             if m.group(1) == 'Client look':
                 head = line[m.end():].split(':', 1)[0]
-                if any(s in known and s != slug for s in TICKED.findall(head)):
+                if m.group('paren') in known and m.group('paren') != slug:
+                    return True
+                if head.lstrip().startswith('`') and any(s in known and s != slug for s in TICKED.findall(head)):
                     return True
     return False
 
