@@ -23,6 +23,7 @@ gives each bundle's player, server kind, Java, memory and GPU from its `system.t
 them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server). A "Problems" section gives each bundle's crash reports (description, exception, Suspected Mods,
 whether our code is in the first trace) and the lines of its logs/latest.log worth a look, counted: ERROR or FATAL lines naming the mod,
 WARN or worse from its own loggers, and exceptions whose trace runs through com.voidreclaimer.
+An "At a glance" table under the heading gives one row a player, the numbers of the player's own section, to compare them first.
 """
 import collections
 import csv
@@ -321,6 +322,23 @@ def player_section(name, rows, events):
             out.append(f"- {EVENT_COUNTS[kind]}: {count}")
     out += grace_lines(events, name)
     out += leave_lines(events, name)
+    return out
+
+
+def glance_section(players, events):
+    """One row a player, to compare them before reading each one's section; the numbers are those of the player's section."""
+    out = ["## At a glance", "",
+           "| Player | Online | Pull backs | Snaps | Carried | Kicks, errors | Deaths | Ping p95 |",
+           "|---|---|---|---|---|---|---|---|"]
+    for name, rows in sorted(players.items()):
+        all_snaps, carried = snaps(rows)
+        all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
+        found, pullbacks = line_up(all_snaps, all_pullbacks, teleports(events, name))
+        pings = [p for p in (number(r.get("ping_ms")) for r in rows) if p is not None and p >= 0]
+        left = [leave_kind(e.get("data", {})) for e in events if e.get("type") == "leave" and e.get("player") == name]
+        deaths = sum(1 for e in events if e.get("type") == "death" and e.get("player") == name)
+        out.append(f"| {name or '(no name)'} | {fmt(len(rows) / 60.0)} min | {pullback_stats(events, name, pullbacks)['count']} | {len(found)}"
+                   f" | {len(carried)} | {sum(1 for k in left if k in ('kick', 'error'))} | {deaths} | {fmt(percentile(pings, 0.95), 0)} ms |")
     return out
 
 
@@ -634,6 +652,8 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems
         out.append(f"No teleport lines, but {len(moved)} pull back, respawn or dimension lines: if the server's build is from "
                    "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
     out.append("")
+    if players:
+        out += glance_section(players, events) + [""]
     if systems:
         out += bundle_section(systems) + [""]
     if problems:
