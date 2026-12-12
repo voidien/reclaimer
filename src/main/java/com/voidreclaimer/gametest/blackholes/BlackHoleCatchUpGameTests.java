@@ -413,6 +413,52 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * A guest who logs back in after their vessel has woken, while it waits to be caught up (loaded, still behind), is armed for it, as one
+     * armed before the wake stays armed ({@link #aGuestStaysArmedWhileTheirVesselWaitsToCatchUp}). Their login ended their line as soon as
+     * the vessel was loaded, so its catch-up a tick or two later left them where they came back: in solo 12-12b's catch-up look a guest who
+     * logged out flying just over a deck orbiting a black hole came back at rest, the deck caught up elsewhere, and fell in
+     * (crew-login-behind). The login is the real one ({@code PlayerLoggedInEvent}), the line as a logout aboard writes it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aGuestWhoLogsInWhileTheirVesselWaitsToCatchUpIsArmed(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(1, 0, 0), 12);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[1];
+        double r = 12 * flight.hole.edge();
+        long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                // The speed withCircle gives it is Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
+                .thenExecute(() -> wake(helper, flight, halfLap, false, true))
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    UUID id = flight.deck.ship().getUniqueId();
+                    try {
+                        helper.assertTrue(ShipCatchUp.isBehind(space, id), "the deck was caught up at once: the wait this test reads never came, "
+                                + ShipCatchUp.last(space, id));
+                        Vec3 at = middle(flight.deck);
+                        guest[0] = TestPlayers.survivalInDeepSpace(helper, at.x + 40.5, at.y, at.z + 0.5);
+                        CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), id, Optional.empty(), 0));
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                                new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(guest[0]));
+                        helper.assertTrue(CrewAway.of(server, guest[0].getUUID()).isPresent(),
+                                "the guest's line ended at their login with their vessel loaded but still behind, before its catch-up");
+                        helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest was not armed at their login while their vessel waits to catch up");
+                    } finally {
+                        if (guest[0] != null) {
+                            TestPlayers.remove(guest[0]);
+                            CrewAway.take(server, guest[0].getUUID());
+                        }
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
      * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
      * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move. Their client is sent the

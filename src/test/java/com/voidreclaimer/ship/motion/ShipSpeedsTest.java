@@ -32,6 +32,24 @@ class ShipSpeedsTest {
         assertEquals(ORBIT, speeds.arrived(ship).orElseThrow());
     }
 
+    /**
+     * A ship away last step, with a row, waits to come back until the step hands its speeds back; one there all along, one that has
+     * come back and one with no row never wait (crew-login-behind: a guest's arm stays while their vessel waits to wake).
+     */
+    @Test
+    void aShipBackWithARowWaitsToArriveUntilItsSpeedsAreHandedBack() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID ship = UUID.randomUUID();
+        speeds.seen(ship, ORBIT);
+        speeds.endStep(Set.of(ship));
+        assertFalse(speeds.waitsToArrive(ship), "a ship there all along waits to arrive");
+        speeds.endStep(Set.of());
+        assertTrue(speeds.waitsToArrive(ship), "a ship away last step with a row does not wait to arrive");
+        speeds.arrived(ship);
+        assertFalse(speeds.waitsToArrive(ship), "a ship whose speeds were handed back still waits to arrive");
+        assertFalse(speeds.waitsToArrive(UUID.randomUUID()), "a ship with no row waits to arrive");
+    }
+
     @Test
     void anUnknownShipGetsNothing() {
         ShipSpeeds speeds = new ShipSpeeds();
