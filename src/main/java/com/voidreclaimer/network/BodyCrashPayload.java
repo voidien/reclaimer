@@ -31,7 +31,19 @@ public record BodyCrashPayload(double x, double y, double z) implements CustomPa
     /** Runs on the server thread. */
     static void handle(BodyCrashPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            BodyCrash.heard(player, new Vec3(payload.x(), payload.y(), payload.z()));
+            receive(player, payload);
         }
+    }
+
+    /**
+     * The report as {@link #handle} takes it: through the per-tick gate ({@link ImpactReports#crash}), then {@code BodyCrash.heard}. False for one
+     * past the gate this tick, dropped unread. Server thread only.
+     */
+    public static boolean receive(ServerPlayer player, BodyCrashPayload payload) {
+        if (!ImpactReports.crash(player)) {
+            return false;
+        }
+        BodyCrash.heard(player, new Vec3(payload.x(), payload.y(), payload.z()));
+        return true;
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 /**
  * What the Orbital Computer's readout says (docs/design/plans.md, "The Orbital Computer", PR (3); the owner's answers {@code n1211b-orb-*}):
  * from {@link OrbitPlot.Readout}, its rows in order, each as its forms widest first ({@link HudPiece#fitted} shows the first that fits):
- * the speed against a circle's here, the closest and farthest passes from the edge with the lap's time, the speed to add for a circle and
+ * the speed against a circle's here, a body's top speed here (n1211w-idea-orbit-top-readout), the closest and farthest passes from the edge with the lap's time, the speed to add for a circle and
  * which way, and, red, a warning when the path dips to the point of no return. Pure, so {@code OrbitalComputerLinesTest} checks it.
  */
 public final class OrbitalComputerLines {
@@ -43,10 +43,22 @@ public final class OrbitalComputerLines {
 
     /** {@link #rows(OrbitPlot.Readout, boolean, boolean)}, its passes measured off a big rock rather than a black hole's edge when {@code aroundRock}. */
     public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime, boolean fallsIn, boolean aroundRock) {
-        List<List<Component>> rows = new ArrayList<>(4);
+        return rows(readout, burnTime, fallsIn, aroundRock, Double.NaN);
+    }
+
+    /**
+     * {@link #rows(OrbitPlot.Readout, boolean, boolean, boolean)}, with a row under the speeds giving {@code top}, the body's top speed here
+     * in blocks a second (a big rock's field raises it: rock-orbit lever A), so whether a circle is in reach shows at a glance; none when
+     * {@code top} is NaN (a vessel's, whose top is not modelled) or not above zero.
+     */
+    public static List<List<Component>> rows(OrbitPlot.Readout readout, boolean burnTime, boolean fallsIn, boolean aroundRock, double top) {
+        List<List<Component>> rows = new ArrayList<>(5);
         String speed = tenths(readout.speed());
         String circle = tenths(readout.circleSpeed());
         rows.add(forms("speed", speed, circle));
+        if (top > 0.0) {
+            rows.add(forms("top", tenths(top)));
+        }
         rows.add(passes(readout, fallsIn, aroundRock));
         rows.add(burn(readout.burn(), burnTime));
         return rows;
