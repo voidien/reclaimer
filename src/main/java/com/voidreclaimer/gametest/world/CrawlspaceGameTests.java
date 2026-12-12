@@ -64,6 +64,24 @@ public final class CrawlspaceGameTests {
         helper.succeed();
     }
 
+    /** {@code relic build} names where a wreck's cache and heavy parts stand (relic-build-says-where): the one cache, every heavy part, nothing else. */
+    @GameTest(template = "empty")
+    public static void aBuiltWrecksLandmarksAreItsCacheAndHeavyParts(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Relics.Entry ark = Relics.designs(server.registryAccess()).stream().filter(entry -> entry.id().equals(VoidReclaimer.id("ark"))).findFirst().orElseThrow();
+        List<Relics.Placed> placed = List.of();
+        for (long seed = 424_242L; seed < 424_262L && placed.stream().noneMatch(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())); seed++) {
+            placed = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(215_200, 300, 6_000), seed, 0), ark);
+        }
+        List<Relics.Placed> marks = Relics.landmarks(ark, placed);
+        long caches = marks.stream().filter(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())).count();
+        long heavy = placed.stream().filter(block -> block.state().is(ModBlocks.HEAVY_SALVAGE)).count();
+        helper.assertTrue(caches == 1, "the landmarks hold " + caches + " caches");
+        helper.assertTrue(heavy > 0, "the ark has no heavy part");
+        helper.assertTrue(marks.size() == heavy + 1, marks.size() + " landmarks for 1 cache and " + heavy + " heavy parts");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aDroneCrawlsToTheCacheAndAMechDoesNot(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
