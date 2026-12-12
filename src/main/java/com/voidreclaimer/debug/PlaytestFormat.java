@@ -14,6 +14,14 @@ public final class PlaytestFormat {
     /** The first line of {@code samples.csv}. */
     public static final String HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt,riding";
 
+    /**
+     * Whether a {@code sable_track} line is due: the ship Sable tracks a player on (its id, empty for none) is {@code now}, and was
+     * {@code before} at the last tick (null: not seen yet, when only a ship is worth a line). Pure.
+     */
+    public static boolean trackChanged(String before, String now) {
+        return before == null ? !now.isEmpty() : !before.equals(now);
+    }
+
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
 
     private PlaytestFormat() {}

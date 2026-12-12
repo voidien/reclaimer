@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * A static map or set keyed by an entity says which side it is for. An entity's {@code equals} and {@code hashCode} compare its id, and a
  * singleplayer host's own client player has its server player's id, so a static map keyed so is shared by the two: one side's write is the
- * other's read (BroughtIn's record had it, Drift's mark has it: docs/known-issues/drift-host-shared-map.md; idea n1201d-static-entity-maps).
+ * other's read (BroughtIn's record and Drift's mark had it; idea n1201d-static-entity-maps).
  * Each such field, outside {@code client/}, either keys by the object itself ({@code IdentityHashMap}, Guava's {@code MapMaker().weakKeys()})
  * or has "Side: server", "Side: client" or "Side: both" in the comment just above it, "both" saying why sharing is meant or where it is a
  * known issue. A key type that is one side's own ({@code ServerPlayer}, {@code LocalPlayer}, {@code AbstractClientPlayer}) says it already.

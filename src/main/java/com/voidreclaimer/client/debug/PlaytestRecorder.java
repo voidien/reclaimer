@@ -80,6 +80,8 @@ public final class PlaytestRecorder {
     private static Vec3 beforeMove;
     private static boolean movedByServer;
     private static Boolean wasHeld;
+    /** The ship Sable tracked the player on at the last tick, empty for none, null before the first ({@code sable_track} lines). */
+    private static String lastTrack;
     /** Ticks since this client's last let-go, for its letgo_after lines ({@link PlaytestLines#LETGO_AFTER_TICKS}); -1 when none is followed. */
     private static int sinceLetGo = -1;
     private static String lastDimension;
@@ -235,6 +237,7 @@ public final class PlaytestRecorder {
         beforeMove = null;
         movedByServer = false;
         wasHeld = null;
+        lastTrack = null;
         sinceLetGo = -1;
         lastDimension = player.level().dimension().location().toString();
         lastLevel = GForceHudLine.level();
@@ -407,6 +410,16 @@ public final class PlaytestRecorder {
             }
         }
         wasHeld = held;
+        // Sable carrying the player on a ship by this client's copy of its pose (record-sable-track): each start, end or change of ship.
+        var ship = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
+        String track = ship == null ? "" : ship.getUniqueId().toString();
+        if (com.voidreclaimer.debug.PlaytestFormat.trackChanged(lastTrack, track)) {
+            Vec3 v = player.getDeltaMovement();
+            Map<String, Object> data = PlaytestLines.heldData(held, pos.x, pos.y, pos.z, v.x, v.y, v.z);
+            data.put("ship", track);
+            event("sable_track", data);
+        }
+        lastTrack = track;
         String dimension = player.level().dimension().location().toString();
         if (!dimension.equals(lastDimension)) {
             Map<String, Object> data = new LinkedHashMap<>();
