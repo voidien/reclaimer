@@ -4,6 +4,7 @@ import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
 import com.voidreclaimer.gametest.api.KeptItemsGameTests;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
@@ -2279,8 +2280,8 @@ public final class StationGameTests {
                 StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
                 core.setStationName("DockAhead");
                 helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
-                // The Helm picks its clamp again every ten ticks.
-                helper.runAfterDelay(15, () -> {
+                // The Helm picks its clamp again every ten ticks, once the visitor's new plot ticks (PlotTicks).
+                PlotTicks.whenAboardTicks(helper, () -> shipNamed(space, "vr_test_" + pos.getX()), 15, () -> {
                     var visitor = shipNamed(space, "vr_test_" + pos.getX());
                     helper.assertTrue(visitor != null, "no visitor ship");
                     var helm = com.voidreclaimer.ship.Ships.helmNearest(space, visitor,

@@ -16,6 +16,9 @@
 #   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
 #                                             join and second start go through it while it runs (a player already in rejoins)
 #   tools/client-test/mp.sh lag off | lag    stop the proxy | say whether it runs and at what delay
+#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]   lag, server, both
+#                                             clients, Tester2 let go N times from a fast deck; prints debug speedcheck's pull backs and
+#                                             PASS or WARN (check_held.py; run it as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
 #
 # A console command runs in the Overworld, where our dimension lock refuses a teleport ("Navigation error"): name the dimension,
 #   mp.sh server cmd "/execute in void_reclaimer:deep_space run teleport Tester2 1.5 71 38.5 180 0" (or "... run teleport Tester2 Dev").
@@ -180,8 +183,12 @@ case "${1:-} ${2:-}" in
         ;;
     esac
     ;;
+check-held*)
+    shift
+    exec python3 -I tools/client-test/check_held.py "$@"
+    ;;
 *)
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

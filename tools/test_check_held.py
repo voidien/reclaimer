@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""tools/client-test/check_held.py reads `debug speedcheck` and `debug held` right and says PASS or WARN by its rule (mp-check-held).
+
+    python3 tools/test_check_held.py
+"""
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, 'client-test'))
+import check_held  # noqa: E402
+
+NONE_YET = """Speed check for Tester2 (since login or respawn): 0 checks, 0 pulled back
+  closest pass: none yet (a check needs a second of thruster flight)
+  last pull back: none
+  vanilla pull backs: none"""
+
+SOME = """Speed check for Tester2 (since login or respawn): 12 checks, 1 pulled back
+  closest pass: 91% of the distance allowed (moved 9.1 of 10.0 blocks in 20 ticks), 3 s ago
+  last pull back: moved 12.0 of 10.0 blocks allowed in 20 ticks (120%), 1 s ago
+  vanilla pull backs: 5 (4 moved too quickly, 1 moved wrongly; 2 held, 3 within 40 ticks of a let-go)
+  last vanilla pull back: moved too quickly, 14.9 blocks off, 6 ticks after a let-go, 0 s ago"""
+
+
+def reading(**counts):
+    base = {'vanilla': 0, 'held': 0, 'near': 0, 'pulled': 0}
+    base.update(counts)
+    return base
+
+
+class ParseTest(unittest.TestCase):
+    def test_no_pull_backs_reads_zero(self):
+        r = check_held.parse_speedcheck(NONE_YET)
+        self.assertEqual((r['player'], r['checks'], r['pulled'], r['vanilla'], r['near'], r['last_vanilla']), ('Tester2', 0, 0, 0, 0, None))
+
+    def test_counts_by_kind(self):
+        r = check_held.parse_speedcheck(SOME)
+        self.assertEqual((r['checks'], r['pulled'], r['vanilla'], r['too_quick'], r['wrongly'], r['held'], r['near']), (12, 1, 5, 4, 1, 2, 3))
+        self.assertEqual(r['last_vanilla'], 'moved too quickly, 14.9 blocks off, 6 ticks after a let-go, 0 s ago')
+
+    def test_one_check_singular(self):
+        r = check_held.parse_speedcheck(NONE_YET.replace('0 checks', '1 check'))
+        self.assertEqual(r['checks'], 1)
+
+    def test_an_error_is_none(self):
+        self.assertIsNone(check_held.parse_speedcheck('No player was found'))
+
+    def test_held_by(self):
+        self.assertEqual(check_held.held_by('Tester2: held by Orbit Test 30, face up, by the hold rule; pull 0.0800 b/t² (100% of normal)'), 'Orbit Test 30')
+        self.assertIsNone(check_held.held_by('Tester2: not held\n  not taken: no field'))
+
+    def test_record_dir(self):
+        self.assertEqual(check_held.record_dir('Recording to ./void_reclaimer/playtest/20261211-201500 (2 online). Stop with ...'),
+                         './void_reclaimer/playtest/20261211-201500')
+        self.assertIsNone(check_held.record_dir('Not recording.'))
+
+
+class VerdictTest(unittest.TestCase):
+    def test_window_is_the_difference(self):
+        before = check_held.parse_speedcheck(NONE_YET)
+        after = check_held.parse_speedcheck(SOME)
+        self.assertEqual(check_held.window(before, after), reading(vanilla=5, held=2, near=3, pulled=1))
+        later = check_held.parse_speedcheck(SOME.replace('5 (4 moved', '6 (5 moved').replace('3 within', '4 within'))
+        self.assertEqual(check_held.window(after, later), reading(near=1, vanilla=1))
+
+    def test_clean_let_gos_pass(self):
+        self.assertTrue(check_held.verdict([reading(), reading(), reading()]).startswith('PASS'))
+
+    def test_a_vanilla_pull_back_warns(self):
+        v = check_held.verdict([reading(), reading(vanilla=1, near=1), reading()])
+        self.assertTrue(v.startswith('WARN'), v)
+        self.assertIn('let-go 2 (of 3)', v)
+
+    def test_a_held_pull_back_in_the_window_warns(self):
+        self.assertTrue(check_held.verdict([reading(vanilla=1, held=1)]).startswith('WARN'))
+
+    def test_the_mods_own_pull_back_warns(self):
+        self.assertTrue(check_held.verdict([reading(pulled=1)]).startswith('WARN'))
+
+    def test_a_missing_reading_or_none_warns(self):
+        self.assertTrue(check_held.verdict([reading(), None]).startswith('WARN'))
+        self.assertTrue(check_held.verdict([]).startswith('WARN'))
+
+
+class UsageTest(unittest.TestCase):
+    def test_mp_sh_lists_and_dispatches_check_held(self):
+        mp = os.path.join(HERE, 'client-test', 'mp.sh')
+        usage = subprocess.run([mp], capture_output=True, text=True).stdout
+        self.assertIn('check-held', usage)
+        help_text = subprocess.run([mp, 'check-held', '--help'], capture_output=True, text=True).stdout
+        self.assertIn('--letgos', help_text)
+
+
+if __name__ == '__main__':
+    unittest.main()

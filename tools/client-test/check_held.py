@@ -1,0 +1,200 @@
+"""One multiplayer check of a held player let go from a fast deck under real lag (tools/client-test/mp.sh check-held).
+
+    tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]
+
+It starts the lag proxy (mp.sh lag MS), the dedicated server, the usual test client (Dev) and the second (Tester2) through it, then N
+times: builds `scene orbit aboard` round Tester2 (held on the 30-block deck), sets that deck going at BPS blocks a second (debug shipspeed,
+straight up; 0 keeps the orbit's own ~16 b/s), lets Tester2 go (`debug thrusters on`, as X on foot; `release`: `debug hold Tester2
+release`), and reads `debug speedcheck Tester2` before and 2 s after. It prints each let-go's pull backs, the totals, the last vanilla pull
+back, a PASS or WARN line (WARN on any pull back within 2 s of a let-go: vanilla's, held or not, or the mod's own speed check), and where the
+recorders wrote (mp.sh starts every game recording; the server's `debug record start` and Tester2's `/vrclient record start` are
+sent too, for VR_MP_RECORD=0). It stops all it started unless --keep.
+
+Run it as a whole-machine heavy job: VR_HEAVY_WHOLE=1 tools/heavy.sh tools/client-test/mp.sh check-held
+The parsing and the PASS/WARN rule are pure (tools/test_check_held.py).
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+MP = os.path.join(HERE, 'mp.sh')
+QUICK = os.path.join(HERE, 'quick.sh')
+RCON_PORT, RCON_PASSWORD = 25575, 'vrtest'
+DECK_PLAYER, WATCHER = 'Tester2', 'Dev'
+# How long after a let-go its pull backs are read: 2 s, SpeedCheckStats.NEAR_LET_GO_TICKS.
+WINDOW_S = 2.0
+
+_HEAD = re.compile(r'Speed check for (\S+) \(since login or respawn\): (\d+) checks?, (\d+) pulled back')
+_VANILLA = re.compile(r'vanilla pull backs: (\d+) \((\d+) moved too quickly, (\d+) moved wrongly; (\d+) held, (\d+) within \d+ ticks of a let-go\)')
+_LAST_VANILLA = re.compile(r'last vanilla pull back: (.*)')
+
+
+def parse_speedcheck(text):
+    """`debug speedcheck PLAYER`'s reply as numbers: checks, pulled (the mod's own pull backs), vanilla, too_quick, wrongly, held,
+    near (within 40 ticks of a let-go), last_vanilla (its line, or None). None when the reply is not a speed check's (an error)."""
+    head = _HEAD.search(text)
+    if not head:
+        return None
+    out = {'player': head.group(1), 'checks': int(head.group(2)), 'pulled': int(head.group(3)),
+           'vanilla': 0, 'too_quick': 0, 'wrongly': 0, 'held': 0, 'near': 0, 'last_vanilla': None}
+    vanilla = _VANILLA.search(text)
+    if vanilla:
+        for key, value in zip(('vanilla', 'too_quick', 'wrongly', 'held', 'near'), vanilla.groups()):
+            out[key] = int(value)
+    last = _LAST_VANILLA.search(text)
+    if last:
+        out['last_vanilla'] = last.group(1).strip()
+    return out
+
+
+def window(before, after):
+    """The pull backs between two readings round one let-go: vanilla's (all, held, near a let-go) and the mod's own."""
+    return {key: after[key] - before[key] for key in ('vanilla', 'held', 'near', 'pulled')}
+
+
+def verdict(windows):
+    """PASS when no let-go's window had a pull back of any kind, else WARN naming how many let-gos had one. A window missing (a reading
+    failed) is a WARN too: no number is no pass."""
+    if not windows:
+        return 'WARN: no let-go was read'
+    bad = [i + 1 for i, w in enumerate(windows) if w is None or w['vanilla'] > 0 or w['pulled'] > 0]
+    if not bad:
+        return 'PASS: no pull back within 2 s of any of the %d let-gos' % len(windows)
+    return 'WARN: a pull back within 2 s of let-go %s (of %d)' % (', '.join(map(str, bad)), len(windows))
+
+
+def held_by(text):
+    """The frame named by `debug held`'s first line ("NAME: held by SHIP, face ..."), or None when not held."""
+    match = re.search(r': held by (.+?), face ', text)
+    return match.group(1) if match else None
+
+
+def record_dir(text):
+    """The folder `debug record start` or `status` names (a path ending in playtest/<stamp>), or None."""
+    match = re.search(r'(\S*playtest[/\\][\w.-]+)', text)
+    return match.group(1).rstrip('.,;:)') if match else None
+
+
+# ---- the run (not pure) ----
+
+def rcon(command):
+    sys.path.insert(0, HERE)
+    import rcon as client  # noqa: E402 (rcon.py beside this file)
+    try:
+        return client.run(RCON_PORT, RCON_PASSWORD, command)
+    except (OSError, PermissionError) as e:
+        return 'rcon failed: %s' % e
+
+
+def as_deck(command):
+    return rcon('/execute as %s at %s run void_reclaimer %s' % (DECK_PLAYER, DECK_PLAYER, command))
+
+
+def mp(*args, check=True):
+    result = subprocess.run([MP, *args], cwd=ROOT, text=True, capture_output=True)
+    out = (result.stdout + result.stderr).strip()
+    print('  mp.sh %s: %s' % (' '.join(args), out.splitlines()[-1] if out else '(no output)'), flush=True)
+    if check and result.returncode != 0:
+        raise SystemExit('mp.sh %s failed:\n%s' % (' '.join(args), out))
+    return out
+
+
+def wait_held(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        frame = held_by(rcon('/void_reclaimer debug held %s' % DECK_PLAYER))
+        if frame:
+            return frame
+        time.sleep(1.0)
+    return None
+
+
+def speedcheck():
+    return parse_speedcheck(rcon('/void_reclaimer debug speedcheck %s' % DECK_PLAYER))
+
+
+def one_letgo(i, args):
+    print('Let-go %d:' % i, flush=True)
+    as_deck('scene orbit aboard 30')
+    frame = wait_held(45)
+    if not frame:
+        print('  %s is not held on the deck after 45 s: %s' % (DECK_PLAYER, rcon('/void_reclaimer debug held %s' % DECK_PLAYER).splitlines()[:2]))
+        return None
+    if i == 1:
+        rcon('/execute in void_reclaimer:deep_space run teleport %s %s' % (WATCHER, DECK_PLAYER))
+    if args.speed > 0:
+        print('  ' + as_deck('debug shipspeed 0 %g 0' % args.speed).strip().splitlines()[0])
+    time.sleep(3.0)  # the client rides the deck at its speed a while, as a player would
+    before = speedcheck()
+    rcon('/void_reclaimer debug record mark check-held let-go %d' % i)
+    if args.how == 'release':
+        rcon('/void_reclaimer debug hold %s release' % DECK_PLAYER)
+    else:
+        as_deck('debug thrusters on')
+    time.sleep(WINDOW_S)
+    after = speedcheck()
+    still = held_by(rcon('/void_reclaimer debug held %s' % DECK_PLAYER))
+    if before is None or after is None:
+        print('  no speed check reading')
+        return None
+    w = window(before, after)
+    print('  held by %s, let go (%s)%s; in 2 s: %d vanilla pull backs (%d held, %d near the let-go), %d by the mod\'s speed check'
+          % (frame, args.how, '' if not still else ', but held again by ' + still, w['vanilla'], w['held'], w['near'], w['pulled']), flush=True)
+    if w['vanilla'] > 0 and after['last_vanilla']:
+        print('  last vanilla pull back: ' + after['last_vanilla'])
+    as_deck('debug thrusters off')
+    return w
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog='mp.sh check-held', description=__doc__.split('\n')[0])
+    parser.add_argument('--lag', type=int, default=150, help='ms each way (mp.sh lag), default 150')
+    parser.add_argument('--letgos', type=int, default=3, help='how many let-gos, default 3')
+    parser.add_argument('--speed', type=float, default=60.0, help='the deck\'s speed in b/s, straight up (debug shipspeed); 0 keeps its orbit')
+    parser.add_argument('--how', choices=('thrusters', 'release'), default='thrusters', help='let go by the thruster switch (X), or debug hold release')
+    parser.add_argument('--keep', action='store_true', help='leave the server, clients and lag running')
+    args = parser.parse_args(argv)
+
+    print('check-held: lag %d ms, %d let-gos, deck at %s, let go by %s' % (args.lag, args.letgos,
+          '%g b/s' % args.speed if args.speed > 0 else 'its orbit', args.how), flush=True)
+    mp('lag', str(args.lag))
+    windows = []
+    try:
+        mp('server', 'start')
+        mp('join')
+        mp('second', 'start', DECK_PLAYER)
+        rec = rcon('/void_reclaimer debug record start')
+        mp('second', 'cmd', '/vrclient record start', check=False)
+        time.sleep(3.0)
+        for i in range(1, args.letgos + 1):
+            windows.append(one_letgo(i, args))
+        final = rcon('/void_reclaimer debug speedcheck %s' % DECK_PLAYER)
+        status = rcon('/void_reclaimer debug record status')
+        print('debug speedcheck %s at the end:' % DECK_PLAYER)
+        print('\n'.join('  ' + line for line in final.strip().splitlines()))
+        folder = record_dir(status) or record_dir(rec)
+        server_dir = os.path.normpath(os.path.join(ROOT, 'run-server', folder)) if folder and not os.path.isabs(folder) else folder
+        print('Server recording: %s' % (server_dir or rec.strip()))
+        print('Clients\' recordings: %s (Dev), %s (Tester2)' % (os.path.join(ROOT, 'run', 'void_reclaimer', 'playtest'),
+                                                               os.path.join(ROOT, 'run-2', 'void_reclaimer', 'playtest')))
+        if server_dir:
+            print('Sum them up: python3 tools/playtest_report.py %s run/void_reclaimer/playtest run-2/void_reclaimer/playtest' % os.path.relpath(server_dir, ROOT))
+        print(verdict(windows))
+    finally:
+        if not args.keep:
+            rcon('/void_reclaimer debug record stop')
+            mp('second', 'cmd', '/vrclient record stop', check=False)
+            mp('second', 'stop', check=False)
+            subprocess.run([QUICK, 'stop'], cwd=ROOT, capture_output=True)
+            mp('server', 'stop', check=False)
+            mp('lag', 'off', check=False)
+    return 0 if windows and all(w is not None for w in windows) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
