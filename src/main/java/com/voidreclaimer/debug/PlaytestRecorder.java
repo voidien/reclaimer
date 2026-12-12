@@ -23,6 +23,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -309,7 +310,8 @@ public final class PlaytestRecorder {
             recording.players.add(name(player));
             PlaytestFormat.Row row = new PlaytestFormat.Row(ms, tick, name(player), dim, player.getX(), player.getY(), player.getZ(), speed,
                     Handling.of(player).maxSpeed() * 20.0, Holds.isHeld(player), vessel(player),
-                    recording.pullbacks.getOrDefault(player.getUUID(), 0L), player.connection.latency(), second.tps(), second.mspt());
+                    recording.pullbacks.getOrDefault(player.getUUID(), 0L), player.connection.latency(), second.tps(), second.mspt(),
+                    riding(player));
             recording.writer.sample(PlaytestFormat.row(row));
             recording.rows++;
         }
@@ -449,6 +451,12 @@ public final class PlaytestRecorder {
 
     private static String name(ServerPlayer player) {
         return player.getGameProfile().getName();
+    }
+
+    /** The type of the entity {@code player} rides at the root (a Helm's seat, whatever the seat rides), empty for none. */
+    static String riding(ServerPlayer player) {
+        Entity root = player.getRootVehicle();
+        return root == player ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(root.getType()).toString();
     }
 
     /** The vessel {@code player} goes with: the held body's frame ship or deck, else the ship Sable tracks it on; empty for none. */

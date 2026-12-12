@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public final class PlaytestFormat {
     /** The first line of {@code samples.csv}. */
-    public static final String HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt";
+    public static final String HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt,riding";
 
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
 
@@ -21,16 +21,20 @@ public final class PlaytestFormat {
     /**
      * One player's second: the wall clock ({@code tMs}), the server tick, where it is, its speed over the last second as the server saw it
      * (NaN when there is no last second to measure from: the first sample, or a change of dimension), its body's top speed, whether it is
-     * held, the vessel it goes with (empty for none), vanilla's pull backs of it so far, its ping and the server's last second.
+     * held, the vessel it goes with (empty for none), vanilla's pull backs of it so far, its ping, the server's last second, and the type
+     * of the entity it rides at the root (a Helm's seat, {@code void_reclaimer:helm_seat}; empty when it rides nothing), last so that a reader
+     * of the older columns reads on as before.
      */
     public record Row(long tMs, long tick, String player, String dim, double x, double y, double z, double speedBps, double topBps,
-            boolean held, String vessel, long pullbacks, int pingMs, double tps, double mspt) {}
+            boolean held, String vessel, long pullbacks, int pingMs, double tps, double mspt,
+            String riding) {}
 
     /** The {@code samples.csv} line of {@code row}, with no line end. */
     public static String row(Row row) {
         return row.tMs() + "," + row.tick() + "," + csv(row.player()) + "," + csv(row.dim()) + "," + fixed(row.x(), 2) + "," + fixed(row.y(), 2)
                 + "," + fixed(row.z(), 2) + "," + fixed(row.speedBps(), 2) + "," + fixed(row.topBps(), 2) + "," + (row.held() ? "1" : "0") + ","
-                + csv(row.vessel()) + "," + row.pullbacks() + "," + row.pingMs() + "," + fixed(row.tps(), 2) + "," + fixed(row.mspt(), 2);
+                + csv(row.vessel()) + "," + row.pullbacks() + "," + row.pingMs() + "," + fixed(row.tps(), 2) + "," + fixed(row.mspt(), 2)
+                + "," + csv(row.riding());
     }
 
     /**

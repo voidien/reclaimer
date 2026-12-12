@@ -20,20 +20,28 @@ class PlaytestRecordTest {
 
     @Test
     void theHeaderNamesTheColumnsTheReportReads() {
-        assertEquals("t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt", PlaytestFormat.HEADER);
+        assertEquals("t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt,riding", PlaytestFormat.HEADER);
     }
 
     @Test
     void aRowHasOneFieldPerColumnAndAnEmptySpeedWithNoSecondToMeasure() {
         String row = PlaytestFormat.row(new PlaytestFormat.Row(1700000000123L, 4020, "Steve", "void_reclaimer:deep_space", 10.004, -64.5, -0.001,
-                Double.NaN, 31.5, true, "", 3, 42, 19.876, 12.345));
-        assertEquals("1700000000123,4020,Steve,void_reclaimer:deep_space,10.00,-64.50,0.00,,31.50,1,,3,42,19.88,12.35", row);
+                Double.NaN, 31.5, true, "", 3, 42, 19.876, 12.345, ""));
+        assertEquals("1700000000123,4020,Steve,void_reclaimer:deep_space,10.00,-64.50,0.00,,31.50,1,,3,42,19.88,12.35,", row);
+        assertEquals(PlaytestFormat.HEADER.split(",").length, row.split(",", -1).length);
+    }
+
+    @Test
+    void aRiderNamesWhatItRidesInTheLastColumn() {
+        String row = PlaytestFormat.row(new PlaytestFormat.Row(1, 2, "Dev", "x", 0, 0, 0, 18.6, 10.0, false, "", 0, 0, 20, 1,
+                "void_reclaimer:helm_seat"));
+        assertTrue(row.endsWith(",20.00,1.00,void_reclaimer:helm_seat"), row);
         assertEquals(PlaytestFormat.HEADER.split(",").length, row.split(",", -1).length);
     }
 
     @Test
     void aFieldWithACommaOrQuoteIsQuoted() {
-        String row = PlaytestFormat.row(new PlaytestFormat.Row(1, 2, "a,\"b\"", "x", 0, 0, 0, 1.0, 2.0, false, "v", 0, 0, 20, 1));
+        String row = PlaytestFormat.row(new PlaytestFormat.Row(1, 2, "a,\"b\"", "x", 0, 0, 0, 1.0, 2.0, false, "v", 0, 0, 20, 1, ""));
         assertTrue(row.startsWith("1,2,\"a,\"\"b\"\"\",x,"), row);
         assertTrue(row.contains(",0,v,0,0,"), row);
     }
