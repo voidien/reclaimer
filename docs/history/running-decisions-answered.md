@@ -2,6 +2,25 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 16 answers
+
+- `n1211w-idea-teleport-jump-bunched` Count a bunched jump over 8 blocks as a speed violation: **Later** Left for later.
+- `n1211w-idea-mp-lag` A lag switch for <code>mp.sh</code>: **Build it** Next: building.
+- `n1211w-idea-speedcheck-pullbacks` <code>debug speedcheck</code> also counts vanilla's own pull-backs: **Build it** Next: building.
+- `n1211w-idea-wake-dry-hold` The wake line says what the hold rule would decide: **Build it** Next: building.
+- `n1211w-idea-dock-refusal-number` The separation key's "Can't: ..." says the number behind it: **Build it** Next: building.
+- `n1211w-idea-cp-reach-aboard` The Control Panel counts the ship you stand on as in reach: **Build it** Built again; its ship is queued (w86).
+- `n1211w-da-scene-rock-name` <code>scene orbit rock aboard</code>: its name, its deck, and a deck launched on the circle: **Keep** Kept as built.
+- `n1211w-da-held-release-grace` A short grace from vanilla's "moved too quickly" after a let-go: **Keep** Kept as built.
+- `n1211w-da-debug-hold-floorless-look` <code>debug hold</code> warns of a body with no deck under it: **Keep** Kept as built.
+- `n1211w-da-mp-held-position` The server ignores a held player's world position in move packets: **Keep** Kept as built.
+- `n1211w-da-link-wake-line` <code>link status</code> says what a wake now would do: **Keep** Kept as built.
+- `n1211w-da-dock-readout-search` With no frame the key would pick, it reads the nearest within 64 blocks: **Keep** Kept as built.
+- `n1211w-da-dock-readout-name` The dock readout is <code>link dockgate &lt;player&gt;</code>: **Keep** Kept as built.
+- `n1211w-q-rock-orbit-lever-2` After the spike: does a Drone need to orbit a giant rock's outer band?: **Lever A: top speed rises in a rock's field** Next: building Lever A from the spike, with a per-tick cache in Handling.of.
+- `n1211w-q-mp-held-walk-stats` Should walking on a vessel's deck count in the distance statistics?: **Later** Left for later.
+- `n1211w-q-hold-login-load` Logging in held on a vessel loads that vessel: **Build it** Next: building (a region ticket at the vessel's last place, from ShipResume).
+
 ## Moved 2026-12-11: 3 answers
 
 - `n1211w-idea-scene-orbit-rock-aboard` A <code>scene orbit rock aboard</code> variant: **Build it** Built: /void_reclaimer scene orbit rock aboard, a lit deck seated at the Helm on its circle round a big rock (scene-orbit-rock-aboard, c3dd68c5f). The client look at the VESSEL panel by a rock is still owed.
