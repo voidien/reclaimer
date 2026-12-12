@@ -13,4 +13,10 @@ public interface HeldEntity {
     long void_reclaimer$serverMoved();
 
     void void_reclaimer$setServerMoved(long gameTime);
+
+    /** The server's last let-go of this body from a hold ({@link ReleaseGrace}), null for none. Server only, never saved. */
+    @Nullable
+    ReleaseGrace.Mark void_reclaimer$released();
+
+    void void_reclaimer$setReleased(@Nullable ReleaseGrace.Mark mark);
 }
