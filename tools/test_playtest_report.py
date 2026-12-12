@@ -358,19 +358,22 @@ class Report(unittest.TestCase):
         self.assertIn("- none in 1 bundle: ", self.section(self.run_tool(clean), "## Problems"))
 
     def test_at_a_glance_gives_each_player_s_numbers_of_their_section(self):
-        """Kim dies once and her jump is a teleport; Sam is kicked: the table's row agrees with each player's own section."""
+        """Kim dies once, marks once and her jump is a teleport; Sam is kicked and marked once (the fixture); the console's mark is no one's:
+        the table's row agrees with each player's own section."""
         with open(self.rec / "events.jsonl", "a") as handle:
             handle.write("\n" + "\n".join([
                 event(T0 + 8800, "Kim", "teleport", cause="command", site="TeleportCommand.performTeleport", dim=DIM,
                       **{"from": "80.00 100.00 50.00"}, to="110.00 100.00 50.00", distance=30.0),
                 event(T0 + 9000, "Kim", "death"),
+                event(T0 + 9100, "Kim", "mark", text="stutter"),
+                event(T0 + 9200, "", "mark", text="from the console", by="Server"),
                 event(T0 + 9500, "Sam", "leave", reason="kicked by an op"),
                 event(T0 + 9600, "Sam", "leave", reason="timed out", reason_key="disconnect.timeout")]) + "\n")
         out = self.run_tool(self.rec)
         glance = self.section(out, "## At a glance")
-        self.assertIn("| Alex | 0.2 min | 2 | 1 | 0 | 0 | 0 | 40 ms |", glance)
-        self.assertIn("| Kim | 0.2 min | 0 | 0 | 0 | 0 | 1 | 40 ms |", glance)
-        self.assertIn("| Sam | 0.2 min | 0 | 0 | 0 | 1 | 0 | 300 ms |", glance)
+        self.assertIn("| Alex | 0.2 min | 2 | 1 | 0 | 0 | 0 | 0 | 40 ms |", glance)
+        self.assertIn("| Kim | 0.2 min | 0 | 0 | 0 | 0 | 1 | 1 | 40 ms |", glance)
+        self.assertIn("| Sam | 0.2 min | 0 | 0 | 0 | 1 | 0 | 1 | 300 ms |", glance)
         self.assertIn("- snaps: none; 1 more line up with a teleport", self.section(out, "### Kim"))
         self.assertIn("- deaths: 1", self.section(out, "### Kim"))
         self.assertIn("- left: 2 (1 kick, 1 timeout)", self.section(out, "### Sam"))
