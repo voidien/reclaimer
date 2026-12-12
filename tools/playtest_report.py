@@ -6,7 +6,7 @@
 
 DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jsonl`; `debug/PlaytestRecorder`). CLIENT_FILES are the
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
-is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
+is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed (a sample whose second holds a deliberate teleport left out), time held, pull backs (count,
 biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
 not explain; one made riding something, or held or on one vessel at both samples with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; the let-go grace's decisions (asked, spared, refused by why, each refused one beside the nearest pull back);
@@ -110,21 +110,30 @@ def by_player(rows):
     return players
 
 
-def snaps(rows):
+def snaps(rows, moves=()):
     """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain.
     Returns (snaps, carried): a jump made while riding something (the `riding` column, at either sample), or held at both samples, or
     on the same vessel at both (the `vessel` column: a pilot's Helm, a deck stood on) with its gap within SNAP_BLOCKS of the last
     second's speed, is the vessel's motion, not the body's, and goes to `carried` instead.
     A recording from before the `riding` column reads it as riding nothing."""
     found, carried = [], []
-    # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing).
-    expected = None
+    # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing),
+    # for one pair only: a second snap in a row is set against its own last second, so one snap (a /tp onto a moving deck) never makes
+    # every later second of a fast ride a snap against the speed from before it. After a deliberate teleport (`moves`: their t_ms) the
+    # speed before means nothing at the new place: the next pair has none, and is judged by the body's top speed alone.
+    expected, carried_over = None, False
+    moves = sorted(moves)
     for before, after in zip(rows, rows[1:]):
         if before["dim"] != after["dim"]:
-            expected = None
+            expected, carried_over = None, False
             continue
-        if not found or found[-1]["t_ms"] != int(before["t_ms"]):
-            expected = number(before.get("speed_bps"))
+        after_snap = bool(found) and found[-1]["t_ms"] == int(before["t_ms"])
+        if after_snap and found[-1].get("teleport"):
+            expected, carried_over = None, False
+        elif after_snap and not carried_over:
+            carried_over = True
+        else:
+            expected, carried_over = number(before.get("speed_bps")), False
         seconds = (int(after["t_ms"]) - int(before["t_ms"])) / 1000.0
         if seconds <= 0:
             continue
@@ -135,8 +144,9 @@ def snaps(rows):
         too_fast = top is not None and gap > top * seconds * 1.1
         sudden = expected is not None and abs(gap - expected * seconds) > SNAP_BLOCKS
         if too_fast or sudden:
+            teleported = any(int(before["t_ms"]) < m <= int(after["t_ms"]) for m in moves)
             move = {"t_ms": int(after["t_ms"]), "from_ms": int(before["t_ms"]), "gap": gap, "held": after.get("held") == "1",
-                    "expected": expected or 0.0, "seconds": seconds}
+                    "expected": expected or 0.0, "seconds": seconds, "teleport": teleported}
             riding = after.get("riding") or before.get("riding") or ""
             if riding:
                 carried.append(dict(move, by=riding))
@@ -160,6 +170,28 @@ def teleports(events, player):
         found.append({"t": e["t"], "cause": data.get("cause", "other"), "site": data.get("site", ""), "to": data.get("to", ""),
                       "distance": float(distance) if isinstance(distance, (int, float)) else None, "snaps": [], "pullbacks": []})
     return sorted(found, key=lambda tp: tp["t"])
+
+
+def deliberate(tps):
+    """The t_ms of the deliberate teleports among `tps` (every cause but those in NOT_EXCUSED)."""
+    return [tp["t"] for tp in tps if tp["cause"] not in NOT_EXCUSED]
+
+
+def moved_speeds(rows, tps):
+    """The samples' speeds, less those whose second holds a deliberate teleport (one not in NOT_EXCUSED): a /tp or a scene's move reads
+    as thousands of blocks a second for that sample and would set the top and the average. Returns (speeds, left_out)."""
+    moves = deliberate(tps)
+    speeds, left_out, last = [], 0, None
+    for row in rows:
+        t = int(row["t_ms"])
+        speed = number(row.get("speed_bps"))
+        if speed is not None:
+            if last is not None and any(last < m <= t for m in moves):
+                left_out += 1
+            else:
+                speeds.append(speed)
+        last = t
+    return speeds, left_out
 
 
 def near_distance(gap, distance, extra=0.0):
@@ -312,20 +344,21 @@ def unrecorded_holds(rows, events, name):
 
 def player_section(name, rows, events):
     out = [f"### {name or '(no name)'}"]
-    speeds = [s for s in (number(r.get("speed_bps")) for r in rows) if s is not None]
     pings = [p for p in (number(r.get("ping_ms")) for r in rows) if p is not None and p >= 0]
     held = sum(1 for r in rows if r.get("held") == "1")
     first, last = int(rows[0]["t_ms"]), int(rows[-1]["t_ms"])
     tops = [t for t in (number(r.get("top_bps")) for r in rows) if t is not None]
     tps = teleports(events, name)
-    all_snaps, carried = snaps(rows)
+    speeds, teleported = moved_speeds(rows, tps)
+    all_snaps, carried = snaps(rows, deliberate(tps))
     all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
     found, pullbacks = line_up(all_snaps, all_pullbacks, tps)
     pb = pullback_stats(events, name, pullbacks)
     dims = sorted({r["dim"] for r in rows})
     out.append(f"- online: {len(rows)} s sampled, {fmt((last - first) / 60000.0)} min from first to last sample; dimensions: {', '.join(dims)}")
     out.append(f"- speed: top {fmt(max(speeds) if speeds else None)} b/s, average {fmt(sum(speeds) / len(speeds) if speeds else None)} b/s"
-               f" (body's top speed {fmt(max(tops) if tops else None)} b/s)")
+               f" (body's top speed {fmt(max(tops) if tops else None)} b/s)"
+               + (f"; {plural(teleported, 'sample')} across a teleport left out" if teleported else ""))
     out.append(f"- held: {held} s of {len(rows)}" + unrecorded_holds(rows, events, name))
     out.append(f"- pull backs: {pb['count']} (biggest gap {fmt(pb['biggest'], 2)} blocks, {pb['held']} held,"
                f" {pb['near_release']} within {NEAR_RELEASE_MS} ms of a release)"
@@ -427,7 +460,7 @@ def mark_section(marks, players, events, clients):
             near = [r for r in rows if abs(int(r["t_ms"]) - t) <= MARK_WINDOW_MS]
             if not near:
                 continue
-            speeds = [s for s in (number(r.get("speed_bps")) for r in near) if s is not None]
+            speeds, _ = moved_speeds(near, teleports(events, name))
             held = sum(1 for r in near if r.get("held") == "1")
             vessels = sorted({r.get("vessel", "") for r in near if r.get("vessel")})
             happened = [e["type"] for e in events if e.get("player") == name and abs(e["t"] - t) <= MARK_WINDOW_MS and e.get("type") != "mark"]

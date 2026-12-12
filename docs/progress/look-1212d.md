@@ -1,0 +1,8 @@
+## Client looks: the 12-12c batch, passes 3 and 4 (2026-12-12, look-1212d)
+The looks still owed after `look-1212c`, in the test client on main (`~/Projects/reclaimer-audit/solo-1212c/look-1212d.sh` and `look-1212e.sh`; shots kept in `~/Projects/reclaimer-audit/solo-1212c/look/`).
+
+- Client look: `ship-orbit-rock`: `scene orbit rock aboard` (seated at the Helm of `Rock Orbit Test 278`, 278 blocks round a giant rock), a Gravimeter with the Orbital Computer fitted by `body fit`: the panel titled "ORBITAL COMPUTER: VESSEL" read "SPEED 13.4 b/s, CIRCLE 13.4 b/s", "PASSES 134-135 b, LAP 130 s" and "ON A CIRCLE: NO BURN NEEDED", the rock's orbit as the scene launched it (13.40 b/s, a lap of about 130 s).
+- Client look: `cp-reach-aboard`: from that Helm, in survival, the terminal's Control tab: "VESSEL: ROCK ORBIT TEST 278" with "Helm, 0 blocks: 100%", "Artificial Mass, 1 block: 100%" (the singular) and "Creative Generator, 2 blocks: 100%", every row of the vessel the body is aboard in reach with no relay (before, its Helm read "out of reach").
+- Client look: `blackhole-ring`: `debug blackhole list 70000` named 40 holes, about half with a ring (`debug-blackhole-ring`); the farthest ringed one, a small hole at 33021 -1158 -47406 (68,000 blocks off, so its chunks were made since rings came), in spectator. From 96 blocks over its middle, looking down: 12 broken pieces round the hole at 4 edge radii, the gaps between them clear, dark hull against the hole's glow. From 18 blocks over the core `debug blackhole` named (33023 -1158 -47438): the core's piece of hull and arrays with the core and the locker on it, its brown face in the middle, the next pieces either side. The HUD read "BLACK HOLE: EDGE 24 b, NO RETURN IN 14 b" there.
+
+Known issues: none.
