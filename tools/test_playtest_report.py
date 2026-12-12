@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for playtest_report.py on small made-up recordings: python3 tools/test_playtest_report.py"""
+import gzip
 import json
 import pathlib
 import subprocess
@@ -372,6 +373,24 @@ class Report(unittest.TestCase):
         self.assertIn("- deaths: 1", self.section(out, "### Kim"))
         self.assertIn("- left: 2 (1 kick, 1 timeout)", self.section(out, "### Sam"))
         self.assertLess(out.index("## At a glance"), out.index("## Server"))
+
+    def test_problems_read_the_earlier_games_logs_a_bundle_carries(self):
+        """Kim's game crashed and she bundled from the next one: the crashed game's log is a .log.gz beside a clean latest.log."""
+        crashed = "\n".join([
+            "[20:00:01] [Server thread/ERROR] [com.voidreclaimer.space.hold.HeldBodies/]: the deck went away under a held body",
+            "java.lang.NullPointerException: no deck",
+            "\tat TRANSFORMER/void_reclaimer@0.9.1/com.voidreclaimer.space.hold.HeldBodies.tick(HeldBodies.java:120)"]) + "\n"
+        bundle = self.root / "20261212-201500-Kim.zip"
+        with zipfile.ZipFile(bundle, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("logs/latest.log", "[20:10:00] [Render thread/INFO] [com.voidreclaimer.VoidReclaimer/]: started again\n")
+            z.writestr("logs/2026-12-12-2.log.gz", gzip.compress(crashed.encode()))
+            z.writestr("logs/2026-12-12-1.log.gz", b"not gzip at all")
+        out = self.section(self.run_tool(bundle), "## Problems")
+        self.assertIn("- Kim (20261212-201500-Kim.zip): 0 crash reports, 2 log lines worth a look (2 kinds)", out)
+        self.assertIn("  - 1x ERROR [com.voidreclaimer.space.hold.HeldBodies/]: the deck went away under a held body", out)
+        self.assertIn("  - 1x java.lang.NullPointerException: no deck", out)
 
     def test_bundles_with_no_server_recording_are_refused(self):
         bundle = self.root / "20261212-201500-Sam.zip"
