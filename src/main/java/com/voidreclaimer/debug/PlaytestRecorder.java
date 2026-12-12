@@ -1,0 +1,440 @@
+package com.voidreclaimer.debug;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.BodyCrashEvent;
+import com.voidreclaimer.api.event.BodyDockEvent;
+import com.voidreclaimer.api.event.BodyHoldEvent;
+import com.voidreclaimer.api.event.ShipDockedEvent;
+import com.voidreclaimer.api.event.ShipUndockedEvent;
+import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.space.hold.Holds;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (the owner's multiplayer play test of
+ * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
+ * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
+ * leave, hold, release, pullback, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
+ * second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
+ *
+ * <p>No disk on the server thread (the owner, 2026-12-11): a tick only builds the second's rows and any event lines and hands them to
+ * {@link PlaytestWriter}, whose own daemon thread opens the folder and does every write and flush; a stop drains it with a bounded wait
+ * ({@link #DRAIN_MS}). The per-tick cost with a recording running is two clock reads; the rows are built once a second.
+ *
+ * <p>Read only: it changes no save, sends no packet and changes no rule; with no recording running every listener returns at once. It
+ * starts by command, or at server start when the JVM runs with {@code -Dvoid_reclaimer.record=true}, and stops with the server.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class PlaytestRecorder {
+    /** The JVM system property that starts a recording as the server starts. */
+    public static final String PROPERTY = "void_reclaimer.record";
+    /** The most a stop waits for the writer to drain its queue. */
+    public static final long DRAIN_MS = 2000L;
+
+    /** One running recording. */
+    private static final class Recording {
+        final MinecraftServer server;
+        final Path folder;
+        final PlaytestWriter writer;
+        final PlaytestSampler sampler;
+        final long startMs;
+        final Map<UUID, Long> pullbacks = new HashMap<>();
+        final Set<String> players = new LinkedHashSet<>();
+        final List<ServerPlayer> releases = new ArrayList<>();
+        long rows;
+        long lines;
+
+        Recording(MinecraftServer server, Path folder) {
+            this.server = server;
+            this.folder = folder;
+            this.writer = new PlaytestWriter(PlaytestWriter.files(folder, PlaytestFormat.HEADER));
+            this.sampler = new PlaytestSampler(server.getTickCount(), System.nanoTime());
+            this.startMs = System.currentTimeMillis();
+        }
+    }
+
+    @Nullable
+    private static Recording running;
+    /** The folders this server has started, so two starts in one second get two folders without asking the disk. */
+    private static final Set<String> STARTED = new java.util.HashSet<>();
+
+    private PlaytestRecorder() {}
+
+    /** The {@code record} node under {@code debug}. */
+    public static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("record")
+                .then(Commands.literal("start").executes(ctx -> reply(ctx.getSource(), start(ctx.getSource().getServer(), ctx.getSource().getTextName()))))
+                .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stop("command"))))
+                .then(Commands.literal("status").executes(ctx -> reply(ctx.getSource(), status())))
+                .then(Commands.literal("mark")
+                        .then(Commands.argument("text", StringArgumentType.greedyString())
+                                .executes(ctx -> reply(ctx.getSource(), mark(ctx.getSource().getTextName(), StringArgumentType.getString(ctx, "text"))))));
+    }
+
+    private static int reply(CommandSourceStack source, List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return 1;
+    }
+
+    /** Whether a recording runs. */
+    public static boolean recording() {
+        return running != null;
+    }
+
+    /** The running recording's folder, or null. */
+    @Nullable
+    public static Path folder() {
+        Recording recording = running;
+        return recording == null ? null : recording.folder;
+    }
+
+    /** Starts a recording in a new folder under the server's own directory; {@code by} is who asked. */
+    public static List<String> start(MinecraftServer server, String by) {
+        if (running != null) {
+            return List.of("Already recording to " + running.folder + ".");
+        }
+        Path base = server.getServerDirectory().resolve(VoidReclaimer.MOD_ID).resolve("playtest");
+        String stamp = PlaytestFormat.folder(LocalDateTime.now());
+        String name = stamp;
+        for (int n = 2; !STARTED.add(name); n++) {
+            name = stamp + "-" + n;
+        }
+        Path folder = base.resolve(name);
+        running = new Recording(server, folder);
+        List<String> online = new ArrayList<>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            online.add(player.getGameProfile().getName());
+            running.players.add(player.getGameProfile().getName());
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("by", by);
+        data.put("folder", folder.toString());
+        data.put("online", String.join(" ", online));
+        write("", "start", data);
+        flush();
+        VoidReclaimer.LOGGER.info("Play-test recorder started: {}", folder);
+        return List.of("Recording to " + folder + " (" + online.size() + " online). Stop with /void_reclaimer debug record stop.");
+    }
+
+    /** Stops the recording and closes its files; {@code reason} goes in the stop line. */
+    public static List<String> stop(String reason) {
+        Recording recording = running;
+        if (recording == null) {
+            return List.of("Not recording.");
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("reason", reason);
+        data.put("rows", recording.rows);
+        data.put("seconds", (System.currentTimeMillis() - recording.startMs) / 1000L);
+        write("", "stop", data);
+        running = null;
+        boolean drained = recording.writer.close(DRAIN_MS);
+        if (!drained) {
+            VoidReclaimer.LOGGER.warn("Play-test recorder: {} lines still waiting after {} ms", recording.writer.waiting(), DRAIN_MS);
+        }
+        String error = recording.writer.error();
+        if (error != null) {
+            return List.of("Stopped, but writing failed: " + error + " (" + recording.folder + ").");
+        }
+        VoidReclaimer.LOGGER.info("Play-test recorder stopped: {} ({} rows)", recording.folder, recording.rows);
+        return List.of("Stopped. " + recording.rows + " rows and " + recording.lines + " events in " + recording.folder + ".");
+    }
+
+    /** The folder, the rows and events written and the players seen. */
+    public static List<String> status() {
+        Recording recording = running;
+        if (recording == null) {
+            return List.of("Not recording. Start with /void_reclaimer debug record start.");
+        }
+        long seconds = (System.currentTimeMillis() - recording.startMs) / 1000L;
+        String error = recording.writer.error();
+        return List.of("Recording to " + recording.folder + " for " + seconds + " s: " + recording.rows + " rows, " + recording.lines + " events"
+                        + (error == null ? "." : "; WRITING FAILED: " + error),
+                "  players seen: " + (recording.players.isEmpty() ? "none" : String.join(", ", recording.players)) + "; online now: "
+                        + recording.server.getPlayerList().getPlayerCount());
+    }
+
+    /** A mark line with {@code text}, from {@code by}. */
+    public static List<String> mark(String by, String text) {
+        if (running == null) {
+            return List.of("Not recording: start with /void_reclaimer debug record start first.");
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("text", text);
+        data.put("by", by);
+        write(by, "mark", data);
+        flush();
+        return List.of("Marked: " + text);
+    }
+
+    /**
+     * One of vanilla's own pull backs of {@code player} ({@code mixin/VanillaPullBackCountMixin}, the same spot {@code debug speedcheck}
+     * counts at): counted for the {@code pullbacks} column and written as a line. Returns at once with no recording running.
+     */
+    public static void pullBack(ServerPlayer player, boolean tooQuick, double gap, boolean held, long sinceLetGo) {
+        Recording recording = running;
+        if (recording == null) {
+            return;
+        }
+        recording.pullbacks.merge(player.getUUID(), 1L, Long::sum);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("kind", tooQuick ? "moved_too_quickly" : "moved_wrongly");
+        data.put("gap", gap);
+        data.put("held", held);
+        data.put("since_let_go_ticks", sinceLetGo);
+        data.put("total", recording.pullbacks.get(player.getUUID()));
+        write(name(player), "pullback", data);
+    }
+
+    @SubscribeEvent
+    static void onServerStarted(ServerStartedEvent event) {
+        if (Boolean.getBoolean(PROPERTY)) {
+            start(event.getServer(), "-D" + PROPERTY);
+        }
+    }
+
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        stop("server stop");
+    }
+
+    @SubscribeEvent
+    static void onTickStart(ServerTickEvent.Pre event) {
+        Recording recording = running;
+        if (recording != null) {
+            recording.sampler.tickStart(System.nanoTime());
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onTickEnd(ServerTickEvent.Post event) {
+        Recording recording = running;
+        if (recording == null) {
+            return;
+        }
+        long now = System.nanoTime();
+        recording.sampler.tickEnd(now);
+        if (!recording.releases.isEmpty()) {
+            // A let-go sets the body's carried speed after the event: read it once the tick is done.
+            for (ServerPlayer player : recording.releases) {
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("speed_bps", player.getDeltaMovement().length() * 20.0);
+                data.put("pos", position(player));
+                write(name(player), "release", data);
+            }
+            recording.releases.clear();
+        }
+        long tick = event.getServer().getTickCount();
+        if (!recording.sampler.due(tick)) {
+            return;
+        }
+        if (recording.writer.error() != null) {
+            VoidReclaimer.LOGGER.error("Play-test recorder stopped: writing {} failed", recording.folder);
+            stop("write failed");
+            return;
+        }
+        PlaytestSampler.Second second = recording.sampler.second(now);
+        long ms = System.currentTimeMillis();
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            String dim = player.level().dimension().location().toString();
+            double speed = recording.sampler.speed(player.getUUID(), dim, player.getX(), player.getY(), player.getZ(), tick);
+            recording.players.add(name(player));
+            PlaytestFormat.Row row = new PlaytestFormat.Row(ms, tick, name(player), dim, player.getX(), player.getY(), player.getZ(), speed,
+                    Handling.of(player).maxSpeed() * 20.0, Holds.isHeld(player), vessel(player),
+                    recording.pullbacks.getOrDefault(player.getUUID(), 0L), player.connection.latency(), second.tps(), second.mspt());
+            recording.writer.sample(PlaytestFormat.row(row));
+            recording.rows++;
+        }
+        flush();
+    }
+
+    @SubscribeEvent
+    static void onJoin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player) {
+            running.players.add(name(player));
+            write(name(player), "join", place(player));
+        }
+    }
+
+    @SubscribeEvent
+    static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player) {
+            running.sampler.forget(player.getUUID());
+            write(name(player), "leave", place(player));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onDeath(LivingDeathEvent event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {
+            Map<String, Object> data = place(player);
+            data.put("cause", event.getSource().getMsgId());
+            write(name(player), "death", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player) {
+            Map<String, Object> data = place(player);
+            data.put("end_conquered", event.isEndConquered());
+            write(name(player), "respawn", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("from", event.getFrom().location().toString());
+            data.put("to", event.getTo().location().toString());
+            write(name(player), "dimension", data);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onHold(BodyHoldEvent.Enter event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("frame", frame(event.getShip()));
+            data.put("up", event.getUp().getSerializedName());
+            data.put("speed_bps", player.getDeltaMovement().length() * 20.0);
+            data.put("pos", position(player));
+            write(name(player), "hold", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onRelease(BodyHoldEvent.Leave event) {
+        if (running != null && event.getEntity() instanceof ServerPlayer player && !running.releases.contains(player)) {
+            running.releases.add(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onCrash(BodyCrashEvent event) {
+        if (running != null && !event.isCanceled()) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("speed", event.getSpeed());
+            data.put("damage", (double) event.getDamage());
+            data.put("breaks_blocks", event.breaksBlocks());
+            write(name(event.getPlayer()), "crash", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onDocked(BodyDockEvent.Docked event) {
+        if (running != null) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("frame", frame(event.getFrame()));
+            write(name(event.getPlayer()), "dock", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onUndocked(BodyDockEvent.Undocked event) {
+        if (running != null) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("frame", frame(event.getFrame()));
+            data.put("wrecked", event.isWrecked());
+            write(name(event.getPlayer()), "undock", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onShipDocked(ShipDockedEvent event) {
+        if (running != null) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("vessel", event.getVessel().toString());
+            data.put("name", event.getName());
+            data.put("station", event.getStation().toString());
+            write("", "ship_docked", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onShipUndocked(ShipUndockedEvent event) {
+        if (running != null) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("vessel", event.getVessel().toString());
+            data.put("name", event.getName());
+            data.put("station", event.getStation() == null ? null : event.getStation().toString());
+            write("", "ship_undocked", data);
+        }
+    }
+
+    private static void write(String player, String type, Map<String, ?> data) {
+        Recording recording = running;
+        if (recording == null) {
+            return;
+        }
+        recording.writer.event(PlaytestFormat.event(System.currentTimeMillis(), recording.server.getTickCount(), player, type, data));
+        recording.lines++;
+    }
+
+    private static void flush() {
+        Recording recording = running;
+        if (recording != null) {
+            recording.writer.flush();
+        }
+    }
+
+    private static String name(ServerPlayer player) {
+        return player.getGameProfile().getName();
+    }
+
+    /** The vessel {@code player} goes with: the held body's frame ship or deck, else the ship Sable tracks it on; empty for none. */
+    private static String vessel(ServerPlayer player) {
+        var held = Holds.vesselOf(player);
+        if (held != null) {
+            return held.getUniqueId().toString();
+        }
+        var tracked = dev.ryanhcode.sable.Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+        return tracked == null ? "" : tracked.getUniqueId().toString();
+    }
+
+    private static String frame(UUID frame) {
+        return Holds.isWorld(frame) ? "world" : frame.toString();
+    }
+
+    private static Map<String, Object> place(Entity entity) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("dim", entity.level().dimension().location().toString());
+        data.put("pos", position(entity));
+        return data;
+    }
+
+    private static String position(Entity entity) {
+        Vec3 pos = entity.position();
+        return PlaytestFormat.fixed(pos.x, 2) + " " + PlaytestFormat.fixed(pos.y, 2) + " " + PlaytestFormat.fixed(pos.z, 2);
+    }
+}
