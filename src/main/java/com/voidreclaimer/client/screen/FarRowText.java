@@ -54,10 +54,11 @@ public final class FarRowText {
         return blockName.<Component>map(found -> found).orElseGet(() -> Component.translatable(KEY + (row.kind().isPresent() ? "unknown" : "machine")));
     }
 
-    /** "Station Core, 1240 blocks" here, "Data Monolith, in Ruined Earth" in another dimension, or the name alone where it is not loaded. */
+    /** "Station Core, 1240 blocks" ("Helm, 1 block" at one) here, "Data Monolith, in Ruined Earth" in another dimension, or the name alone where it is not loaded. */
     public static Component place(FarScreenRow row, Component name, Component dimension) {
         if (row.sameDimension()) {
-            return Component.translatable(KEY + "blocks", name, Math.round(row.distance()));
+            long blocks = Math.round(row.distance());
+            return Component.translatable(KEY + (blocks == 1 ? "block" : "blocks"), name, blocks);
         }
         return row.status().equals(FarScreenRow.NOT_LOADED) ? name : Component.translatable(KEY + "elsewhere", name, dimension);
     }

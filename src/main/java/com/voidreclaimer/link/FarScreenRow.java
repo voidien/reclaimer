@@ -36,6 +36,14 @@ public record FarScreenRow(GlobalPos place, Optional<ResourceLocation> kind, dou
         return READY.equals(status);
     }
 
+    /**
+     * This row as the Control tab shows a block of the ship the player is aboard (row {@code n1211w-idea-cp-reach-aboard}): in reach at
+     * full signal whatever the relays say, as the body is on it; a row {@code not_loaded} stays so.
+     */
+    public FarScreenRow aboard() {
+        return NOT_LOADED.equals(status) ? this : new FarScreenRow(place, kind, distance, READY, 1f);
+    }
+
     public boolean sameDimension() {
         return distance != NOT_HERE;
     }
