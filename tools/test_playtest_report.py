@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 TOOL = pathlib.Path(__file__).resolve().parent / "playtest_report.py"
 HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt"
@@ -187,6 +188,44 @@ class Report(unittest.TestCase):
         lines.insert(2, event(T0 + 200, "Sam", "teleport", cause="command", distance=3.0))
         (self.rec / "events.jsonl").write_text("\n".join(lines) + "\n")
         self.assertNotIn("No teleport lines", self.run_tool(self.rec))
+
+    def test_bundles_give_the_newest_server_recording_and_each_player_s_client(self):
+        client = [CLIENT_HEADER] + [f"{T0 + s * 1000},Alex,{20 if 2 <= s <= 5 else 60},20,0,100,0,5.0,0,0,40" for s in range(11)]
+        kim = [CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,60,{250 if s == 3 else 20},0,100,0,5.0,0,0,40" for s in range(11)]
+        alex = self.root / "20261212-201500-Alex.zip"
+        with zipfile.ZipFile(alex, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(client) + "\n")
+            z.writestr("logs/latest.log", "not a recording")
+            z.writestr("void_reclaimer/playtest/sub/../dotdot-client.csv", CLIENT_HEADER + "\n")
+        kim_zip = self.root / "20261212-201600-Kim.zip"
+        with zipfile.ZipFile(kim_zip, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-190000/events.jsonl", event(T0 - 3600_000, "", "start", by="Server") + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(kim) + "\n")
+        out = self.run_tool(alex, kim_zip)
+        self.assertIn("# Play test 20261212-200000", out)
+        self.assertIn("Reporting the newest of 2 server recordings in the bundles; the others: 20261212-190000", out)
+        self.assertIn("## Players", out)
+        self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", self.section(out, "## Client 20261212-195950 (Alex)"))
+        self.assertIn("frame spikes (a frame of 100 ms or more in a second): 1", self.section(out, "## Client 20261212-195950 (Kim)"))
+        self.assertNotIn("dotdot", out)  # a name with ".." in it is never unpacked
+        # A folder given beside the bundles is the one reported.
+        older = self.root / "20261212-190000"
+        older.mkdir()
+        (older / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n")
+        out = self.run_tool(kim_zip, older)
+        self.assertIn("# Play test 20261212-190000", out)
+        self.assertNotIn("Reporting the newest", out)
+        self.assertIn("## Client 20261212-195950 (Kim)", out)
+
+    def test_bundles_with_no_server_recording_are_refused(self):
+        bundle = self.root / "20261212-201500-Sam.zip"
+        with zipfile.ZipFile(bundle, "w") as z:
+            z.writestr("logs/latest.log", "x")
+        result = subprocess.run([sys.executable, str(TOOL), str(bundle)], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("no server recording in the bundles", result.stderr)
 
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
