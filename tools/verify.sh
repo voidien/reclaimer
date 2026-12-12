@@ -101,6 +101,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held|client-test/mp\.sh|test_check_held)'; then
     run check-held python3 tools/test_check_held.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held_loop|test_check_held_loop)'; then
+    run check-held-loop python3 tools/test_check_held_loop.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(region_stats|test_region_stats)'; then
     run region-stats python3 tools/test_region_stats.py
 fi
