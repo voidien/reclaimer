@@ -11,7 +11,8 @@ biggest gap, how many within half a second of a release), snaps (a jump of over 
 not explain; one made riding something, or held or on one vessel at both samples with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; the let-go grace's decisions (asked, spared, refused by why, each refused one beside the nearest pull back);
 each leave by kind, kicks standing out with the text the player read; each mark with what every player was doing 5 s either side; and for client files the low-FPS
-stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
+stretches, frame spikes and corrections, each correction set beside the server's nearest pull back, and each server release
+beside the client's own let-go, with how much later the client saw it.
 
 BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
 files can be given as they came in. Each bundle's `void_reclaimer/playtest/` is read: its server recordings (a LAN host's, or the
@@ -47,6 +48,8 @@ LOW_FPS = 30.0
 LOW_FPS_SECONDS = 3
 SPIKE_MS = 100.0
 MATCH_MS = 1000
+# A server release and the client's own let-go (its held line turning false) this close are one let-go.
+LETGO_MS = 3000
 TELEPORT_MS = 1000
 TELEPORT_SHARE = 0.1
 # A teleport of these causes is a correction, not a deliberate move: it explains nothing away.
@@ -455,6 +458,7 @@ def client_section(stamp, client, server_events):
             out.append(f"  - t_ms {correction['t']}: gap {fmt(gap, 2) if isinstance(gap, (int, float)) else '-'}; no server pull back within {MATCH_MS} ms")
     if corrections:
         out.append(f"- {matched} of {min(len(corrections), 20)} corrections shown had a server pull back within {MATCH_MS} ms")
+    out.extend(letgo_lines(names, events, server_events))
     long_frames = [e for e in events if e.get("type") == "long_frame"]
     if long_frames:
         out.append(f"- long frames (the client's own lines): {len(long_frames)}")
@@ -463,6 +467,27 @@ def client_section(stamp, client, server_events):
         peak = max((e.get("data", {}).get("g") or 0.0) for e in gforce)
         out.append(f"- G-force lines: {len(gforce)}, peak {fmt(peak)} g")
     return out
+
+
+def letgo_lines(names, events, server_events):
+    """Each server release of this client's player beside the client's own let-go, the nearest within LETGO_MS: how late the client heard."""
+    who = set(names) - {""}
+    releases = [e for e in server_events if e.get("type") == "release" and e.get("player") in who]
+    letgos = [e for e in events if e.get("type") == "held" and e.get("data", {}).get("held") is False]
+    if not releases and not letgos:
+        return []
+    gaps = []
+    for release in releases:
+        near = [e for e in letgos if abs(e["t"] - release["t"]) <= LETGO_MS]
+        if near:
+            gaps.append(min(near, key=lambda e: abs(e["t"] - release["t"]))["t"] - release["t"])
+    line = (f"- let-gos: {plural(len(releases), 'server release')}, {plural(len(letgos), 'client let-go')},"
+            f" {len(gaps)} paired within {LETGO_MS} ms")
+    if gaps:
+        gaps.sort()
+        middle = gaps[len(gaps) // 2] if len(gaps) % 2 else (gaps[len(gaps) // 2 - 1] + gaps[len(gaps) // 2]) // 2
+        line += f"; client minus server: median {middle:+d} ms, min {gaps[0]:+d}, max {gaps[-1]:+d} (two machines' clocks)"
+    return [line]
 
 
 def client_files(paths):
