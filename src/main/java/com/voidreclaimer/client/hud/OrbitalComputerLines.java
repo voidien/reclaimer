@@ -75,13 +75,17 @@ public final class OrbitalComputerLines {
     static List<Component> passes(OrbitPlot.Readout readout, boolean fallsIn, boolean aroundRock) {
         String closest = PilotHudLayer.compact(Math.max(0.0, readout.closest()));
         String rock = aroundRock ? "_rock" : "";
+        // A path with no far point (it does not come round: its farthest is infinite) names only its closest; a farthest under the
+        // surface reads 0, as the closest does (orbit-passes-finite: "0-InfinityM b" and "0 TO -46 b" were seen in a client).
+        boolean farKnown = Double.isFinite(readout.farthest());
+        String farthest = PilotHudLayer.compact(Math.max(0.0, readout.farthest()));
         if (!readout.returns() && fallsIn) {
-            return forms("falls" + rock, closest, PilotHudLayer.compact(readout.farthest()));
+            return farKnown ? forms("falls" + rock, closest, farthest) : forms("falls_straight" + rock, closest);
         }
         if (!readout.returns()) {
             return forms("passes_away" + rock, closest);
         }
-        return forms("passes" + rock, closest, PilotHudLayer.compact(readout.farthest()), lap(readout.lap()));
+        return forms("passes" + rock, closest, farthest, lap(readout.lap()));
     }
 
     static List<Component> burn(OrbitPlot.Burn burn, boolean burnTime) {

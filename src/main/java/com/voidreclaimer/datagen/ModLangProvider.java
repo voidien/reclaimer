@@ -61,6 +61,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.falls", "PASSES %s TO %s b OFF THE EDGE, FALLS IN");
         add("hud.void_reclaimer.orbital.falls.mid", "PASSES %s-%s b, FALLS");
         add("hud.void_reclaimer.orbital.falls.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.falls_straight", "PASSES %s b OFF THE EDGE, FALLS IN");
+        add("hud.void_reclaimer.orbital.falls_straight.mid", "PASSES %s b, FALLS");
+        add("hud.void_reclaimer.orbital.falls_straight.short", "LOW %s b");
         add("hud.void_reclaimer.orbital.passes_away", "PASSES %s b OFF THE EDGE, THEN LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.mid", "PASSES %s b, LEAVES");
         add("hud.void_reclaimer.orbital.passes_away.short", "LOW %s b");
@@ -70,6 +73,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.orbital.falls_rock", "PASSES %s TO %s b OFF THE ROCK, HITS IT");
         add("hud.void_reclaimer.orbital.falls_rock.mid", "PASSES %s-%s b, HITS");
         add("hud.void_reclaimer.orbital.falls_rock.short", "LOW %s b");
+        add("hud.void_reclaimer.orbital.falls_straight_rock", "PASSES %s b OFF THE ROCK, HITS IT");
+        add("hud.void_reclaimer.orbital.falls_straight_rock.mid", "PASSES %s b, HITS");
+        add("hud.void_reclaimer.orbital.falls_straight_rock.short", "LOW %s b");
         add("hud.void_reclaimer.orbital.passes_away_rock", "PASSES %s b OFF THE ROCK, THEN LEAVES");
         add("hud.void_reclaimer.orbital.passes_away_rock.mid", "PASSES %s b, LEAVES");
         add("hud.void_reclaimer.orbital.passes_away_rock.short", "LOW %s b");
