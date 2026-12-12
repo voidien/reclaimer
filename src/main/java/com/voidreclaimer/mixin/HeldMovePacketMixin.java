@@ -3,6 +3,7 @@ package com.voidreclaimer.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.voidreclaimer.space.hold.Holds;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,15 @@ abstract class HeldMovePacketMixin {
     @Shadow
     public ServerPlayer player;
 
+    @Shadow
+    private double firstGoodX;
+
+    @Shadow
+    private double firstGoodY;
+
+    @Shadow
+    private double firstGoodZ;
+
     @WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket;getX(D)D"))
     private double void_reclaimer$heldX(ServerboundMovePlayerPacket packet, double serverX, Operation<Double> original) {
@@ -46,11 +56,19 @@ abstract class HeldMovePacketMixin {
 
     /**
      * The "moved too quickly" check measures from where the player stood as the tick began, and the frame has moved it since: a ship over
-     * 10 blocks a tick would fail a held player on its own placing.
+     * 10 blocks a tick would fail a held player on its own placing. Just after the server lets a held player go, that place is the server's
+     * copy and the packet's is the client's lagging one: a gap within the carried speed's reach is spared for a few ticks
+     * ({@code ReleaseGrace}).
      */
     @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;isSingleplayerOwner()Z"))
-    private boolean void_reclaimer$heldNotTooQuick(boolean owner) {
-        return owner || Holds.isHeld(player);
+    private boolean void_reclaimer$heldNotTooQuick(boolean owner, @Local(argsOnly = true) ServerboundMovePlayerPacket packet) {
+        if (owner || Holds.isHeld(player)) {
+            return true;
+        }
+        double dx = packet.getX(player.getX()) - firstGoodX;
+        double dy = packet.getY(player.getY()) - firstGoodY;
+        double dz = packet.getZ(player.getZ()) - firstGoodZ;
+        return Holds.inReleaseGrace(player, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
 }

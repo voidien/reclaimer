@@ -130,9 +130,10 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - **Open to LAN** (Esc > Open to LAN, with cheats on for the commands above): the simplest. The host's game is the server; guests join from Multiplayer.
 - **A dedicated server:** a NeoForge 21.1.265 (or newer 21.1) server with the same mods as the players, but not the client-only ones (Sodium, ImmediatelyFast; ModernFix and FerriteCore are fine on both). Accept the EULA, start it once, then stop it and edit `server.properties`.
 - **Flying:** a server with `allow-flight=false` (the default) kicks a player who floats too long where there is gravity. Deep space has none, so it never kicks there; a body hovering on Earth or in a Gravity Generator's field was kicked before the fix `flying-kick`. With an older build, set `allow-flight=true`.
-- **One config for everyone:** `config/void_reclaimer-common.toml` is not sent from the server to the players, and flight is worked out on each player's own machine from it. Leave it at the defaults everywhere, or copy the server's (the LAN host's) file to every player. A player whose file differs flies by other numbers than the server checks, and is pulled back.
+- **One config for everyone:** a server sends the values of its `config/void_reclaimer-common.toml` to every player who joins (and again when it reloads), and their games fly by those while connected; their own files are never written, and they are back on their own numbers when they leave (`config-sync`). Only the server's (the LAN host's) file matters. With an older build, copy the server's file to every player.
 - **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
-- **Spawning:** every new player starts at the same point in deep space. Move apart before building.
+- **Spawning:** new players arriving at the deep space spawn take the first free place on square rings round it, 8 blocks apart (`spawn.spread` in the config, 8 by default since `spawn-spread-8`; a config file written before keeps its 4), so two bodies never start inside each other.
+- **Alone, before the test:** `/void_reclaimer debug standin add` puts a stand-in second player beside you wearing your body, and `debug standin follow` has it walk your path two seconds behind (`stop`, `remove`), to see another body from outside without a second person (`standin-player`).
 - **Teleporting from a server console:** the console's commands run in the Overworld, so a plain `/tp` there says "Navigation error: no viable route". Name the dimension: `/execute in void_reclaimer:deep_space run tp NAME x y z`, or `tp NAME OTHER` from a player's chat.
 
 **Check.**
@@ -143,6 +144,8 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] Remote control: each player links only their own shells and drones.
 - [ ] Stations and helper drones of two players near each other.
 - [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
+- [ ] The server's config reaches everyone: a player's log says `[config] flying on the server's void_reclaimer-common.toml` on joining, and `[config] back on this game's own` on leaving.
+- [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
 
 Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
 
