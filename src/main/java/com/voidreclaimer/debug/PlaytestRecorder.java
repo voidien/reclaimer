@@ -74,6 +74,8 @@ public final class PlaytestRecorder {
         final Map<UUID, Long> pullbacks = new HashMap<>();
         final Set<String> players = new LinkedHashSet<>();
         final List<ServerPlayer> releases = new ArrayList<>();
+        /** The ship Sable tracked each player on at the last tick, empty for none ({@code sable_track} lines). */
+        final Map<UUID, String> tracking = new HashMap<>();
         /** Why each closing connection ends, from its {@code onDisconnect} until that player's leave line takes it. */
         final Map<UUID, Component> leaving = new HashMap<>();
         long rows;
@@ -366,6 +368,18 @@ public final class PlaytestRecorder {
                 write(name(player), "release", data);
             }
             recording.releases.clear();
+        }
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            // Sable carries a player it tracks on a ship by the ship's pose and turns vanilla's "moved too quickly" off meanwhile: a line
+            // each time that starts, ends or changes ship (record-sable-track), to set beside a pull back.
+            var ship = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
+            String track = ship == null ? "" : ship.getUniqueId().toString();
+            if (PlaytestFormat.trackChanged(recording.tracking.put(player.getUUID(), track), track)) {
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("ship", track);
+                data.put("pos", position(player));
+                write(name(player), "sable_track", data);
+            }
         }
         long tick = event.getServer().getTickCount();
         if (!recording.sampler.due(tick)) {
