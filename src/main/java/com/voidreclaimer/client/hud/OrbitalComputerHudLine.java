@@ -28,7 +28,9 @@ public final class OrbitalComputerHudLine {
         if (!warning.isEmpty()) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, false, warning.toArray(Component[]::new)));
         }
-        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), reading.burnTime(), reading.fallsIn(), reading.aroundRock());
+        // A body's top here, raised in a big rock's field (Handling.of); a vessel's top is not modelled, so it gets none.
+        double top = reading.ship() ? Double.NaN : com.voidreclaimer.flight.Handling.of(player).maxSpeed() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND;
+        List<List<Component>> rows = OrbitalComputerLines.rows(reading.readout(), reading.burnTime(), reading.fallsIn(), reading.aroundRock(), top);
         for (int i = rows.size() - 1; i >= 0; i--) {
             out.add(HudPiece.fitted(room, COLOR_ROW, false, rows.get(i).toArray(Component[]::new)));
         }
