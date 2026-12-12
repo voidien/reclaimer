@@ -16,7 +16,7 @@
 #   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
 #                                             join and second start go through it while it runs (a player already in rejoins)
 #   tools/client-test/mp.sh lag off | lag    stop the proxy | say whether it runs and at what delay
-#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]   lag, server, both
+#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]   lag, server, both
 #                                             clients, Tester2 let go N times from a fast deck; prints debug speedcheck's pull backs and
 #                                             PASS or WARN (check_held.py; run it as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
 #
