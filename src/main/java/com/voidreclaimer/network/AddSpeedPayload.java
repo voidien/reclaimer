@@ -2,7 +2,10 @@ package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
 import io.netty.buffer.ByteBuf;
-import java.util.function.Consumer;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,21 +18,30 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * changed the speed of what the player goes with: an orbit catch-up's hull, whose loose things each gain its change of speed
  * ({@code Jumps.carry}; the owner's "Build it" on row n1129o-catchup-player-kick, 2026-11-30). It follows the move's teleport, which the
  * client takes relative and so keeps the speed it had.
+ * <p>{@code frame}: the vessel an armed guest back from a logout was carried with, whose frame their dampener keeps until they first steer
+ * ({@code flight.ShipFrame#carried}; the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12), as Sable does not track them to it again.
+ * Empty for anyone else.
  */
-public record AddSpeedPayload(double x, double y, double z) implements CustomPacketPayload {
+public record AddSpeedPayload(double x, double y, double z, Optional<UUID> frame) implements CustomPacketPayload {
     public static final Type<AddSpeedPayload> TYPE = new Type<>(VoidReclaimer.id("add_speed"));
 
     public static final StreamCodec<ByteBuf, AddSpeedPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, AddSpeedPayload::x,
             ByteBufCodecs.DOUBLE, AddSpeedPayload::y,
             ByteBufCodecs.DOUBLE, AddSpeedPayload::z,
+            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), AddSpeedPayload::frame,
             AddSpeedPayload::new);
 
     /** Client-side receiver, installed by the client entrypoint; keeps this class free of client references. */
-    public static volatile Consumer<Vec3> clientHandler = speed -> {};
+    public static volatile BiConsumer<Vec3, Optional<UUID>> clientHandler = (speed, frame) -> {};
 
     public static AddSpeedPayload of(Vec3 perTick) {
-        return new AddSpeedPayload(perTick.x, perTick.y, perTick.z);
+        return of(perTick, Optional.empty());
+    }
+
+    /** As {@link #of(Vec3)}, with the vessel whose frame the dampener keeps until the player first steers. */
+    public static AddSpeedPayload of(Vec3 perTick, Optional<UUID> frame) {
+        return new AddSpeedPayload(perTick.x, perTick.y, perTick.z, frame);
     }
 
     /** The speed to add, or nothing for a payload that is not a finite speed. */
@@ -45,8 +57,8 @@ public record AddSpeedPayload(double x, double y, double z) implements CustomPac
     /** Runs on the client's main thread, in order with the teleport sent before it. */
     static void handle(AddSpeedPayload payload, IPayloadContext context) {
         Vec3 speed = payload.speed();
-        if (speed.lengthSqr() > 0.0) {
-            clientHandler.accept(speed);
+        if (speed.lengthSqr() > 0.0 || payload.frame().isPresent()) {
+            clientHandler.accept(speed, payload.frame());
         }
     }
 }

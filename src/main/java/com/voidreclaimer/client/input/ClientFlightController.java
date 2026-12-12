@@ -130,10 +130,11 @@ public final class ClientFlightController {
      * Installed as {@code AddSpeedPayload.clientHandler}: the server added {@code speed} (blocks a tick) to the local player's own, as an
      * orbit catch-up does to what it carries with its hull (n1129o-catchup-player-kick). The next flight step carries it as momentum.
      */
-    public static void onAddedSpeed(net.minecraft.world.phys.Vec3 speed) {
+    public static void onAddedSpeed(net.minecraft.world.phys.Vec3 speed, java.util.Optional<java.util.UUID> frame) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             player.addDeltaMovement(speed);
+            frame.ifPresent(vessel -> com.voidreclaimer.flight.ShipFrame.carried(player, vessel, player.getDeltaMovement()));
             lastAdded = speed;
             lastAddedAt = player.level().getGameTime();
         }

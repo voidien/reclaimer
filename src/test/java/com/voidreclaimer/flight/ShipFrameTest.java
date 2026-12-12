@@ -66,4 +66,39 @@ class ShipFrameTest {
                 ShipFrame.describe("Wreck", 412.5, 6.0, "Wreck"));
         assertEquals("no ship's frame; Sable counts the body as on Tug", ShipFrame.describe(null, 0.0, 0.0, "Tug"), "the range took the frame away");
     }
+
+    private static final java.util.UUID DECK = new java.util.UUID(1L, 1L);
+    private static final java.util.UUID OTHER = new java.util.UUID(2L, 2L);
+
+    @Test
+    void aCarriedGuestKeepsTheVesselsFrameUntilTheyFirstSteer() {
+        // n1212b-q-rejoin-dampener-frame: Sable tracks the guest to nothing, yet their dampener holds them to the vessel they were carried with.
+        assertEquals(DECK, ShipFrame.held(null, DECK, DECK, false), "not steering: the carried vessel's frame");
+        assertEquals(DECK, ShipFrame.held(null, null, DECK, false), "the carried vessel even with no ship last");
+        assertEquals(DECK, ShipFrame.carriedAfter(false, DECK, false), "kept while they do not steer");
+    }
+
+    @Test
+    void theFirstSteerLetsTheCarriedFrameGoForTheUsualRule() {
+        assertEquals(null, ShipFrame.held(null, DECK, DECK, true), "the first steer: no frame, the dampener brakes in the world");
+        assertEquals(null, ShipFrame.carriedAfter(false, DECK, true), "let go for good at the first steer");
+        assertEquals(DECK, ShipFrame.held(null, DECK, null, true), "after it, the usual rule: the ship last on, steering or not");
+        assertEquals(OTHER, ShipFrame.held(OTHER, DECK, DECK, false), "Sable's own tracking comes first");
+        assertEquals(null, ShipFrame.carriedAfter(true, DECK, false), "and lets the carried vessel go");
+    }
+
+    @Test
+    void aCarriedFrameCoastsForItsFirstThreeSecondsThenReadsTheVessel() {
+        // A client's copy of a vessel moved in one step glides for about two seconds: the frame coasts on the hull's speed until then.
+        // Counted down a tick at a time, not read off the game clock, which a client's time packet can set back past the carry.
+        int left = ShipFrame.SETTLE_TICKS;
+        int coasted = 0;
+        while (ShipFrame.settling(left) && coasted <= ShipFrame.SETTLE_TICKS) {
+            left = ShipFrame.nextCoast(left);
+            coasted++;
+        }
+        assertEquals(ShipFrame.SETTLE_TICKS, coasted, "it coasts for exactly its ticks, from the carry on");
+        assertEquals(false, ShipFrame.settling(left), "from then on, the vessel's own poses");
+        assertEquals(0, ShipFrame.nextCoast(0), "and the count stays at nothing");
+    }
 }
