@@ -27,6 +27,14 @@ public final class PlaytestLines {
         return stamp + "-client.csv";
     }
 
+    /**
+     * Whether leaving a world makes the bundle on its own: only with {@code -Dvoid_reclaimer.record=true} (the tester asked for
+     * every game to be recorded) and only when a recording ran in that world, so a leave with nothing recorded writes no zip.
+     */
+    public static boolean bundleOnLeave(boolean autoStart, boolean recorded) {
+        return autoStart && recorded;
+    }
+
     public static String eventsName(String stamp) {
         return stamp + "-client-events.jsonl";
     }

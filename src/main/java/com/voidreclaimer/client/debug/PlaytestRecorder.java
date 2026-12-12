@@ -331,7 +331,36 @@ public final class PlaytestRecorder {
 
     @SubscribeEvent
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        boolean recorded = running();
         stop("left the world");
+        if (PlaytestLines.bundleOnLeave(Boolean.getBoolean(AUTO_START), recorded)) {
+            bundleOnLeave();
+        }
+    }
+
+    /**
+     * With {@code -Dvoid_reclaimer.record=true}, leaving a world (quitting, a kick, the server going away) makes the same zip as
+     * {@code /vrclient record bundle}, so a tester who forgets the command still has one to send. It is written here, on the game
+     * thread, while the game leaves: a thread of its own could be cut off half-written when the game quits. Its path goes to the
+     * log ({@code [playtest] bundle on leaving the world:}); there is no chat to say it in.
+     */
+    private static void bundleOnLeave() {
+        if (!BUNDLING.compareAndSet(false, true)) {
+            VoidReclaimer.LOGGER.info("[playtest] left the world while a bundle was being made: no second one");
+            return;
+        }
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            Path game = mc.gameDirectory.toPath();
+            String player = mc.getUser().getName();
+            Path zip = PlaytestBundle.freeZip(game.resolve(PlaytestBundle.OUT), PlaytestLines.stamp(LocalDateTime.now()), player);
+            PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), systemText(mc, player));
+            VoidReclaimer.LOGGER.info("[playtest] bundle on leaving the world: {} files, {} bytes, in {}", made.files(), made.bytes(), zip);
+        } catch (IOException | RuntimeException e) {
+            VoidReclaimer.LOGGER.warn("[playtest] bundle on leaving the world failed", e);
+        } finally {
+            BUNDLING.set(false);
+        }
     }
 
     @SubscribeEvent

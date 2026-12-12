@@ -26,6 +26,14 @@ class PlaytestLinesTest {
     }
 
     @Test
+    void leavingAWorldBundlesOnlyWhenEveryGameIsRecordedAndThisOneWas() {
+        assertTrue(PlaytestLines.bundleOnLeave(true, true));
+        assertFalse(PlaytestLines.bundleOnLeave(true, false));
+        assertFalse(PlaytestLines.bundleOnLeave(false, true));
+        assertFalse(PlaytestLines.bundleOnLeave(false, false));
+    }
+
+    @Test
     void aRowHasOneCellPerColumn() {
         String row = PlaytestLines.row(1765530000123L, "Ada", new PlaytestSecond.Numbers(59.94, 33.333, 12.345, 2), 10.0, -64.5, 3.14159, true, 42);
         assertEquals("1765530000123,Ada,59.9,33.3,10.00,-64.50,3.14,12.35,1,2,42", row);
