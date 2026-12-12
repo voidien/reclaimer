@@ -1,0 +1,9 @@
+## Client looks: the 12-12c batch, pass 7, the freighter's signal and two Control tab looks (2026-12-12, look-1212i)
+Two looks left from `look-1212g`, in the test client on main at 3e0c14455 (`~/Projects/reclaimer-audit/solo-1212c/look-1212i.sh` and `look.sh --prefix look-1212j --nojei control control:point control:drones`; the shots kept in `~/Projects/reclaimer-audit/solo-1212c/look/`).
+
+- Client look: `freighter-signal`: an ore freighter found by `relic near 30000` (at -21334 959 -2496), one Relic Scanner ping (J) from 1000 blocks east of it, a Signal Mapper fitted: it is marked "Wreck 1000 b" at the crosshair, its broken words ("Freighter seven to dispatch: h-ld at h-lf, dril-s se-zed. Awaiting orders.") stand under the map in industrial's amber, and its mark on the map's west rim is amber, beside the red distress arcs of the other wrecks the ping marked. `look-1212g`'s try missed it because a ping marks only the nearest wreck of each size and the next waits 60 s (`relics.scanCooldown`): its second ping, from 200 blocks, was refused, as designed.
+- Client look: `control-settings-gravity`: the Control tab with JEI off, GUI scale 2 and 3 (`control`, `control:point`): the Gravity Generator's settings from afar in row order, On, Mode, Shape, Radius, Strength, Width, Height, Depth, each value between its - and + where it has them; in point mode five rows, the Shape greyed at "Sphere", Width, Height and Depth gone. No overlaps (`quick.sh gui`, all six shots), nothing cut but the place line's designed "in D...".
+- Client look: `look-nojei-cp60-61`: `control:drones` at GUI scale 2 and 3: a drone's route from a place with no block reads "Helper Drone, 9, 90, 0 to Ore In: Blocked", with commas, as a relay grid's header writes a place.
+- Seen as well: in `control:point` the left column still says "Field: box, 9 x 9 x 6": the debug scene keeps the plain scene's state lines; in the game they come from the block.
+
+Known issues: none.
