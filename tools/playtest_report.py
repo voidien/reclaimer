@@ -7,7 +7,8 @@ DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jso
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
 is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
 biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
-not explain), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
+not explain), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
+that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
 """
 import csv
@@ -23,6 +24,10 @@ LOW_FPS = 30.0
 LOW_FPS_SECONDS = 3
 SPIKE_MS = 100.0
 MATCH_MS = 1000
+TELEPORT_MS = 1000
+TELEPORT_SHARE = 0.1
+# A teleport of these causes is a correction, not a deliberate move: it explains nothing away.
+NOT_EXCUSED = ("correction",)
 
 
 def number(text):
@@ -99,17 +104,64 @@ def snaps(rows):
         too_fast = top is not None and gap > top * seconds * 1.1
         sudden = expected is not None and abs(gap - expected * seconds) > SNAP_BLOCKS
         if too_fast or sudden:
-            found.append({"t_ms": int(after["t_ms"]), "gap": gap, "held": after.get("held") == "1"})
+            found.append({"t_ms": int(after["t_ms"]), "from_ms": int(before["t_ms"]), "gap": gap, "held": after.get("held") == "1",
+                          "expected": expected or 0.0, "seconds": seconds})
     return found
 
 
-def pullback_stats(events, player):
-    pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
+def teleports(events, player):
+    """The server's deliberate moves of `player` (`teleport` lines), oldest first."""
+    found = []
+    for e in events:
+        if e.get("type") != "teleport" or e.get("player") != player:
+            continue
+        data = e.get("data", {})
+        distance = data.get("distance")
+        found.append({"t": e["t"], "cause": data.get("cause", "other"), "site": data.get("site", ""), "to": data.get("to", ""),
+                      "distance": float(distance) if isinstance(distance, (int, float)) else None, "snaps": [], "pullbacks": []})
+    return sorted(found, key=lambda tp: tp["t"])
+
+
+def near_distance(gap, distance, extra=0.0):
+    """Whether a jump of `gap` blocks is the teleport's `distance`, give or take a snap's size, a tenth of it and `extra`."""
+    return distance is not None and abs(gap - distance) <= SNAP_BLOCKS + TELEPORT_SHARE * distance + extra
+
+
+def line_up(found, pullbacks, tps):
+    """Hangs each snap and pull back that a teleport explains (within TELEPORT_MS of it, the gap its distance) on the nearest such teleport.
+    Returns the snaps and pull backs left."""
+    excusing = [tp for tp in tps if tp["cause"] not in NOT_EXCUSED]
+    snaps_left = []
+    for snap in found:
+        fits = [tp for tp in excusing if snap["from_ms"] - TELEPORT_MS <= tp["t"] <= snap["t_ms"] + TELEPORT_MS
+                and near_distance(snap["gap"], tp["distance"], snap["expected"] * snap["seconds"])]
+        if fits:
+            min(fits, key=lambda tp: abs(tp["t"] - snap["t_ms"]))["snaps"].append(snap)
+        else:
+            snaps_left.append(snap)
+    pullbacks_left = []
+    for pb in pullbacks:
+        gap = pb.get("data", {}).get("gap")
+        fits = [tp for tp in excusing if abs(pb["t"] - tp["t"]) <= TELEPORT_MS and isinstance(gap, (int, float)) and near_distance(gap, tp["distance"])]
+        if fits:
+            min(fits, key=lambda tp: abs(tp["t"] - pb["t"]))["pullbacks"].append(pb)
+        else:
+            pullbacks_left.append(pb)
+    return snaps_left, pullbacks_left
+
+
+def pullback_stats(events, player, pullbacks=None):
+    if pullbacks is None:
+        pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == player]
     releases = [e["t"] for e in events if e.get("type") == "release" and e.get("player") == player]
     gaps = [g for g in (e.get("data", {}).get("gap") for e in pullbacks) if isinstance(g, (int, float))]
     near = sum(1 for e in pullbacks if any(0 <= e["t"] - r <= NEAR_RELEASE_MS for r in releases))
     held = sum(1 for e in pullbacks if e.get("data", {}).get("held") is True)
     return {"count": len(pullbacks), "biggest": max(gaps) if gaps else None, "near_release": near, "held": held}
+
+
+def plural(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
 
 
 def player_section(name, rows, events):
@@ -119,20 +171,38 @@ def player_section(name, rows, events):
     held = sum(1 for r in rows if r.get("held") == "1")
     first, last = int(rows[0]["t_ms"]), int(rows[-1]["t_ms"])
     tops = [t for t in (number(r.get("top_bps")) for r in rows) if t is not None]
-    pb = pullback_stats(events, name)
-    found = snaps(rows)
+    tps = teleports(events, name)
+    all_snaps = snaps(rows)
+    all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
+    found, pullbacks = line_up(all_snaps, all_pullbacks, tps)
+    pb = pullback_stats(events, name, pullbacks)
     dims = sorted({r["dim"] for r in rows})
     out.append(f"- online: {len(rows)} s sampled, {fmt((last - first) / 60000.0)} min from first to last sample; dimensions: {', '.join(dims)}")
     out.append(f"- speed: top {fmt(max(speeds) if speeds else None)} b/s, average {fmt(sum(speeds) / len(speeds) if speeds else None)} b/s"
                f" (body's top speed {fmt(max(tops) if tops else None)} b/s)")
     out.append(f"- held: {held} s of {len(rows)}")
     out.append(f"- pull backs: {pb['count']} (biggest gap {fmt(pb['biggest'], 2)} blocks, {pb['held']} held,"
-               f" {pb['near_release']} within {NEAR_RELEASE_MS} ms of a release)")
+               f" {pb['near_release']} within {NEAR_RELEASE_MS} ms of a release)"
+               + (f"; {len(all_pullbacks) - len(pullbacks)} more line up with a teleport" if len(pullbacks) < len(all_pullbacks) else ""))
+    excused = f"; {len(all_snaps) - len(found)} more line up with a teleport" if len(found) < len(all_snaps) else ""
     if found:
         biggest = max(found, key=lambda s: s["gap"])
-        out.append(f"- snaps: {len(found)} (biggest {fmt(biggest['gap'])} blocks at t_ms {biggest['t_ms']}, {sum(1 for s in found if s['held'])} held)")
+        out.append(f"- snaps: {len(found)} (biggest {fmt(biggest['gap'])} blocks at t_ms {biggest['t_ms']}, {sum(1 for s in found if s['held'])} held)"
+                   + excused)
     else:
-        out.append("- snaps: none")
+        out.append("- snaps: none" + excused)
+    if tps:
+        causes = {}
+        for tp in tps:
+            causes[tp["cause"]] = causes.get(tp["cause"], 0) + 1
+        out.append(f"- teleports: {len(tps)} ({', '.join(f'{c} {n}' for c, n in sorted(causes.items()))})")
+        for tp in tps[:10]:
+            explains = [plural(len(tp["snaps"]), "snap")] if tp["snaps"] else []
+            explains += [plural(len(tp["pullbacks"]), "pull back")] if tp["pullbacks"] else []
+            out.append(f"  - t_ms {tp['t']}: {tp['cause']}" + (f" ({tp['site']})" if tp["site"] else "")
+                       + f", {fmt(tp['distance'])} blocks to {tp['to'] or '-'}" + (f"; explains {', '.join(explains)}" if explains else ""))
+        if len(tps) > 10:
+            out.append(f"  - {len(tps) - 10} more")
     out.append(f"- ping: min {fmt(min(pings) if pings else None, 0)} ms, p95 {fmt(percentile(pings, 0.95), 0)} ms,"
                f" max {fmt(max(pings) if pings else None, 0)} ms")
     for kind in ("death", "crash", "hold", "release", "dock", "undock", "dimension", "join", "leave"):

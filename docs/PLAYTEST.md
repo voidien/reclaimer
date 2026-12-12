@@ -164,4 +164,6 @@ Known, so you don't report them again: another player's thrusters show no exhaus
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
+After a multiplayer test, each player runs `/vrclient record bundle` before leaving the world: it zips their recordings, `logs/latest.log`, recent crash reports, the mod's config and a list of their system and mods into one file in `void_reclaimer/playtest-bundles/` (click the path in chat to open the folder). Send that one file; whoever ran the server also sends its `void_reclaimer/playtest/` folder.
+
 Known gaps, so you don't report them again: the Mass Driver, machines and the Titan have static models (no spinning), first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).
