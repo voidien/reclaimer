@@ -110,21 +110,30 @@ def by_player(rows):
     return players
 
 
-def snaps(rows):
+def snaps(rows, moves=()):
     """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain.
     Returns (snaps, carried): a jump made while riding something (the `riding` column, at either sample), or held at both samples, or
     on the same vessel at both (the `vessel` column: a pilot's Helm, a deck stood on) with its gap within SNAP_BLOCKS of the last
     second's speed, is the vessel's motion, not the body's, and goes to `carried` instead.
     A recording from before the `riding` column reads it as riding nothing."""
     found, carried = [], []
-    # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing).
-    expected = None
+    # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing),
+    # for one pair only: a second snap in a row is set against its own last second, so one snap (a /tp onto a moving deck) never makes
+    # every later second of a fast ride a snap against the speed from before it. After a deliberate teleport (`moves`: their t_ms) the
+    # speed before means nothing at the new place: the next pair has none, and is judged by the body's top speed alone.
+    expected, carried_over = None, False
+    moves = sorted(moves)
     for before, after in zip(rows, rows[1:]):
         if before["dim"] != after["dim"]:
-            expected = None
+            expected, carried_over = None, False
             continue
-        if not found or found[-1]["t_ms"] != int(before["t_ms"]):
-            expected = number(before.get("speed_bps"))
+        after_snap = bool(found) and found[-1]["t_ms"] == int(before["t_ms"])
+        if after_snap and found[-1].get("teleport"):
+            expected, carried_over = None, False
+        elif after_snap and not carried_over:
+            carried_over = True
+        else:
+            expected, carried_over = number(before.get("speed_bps")), False
         seconds = (int(after["t_ms"]) - int(before["t_ms"])) / 1000.0
         if seconds <= 0:
             continue
@@ -135,8 +144,9 @@ def snaps(rows):
         too_fast = top is not None and gap > top * seconds * 1.1
         sudden = expected is not None and abs(gap - expected * seconds) > SNAP_BLOCKS
         if too_fast or sudden:
+            teleported = any(int(before["t_ms"]) < m <= int(after["t_ms"]) for m in moves)
             move = {"t_ms": int(after["t_ms"]), "from_ms": int(before["t_ms"]), "gap": gap, "held": after.get("held") == "1",
-                    "expected": expected or 0.0, "seconds": seconds}
+                    "expected": expected or 0.0, "seconds": seconds, "teleport": teleported}
             riding = after.get("riding") or before.get("riding") or ""
             if riding:
                 carried.append(dict(move, by=riding))
@@ -162,10 +172,15 @@ def teleports(events, player):
     return sorted(found, key=lambda tp: tp["t"])
 
 
+def deliberate(tps):
+    """The t_ms of the deliberate teleports among `tps` (every cause but those in NOT_EXCUSED)."""
+    return [tp["t"] for tp in tps if tp["cause"] not in NOT_EXCUSED]
+
+
 def moved_speeds(rows, tps):
     """The samples' speeds, less those whose second holds a deliberate teleport (one not in NOT_EXCUSED): a /tp or a scene's move reads
     as thousands of blocks a second for that sample and would set the top and the average. Returns (speeds, left_out)."""
-    moves = [tp["t"] for tp in tps if tp["cause"] not in NOT_EXCUSED]
+    moves = deliberate(tps)
     speeds, left_out, last = [], 0, None
     for row in rows:
         t = int(row["t_ms"])
@@ -335,7 +350,7 @@ def player_section(name, rows, events):
     tops = [t for t in (number(r.get("top_bps")) for r in rows) if t is not None]
     tps = teleports(events, name)
     speeds, teleported = moved_speeds(rows, tps)
-    all_snaps, carried = snaps(rows)
+    all_snaps, carried = snaps(rows, deliberate(tps))
     all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
     found, pullbacks = line_up(all_snaps, all_pullbacks, tps)
     pb = pullback_stats(events, name, pullbacks)
