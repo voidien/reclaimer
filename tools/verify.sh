@@ -95,6 +95,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
     run recipes-tool python3 tools/test_progression.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/lagproxy|client-test/mp\.sh|test_lagproxy)'; then
+    run lag-proxy python3 tools/test_lagproxy.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(region_stats|test_region_stats)'; then
     run region-stats python3 tools/test_region_stats.py
 fi
