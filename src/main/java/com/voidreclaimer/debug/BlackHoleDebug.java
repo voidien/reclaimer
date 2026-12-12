@@ -41,7 +41,22 @@ public final class BlackHoleDebug {
     }
 
     private static String describe(ServerLevel level, BlackHoles.Hole hole, Vec3 from) {
-        return describe(hole, from) + (BlackHoles.found(level, hole.spot()) ? ", found" : ", not found");
+        return describe(hole, from) + (BlackHoles.found(level, hole.spot()) ? ", found" : ", not found")
+                + "; " + ringLine(com.voidreclaimer.blackhole.BlackHoleRings.near(level, hole.centre().x, hole.centre().z));
+    }
+
+    /**
+     * Whether a hole has a broken ring of the earlier minds (blackhole-ring), and where its core is, so a look or a test finds a ringed
+     * hole without flying round them: "ring of 11 pieces 96 blocks out, its core at X Y Z" or "no ring". A ring is in the world only in
+     * chunks made since rings came (2026-12-08); the line reads the seed and config {@code blackHoles.ringShare}, not the blocks.
+     */
+    public static String ringLine(@Nullable com.voidreclaimer.blackhole.BlackHoleRing.Ring ring) {
+        if (ring == null) {
+            return "no ring";
+        }
+        com.voidreclaimer.blackhole.BlackHoleRing.Cell core = com.voidreclaimer.blackhole.BlackHoleRing.core(ring);
+        return String.format(Locale.ROOT, "ring of %d pieces %.0f blocks out", ring.pieces().size(), ring.radius())
+                + (core == null ? ", no core" : ", its core at " + core.x() + " " + core.y() + " " + core.z());
     }
 
     /** Finds the nearest black hole for good, as coming within its pull does (Phase 3): it shows as a HUD mark from then on. */
