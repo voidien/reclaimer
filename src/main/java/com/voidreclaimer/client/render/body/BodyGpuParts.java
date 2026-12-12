@@ -166,9 +166,17 @@ public final class BodyGpuParts {
             RenderType type = entry.getKey();
             type.setupRenderState();
             ShaderInstance shader = RenderSystem.getShader();
-            if (shader != null) {
-                for (Draw draw : entry.getValue()) {
-                    draw(shader, draw);
+            if (shader != null && !entry.getValue().isEmpty()) {
+                // The frame's uniforms and the type's textures go up once for the type (vanilla's apply uploads every uniform and binds
+                // every sampler each call, about 20 uploads); each part then sends only the four of its own (perf-1212b).
+                List<Draw> draws = entry.getValue();
+                shader.setDefaultUniforms(VertexFormat.Mode.QUADS, draws.get(0).modelView(), RenderSystem.getProjectionMatrix(),
+                        Minecraft.getInstance().getWindow());
+                Vector3f light0 = given(shader.LIGHT0_DIRECTION);
+                Vector3f light1 = given(shader.LIGHT1_DIRECTION);
+                shader.apply();
+                for (Draw draw : draws) {
+                    draw(shader, draw, light0, light1);
                 }
                 shader.clear();
             }
@@ -177,26 +185,40 @@ public final class BodyGpuParts {
         }
     }
 
-    private static void draw(ShaderInstance shader, Draw draw) {
-        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, draw.modelView(), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+    /** One part: its model view, tint and the frame's two lights turned into its coordinates, the only uniforms it changes, then its mesh. */
+    private static void draw(ShaderInstance shader, Draw draw, @Nullable Vector3f light0, @Nullable Vector3f light1) {
+        if (shader.MODEL_VIEW_MATRIX != null) {
+            shader.MODEL_VIEW_MATRIX.set(draw.modelView());
+            shader.MODEL_VIEW_MATRIX.upload();
+        }
         if (shader.COLOR_MODULATOR != null) {
             shader.COLOR_MODULATOR.set(BodyGpuMath.colour(draw.argb()));
+            shader.COLOR_MODULATOR.upload();
         }
-        turnLight(shader.LIGHT0_DIRECTION, draw.normal());
-        turnLight(shader.LIGHT1_DIRECTION, draw.normal());
-        shader.apply();
+        turnLight(shader.LIGHT0_DIRECTION, light0, draw.normal());
+        turnLight(shader.LIGHT1_DIRECTION, light1, draw.normal());
         draw.mesh().buffer.bind();
         draw.mesh().buffer.draw();
     }
 
-    /** The frame's light, which {@code setDefaultUniforms} just gave the shader, turned into the part's coordinates. */
-    private static void turnLight(@Nullable Uniform light, Matrix3f normal) {
+    /** The frame's light as {@code setDefaultUniforms} just gave it to the shader, or null when the shader has no such uniform. */
+    @Nullable
+    private static Vector3f given(@Nullable Uniform light) {
         if (light == null) {
-            return;
+            return null;
         }
         java.nio.FloatBuffer given = light.getFloatBuffer();
-        Vector3f turned = BodyGpuMath.lightInPart(normal, given.get(0), given.get(1), given.get(2));
+        return new Vector3f(given.get(0), given.get(1), given.get(2));
+    }
+
+    /** The frame's light {@code given}, turned into the part's coordinates, set and sent. */
+    private static void turnLight(@Nullable Uniform light, @Nullable Vector3f given, Matrix3f normal) {
+        if (light == null || given == null) {
+            return;
+        }
+        Vector3f turned = BodyGpuMath.lightInPart(normal, given.x(), given.y(), given.z());
         light.set(turned.x(), turned.y(), turned.z());
+        light.upload();
     }
 
     private static void letGoUnused() {
