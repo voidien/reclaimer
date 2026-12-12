@@ -5,3 +5,6 @@
 - Tests: GameTest `BlackHoleCatchUpGameTests.aCatchUpWaitsForAnArmedGuestsClientToConfirmWhereItIs` (a teleport left unconfirmed holds the catch-up and its kick; confirmed, the catch-up carries the guest with one kick). The other armed-guest tests confirm their test players' teleports, as a client would, so their catch-ups do not wait.
 - Closes known issue `bh5-kick-resend`.
 - Ref: `kick-resend`.
+
+## Decisions pending (for the owner)
+- (n1212b-da-catchup-waits-guest) Decided alone (an implementation detail; a catch-up comes at most 100 ticks later): an orbit catch-up with an armed guest whose client has not confirmed its teleport waits for it, within its usual wait. Keep / Undo it.

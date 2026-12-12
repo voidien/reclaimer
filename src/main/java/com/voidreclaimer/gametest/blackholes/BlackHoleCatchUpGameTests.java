@@ -422,11 +422,11 @@ public final class BlackHoleCatchUpGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aCatchUpWaitsForAnArmedGuestsClientToConfirmWhereItIs(GameTestHelper helper) {
         switchOn(24_000);
-        Flight flight = withCircle(helper, new Vec3(1, 0, 2).normalize(), 13);
+        Flight flight = withCircle(helper, new Vec3(0, 0, 1), 14);
         ServerLevel space = flight.space;
         ServerPlayer[] guest = new ServerPlayer[1];
         List<?>[] kicks = new List<?>[1];
-        double r = 13 * flight.hole.edge();
+        double r = 14 * flight.hole.edge();
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
