@@ -208,4 +208,26 @@ public final class HoverGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /**
+     * Nobody in deep space is kicked for floating (deep-space-no-float-kick): there a field pulls any way, so vanilla's count of moves
+     * not going down means nothing; a body off its thrusters under a field's pull was kicked in the rock orbit scene on a dedicated server.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyInDeepSpaceIsNeverKickedForFloating(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 8.5, 120, 136.5);
+        try {
+            ServerGamePacketListenerImplAccessor connection = (ServerGamePacketListenerImplAccessor) player.connection;
+            // Off its thrusters and under a pull it could stand under, as a held body or one coasting in a rock's field is.
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            helper.assertFalse(ThrusterFlight.isActive(player), "a creative player is on thrusters");
+            var gravity = player.getAttribute(Attributes.GRAVITY);
+            gravity.removeModifier(com.voidreclaimer.space.ZeroGravity.GRAVITY_MODIFIER_ID);
+            helper.assertTrue(player.getGravity() > 0.07, "the player still has no gravity: " + player.getGravity());
+            helper.assertValueEqual(connection.void_reclaimer$maxFlyingTicks(player), Integer.MAX_VALUE, "ticks a body in deep space may float");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
 }

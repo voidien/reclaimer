@@ -288,8 +288,12 @@ public final class Hold {
     Vec3 writtenSpeed = Vec3.ZERO;
     /** Where it was first placed in the world in the last tick it was placed, and when: its real speed, which leaving the frame keeps. */
     Vec3 lastWorld;
+    /** Its feet, in the frame's coordinates, at that placing: the frame's own carry is measured at them ({@link #frameCarry}). */
+    Vec3 lastFeet;
     long placedTick = Long.MIN_VALUE;
     Vec3 worldSpeed = Vec3.ZERO;
+    /** How far the frame alone carried its feet in the world last tick, its own walk left out: a let-go's grace is bounded by it. */
+    Vec3 frameCarry = Vec3.ZERO;
     /**
      * The ship whose deck a body held in the world's frame stood on after its last move, and that ship's pose then, or null: at its next
      * tick it is carried as the deck moved under its feet since ({@code Holds.rideDeck}; the owner's answer of 2026-11-28,
