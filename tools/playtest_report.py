@@ -13,6 +13,7 @@ that line up with one, in time and in distance, are listed under it and left out
 each leave by kind, kicks standing out with the text the player read; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back, and each server release
 beside the client's own let-go, with how much later the client saw it.
+A player whose samples show more holds beginning or ending than the recording's hold and release lines is told so: a hold with no event.
 
 BUNDLE.zip is a zip `/vrclient record bundle` wrote (`<stamp>-<player>.zip`, or a server's `<stamp>-server.zip`): the whole weekend's
 files can be given as they came in. Each bundle's `void_reclaimer/playtest/` is read: its server recordings (a LAN host's, or the
@@ -273,6 +274,20 @@ def plural(count, word):
     return f"{count} {word}" + ("" if count == 1 else "s")
 
 
+def unrecorded_holds(rows, events, name):
+    """Holds the samples show beginning or ending, one second to the next, past the recording's hold and release lines: a hold that posts no
+    BodyHoldEvent (debug hold does not), whose let-go the report cannot time."""
+    flags = [r.get("held") == "1" for r in rows]
+    began = sum(1 for a, b in zip(flags, flags[1:]) if b and not a)
+    ended = sum(1 for a, b in zip(flags, flags[1:]) if a and not b)
+    holds = sum(1 for e in events if e.get("type") == "hold" and e.get("player") == name)
+    releases = sum(1 for e in events if e.get("type") == "release" and e.get("player") == name)
+    if began <= holds and ended <= releases:
+        return ""
+    return (f"; the samples show {plural(began, 'hold')} begin and {ended} end, the recording has {plural(holds, 'hold line')} and"
+            f" {plural(releases, 'release line')}: a hold with no event (`debug hold` posts none; else a hold path to look into)")
+
+
 def player_section(name, rows, events):
     out = [f"### {name or '(no name)'}"]
     speeds = [s for s in (number(r.get("speed_bps")) for r in rows) if s is not None]
@@ -289,7 +304,7 @@ def player_section(name, rows, events):
     out.append(f"- online: {len(rows)} s sampled, {fmt((last - first) / 60000.0)} min from first to last sample; dimensions: {', '.join(dims)}")
     out.append(f"- speed: top {fmt(max(speeds) if speeds else None)} b/s, average {fmt(sum(speeds) / len(speeds) if speeds else None)} b/s"
                f" (body's top speed {fmt(max(tops) if tops else None)} b/s)")
-    out.append(f"- held: {held} s of {len(rows)}")
+    out.append(f"- held: {held} s of {len(rows)}" + unrecorded_holds(rows, events, name))
     out.append(f"- pull backs: {pb['count']} (biggest gap {fmt(pb['biggest'], 2)} blocks, {pb['held']} held,"
                f" {pb['near_release']} within {NEAR_RELEASE_MS} ms of a release)"
                + (f"; {len(all_pullbacks) - len(pullbacks)} more line up with a teleport" if len(pullbacks) < len(all_pullbacks) else ""))
