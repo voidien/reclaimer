@@ -300,6 +300,60 @@ class Report(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertIn("they hold: 20261212-190000, 20261212-200000", result.stderr)
 
+    def test_problems_give_each_bundle_s_crash_reports_and_the_log_lines_naming_the_mod(self):
+        crash = ("---- Minecraft Crash Report ----\n// Oops.\n\nTime: 2026-12-12 20:05:00\nDescription: Ticking entity\n\n"
+                 "java.lang.NullPointerException: Cannot read field \"x\" because \"vec\" is null\n"
+                 "\tat TRANSFORMER/void_reclaimer@0.9.1/com.voidreclaimer.space.hold.HeldBodies.tick(HeldBodies.java:120)\n"
+                 "\tat net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:900)\n\n"
+                 "-- Head --\nThread: Server thread\nSuspected Mods: Void Reclaimer (void_reclaimer)\n"
+                 "\tat com.voidreclaimer.Other.call(Other.java:1)\n")
+        other = ("---- Minecraft Crash Report ----\nDescription: Rendering overlay\n\njava.lang.IllegalStateException: not ours\n"
+                 "\tat net.minecraft.client.Minecraft.run(Minecraft.java:1)\n\n-- Head --\n\tat com.voidreclaimer.Later.call(Later.java:2)\n")
+        log = "\n".join([
+            "[20:00:01] [Server thread/INFO] [com.voidreclaimer.VoidReclaimer/]: [playtest] recording",
+            "[20:00:02] [Server thread/WARN] [com.voidreclaimer.registry.SavedStacks/]: A Station Core keeps gone:part as saved",
+            "[20:00:03] [Server thread/WARN] [com.voidreclaimer.registry.SavedStacks/]: A Station Core keeps gone:part as saved",
+            "[20:00:04] [Render thread/WARN] [net.minecraft.client.renderer.texture.SpriteLoader/]: Texture void_reclaimer:block/helm limits mip",
+            "[20:00:05] [Render thread/ERROR] [mezz.jei.Plugin/]: void_reclaimer recipe category failed",
+            "[20:00:06] [Render thread/ERROR] [mezz.jei.Plugin/]: An interpreter is already registered for this: create:potion",
+            "java.lang.IllegalArgumentException: someone else's",
+            "\tat mezz.jei.Plugin.register(Plugin.java:26)",
+            "[20:00:07] [Server thread/ERROR] [net.minecraft.server.MinecraftServer/]: Ticking failed",
+            "java.lang.ArithmeticException: / by zero",
+            "\tat net.minecraft.world.Level.tick(Level.java:1)",
+            "\tat TRANSFORMER/void_reclaimer@0.9.1/com.voidreclaimer.ship.motion.Drift.step(Drift.java:44)",
+            "[20:00:08] [Server thread/ERROR] [co.vo.VoidReclaimer/]: a short-named logger",
+        ]) + "\n"
+        host = self.root / "20261212-201500-server.zip"
+        with zipfile.ZipFile(host, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("crash-reports/crash-2026-12-12_20.05.00-server.txt", crash)
+            z.writestr("crash-reports/crash-2026-12-12_20.06.00-client.txt", other)
+            z.writestr("logs/latest.log", log)
+        quiet = self.root / "20261212-201600-Kim.zip"
+        with zipfile.ZipFile(quiet, "w") as z:
+            z.writestr("logs/latest.log", "[20:00:01] [Render thread/WARN] [mixin/]: nothing of ours\n")
+        out = self.section(self.run_tool(host, quiet), "## Problems")
+        self.assertIn("- server (20261212-201500-server.zip): 2 crash reports, 5 log lines worth a look (4 kinds)", out)
+        self.assertIn('  - crash crash-2026-12-12_20.05.00-server.txt: "Ticking entity"; java.lang.NullPointerException: Cannot read field '
+                      '"x" because "vec" is null; suspected: Void Reclaimer (void_reclaimer); our code in the trace', out)
+        self.assertIn('  - crash crash-2026-12-12_20.06.00-client.txt: "Rendering overlay"; java.lang.IllegalStateException: not ours\n', out)
+        self.assertIn("  - 2x WARN [com.voidreclaimer.registry.SavedStacks/]: A Station Core keeps gone:part as saved", out)
+        self.assertIn("  - 1x ERROR [mezz.jei.Plugin/]: void_reclaimer recipe category failed", out)
+        self.assertIn("  - 1x java.lang.ArithmeticException: / by zero", out)
+        self.assertIn("  - 1x ERROR [co.vo.VoidReclaimer/]: a short-named logger", out)
+        self.assertNotIn("SpriteLoader", out)
+        self.assertNotIn("create:potion", out)
+        self.assertNotIn("someone else's", out)
+        self.assertNotIn("INFO", out)
+        self.assertIn("- Kim (20261212-201600-Kim.zip): none", out)
+        clean = self.root / "20261212-201700-Sam.zip"
+        with zipfile.ZipFile(clean, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+        self.assertIn("- none in 2 bundles", self.section(self.run_tool(clean, quiet), "## Problems"))
+
     def test_bundles_with_no_server_recording_are_refused(self):
         bundle = self.root / "20261212-201500-Sam.zip"
         with zipfile.ZipFile(bundle, "w") as z:
