@@ -197,13 +197,23 @@ class Report(unittest.TestCase):
             for name in ("samples.csv", "events.jsonl"):
                 z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
             z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(client) + "\n")
+            z.writestr("system.txt", "player: Alex\nserver: integrated\njava: 21.0.5 Eclipse\nmemory: 8192 MB max, 3000 MB in use\n"
+                       "gpu: Radeon (AMD, 4.6)\nmods:\n  create 6.0.6\n  sodium 0.6.13\n  void_reclaimer 0.9.1\n")
             z.writestr("logs/latest.log", "not a recording")
             z.writestr("void_reclaimer/playtest/sub/../dotdot-client.csv", CLIENT_HEADER + "\n")
         kim_zip = self.root / "20261212-201600-Kim.zip"
         with zipfile.ZipFile(kim_zip, "w") as z:
             z.writestr("void_reclaimer/playtest/20261212-190000/events.jsonl", event(T0 - 3600_000, "", "start", by="Server") + "\n")
             z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(kim) + "\n")
+            z.writestr("system.txt", "player: Kim\nserver: remote\njava: 21.0.5 Eclipse\nmods:\n  create 6.0.6\n  void_reclaimer 0.9.0\n")
         out = self.run_tool(alex, kim_zip)
+        bundles = self.section(out, "## Bundles")
+        self.assertIn("- Alex (20261212-201500-Alex.zip): server integrated, java 21.0.5 Eclipse, memory 8192 MB max, 3000 MB in use, gpu Radeon (AMD, 4.6); 3 mods", bundles)
+        self.assertIn("- Kim (20261212-201600-Kim.zip): server remote, java 21.0.5 Eclipse; 2 mods", bundles)
+        self.assertIn("Mods not the same in all 2 bundles: 2", bundles)
+        self.assertIn("- sodium: Alex 0.6.13, Kim none", bundles)
+        self.assertIn("- void_reclaimer: Alex 0.9.1, Kim 0.9.0", bundles)
+        self.assertNotIn("- create:", bundles)
         self.assertIn("# Play test 20261212-200000", out)
         self.assertIn("Reporting the newest of 2 server recordings in the bundles; the others: 20261212-190000", out)
         self.assertIn("## Players", out)
