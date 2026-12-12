@@ -68,6 +68,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BRAKE_ENERGY_COST;
     public static final ModConfigSpec.DoubleValue SPEED_CHECK_TOLERANCE;
     public static final ModConfigSpec.DoubleValue HOVER_WEIGHT_FACTOR;
+    public static final ModConfigSpec.DoubleValue ROCK_ORBIT_TOP_SHARE;
+    public static final ModConfigSpec.DoubleValue ROCK_ORBIT_EASE_SECONDS;
     public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
     public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
@@ -585,6 +587,16 @@ public final class Config {
                         + "Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Frigate 0.014, Shuttle 0.014, Titan 0.0044, so 0.12 (weight 0.0096) lets "
                         + "every player body hover and leaves the Titan too heavy.")
                 .defineInRange("hoverWeightFactor", 0.12, 0.0, 4.0);
+        // The owner's answer of 2026-12-11 on n1211w-q-rock-top-share: 1.2, a fifth over the circle's speed.
+        ROCK_ORBIT_TOP_SHARE = BUILDER
+                .comment("In a big rock's natural gravity a flying body's top speed rises, where it is slower, to this share of the speed of a circle round the rock "
+                        + "where it is, under the pull a flying body feels (the field's times hoverWeightFactor). At 1 a body at its top just holds that circle; "
+                        + "over 1 leaves room for a faster low pass. 0 leaves every top speed as it is.")
+                .defineInRange("rockOrbitTopShare", 1.2, 0.0, 4.0);
+        ROCK_ORBIT_EASE_SECONDS = BUILDER
+                .comment("Past the edge of a big rock's field, the seconds the raised top speed (rockOrbitTopShare) takes to ease off to the body's own, "
+                        + "nineteen twentieths of it gone by then: fast at first, gently at the end. 0 drops it at once.")
+                .defineInRange("rockOrbitEaseSeconds", 0.75, 0.0, 5.0);
         SHIP_FRAME_RANGE = BUILDER
                 .comment("A body flies relative to the vessel it was last on while it stays this close to it, in blocks: the dampener stops it at the vessel's speed. "
                         + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")

@@ -80,7 +80,7 @@ public final class ServerFlightHandler {
         } else if (!Energy.isExempt(player) && (checkSpeed(player, tracker, position) || checkOverlap(player, tracker, position))) {
             return;
         }
-        tracker.record(position, WINDOW_TICKS);
+        tracker.record(position, Handling.of(player).maxSpeed(), WINDOW_TICKS);
     }
 
     /** Commands, ender pearls, chorus fruit etc. move the player legitimately. */
@@ -221,8 +221,12 @@ public final class ServerFlightHandler {
         }
         // The oldest entry was recorded `ticks` ticks before the current position.
         Vec3 start = tracker.oldest();
+        // In a big rock's gravity the top speed rises with the circle's speed there, and eases off past its edge (Handling): the highest top
+        // the body had over the window, so a body that left a field, or dropped toward a rock, at the top it had is not pulled back for it.
+        double half = player.getBbHeight() / 2.0;
+        double top = Math.max(Handling.of(player).maxSpeed(), tracker.mostTop());
         // The wind over ruined Earth can carry the body faster than its own top speed.
-        double maxSpeed = Handling.of(player).maxSpeed()
+        double maxSpeed = top
                 // A client's moves come in bunches, and beside a ship each bunch carries the ship's speed too, which only the window's average takes off.
                 + ShipFrame.speed(player).length() * SHIP_SLACK
                 + (player.level().dimension() == com.voidreclaimer.earth.RuinedEarth.DIMENSION ? Config.EARTH_WIND_SPEED.get() / 20.0 : 0.0)
@@ -230,8 +234,8 @@ public final class ServerFlightHandler {
                 + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0)
                 // A fall into a black hole is not capped at the top speed (FlightPhysics.fallingTop). The window's ends as the tracker puts
                 // them in the world (moved by what a ship carried), at the middle of the box, where the pull acts (BlackHoleGravity.perTick).
-                + com.voidreclaimer.blackhole.BlackHoleGravity.mostFall(player, tracker.inWorld(start).add(0.0, player.getBbHeight() / 2.0, 0.0),
-                        tracker.inWorld(position).add(0.0, player.getBbHeight() / 2.0, 0.0));
+                + com.voidreclaimer.blackhole.BlackHoleGravity.mostFall(player, tracker.inWorld(start).add(0.0, half, 0.0),
+                        tracker.inWorld(position).add(0.0, half, 0.0));
         double tolerance = Config.SPEED_CHECK_TOLERANCE.get();
         double moved = start.distanceTo(position);
         double allowed = FlightPhysics.allowedDistance(ticks, maxSpeed, tolerance, SLACK_BLOCKS);
