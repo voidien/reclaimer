@@ -128,6 +128,28 @@ class PerfDiff(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines(), ['no earlier run: this run alone',
                                                       'arena: drawing 6.12 ms mean, whole frame 10.05 ms mean (frame limit in it), ours 1114.9 µs mean, 7 paths'])
 
+    def test_runs_drawn_by_different_renderers_say_so(self):
+        card = 'NVIDIA GeForce RTX 3080/PCIe/SSE2'
+        cpu = 'llvmpipe (LLVM 23.1.5, 256 bits)'
+        self.assertEqual(perf_diff.renderer_lines(card, card), [])
+        self.assertEqual(perf_diff.renderer_lines(None, card), [])
+        self.assertEqual(perf_diff.renderer_lines(cpu, card),
+                         ['renderers differ: %s then, %s now: the drawing and the paths that wait on it do not compare' % (cpu, card)])
+        lines = perf_diff.renderer_lines(card, cpu)
+        self.assertEqual(len(lines), 2)
+        self.assertIn('drawn on the CPU (%s): start the client with VR_GPU=1' % cpu, lines[1])
+        with tempfile.TemporaryDirectory() as folder:
+            write_run(os.path.join(folder, 'a'), {'arena': THEN})
+            write_run(os.path.join(folder, 'b'), {'arena': NOW})
+            self.assertIsNone(perf_diff.renderer(os.path.join(folder, 'a')))
+            for name, renderer in (('a', card), ('b', cpu)):
+                with open(os.path.join(folder, name, 'renderer.txt'), 'w') as out:
+                    out.write(renderer + '\n')
+            result = subprocess.run([sys.executable, '-I', os.path.join(TOOLS, 'client-test', 'perf_diff.py'), os.path.join(folder, 'a'),
+                                     os.path.join(folder, 'b')], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith('renderers differ: %s then, %s now' % (card, cpu)), result.stdout)
+
     def test_a_dearer_scene_under_the_frame_limit_shows_in_the_drawing(self):
         # Both frames sit at the limit's 8.4 ms (the test client's 120 a second); only the game's drawing says the scene got dearer.
         then = perf_diff.parse(table(8.40, 300.0, [('render/A', 100.0, 120.0, 1.0)], draw_ms=3.10))
@@ -252,6 +274,25 @@ class PerfSweep(unittest.TestCase):
         again = self.sweep('--diff-only')
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertEqual(again.stdout, second.stdout[second.stdout.index('arena: drawing'):])
+
+    def test_the_renderer_is_kept_and_a_cpu_one_warned_of(self):
+        self.fake('arena', THEN)
+        logs = os.path.join(self.folder, 'run', 'logs')
+        os.makedirs(logs)
+        with open(os.path.join(logs, 'latest.log'), 'w') as out:
+            out.write('[Render thread/INFO] [com.mojang.blaze3d.platform.Window/]: OpenGL Renderer: llvmpipe (LLVM 23.1.5, 256 bits)\n')
+        result = self.sweep('--scenes', 'arena')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('renderer: llvmpipe (LLVM 23.1.5, 256 bits), drawing on the CPU', result.stderr)
+        with open(os.path.join(self.folder, 'build', 'perf-sweep', self.kept('last'), 'renderer.txt')) as kept:
+            self.assertEqual(kept.read(), 'llvmpipe (LLVM 23.1.5, 256 bits)\n')
+        subprocess.run(['sleep', '1.1'])  # a run's folder is named to the second
+        with open(os.path.join(logs, 'latest.log'), 'w') as out:
+            out.write('[Render thread/INFO] [com.mojang.blaze3d.platform.Window/]: OpenGL Renderer: NVIDIA GeForce RTX 3080/PCIe/SSE2\n')
+        second = self.sweep('--scenes', 'arena')
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertNotIn('drawing on the CPU', second.stderr)
+        self.assertIn('renderers differ: llvmpipe (LLVM 23.1.5, 256 bits) then, NVIDIA GeForce RTX 3080/PCIe/SSE2 now', second.stdout)
 
     def test_a_scene_with_no_table_is_reported_and_a_run_with_none_keeps_nothing(self):
         result = self.sweep('--scenes', 'launch')
