@@ -10,7 +10,7 @@ Last updated 2026-12-12.
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill.
-- **Open at 12-12's end:** parked: hold-login-load (c64866e16; known issue `login-aboard-moved-vessel`) and join-on-moving-deck (w82); open: `mp-held-release-late-packet`.
+- **Open at 12-12's end:** parked: hold-login-load (c64866e16; known issue `login-aboard-moved-vessel`) and join-on-moving-deck (w82); the let-go pull back (`mp-held-release-late-packet`) fixed by `ship-leave-grace` (check-held PASS, 12-12); open: `mp-sable-carried-pullback` (one sighting).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built (moved to `docs/history/handoff-built-2026-12-01-to-02.md`); left: the body host's renderer (`n1202b-perf-body-host-render`, Later); the orbit scene's decks in a dust cloud were fixed by `scene-decks-no-drag` (2026-12-10).
