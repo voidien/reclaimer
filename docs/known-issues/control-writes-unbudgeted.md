@@ -1,3 +1,0 @@
-area: Remote control and helper drones (`link/`, `helper/`)
-
-A Control Panel rename (`RenameBlockPayload`) and pin (`PinBlockPayload`) have no per-tick budget, as setting writes do (`AskLimit.Budget`, 4 a tick), and since Grid part 4 a write to a block aboard a loaded ship that is not on your own grid or far list runs a whole answer's plan in its network gate (`RelayGrids.lists`: your own gather again, the far list, a relay graph search per lit ship relay in every level and up to 8 far-grid gathers, each firing `GridGatherEvent`). A LAN client sending renames at such a block again and again pays that on the server thread each time. A fix: put renames and pins on the same budget, or keep the plan per player for the tick. (the review of `grid-relays`, S3, 2026-12-10)

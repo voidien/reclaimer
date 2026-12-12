@@ -243,11 +243,13 @@ public final class PlaytestRecorder {
 
     /**
      * The let-go grace was asked about a packet of {@code player} that vanilla would pull back as "moved too quickly" ({@code Holds.inReleaseGrace},
-     * only after a let-go since login): a {@code grace} line with the gap, the frame's carry at the let-go in blocks a tick, the slack,
-     * the ticks since the let-go, whether it was spared, and why ({@code ReleaseGrace.why}). Read only: the decision {@code spared} was taken
+     * only after a let-go since login, or once Sable has carried the player on a ship): a {@code grace} line with the gap, the frame's carry
+     * at the let-go in blocks a tick, the slack, the ticks since the let-go, whether it was spared, why ({@code ReleaseGrace.why}) and
+     * {@code after}, what opened it: {@code let_go}, or {@code ship_leave} ({@code space.hold.ShipLeave}: the carry and the ticks are then
+     * the ship's at Sable's last tick carrying the player). Read only: the decision {@code spared} was taken
      * before and is only written down. Returns at once with no recording running.
      */
-    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared) {
+    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared, String after) {
         if (running == null) {
             return;
         }
@@ -258,6 +260,9 @@ public final class PlaytestRecorder {
         data.put("since_let_go_ticks", now - mark.at());
         data.put("spared", spared);
         data.put("why", ReleaseGrace.why(mark, now, gap, slack));
+        // What opened the grace: the server's let-go ("let_go", and since_let_go_ticks counts from it) or Sable's last tick carrying the
+        // player on a ship ("ship_leave", counted from that tick; space.hold.ShipLeave).
+        data.put("after", after);
         write(name(player), "grace", data);
     }
 

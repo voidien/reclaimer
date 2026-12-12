@@ -58,6 +58,7 @@ public final class ControlSettingWriteGameTests {
     private static final BlockPos WRITE_SPOT = new BlockPos(868_000, 80, 0);
     private static final BlockPos BURST_SPOT = new BlockPos(869_008, 80, 12_000);
     private static final BlockPos LINGERING_SPOT = new BlockPos(870_000, 80, 24_000);
+    private static final BlockPos SHARED_SPOT = new BlockPos(871_000, 80, 36_000);
     private static final UUID WRITE_RELAY = new UUID(868_000L, 1L);
     private static final UUID BURST_RELAY = new UUID(869_008L, 1L);
     private static final ResourceLocation GENERATOR = BuiltInRegistries.BLOCK.getKey(ModBlocks.GRAVITY_GENERATOR.get());
@@ -245,6 +246,52 @@ public final class ControlSettingWriteGameTests {
                     helper.succeed();
                 } finally {
                     done.run();
+                }
+            });
+        });
+    }
+
+    /**
+     * Renames and pins share the setting writes' budget (control-writes-budget): a burst of renames in one tick is cut at
+     * {@link ControlSettingPayload#WRITES_PER_TICK}, a pin and a setting write that tick are then dropped too, and the next tick a pin is
+     * taken again. Their targets are nowhere, so every one taken is refused by a gate: what is counted is what reaches the gates at all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void renamesAndPinsShareTheWriteBudget(GameTestHelper helper) {
+        BlockPos pos = SHARED_SPOT;
+        TestAreas.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            GlobalPos nowhere = GlobalPos.of(space.dimension(), pos.above(40));
+            ResourceLocation chest = BuiltInRegistries.BLOCK.getKey(Blocks.CHEST);
+            int taken;
+            boolean pinTaken;
+            ControlSettingAnswerPayload setting;
+            try {
+                taken = 0;
+                for (int i = 0; i < ControlSettingPayload.WRITES_PER_TICK + 2; i++) {
+                    if (com.voidreclaimer.network.RenameBlockPayload.receive(player, new com.voidreclaimer.network.RenameBlockPayload(nowhere, chest, "n" + i))) {
+                        taken++;
+                    }
+                }
+                pinTaken = com.voidreclaimer.network.PinBlockPayload.receive(player, new com.voidreclaimer.network.PinBlockPayload(nowhere, chest, true));
+                setting = ControlSettingPayload.receive(player, ask(space, pos.above(40), GENERATOR,
+                        ControlSettings.GRAVITY_GENERATOR_RADIUS.getId(), new Value.Step((byte) 1, false)));
+            } catch (RuntimeException e) {
+                TestPlayers.remove(player);
+                throw e;
+            }
+            helper.assertTrue(taken == ControlSettingPayload.WRITES_PER_TICK && !pinTaken && setting == null,
+                    "a burst of " + (ControlSettingPayload.WRITES_PER_TICK + 2) + " renames in one tick: " + taken + " taken, want "
+                            + ControlSettingPayload.WRITES_PER_TICK + "; then the pin was " + (pinTaken ? "taken" : "dropped")
+                            + " and the setting write answered " + setting + ", want both dropped");
+            helper.runAfterDelay(1, () -> {
+                try {
+                    helper.assertTrue(com.voidreclaimer.network.PinBlockPayload.receive(player, new com.voidreclaimer.network.PinBlockPayload(nowhere, chest, true)),
+                            "the tick after the burst a pin was still dropped");
+                    helper.succeed();
+                } finally {
+                    TestPlayers.remove(player);
                 }
             });
         });

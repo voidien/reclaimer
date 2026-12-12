@@ -10,7 +10,7 @@ Last updated 2026-12-12.
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill.
-- **Open at 12-12's end:** parked: hold-login-load (c64866e16; known issue `login-aboard-moved-vessel`) and join-on-moving-deck (w82); open: `mp-held-release-late-packet`.
+- **Open at 12-12's end:** parked: hold-login-load (c64866e16; known issue `login-aboard-moved-vessel`) and join-on-moving-deck (w82); the let-go pull back (`mp-held-release-late-packet`) fixed by `ship-leave-grace` (check-held PASS, 12-12); open: `mp-sable-carried-pullback` (one sighting).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built (moved to `docs/history/handoff-built-2026-12-01-to-02.md`); left: the body host's renderer (`n1202b-perf-body-host-render`, Later); the orbit scene's decks in a dust cloud were fixed by `scene-decks-no-drag` (2026-12-10).
@@ -23,7 +23,7 @@ Last updated 2026-12-12.
 
 **Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
-**Full CI** last ran green on 2e0d91009 (2026-12-12, on GitHub Actions, 1044 s: batch order seed 772641024; run 48943869939). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 171beb861 (2026-12-12, on GitHub Actions, 1758 s: batch order seed 387705734; run 48986192843). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
