@@ -12939,6 +12939,29 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
 - Not seen in a client: no text a player reads changed.
 - Ref: `skill-triage-missing-clients`.
 
+## Docs: room in HANDOFF.md for the play test's state (2026-12-12, handoff-room-1212)
+- `HANDOFF.md` had 189 of its 8,000 characters left, and the session that reads the weekend's play-test zips will need to write its state there. Two finished-work sentences moved word for word to `docs/history/handoff-built-2026-12-03.md`: black holes Phases 4 to 6 (from "Where things stand") and the T14's last work of 12-03 (from the full-CI line); each leaves a pointer. Now 7,406 characters.
+- Decisions pending (for the owner):
+  - None (a move of finished work, by the owner's rule of 2026-11-28).
+- Not seen in a client: no text a player reads changed.
+- Ref: `handoff-room-1212`.
+
+## Tool: the report's "At a glance" table counts each player's marks (2026-12-12, report-glance-marks)
+- `tools/playtest_report.py`, `glance_section`: a "Marks" column, before "Ping p95": the marks each player made (the mark's `by`, else its player), so who flagged moments shows before reading the "Marks" section; a mark from the console is no player's. `docs/debug-commands.md` (the report's paragraph) lists it.
+- Test: `test_at_a_glance_gives_each_player_s_numbers_of_their_section` (Kim's mark with no `by`, Sam's with one, the console's). Seen to fail (`tools/fault.py`): 2 of 2 caught (the `by` fallback dropped, the count left at 0).
+- Decisions pending (for the owner):
+  - None (a column in a tool's report; under the standing yes for play-test data tools, with `n1211w-da-report-at-a-glance`).
+- Not seen in a client: no text a player reads changed.
+- Ref: `report-glance-marks`.
+
+## Tool: the report's old-build hint leaves out the join's own move to deep space (2026-12-12, report-join-dimension)
+- `tools/playtest_report.py`, `report`: "No teleport lines, but N pull back, respawn or dimension lines" (a hint that the server's build predates `record-teleports`) counted the `dimension` line every join writes, in the join's own tick, as the spawn sends the player from the Overworld to deep space. So every session where no one used `/tp` showed the hint on a current build. Seen in a kick check on a dedicated server (`~/Projects/reclaimer-audit/solo-1211b/kickbundle/`, which also showed `bundle-on-leave`'s kick path: `Kicked Dev`, then `bundle on leaving the world: 28 files`, and the report read the kick and Dev's client). A player's dimension line within 1 s of their join no longer counts; a later one does.
+- Test: `test_the_join_s_own_move_to_deep_space_is_no_hint_of_an_old_build`. Seen to fail (`tools/fault.py`): 2 of 2 caught (the join's line counted again; any later dimension line taken as the join's).
+- Decisions pending (for the owner):
+  - None (a bug in a tool's report).
+- Not seen in a client: no text a player reads changed.
+- Ref: `report-join-dimension`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
