@@ -1,3 +1,0 @@
-area: Held bodies, gravity and Mag Boots (`space/hold`, gravity fields)
-
-A player let go from a hold on a fast deck under real lag can be pulled back once by vanilla's "moved too quickly" check: while held, vanilla's `firstGood` place is always the server's copy (`mixin/HeldMovePacketMixin`), so the first packet after the let-go is measured over the whole gap to the client's lagging pose. With about 150 ms one-way lag at 100 b/s that is about 15 blocks against a limit of about 11.2. Not seen on localhost; not covered by a test. The review's fix: a short grace after a release (no "too quickly" for a few ticks while the gap is under the world speed times those ticks), with a GameTest of a release 12 blocks on. (`mp-held-moved`, 2026-12-11)

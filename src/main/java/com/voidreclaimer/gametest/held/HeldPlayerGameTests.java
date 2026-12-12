@@ -518,6 +518,67 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Just after the server lets a held player go, its client's next packet was placed by its lagging copy of the pose, off the server's copy
+     * by the frame's travel over the network's delay: 12 blocks at 30 b/s is 400 ms. Vanilla measures that packet from the server's copy, so
+     * without a grace it pulled the player back once at the let-go. Within {@code ReleaseGrace.TICKS} and the carried speed's reach it is
+     * taken; a gap over that reach, or a packet past the grace, is pulled back as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
+    public static void aPlayerLetGoFromAFastDeckIsNotPulledBackByItsLaggingPacket(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(394_000, 230, 3_200);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                Vec3 lagging = player.position();
+                // The frame carries it at 1.5 blocks a tick (30 b/s), and the server's copy is 12 blocks on as the tick begins.
+                Holds.carry(player, new Vec3(0, 0, -1.5));
+                player.setPos(lagging.add(0, 0, -12.0));
+                player.connection.tick();
+                player.connection.resetPosition();
+                Holds.release(player);
+                boolean letGo = !Holds.isHeld(player);
+                StringBuilder facts = new StringBuilder();
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(lagging.x, lagging.y, lagging.z, true));
+                boolean firstPulled = TestPlayers.pulledBack(player);
+                double firstOff = player.position().distanceTo(lagging);
+                facts.append(String.format(Locale.ROOT, "the lagging packet 12 back at the let-go: %s, %.3f off it; ",
+                        firstPulled ? "pulled back" : "taken", firstOff));
+                TestPlayers.acceptTeleports(player);
+                // Over the carried speed's reach (15 blocks), in the same tick: checked as before.
+                player.connection.tick();
+                Vec3 far = player.position().add(0, 0, 16.0);
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(far.x, far.y, far.z, true));
+                boolean farPulled = TestPlayers.pulledBack(player);
+                facts.append("16 off within the grace: ").append(farPulled ? "pulled back" : "taken").append("; ");
+                TestPlayers.acceptTeleports(player);
+                helper.runAfterDelay(com.voidreclaimer.space.hold.ReleaseGrace.TICKS + 2, () -> {
+                    // Past the grace, a gap within the reach is checked as before.
+                    player.connection.tick();
+                    TestPlayers.acceptTeleports(player);
+                    Vec3 late = player.position().add(0, 0, 12.0);
+                    player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(late.x, late.y, late.z, true));
+                    boolean latePulled = TestPlayers.pulledBack(player);
+                    facts.append("12 off past the grace: ").append(latePulled ? "pulled back" : "taken");
+                    VoidReclaimer.LOGGER.info("HOLD release grace: {}", facts);
+                    TestPlayers.acceptTeleports(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(letGo, "the player was not let go: " + facts);
+                    helper.assertTrue(!firstPulled && firstOff <= 1.0E-6, "the lagging packet at the let-go was pulled back: " + facts);
+                    helper.assertTrue(farPulled, "a packet over the carried speed's reach was spared: " + facts);
+                    helper.assertTrue(latePulled, "a packet past the grace was spared: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A held player's client pushes it out of a world block before it moves ({@code Holds.worldSweep}), so its claim is from where the push
      * left it. The server pushes its own copy before it measures the claim: the push counts once, the claim is taken as it came and
      * nothing is sent back. Counted twice, the feet would end a push further out and every tick beside a world block would be corrected.
