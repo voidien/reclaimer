@@ -345,14 +345,23 @@ public final class AsteroidTugGameTests {
             helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.KEPT, "the clamp didn't keep the rock: " + clamp.status());
             UUID kept = clamp.keptRock();
             SubLevelContainer ships = SubLevelContainer.getContainer(space);
-            for (UUID rock : new UUID[] {towed, kept}) {
-                if (ships.getSubLevel(rock) instanceof ServerSubLevel ship) {
-                    ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
-                }
-            }
-            // Waited for, not a set number of ticks: a ship's block entities tick only once its plot's chunks do, which a busy server can hold
-            // back past a test's first ticks (it failed once in the full CI with the clamp's new station not yet ticking; --chunk-delay 20 shows it).
+            int[] waited = {0};
+            // The tug and the clamp must tick before the test can ask what they noticed: see plotTicks. Then each state is waited for.
             helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        waited[0]++;
+                        helper.assertTrue(plotTicks(space, towing.tug().getBlockPos()) && plotTicks(space, clamp.getBlockPos()),
+                                "the new ships' plots don't tick yet: the tug's " + plotState(space, towing.tug().getBlockPos())
+                                        + ", the clamp's " + plotState(space, clamp.getBlockPos()));
+                    })
+                    .thenExecute(() -> {
+                        VoidReclaimer.LOGGER.info("TUG gone: the tug's and the clamp's plots ticked {} ticks in", waited[0]);
+                        for (UUID rock : new UUID[] {towed, kept}) {
+                            if (ships.getSubLevel(rock) instanceof ServerSubLevel ship) {
+                                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            }
+                        }
+                    })
                     .thenWaitUntil(() -> helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
                             "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : "")))
                     .thenWaitUntil(() -> helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
@@ -384,8 +393,11 @@ public final class AsteroidTugGameTests {
             DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
             Rig rig = rig(helper, space, pos, "vr_test_tow_powered");
             space.setBlock(rig.tug().getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-            // Each step waited for, not a set number of ticks: the tug and the clamp tick only once their ships' plots do (see the test above).
+            // The tug and the clamp tick only once their new ships' plots do (plotTicks), and then each step is waited for.
             helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(plotTicks(space, rig.tug().getBlockPos()) && plotTicks(space, clamp.getBlockPos()),
+                            "the new ships' plots don't tick yet: the tug's " + plotState(space, rig.tug().getBlockPos())
+                                    + ", the clamp's " + plotState(space, clamp.getBlockPos())))
                     .thenWaitUntil(() -> helper.assertTrue(rig.tug().isHolding() && rig.tug().status() == Status.HOLDING, "the powered tug didn't grab: " + rig.tug().status()))
                     .thenExecute(() -> helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.DOCKED, "the clamp didn't dock the rock: " + clamp.status()))
                     .thenWaitUntil(() -> helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
@@ -562,6 +574,37 @@ public final class AsteroidTugGameTests {
                 ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
             }
         }
+    }
+
+    /** How long each tick holds the server thread while a test waits for a new ship's plot to tick: see {@link #plotTicks}. */
+    private static final long PLOT_PACE_MILLIS = 10;
+
+    /**
+     * Whether the block entity at {@code pos} (in a ship's plot) ticks now, as {@code LevelChunk.isTicking} asks: its chunk at block-ticking
+     * status and the chunk's entities loaded. The entities load on the IO worker, in real time, and the GameTest server ticks unthrottled
+     * (101 ticks in 284 ms on CI), so a new ship's plot can take more of a test's ticks than its timeout: the clamp on a station made a tick
+     * before never looked in 100 ticks (the full CI on c3dd68c5f, 2026-12-12). Not yet ticking, this holds the server thread
+     * {@link #PLOT_PACE_MILLIS}, so the wait is paced in real time, as {@code CCRealComputerGameTests.pace} paces a computer.
+     */
+    private static boolean plotTicks(ServerLevel level, BlockPos pos) {
+        long chunk = net.minecraft.world.level.ChunkPos.asLong(pos);
+        boolean ticks = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) instanceof net.minecraft.world.level.chunk.LevelChunk loaded
+                && loaded.getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING) && level.areEntitiesLoaded(chunk);
+        if (!ticks) {
+            try {
+                Thread.sleep(PLOT_PACE_MILLIS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return ticks;
+    }
+
+    /** Why {@link #plotTicks} says no, for a failure's message. */
+    private static String plotState(ServerLevel level, BlockPos pos) {
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk == null ? "chunk not loaded" : "status " + chunk.getFullStatus() + ", entities "
+                + (level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(pos)) ? "loaded" : "not loaded");
     }
 
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
