@@ -99,6 +99,7 @@ public final class WarmRuns {
             "com.voidreclaimer.network.AskControlRowsPayload",
             "com.voidreclaimer.network.AskFarScreensPayload",
             "com.voidreclaimer.network.ControlSettingPayload",
+            "com.voidreclaimer.network.ImpactReports",
             "com.voidreclaimer.network.PlayerCache",
             "com.voidreclaimer.ship.DockingAutopilots",
             "com.voidreclaimer.ship.HelmSeats",
