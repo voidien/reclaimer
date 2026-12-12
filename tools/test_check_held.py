@@ -93,5 +93,41 @@ class UsageTest(unittest.TestCase):
         self.assertIn('--letgos', help_text)
 
 
+class SpinTest(unittest.TestCase):
+    """--spin turns the deck by debug shipspin after setting its speed; with none the deck is not turned."""
+
+    class Stop(Exception):
+        pass
+
+    def deck_commands(self, *argv):
+        args = check_held.build_parser().parse_args(list(argv))
+        sent = []
+        saved = {n: getattr(check_held, n) for n in ('as_deck', 'wait_held', 'rcon', 'speedcheck')}
+        saved_sleep = check_held.time.sleep
+
+        def stop():
+            raise self.Stop()
+        try:
+            check_held.as_deck = lambda cmd: sent.append(cmd) or 'ok\n'
+            check_held.wait_held = lambda seconds: 'frame'
+            check_held.rcon = lambda cmd: ''
+            check_held.speedcheck = stop
+            check_held.time.sleep = lambda s: None
+            with self.assertRaises(self.Stop):
+                check_held.one_letgo(2, args)
+        finally:
+            for n, f in saved.items():
+                setattr(check_held, n, f)
+            check_held.time.sleep = saved_sleep
+        return sent
+
+    def test_spin_turns_the_deck_about_up(self):
+        sent = self.deck_commands('--spin', '20')
+        self.assertEqual(['scene orbit aboard 30', 'debug shipspeed 0 60 0', 'debug shipspin 0 20 0'], sent)
+
+    def test_no_spin_by_default(self):
+        self.assertNotIn('shipspin', ' '.join(self.deck_commands()))
+
+
 if __name__ == '__main__':
     unittest.main()

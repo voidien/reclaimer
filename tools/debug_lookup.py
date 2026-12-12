@@ -229,7 +229,13 @@ def lead_of(text):
                 lead += ' ' + code.group(0)
         return lead
     cut = re.search(r':\s', body)
-    lead = body[:cut.start()] if cut and cut.start() < 140 else body[:120]
+    if cut and cut.start() < 140:
+        return body[:cut.start()]
+    lead = body[:120]
+    if lead.count('`') % 2:
+        # The cut fell inside a command: keep the command whole, or a long one stops naming its row (check-held-spin's [--spin DEG]).
+        close = body.find('`', 120)
+        lead = body[:close + 1] if close >= 0 else lead
     return lead
 
 

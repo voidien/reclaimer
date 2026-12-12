@@ -196,6 +196,12 @@ class ParseTest(unittest.TestCase):
             self.assertIn(section, paths)
         self.assertFalse(any(entry.path.startswith(lookup.INDEX_HEADING) for entry in entries))
 
+    def test_a_paragraph_whose_command_runs_past_the_cut_keeps_the_command_whole(self):
+        command = 'tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]'
+        entries, index = lookup.parse('# Debug commands\n\n## Scripts\n\n`%s` (2026-12-12) checks the held fixes: it starts a server.\n' % command)
+        self.assertEqual([['mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]']],
+                         [[lookup.canonical(code) for code in entry.codes] for entry in entries])
+
     def test_stemming_meets_the_forms_of_a_word_and_keeps_short_stems_whole(self):
         self.assertEqual(lookup.stem('move'), lookup.stem('moves'))
         self.assertEqual(lookup.stem('move'), lookup.stem('moving'))
