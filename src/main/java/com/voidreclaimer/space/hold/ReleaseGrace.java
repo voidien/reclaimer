@@ -11,7 +11,8 @@ import net.minecraft.world.phys.Vec3;
  * carry at the feet (the frame's own motion, never the player's walk in it) is not "too quick" when it is within a slack (the config's
  * {@code gravity.letGoSlack}) of the segment from where vanilla measures to {@link #TICKS} ticks of that carry back. The grace is used up: a tick that spared a packet is its
  * last. A gap the other way, a bigger one, a later packet or a let-go from a frame that wasn't moving is checked as before. Only the server
- * starts and ends a hold, so a client cannot open the window itself. Pure.
+ * starts and ends a hold, so a client cannot open a let-go's window itself; the same grace after Sable stops carrying a player on a ship
+ * ({@code ShipLeave}) opens on Sable's tracking, which the client's own packets set. Pure.
  */
 public final class ReleaseGrace {
     /** How many server ticks after a let-go the grace lasts, and how many ticks of the carry back a gap may reach: 500 ms of round trip. */
