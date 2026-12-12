@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Tests for playtest_report.py on small made-up recordings: python3 tools/test_playtest_report.py"""
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+TOOL = pathlib.Path(__file__).resolve().parent / "playtest_report.py"
+HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt"
+CLIENT_HEADER = "t_ms,player,fps,frame_ms_max,x,y,z,speed_bps,held,corrections,ping_ms"
+T0 = 1_765_500_000_000
+DIM = "void_reclaimer:deep_space"
+
+
+def event(t, player, type_, **data):
+    return json.dumps({"t": t, "tick": 0, "player": player, "type": type_, "data": data})
+
+
+class Report(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.dir.name)
+        self.rec = self.root / "20261212-200000"
+        self.rec.mkdir()
+        rows = [HEADER]
+        # Alex flies at 5 b/s for 10 s, held from the 6th second, then snaps 40 blocks at second 10; Sam sits still with a bad ping.
+        x = 0.0
+        for second in range(11):
+            t = T0 + second * 1000
+            speed = "" if second == 0 else "5.00"
+            if second == 10:
+                x += 40.0
+                speed = "40.00"
+            elif second > 0:
+                x += 5.0
+            held = "1" if 6 <= second <= 9 else "0"
+            vessel = "1a2b3c4d-0000-0000-0000-000000000000" if held == "1" else ""
+            tps = "12.00" if second == 4 else "20.00"
+            rows.append(f"{t},{second * 20},Alex,{DIM},{x:.2f},100.00,0.00,{speed},30.00,{held},{vessel},{0 if second < 7 else 2},40,{tps},8.00")
+            # Kim's body is fast (top 100 b/s): a 30-block jump at second 9 is under its top speed but 20 blocks over its last second's.
+            kx = second * 10.0 + (20.0 if second >= 9 else 0.0)
+            rows.append(f"{t},{second * 20},Kim,{DIM},{kx:.2f},100.00,50.00,{'' if second == 0 else '30.00' if second == 9 else '10.00'},100.00,0,,0,40,{tps},8.00")
+            rows.append(f"{t},{second * 20},Sam,{DIM},500.00,100.00,0.00,{'' if second == 0 else '0.00'},30.00,0,,0,{300 if second == 5 else -1 if second == 0 else 90},{tps},8.00")
+        (self.rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        events = [
+            event(T0, "", "start", by="Server"),
+            event(T0 + 100, "Alex", "join", dim=DIM),
+            event(T0 + 6000, "Alex", "hold", frame="1a2b", speed_bps=5.0),
+            event(T0 + 6900, "Alex", "release", speed_bps=5.0),
+            event(T0 + 7200, "Alex", "pullback", kind="moved_too_quickly", gap=12.5, held=False, since_let_go_ticks=6),
+            event(T0 + 7900, "Alex", "pullback", kind="moved_wrongly", gap=0.4, held=True, since_let_go_ticks=-1),
+            event(T0 + 8000, "Sam", "mark", text="Alex snapped, try 2", by="Sam"),
+            event(T0 + 10_500, "", "stop", reason="command", rows=22),
+        ]
+        (self.rec / "events.jsonl").write_text("\n".join(events) + "\n" + '{"t": 1, "cut sho')
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def run_tool(self, *args):
+        result = subprocess.run([sys.executable, str(TOOL), *map(str, args)], capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        return result.stdout
+
+    def section(self, text, heading):
+        start = text.index(heading)
+        end = text.find("\n#", start + len(heading))
+        return text[start:] if end < 0 else text[start:end]
+
+    def test_each_player_gets_time_speed_held_and_ping(self):
+        out = self.run_tool(self.rec)
+        alex = self.section(out, "### Alex")
+        self.assertIn("online: 11 s sampled", alex)
+        self.assertIn("top 40.0 b/s", alex)
+        self.assertIn("average 8.5 b/s", alex)
+        self.assertIn("held: 4 s of 11", alex)
+        sam = self.section(out, "### Sam")
+        self.assertIn("ping: min 90 ms, p95 300 ms, max 300 ms", sam)
+
+    def test_pull_backs_count_the_biggest_gap_and_the_ones_just_after_a_release(self):
+        alex = self.section(self.run_tool(self.rec), "### Alex")
+        self.assertIn("pull backs: 2 (biggest gap 12.50 blocks, 1 held, 1 within 500 ms of a release)", alex)
+
+    def test_a_jump_the_speed_does_not_explain_is_a_snap(self):
+        out = self.run_tool(self.rec)
+        self.assertIn("snaps: 1 (biggest 40.0 blocks", self.section(out, "### Alex"))
+        self.assertIn("snaps: none", self.section(out, "### Sam"))
+        self.assertIn("snaps: 1 (biggest 30.0 blocks", self.section(out, "### Kim"))
+
+    def test_the_server_line_finds_the_tps_dip(self):
+        server = self.section(self.run_tool(self.rec), "## Server")
+        self.assertIn(f"TPS: min 12.0 (at t_ms {T0 + 4000})", server)
+        self.assertIn("1 s under 18", server)
+
+    def test_a_mark_says_what_each_player_was_doing_around_it(self):
+        marks = self.section(self.run_tool(self.rec), f"### t_ms {T0 + 8000}")
+        self.assertIn('"Alex snapped, try 2" (by Sam)', marks)
+        self.assertIn("- Alex: speed 5.0 to 40.0 b/s, held 4/8 s, vessel 1a2b3c4d", marks)
+        self.assertIn("events: hold, release, pullback, pullback", marks)
+        self.assertIn("- Sam: speed 0.0 to 0.0 b/s", marks)
+
+    def test_a_recording_with_no_stop_line_says_so(self):
+        lines = (self.rec / "events.jsonl").read_text().splitlines()
+        (self.rec / "events.jsonl").write_text("\n".join(l for l in lines if '"stop"' not in l) + "\n")
+        self.assertIn("No stop line", self.run_tool(self.rec))
+
+    def test_client_files_give_low_fps_spikes_and_corrections_beside_the_server_pull_backs(self):
+        rows = [CLIENT_HEADER]
+        for second in range(11):
+            fps = 20 if 2 <= second <= 5 else 60
+            frame = 250 if second == 8 else 20
+            rows.append(f"{T0 + second * 1000},Alex,{fps},{frame},0,100,0,5.0,0,{0 if second < 7 else 3},40")
+        (self.root / "20261212-195950-client.csv").write_text("\n".join(rows) + "\n")
+        (self.root / "20261212-195950-client-events.jsonl").write_text("\n".join([
+            event(T0 + 7250, "Alex", "correction", gap=12.0, from_x=0.0, from_y=100.0, from_z=0.0, x=12.0, y=100.0, z=0.0, held=False),
+            event(T0 + 9900, "Alex", "correction", gap=3.0),
+            event(T0 + 9950, "Alex", "gforce", g=4.5, level="warn"),
+            event(T0 + 8000, "Alex", "long_frame", ms=250.0),
+            event(T0 + 8100, "Alex", "held", held=True),
+        ]) + "\n")
+        out = self.run_tool(self.rec, self.root / "20261212-195950-client.csv", self.root / "20261212-195950-client-events.jsonl")
+        client = self.section(out, "## Client 20261212-195950")
+        self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", client)
+        self.assertIn(f"t_ms {T0 + 2000} to {T0 + 5000} (4 s, lowest 20)", client)
+        self.assertIn("frame spikes (a frame of 100 ms or more in a second): 1", client)
+        self.assertIn(f"t_ms {T0 + 8000}: 250 ms", client)
+        self.assertIn("corrections: 2 lines, the running count rose by 3", client)
+        self.assertIn(f"t_ms {T0 + 7250}: gap 12.00; server pull back -50 ms, gap 12.50", client)
+        self.assertIn(f"t_ms {T0 + 9900}: gap 3.00; no server pull back within 1000 ms", client)
+        self.assertIn("1 of 2 corrections shown had a server pull back", client)
+        self.assertIn("peak 4.5 g", client)
+        self.assertIn("long frames (the client's own lines): 1", client)
+        # A folder of client files reads the same.
+        self.assertEqual(client, self.section(self.run_tool(self.rec, self.root), "## Client 20261212-195950"))
+        marks = self.section(out, f"### t_ms {T0 + 8000}")
+        self.assertIn("client fps 20 to 60", marks)
+
+    def test_a_missing_folder_is_refused(self):
+        result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("no such recording folder", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
