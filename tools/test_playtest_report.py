@@ -237,6 +237,46 @@ class Report(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertIn("no server recording in the bundles", result.stderr)
 
+    def carried_recording(self, riding_column):
+        """Dev sits at a Helm whose ship flies at 18 b/s (his body's top is 10), and Lee is held on a deck that speeds up 3 b/s a second,
+        then jumps 30 blocks while still held. With `riding_column` the rows end in `riding` (Dev's seat from the second second)."""
+        header = HEADER + (",riding" if riding_column else "")
+        rows = [header]
+        dx = lx = 0.0
+        for second in range(8):
+            t = T0 + second * 1000
+            dx += 0.0 if second == 0 else 18.0
+            seat = "void_reclaimer:helm_seat" if second >= 1 else ""
+            lee_speed = 9.0 + 3.0 * second
+            lx += 0.0 if second == 0 else lee_speed + (30.0 if second == 7 else 0.0)
+            dev = f"{t},{second * 20},Dev,{DIM},{dx:.2f},100.00,0.00,{'' if second == 0 else '18.00'},10.00,0,,0,40,20.00,8.00"
+            lee = f"{t},{second * 20},Lee,{DIM},{lx:.2f},100.00,9.00,{'' if second == 0 else f'{lee_speed:.2f}'},10.00,1,ab,0,40,20.00,8.00"
+            rows += [dev + ("," + seat if riding_column else ""), lee + ("," if riding_column else "")]
+        (self.rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        (self.rec / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n" + event(T0 + 3000, "Lee", "crash", speed=12.0) + "\n")
+        return self.run_tool(self.rec)
+
+    def test_a_rider_s_jumps_are_carried_not_snaps(self):
+        out = self.carried_recording(True)
+        dev = self.section(out, "### Dev")
+        self.assertIn("snaps: none", dev)
+        self.assertIn("carried, not snaps: 7 (biggest 18.0 blocks; 7 riding void_reclaimer:helm_seat)", dev)
+
+    def test_a_held_body_s_jumps_at_its_last_speed_are_carried_but_a_sudden_one_is_a_snap(self):
+        lee = self.section(self.carried_recording(True), "### Lee")
+        self.assertIn("snaps: 1 (biggest 60.0 blocks", lee)
+        self.assertIn("carried, not snaps: 6 (biggest 27.0 blocks; 6 held, matching its last speed)", lee)
+
+    def test_a_recording_with_no_riding_column_reads_as_before(self):
+        dev = self.section(self.carried_recording(False), "### Dev")
+        self.assertIn("snaps: 7 (biggest 18.0 blocks", dev)
+        self.assertNotIn("carried", dev)
+
+    def test_a_crash_is_counted_as_a_body_impact(self):
+        lee = self.section(self.carried_recording(True), "### Lee")
+        self.assertIn("- crashes (body impacts): 1", lee)
+        self.assertNotIn("crashs", lee)
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)
