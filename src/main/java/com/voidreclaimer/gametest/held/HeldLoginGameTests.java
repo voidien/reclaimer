@@ -86,8 +86,9 @@ public final class HeldLoginGameTests {
     /**
      * A pilot seated at the deck's Helm logs out; the deck flies on and unloads; at login the pilot is in the Helm's seat out there, and no
      * login ticket is left. Before, the seat went at once and the pilot floated where they logged out, the deck never loading. Its client
-     * accepts the login's teleport late, once the seat has carried it to the Helm, as a real one does: before the seat told it its new place,
-     * that put the pilot back at the logout spot and its chunks with it, and the deck unloaded when the login's ticket lapsed.
+     * accepts the login's teleport late, once the seat has carried it to the Helm, as a real one does (in a real login, before the seat told
+     * it its new place, that put the pilot back at the logout spot and its chunks with it; here the seat's tick puts it back, so this does
+     * not yet show that failure).
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_seat")
     public static void aPilotSeatedAtAHelmThatFlewOnSitsAtItAgainAtLogin(GameTestHelper helper) {
