@@ -221,6 +221,7 @@ class Report(unittest.TestCase):
         self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", self.section(out, "## Client 20261212-195950 (Alex)"))
         self.assertIn("frame spikes (a frame of 100 ms or more in a second): 1", self.section(out, "## Client 20261212-195950 (Kim)"))
         self.assertNotIn("dotdot", out)  # a name with ".." in it is never unpacked
+        self.assertIn("No client recording from: Sam (", self.section(out, "## At a glance"))
         # A folder given beside the bundles is the one reported.
         older = self.root / "20261212-190000"
         older.mkdir()
@@ -374,6 +375,17 @@ class Report(unittest.TestCase):
         self.assertIn("- deaths: 1", self.section(out, "### Kim"))
         self.assertIn("- left: 2 (1 kick, 1 timeout)", self.section(out, "### Sam"))
         self.assertLess(out.index("## At a glance"), out.index("## Server"))
+        self.assertIn("No client recording from: Alex, Kim, Sam (", glance)
+        # A loose client file names its player by its rows; an empty one (0 s sampled, in Sam's bundle) names no one.
+        kim = self.root / "20261212-195950-client.csv"
+        kim.write_text("\n".join([CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,60,20,0,100,0,5.0,0,0,40" for s in range(3)]) + "\n")
+        self.assertIn("No client recording from: Alex, Sam (", self.section(self.run_tool(self.rec, kim), "## At a glance"))
+        sam = self.root / "20261212-201600-Sam.zip"
+        with zipfile.ZipFile(sam, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-195951-client.csv", CLIENT_HEADER + "\n")
+        self.assertIn("No client recording from: Alex, Kim, Sam (", self.section(self.run_tool(sam), "## At a glance"))
 
     def test_problems_read_the_earlier_games_logs_a_bundle_carries(self):
         """Kim's game crashed and she bundled from the next one: the crashed game's log is a .log.gz beside a clean latest.log."""

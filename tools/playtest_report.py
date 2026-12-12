@@ -24,6 +24,7 @@ them (a tester on an older jar of ours shows there; a mod one bundle lacks reads
 whether our code is in the first trace) and the lines of its logs (latest.log and any earlier logs/*.log.gz) worth a look, counted: ERROR or FATAL lines naming the mod,
 WARN or worse from its own loggers, and exceptions whose trace runs through com.voidreclaimer.
 An "At a glance" table under the heading gives one row a player, the numbers of the player's own section, to compare them first.
+Under it, "No client recording from:" names the players on the server's recording whose client recording no file or bundle holds.
 """
 import collections
 import csv
@@ -326,8 +327,10 @@ def player_section(name, rows, events):
     return out
 
 
-def glance_section(players, events):
-    """One row a player, to compare them before reading each one's section; the numbers are those of the player's section."""
+def glance_section(players, events, clients=None):
+    """One row a player, to compare them before reading each one's section; the numbers are those of the player's section. Under
+    it, the players on the server's recording whom no client recording beside it names (by its rows or its bundle's name): whoever
+    collects the zips knows whose bundle to ask for."""
     out = ["## At a glance", "",
            "| Player | Online | Pull backs | Snaps | Carried | Kicks, errors | Deaths | Ping p95 |",
            "|---|---|---|---|---|---|---|---|"]
@@ -340,6 +343,14 @@ def glance_section(players, events):
         deaths = sum(1 for e in events if e.get("type") == "death" and e.get("player") == name)
         out.append(f"| {name or '(no name)'} | {fmt(len(rows) / 60.0)} min | {pullback_stats(events, name, pullbacks)['count']} | {len(found)}"
                    f" | {len(carried)} | {sum(1 for k in left if k in ('kick', 'error'))} | {deaths} | {fmt(percentile(pings, 0.95), 0)} ms |")
+    if clients is not None:
+        named = {r.get("player") for c in clients.values() for r in c.get("rows", [])}
+        # An empty client file (0 s sampled) lists under every session of a weekend: it names no one.
+        named |= {h[h.index(" (") + 2:-1] for h, c in clients.items() if c.get("rows") and " (" in h and h.endswith(")")}
+        missing = sorted(name for name in players if name and name not in named)
+        if missing:
+            out += ["", f"No client recording from: {', '.join(missing)} (on the server's recording, but no client file or bundle "
+                        "given names them: ask for their `/vrclient record bundle`; without it their frame rate and marks are missing)"]
     return out
 
 
@@ -662,7 +673,7 @@ def report(folder, client_paths=(), clients=None, notes=(), systems=(), problems
                    "before record-teleports (2026-12-11), its /tp, respawns and other deliberate moves read as snaps and pull backs here.")
     out.append("")
     if players:
-        out += glance_section(players, events) + [""]
+        out += glance_section(players, events, clients) + [""]
     if systems:
         out += bundle_section(systems) + [""]
     if problems:
