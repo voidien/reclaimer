@@ -7,6 +7,22 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-11: 11 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1211w-da-body-fit-components: `body fit` reads its module as `/give` does, so a module can be fitted carrying components (a debug aid; decided alone).
+- n1211w-q-cortex-orbit-ship-key: The Cortex's getOrbit() table gains `ship` (true when it reads the ridden vessel) and a ship's burn has no `seconds`. Options: add `ship` (recommended) / no new key. Also: a ship's `noReturn` (always the edge) and `dipsNoReturn` are kept, documented as edge-based; leaving them out as `seconds` is would be the other way. Default taken: add `ship` (the CC surface is the owner's call; the key is new and removing it later would change scripts that read it).
+- n1211w-q-onepulling-overlap (a question: the CC scripting surface; built this way, Keep recommended): where two black holes' reaches meet (a pack's long reach, or a small `blackHoles.region`), the Helm's and the Cortex's `getOrbit()` now name the black hole nearest across the plane, the one that pulls and the HUD shows, not the nearest in three dimensions; a spot beyond that one's reach but in the other's reads nil, as the HUD shows nothing and nothing pulls. Reason: the brief's rule, the HUD as the reference.
+- n1211w-q-onepulling-unfound (a question: the CC scripting surface; built this way, Keep recommended): where the black hole that pulls is not found, the Helm and the Cortex read nil (`"no_black_hole"`) rather than another found black hole whose reach also holds the spot. Reason: that other one does not pull, and naming the pulling one would tell a script of an unfound black hole.
+- n1211w-da-orbit-vessel-title (the owner kept n1211w-da-orbit-ship-title's SHIP; reworded at landing): the panel reading a ridden vessel is titled "ORBITAL COMPUTER: VESSEL", "VESSEL" when short, so a pilot knows whose orbit it reads; "vessel", not "ship", as the size class Frigate is a ship and a block ship a vessel (ShipWordsTest). (Decided alone: wording.)
+- n1211w-da-shiprock-mass: a vessel's orbit round a rock is read only while an Artificial Mass aboard runs, with the rock's pull scaled by the mass blocks' weight over the vessel's, because that is the only way natural gravity pulls a vessel (`MassPull`); a plain vessel by a rock gets no readout, which would otherwise show an orbit it does not fly. (Decided alone: makes the readout true to the game's own pull.)
+- n1211w-q-spawn-spread-config: the spread is a config number, `spawn.spread` (4 blocks, 0 to 64; 0 turns it off), in the spawn section beside `x`, `y` and `z`. (A config id and a number: the default taken, yours to change.)
+- (n1211w-da-standin-creative) A stand-in is in creative, so nothing hurts or kills it (a respawn screen nobody answers) and the dimension lock lets it pass. (Decided alone: a debug aid.)
+- (n1211w-da-standin-no-tick) A stand-in never runs a player tick (`doTick`): no flight, dust, drag or wear runs for it, only the server moving it. (Decided alone: a debug aid; nothing a save keeps.)
+- (n1211w-da-standin-stop-word) Besides the asked-for `add`, `follow` and `remove`, a `stop` word holds a following stand-in where it is. (Decided alone: a debug aid.)
+- (n1211w-da-standin-no-save) A stand-in's player file is never written (a mixin on `PlayerList.save`) rather than deleted after, so a crash leaves nothing either. (Decided alone: an implementation detail.)
+
 ## Moved 2026-12-11: 41 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

@@ -2,6 +2,37 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 28 answers
+
+- `n1211w-q-rock-orbit-lever` Which lever for orbiting a big rock?: **no box ticked; note** Your note: "Spike, test both. See which makes more sense." Spiked (branch spike-rock-orbit-lever, parked): the computer showed a body 2.9 times the circle speed it needs, fixed in orbit-body-felt-pull; with that, only a giant's outer band needs a lever. The follow-up is n1211w-q-rock-orbit-lever-2.
+- `n1211w-idea-squash-tool` A <code>tools/squash.sh</code> that cannot stage other merges' reverts: **Build it (recommended)** Built: tools/squash.sh, squashing onto the merge base and refusing stray files (squash-tool, 2676c20e4).
+- `n1211w-idea-mp-tp-helper` An mp.sh helper that teleports a test player in deep space: **Build it** Built: mp.sh server tp NAME X Y Z or NAME OTHER (mp-tp-helper, 9cbc867e5).
+- `n1211w-idea-standin-as` <code>debug standin as &lt;command&gt;</code>: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-vrclient-ship-way` A client-check step that turns a ship's way behind the camera: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-vrclient-configsync` A <code>/vrclient configsync</code> readout: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-one-picker-rest` Move the last two black-hole pickers onto the one picker: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-debug-blackhole-pulls` <code>debug blackhole</code> says which hole pulls here: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-da-prograde-edge-colour` A mark carries its own dim colour for the screen's edge: **Keep (recommended)** Kept as built.
+- `n1211w-da-prograde-docking-shape` The docking target is drawn as a marker shape: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-no-save` The stand-in's player file is never written: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-stop-word` A <code>debug standin stop</code> word: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-no-tick` The stand-in never runs a player tick: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-creative` The stand-in player is in creative: **Keep (recommended)** Kept as built.
+- `n1211w-da-body-fit-components` <code>body fit</code> takes a module with components: **Keep (recommended)** Kept as built.
+- `n1211w-da-orbit-vessel-title` The ridden vessel's orbit panel says VESSEL, not SHIP: **Keep (recommended)** Kept as built.
+- `n1211w-da-configsync-touch` Leaving a server touches the time of your config file: **Keep (recommended)** Kept as built.
+- `n1211w-da-configsync-live` A server sends the config values it runs on, not its file: **Keep (recommended)** Kept as built.
+- `n1211w-da-showcase-pdf` The showcase page's old PDF was removed: **Keep (recommended)** Kept as built.
+- `n1211w-da-shiprock-mass` A vessel's orbit round a rock shows only while its Artificial Mass runs: **Keep (recommended)** Kept as built.
+- `n1211w-q-cortex-orbit-ship-key` The Cortex's <code>getOrbit()</code> says when it reads a ship: **Add ship (recommended)** Added: built on main as asked (cortex-orbit-ship).
+- `n1211w-q-onepulling-unfound` <code>getOrbit()</code> is nil when the hole that pulls is unfound: **Keep (recommended)** Kept as built.
+- `n1211w-q-onepulling-overlap` The Helm's and Cortex's <code>getOrbit()</code> name the hole that pulls: **Keep (recommended)** Kept as built.
+- `n1211w-idea-console-tp-lock` Let a server console's teleport past the dimension lock: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-da-burn-debug-spot` The debug markers show a burn mark: **Keep (recommended)** Kept as built.
+- `n1211w-da-mp-console-tp` A server console's teleport is documented, not changed: **Keep (recommended)** Kept as built.
+- `n1211w-da-anchor-wait` The Anchor's missed-line restart test waits for the line, up to 100 ticks: **Keep (recommended)** Kept as built.
+- `n1211w-da-mp-nametag-height` Another player's name shows once, at vanilla's height over their body: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-11: 54 answers
 
 - `n1211w-da-standins-client` The stand-in readout is a client command, /vrclient standins, rather than a line under the server's debug,...: **Keep** Kept as built
