@@ -361,4 +361,51 @@ class KeepOutTest {
         assertTrue(y + 9 <= 300, "over the plate: " + y);
         assertEquals(100, KeepOut.label(230, 100, 40, false, new java.util.ArrayList<>(), List.of(), List.of(plate), 10, 9, 360), "clear of it");
     }
+
+    /**
+     * Marks crowded at the screen's top edge (known issue mark-labels-top-edge: two wreck labels and an ore label on one spot in a
+     * geode's cavern): every label stays on the screen, clear of the others, the marks and the top pieces.
+     */
+    @Test
+    void labelsOfMarksCrowdedAtTheTopEdgeStayOnTheScreenAndApart() {
+        java.util.Random random = new java.util.Random(20261212);
+        int[] centre = {150, 0, 277, 22};
+        for (int round = 0; round < 20000; round++) {
+            int screenWidth = round % 2 == 0 ? 427 : 320;
+            int screenHeight = 240;
+            List<int[]> pieces = random.nextBoolean() ? List.of(METER, OBJECTIVE, SIGNAL) : List.of(METER, OBJECTIVE, SIGNAL, centre);
+            int count = 2 + random.nextInt(7);
+            int cx = 24 + random.nextInt(screenWidth - 48);
+            List<int[]> dots = new java.util.ArrayList<>();
+            int[] widths = new int[count];
+            for (int i = 0; i < count; i++) {
+                int x = Math.max(4, Math.min(screenWidth - 4, cx + random.nextInt(61) - 30));
+                int y = 4 + random.nextInt(random.nextBoolean() ? 3 : 30);
+                dots.add(new int[] {x, KeepOut.below(x - 4, y - 4, 9, 9, pieces, 1) + 4});
+                widths[i] = random.nextInt(5) == 0 ? 0 : 30 + random.nextInt(90);
+            }
+            List<int[]> taken = new java.util.ArrayList<>();
+            int[][] labels = KeepOut.labels(dots, widths, screenWidth, screenHeight, taken, pieces, 10, 9);
+            String layout = "round " + round + ": dots " + dots.stream().map(java.util.Arrays::toString).toList() + ", widths " + java.util.Arrays.toString(widths)
+                    + ", pieces " + pieces.size() + ", labels " + java.util.Arrays.deepToString(labels);
+            for (int i = 0; i < count; i++) {
+                if (widths[i] == 0) {
+                    continue;
+                }
+                int x = labels[i][0];
+                int y = labels[i][1];
+                assertTrue(y >= 0 && y + 9 <= screenHeight, "label " + i + " leaves the screen. " + layout);
+                for (int[] dot : dots) {
+                    assertFalse(x <= dot[0] + 3 && dot[0] - 3 <= x + widths[i] - 1 && y <= dot[1] + 3 && dot[1] - 3 <= y + 8, "label " + i + " is on a mark. " + layout);
+                }
+                for (int j = 0; j < i; j++) {
+                    if (widths[j] > 0) {
+                        assertFalse(x < labels[j][0] + widths[j] && labels[j][0] < x + widths[i] && Math.abs(y - labels[j][1]) < 9,
+                                "labels " + j + " and " + i + " overlap. " + layout);
+                    }
+                }
+                assertEquals(y, KeepOut.below(x, y, widths[i], 9, pieces, 1), "label " + i + " is in a top piece. " + layout);
+            }
+        }
+    }
 }
