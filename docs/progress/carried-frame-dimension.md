@@ -1,0 +1,5 @@
+## Black holes: a dimension change ends a carried frame (2026-12-12, carried-frame-dimension)
+- A minor finding of the review of `rejoin-dampener-frame`: a `ServerPlayer` keeps its attachments through a dimension change, but its client starts with none, so a guest carried by an orbit catch-up who changed dimension within the frame's first 60 ticks (a `/tp`, or the edge where it does not kill) left the server coasting at the hull's speed in the new world, feeding the speed check's frame and a pull back's speed while the client had no frame; after the coast, a stale "kept from a catch-up's carry" line stayed until the first steer. `ServerFlightHandler.onChangedDimension` now calls `ShipFrame.changedDimension`, which ends the carried frame ("a dimension change") and zeroes its speed.
+- Tests: GameTest `DimensionLockGameTests.aDimensionChangeEndsACarriedFrame` (carried, then to the Overworld in creative: no carried frame, no speed). Fault (the call taken out of the handler): run in the ship's hold (`tools/ship.sh --faults`), which stops before the verify unless it is caught.
+- Not seen in a client: no text a player reads changes.
+- Ref: `carried-frame-dimension`.
