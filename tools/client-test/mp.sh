@@ -16,7 +16,9 @@
 #   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
 #                                             join and second start go through it while it runs (a player already in rejoins)
 #   tools/client-test/mp.sh lag off | lag    stop the proxy | say whether it runs and at what delay
-#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]   lag, server, both
+#   tools/client-test/mp.sh lan [PORT]       Open to LAN instead of a dedicated server: the usual test client (quick.sh start, a world) hosts
+#                                             its world on PORT (25580) by /publish; second start and lag then aim at it, until that client stops
+#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--lan] [--keep]   lag, server (or LAN), both
 #                                             clients, Tester2 let go N times from a fast deck; prints debug speedcheck's pull backs and
 #                                             PASS or WARN (check_held.py; run it as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
 #
@@ -37,6 +39,7 @@ SECOND_DISPLAY=:98
 QUICK=tools/client-test/quick.sh
 LAG_PORT=25571
 LAG_LOG=build/mp-lag.log
+LAN_FILE=build/mp-lan
 # Every run records (playtest-report): the server and both clients start with -Dvoid_reclaimer.record=true, so a rehearsal leaves
 # run-server/void_reclaimer/playtest/<stamp>/ and each client's <game dir>/void_reclaimer/playtest/<stamp>-client*.{csv,jsonl} for
 # tools/playtest_report.py. VR_MP_RECORD=0 starts them without.
@@ -53,8 +56,12 @@ second_pid() {
 }
 
 # This checkout's lag proxy (lagproxy.py), and the port a client joins: the proxy's while it runs, else the server's.
-lag_pid() { pgrep -f "lagproxy.py $LAG_PORT $PORT " || true; }
-join_port() { if [ -n "$(lag_pid)" ]; then echo "$LAG_PORT"; else echo "$PORT"; fi; }
+# A LAN game (mp.sh lan): the port the test client hosts on, while something listens there; empty otherwise.
+lan_port() { local p; p=$(cat "$LAN_FILE" 2>/dev/null) || return 0; ss -ltn "sport = :$p" 2>/dev/null | grep -q LISTEN && echo "$p"; return 0; }
+# The game players join: the LAN game while one is open, else this checkout's server.
+game_port() { local p; p=$(lan_port); echo "${p:-$PORT}"; }
+lag_pid() { pgrep -f "lagproxy.py $LAG_PORT " || true; }
+join_port() { if [ -n "$(lag_pid)" ]; then echo "$LAG_PORT"; else game_port; fi; }
 
 rcon() { python3 -I tools/client-test/rcon.py "$RCON_PORT" "$RCON_PASSWORD" "$1"; }
 
@@ -131,16 +138,19 @@ case "${1:-} ${2:-}" in
 "second start")
     name=${3:-Tester2}
     [ -z "$(second_pid)" ] || { echo "already running: $(second_pid)"; exit 0; }
-    [ -n "$(server_pid)" ] || { echo "no server: mp.sh server start first" >&2; exit 1; }
+    lan=$(lan_port)
+    [ -n "$(server_pid)" ] || [ -n "$lan" ] || { echo "no server: mp.sh server start (or mp.sh lan) first" >&2; exit 1; }
+    # In a LAN game the join line is in the host's client log, not the dedicated server's.
+    joinlog=$SERVER_LOG; [ -z "$lan" ] || joinlog=build/client-test.log
     pgrep -f "Xvfb $SECOND_DISPLAY" >/dev/null || { Xvfb $SECOND_DISPLAY -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p run-2 build
     [ -e run-2/options.txt ] || cp run/options.txt run-2/options.txt 2>/dev/null
     [ -d run-2/config ] || cp -r run/config run-2/config 2>/dev/null
     : > "$SECOND_LOG"
     # The server's log keeps the last join's line: a rejoin waits for a new one (n1211w-idea from join-on-moving-deck).
-    joins_before=$(wc -l < "$SERVER_LOG" 2>/dev/null || echo 0)
+    joins_before=$(wc -l < "$joinlog" 2>/dev/null || echo 0)
     DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="127.0.0.1:$(join_port)" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 $RECORD >> "$SECOND_LOG" 2>&1 &
-    await "$SERVER_LOG" "$name joined the game" 200 second_pid "$joins_before" && echo "$name in the server after ${SECONDS}s"
+    await "$joinlog" "$name joined the game" 200 second_pid "$joins_before" && echo "$name in the ${lan:+LAN }game after ${SECONDS}s"
     ;;
 "second cmd")
     mkdir -p run-2/debug
@@ -176,12 +186,23 @@ case "${1:-} ${2:-}" in
         [ -z "$p" ] || kill $p
         mkdir -p build
         : > "$LAG_LOG"
-        nohup python3 -I tools/client-test/lagproxy.py "$LAG_PORT" "$PORT" "$2" "${3:-0}" >> "$LAG_LOG" 2>&1 &
+        nohup python3 -I tools/client-test/lagproxy.py "$LAG_PORT" "$(game_port)" "$2" "${3:-0}" >> "$LAG_LOG" 2>&1 &
         for _ in $(seq 1 20); do grep -q '^lagproxy: localhost' "$LAG_LOG" && break; sleep 0.1; done
         tail -n 1 "$LAG_LOG"
         echo "join and second start go through it; a player already in must rejoin"
         ;;
     esac
+    ;;
+lan|"lan "*)
+    port=${2:-25580}
+    case "$port" in *[!0-9]*|"") echo "lan [PORT]" >&2; exit 2 ;; esac
+    [ -z "$(server_pid)" ] || { echo "this checkout's dedicated server runs: mp.sh server stop first" >&2; exit 1; }
+    out=$($QUICK cmd "/publish true survival $port") || { echo "$out" >&2; echo "is the test client in a world (quick.sh start)?" >&2; exit 1; }
+    echo "$out" | grep -a "hosted on port\|already" | head -2
+    grep -aq 'void_reclaimer.lanOffline: this world' build/client-test.log ||
+        echo "warning: the host did not start with -PlanOffline (debug/LanOffline): a test client joining meets \"Invalid session\"" >&2
+    mkdir -p build && echo "$port" > "$LAN_FILE"
+    [ -n "$(lan_port)" ] && echo "LAN game open on localhost:$port: second start and lag aim at it" || { echo "nothing listens on $port" >&2; exit 1; }
     ;;
 check-held*)
     shift
