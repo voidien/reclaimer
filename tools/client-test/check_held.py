@@ -82,6 +82,32 @@ def record_dir(text):
 
 # ---- the run (not pure) ----
 
+DIGEST_LEADS = ('- let-go grace:', '- left:')
+
+
+def report_digest(report):
+    """The lines of a playtest_report.py report that a lag check reads first: each player's heading with its let-go grace line and its
+    leaves line, each with the indented lines under it (the refused ones beside their pull backs; each kick with its text). A player
+    with neither is left out; no player with either gives an empty list."""
+    out, name, lead = [], None, False
+    for line in report.splitlines():
+        if line.startswith('### '):
+            name, lead = line, False
+        elif line.startswith('#'):
+            name, lead = None, False
+        elif name is not None and line.startswith(DIGEST_LEADS):
+            if name:
+                out.append(name)
+                name = ''
+            out.append(line)
+            lead = True
+        elif lead and line.startswith('  '):
+            out.append(line)
+        else:
+            lead = False
+    return out
+
+
 def rcon(command):
     sys.path.insert(0, HERE)
     import rcon as client  # noqa: E402 (rcon.py beside this file)
@@ -172,6 +198,7 @@ def main(argv=None):
           '%g b/s' % args.speed if args.speed > 0 else 'its orbit', ', turning %g°/s' % args.spin if args.spin else '', args.how), flush=True)
     mp('lag', str(args.lag))
     windows = []
+    server_dir = None
     try:
         mp('server', 'start')
         mp('join')
@@ -201,6 +228,12 @@ def main(argv=None):
             subprocess.run([QUICK, 'stop'], cwd=ROOT, capture_output=True)
             mp('server', 'stop', check=False)
             mp('lag', 'off', check=False)
+    if server_dir and os.path.isdir(server_dir):
+        report = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'playtest_report.py'), server_dir],
+                                cwd=ROOT, capture_output=True, text=True)
+        digest = report_digest(report.stdout)
+        print('The recording\'s let-go grace and leaves (playtest_report.py):')
+        print('\n'.join('  ' + line for line in digest) if digest else '  no grace line and no leave in it')
     return 0 if windows and all(w is not None for w in windows) else 1
 
 
