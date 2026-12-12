@@ -19,7 +19,9 @@ import java.util.zip.ZipOutputStream;
  * operator's {@code /void_reclaimer debug record bundle}, {@link PlaytestRecorder}, which also takes the world's
  * {@code serverconfig/void_reclaimer*}): everything under
  * {@code <game dir>/void_reclaimer/playtest/} (the client's recordings, and a host's {@code debug record} folders, which an integrated
- * server writes there too), {@code logs/latest.log}, the crash reports of the last {@link #CRASH_DAYS} days, our {@code config/void_reclaimer*}
+ * server writes there too), {@code logs/latest.log} and the newest {@link #EARLIER_LOGS} of
+ * the earlier games' {@code logs/*.log.gz} (a game that crashed left its log there once the game started again), the crash reports and
+ * earlier logs of the last {@link #CRASH_DAYS} days, our {@code config/void_reclaimer*}
  * files, and a {@code system.txt} the caller writes (game, Java, OS, GPU, loaded mods). Written to {@code void_reclaimer/playtest-bundles/},
  * outside the folder it reads, so a second bundle never holds the first. No Minecraft class here (it is shared by the client and the
  * server command): the command gathers the system text on the game thread and calls {@link #write} on its own thread.
@@ -27,6 +29,11 @@ import java.util.zip.ZipOutputStream;
 public final class PlaytestBundle {
     /** How old a crash report may be and still go in. */
     public static final long CRASH_DAYS = 3;
+    /**
+     * How many of the earlier games' logs go in, newest first: the log of a game that crashed is the newest once the tester starts the
+     * game again to make the bundle, and one more covers a second start.
+     */
+    public static final int EARLIER_LOGS = 2;
     /** Where the zips go, under the game folder. */
     public static final String OUT = "void_reclaimer/playtest-bundles";
 
@@ -59,6 +66,19 @@ public final class PlaytestBundle {
             out.add(name(gameDir, latest));
         }
         long oldest = nowMs - TimeUnit.DAYS.toMillis(CRASH_DAYS);
+        Path logs = gameDir.resolve("logs");
+        if (Files.isDirectory(logs)) {
+            List<Path> earlier = new ArrayList<>();
+            try (Stream<Path> files = Files.list(logs)) {
+                for (Path p : (Iterable<Path>) files::iterator) {
+                    if (Files.isRegularFile(p) && p.getFileName().toString().endsWith(".log.gz") && modified(p) >= oldest) {
+                        earlier.add(p);
+                    }
+                }
+            }
+            earlier.sort(Comparator.comparingLong(PlaytestBundle::modified).reversed().thenComparing(Comparator.reverseOrder()));
+            earlier.stream().limit(EARLIER_LOGS).forEach(p -> out.add(name(gameDir, p)));
+        }
         Path crashes = gameDir.resolve("crash-reports");
         if (Files.isDirectory(crashes)) {
             try (Stream<Path> files = Files.list(crashes)) {
@@ -88,6 +108,15 @@ public final class PlaytestBundle {
         }
         out.sort(Comparator.naturalOrder());
         return out;
+    }
+
+    /** When P was last written, or 0 when that cannot be read (a file gone since it was listed). */
+    private static long modified(Path p) {
+        try {
+            return Files.getLastModifiedTime(p).toMillis();
+        } catch (IOException e) {
+            return 0;
+        }
     }
 
     /** The zip's file name: when it was made and whose game it is, the name kept to letters, digits, "_" and "-". */
