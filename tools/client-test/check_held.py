@@ -1,6 +1,6 @@
 """One multiplayer check of a held player let go from a fast deck under real lag (tools/client-test/mp.sh check-held).
 
-    tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]
+    tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--spin DEG] [--how thrusters|release] [--keep]
 
 It starts the lag proxy (mp.sh lag MS), the dedicated server, the usual test client (Dev) and the second (Tester2) through it, then N
 times: builds `scene orbit aboard` round Tester2 (held on the 30-block deck), sets that deck going at BPS blocks a second (debug shipspeed,
@@ -129,6 +129,9 @@ def one_letgo(i, args):
         rcon('/execute in void_reclaimer:deep_space run teleport %s %s' % (WATCHER, DECK_PLAYER))
     if args.speed > 0:
         print('  ' + as_deck('debug shipspeed 0 %g 0' % args.speed).strip().splitlines()[0])
+    if args.spin:
+        # A turning deck: its carry runs along an arc, not the straight line the let-go grace reads (held-release-grace-tight's review).
+        print('  ' + as_deck('debug shipspin 0 %g 0' % args.spin).strip().splitlines()[0])
     time.sleep(3.0)  # the client rides the deck at its speed a while, as a player would
     before = speedcheck()
     rcon('/void_reclaimer debug record mark check-held let-go %d' % i)
@@ -151,17 +154,22 @@ def one_letgo(i, args):
     return w
 
 
-def main(argv=None):
+def build_parser():
     parser = argparse.ArgumentParser(prog='mp.sh check-held', description=__doc__.split('\n')[0])
     parser.add_argument('--lag', type=int, default=150, help='ms each way (mp.sh lag), default 150')
     parser.add_argument('--letgos', type=int, default=3, help='how many let-gos, default 3')
     parser.add_argument('--speed', type=float, default=60.0, help='the deck\'s speed in b/s, straight up (debug shipspeed); 0 keeps its orbit')
+    parser.add_argument('--spin', type=float, default=0.0, help='also turn the deck at DEG a second about the world\'s up (debug shipspin); 0, the default, does not')
     parser.add_argument('--how', choices=('thrusters', 'release'), default='thrusters', help='let go by the thruster switch (X), or debug hold release')
     parser.add_argument('--keep', action='store_true', help='leave the server, clients and lag running')
-    args = parser.parse_args(argv)
+    return parser
 
-    print('check-held: lag %d ms, %d let-gos, deck at %s, let go by %s' % (args.lag, args.letgos,
-          '%g b/s' % args.speed if args.speed > 0 else 'its orbit', args.how), flush=True)
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+
+    print('check-held: lag %d ms, %d let-gos, deck at %s%s, let go by %s' % (args.lag, args.letgos,
+          '%g b/s' % args.speed if args.speed > 0 else 'its orbit', ', turning %g°/s' % args.spin if args.spin else '', args.how), flush=True)
     mp('lag', str(args.lag))
     windows = []
     try:
