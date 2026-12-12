@@ -2,12 +2,16 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.blackhole.OrbitalComputer;
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.network.GravimeterPayload;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitPlot;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
@@ -19,8 +23,9 @@ import net.minecraft.world.phys.Vec3;
  * ({@link OrbitalComputerHudLine}), its dotted path and its burn mark: shown while a module carrying the upgrade works in the body
  * ({@link OrbitalComputer#fitted}) and the body flies in a black hole's reach in deep space ({@link ClientBlackHole}), or, away from one, in a big rock's natural gravity
  * ({@code space/NaturalFields}). It reads the vessel the player rides, a Helm's seat, a seat, a deck or a frame, from the orbit the
- * server last sent ({@link GravimeterLayer#vessel}; the owner's answer {@code n1211b-orbq-whom}), else the body's own orbit, worked out here
- * as its flight is, never at a Helm. Worked out once a client tick.
+ * server last sent ({@link GravimeterLayer#vessel}; the owner's answer {@code n1211b-orbq-whom}), its middle and velocity taken from this
+ * game's own copy of the vessel so the path starts where the vessel is (orbit-ship, {@link #moving}), else the body's own orbit, worked
+ * out here as its flight is, never at a Helm. Worked out once a client tick.
  */
 public final class ClientOrbit {
     /**
@@ -73,7 +78,7 @@ public final class ClientOrbit {
         }
         Optional<GravimeterPayload.Vessel> vessel = GravimeterLayer.vessel();
         if (vessel.isPresent()) {
-            return OrbitalComputer.fitted(player) ? ofVessel(vessel.get()) : null;
+            return OrbitalComputer.fitted(player) ? ofVessel(live(vessel.get(), player)) : null;
         }
         if (player instanceof LocalPlayer local && ClientPilotController.isPiloting(local)) {
             return null;
@@ -105,6 +110,37 @@ public final class ClientOrbit {
                 ? OrbitPlot.readout(vessel.hole(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY)
                 : OrbitPlot.readout(vessel.rock(), vessel.at(), vessel.velocity(), Double.POSITIVE_INFINITY);
         return new Reading(vessel.hole(), vessel.rock(), vessel.at(), vessel.velocity(), readout, true);
+    }
+
+    /**
+     * The sent orbit of the vessel {@code player} rides with its middle and velocity as this game sees it now: the hole or rock is the
+     * server's, sent at most once a second, but a fast vessel moves far in that second, so its path would start behind it. The sent
+     * motion stays when this game has no copy of the vessel.
+     */
+    private static GravimeterPayload.Vessel live(GravimeterPayload.Vessel sent, Player player) {
+        SubLevel ship = BlackHoleShips.vesselOf(player);
+        if (!(ship instanceof ClientSubLevel seen) || seen.isRemoved()) {
+            return sent;
+        }
+        return moving(sent, position(seen.logicalPose()), position(seen.lastPose()));
+    }
+
+    private static Vec3 position(Pose3dc pose) {
+        return new Vec3(pose.position().x(), pose.position().y(), pose.position().z());
+    }
+
+    /**
+     * The sent vessel orbit {@code sent} moved to where the vessel's middle is this tick ({@code now}), its velocity in blocks a second
+     * from where it was the tick before ({@code then}): the same middle the server reads ({@code logicalPose().position()}). With no
+     * {@code now} the sent one stays; a middle that did not move this tick (just loaded, or the server's poses late) keeps the sent
+     * velocity rather than reading a stop. Pure.
+     */
+    static GravimeterPayload.Vessel moving(GravimeterPayload.Vessel sent, @Nullable Vec3 now, @Nullable Vec3 then) {
+        if (now == null) {
+            return sent;
+        }
+        Vec3 velocity = then == null || then.equals(now) ? sent.velocity() : now.subtract(then).scale(FlightStats.TICKS_PER_SECOND);
+        return new GravimeterPayload.Vessel(sent.hole(), sent.rock(), now, velocity);
     }
 
     /** Whether the computer shows for a body {@code distance} blocks from a black hole's middle: in its reach, and a hole near at all. */
