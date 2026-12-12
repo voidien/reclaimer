@@ -17,9 +17,8 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Fill energy or dust, charge the machines around you | `energy get <player>`, `dust get <player>`, `debug charge` | Fill reserves, Readouts |
 | All milestones, full dust and energy and a full body at once | `showcase kit` | The showcase world |
 | Grant a milestone, or see why one is still locked | `milestone grant <player> <milestone>`, `milestone why <player> <milestone>` | Move progress |
-| Build a test scene: a ship, a station, a dock, an arena | `scene <name>` | Ready-made setups |
+| Build a test scene: a ship, a station, a dock, an arena; every wreck, prop and heavy part in one row for a batch look | `scene <name>`, `scene owed` | Ready-made setups |
 | A flying ship in two commands, sit at its Helm | `scene <name>`, `debug sit` | Ready-made setups, Readouts |
-| Look at every wreck, prop, light, heavy part and a station in one batch: one scene, one `/tp` and photo a stop | `scene owed` | Ready-made setups |
 | Save a test spot and put it back as it was, for a repeatable run: blocks, vessels, players | `debug snapshot save <name> [radius]`, `debug snapshot restore <name>` | Ready-made setups |
 | Run a hypothesis from a saved spot and get the numbers: what moved, how far and how fast, and whether each guess holds | `debug experiment <name>` | Ready-made setups |
 | Move, push, stop, spin or jump a ship | `debug shipspeed <x> <y> <z>`, `debug shipspin <x> <y> <z>`, `debug shipjump to <x> <y> <z>`, `sable physics impulse` | Ready-made setups, Other mods' commands |
