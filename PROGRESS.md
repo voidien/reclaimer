@@ -13050,6 +13050,15 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
 - Not seen in a client: no text a player reads changed.
 - Ref: `ki-letgo-lead`.
 
+## Debug: the client follows a let-go 5 and 20 ticks on (2026-12-12, record-letgo-after)
+- `client/debug/PlaytestRecorder` (`PlaytestLines.LETGO_AFTER_TICKS`, `letGoAfter`): 5 and 20 ticks after a let-go, unless held again first, a `letgo_after` line with `ticks` and the client's place and velocity (blocks a second) then. `tools/playtest_report.py` (`client_motion`, `letgo_motion`): each let-go's line adds "5 ticks on, N behind at S b/s; 20 ticks on, ...", against the server's release moved on by its carry. Debug only, read only: no packet, no gameplay. `docs/debug-commands.md` (the `/vrclient record` row, the report's paragraph) says so.
+- Why: `record-letgo-motion`'s runs read 3.7 b/s on the client's let-go tick in 2 of 3 let-gos, and it was not known whether that was the speed it went on with. A run on this branch (`mp.sh check-held`, 150 ms each way; `~/Projects/reclaimer-w79/run-server/void_reclaimer/playtest/20261212-031226`, WARN as before) answered: the velocity read 3.7 b/s at the let-go and 5 ticks on, but the place stayed 8.0, 8.5 and 11.0 blocks behind the carry (8.8, 9.9, 8.4; 10.4, 11.6, 10.5), where 3.7 b/s would have put it 13 blocks further back in 5 ticks. So the reading is not the motion, and the gap the client keeps is the one it let go with. `docs/known-issues/mp-held-release-late-packet.md` says so.
+- Tests: `PlaytestLinesTest.aLetGoIsFollowedAtFiveAndTwentyTicksOnly`; `test_client_files_give_low_fps_spikes_and_corrections_beside_the_server_pull_backs` (8.5 behind at 50 b/s 5 ticks on, 15 behind at 45 b/s 20 ticks on). Seen to fail (`tools/fault.py`): 3 of 3 caught (the follow-up lines dropped, read only within 500 ms, written at 21 ticks).
+- Decisions pending (for the owner):
+  - Decided alone (a debug aid under the standing yes for play-test data tools): the `letgo_after` lines at 5 and 20 ticks; covered by row `n1211w-da-record-letgo-motion`.
+- Not seen in a client: no text a player reads changed.
+- Ref: `record-letgo-after`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
