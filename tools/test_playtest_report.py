@@ -120,8 +120,12 @@ class Report(unittest.TestCase):
             event(T0 + 9900, "Alex", "correction", gap=3.0),
             event(T0 + 9950, "Alex", "gforce", g=4.5, level="warn"),
             event(T0 + 8000, "Alex", "long_frame", ms=250.0),
+            event(T0 + 7100, "Alex", "held", held=False),
             event(T0 + 8100, "Alex", "held", held=True),
         ]) + "\n")
+        # Kim's release on the server is not Alex's client's to pair.
+        server = self.rec / "events.jsonl"
+        server.write_text(event(T0 + 7000, "Kim", "release", speed_bps=1.0) + "\n" + server.read_text())
         out = self.run_tool(self.rec, self.root / "20261212-195950-client.csv", self.root / "20261212-195950-client-events.jsonl")
         client = self.section(out, "## Client 20261212-195950")
         self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", client)
@@ -134,6 +138,9 @@ class Report(unittest.TestCase):
         self.assertIn("1 of 2 corrections shown had a server pull back", client)
         self.assertIn("peak 4.5 g", client)
         self.assertIn("long frames (the client's own lines): 1", client)
+        # The server let Alex go at 6.9 s; Alex's client saw it 200 ms later.
+        self.assertIn("let-gos: 1 server release, 1 client let-go, 1 paired within 3000 ms; client minus server: median +200 ms,"
+                      " min +200, max +200 (two machines' clocks)", client)
         # A folder of client files reads the same.
         self.assertEqual(client, self.section(self.run_tool(self.rec, self.root), "## Client 20261212-195950"))
         marks = self.section(out, f"### t_ms {T0 + 8000}")
