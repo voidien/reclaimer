@@ -2665,6 +2665,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
         add("key.void_reclaimer.far_screens", "Far Screens (opens the control tab)");
         add("screen.void_reclaimer.far_screens.blocks", "%s, %s blocks");
+        add("screen.void_reclaimer.far_screens.block", "%s, %s block");
         add("screen.void_reclaimer.far_screens.elsewhere", "%s, in %s");
         add("screen.void_reclaimer.far_screens.machine", "A machine");
         add("screen.void_reclaimer.far_screens.unknown", "An unknown machine");

@@ -27,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * block the row named (with its block entity), be on the player's grid ({@link Grids}, {@link GridCensus#gather}), far screens list
  * ({@link FarScreenPlaces#checked}) or a far grid one of the player's relays reaches ({@link RelayGrids}, Grid part 4: the listed gate
  * lets a block aboard a loaded ship not the player's own by while a lit relay stands aboard a ship, and the network gate's one read checks the answer lists it), and be reached by the network from the body ({@link FarMenus#reaches}), read once a write and last, after
- * every cheaper gate. No owner check here (a Backup Core's rename adds its owner's, {@code network/RenameBlockPayload}): anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
+ * every cheaper gate; a block of the ship the player is aboard ({@link #aboard}) is in reach without that read (row
+ * {@code n1211w-idea-cp-reach-aboard}). No owner check here (a Backup Core's rename adds its owner's, {@code network/RenameBlockPayload}): anyone the block is listed for, and in reach, may write to it, a LAN guest included (the owner's
  * answer {@code cp-who-writes}). A refusal names the gate it stopped at, so a test, a debug command or an addon maker can tell apart the
  * gates that say the same words to the player. Server thread only, and refused loudly off it: a payload handled on the network thread
  * would read no block entity there and be refused as "gone" with nothing to say why.
@@ -46,7 +47,7 @@ public final class ControlReach {
             "its chunk is loaded (aboard a ship, the ship's), never loaded for this",
             "the block there is the one the row named, with its block entity",
             "it is on the player's grid, far screens list or a far grid a relay reaches",
-            "the network reaches it from the body, read once");
+            "it is on the ship the body is aboard, or the network reaches it from the body, read once");
     public static final int ALIVE = 0;
     public static final int DIMENSION = 1;
     public static final int LINGERING = 2;
@@ -153,7 +154,22 @@ public final class ControlReach {
      */
     @Nullable
     public static ResourceLocation gridBlock(ServerPlayer player, GlobalPos place, Predicate<ResourceLocation> names) {
+        return gridBlock(player, Grids.of(player), place, names);
+    }
+
+    /**
+     * Whether {@code place} is a row of the census's own kind, naming a block {@code names} takes, on the ship {@code player} is aboard
+     * (on it, held in it or on a rock it holds, {@link Grids#of}; a world station beside the body is no ship): in reach without the
+     * network, as the body is on it (row {@code n1211w-idea-cp-reach-aboard}). The Control tab shows such a row in reach
+     * ({@link com.voidreclaimer.link.FarScreenRow#aboard}), and a far open of one passes its reach gate. Loads nothing. Server thread only.
+     */
+    public static boolean aboard(ServerPlayer player, GlobalPos place, Predicate<ResourceLocation> names) {
         Grids.GridRef grid = Grids.of(player);
+        return grid != null && grid.ship() != null && gridBlock(player, grid, place, names) != null;
+    }
+
+    @Nullable
+    private static ResourceLocation gridBlock(ServerPlayer player, @Nullable Grids.GridRef grid, GlobalPos place, Predicate<ResourceLocation> names) {
         if (grid == null) {
             return null;
         }
@@ -179,6 +195,8 @@ public final class ControlReach {
         private BlockEntity found;
         /** Whether the listed gate passed only as a far grid's row may (Grid part 4): the network gate then checks it is one. */
         private boolean viaRelay;
+        /** Whether the listed gate found it on the ship the player is aboard ({@link ControlReach#aboard}): the network gate then passes. */
+        private boolean aboard;
 
         Place(ServerPlayer player, GlobalPos place, ResourceLocation block) {
             this.player = player;
@@ -243,7 +261,14 @@ public final class ControlReach {
          */
         @Override
         public boolean listed() {
-            if (FarScreenPlaces.checked(player).has(place) || onGrid(player, place, block)) {
+            boolean far = FarScreenPlaces.checked(player).has(place);
+            Grids.GridRef grid = Grids.of(player);
+            // On the far list, the census is asked only to learn whether the ship the player is aboard has it.
+            if (grid != null && (!far || grid.ship() != null) && gridBlock(player, grid, place, block::equals) != null) {
+                aboard = grid.ship() != null;
+                return true;
+            }
+            if (far) {
                 return true;
             }
             viaRelay = RelayGrids.mayList(player, level, pos);
@@ -257,6 +282,9 @@ public final class ControlReach {
          */
         @Override
         public boolean reaches() {
+            if (aboard) {
+                return true;
+            }
             if (!viaRelay) {
                 return FarMenus.reaches(player, level, pos);
             }

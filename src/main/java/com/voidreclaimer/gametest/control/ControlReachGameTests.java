@@ -247,8 +247,8 @@ public final class ControlReachGameTests {
     }
 
     /**
-     * A block of the player's grid (the {@link TestGrids} deck they are held on), on no far list, is reached over a relay and refused
-     * without one; a wired plate of the same ship, which the grid hides, is not listed; a bell an addon's listener lists as a row of its own
+     * A block of the player's grid (the {@link TestGrids} deck they are held on), on no far list, is reached with no relay, the ship being
+     * the one the body is aboard, its Control row in reach at full signal (n1211w-idea-cp-reach-aboard), and over a relay too; a wired plate of the same ship, which the grid hides, is not listed; a bell an addon's listener lists as a row of its own
      * kind ({@link TestEventListeners#GRID_EDIT}) is not listed, the row being shown and not written through. The chest swapped for a wired
      * plate is not listed while the census (up to {@link GridCensus#MAX_AGE} ticks old) still names the chest there; swapped for a barrel,
      * the chest is "gone" and the barrel not listed until the next census lists it, then reached.
@@ -288,7 +288,14 @@ public final class ControlReachGameTests {
                     }
                     helper.assertTrue(chest != null && plate != null, "the deck has no chest or no wired plate: " + chest + ", " + plate);
                     GlobalPos chestAt = GlobalPos.of(space.dimension(), chest);
-                    refused(helper, player, chestAt, id(Blocks.CHEST), ControlReach.NETWORK, "out_of_reach", "a grid chest no relay reaches");
+                    // The ship the body is aboard is in reach with no relay (n1211w-idea-cp-reach-aboard), and its row says so.
+                    ControlReach.Reached aboard = ControlReach.check(player, chestAt, id(Blocks.CHEST));
+                    helper.assertTrue(aboard.reached(), "a chest of the ship the body is aboard, with no relay, was refused at \"" + aboard.gate() + "\": " + key(aboard));
+                    helper.assertTrue(ControlReach.aboard(player, chestAt, id(Blocks.CHEST)::equals), "the chest is not counted aboard");
+                    com.voidreclaimer.network.ControlRowsPayload.Row chestRow = com.voidreclaimer.control.ControlRows.of(player).sections().get(0).rows().stream()
+                            .filter(row -> row.place().equals(chestAt)).findFirst().orElse(null);
+                    helper.assertTrue(chestRow != null && com.voidreclaimer.link.FarScreenRow.READY.equals(chestRow.status()) && chestRow.strength() == 1f,
+                            "the chest's row aboard, with no relay, is not in reach at full signal: " + chestRow);
                     relayAt(space, GRID_RELAY, player.position());
                     ControlReach.Reached reached = ControlReach.check(player, chestAt, id(Blocks.CHEST));
                     helper.assertTrue(reached.reached() && reached.block() == space.getBlockEntity(chest),
