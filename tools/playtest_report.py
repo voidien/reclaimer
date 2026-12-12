@@ -266,6 +266,23 @@ def grace_lines(events, player):
     return out
 
 
+def track_lines(tracks, releases, whose):
+    """Sable's tracking of the player on a ship (`sable_track` lines, record-sable-track): starts and ends, and how many releases found
+    the player tracked at the release or within LETGO_MS after (the ship-leave grace needs that). No lines: none written, or older."""
+    tracks = sorted(tracks, key=lambda e: e["t"])
+    if not tracks:
+        return []
+    starts = [e for e in tracks if e.get("data", {}).get("ship")]
+    line = f"- Sable tracking ({whose}): {plural(len(starts), 'start')}, {plural(len(tracks) - len(starts), 'end')}"
+    if releases:
+        def tracked(release):
+            before = [e for e in tracks if e["t"] <= release["t"]]
+            return bool(before and before[-1].get("data", {}).get("ship")) or any(
+                0 <= e["t"] - release["t"] <= LETGO_MS for e in starts)
+        line += f"; {sum(1 for r in releases if tracked(r))} of {plural(len(releases), 'release')} tracked at it or within {LETGO_MS} ms after"
+    return [line]
+
+
 # The per-player event counts: a crash line is a body's impact (`debug record`'s `crash`), not the game's.
 EVENT_COUNTS = {"death": "deaths", "crash": "crashes (body impacts)"}
 
@@ -340,6 +357,8 @@ def player_section(name, rows, events):
         count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
         if count and kind in ("death", "crash"):
             out.append(f"- {EVENT_COUNTS[kind]}: {count}")
+    out += track_lines([e for e in events if e.get("type") == "sable_track" and e.get("player") == name],
+                       [e for e in events if e.get("type") == "release" and e.get("player") == name], "server")
     out += grace_lines(events, name)
     out += leave_lines(events, name)
     return out
@@ -474,6 +493,9 @@ def client_section(stamp, client, server_events):
     if corrections:
         out.append(f"- {matched} of {min(len(corrections), 20)} corrections shown had a server pull back within {MATCH_MS} ms")
     out.extend(letgo_lines(names, events, server_events))
+    out.extend(track_lines([e for e in events if e.get("type") == "sable_track"],
+                           [e for e in server_events if e.get("type") == "release" and e.get("player") in set(names) - {""}],
+                           "client, two machines' clocks"))
     long_frames = [e for e in events if e.get("type") == "long_frame"]
     if long_frames:
         out.append(f"- long frames (the client's own lines): {len(long_frames)}")
