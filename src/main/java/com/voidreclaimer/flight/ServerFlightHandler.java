@@ -63,12 +63,18 @@ public final class ServerFlightHandler {
         if (!player.getData(ModAttachments.BODY_HEARD).lagging()) {
             tracker.settle(com.voidreclaimer.body.BodyTurning.of(player));
         }
-        Vec3 position = tracker.inFrame(player.position(), ShipFrame.speed(player));
+        // A vessel's frame, or the drift kept from the last one: a body still at a vessel's speed just past its frame is judged by its own speed.
+        Vec3 carry = tracker.carry(ShipFrame.ship(player) != null, ShipFrame.speed(player), Handling.of(player).maxSpeed());
+        Vec3 position = tracker.inFrame(player.position(), carry);
         Vec3 previous = tracker.latest();
         double stepDistance = previous == null ? 0.0 : previous.distanceTo(position);
         if (stepDistance > TELEPORT_JUMP) {
             tracker.clear();
             stepDistance = 0.0;
+        } else if (previous != null) {
+            // Dust and braking read the step against the vessel's frame the body is in now, never against a drift: a body that drifts on
+            // at a lost frame's speed scoops and brakes as fast as it goes in the world.
+            stepDistance = position.subtract(previous).add(carry).subtract(ShipFrame.speed(player)).length();
         }
 
         tracker.setLastSpeed(stepDistance);
@@ -77,7 +83,7 @@ public final class ServerFlightHandler {
         if (Tether.isRecalling(player) || player.getData(ModAttachments.AFTERBURNER).fading()) {
             // The server itself started the winch, or the burn that is fading, which are faster than top speed: restart the window after it.
             tracker.clear();
-        } else if (!Energy.isExempt(player) && (checkSpeed(player, tracker, position) || checkOverlap(player, tracker, position))) {
+        } else if (!Energy.isExempt(player) && (checkSpeed(player, tracker, position, carry) || checkOverlap(player, tracker, position))) {
             return;
         }
         tracker.record(position, Handling.of(player).maxSpeed(), WINDOW_TICKS);
@@ -214,7 +220,7 @@ public final class ServerFlightHandler {
     }
 
     /** Returns true if the player was corrected. */
-    private static boolean checkSpeed(ServerPlayer player, FlightTracker tracker, Vec3 position) {
+    private static boolean checkSpeed(ServerPlayer player, FlightTracker tracker, Vec3 position, Vec3 carry) {
         int ticks = tracker.size();
         if (ticks < WINDOW_TICKS) {
             return false;
@@ -228,7 +234,7 @@ public final class ServerFlightHandler {
         // The wind over ruined Earth can carry the body faster than its own top speed.
         double maxSpeed = top
                 // A client's moves come in bunches, and beside a ship each bunch carries the ship's speed too, which only the window's average takes off.
-                + ShipFrame.speed(player).length() * SHIP_SLACK
+                + carry.length() * SHIP_SLACK
                 + (player.level().dimension() == com.voidreclaimer.earth.RuinedEarth.DIMENSION ? Config.EARTH_WIND_SPEED.get() / 20.0 : 0.0)
                 // A turn pushes a body off what it swings into, on top of its own speed.
                 + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0)
@@ -240,6 +246,11 @@ public final class ServerFlightHandler {
         double moved = start.distanceTo(position);
         double allowed = FlightPhysics.allowedDistance(ticks, maxSpeed, tolerance, SLACK_BLOCKS);
         boolean exceeded = FlightPhysics.exceedsSpeedLimit(start, position, ticks, maxSpeed, tolerance, SLACK_BLOCKS);
+        if (exceeded && tracker.leftDrift(Handling.of(player).maxSpeed())) {
+            // Slowed off the drift kept from a vessel's frame (its client dropped the frame too, or it hit something): judged in the world from now.
+            tracker.clear();
+            return false;
+        }
         tracker.stats().record(moved, allowed, ticks, player.level().getGameTime(), exceeded);
         if (!exceeded) {
             return false;
