@@ -8,7 +8,7 @@ DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jso
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
 is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
 biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
-not explain; one made riding something, or held with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
+not explain; one made riding something, or held or on one vessel at both samples with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
 
@@ -29,6 +29,8 @@ import tempfile
 import zipfile
 
 SNAP_BLOCKS = 8.0
+# How snaps() names a carried jump that was not made riding something.
+CARRIED_BY = {"held": "held, matching its last speed", "vessel": "on a vessel, matching its last speed"}
 NEAR_RELEASE_MS = 500
 MARK_WINDOW_MS = 5000
 LOW_FPS = 30.0
@@ -96,8 +98,9 @@ def by_player(rows):
 
 def snaps(rows):
     """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain.
-    Returns (snaps, carried): a jump made while riding something (the `riding` column, at either sample) or held at both samples with
-    its gap within SNAP_BLOCKS of the last second's speed is the vessel's motion, not the body's, and goes to `carried` instead.
+    Returns (snaps, carried): a jump made while riding something (the `riding` column, at either sample), or held at both samples, or
+    on the same vessel at both (the `vessel` column: a pilot's Helm, a deck stood on) with its gap within SNAP_BLOCKS of the last
+    second's speed, is the vessel's motion, not the body's, and goes to `carried` instead.
     A recording from before the `riding` column reads it as riding nothing."""
     found, carried = [], []
     # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing).
@@ -125,6 +128,8 @@ def snaps(rows):
                 carried.append(dict(move, by=riding))
             elif before.get("held") == "1" and after.get("held") == "1" and not sudden:
                 carried.append(dict(move, by="held"))
+            elif before.get("vessel") and before.get("vessel") == after.get("vessel") and not sudden:
+                carried.append(dict(move, by="vessel"))
             else:
                 found.append(move)
     return found, carried
@@ -221,7 +226,7 @@ def player_section(name, rows, events):
         for move in carried:
             kinds[move["by"]] = kinds.get(move["by"], 0) + 1
         out.append(f"- carried, not snaps: {len(carried)} (biggest {fmt(max(m['gap'] for m in carried))} blocks; "
-                   + ", ".join(f"{n} {'held, matching its last speed' if by == 'held' else 'riding ' + by}" for by, n in sorted(kinds.items()))
+                   + ", ".join(f"{n} {CARRIED_BY.get(by) or 'riding ' + by}" for by, n in sorted(kinds.items()))
                    + ")")
     if tps:
         causes = {}
