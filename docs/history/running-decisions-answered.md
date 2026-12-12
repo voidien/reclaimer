@@ -2,6 +2,33 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-12: 24 answers
+
+- `n1212b-idea-relic-build-says-where` `relic build` says where its cache and heavy parts are: **Build it** Building it in the 12-12c stretch.
+- `n1212b-idea-vrphoto-markers-top` A crowded top-edge layout for `/vrphoto markers`: **Build it** Building it in the 12-12c stretch.
+- `n1212b-idea-look-world` One scene with everything a batch look needs: **Build it** Building it in the 12-12c stretch.
+- `n1212b-idea-payload-gate-lint` A test that every client-to-server payload has a per-tick limit: **Build it** Building it in the 12-12c stretch.
+- `n1212b-idea-owed-looks-tool` A check that lists the owed client looks: **Build it** Building it in the 12-12c stretch.
+- `n1212b-q-rejoin-dampener-frame` After a rejoin aboard an orbiting vessel, should the guest's dampener keep the vessel's frame?: **Keep the vessel's frame for their dampener until they first steer (recommended)** Building it in the 12-12c stretch.
+- `n1212b-q-rejoin-own-speed` A guest back aboard an orbiting vessel comes back at rest relative to it: **At rest relative to the hull, as built (recommended)** Kept as built.
+- `n1212b-q-station-reach` A station's blocks read "out of reach" 4 blocks from its core with no Range Module: **Count the blocks of the station whose grid you are in as in reach, as blocks aboard your own vessel are (recommended)** Building it in the 12-12c stretch.
+- `n1212b-q-crystal-tints` The crystal clusters' tints against the HUD's marks: **Swap the two clusters' tints to match the HUD (recommended)** Building it in the 12-12c stretch.
+- `n1212b-q-salvage-keeps-kept` Keep an Uplink Seat's and a Relay's ion shields when the block is removed with no loot: **Build it (recommended)** Building it in the 12-12c stretch.
+- `n1212b-q-push-rate-gate` How many impact reports a client may make in one server tick: **One of each a tick (recommended)** Kept as built.
+- `n1212b-da-catchup-waits-guest` An orbit catch-up waits for its armed guest's client to confirm where it is: **Keep (recommended)** Kept as built.
+- `n1212b-da-quick-rejoin-wait` A test client's rejoin waits for its own join line: **Keep (recommended)** Kept as built.
+- `n1212b-da-wreck-sparks-faces` A Sparking Panel's sparks start just outside its open faces: **Keep (recommended)** Kept as built.
+- `n1212b-da-label-top-edge` A mark label sent past the screen's top edge comes back just under it: **Keep (recommended)** Kept as built.
+- `n1212b-da-orbit-passes-finite` The Orbital Computer's passes row for a path that falls in: **Keep (recommended)** Kept as built.
+- `n1212b-da-heavy-part-says-why` A heavy part says why a drill cannot break it: **Keep (recommended)** Kept as built.
+- `n1212b-da-sweep-renderer` The perf sweep records the renderer and warns of a CPU-drawn run: **Keep (recommended)** Kept as built.
+- `n1212b-da-control-writes-budget` Renames, pins and unpins share one budget of Control setting writes: **Keep (recommended)** Kept as built.
+- `n1212a-q-ship-leave-grace` Spare the one lagging packet when Sable stops carrying a player on a ship: **Keep (recommended)** Kept as built.
+- `n1212a-da-orbit-top-words` The Orbital Computer's top speed here: its own row, its words: **Keep (recommended)** Kept as built.
+- `n1212a-da-check-held-log` check-held also reads the server's log, and a pull back found only there blocks a PASS: **Keep (recommended)** Kept as built.
+- `n1212a-da-record-sable-track` The play-test recorders write when Sable starts or stops carrying a player on a ship: **Keep (recommended)** Kept as built.
+- `n1212a-da-mp-lan` A LAN mode in the multiplayer checks, with test clients let in without a real session: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-12: 53 answers
 
 - `n1211w-idea-debug-hold-recorded` Record holds made by debug hold in the play-test recording: **Later (recommended)** Later: stays in the ideas list.
