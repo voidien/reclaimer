@@ -18,23 +18,23 @@ class FlightTrackerDriftTest {
     @Test
     void theLastFramesSpeedCarriesOnAfterTheFrameGoesWithNoTimeLimit() {
         FlightTracker tracker = new FlightTracker();
-        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO), "a body never framed is carried by nothing");
-        assertEquals(DECK, tracker.carry(true, DECK));
+        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO, TOP), "a body never framed is carried by nothing");
+        assertEquals(DECK, tracker.carry(true, DECK, TOP));
         for (int tick = 0; tick < 1000; tick++) {
-            assertEquals(DECK, tracker.carry(false, Vec3.ZERO), "the drift ran out at tick " + tick);
+            assertEquals(DECK, tracker.carry(false, Vec3.ZERO, TOP), "the drift ran out at tick " + tick);
         }
         Vec3 slower = new Vec3(0, 1, 0);
-        assertEquals(slower, tracker.carry(true, slower), "a new frame takes over");
-        assertEquals(Vec3.ZERO, tracker.carry(true, Vec3.ZERO), "a frame at rest");
-        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO), "leaving a frame at rest leaves no drift");
+        assertEquals(slower, tracker.carry(true, slower, TOP), "a new frame takes over");
+        assertEquals(Vec3.ZERO, tracker.carry(true, Vec3.ZERO, TOP), "a frame at rest");
+        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO, TOP), "leaving a frame at rest leaves no drift");
     }
 
     @Test
     void aClearForgetsTheDrift() {
         FlightTracker tracker = new FlightTracker();
-        tracker.carry(true, DECK);
+        tracker.carry(true, DECK, TOP);
         tracker.clear();
-        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO));
+        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO, TOP));
     }
 
     @Test
@@ -50,16 +50,44 @@ class FlightTrackerDriftTest {
     @Test
     void aBodyInAFrameOrNeverFramedNeverLeavesADrift() {
         FlightTracker never = new FlightTracker();
-        never.carry(false, Vec3.ZERO);
+        never.carry(false, Vec3.ZERO, TOP);
         never.saw(Vec3.ZERO);
         never.saw(Vec3.ZERO);
         assertFalse(never.leftDrift(TOP));
         FlightTracker framed = new FlightTracker();
-        framed.carry(true, DECK);
+        framed.carry(true, DECK, TOP);
         framed.saw(Vec3.ZERO);
         framed.saw(Vec3.ZERO);
         assertFalse(framed.leftDrift(TOP), "still in its frame");
-        framed.carry(false, Vec3.ZERO);
-        assertTrue(framed.leftDrift(TOP), "out of its frame and still in the world");
+        framed.carry(true, DECK, TOP);
+        assertFalse(framed.leftDrift(TOP), "still in its frame, as it goes on");
+        assertEquals(Vec3.ZERO, framed.carry(false, Vec3.ZERO, TOP), "out of its frame and still in the world: the drift ends");
+    }
+
+    @Test
+    void aDriftEndsOnATickTheBodyGoesNoFasterThanItsTopInTheWorld() {
+        Vec3 slowDeck = new Vec3(0, 0.75, 0);
+        FlightTracker tracker = new FlightTracker();
+        tracker.carry(true, slowDeck, TOP);
+        tracker.saw(Vec3.ZERO);
+        tracker.saw(slowDeck);
+        assertEquals(slowDeck, tracker.carry(false, Vec3.ZERO, TOP), "still at the deck's speed past the frame: drifting");
+        tracker.record(Vec3.ZERO, TOP, 20);
+        // Its client dropped the frame and flies back at its top: in the world it goes no faster than its top, so the drift ends.
+        tracker.saw(slowDeck.add(0, -TOP, 0));
+        tracker.saw(slowDeck.add(0, -2 * TOP, 0));
+        tracker.saw(slowDeck.add(0, -3 * TOP, 0));
+        tracker.saw(slowDeck.add(0, -4 * TOP, 0));
+        tracker.saw(slowDeck.add(0, -5 * TOP, 0));
+        assertEquals(Vec3.ZERO, tracker.carry(false, Vec3.ZERO, TOP), "at its top speed in the world");
+        assertEquals(0, tracker.size(), "the window restarts with the drift's end");
+        // A body that goes on over its top in the world keeps it.
+        FlightTracker fast = new FlightTracker();
+        fast.carry(true, DECK, TOP);
+        for (int tick = 0; tick < 5; tick++) {
+            fast.saw(DECK.scale(tick));
+        }
+        assertEquals(DECK, fast.carry(false, Vec3.ZERO, TOP));
+        assertEquals(DECK, fast.carry(false, Vec3.ZERO, TOP), "and on");
     }
 }

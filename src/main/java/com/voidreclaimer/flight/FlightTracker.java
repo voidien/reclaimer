@@ -50,14 +50,29 @@ public final class FlightTracker {
 
     /**
      * What carries the body this tick, blocks a tick: the frame's {@code frameSpeed} while it flies in a vessel's frame ({@code framed}),
-     * else the drift kept from the last frame (zero with none).
+     * else the drift kept from the last frame (zero with none). Out of a frame, the drift ends on any tick the body goes no faster than its
+     * own {@code top} in the world ({@link #motion}, over two ticks seen at least, with {@link #DRIFT_END_SLACK}): judged in the world from
+     * then on is right, and a drift kept past it read a body going its top speed back against a slow deck's way as too fast, and a parked
+     * body as moving at the drift. Only the window restarts then ({@link #restartWindow}), as its places were taken in the drift's frame.
      */
-    Vec3 carry(boolean framed, Vec3 frameSpeed) {
+    Vec3 carry(boolean framed, Vec3 frameSpeed, double top) {
         this.framed = framed;
         if (framed) {
             drift = frameSpeed;
+        } else if (drift.lengthSqr() > 0.0 && seen.size() >= 2 && motion().length() <= top * DRIFT_END_SLACK) {
+            drift = Vec3.ZERO;
+            restartWindow();
         }
         return drift;
+    }
+
+    /** How far over its top speed a body may go in the world and still end its drift: a client capped to its top reads a little over it. */
+    static final double DRIFT_END_SLACK = 1.1;
+
+    /** Forgets the speed check's window of places, and nothing else {@link #clear()} forgets. */
+    private void restartWindow() {
+        positions.clear();
+        tops.clear();
     }
 
     /** Whether the body has slowed off the drift kept from its last frame: not in a frame, and {@link #leftDrift(Vec3, Vec3, double)}. */
