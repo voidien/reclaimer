@@ -1,0 +1,9 @@
+## Debug: with every game recorded, leaving a world makes the play-test bundle on its own (2026-12-12, bundle-on-leave)
+
+- `client/debug/PlaytestRecorder.onLoggingOut`: with `-Dvoid_reclaimer.record=true` (the PLAYTEST "never miss a recording" option), leaving a world in which a recording ran (quitting, a kick, the server going away) now makes the same zip as `/vrclient record bundle`, so a tester who forgets the command still has one to send; the dedicated server has done the same since `record-auto-bundle`. It is written on the game thread while the game leaves (a thread of its own could be cut off half-written when the game quits); its path goes to the log, `[playtest] bundle on leaving the world:`, as there is no chat to say it in. A bundle already being made is not doubled. The rule is `PlaytestLines.bundleOnLeave(autoStart, recorded)`. PLAYTEST §10 and `docs/debug-commands.md` (the `/vrclient record bundle` row) say so.
+- Checked in a real client (`~/Projects/reclaimer-audit/solo-1211b/leavebundle/run.sh`, `VR_RECORD=1`, the pause menu's "Save and Quit to Title"): the stop line, then `bundle on leaving the world: 26 files, 86895 bytes, in ./void_reclaimer/playtest-bundles/20261212-020509-Dev.zip`, beside the LAN host's own `-server.zip`; the zip holds `logs/latest.log`, the two earlier logs and the recordings, and `tools/playtest_report.py` on both zips reads the recording with Dev's client.
+- Test: `PlaytestLinesTest.leavingAWorldBundlesOnlyWhenEveryGameIsRecordedAndThisOneWas`. Seen to fail (`tools/fault.py`): 1 of 1 caught (the recorded check dropped).
+- Decisions pending (for the owner):
+  - Built under the standing yes for play-test data tools ("build any similar debug tool"); debug only, no save, no packet, nothing without the record option; row `n1211w-da-bundle-on-leave` (Keep / Undo it).
+- Not seen in a client: no text a player reads changed (a log line only).
+- Ref: `bundle-on-leave`.
