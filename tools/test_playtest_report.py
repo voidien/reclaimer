@@ -354,6 +354,7 @@ class Report(unittest.TestCase):
             for name in ("samples.csv", "events.jsonl"):
                 z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
         self.assertIn("- none in 2 bundles", self.section(self.run_tool(clean, quiet), "## Problems"))
+        self.assertIn("- none in 1 bundle: ", self.section(self.run_tool(clean), "## Problems"))
 
     def test_at_a_glance_gives_each_player_s_numbers_of_their_section(self):
         """Kim dies once and her jump is a teleport; Sam is kicked: the table's row agrees with each player's own section."""

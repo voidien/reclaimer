@@ -610,7 +610,7 @@ def problem_section(problems):
     """Each bundle's crash reports and the log lines worth a look (`read_problems`); a line in a bundle's log shows once, counted."""
     out = ["## Problems"]
     if not any(crashes or lines for _, _, crashes, lines in problems):
-        return out + [f"- none in {len(problems)} bundles: no crash report, no log line naming the mod at WARN or worse, no exception through its code"]
+        return out + [f"- none in {len(problems)} bundle{'' if len(problems) == 1 else 's'}: no crash report, no log line naming the mod at WARN or worse, no exception through its code"]
     for name, player, crashes, lines in problems:
         if not crashes and not lines:
             out.append(f"- {player} ({name}): none")
