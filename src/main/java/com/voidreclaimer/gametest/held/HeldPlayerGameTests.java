@@ -554,7 +554,8 @@ public final class HeldPlayerGameTests {
                 Vec3 far = player.position().add(0, 0, 16.0);
                 player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(far.x, far.y, far.z, true));
                 boolean farPulled = TestPlayers.pulledBack(player);
-                facts.append("16 off within the grace: ").append(farPulled ? "pulled back" : "taken").append("; ");
+                var farCounted = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lastVanilla();
+                facts.append("16 off within the grace: ").append(farPulled ? "pulled back" : "taken").append(", counted ").append(farCounted).append("; ");
                 TestPlayers.acceptTeleports(player);
                 helper.runAfterDelay(com.voidreclaimer.space.hold.ReleaseGrace.TICKS + 2, () -> {
                     // Past the grace, a gap within the reach is checked as before.
@@ -563,7 +564,10 @@ public final class HeldPlayerGameTests {
                     Vec3 late = player.position().add(0, 0, 12.0);
                     player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(late.x, late.y, late.z, true));
                     boolean latePulled = TestPlayers.pulledBack(player);
-                    facts.append("12 off past the grace: ").append(latePulled ? "pulled back" : "taken");
+                    var stats = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats();
+                    var lateCounted = stats.lastVanilla();
+                    facts.append("12 off past the grace: ").append(latePulled ? "pulled back" : "taken").append(", counted ").append(lateCounted)
+                            .append(", too quick ").append(stats.tooQuick()).append(", near a let-go ").append(stats.vanillaNearLetGo());
                     VoidReclaimer.LOGGER.info("HOLD release grace: {}", facts);
                     TestPlayers.acceptTeleports(player);
                     TestPlayers.remove(player);
@@ -572,6 +576,13 @@ public final class HeldPlayerGameTests {
                     helper.assertTrue(!firstPulled && firstOff <= 1.0E-6, "the lagging packet at the let-go was pulled back: " + facts);
                     helper.assertTrue(farPulled, "a packet over the carried speed's reach was spared: " + facts);
                     helper.assertTrue(latePulled, "a packet past the grace was spared: " + facts);
+                    // debug speedcheck counts both as vanilla's "moved too quickly", a let-go a few ticks before each and the player not held.
+                    helper.assertTrue(farCounted != null && farCounted.tooQuick() && !farCounted.held() && farCounted.sinceLetGo() >= 0
+                            && farCounted.sinceLetGo() <= com.voidreclaimer.space.hold.ReleaseGrace.TICKS && Math.abs(farCounted.gap() - 16.0) < 1.0E-6,
+                            "the pull back within the grace was not counted as one just after a let-go: " + facts);
+                    helper.assertTrue(lateCounted != null && lateCounted.tooQuick() && lateCounted.sinceLetGo() > com.voidreclaimer.space.hold.ReleaseGrace.TICKS
+                            && stats.tooQuick() == 2 && stats.vanillaNearLetGo() == 2 && stats.vanillaHeld() == 0,
+                            "the pull back past the grace was not counted: " + facts);
                     helper.succeed();
                 });
             });

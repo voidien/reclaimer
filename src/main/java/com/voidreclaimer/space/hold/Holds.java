@@ -604,6 +604,12 @@ public final class Holds {
         return ReleaseGrace.allows(((HeldEntity) player).void_reclaimer$released(), player.server.getTickCount(), gap);
     }
 
+    /** Server ticks since the server last let {@code player} go ({@link ReleaseGrace.Mark}), or -1 when it has not since login: a readout's, read only. */
+    public static long ticksSinceLetGo(net.minecraft.server.level.ServerPlayer player) {
+        ReleaseGrace.Mark mark = ((HeldEntity) player).void_reclaimer$released();
+        return mark == null ? -1L : Math.max(0L, player.server.getTickCount() - mark.at());
+    }
+
     /** Sets the world speed, in blocks a tick, the frame carries a held body at until its next placing: a test's carry. */
     public static void carry(Entity entity, Vec3 worldSpeed) {
         Hold hold = of(entity);
