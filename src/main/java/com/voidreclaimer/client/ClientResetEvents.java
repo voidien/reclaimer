@@ -64,6 +64,9 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GravityOverlay.command()));
         // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PinsClient.command()));
+        // /vrclient record start|stop|status and /vrclient mark [text]: the play-test recorder's client files (PlaytestRecorder).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PlaytestRecorder.recordCommand()));
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PlaytestRecorder.markCommand()));
         // /vrclient bodygpu on|off: body parts drawn from meshes kept on the graphics card, a dev switch (BodyGpuParts).
         event.getDispatcher().register(Commands.literal("vrclient").then(Commands.literal("bodygpu")
                 .executes(c -> bodyGpu(c.getSource(), !com.voidreclaimer.client.render.body.BodyGpuParts.on()))
