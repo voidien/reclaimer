@@ -21,12 +21,13 @@ reports that one instead, and `--all` reports each in turn, oldest first, split 
 files whose times overlap it, so a weekend's other sessions stay out of it. A "Bundles" section
 gives each bundle's player, server kind, Java, memory and GPU from its `system.txt`, and every mod whose version is not the same in all of
 them (a tester on an older jar of ours shows there; a mod one bundle lacks reads "none", as client-only mods do on a server). A "Problems" section gives each bundle's crash reports (description, exception, Suspected Mods,
-whether our code is in the first trace) and the lines of its logs/latest.log worth a look, counted: ERROR or FATAL lines naming the mod,
+whether our code is in the first trace) and the lines of its logs (latest.log and any earlier logs/*.log.gz) worth a look, counted: ERROR or FATAL lines naming the mod,
 WARN or worse from its own loggers, and exceptions whose trace runs through com.voidreclaimer.
 An "At a glance" table under the heading gives one row a player, the numbers of the player's own section, to compare them first.
 """
 import collections
 import csv
+import gzip
 import json
 import math
 import pathlib
@@ -578,9 +579,17 @@ def read_problems(bundle, zipped):
                 first_trace.append(l)
             suspected = next((l.split(":", 1)[1].strip() for l in text if l.strip().startswith("Suspected Mods:")), "")
             crashes.append((name.split("/", 1)[1], described, thrown, suspected, any(OUR_FRAME in l for l in first_trace)))
-    if "logs/latest.log" in zipped.namelist():
+    # latest.log, and the earlier games' logs a bundle carries (a crashed game's is one once the game starts again).
+    for log in [n for n in zipped.namelist() if n == "logs/latest.log"] + sorted(
+            n for n in zipped.namelist() if n.startswith("logs/") and n.endswith(".log.gz")):
+        data = zipped.read(log)
+        if log.endswith(".gz"):
+            try:
+                data = gzip.decompress(data)
+            except (OSError, EOFError):
+                continue
         header = None
-        for raw in zipped.read("logs/latest.log").decode("utf-8", "replace").splitlines():
+        for raw in data.decode("utf-8", "replace").splitlines():
             line = raw.rstrip()
             found = LOG_LINE.match(line)
             if found:
