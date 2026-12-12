@@ -12907,6 +12907,38 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
 - Not seen in a client: no text a player reads changed.
 - Ref: `skill-triage-raw-logs`.
 
+## Debug: with every game recorded, leaving a world makes the play-test bundle on its own (2026-12-12, bundle-on-leave)
+- `client/debug/PlaytestRecorder.onLoggingOut`: with `-Dvoid_reclaimer.record=true` (the PLAYTEST "never miss a recording" option), leaving a world in which a recording ran (quitting, a kick, the server going away) now makes the same zip as `/vrclient record bundle`, so a tester who forgets the command still has one to send; the dedicated server has done the same since `record-auto-bundle`. It is written on the game thread while the game leaves (a thread of its own could be cut off half-written when the game quits); its path goes to the log, `[playtest] bundle on leaving the world:`, as there is no chat to say it in. A bundle already being made is not doubled. The rule is `PlaytestLines.bundleOnLeave(autoStart, recorded)`. PLAYTEST §10 and `docs/debug-commands.md` (the `/vrclient record bundle` row) say so.
+- Checked in a real client (`~/Projects/reclaimer-audit/solo-1211b/leavebundle/run.sh`, `VR_RECORD=1`, the pause menu's "Save and Quit to Title"): the stop line, then `bundle on leaving the world: 26 files, 86895 bytes, in ./void_reclaimer/playtest-bundles/20261212-020509-Dev.zip`, beside the LAN host's own `-server.zip`; the zip holds `logs/latest.log`, the two earlier logs and the recordings, and `tools/playtest_report.py` on both zips reads the recording with Dev's client.
+- Test: `PlaytestLinesTest.leavingAWorldBundlesOnlyWhenEveryGameIsRecordedAndThisOneWas`. Seen to fail (`tools/fault.py`): 1 of 1 caught (the recorded check dropped).
+- Decisions pending (for the owner):
+  - Built under the standing yes for play-test data tools ("build any similar debug tool"); debug only, no save, no packet, nothing without the record option; row `n1211w-da-bundle-on-leave` (Keep / Undo it).
+- Not seen in a client: no text a player reads changed (a log line only).
+- Ref: `bundle-on-leave`.
+
+## Tool: the report names the players whose client recording no bundle holds (2026-12-12, report-missing-clients)
+- `tools/playtest_report.py`, `glance_section`: under the "At a glance" table, "No client recording from: A, B (...)" names each player on the server's recording whom no client file or bundle given names, by its rows' `player` or, for a file with samples, the bundle's name. An empty client file (0 s sampled) names no one: it lists under every session of a weekend. Whoever collects the zips knows whose `/vrclient record bundle` to ask for while the testers are still around; without it a player's frame rate and marks are missing. Tried on rehearsal 3's zips: its first session had neither client's recording (both started later), the second had both. Listed in `docs/debug-commands.md` (the report's paragraph).
+- Test: `test_at_a_glance_gives_each_player_s_numbers_of_their_section` (no clients: all three named; a loose client file of Kim: Alex and Sam; an empty client in Sam's bundle: all three) and `test_bundles_give_the_newest_server_recording_and_each_player_s_client` (Alex's and Kim's bundles: Sam). Seen to fail (`tools/fault.py`): 3 of 3 caught (the line never shown, the rows' names dropped, an empty client counted).
+- Decisions pending (for the owner):
+  - Built under the standing yes for play-test data tools; row `n1211w-da-report-missing-clients` (Keep / Undo it).
+- Not seen in a client: no text a player reads changed.
+- Ref: `report-missing-clients`.
+
+## Tool: the report's Problems line reads "1 bundle" for one bundle (2026-12-12, report-one-bundle)
+- `tools/playtest_report.py`, `problem_section`: the clean line said "none in 1 bundles" on a single zip (seen on the real-client bundle check of bundle-no-debug-logs, `~/Projects/reclaimer-audit/solo-1211b/bundlelogs/out/report.md`). Now "1 bundle", "N bundles" otherwise. Found with the real-client check, which also showed the bundle right: `logs/latest.log` and the newest two `logs/2026-12-12-N.log.gz`, no `debug-N.log.gz`.
+- Test: `test_problems_give_each_bundle_s_crash_reports_and_the_log_lines_naming_the_mod` also runs one clean bundle. Seen to fail (`tools/fault.py`): 1 of 1 caught (the plural put back).
+- Decisions pending (for the owner):
+  - None (wording in a tool's report).
+- Not seen in a client: no text a player reads changed.
+- Ref: `report-one-bundle`.
+
+## Docs: the play-test triage skill says what to do with a missing client recording (2026-12-12, skill-triage-missing-clients)
+- `.claude/skills/playtest-triage/SKILL.md`, the "At a glance" step: the report's "No client recording from:" line (`report-missing-clients`) names whose bundle to ask for; with the record option on, leaving the world made one (`bundle-on-leave`), the newest zip in their `void_reclaimer/playtest-bundles/`. Rides with the stretch's last fold.
+- Decisions pending (for the owner):
+  - None (wording in a skill).
+- Not seen in a client: no text a player reads changed.
+- Ref: `skill-triage-missing-clients`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
