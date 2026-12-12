@@ -95,6 +95,10 @@ neoForge {
             if (project.hasProperty('hotSwap')) {
                 jvmArgument '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005'
             }
+            // -PplaytestRecord starts the client's play-test recorder as the game starts (mp.sh passes it unless VR_MP_RECORD=0).
+            if (project.hasProperty('playtestRecord')) {
+                systemProperty 'void_reclaimer.record', 'true'
+            }
         }
 
         server {
@@ -103,6 +107,10 @@ neoForge {
             gameDirectory = file('run-server')
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -PplaytestRecord starts `debug record` as the server starts (mp.sh passes it unless VR_MP_RECORD=0).
+            if (project.hasProperty('playtestRecord')) {
+                systemProperty 'void_reclaimer.record', 'true'
+            }
         }
 
         gameTestServer {

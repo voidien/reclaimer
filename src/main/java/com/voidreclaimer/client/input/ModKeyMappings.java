@@ -126,6 +126,14 @@ public final class ModKeyMappings {
     public static final KeyMapping ORBIT_CAMERA = new KeyMapping("key.void_reclaimer.orbit_camera",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
 
+    /**
+     * Writes a mark with no text into the play-test recording ({@code client/debug/PlaytestRecorder}, {@code /vrclient mark}), starting the
+     * recording first when it is off; a debug aid for the multiplayer play test (row n1211w-da-mark-key). Backslash by default: the owner
+     * asked for "tilde or similar key", and the key under Esc already opens the Module Wheel, and the jump list at a Helm.
+     */
+    public static final KeyMapping MARK_MOMENT = new KeyMapping("key.void_reclaimer.mark_moment",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH, CATEGORY);
+
     /** Opens the full-window body assembly view. Unbound by default: the Body tab has a button for it. */
     public static final KeyMapping ASSEMBLY = new KeyMapping("key.void_reclaimer.assembly",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
@@ -229,6 +237,7 @@ public final class ModKeyMappings {
         event.register(FLY_FREE_LOOK);
         event.register(NANITE_RANGE);
         event.register(RECALL);
+        event.register(MARK_MOMENT);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
         event.register(PROSPECTOR_ORE);

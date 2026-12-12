@@ -52,7 +52,10 @@ abstract class VanillaPullBackCountMixin {
     }
 
     private void count(boolean tooQuick, double gap) {
-        player.getData(ModAttachments.FLIGHT_TRACKER).stats()
-                .recordVanilla(tooQuick, gap, Holds.isHeld(player), Holds.ticksSinceLetGo(player), player.level().getGameTime());
+        boolean held = Holds.isHeld(player);
+        long sinceLetGo = Holds.ticksSinceLetGo(player);
+        player.getData(ModAttachments.FLIGHT_TRACKER).stats().recordVanilla(tooQuick, gap, held, sinceLetGo, player.level().getGameTime());
+        // The play-test recorder's pullback line and column (debug-record); it returns at once with no recording running.
+        com.voidreclaimer.debug.PlaytestRecorder.pullBack(player, tooQuick, gap, held, sinceLetGo);
     }
 }

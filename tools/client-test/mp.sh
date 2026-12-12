@@ -16,10 +16,14 @@
 #   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
 #                                             join and second start go through it while it runs (a player already in rejoins)
 #   tools/client-test/mp.sh lag off | lag    stop the proxy | say whether it runs and at what delay
+#   tools/client-test/mp.sh check-held [--lag MS] [--letgos N] [--speed BPS] [--how thrusters|release] [--keep]   lag, server, both
+#                                             clients, Tester2 let go N times from a fast deck; prints debug speedcheck's pull backs and
+#                                             PASS or WARN (check_held.py; run it as VR_HEAVY_WHOLE=1 tools/heavy.sh ...)
 #
 # A console command runs in the Overworld, where our dimension lock refuses a teleport ("Navigation error"): name the dimension,
 #   mp.sh server cmd "/execute in void_reclaimer:deep_space run teleport Tester2 1.5 71 38.5 180 0" (or "... run teleport Tester2 Dev").
 # Both players start without op: `server cmd "/op Dev"` (the test client's name) and `server cmd "/op Tester2"` give them commands.
+# Each run records unless VR_MP_RECORD=0 (below); sum one up with tools/playtest_report.py run-server/void_reclaimer/playtest/STAMP run/void_reclaimer/playtest run-2/void_reclaimer/playtest.
 # The server keeps vanilla's defaults a player's server would have (allow-flight false among them), so what a play test meets is met here.
 set -u
 cd "$(dirname "$0")/../.."
@@ -33,6 +37,10 @@ SECOND_DISPLAY=:98
 QUICK=tools/client-test/quick.sh
 LAG_PORT=25571
 LAG_LOG=build/mp-lag.log
+# Every run records (playtest-report): the server and both clients start with -Dvoid_reclaimer.record=true, so a rehearsal leaves
+# run-server/void_reclaimer/playtest/<stamp>/ and each client's <game dir>/void_reclaimer/playtest/<stamp>-client*.{csv,jsonl} for
+# tools/playtest_report.py. VR_MP_RECORD=0 starts them without.
+if [ "${VR_MP_RECORD:-1}" = 0 ]; then RECORD=; else RECORD=-PplaytestRecord; fi
 
 # This checkout's dedicated server.
 server_pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "serverRunVmArgs" | grep -v grep | awk '{print $1}'; }
@@ -88,7 +96,7 @@ case "${1:-} ${2:-}" in
     server_files
     mkdir -p build
     : > "$SERVER_LOG"
-    nohup ./gradlew runServer >> "$SERVER_LOG" 2>&1 &
+    nohup ./gradlew runServer $RECORD >> "$SERVER_LOG" 2>&1 &
     await "$SERVER_LOG" 'Done (' 300 server_pid && echo "server up on localhost:$PORT after ${SECONDS}s"
     ;;
 "server cmd")
@@ -118,7 +126,7 @@ case "${1:-} ${2:-}" in
     main_run="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/run"
     mkdir -p run
     [ -e run/options.txt ] || cp "$main_run/options.txt" run/options.txt 2>/dev/null || true
-    VR_JOIN="localhost:$(join_port)" VR_JOIN_LOG="$SERVER_LOG" exec $QUICK start
+    VR_JOIN="127.0.0.1:$(join_port)" VR_JOIN_LOG="$SERVER_LOG" VR_RECORD=${RECORD:+1} exec $QUICK start
     ;;
 "second start")
     name=${3:-Tester2}
@@ -131,7 +139,7 @@ case "${1:-} ${2:-}" in
     : > "$SECOND_LOG"
     # The server's log keeps the last join's line: a rejoin waits for a new one (n1211w-idea from join-on-moving-deck).
     joins_before=$(wc -l < "$SERVER_LOG" 2>/dev/null || echo 0)
-    DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="localhost:$(join_port)" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 >> "$SECOND_LOG" 2>&1 &
+    DISPLAY=$SECOND_DISPLAY nohup ./gradlew runClient -PjoinServer="127.0.0.1:$(join_port)" -PclientUser="$name" -PclientDir=run-2 -PclientSize=1280x720 $RECORD >> "$SECOND_LOG" 2>&1 &
     await "$SERVER_LOG" "$name joined the game" 200 second_pid "$joins_before" && echo "$name in the server after ${SECONDS}s"
     ;;
 "second cmd")
@@ -175,8 +183,12 @@ case "${1:-} ${2:-}" in
         ;;
     esac
     ;;
+check-held*)
+    shift
+    exec python3 -I tools/client-test/check_held.py "$@"
+    ;;
 *)
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

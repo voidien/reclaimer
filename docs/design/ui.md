@@ -148,6 +148,8 @@ The owner's bullet above, built as a run of 22 client-only PRs (plan `~/Projects
 - **First person:** the body's own claw; until the Drone and Mech pieces exist (`docs/design/body.md`), the Tool claw section model.
 - **Lore:** Claude writes the ten placeholder lines.
 
+- **Play-test mark key** (`vrclient-record`, 2026-12-11, a debug aid for the multiplayer play test; row `n1211w-da-mark-key`): `ModKeyMappings.MARK_MOMENT`, "Mark This Moment (play-test recording)", Backslash by default (the owner's note on that row: "tilde or similar key"; the grave key is the Module Wheel's and the jump list's), in our category, writes a mark into the client's play-test recording (`client/debug/PlaytestRecorder`, `/vrclient record`), starting it first when it is off, and says so on the action bar in aqua: "Moment marked (14:02:31)", or "Moment marked (14:02:31); recording started".
+
 ## Keys in text
 Text names a key as the player has it bound, never a fixed one: a rebind or another keyboard layout would make "press R" wrong. `BoundKeysInTextTest` fails any lang line that names a bare key (a letter after "press" or "hold", WASD, Space/Shift, Q/E, Left Alt, arrow keys, middle mouse). "Shift-click" in a screen is the GUI's own modifier and stays; "right-click" and "sneak-use" name actions, as vanilla does.
 - **Data texts** (a milestone's `title`, `hint`, `log_title` or `log_text`, a Replicator recipe's `description`) give the key as a keybind component: `{"translate": "log.void_reclaimer.awakening.text", "with": [{"keybind": "key.void_reclaimer.replicator"}]}`. A datapack does the same. The same test fails a built-in text whose lang line has placeholders the data doesn't fill, and a keybind that names no key mapping.

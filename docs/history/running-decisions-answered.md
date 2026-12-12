@@ -2,6 +2,39 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 5 answers
+
+- `n1211w-da-mark-key` The "Mark This Moment" key: unbound, and it starts recording if off: **Keep, note: "For now make it tilde or similar key"** Changed: the key is Backslash by default (mark-key-backslash); the grave key already opens the Module Wheel and the jump list.
+- `n1211w-da-rec-writer` One writer thread, flushed every 5 s and at each mark: **Keep** Kept as built.
+- `n1211w-da-rec-cells` How some client columns are filled: **Keep** Kept as built.
+- `n1211w-da-rec-events` Extra client events: held, dimension and long frames: **Keep** Kept as built.
+- `n1211w-da-rec-paths` Client recordings go to <code>void_reclaimer/playtest/</code>, stamped with when recording began: **Keep** Kept as built.
+
+## Moved 2026-12-11: 4 answers
+
+- `n1211w-idea-ticket-recorder` A GameTest helper that records every chunk ticket of a type, with its tick: **Build it** Next: building, after plot-ticks-harness (same harness).
+- `n1211w-da-login-load-lapse` The login ticket lapses 2 s after the player is aboard, rather than at once: **Keep** Kept as built.
+- `n1211w-q-login-load-seat` A pilot logging back in at a Helm whose vessel is not loaded stays seated while it loads: **Keep** Kept as built (hold-login-load, in review).
+- `n1211w-q-login-load-ticket` How much is loaded, and for how long, to bring a held player's vessel back at login: **Radius 3, 2 s, in code** Kept as built (hold-login-load, in review).
+
+## Moved 2026-12-11: 15 answers
+
+- `n1211w-q-rock-top-share` How much a rock's field raises a flying body's top speed: **1.2 (a little margin)** Next: the default becomes 1.2.
+- `n1211w-da-rock-top-edge` Past a field's edge, extra speed is cut in one tick: **Undo it; note: "Not instant, but not slow. Make it feel almost cushioned."** Next: speed above the own top past the edge eases off smoothly instead of in one tick.
+- `n1211w-q-grace-slack` How far off the carry's line a lagging packet may be and still be spared: **Note: "Let's go for 3-5. Can we make it tweakable?"** Next: a config value, default 4 (the middle of 3 to 5), range 0 to 10.
+- `n1211w-idea-plot-ticks-harness` Every test that builds a ship waits for its plot to tick, in real time: **Build it** Next: building.
+- `n1211w-idea-orbit-one-felt` The Orbital Computer and the raised top read the rock from one function: **Build it** Next: building, stacked on Lever A.
+- `n1211w-idea-mp-lag-grace-check` Check the let-go grace under real lag with the mp lag switch: **Build it** Next: a run under the mp.sh lag switch on the grace branch.
+- `n1211w-idea-ship-gate-grep` <code>ship.sh</code> greps GameTests for a changed gate's words before the verify: **Later** Left for later.
+- `n1211w-da-rock-top-report` <code>debug flight</code> shows the rock-raised top: **Keep** Kept as built.
+- `n1211w-da-rock-top-window` The speed check allows the higher top of its window's two ends: **Keep** Kept as built.
+- `n1211w-da-rock-top-cache` The rock-field lookup for top speed is cached once a tick per player: **Keep** Kept as built.
+- `n1211w-da-grace-used-up` The let-go grace is used up by the first tick it spares: **Keep** Kept as built.
+- `n1211w-da-grace-frame-carry` The let-go grace is bounded by the frame's own carry, not the claimed walk: **Keep** Kept as built.
+- `n1211w-da-one-block` A row one block away reads "1 block": **Keep** Kept as built.
+- `n1211w-da-aboard-scope` "Aboard" covers every row of your own grid when it is a ship: **Keep** Kept as built.
+- `n1211w-da-aboard-full-signal` A block of the ship you are aboard shows "100%" in the Control tab: **Keep** Kept as built.
+
 ## Moved 2026-12-11: 16 answers
 
 - `n1211w-idea-teleport-jump-bunched` Count a bunched jump over 8 blocks as a speed violation: **Later** Left for later.

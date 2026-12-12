@@ -134,6 +134,9 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
 - **Spawning:** new players arriving at the deep space spawn take the first free place on square rings round it, 8 blocks apart (`spawn.spread` in the config, 8 by default since `spawn-spread-8`; a config file written before keeps its 4), so two bodies never start inside each other.
 - **Alone, before the test:** `/void_reclaimer debug standin add` puts a stand-in second player beside you wearing your body, and `debug standin follow` has it walk your path two seconds behind (`stop`, `remove`), to see another body from outside without a second person (`standin-player`).
+- **Record the session:** at the start, the host (or an op) runs `/void_reclaimer debug record start`; it writes every player's position, speed, hold state, pull backs, ping and the server's TPS each second, and the joins, deaths, holds and the like, into `void_reclaimer/playtest/<date-time>/` in the server's folder (the game folder on LAN), until `debug record stop` or the server stops. When something odd happens, anyone with op types `/void_reclaimer debug record mark what happened` so it can be found later. Send that folder with your report.
+- **Never miss a recording:** `-Dvoid_reclaimer.record=true` in the Java arguments starts recording on its own: on a dedicated server in `user_jvm_args.txt` (the server's `debug record`, from the moment it is up), and in each player's launcher profile (the client's recording, on joining any world). Then no one has to remember the start commands.
+- **Recording (everyone):** each player runs `/vrclient record start` on joining and presses Backslash ("Mark This Moment (play-test recording)", rebind it in Controls) the moment something looks wrong (a snap, a stutter, a body in the wrong place), or `/vrclient mark what happened` in chat. The files land in the game folder's `void_reclaimer/playtest/`; send them after the test with the server's.
 - **Teleporting from a server console:** the console's commands run in the Overworld, so a plain `/tp` there says "Navigation error: no viable route". Name the dimension: `/execute in void_reclaimer:deep_space run tp NAME x y z`, or `tp NAME OTHER` from a player's chat.
 
 **Check.**
@@ -146,6 +149,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
 - [ ] The server's config reaches everyone: a player's log says `[config] flying on the server's void_reclaimer-common.toml` on joining, and `[config] back on this game's own` on leaving.
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
+  Before the test, `tools/client-test/mp.sh check-held` runs this on the dev machine under 150 ms of lag: a second player let go three times from a deck at 60 b/s, then `PASS` or `WARN` from `debug speedcheck`'s pull-back counts.
 
 Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; a small body (Drone, Mech) of another player never banks as it turns; the station marks show every player's stations.
 

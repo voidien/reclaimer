@@ -172,6 +172,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.orbit_off", "Orbit camera: OFF.");
         add("message.void_reclaimer.orbit_third_person", "The orbit camera works in third person: %s changes the view.");
         add("key.void_reclaimer.assembly", "Body Assembly");
+        add("key.void_reclaimer.mark_moment", "Mark This Moment (play-test recording)");
+        add("message.void_reclaimer.playtest_mark", "Moment marked (%s)");
+        add("message.void_reclaimer.playtest_mark_started", "Moment marked (%s); recording started");
         add("key.void_reclaimer.photo_mode", "Photo Mode");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
         add("screen.void_reclaimer.photo_mode.strip.drag", "Drag");
@@ -199,6 +202,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
         add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
         add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
+        add("message.void_reclaimer.separate.dock_refused_speed", "Can't: %s (%s of %s b/s).");
+        add("message.void_reclaimer.separate.dock_refused_far", "Can't: %s (%s of %s blocks).");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         // The HUD mode key's line on the action bar (the UI redo's HUD modes, n1202k-ui-hud-modes); %s is the key.
