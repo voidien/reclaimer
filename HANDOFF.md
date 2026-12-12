@@ -10,6 +10,7 @@ Last updated 2026-12-11.
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d; built for it: config sync, the spawn spread (8 blocks), the stand-in player, `tools/client-test/mp.sh`, held move packets (`mp-held-moved`, `mp-held-release-snap`).
+- **Open at 12-11's end:** GitHub red on c3dd68c5f (tug clamp test; fix branch `ci-red-tug-clamp`, w88). Reviewed before landing: hold-login-load (w59), Lever A (w60), held-release-grace-tight (w62). Parked: join-on-moving-deck (w82).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built (moved to `docs/history/handoff-built-2026-12-01-to-02.md`); left: the body host's renderer (`n1202b-perf-body-host-render`, Later); the orbit scene's decks in a dust cloud were fixed by `scene-decks-no-drag` (2026-12-10).
