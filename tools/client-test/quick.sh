@@ -113,8 +113,9 @@ loading_text() { import -window root -crop 260x28+510+207 +repage png:- 2>/dev/n
 # A picture with many colours and without the loading line: the world is on screen.
 wait_world() {
     local deadline=$((SECONDS + 150)) colours text
-    # Joining a server (VR_JOIN), the line is in the server's log (VR_JOIN_LOG), not the client's.
-    until grep -q "joined the game" "${VR_JOIN_LOG:-$LOG}" 2>/dev/null; do
+    # Joining a server (VR_JOIN), the line is in the server's log (VR_JOIN_LOG), not the client's. That log keeps the last join's
+    # line, so only lines past JOIN_FROM (its length when this start began) count: a rejoin waits for its own (quick-rejoin-wait).
+    until tail -n +$((${JOIN_FROM:-0} + 1)) "${VR_JOIN_LOG:-$LOG}" 2>/dev/null | grep -q "joined the game"; do
         if [ -z "$(pid)" ] && [ $SECONDS -gt 60 ]; then echo "the client did not start, see $LOG" >&2; return 1; fi
         if grep -q "BUILD FAILED" "$LOG" 2>/dev/null; then tail -20 "$LOG" >&2; return 1; fi
         if grep -aq "Crash report saved to" "$LOG" 2>/dev/null; then
@@ -179,6 +180,7 @@ start)
     pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
+    JOIN_FROM=0; [ -z "${VR_JOIN_LOG:-}" ] || JOIN_FROM=$(wc -l < "$VR_JOIN_LOG" 2>/dev/null || echo 0)
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
     SECONDS=0
