@@ -132,6 +132,7 @@ class PlaytestBundleTest {
     void theNewestTwoEarlierLogsOfTheLastThreeDaysGoInBesideTheLatest() throws IOException {
         file("logs/latest.log", "the game that makes the bundle\n");
         Files.setLastModifiedTime(file("logs/2026-12-12-3.log.gz", "the game that crashed"), FileTime.fromMillis(NOW - 60_000));
+        Files.setLastModifiedTime(file("logs/debug-3.log.gz", "its debug log, far bigger"), FileTime.fromMillis(NOW - 30_000));
         Files.setLastModifiedTime(file("logs/2026-12-12-2.log.gz", "the game before"), FileTime.fromMillis(NOW - 3_600_000));
         Files.setLastModifiedTime(file("logs/2026-12-12-1.log.gz", "this morning's"), FileTime.fromMillis(NOW - 7_200_000));
         aged(file("logs/2026-12-08-1.log.gz", "last week's"), 4);
