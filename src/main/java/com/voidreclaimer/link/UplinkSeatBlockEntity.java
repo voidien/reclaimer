@@ -36,7 +36,7 @@ import org.joml.Vector3dc;
  * <p>A seat aboard a ship holds the ship loaded while it is in use, and keeps the link's record of the main body's place current,
  * so the player wakes where the ship has got to and never at a position in the ship's own coordinates.
  */
-public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread {
+public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread, net.minecraft.world.Clearable {
     private static final String ID = "seat_id";
     private static final String ION_SHIELD = "ion_shield";
     private static final String KEPT_ION_SHIELDS = "kept_ion_shields";
@@ -73,7 +73,20 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
         return keptShields;
     }
 
-    /** Kept shields that can't be read go with its item, whole (L134); those that can be read drop with the break ({@link IonShields#withUpgrade}). */
+    @Override
+    public void setKeptIonShields(java.util.List<CompoundTag> kept) {
+        keptShields = java.util.List.copyOf(kept);
+        setChanged();
+    }
+
+    /** Emptied of its shields, as a ship empties a block it has copied aboard (the copy keeps them): nothing then drops as it goes. */
+    @Override
+    public void clearContent() {
+        ionShield = ItemStack.EMPTY;
+        keptShields = java.util.List.of();
+    }
+
+    /** Kept shields that can't be read go with its item, whole (L134); those that can be read drop as it goes ({@link IonShields#dropAsItGoes}). */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);

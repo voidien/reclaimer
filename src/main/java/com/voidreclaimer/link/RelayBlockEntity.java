@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * as the block does, wherever a ship takes it, because a position on a ship means nothing. It writes its own row in the {@link RelayList}.
  * While it has power it holds its ship loaded, so the ship can go on drifting and the relay on spending energy with nobody near.
  */
-public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.voidreclaimer.registry.KeepsUnread, net.minecraft.world.Clearable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
     private static final String ION_SHIELD = "ion_shield";
@@ -80,7 +80,20 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         return keptShields;
     }
 
-    /** Kept shields that can't be read go with its item, whole (L134); those that can be read drop with the break ({@link IonShields#withUpgrade}). */
+    @Override
+    public void setKeptIonShields(java.util.List<CompoundTag> kept) {
+        keptShields = java.util.List.copyOf(kept);
+        setChanged();
+    }
+
+    /** Emptied of its shields, as a ship empties a block it has copied aboard (the copy keeps them): nothing then drops as it goes. */
+    @Override
+    public void clearContent() {
+        ionShield = ItemStack.EMPTY;
+        keptShields = java.util.List.of();
+    }
+
+    /** Kept shields that can't be read go with its item, whole (L134); those that can be read drop as it goes ({@link IonShields#dropAsItGoes}). */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);

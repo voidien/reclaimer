@@ -33,8 +33,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * saves-1 (the 12-03 audit): a salvaged block loses nothing it keeps. An Uplink Seat and a Relay let go of their ion shields, the fitted one
- * and those they kept as saved, only through their loot ({@code IonShields.withUpgrade}), which the Salvage Tool never rolled, so a pack that
- * tagged either salvageable had them deleted. The GameTest pack tags both {@code #void_reclaimer:salvageable} (only a test player with the
+ * and those they kept as saved, only through their loot (then {@code IonShields.withUpgrade}), which the Salvage Tool never rolled, so a pack
+ * that tagged either salvageable had them deleted; since salvage-keeps-kept they drop as the block goes ({@code IonShields.dropAsItGoes}). The GameTest pack tags both {@code #void_reclaimer:salvageable} (only a test player with the
  * Salvage Tool active and an empty hand takes anything apart, so no other test meets it). Taken apart, each drops every shield it kept that can be
  * read and no item of its own; one that keeps a shield no mod can read is not taken apart but breaks as any block, its item carrying that shield
  * whole, and gives no dust.

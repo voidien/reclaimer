@@ -95,17 +95,27 @@ public final class BlackHoleRing {
                     put(cells, x, floor + 1, z, across == 0 ? RelicShape.ARRAY : RelicShape.HULL, false);
                 }
             }
+        }
+        Cell core = core(ring);
+        if (core != null && core.x() >= minX && core.x() <= maxX && core.z() >= minZ && core.z() <= maxZ) {
+            put(cells, core.x(), core.y(), core.z(), RelicShape.CORE, true);
+            put(cells, core.x(), core.y() + 1, core.z(), RelicShape.LOCKER, true);
+        }
+        return new ArrayList<>(cells.values());
+    }
+
+    /** The ring's core block (the locker stands on it), in the middle of the piece that holds it, or null for a ring with no core piece. */
+    @Nullable
+    public static Cell core(Ring ring) {
+        for (Piece piece : ring.pieces()) {
             if (piece.core()) {
                 double middle = (piece.from() + piece.to()) / 2;
                 int x = (int) Math.floor(ring.x() + ring.radius() * Math.cos(middle));
                 int z = (int) Math.floor(ring.z() + ring.radius() * Math.sin(middle));
-                if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) {
-                    put(cells, x, floor, z, RelicShape.CORE, true);
-                    put(cells, x, floor + 1, z, RelicShape.LOCKER, true);
-                }
+                return new Cell(x, (int) Math.floor(ring.y()), z, RelicShape.CORE);
             }
         }
-        return new ArrayList<>(cells.values());
+        return null;
     }
 
     private static void put(Map<Long, Cell> cells, int x, int y, int z, String part, boolean over) {

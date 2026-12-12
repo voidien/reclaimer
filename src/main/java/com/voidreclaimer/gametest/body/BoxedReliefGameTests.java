@@ -417,6 +417,50 @@ public class BoxedReliefGameTests {
         });
     }
 
+    /**
+     * A Mech buried in rock whose nearest clear spot, a block east, is a pocket whose only way out runs into a vessel's hull (a column of iron
+     * assembled as a ship, against the rock's face) is not set down in that pocket: relief sweeps a spot's way out against the vessels near it
+     * too, so it picks a spot the Mech can leave. Before, the sweep saw the world's blocks only, took the pocket, and the Mech was wedged between
+     * the rock and the hull (known issue relief-when-boxed).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPocketWhoseWayOutIsAHullIsNotWhereReliefPutsABody(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_100, 120, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck hull = HeldDecks.build(space, pos.east(2), 0, new org.joml.Quaterniond(), (level, above) -> {
+                level.setBlock(above, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(above.above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(1, 5, 3));
+            rock.forEach(p -> set(space, p, p.getX() == pos.getX() + 1 && p.getZ() == pos.getZ() && p.getY() >= pos.getY() && p.getY() <= pos.getY() + 2
+                    ? Blocks.AIR : Blocks.STONE));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = mech(helper, Vec3.atBottomCenterOf(pos));
+                try {
+                    Vec3 at = player.position();
+                    helper.assertTrue(!space.noCollision(player), "the Mech should be buried in the rock");
+                    player.tickCount = BodyHarm.RELIEF_TICKS;
+                    BodyHarm.relieve(player);
+                    Vec3 moved = player.position().subtract(at);
+                    helper.assertTrue(moved.distanceToSqr(new Vec3(1.0, 0.0, 0.0)) > 1.0E-6, "relief set the Mech in the pocket whose way out is the hull: "
+                            + BodyHarm.reliefLines(player));
+                    helper.assertTrue(moved.lengthSqr() > 1.0E-6 && space.noCollision(player) && !BodyHarm.inVessel(space, player.getBoundingBox()),
+                            "relief should have set the Mech clear elsewhere, moved " + moved + "; " + BodyHarm.reliefLines(player));
+                } finally {
+                    rock.forEach(p -> set(space, p, Blocks.AIR));
+                    TestPlayers.remove(player);
+                    hull.remove(space);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void set(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
+        level.setBlock(pos, block.defaultBlockState(), 3);
+    }
+
     /** Builds a scene, places a Mech in it, and checks that relief's looks, a near one and a wide one, leave it where it is. */
     private static void notMoved(GameTestHelper helper, BlockPos pos, String what, Runnable build, Consumer<ServerPlayer> place, Runnable clear) {
         ServerPlayer player = mech(helper, Vec3.atBottomCenterOf(pos));
