@@ -150,4 +150,18 @@ class PlaytestRecordTest {
         assertTrue(threads.stream().allMatch(PlaytestWriter.THREAD::equals), "written on " + threads);
         assertEquals(null, writer.error());
     }
+
+    @Test
+    void aLeavesReasonIsTheTextThePlayerReadAndItsKey() {
+        Map<String, Object> kicked = new LinkedHashMap<>();
+        PlaytestRecorder.putReason(kicked, net.minecraft.network.chat.Component.translatable("multiplayer.disconnect.flying"));
+        assertEquals("multiplayer.disconnect.flying", kicked.get("reason_key"));
+        assertEquals(net.minecraft.network.chat.Component.translatable("multiplayer.disconnect.flying").getString(), kicked.get("reason"));
+        Map<String, Object> literal = new LinkedHashMap<>();
+        PlaytestRecorder.putReason(literal, net.minecraft.network.chat.Component.literal("Kicked by an operator"));
+        assertEquals(Map.of("reason", "Kicked by an operator", "reason_key", ""), literal);
+        Map<String, Object> unknown = new LinkedHashMap<>();
+        PlaytestRecorder.putReason(unknown, null);
+        assertTrue(unknown.isEmpty(), "no reason known writes none: " + unknown);
+    }
 }

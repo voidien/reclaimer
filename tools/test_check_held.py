@@ -84,6 +84,46 @@ class VerdictTest(unittest.TestCase):
         self.assertTrue(check_held.verdict([]).startswith('WARN'))
 
 
+REPORT = """# Play-test recording
+
+## Server
+- TPS min 19.8
+
+## Players
+### Dev
+- online 120 s
+- left: 1 (1 quit)
+### Tester2
+- online 118 s
+- let-go grace: asked 3, spared 1, refused 2 (not_back_along 1, used_up 1)
+  - t_ms 5100: used_up, gap 18.20 (carry 0.90 b/t, slack 4.00, 12 ticks after the let-go); pull back +50 ms, gap 18.20
+  - t_ms 5150: not_back_along, gap 3.10 (carry 0.90 b/t, slack 4.00, 13 ticks after the let-go); no pull back within 1000 ms
+- snaps: 0
+- left: 1 (1 kick)
+  - **KICK** t_ms 9000: "Flying is not enabled on this server" (multiplayer.disconnect.flying)
+### Tester3
+- online 5 s
+
+## Marks
+- left: 9 (not a player's line)
+"""
+
+
+class DigestTest(unittest.TestCase):
+    def test_the_digest_keeps_each_players_grace_and_leaves_with_their_lines(self):
+        self.assertEqual(['### Dev', '- left: 1 (1 quit)',
+                          '### Tester2',
+                          '- let-go grace: asked 3, spared 1, refused 2 (not_back_along 1, used_up 1)',
+                          '  - t_ms 5100: used_up, gap 18.20 (carry 0.90 b/t, slack 4.00, 12 ticks after the let-go); pull back +50 ms, gap 18.20',
+                          '  - t_ms 5150: not_back_along, gap 3.10 (carry 0.90 b/t, slack 4.00, 13 ticks after the let-go); no pull back within 1000 ms',
+                          '- left: 1 (1 kick)',
+                          '  - **KICK** t_ms 9000: "Flying is not enabled on this server" (multiplayer.disconnect.flying)'],
+                         check_held.report_digest(REPORT))
+
+    def test_a_report_with_neither_gives_nothing(self):
+        self.assertEqual([], check_held.report_digest('## Players\n### Dev\n- online 3 s\n- snaps: 0\n'))
+
+
 class UsageTest(unittest.TestCase):
     def test_mp_sh_lists_and_dispatches_check_held(self):
         mp = os.path.join(HERE, 'client-test', 'mp.sh')
@@ -91,6 +131,42 @@ class UsageTest(unittest.TestCase):
         self.assertIn('check-held', usage)
         help_text = subprocess.run([mp, 'check-held', '--help'], capture_output=True, text=True).stdout
         self.assertIn('--letgos', help_text)
+
+
+class SpinTest(unittest.TestCase):
+    """--spin turns the deck by debug shipspin after setting its speed; with none the deck is not turned."""
+
+    class Stop(Exception):
+        pass
+
+    def deck_commands(self, *argv):
+        args = check_held.build_parser().parse_args(list(argv))
+        sent = []
+        saved = {n: getattr(check_held, n) for n in ('as_deck', 'wait_held', 'rcon', 'speedcheck')}
+        saved_sleep = check_held.time.sleep
+
+        def stop():
+            raise self.Stop()
+        try:
+            check_held.as_deck = lambda cmd: sent.append(cmd) or 'ok\n'
+            check_held.wait_held = lambda seconds: 'frame'
+            check_held.rcon = lambda cmd: ''
+            check_held.speedcheck = stop
+            check_held.time.sleep = lambda s: None
+            with self.assertRaises(self.Stop):
+                check_held.one_letgo(2, args)
+        finally:
+            for n, f in saved.items():
+                setattr(check_held, n, f)
+            check_held.time.sleep = saved_sleep
+        return sent
+
+    def test_spin_turns_the_deck_about_up(self):
+        sent = self.deck_commands('--spin', '20')
+        self.assertEqual(['scene orbit aboard 30', 'debug shipspeed 0 60 0', 'debug shipspin 0 20 0'], sent)
+
+    def test_no_spin_by_default(self):
+        self.assertNotIn('shipspin', ' '.join(self.deck_commands()))
 
 
 if __name__ == '__main__':

@@ -10,6 +10,7 @@ import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.ReleaseGrace;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,11 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -39,11 +42,11 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (the owner's multiplayer play test of
+ * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (and {@code bundle}, {@link PlaytestServerBundle}) (the owner's multiplayer play test of
  * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
  * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
- * leave, hold, release, pullback, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
- * second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
+ * leave with why, hold, release, pullback, grace, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked,
+ * ship_undocked). Both are flushed every second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
  *
  * <p>No disk on the server thread (the owner, 2026-12-11): a tick only builds the second's rows and any event lines and hands them to
  * {@link PlaytestWriter}, whose own daemon thread opens the folder and does every write and flush; a stop drains it with a bounded wait
@@ -71,6 +74,8 @@ public final class PlaytestRecorder {
         final Map<UUID, Long> pullbacks = new HashMap<>();
         final Set<String> players = new LinkedHashSet<>();
         final List<ServerPlayer> releases = new ArrayList<>();
+        /** Why each closing connection ends, from its {@code onDisconnect} until that player's leave line takes it. */
+        final Map<UUID, Component> leaving = new HashMap<>();
         long rows;
         long lines;
 
@@ -94,8 +99,10 @@ public final class PlaytestRecorder {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("record")
                 .then(Commands.literal("start").executes(ctx -> reply(ctx.getSource(), start(ctx.getSource().getServer(), ctx.getSource().getTextName()))))
-                .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stop("command"))))
+                .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stopAndBundle(ctx.getSource().getServer(), "command", false,
+                        line -> ctx.getSource().getServer().execute(() -> ctx.getSource().sendSuccess(() -> line, false))))))
                 .then(Commands.literal("status").executes(ctx -> reply(ctx.getSource(), status())))
+                .then(PlaytestServerBundle.node())
                 .then(Commands.literal("mark")
                         .then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(ctx -> reply(ctx.getSource(), mark(ctx.getSource().getTextName(), StringArgumentType.getString(ctx, "text"))))));
@@ -172,6 +179,20 @@ public final class PlaytestRecorder {
         return List.of("Stopped. " + recording.rows + " rows and " + recording.lines + " events in " + recording.folder + ".");
     }
 
+    /**
+     * {@link #stop}, then, when the JVM runs with {@code -D}{@link #PROPERTY} and a recording was running, the operator's server bundle
+     * ({@link PlaytestServerBundle#auto}); {@code wait} on the server's stop. With nothing recording no bundle is made, so a stop command
+     * followed by the server's stop makes one.
+     */
+    public static List<String> stopAndBundle(MinecraftServer server, String reason, boolean wait, Consumer<Component> done) {
+        boolean was = running != null;
+        List<String> lines = new ArrayList<>(stop(reason));
+        if (was && Boolean.getBoolean(PROPERTY)) {
+            lines.add(PlaytestServerBundle.auto(server, wait, done));
+        }
+        return lines;
+    }
+
     /** The folder, the rows and events written and the players seen. */
     public static List<String> status() {
         Recording recording = running;
@@ -219,6 +240,26 @@ public final class PlaytestRecorder {
     }
 
     /**
+     * The let-go grace was asked about a packet of {@code player} that vanilla would pull back as "moved too quickly" ({@code Holds.inReleaseGrace},
+     * only after a let-go since login): a {@code grace} line with the gap, the frame's carry at the let-go in blocks a tick, the slack,
+     * the ticks since the let-go, whether it was spared, and why ({@code ReleaseGrace.why}). Read only: the decision {@code spared} was taken
+     * before and is only written down. Returns at once with no recording running.
+     */
+    public static void grace(ServerPlayer player, ReleaseGrace.Mark mark, long now, Vec3 gap, double slack, boolean spared) {
+        if (running == null) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("gap", gap.length());
+        data.put("carry_bpt", mark.carry().length());
+        data.put("slack", slack);
+        data.put("since_let_go_ticks", now - mark.at());
+        data.put("spared", spared);
+        data.put("why", ReleaseGrace.why(mark, now, gap, slack));
+        write(name(player), "grace", data);
+    }
+
+    /**
      * The server is about to move {@code player} to {@code x y z} ({@code mixin/PlaytestTeleportMixin}, at the head of the connection's
      * {@code teleport}, which every server-side move of a player goes through): a {@code teleport} line with where from, where to and the
      * cause read from the call's stack ({@link PlaytestTeleports}), so the report does not count a {@code /tp} as a lag snap. Vanilla's own
@@ -254,6 +295,27 @@ public final class PlaytestRecorder {
         write(name(player), "teleport", data);
     }
 
+    /**
+     * {@code player}'s connection is ending for {@code reason}, the text the player reads ({@code mixin/PlaytestDisconnectMixin}, at the head
+     * of the connection's {@code onDisconnect}, just before the logout event): kept for that player's {@code leave} line. Returns at once
+     * with no recording running.
+     */
+    public static void disconnect(ServerPlayer player, Component reason) {
+        Recording recording = running;
+        if (recording != null && reason != null) {
+            recording.leaving.put(player.getUUID(), reason);
+        }
+    }
+
+    /** A leave line's reason fields: the text as the player reads it and, for a translated one, its key; none for no reason known. */
+    static void putReason(Map<String, Object> data, @Nullable Component reason) {
+        if (reason == null) {
+            return;
+        }
+        data.put("reason", reason.getString());
+        data.put("reason_key", reason.getContents() instanceof TranslatableContents translated ? translated.getKey() : "");
+    }
+
     @SubscribeEvent
     static void onServerStarted(ServerStartedEvent event) {
         if (Boolean.getBoolean(PROPERTY)) {
@@ -263,7 +325,12 @@ public final class PlaytestRecorder {
 
     @SubscribeEvent
     static void onServerStopping(ServerStoppingEvent event) {
-        stop("server stop");
+        try {
+            stopAndBundle(event.getServer(), "server stop", true, line -> {});
+            PlaytestServerBundle.await(PlaytestServerBundle.STOP_WAIT_MS);
+        } catch (RuntimeException e) {
+            VoidReclaimer.LOGGER.warn("[playtest] stopping the recording with the server failed", e);
+        }
     }
 
     @SubscribeEvent
@@ -329,7 +396,9 @@ public final class PlaytestRecorder {
     static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (running != null && event.getEntity() instanceof ServerPlayer player) {
             running.sampler.forget(player.getUUID());
-            write(name(player), "leave", place(player));
+            Map<String, Object> data = place(player);
+            putReason(data, running.leaving.remove(player.getUUID()));
+            write(name(player), "leave", data);
         }
     }
 

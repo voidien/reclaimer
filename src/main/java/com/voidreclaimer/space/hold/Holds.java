@@ -607,7 +607,13 @@ public final class Holds {
         HeldEntity held = (HeldEntity) player;
         ReleaseGrace.Mark mark = held.void_reclaimer$released();
         long now = player.server.getTickCount();
-        if (!ReleaseGrace.allows(mark, now, gap, com.voidreclaimer.Config.HOLD_LET_GO_SLACK.get())) {
+        double slack = com.voidreclaimer.Config.HOLD_LET_GO_SLACK.get();
+        boolean spared = ReleaseGrace.allows(mark, now, gap, slack);
+        if (mark != null) {
+            // A play-test recording's grace line, read before the mark is used up; it changes nothing.
+            com.voidreclaimer.debug.PlaytestRecorder.grace(player, mark, now, gap, slack, spared);
+        }
+        if (!spared) {
             return false;
         }
         // Used up: the packets of this tick are spared, a later tick's are checked as before.
