@@ -5,7 +5,8 @@
 - Tests: unit `ReleaseGraceTest` (the window, the bound, no mark, a NaN gap). GameTest `HeldPlayerGameTests.aPlayerLetGoFromAFastDeckIsNotPulledBackByItsLaggingPacket` (batch `held_world_packet`, crafted packets on the real connection as in `aHeldPlayersWorldPositionIsNeverPulledBack`): held, carried at 1.5 blocks a tick and placed 12 blocks on, then let go; a packet at the old spot is taken, one 16 off within the grace (over the 15-block reach) is pulled back, and one 12 off past the grace is pulled back.
 - Seen to fail: 3 of 3 faults caught with `tools/fault.py` on the GameTest: the grace removed (the lagging packet is pulled back), the bound removed (16 off within the grace is spared), and the time limit removed (12 off past the grace is spared).
 - Not seen in a client: no player text changes; the snap needs real lag, which the `mp.sh` harness on localhost does not give.
-- Known issues: none new. `docs/known-issues/mp-held-release-snap.md` is deleted.
+- Known issues: `docs/known-issues/mp-held-release-snap.md` is deleted; the grace's own looseness is `docs/known-issues/held-release-grace-loose.md`.
+- Reviewed (2026-12-11, an independent review of the diff): no must-fix. Left: (should) the grace is looser than it needs to be, filed as `held-release-grace-loose`. Left: (nit) `Holds.lost` ends a hold without the mark; harmless while it sets the speed to zero. Left: (nit) the area's CLAUDE.md should say a new let-go path goes through `release` or sets the mark.
 - Ref: `mp-held-release-snap`.
 
 ## Decisions pending (for the owner)
