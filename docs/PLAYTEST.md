@@ -134,6 +134,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - **Commands:** everything under `/void_reclaimer` needs op: on LAN, cheats on; on a server, `/op NAME` in its console.
 - **Spawning:** new players arriving at the deep space spawn take the first free place on square rings round it, 8 blocks apart (`spawn.spread` in the config, 8 by default since `spawn-spread-8`; a config file written before keeps its 4), so two bodies never start inside each other.
 - **Alone, before the test:** `/void_reclaimer debug standin add` puts a stand-in second player beside you wearing your body, and `debug standin follow` has it walk your path two seconds behind (`stop`, `remove`), to see another body from outside without a second person (`standin-player`).
+- **Recording (everyone):** each player runs `/vrclient record start` on joining and binds "Mark This Moment (play-test recording)" in Controls; press it the moment something looks wrong (a snap, a stutter, a body in the wrong place), or `/vrclient mark what happened` in chat. The files land in the game folder's `void_reclaimer/playtest/`; send them after the test with the server's.
 - **Teleporting from a server console:** the console's commands run in the Overworld, so a plain `/tp` there says "Navigation error: no viable route". Name the dimension: `/execute in void_reclaimer:deep_space run tp NAME x y z`, or `tp NAME OTHER` from a player's chat.
 
 **Check.**
