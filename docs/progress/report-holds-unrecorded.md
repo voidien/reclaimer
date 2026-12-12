@@ -1,9 +1,0 @@
-## Tool: the report names holds the recording has no lines for (2026-12-12, report-holds-unrecorded)
-
-- `tools/playtest_report.py`, `player_section` (new `unrecorded_holds`): the recorder writes `hold` and `release` from `BodyHoldEvent`, but not every hold posts one: `debug hold` does not, nor a saved hold of the command's restored at login. Such a hold is in the samples' `held` column and nowhere in the events, so its let-go is neither counted beside a pull back nor timed against the client (`report-client-letgo`). Now a player's "held" line adds, when the samples show more holds beginning or ending (one second to the next) than there are hold or release lines, both counts and "a hold with no event (`debug hold` posts none; else a hold path to look into)". `docs/debug-commands.md` (the report's paragraph) says so.
-- Tried on the night's recordings: it names rehearsal 3's `debug hold` (1 begin, 1 end, 0 lines), and in `mp.sh check-held`'s recording of 12-11 22:36 a hold Tester2 joined with (held from the first sample after its join for 7 s, a let-go with no release line: most likely a command hold saved at its last logout and restored at login, as `Holds` posts `Enter` for a restored hold only when the rule made it; not checked further). The other recordings with holds (12-11 21:44, 22:54, 12-12 00:29) and the rehearsals 4 and 5 and the bundle checks have no such line.
-- Test: `test_a_hold_the_samples_show_with_no_hold_or_release_line_is_named`. Seen to fail (`tools/fault.py`): 3 of 3 caught (always said, never said, every held second counted as a begin).
-- Decisions pending (for the owner):
-  - None (a tool's line, under the standing yes for play-test data tools; it reports, it changes nothing).
-- Not seen in a client: no text a player reads changed.
-- Ref: `report-holds-unrecorded`.
