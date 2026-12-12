@@ -46,6 +46,35 @@ public final class ReleaseGrace {
         return gap.distanceTo(back.scale(along)) <= slack;
     }
 
+    /**
+     * Why {@link #allows} spares or refuses the same packet, for the play-test recorder's {@code grace} line ({@code debug/PlaytestRecorder}):
+     * {@code spared}; {@code no_let_go} (never let go since login); {@code out_of_window} (before the let-go, or over {@link #TICKS} after);
+     * {@code used_up} (a tick after the one that spared a packet); {@code no_carry} (let go from a frame that wasn't moving); {@code over_bound}
+     * (back along the carry but past its reach and the slack); {@code not_back_along} (any other way off the line: the other way, or aside).
+     * Read only: it decides nothing, and it says {@code spared} exactly when {@link #allows} does.
+     */
+    public static String why(Mark mark, long now, Vec3 gap, double slack) {
+        if (mark == null) {
+            return "no_let_go";
+        }
+        if (now < mark.at() || now - mark.at() > TICKS) {
+            return "out_of_window";
+        }
+        if (now > mark.last()) {
+            return "used_up";
+        }
+        Vec3 back = mark.carry().scale(-TICKS);
+        double reach = back.lengthSqr();
+        if (!(reach > 0.0) || !Double.isFinite(reach)) {
+            return "no_carry";
+        }
+        double along = gap.dot(back) / reach;
+        if (gap.distanceTo(back.scale(Math.clamp(along, 0.0, 1.0))) <= slack) {
+            return "spared";
+        }
+        return along > 1.0 ? "over_bound" : "not_back_along";
+    }
+
     /** The mark after a packet was spared at {@code now}: that tick is its last. */
     static Mark spent(Mark mark, long now) {
         return now < mark.last() ? new Mark(mark.at(), mark.carry(), now) : mark;

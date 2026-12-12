@@ -1,8 +1,11 @@
 package com.voidreclaimer.gametest.debug;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.PlaytestFormat;
 import com.voidreclaimer.debug.PlaytestRecorder;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.io.IOException;
@@ -14,12 +17,20 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
+import com.voidreclaimer.space.hold.Holds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /** {@code /void_reclaimer debug record}: a recording of a moving player is read back from its two files (debug-record, 2026-12-11). */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -102,6 +113,90 @@ public final class PlaytestRecordGameTests {
                     delete(folder.get());
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * While a recording runs, each let-go grace decision on a too-quick packet is a {@code grace} line, the decision itself unchanged: the
+     * lagging packet at a let-go from a deck carrying the player at 30 b/s is spared, one ahead along the carry is refused as not back along
+     * it, one past the reach as over the bound, and one the next tick as used up. The player is then kicked for floating, and its leave line
+     * carries the text the player read ({@code mixin/PlaytestDisconnectMixin}).
+     */
+    // A batch of its own: one recording runs at a time.
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "playtest_record_grace")
+    public static void eachLetGoGraceDecisionAndAKicksReasonAreRecorded(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        BlockPos pos = new BlockPos(963_000, 230, 3_200);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                helper.assertFalse(PlaytestRecorder.recording(), "a recording was already running");
+                TestCommands.run(server, "void_reclaimer debug record start");
+                Path folder = PlaytestRecorder.folder();
+                Vec3 start = deck.world(deck.local(0.5, 0.0, 0.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, start.x, start.y, start.z);
+                String name = player.getGameProfile().getName();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                Vec3 lagging = player.position();
+                // The frame carries it at 1.5 blocks a tick (30 b/s), and the server's copy is 12 blocks on as the tick begins.
+                Holds.carry(player, new Vec3(0, 0, -1.5));
+                player.setPos(lagging.add(0, 0, -12.0));
+                player.connection.tick();
+                player.connection.resetPosition();
+                Holds.release(player);
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(lagging.x, lagging.y, lagging.z, true));
+                boolean firstPulled = TestPlayers.pulledBack(player);
+                TestPlayers.acceptTeleports(player);
+                boolean aheadPulled = pulledBy(player, new Vec3(0, 0, -16.0));
+                double over = 15.0 + Config.HOLD_LET_GO_SLACK.get() + 1.0;
+                boolean farPulled = pulledBy(player, new Vec3(0, 0, over));
+                helper.runAfterDelay(1, () -> {
+                    boolean nextPulled = pulledBy(player, new Vec3(0, 0, 12.0));
+                    TestPlayers.disconnect(player, Component.translatable("multiplayer.disconnect.flying"));
+                    TestCommands.run(server, "void_reclaimer debug record stop");
+                    deck.remove(space);
+                    List<String> events;
+                    try {
+                        events = Files.readAllLines(folder.resolve("events.jsonl"), StandardCharsets.UTF_8);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    delete(folder);
+                    String facts = "pulled back: first " + firstPulled + ", ahead " + aheadPulled + ", over " + farPulled + ", next " + nextPulled
+                            + "; lines " + events;
+                    // The decisions themselves are the grace's own, unchanged by the recording.
+                    helper.assertTrue(!firstPulled && aheadPulled && farPulled && nextPulled, "the grace decided otherwise: " + facts);
+                    List<String> graces = events.stream()
+                            .filter(line -> line.contains("\"type\":\"grace\"") && line.contains("\"player\":\"" + name + "\"")).toList();
+                    helper.assertTrue(graces.size() == 4, "not one grace line per too-quick packet: " + facts);
+                    String[] whys = {"spared", "not_back_along", "over_bound", "used_up"};
+                    for (int i = 0; i < whys.length; i++) {
+                        String line = graces.get(i);
+                        helper.assertTrue(line.contains("\"why\":\"" + whys[i] + "\"") && line.contains("\"spared\":" + (i == 0))
+                                        && line.contains("\"carry_bpt\":1.500") && line.contains("\"since_let_go_ticks\":" + (i < 3 ? 0 : 1)),
+                                "grace line " + i + " is not " + whys[i] + ": " + line);
+                    }
+                    helper.assertTrue(graces.get(0).contains("\"gap\":12.000"), "the spared line's gap: " + graces.get(0));
+                    helper.assertTrue(events.stream().anyMatch(line -> line.contains("\"type\":\"leave\"") && line.contains("\"player\":\"" + name + "\"")
+                                    && line.contains("\"reason\":\"Flying is not enabled on this server\"")
+                                    && line.contains("\"reason_key\":\"multiplayer.disconnect.flying\"")),
+                            "no leave line with the kick's reason: " + events);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    private static boolean pulledBy(ServerPlayer player, Vec3 gap) {
+        player.connection.tick();
+        TestPlayers.acceptTeleports(player);
+        Vec3 to = player.position().add(gap);
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(to.x, to.y, to.z, true));
+        boolean pulled = TestPlayers.pulledBack(player);
+        TestPlayers.acceptTeleports(player);
+        return pulled;
     }
 
     private static void check(GameTestHelper helper, Path folder, String name) {

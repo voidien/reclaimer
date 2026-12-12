@@ -58,6 +58,7 @@
     "HeldTeleportMixin",
     "HeldMovePacketMixin",
     "PlaytestTeleportMixin",
+    "PlaytestDisconnectMixin",
     "VanillaPullBackCountMixin",
     "ServerMovedPlayerMixin",
     "FlyingKickMixin",
