@@ -520,8 +520,9 @@ public final class HeldPlayerGameTests {
     /**
      * Just after the server lets a held player go, its client's next packet was placed by its lagging copy of the pose, off the server's copy
      * by the frame's travel over the network's delay: 12 blocks at 30 b/s is 400 ms. Vanilla measures that packet from the server's copy, so
-     * without a grace it pulled the player back once at the let-go. Within {@code ReleaseGrace.TICKS} and the carried speed's reach it is
-     * taken; a gap over that reach, or a packet past the grace, is pulled back as before.
+     * without a grace it pulled the player back once at the let-go. Back along the frame's carry, within {@code ReleaseGrace.TICKS} of it and
+     * the config's slack ({@code gravity.letGoSlack}) more, it is taken, with the other packets of that tick; a gap the other way, one over that reach, or a
+     * packet of a later tick is pulled back as before.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
     public static void aPlayerLetGoFromAFastDeckIsNotPulledBackByItsLaggingPacket(GameTestHelper helper) {
@@ -549,44 +550,144 @@ public final class HeldPlayerGameTests {
                 facts.append(String.format(Locale.ROOT, "the lagging packet 12 back at the let-go: %s, %.3f off it; ",
                         firstPulled ? "pulled back" : "taken", firstOff));
                 TestPlayers.acceptTeleports(player);
-                // Over the carried speed's reach (15 blocks), in the same tick: checked as before.
-                player.connection.tick();
-                Vec3 far = player.position().add(0, 0, 16.0);
-                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(far.x, far.y, far.z, true));
-                boolean farPulled = TestPlayers.pulledBack(player);
+                // The same tick, 16 the other way (ahead along the carry): checked as before.
+                boolean aheadPulled = pulledBy(player, new Vec3(0, 0, -16.0));
+                facts.append("16 ahead in the same tick: ").append(aheadPulled ? "pulled back" : "taken").append("; ");
+                // The same tick, back along the carry but over its reach (15) and the slack: checked as before.
+                double over = 15.0 + Config.HOLD_LET_GO_SLACK.get() + 1.0;
+                boolean farPulled = pulledBy(player, new Vec3(0, 0, over));
                 var farCounted = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lastVanilla();
-                facts.append("16 off within the grace: ").append(farPulled ? "pulled back" : "taken").append(", counted ").append(farCounted).append("; ");
-                TestPlayers.acceptTeleports(player);
-                helper.runAfterDelay(com.voidreclaimer.space.hold.ReleaseGrace.TICKS + 2, () -> {
-                    // Past the grace, a gap within the reach is checked as before.
-                    player.connection.tick();
-                    TestPlayers.acceptTeleports(player);
-                    Vec3 late = player.position().add(0, 0, 12.0);
-                    player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(late.x, late.y, late.z, true));
-                    boolean latePulled = TestPlayers.pulledBack(player);
+                facts.append(String.format(Locale.ROOT, "%.1f back in the same tick: ", over)).append(farPulled ? "pulled back" : "taken")
+                        .append(", counted ").append(farCounted).append("; ");
+                helper.runAfterDelay(1, () -> {
+                    // The next tick, within the reach: the grace was used up by the tick that took a packet.
+                    boolean nextPulled = pulledBy(player, new Vec3(0, 0, 12.0));
                     var stats = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats();
-                    var lateCounted = stats.lastVanilla();
-                    facts.append("12 off past the grace: ").append(latePulled ? "pulled back" : "taken").append(", counted ").append(lateCounted)
+                    var nextCounted = stats.lastVanilla();
+                    facts.append("12 back the next tick: ").append(nextPulled ? "pulled back" : "taken").append(", counted ").append(nextCounted)
                             .append(", too quick ").append(stats.tooQuick()).append(", near a let-go ").append(stats.vanillaNearLetGo());
                     VoidReclaimer.LOGGER.info("HOLD release grace: {}", facts);
-                    TestPlayers.acceptTeleports(player);
                     TestPlayers.remove(player);
                     deck.remove(space);
                     helper.assertTrue(letGo, "the player was not let go: " + facts);
                     helper.assertTrue(!firstPulled && firstOff <= 1.0E-6, "the lagging packet at the let-go was pulled back: " + facts);
-                    helper.assertTrue(farPulled, "a packet over the carried speed's reach was spared: " + facts);
-                    helper.assertTrue(latePulled, "a packet past the grace was spared: " + facts);
-                    // debug speedcheck counts both as vanilla's "moved too quickly", a let-go a few ticks before each and the player not held.
+                    helper.assertTrue(aheadPulled, "a packet ahead along the carry was spared: " + facts);
+                    helper.assertTrue(farPulled, "a packet over the carry's reach was spared: " + facts);
+                    helper.assertTrue(nextPulled, "a packet of the tick after the grace was used was spared: " + facts);
+                    // debug speedcheck counts each as vanilla's "moved too quickly", a let-go a few ticks before each and the player not held.
                     helper.assertTrue(farCounted != null && farCounted.tooQuick() && !farCounted.held() && farCounted.sinceLetGo() >= 0
-                            && farCounted.sinceLetGo() <= com.voidreclaimer.space.hold.ReleaseGrace.TICKS && Math.abs(farCounted.gap() - 16.0) < 1.0E-6,
-                            "the pull back within the grace was not counted as one just after a let-go: " + facts);
-                    helper.assertTrue(lateCounted != null && lateCounted.tooQuick() && lateCounted.sinceLetGo() > com.voidreclaimer.space.hold.ReleaseGrace.TICKS
-                            && stats.tooQuick() == 2 && stats.vanillaNearLetGo() == 2 && stats.vanillaHeld() == 0,
-                            "the pull back past the grace was not counted: " + facts);
+                            && farCounted.sinceLetGo() <= com.voidreclaimer.space.hold.ReleaseGrace.TICKS && Math.abs(farCounted.gap() - over) < 1.0E-6,
+                            "the pull back over the reach was not counted as one just after a let-go: " + facts);
+                    helper.assertTrue(nextCounted != null && nextCounted.tooQuick() && nextCounted.sinceLetGo() >= 1
+                            && stats.tooQuick() == 3 && stats.vanillaNearLetGo() == 3 && stats.vanillaHeld() == 0,
+                            "the pull backs after the let-go were not counted: " + facts);
                     helper.succeed();
                 });
             });
         });
+    }
+
+    /**
+     * A player held on a deck that isn't moving walks 1.5 blocks a tick in it, so its speed in the world is that walk; let go, a packet 12
+     * back along the walk is pulled back. The grace is bounded by the frame's own carry at the feet, which is none here: a client's claimed
+     * walk can't widen it (the old bound, the world speed times {@code ReleaseGrace.TICKS}, spared it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_world_packet")
+    public static void aPlayerLetGoFromAStillDeckGetsNoGraceForItsWalk(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(394_400, 230, 3_200);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, -3.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                walkThenLetGo(helper, deck, space, player, 1);
+            });
+        });
+    }
+
+    /** One claim a tick, 1.5 on along the deck from where {@code step} left it; after the fourth, the let-go and the packet back. */
+    private static void walkThenLetGo(GameTestHelper helper, HeldDecks.Deck deck, ServerLevel space, ServerPlayer player, int step) {
+        helper.runAfterDelay(1, () -> {
+            Vec3 along = new Vec3(0, 0, 1.5);
+            Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, deck.local(0.5, 0.0, -3.0 + step * 1.5), along));
+            if (step < 4) {
+                walkThenLetGo(helper, deck, space, player, step + 1);
+                return;
+            }
+            Hold hold = Holds.of(player);
+            double walk = hold == null ? 0.0 : hold.worldSpeed().length();
+            TestPlayers.acceptTeleports(player);
+            player.connection.resetPosition();
+            Holds.release(player);
+            Vec3 at = player.position();
+            Vec3 back = at.add(0, 0, -12.0);
+            player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(back.x, back.y, back.z, true));
+            boolean pulled = TestPlayers.pulledBack(player);
+            String facts = String.format(Locale.ROOT, "walking at %.3f in the world; a packet 12 back along the walk: %s", walk,
+                    pulled ? "pulled back" : "taken");
+            VoidReclaimer.LOGGER.info("HOLD release walk: {}", facts);
+            TestPlayers.acceptTeleports(player);
+            TestPlayers.remove(player);
+            deck.remove(space);
+            helper.assertTrue(walk >= 1.4, "the walk was not the player's speed in the world, so the test proves nothing: " + facts);
+            helper.assertTrue(pulled, "a packet back along a claimed walk on a still deck was spared: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * How far off the line back along the frame's carry a packet just after a let-go may be is the config's {@code gravity.letGoSlack}: 6
+     * blocks across it (and 12 back, over vanilla's 10 in all) is taken at a slack of 8 and pulled back at 2, in the same tick.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_let_go_slack")
+    public static void theLetGoSlackIsTheConfigs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(394_800, 230, 3_200);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.connection.tick();
+                TestPlayers.acceptTeleports(player);
+                Holds.carry(player, new Vec3(0, 0, -1.5));
+                player.connection.resetPosition();
+                Holds.release(player);
+                Vec3 off = new Vec3(6.0, 0, 12.0);
+                Config.HOLD_LET_GO_SLACK.set(8.0);
+                boolean wide = pulledBy(player, off);
+                Config.HOLD_LET_GO_SLACK.set(2.0);
+                boolean narrow = pulledBy(player, off);
+                Config.HOLD_LET_GO_SLACK.set(Config.HOLD_LET_GO_SLACK.getDefault());
+                String facts = "6 across and 12 back at a slack of 8: " + (wide ? "pulled back" : "taken") + "; at 2: "
+                        + (narrow ? "pulled back" : "taken");
+                VoidReclaimer.LOGGER.info("HOLD release slack: {}", facts);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(!wide, "a packet within a slack of 8 was pulled back: " + facts);
+                helper.assertTrue(narrow, "a packet over a slack of 2 was spared: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "held_let_go_slack")
+    public static void afterLetGoSlack(ServerLevel level) {
+        Config.HOLD_LET_GO_SLACK.set(Config.HOLD_LET_GO_SLACK.getDefault());
+    }
+
+    /** Whether a move packet {@code gap} off where the player stands as a tick begins is pulled back; a pull-back is then accepted. */
+    private static boolean pulledBy(ServerPlayer player, Vec3 gap) {
+        player.connection.tick();
+        TestPlayers.acceptTeleports(player);
+        Vec3 to = player.position().add(gap);
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(to.x, to.y, to.z, true));
+        boolean pulled = TestPlayers.pulledBack(player);
+        TestPlayers.acceptTeleports(player);
+        return pulled;
     }
 
     /**

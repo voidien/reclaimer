@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 TOOL = pathlib.Path(__file__).resolve().parent / "playtest_report.py"
 HEADER = "t_ms,tick,player,dim,x,y,z,speed_bps,top_bps,held,vessel,pullbacks,ping_ms,tps,mspt"
@@ -187,6 +188,94 @@ class Report(unittest.TestCase):
         lines.insert(2, event(T0 + 200, "Sam", "teleport", cause="command", distance=3.0))
         (self.rec / "events.jsonl").write_text("\n".join(lines) + "\n")
         self.assertNotIn("No teleport lines", self.run_tool(self.rec))
+
+    def test_bundles_give_the_newest_server_recording_and_each_player_s_client(self):
+        client = [CLIENT_HEADER] + [f"{T0 + s * 1000},Alex,{20 if 2 <= s <= 5 else 60},20,0,100,0,5.0,0,0,40" for s in range(11)]
+        kim = [CLIENT_HEADER] + [f"{T0 + s * 1000},Kim,60,{250 if s == 3 else 20},0,100,0,5.0,0,0,40" for s in range(11)]
+        alex = self.root / "20261212-201500-Alex.zip"
+        with zipfile.ZipFile(alex, "w") as z:
+            for name in ("samples.csv", "events.jsonl"):
+                z.write(self.rec / name, f"void_reclaimer/playtest/20261212-200000/{name}")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(client) + "\n")
+            z.writestr("system.txt", "player: Alex\nserver: integrated\njava: 21.0.5 Eclipse\nmemory: 8192 MB max, 3000 MB in use\n"
+                       "gpu: Radeon (AMD, 4.6)\nmods:\n  create 6.0.6\n  sodium 0.6.13\n  void_reclaimer 0.9.1\n")
+            z.writestr("logs/latest.log", "not a recording")
+            z.writestr("void_reclaimer/playtest/sub/../dotdot-client.csv", CLIENT_HEADER + "\n")
+        kim_zip = self.root / "20261212-201600-Kim.zip"
+        with zipfile.ZipFile(kim_zip, "w") as z:
+            z.writestr("void_reclaimer/playtest/20261212-190000/events.jsonl", event(T0 - 3600_000, "", "start", by="Server") + "\n")
+            z.writestr("void_reclaimer/playtest/20261212-195950-client.csv", "\n".join(kim) + "\n")
+            z.writestr("system.txt", "player: Kim\nserver: remote\njava: 21.0.5 Eclipse\nmods:\n  create 6.0.6\n  void_reclaimer 0.9.0\n")
+        out = self.run_tool(alex, kim_zip)
+        bundles = self.section(out, "## Bundles")
+        self.assertIn("- Alex (20261212-201500-Alex.zip): server integrated, java 21.0.5 Eclipse, memory 8192 MB max, 3000 MB in use, gpu Radeon (AMD, 4.6); 3 mods", bundles)
+        self.assertIn("- Kim (20261212-201600-Kim.zip): server remote, java 21.0.5 Eclipse; 2 mods", bundles)
+        self.assertIn("Mods not the same in all 2 bundles: 2", bundles)
+        self.assertIn("- sodium: Alex 0.6.13, Kim none", bundles)
+        self.assertIn("- void_reclaimer: Alex 0.9.1, Kim 0.9.0", bundles)
+        self.assertNotIn("- create:", bundles)
+        self.assertIn("# Play test 20261212-200000", out)
+        self.assertIn("Reporting the newest of 2 server recordings in the bundles; the others: 20261212-190000", out)
+        self.assertIn("## Players", out)
+        self.assertIn("low-FPS stretches (under 30 for 3 s or more): 1", self.section(out, "## Client 20261212-195950 (Alex)"))
+        self.assertIn("frame spikes (a frame of 100 ms or more in a second): 1", self.section(out, "## Client 20261212-195950 (Kim)"))
+        self.assertNotIn("dotdot", out)  # a name with ".." in it is never unpacked
+        # A folder given beside the bundles is the one reported.
+        older = self.root / "20261212-190000"
+        older.mkdir()
+        (older / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n")
+        out = self.run_tool(kim_zip, older)
+        self.assertIn("# Play test 20261212-190000", out)
+        self.assertNotIn("Reporting the newest", out)
+        self.assertIn("## Client 20261212-195950 (Kim)", out)
+
+    def test_bundles_with_no_server_recording_are_refused(self):
+        bundle = self.root / "20261212-201500-Sam.zip"
+        with zipfile.ZipFile(bundle, "w") as z:
+            z.writestr("logs/latest.log", "x")
+        result = subprocess.run([sys.executable, str(TOOL), str(bundle)], capture_output=True, text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("no server recording in the bundles", result.stderr)
+
+    def carried_recording(self, riding_column):
+        """Dev sits at a Helm whose ship flies at 18 b/s (his body's top is 10), and Lee is held on a deck that speeds up 3 b/s a second,
+        then jumps 30 blocks while still held. With `riding_column` the rows end in `riding` (Dev sits down in the second second and stands up, still carried, in the last)."""
+        header = HEADER + (",riding" if riding_column else "")
+        rows = [header]
+        dx = lx = 0.0
+        for second in range(8):
+            t = T0 + second * 1000
+            dx += 0.0 if second == 0 else 18.0
+            seat = "void_reclaimer:helm_seat" if 1 <= second <= 6 else ""
+            lee_speed = 9.0 + 3.0 * second
+            lx += 0.0 if second == 0 else lee_speed + (30.0 if second == 7 else 0.0)
+            dev = f"{t},{second * 20},Dev,{DIM},{dx:.2f},100.00,0.00,{'' if second == 0 else '18.00'},10.00,0,,0,40,20.00,8.00"
+            lee = f"{t},{second * 20},Lee,{DIM},{lx:.2f},100.00,9.00,{'' if second == 0 else f'{lee_speed:.2f}'},10.00,1,ab,0,40,20.00,8.00"
+            rows += [dev + ("," + seat if riding_column else ""), lee + ("," if riding_column else "")]
+        (self.rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        (self.rec / "events.jsonl").write_text(event(T0, "", "start", by="Server") + "\n" + event(T0 + 3000, "Lee", "crash", speed=12.0) + "\n")
+        return self.run_tool(self.rec)
+
+    def test_a_rider_s_jumps_are_carried_not_snaps(self):
+        out = self.carried_recording(True)
+        dev = self.section(out, "### Dev")
+        self.assertIn("snaps: none", dev)
+        self.assertIn("carried, not snaps: 7 (biggest 18.0 blocks; 7 riding void_reclaimer:helm_seat)", dev)
+
+    def test_a_held_body_s_jumps_at_its_last_speed_are_carried_but_a_sudden_one_is_a_snap(self):
+        lee = self.section(self.carried_recording(True), "### Lee")
+        self.assertIn("snaps: 1 (biggest 60.0 blocks", lee)
+        self.assertIn("carried, not snaps: 6 (biggest 27.0 blocks; 6 held, matching its last speed)", lee)
+
+    def test_a_recording_with_no_riding_column_reads_as_before(self):
+        dev = self.section(self.carried_recording(False), "### Dev")
+        self.assertIn("snaps: 7 (biggest 18.0 blocks", dev)
+        self.assertNotIn("carried", dev)
+
+    def test_a_crash_is_counted_as_a_body_impact(self):
+        lee = self.section(self.carried_recording(True), "### Lee")
+        self.assertIn("- crashes (body impacts): 1", lee)
+        self.assertNotIn("crashs", lee)
 
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)

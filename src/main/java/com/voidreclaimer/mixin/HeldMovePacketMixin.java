@@ -57,8 +57,8 @@ abstract class HeldMovePacketMixin {
     /**
      * The "moved too quickly" check measures from where the player stood as the tick began, and the frame has moved it since: a ship over
      * 10 blocks a tick would fail a held player on its own placing. Just after the server lets a held player go, that place is the server's
-     * copy and the packet's is the client's lagging one: a gap within the carried speed's reach is spared for a few ticks
-     * ({@code ReleaseGrace}).
+     * copy and the packet's is the client's lagging one: a gap back along the frame's carry, within its reach, is spared once in the
+     * first ticks ({@code ReleaseGrace}).
      */
     @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;isSingleplayerOwner()Z"))
@@ -66,9 +66,7 @@ abstract class HeldMovePacketMixin {
         if (owner || Holds.isHeld(player)) {
             return true;
         }
-        double dx = packet.getX(player.getX()) - firstGoodX;
-        double dy = packet.getY(player.getY()) - firstGoodY;
-        double dz = packet.getZ(player.getZ()) - firstGoodZ;
-        return Holds.inReleaseGrace(player, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        return Holds.inReleaseGrace(player, new net.minecraft.world.phys.Vec3(packet.getX(player.getX()) - firstGoodX,
+                packet.getY(player.getY()) - firstGoodY, packet.getZ(player.getZ()) - firstGoodZ));
     }
 }
