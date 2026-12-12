@@ -1,4 +1,4 @@
-package com.voidreclaimer.client.debug;
+package com.voidreclaimer.debug;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -102,6 +102,39 @@ class PlaytestBundleTest {
         assertEquals("20261212-090507-Ada_1.zip", PlaytestBundle.zipName("20261212-090507", "Ada_1"));
         assertEquals("20261212-090507-a_b_.zip", PlaytestBundle.zipName("20261212-090507", "a/b:"));
         assertEquals("20261212-090507-player.zip", PlaytestBundle.zipName("20261212-090507", ""));
+    }
+
+    @Test
+    void aServerBundleAlsoTakesItsWorldsServerconfigButNotAWorldElsewhere() throws IOException {
+        aWholeGameFolder();
+        file("world/serverconfig/void_reclaimer-server.toml", "c = 3\n");
+        file("world/serverconfig/create-server.toml", "not ours\n");
+        file("world/level.dat", "never");
+        List<String> picked = PlaytestBundle.pick(game, NOW, game.resolve("world"));
+        assertTrue(picked.contains("world/serverconfig/void_reclaimer-server.toml"), picked.toString());
+        assertEquals(PlaytestBundle.pick(game, NOW).size() + 1, picked.size());
+        file("srv/logs/latest.log", "the log\n");
+        assertEquals(List.of("logs/latest.log"), PlaytestBundle.pick(game.resolve("srv"), NOW, game.resolve("world")));
+    }
+
+    @Test
+    void aCrashReportJustInsideThreeDaysGoesInAndOneJustOutsideDoesNot() throws IOException {
+        Path in = file("crash-reports/crash-in-server.txt", "x");
+        Files.setLastModifiedTime(in, FileTime.fromMillis(NOW - TimeUnit.DAYS.toMillis(PlaytestBundle.CRASH_DAYS) + 1000));
+        Path out = file("crash-reports/crash-out-server.txt", "x");
+        Files.setLastModifiedTime(out, FileTime.fromMillis(NOW - TimeUnit.DAYS.toMillis(PlaytestBundle.CRASH_DAYS) - 1000));
+        assertEquals(List.of("crash-reports/crash-in-server.txt"), PlaytestBundle.pick(game, NOW, game.resolve("world")));
+    }
+
+    @Test
+    void theServerRepliesWarnWhileRecordingAndOnALanHost() {
+        assertTrue(PlaytestServerBundle.startLine(true, true).contains("still recording"));
+        assertFalse(PlaytestServerBundle.startLine(false, true).contains("still recording"));
+        assertFalse(PlaytestServerBundle.startLine(false, true).contains("LAN host"));
+        assertTrue(PlaytestServerBundle.startLine(false, false).contains("/vrclient record bundle"));
+        String done = PlaytestServerBundle.doneLine(new PlaytestBundle.Result(game.resolve("b-server.zip"), 4, 2_097_152L, List.of("a: x")));
+        assertTrue(done.startsWith("Server bundle: 4 files, 2.0 MB, 1 could not be read, in "), done);
+        assertTrue(done.contains("b-server.zip"), done);
     }
 
     private static Map<String, String> read(Path zip) throws IOException {

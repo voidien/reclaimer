@@ -39,7 +39,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (the owner's multiplayer play test of
+ * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (and {@code bundle}, {@link PlaytestServerBundle}) (the owner's multiplayer play test of
  * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
  * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
  * leave, hold, release, pullback, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked, ship_undocked). Both are flushed every
@@ -96,6 +96,7 @@ public final class PlaytestRecorder {
                 .then(Commands.literal("start").executes(ctx -> reply(ctx.getSource(), start(ctx.getSource().getServer(), ctx.getSource().getTextName()))))
                 .then(Commands.literal("stop").executes(ctx -> reply(ctx.getSource(), stop("command"))))
                 .then(Commands.literal("status").executes(ctx -> reply(ctx.getSource(), status())))
+                .then(PlaytestServerBundle.node())
                 .then(Commands.literal("mark")
                         .then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(ctx -> reply(ctx.getSource(), mark(ctx.getSource().getTextName(), StringArgumentType.getString(ctx, "text"))))));
