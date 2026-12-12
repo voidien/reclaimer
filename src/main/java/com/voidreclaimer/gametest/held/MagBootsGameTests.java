@@ -802,6 +802,41 @@ public final class MagBootsGameTests {
     }
 
     /** Runs {@code body}; if it throws, runs {@code clean} first and throws on. */
+    /**
+     * A body's drift is its own, not its twin's with the same id (drift-host-identity): an entity's {@code equals} compares its id, and a
+     * singleplayer host's own client player has its server player's id, so a mark kept by {@code equals} was cleared by the other side's
+     * {@code Drift.stop}. A player with its thrusters off is held at rest in the world's frame and let go, so it drifts; a mock player given
+     * its id stands in for the host's client copy: it is not drifting, and stopping its drift leaves the first one's alone.
+     */
+    @GameTest(template = "empty", batch = "drift_twin")
+    public static void aBodysDriftIsItsOwnNotItsTwinsWithTheSameId(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(347_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+            Runnable clean = () -> {
+                Holds.release(player);
+                com.voidreclaimer.space.hold.Drift.stop(player);
+                TestPlayers.remove(player);
+            };
+            orClean(clean, () -> {
+                thrusters(player, true);
+                player.setDeltaMovement(Vec3.ZERO);
+                Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, player.position());
+                Holds.release(player);
+                helper.assertTrue(com.voidreclaimer.space.hold.Drift.isDrifting(player),
+                        "a player with its thrusters off let go in zero-G is not drifting, so the test shows nothing");
+                var twin = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+                twin.setId(player.getId());
+                helper.assertTrue(!com.voidreclaimer.space.hold.Drift.isDrifting(twin), "the twin with the player's id reads the player's drift mark");
+                com.voidreclaimer.space.hold.Drift.stop(twin);
+                helper.assertTrue(com.voidreclaimer.space.hold.Drift.isDrifting(player), "stopping the twin's drift ended the player's own");
+                clean.run();
+                helper.succeed();
+            });
+        });
+    }
+
     private static void orClean(Runnable clean, Runnable body) {
         try {
             body.run();

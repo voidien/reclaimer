@@ -84,6 +84,20 @@ class VerdictTest(unittest.TestCase):
         self.assertTrue(check_held.verdict([]).startswith('WARN'))
 
 
+    def test_a_pull_back_only_the_log_saw_warns(self):
+        v = check_held.verdict([reading(), dict(reading(), log=1)])
+        self.assertTrue(v.startswith('WARN'), v)
+        self.assertIn('let-go 2 (of 2)', v)
+        self.assertTrue(check_held.verdict([dict(reading(), log=0)]).startswith('PASS'))
+
+    def test_the_log_is_read_for_the_deck_player_s_warnings_only(self):
+        text = ('[07:03:39] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: Tester2 moved too quickly! 1.2,-19.6,0.3\n'
+                '[07:03:39] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: Dev moved too quickly! 0.9,-30.4,0.6\n'
+                '[07:03:40] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: Tester2 moved wrongly!\n'
+                '[07:03:40] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: XTester2 moved too quickly! 1,1,1\n')
+        self.assertEqual({'too_quick': 1, 'wrongly': 1}, check_held.log_pullbacks(text, 'Tester2'))
+        self.assertEqual({'too_quick': 0, 'wrongly': 0}, check_held.log_pullbacks('', 'Tester2'))
+
 REPORT = """# Play-test recording
 
 ## Server
