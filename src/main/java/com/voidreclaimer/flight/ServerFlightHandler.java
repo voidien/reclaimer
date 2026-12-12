@@ -248,6 +248,7 @@ public final class ServerFlightHandler {
         boolean exceeded = FlightPhysics.exceedsSpeedLimit(start, position, ticks, maxSpeed, tolerance, SLACK_BLOCKS);
         if (exceeded && tracker.leftDrift(Handling.of(player).maxSpeed())) {
             // Slowed off the drift kept from a vessel's frame (its client dropped the frame too, or it hit something): judged in the world from now.
+            tracker.stats().recordExcused(player.level().getGameTime());
             tracker.clear();
             return false;
         }

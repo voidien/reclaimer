@@ -1,7 +1,9 @@
 package com.voidreclaimer.flight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -115,5 +117,16 @@ class SpeedCheckStatsTest {
         assertEquals(false, new SpeedCheckStats.VanillaPullBack(true, 1, false, SpeedCheckStats.NEAR_LET_GO_TICKS + 1, 0).nearLetGo());
         assertEquals(false, new SpeedCheckStats.VanillaPullBack(true, 1, false, -1, 0).nearLetGo());
         assertEquals(false, new SpeedCheckStats.VanillaPullBack(true, 1, true, 3, 0).nearLetGo(), "held is held, not let go");
+    }
+
+    @Test
+    void windowsLetGoOffADriftAreCountedOnALineOfTheirOwn() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        assertFalse(stats.lines("Dev", 1000).stream().anyMatch(line -> line.contains("off a drift")), "no line before any");
+        stats.recordExcused(400);
+        stats.recordExcused(600);
+        assertEquals(2, stats.excused());
+        assertTrue(stats.lines("Dev", 1000).contains("  let go off a drift: 2 windows over the limit as the body slowed off a lost frame's speed"
+                + " (the window restarted in the world), the last 20 s ago"));
     }
 }
