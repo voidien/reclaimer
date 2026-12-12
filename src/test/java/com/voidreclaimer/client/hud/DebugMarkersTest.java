@@ -51,4 +51,17 @@ class DebugMarkersTest {
         }
         assertEquals(Set.of("wreck", "shell", "home"), variants, "the Wreck Finder marks wrecks, shells and home, three colours of one shape");
     }
+
+    @Test
+    void theTopCrowdIsLabelledMarksAtTheTopEdgeAndJustUnderIt() {
+        long edge = DebugMarkers.TOP_SPOTS.stream().filter(spot -> spot.edge() && spot.pitch() >= 50).count();
+        long under = DebugMarkers.TOP_SPOTS.stream().filter(spot -> !spot.edge() && spot.pitch() >= 20 && spot.pitch() <= 25).count();
+        assertTrue(DebugMarkers.TOP_SPOTS.size() >= 6, "the top crowd has " + DebugMarkers.TOP_SPOTS.size() + " marks");
+        assertTrue(edge >= 3 && under >= 3, edge + " pinned to the top edge and " + under + " just under it");
+        assertEquals(DebugMarkers.TOP_SPOTS.size(), edge + under, "a top mark is neither pinned to the top nor just under it");
+        for (DebugMarkers.Spot spot : DebugMarkers.TOP_SPOTS) {
+            assertTrue(Math.abs(spot.yaw()) <= 10, spot + " is not close to straight ahead");
+            assertTrue(spot.shape() != MarkerShape.ROCK && spot.shape() != MarkerShape.BURN, spot + " has no distance label");
+        }
+    }
 }

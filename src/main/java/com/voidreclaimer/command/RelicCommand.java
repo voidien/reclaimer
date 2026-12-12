@@ -81,6 +81,12 @@ final class RelicCommand {
         List<Relics.Placed> blocks = Relics.build(level.getServer(), spot, entry);
         Relics.write(level, entry, blocks, at -> true);
         source.sendSuccess(() -> Component.literal(design.getPath() + " built at " + spot.at().toShortString() + ", " + blocks.size() + " blocks"), false);
+        // Where its crawlspace's cache and heavy parts stand, so a look need not probe for them (relic-build-says-where).
+        for (Relics.Placed mark : Relics.landmarks(entry, blocks)) {
+            Component what = mark.loot() != null ? Component.literal("crawlspace cache")
+                    : Component.literal("heavy part ").append(mark.state().getBlock().getName());
+            source.sendSuccess(() -> Component.literal("  ").append(what).append(" at " + mark.at().toShortString()), false);
+        }
         return 1;
     }
 

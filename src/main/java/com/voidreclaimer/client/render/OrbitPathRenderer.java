@@ -23,7 +23,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * in the body and the body flies in a black hole's reach, the body's own path round it ({@code OrbitPlot.path}: one lap, or up to where it
  * meets the edge or leaves the reach; {@link ClientOrbit}) drawn as cyan dashes, thinned and fainter with distance ({@link OrbitPathDots}). Drawn after the
  * particles as plain lines, as the black hole's look is, so chunk rendering is untouched (Sodium safe). Worked out again each tick, not each
- * frame. Not at a Helm: a ship's orbit waits on the server's word (PR (2)).
+ * frame. Aboard a vessel, the vessel's path, from where this game sees it now (orbit-ship).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class OrbitPathRenderer {
