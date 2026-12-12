@@ -5,13 +5,9 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.registry.ModTags;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /** Ion Shielding: the module on a body, which keeps an ion storm off the link to that body, and the upgrade on a Seat or a Relay. */
 public final class IonShields {
@@ -46,27 +42,20 @@ public final class IonShields {
         player.displayClientMessage(Component.translatable("message.void_reclaimer.ion_shield.fitted"), true);
     }
 
-    /** {@code drops} and the upgrade the block held. It goes with the drops rather than when the block goes, because a ship taking a block aboard is not the block breaking. */
-    public static List<ItemStack> withUpgrade(List<ItemStack> drops, LootParams.Builder params) {
-        if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof IonShieldable block)
-                || !block.shielded() && block.keptIonShields().isEmpty()) {
-            return drops;
-        }
-        List<ItemStack> all = new ArrayList<>(drops);
+    /**
+     * As {@code block} goes ({@code onRemove}, a state of another block taking its place): drops the upgrade it holds and the saved ones it
+     * kept that can be read now, and lets go of them; those it can't read stay for its own item, whole (its loot copies {@code kept_unread},
+     * L134). Every removal drops them, a creative break and another mod's {@code removeBlock} too, as a container drops its contents; a ship
+     * taking the block aboard empties it first ({@link net.minecraft.world.Clearable}), so nothing drops and the copy keeps them
+     * (salvage-keeps-kept). Server only.
+     */
+    public static void dropAsItGoes(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, IonShieldable block, String what) {
         if (block.shielded()) {
-            all.add(block.ionShield());
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), block.ionShield());
+            block.setIonShield(ItemStack.EMPTY);
         }
-        if (!block.keptIonShields().isEmpty() && block instanceof net.minecraft.world.level.block.entity.BlockEntity be) {
-            // Those it can't read go with the block's own item, whole (its loot copies kept_unread, L134); the rest drop here.
-            List<net.minecraft.nbt.CompoundTag> unread = com.voidreclaimer.registry.SavedStacks.unreadable(block.keptIonShields(), entry -> entry, params.getLevel().registryAccess());
-            List<net.minecraft.nbt.CompoundTag> readable = block.keptIonShields().stream().filter(entry -> !unread.contains(entry)).toList();
-            all.addAll(com.voidreclaimer.registry.SavedStacks.keptToDrop(readable, entry -> entry, params.getLevel().registryAccess(),
-                    "A block's ion shield", be.getBlockPos()));
-            if (!unread.isEmpty()) {
-                com.voidreclaimer.VoidReclaimer.LOGGER.warn("A block at {} broke keeping {} ion shield(s) it can't read (a missing mod?): its own item carries them if it drops; if nothing drops (a creative break, an explosion that destroys the item), they are lost",
-                        be.getBlockPos().toShortString(), unread.size());
-            }
+        if (!block.keptIonShields().isEmpty()) {
+            block.setKeptIonShields(com.voidreclaimer.registry.SavedStacks.dropKept(level, pos, block.keptIonShields(), entry -> entry, what));
         }
-        return all;
     }
 }

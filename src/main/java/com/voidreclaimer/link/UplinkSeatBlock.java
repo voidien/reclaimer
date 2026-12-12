@@ -2,7 +2,6 @@ package com.voidreclaimer.link;
 
 import com.mojang.serialization.MapCodec;
 import com.voidreclaimer.registry.ModBlockEntities;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** The Uplink Seat: where a player leaves the main body to run a shell. See {@link UplinkSeatBlockEntity}. */
@@ -64,20 +62,16 @@ public class UplinkSeatBlock extends BaseEntityBlock {
     }
 
     /**
-     * A seat that goes ends the main body's charge, from that moment (the default of 2026-11-12, i116); the link itself stays. A change of
-     * state of the same block is not the seat going.
+     * A seat that goes ends the main body's charge, from that moment (the default of 2026-11-12, i116); the link itself stays. It drops its
+     * ion shields, as a container drops its contents ({@link IonShields#dropAsItGoes}). A change of state of the same block is not the seat going.
      */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel && level.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) {
             seat.lost();
+            IonShields.dropAsItGoes(level, pos, seat, "An Uplink Seat");
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-
-    @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        return IonShields.withUpgrade(super.getDrops(state, params), params);
     }
 
     @Override

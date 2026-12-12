@@ -427,7 +427,7 @@ public class KeptItemsGameTests {
         });
     }
 
-    /** An Uplink Seat breaks as a Link Relay does (both drop through {@code IonShields.withUpgrade}): a kept shield that can be read drops, one that can't goes with its item. */
+    /** An Uplink Seat breaks as a Link Relay does (both drop as they go, {@code IonShields.dropAsItGoes}): a kept shield that can be read drops, one that can't goes with its item. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBrokenUplinkSeatDropsAKeptShieldThatCanBeRead(GameTestHelper helper) {
         BlockPos pos = new BlockPos(448_000, 80, 0);
@@ -453,6 +453,50 @@ public class KeptItemsGameTests {
                     "the broken seat dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
             own(helper, level, pos, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, "broken by the world");
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * salvage-keeps-kept: a Relay or an Uplink Seat removed with no loot rolled (a creative break, another mod's {@code removeBlock}) still
+     * drops its fitted shield and the kept one it can read, as a container drops its contents; emptied first, as a ship empties a block it
+     * copies aboard ({@link net.minecraft.world.Clearable}), it drops nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRelayRemovedWithNoLootStillDropsItsShields(GameTestHelper helper) {
+        removedWithNoLoot(helper, new BlockPos(477_500, 80, 0), ModBlocks.RELAY.get().defaultBlockState());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anUplinkSeatRemovedWithNoLootStillDropsItsShields(GameTestHelper helper) {
+        removedWithNoLoot(helper, new BlockPos(478_500, 80, 0), ModBlocks.UPLINK_SEAT.get().defaultBlockState());
+    }
+
+    private static void removedWithNoLoot(GameTestHelper helper, BlockPos pos, BlockState state) {
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            for (boolean emptied : new boolean[] {false, true}) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+                level.setBlock(pos, state, 3);
+                BlockEntity be = level.getBlockEntity(pos);
+                CompoundTag tag = new CompoundTag();
+                tag.put("ion_shield", new ItemStack(Items.DIAMOND).save(registries));
+                ListTag kept = new ListTag();
+                kept.add(new ItemStack(Items.EMERALD).save(registries));
+                tag.put("kept_ion_shields", kept);
+                be.loadCustomOnly(tag, registries);
+                if (emptied) {
+                    ((net.minecraft.world.Clearable) be).clearContent();
+                }
+                level.removeBlock(pos, false);
+                List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+                helper.assertTrue(emptied ? dropped.isEmpty() : count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && dropped.size() == 2,
+                        state.getBlock().getName().getString() + (emptied ? ", emptied first," : "") + " removed with no loot dropped "
+                                + dropped.stream().map(item -> item.getItem().toString()).toList());
+                dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            }
             helper.succeed();
         });
     }

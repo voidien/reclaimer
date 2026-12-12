@@ -1,0 +1,10 @@
+## Remote control: a Relay's and an Uplink Seat's ion shields drop as the block goes (2026-12-12, shields-on-remove)
+The owner's "Build it" on `n1212b-q-salvage-keeps-kept` (2026-12-12): "Keep an Uplink Seat's and a Relay's ion shields when the block is removed with no loot". Fixes known issue `salvage-keeps-kept`: a creative break or another mod's `removeBlock` deleted them, since they let go only through the block's loot.
+
+- `link/IonShields.dropAsItGoes` (in place of `withUpgrade`): as the block goes (`onRemove`, another block taking its place), drops the fitted shield and the kept ones it can read (`SavedStacks.dropKept`), as every other block that keeps stacks does; those it can't read stay for its own item, whole (L134), as before. `RelayBlock` and `UplinkSeatBlock` call it from `onRemove`; their `getDrops` no longer add the shields (a world break would drop them twice).
+- Both block entities are `Clearable` (`clearContent` empties the fitted and kept shields), so Sable, which empties such a block before it copies it into a ship, keeps them in the copy and nothing drops where it stood: the reason `withUpgrade` gave for dropping through loot ("a ship taking a block aboard is not the block breaking") holds this way too.
+- `IonShieldable.setKeptIonShields`; javadocs in `Salvage.letsGoOf`, `SalvageKeptGameTests`, `KeptItemsGameTests`; `docs/design/plans.md` (Protection) and `docs/design/replicator-and-tools.md` (Salvage Tool).
+- Tests: GameTests `KeptItemsGameTests.aRelayRemovedWithNoLootStillDropsItsShields` and `anUplinkSeatRemovedWithNoLootStillDropsItsShields` (`removeBlock`: the fitted and the kept shield drop; emptied first, nothing), and in the aero suite `ShieldAboardGameTests.aShieldedRelayAssembledIntoAShipDropsNothingAndStaysShielded`. The existing break and salvage tests (`aBrokenRelayDropsAKeptShieldThatCanBeRead`, `aSalvagedRelayLetsGoOfEveryShieldItKeeps` and their seat twins) still pass. Faults: see below.
+- Not seen in a client: nothing a player reads changes; a removed block's shields drop as its loot did.
+
+Known issues: none.
