@@ -16,8 +16,17 @@ import org.junit.jupiter.api.Test;
  * cluster and a tan-orange Silicate one match the marks the HUD draws for them.
  */
 class CrystalTintTest {
-    private static final Path TEXTURES = Path.of("src/main/resources/assets/void_reclaimer/textures/block");
-    private static final Path KINDS = Path.of("src/generated/resources/data/void_reclaimer/void_reclaimer/dust_kind");
+    private static final Path TEXTURES = root().resolve("src/main/resources/assets/void_reclaimer/textures/block");
+    private static final Path KINDS = root().resolve("src/generated/resources/data/void_reclaimer/void_reclaimer/dust_kind");
+
+    /** The repository's root: the test task may run from another folder. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
 
     @Test
     void theMetallicAndSilicateClustersMatchTheirKindsColours() throws IOException {
