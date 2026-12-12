@@ -417,7 +417,9 @@ public final class BlackHoleCatchUpGameTests {
      * armed before the wake stays armed ({@link #aGuestStaysArmedWhileTheirVesselWaitsToCatchUp}). Their login ended their line as soon as
      * the vessel was loaded, so its catch-up a tick or two later left them where they came back: in solo 12-12b's catch-up look a guest who
      * logged out flying just over a deck orbiting a black hole came back at rest, the deck caught up elsewhere, and fell in
-     * (crew-login-behind). The login is the real one ({@code PlayerLoggedInEvent}), the line as a logout aboard writes it.
+     * (crew-login-behind). The login is the real one ({@code PlayerLoggedInEvent}), the line as a logout aboard writes it. The catch-up
+     * then sends the guest, back at rest, the hull's speed after it, not its change of speed, which a client at rest would take as its whole
+     * speed: after this half lap that is twice the deck's speed, the wrong way round (bh5-rejoin-kick).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void aGuestWhoLogsInWhileTheirVesselWaitsToCatchUpIsArmed(GameTestHelper helper) {
@@ -426,6 +428,7 @@ public final class BlackHoleCatchUpGameTests {
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
+        List<?>[] kicks = new List<?>[1];
         double r = 12 * flight.hole.edge();
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         helper.startSequence()
@@ -447,23 +450,47 @@ public final class BlackHoleCatchUpGameTests {
                         helper.assertTrue(CrewAway.of(server, guest[0].getUUID()).isPresent(),
                                 "the guest's line ended at their login with their vessel loaded but still behind, before its catch-up");
                         helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest was not armed at their login while their vessel waits to catch up");
+                        kicks[0] = TestPlayers.record(guest[0], AddSpeedPayload.TYPE);
+                    } catch (RuntimeException | AssertionError failed) {
+                        end(server, guest[0], flight);
+                        throw failed;
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        // A block a tick: the deck's speed after the catch-up, all of it, as the guest's client holds none of it.
+                        Vec3 hull = speed(flight.deck).scale(1 / 20.0);
+                        Vec3 kick = ((AddSpeedPayload) kicks[0].get(0)).speed();
+                        helper.assertTrue(kick.distanceTo(hull) < 0.1 * hull.length() + 0.005, String.format(Locale.ROOT,
+                                "the guest's client, back at rest, was sent %s blocks a tick to add, not the deck's speed %s", kick, hull));
                     } finally {
-                        if (guest[0] != null) {
-                            TestPlayers.remove(guest[0]);
-                            CrewAway.take(server, guest[0].getUUID());
-                        }
-                        flight.end();
+                        end(server, guest[0], flight);
                     }
                 })
                 .thenSucceed();
     }
 
+    /** Ends {@link #aGuestWhoLogsInWhileTheirVesselWaitsToCatchUpIsArmed}: its guest, if they came, and its deck. */
+    private static void end(MinecraftServer server, ServerPlayer guest, Flight flight) {
+        if (guest != null) {
+            TestPlayers.stopRecording(guest);
+            TestPlayers.remove(guest);
+            CrewAway.take(server, guest.getUUID());
+        }
+        flight.end();
+    }
+
     /**
      * A guest back from a logout aboard a deck and armed for it (a pilot whose seat went with the unload), standing in its hull though
      * riding nothing and tracked to no vessel, is its crew: an ON catch-up carries them with it, where a player flying through the same
-     * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move. Their client is sent the
-     * hull's change of speed once, to add to their own (n1129o-catchup-player-kick): the deck's speed after the move less its speed the
-     * tick before, a tick's gravity apart.
+     * hull stays (n1129o-wake-armed-guest). The guest is kept on the deck, and armed there, until the move. Their client is sent a speed
+     * once, to add to their own (n1129o-catchup-player-kick): back from a logout to a client at rest, the deck's speed after the move less
+     * their own as the server sees it (bh5-rejoin-kick), a tick's gravity apart; the test asks that the deck's speed changed enough to tell.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
     public static void anArmedGuestInADecksHullIsCaughtUpWithIt(GameTestHelper helper) {
@@ -475,6 +502,7 @@ public final class BlackHoleCatchUpGameTests {
         Vec3[] offset = new Vec3[1];
         Vec3[] woke = new Vec3[1];
         Vec3[] before = new Vec3[1];
+        Vec3[] own = new Vec3[1];
         List<?>[] kicks = new List<?>[1];
         List<?>[] sent = new List<?>[1];
         helper.onEachTick(() -> {
@@ -484,6 +512,7 @@ public final class BlackHoleCatchUpGameTests {
                 guest[0].setDeltaMovement(Vec3.ZERO);
                 CrewAway.arm(guest[0]);
                 before[0] = speed(flight.deck);
+                own[0] = guest[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).motion();
             }
         });
         helper.startSequence()
@@ -502,6 +531,7 @@ public final class BlackHoleCatchUpGameTests {
                     offset[0] = guest[0].position().subtract(woke[0]);
                     // Read here too: a catch-up done within this tick leaves the tick hook above no tick to read the speed before it.
                     before[0] = speed(flight.deck);
+                    own[0] = guest[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).motion();
                     wake(helper, flight, 3 * AWAY, false);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
@@ -524,8 +554,10 @@ public final class BlackHoleCatchUpGameTests {
                                 "the deck's speed changed only %.3f blocks a tick, too little for this test to read a kick", change.length()));
                         helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
                         Vec3 kick = ((AddSpeedPayload) kicks[0].get(0)).speed();
-                        helper.assertTrue(kick.distanceTo(change) < 0.1 * change.length() + 0.005, String.format(Locale.ROOT,
-                                "the guest's client was sent %s blocks a tick to add, not the hull's change of speed %s", kick, change));
+                        // An armed guest came back to a client at rest: the hull's speed now less their own as the server sees it (bh5-rejoin-kick).
+                        Vec3 owed = speed(flight.deck).scale(1 / 20.0).subtract(own[0]);
+                        helper.assertTrue(kick.distanceTo(owed) < 0.1 * owed.length() + 0.005, String.format(Locale.ROOT,
+                                "the armed guest's client was sent %s blocks a tick to add, not the hull's speed less their own %s (their own %s)", kick, owed, own[0]));
                         helper.assertTrue(teleportedFirst(sent[0]),
                                 "the guest's client was sent the kick before the carry's relative teleport, which would keep the speed it had before the kick");
                         // `debug flight` says the kick was sent, at its speed (n1130w-debug-flight-added-speed).
