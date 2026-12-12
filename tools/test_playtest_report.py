@@ -203,6 +203,22 @@ class Report(unittest.TestCase):
         # A correction is no deliberate move: its snap stays a snap.
         self.assertIn(f"t_ms {T0 + 9500}: correction (ServerFlightHandler.pullBack), 25.0 blocks to 255.00 100.00 0.00\n", lee + "\n")
 
+    def test_a_sample_across_a_deliberate_teleport_sets_no_speed_but_one_across_a_correction_does(self):
+        rec = self.teleported()
+        rows = (rec / "samples.csv").read_text().splitlines()
+        # The recorder's speed is the move since the last sample: the /tp's second reads 200 b/s, the correction's 25.
+        rows[6] = rows[6].replace(",0.00,30.00,", ",200.00,30.00,")
+        rows[11] = rows[11].replace(",0.00,30.00,", ",25.00,30.00,")
+        rows[3] = rows[3].replace(",0.00,30.00,", ",6.00,30.00,")
+        (rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        lee = self.section(self.run_tool(rec), "### Lee")
+        self.assertIn("- speed: top 25.0 b/s, average 3.1 b/s (body's top speed 30.0 b/s); 1 sample across a teleport left out", lee)
+        # A mark round the /tp reads the speeds either side of it, not the jump.
+        events = (rec / "events.jsonl").read_text().splitlines()
+        events.insert(1, event(T0 + 4000, "Lee", "mark", text="tp", by="Lee"))
+        (rec / "events.jsonl").write_text("\n".join(events) + "\n")
+        self.assertIn("- Lee: speed 0.0 to 6.0 b/s", self.section(self.run_tool(rec), f"### t_ms {T0 + 4000}"))
+
     def test_a_teleport_far_off_in_time_or_distance_explains_nothing(self):
         rec = self.teleported()
         text = (rec / "events.jsonl").read_text().replace('"distance": 200.0', '"distance": 90.0')
@@ -530,6 +546,33 @@ class Report(unittest.TestCase):
         sam = self.vessel_recording("1a2b3c4d-0000-0000-0000-000000000000")
         self.assertIn("snaps: 1 (biggest 48.0 blocks", sam)
         self.assertIn("carried, not snaps: 6 (biggest 18.0 blocks; 6 on a vessel, matching its last speed)", sam)
+
+    def deck_after(self, teleport):
+        """Sam stands still at 0 for 3 s, is moved 200 blocks onto a deck flying at 18 b/s (a `teleport` line when `teleport`), and rides
+        it on the same vessel for 5 s more."""
+        rows, x = [HEADER], 0.0
+        for second in range(9):
+            x += 200.0 if second == 3 else 18.0 if second > 3 else 0.0
+            vessel = "1a2b3c4d-0000-0000-0000-000000000000" if second >= 3 else ""
+            speed = "" if second == 0 else "200.00" if second == 3 else "18.00" if second > 3 else "0.00"
+            rows.append(f"{T0 + second * 1000},{second * 20},Sam,{DIM},{x:.2f},100.00,0.00,{speed},10.00,0,{vessel},0,40,20.00,8.00")
+        (self.rec / "samples.csv").write_text("\n".join(rows) + "\n")
+        lines = [event(T0, "", "start", by="Server")]
+        if teleport:
+            lines.append(event(T0 + 2500, "Sam", "teleport", cause="command", site="TeleportCommand.performTeleport", dim=DIM,
+                               to="200.00 100.00 0.00", distance=200.0))
+        (self.rec / "events.jsonl").write_text("\n".join(lines) + "\n")
+        return self.section(self.run_tool(self.rec), "### Sam")
+
+    def test_one_snap_onto_a_moving_deck_does_not_make_every_later_second_a_snap(self):
+        # Moved by a /tp: the jump lines up with it, and the ride after it is carried.
+        sam = self.deck_after(teleport=True)
+        self.assertIn("- snaps: none; 1 more line up with a teleport", sam)
+        self.assertIn("carried, not snaps: 5 (biggest 18.0 blocks; 5 on a vessel, matching its last speed)", sam)
+        # An unexplained jump: it and the first second after it (set against the speed before the jump) are snaps, the rest carried.
+        sam = self.deck_after(teleport=False)
+        self.assertIn("- snaps: 2 (biggest 200.0 blocks", sam)
+        self.assertIn("carried, not snaps: 4 (biggest 18.0 blocks; 4 on a vessel, matching its last speed)", sam)
 
     def test_jumps_on_no_vessel_stay_snaps(self):
         sam = self.vessel_recording("")

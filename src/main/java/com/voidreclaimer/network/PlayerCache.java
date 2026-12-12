@@ -69,6 +69,11 @@ public final class PlayerCache<T> {
         return told.remove(player);
     }
 
+    /** A copy of the players that have something recorded, safe to walk while the cache changes. */
+    public Set<UUID> players() {
+        return Set.copyOf(told.keySet());
+    }
+
     /** How many players have something recorded. */
     public int size() {
         return told.size();
