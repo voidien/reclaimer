@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.Grids;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
@@ -98,7 +99,8 @@ public final class ControlWriteGameTests {
      * respawn list follows, while a second player, also in reach, is refused it; a rename a {@code BlockRenameEvent} listener cancels
      * is refused and changes nothing; the barrel, which the GameTest pack puts in
      * {@code #void_reclaimer:control_panel_no_rename}, keeps its name; a name past the cap is refused with the cap. With the relay gone the
-     * chest is out of reach, and a place in a chunk no one loaded is refused and stays unloaded.
+     * chest is still in reach, the station's grid being the one the body is in (the owner's answer to {@code n1212b-q-station-reach}), and
+     * a place in a chunk no one loaded is refused and stays unloaded.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aListedBlockRenamesFromAfarAndEveryRefusalKeepsItsName(GameTestHelper helper) {
@@ -149,7 +151,14 @@ public final class ControlWriteGameTests {
                     renamed(helper, owner, space, chest, Blocks.CHEST, " " + "y".repeat(BlockNames.MAX_LENGTH) + " ");
 
                     space.setData(ModAttachments.RELAYS, Relays.of(space).without(RELAY));
-                    refused(helper, owner, space, chest, Blocks.CHEST, "Gone dark", "message.void_reclaimer.control.out_of_reach", "the chest with no relay");
+                    // In the station's grid, its blocks are in reach with no relay and no Range Module (station-reach).
+                    helper.assertTrue(ControlReach.aboard(owner, GlobalPos.of(space.dimension(), chest), id(Blocks.CHEST)::equals),
+                            "the station's chest is not counted in the grid the body is in");
+                    renamed(helper, owner, space, chest, Blocks.CHEST, "Still here");
+                    com.voidreclaimer.network.ControlRowsPayload.Row chestRow = com.voidreclaimer.control.ControlRows.of(owner).sections().get(0).rows().stream()
+                            .filter(row -> row.place().equals(GlobalPos.of(space.dimension(), chest))).findFirst().orElse(null);
+                    helper.assertTrue(chestRow != null && com.voidreclaimer.link.FarScreenRow.READY.equals(chestRow.status()) && chestRow.strength() == 1f,
+                            "the station's chest row, with no relay, is not in reach at full signal: " + chestRow);
                     BlockPos far = pos.offset(640, 0, 640);
                     ChunkPos farChunk = new ChunkPos(far);
                     helper.assertFalse(space.getChunkSource().hasChunk(farChunk.x, farChunk.z), "the far chunk was loaded before the rename");
