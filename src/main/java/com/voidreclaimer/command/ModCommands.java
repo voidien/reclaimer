@@ -638,8 +638,11 @@ public final class ModCommands {
     }
 
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
-        player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
+        var tracker = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
+        tracker.stats().lines(player.getScoreboardName(), player.level().getGameTime())
                 .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        String carry = tracker.carryLine();
+        source.sendSuccess(() -> Component.literal(carry), false);
         return 1;
     }
 

@@ -47,6 +47,19 @@ public final class SpeedCheckStats {
     private long vanillaNearLetGo;
     @Nullable
     private VanillaPullBack lastVanilla;
+    /** Windows over the limit let go because the body had slowed off a kept drift ({@code FlightTracker.leftDrift}), and the last's tick. */
+    private long excused;
+    private long lastExcused;
+
+    /** A window over the limit let go at {@code at}: the body slowed off the drift kept from a lost frame, so its window restarts in the world. */
+    public void recordExcused(long at) {
+        excused++;
+        lastExcused = at;
+    }
+
+    public long excused() {
+        return excused;
+    }
 
     /** One check over a full window; {@code pulledBack} when it broke the limit. */
     public void record(double moved, double allowed, int ticks, long at, boolean pulledBack) {
@@ -130,6 +143,10 @@ public final class SpeedCheckStats {
         lines.add(lastPullBack == null ? "  last pull back: none"
                 : "  last pull back: moved " + number(lastPullBack.moved()) + " of " + number(lastPullBack.allowed()) + " blocks allowed in "
                         + lastPullBack.ticks() + " ticks (" + percent(lastPullBack) + "), " + ago(now, lastPullBack.at()));
+        if (excused > 0L) {
+            lines.add("  let go off a drift: " + excused + (excused == 1 ? " window" : " windows") + " over the limit as the body slowed off a lost frame's"
+                    + " speed (the window restarted in the world), the last " + ago(now, lastExcused));
+        }
         long vanilla = tooQuick + wrongly;
         if (vanilla == 0L) {
             lines.add("  vanilla pull backs: none");

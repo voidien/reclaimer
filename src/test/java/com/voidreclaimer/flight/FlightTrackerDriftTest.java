@@ -90,4 +90,23 @@ class FlightTrackerDriftTest {
         assertEquals(DECK, fast.carry(false, Vec3.ZERO, TOP));
         assertEquals(DECK, fast.carry(false, Vec3.ZERO, TOP), "and on");
     }
+
+    @Test
+    void theCarryLineSaysAFrameADriftAndHowLongOrNothing() {
+        FlightTracker tracker = new FlightTracker();
+        assertEquals("  carried by: nothing (judged in the world)", tracker.carryLine());
+        tracker.carry(true, DECK, TOP);
+        assertEquals("  carried by: a vessel's frame, 60.0 b/s", tracker.carryLine());
+        for (int tick = 0; tick < 30; tick++) {
+            tracker.carry(false, Vec3.ZERO, TOP);
+        }
+        assertEquals("  carried by: the drift kept from a lost frame, 60.0 b/s, for 1.5 s (it ends once the body goes no faster than its top in"
+                + " the world, or slows off it)", tracker.carryLine());
+        tracker.carry(true, Vec3.ZERO, TOP);
+        assertEquals("  carried by: a vessel's frame, at rest", tracker.carryLine());
+        tracker.carry(true, DECK, TOP);
+        tracker.carry(false, Vec3.ZERO, TOP);
+        tracker.clear();
+        assertEquals("  carried by: nothing (judged in the world)", tracker.carryLine(), "a clear forgets the drift and its time");
+    }
 }
