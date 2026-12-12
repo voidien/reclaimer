@@ -174,6 +174,39 @@ public final class FlightPhysics {
         return Math.max(maxSpeed, Math.min(going, most));
     }
 
+    /**
+     * The top speed in a big rock's natural gravity, blocks a tick (rock-orbit lever A, the owner's pick of 2026-12-11): the body's own
+     * {@code maxSpeed}, or {@code share} of the speed of a circle {@code distance} blocks from the rock's middle under the pull the body
+     * feels there ({@code feltPull}, blocks a tick squared: the field's pull times {@code hoverWeightFactor}, as
+     * {@code ThrusterFlight.weight} gives it), whichever is more. At a share of 1 a body at its top speed just holds that circle, so a
+     * Drone can go round a giant's outer band, where the circle is faster than its own top. A share of 0 leaves the top as it is.
+     */
+    public static double rockTop(double maxSpeed, double feltPull, double distance, double share) {
+        if (!(share > 0.0) || !(feltPull > 0.0) || !(distance > 0.0)) {
+            return maxSpeed;
+        }
+        return Math.max(maxSpeed, share * Math.sqrt(feltPull * distance));
+    }
+
+    /**
+     * What is left a tick later of a big rock's raise of the top speed ({@code raise}, blocks a tick over the body's own top) as it eases
+     * off, once nothing raises it any more (past the field's edge): it falls by the same share each tick, so it goes fast at first and
+     * gently at the end, {@link #ROCK_EASE_LEFT} of it left after {@code seconds} (the owner's note on n1211w-da-rock-top-edge: "Not
+     * instant, but not slow. Make it feel almost cushioned."). Under {@link #ROCK_EASE_GONE} it is gone; at 0 seconds it goes at once.
+     */
+    public static double easedRaise(double raise, double seconds) {
+        if (!(seconds > 0.0) || !(raise > 0.0)) {
+            return 0.0;
+        }
+        double left = raise * Math.pow(ROCK_EASE_LEFT, 1.0 / (seconds * FlightStats.TICKS_PER_SECOND));
+        return left < ROCK_EASE_GONE ? 0.0 : left;
+    }
+
+    /** The share of a rock's raise of the top speed left after {@code flight.rockOrbitEaseSeconds} ({@link #easedRaise}). */
+    public static final double ROCK_EASE_LEFT = 0.05;
+    /** A raise smaller than this, blocks a tick, is gone (a fiftieth of a block a second). */
+    static final double ROCK_EASE_GONE = 1.0E-3;
+
     /** Max fraction of speed shed per tick past the top speed under a black hole's pull, when not falling ({@link #fallingTop}). */
     static final double FALL_OVERSPEED_BLEED = 0.08;
 

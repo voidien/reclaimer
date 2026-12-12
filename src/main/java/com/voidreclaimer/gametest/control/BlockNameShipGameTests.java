@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.control;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
+import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.ships.StationGameTests;
@@ -63,8 +64,8 @@ public final class BlockNameShipGameTests {
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Named Hull");
             helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
-            // A core that moved lists itself again on its first tick its owner is online: give it a few.
-            helper.runAfterDelay(10, () -> {
+            // A core that moved lists itself again on its first tick its owner is online, once the station's new plot ticks (PlotTicks).
+            PlotTicks.whenAboardTicks(helper, () -> StationGameTests.shipNamed(space, "Named Hull"), 10, () -> {
                 StationCoreBlockEntity moved = StationGameTests.coreOf(space, "Named Hull");
                 List<String> problems = new ArrayList<>();
                 if (moved == null || moved.ship() == null) {

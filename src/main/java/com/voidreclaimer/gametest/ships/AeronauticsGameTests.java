@@ -2431,27 +2431,9 @@ public final class AeronauticsGameTests {
         whenAboardTicks(helper, () -> shipNamed(level, pos), ticks, then);
     }
 
-    /** The same for a ship found some other way. With no ship there is nothing to wait for, and the test says what it found. */
+    /** The same for a ship found some other way ({@link com.voidreclaimer.gametest.PlotTicks#whenAboardTicks}, which paces the wait in real time). */
     public static void whenAboardTicks(GameTestHelper helper, java.util.function.Supplier<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship, int ticks, Runnable then) {
-        var found = ship.get();
-        if (found != null && !aboardTicks(found)) {
-            helper.runAfterDelay(1, () -> whenAboardTicks(helper, ship, ticks, then));
-        } else if (ticks > 0) {
-            helper.runAfterDelay(ticks, then);
-        } else {
-            then.run();
-        }
-    }
-
-    private static boolean aboardTicks(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
-        for (var holder : ship.getPlot().getLoadedChunks()) {
-            var chunk = holder.getChunk();
-            if (chunk != null && !chunk.getBlockEntities().isEmpty()
-                    && !((com.voidreclaimer.mixin.LevelChunkInvoker) chunk).void_reclaimer$isTicking(chunk.getPos().getWorldPosition())) {
-                return false;
-            }
-        }
-        return true;
+        com.voidreclaimer.gametest.PlotTicks.whenAboardTicks(helper, ship, ticks, then);
     }
 
     public static final Pattern LINEAR = Pattern.compile("Linear Velocity: (\\S+) (\\S+) (\\S+)");
