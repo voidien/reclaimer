@@ -8,7 +8,7 @@ DIR is a folder `/void_reclaimer debug record` wrote (`samples.csv`, `events.jso
 client recorder's files (`<YYYYMMDD-HHMMSS>-client.csv` and `<YYYYMMDD-HHMMSS>-client-events.jsonl`), or folders holding them; every file
 is lined up with the server's by its `t_ms`. Prints, per player: time online, top and average speed, time held, pull backs (count,
 biggest gap, how many within half a second of a release), snaps (a jump of over 8 blocks between two samples that the body's speed does
-not explain), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
+not explain; one made riding something, or held with its gap the vessel's last speed, is counted as carried instead), teleports (the server's own deliberate moves: a command, a debug scene, a portal, a respawn, a hold; a snap and a pull back
 that line up with one, in time and in distance, are listed under it and left out of the snaps and pull backs), ping and the server's TPS; each mark with what every player was doing 5 s either side; and for client files the low-FPS
 stretches, frame spikes and corrections, each correction set beside the server's nearest pull back.
 
@@ -95,8 +95,11 @@ def by_player(rows):
 
 
 def snaps(rows):
-    """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain."""
-    found = []
+    """Jumps of over SNAP_BLOCKS between two samples in one dimension that neither the body's top speed nor its last speed explain.
+    Returns (snaps, carried): a jump made while riding something (the `riding` column, at either sample) or held at both samples with
+    its gap within SNAP_BLOCKS of the last second's speed is the vessel's motion, not the body's, and goes to `carried` instead.
+    A recording from before the `riding` column reads it as riding nothing."""
+    found, carried = [], []
     # The speed a jump is set against: the last second's, or after a snap the second's before it (a snap's own speed explains nothing).
     expected = None
     for before, after in zip(rows, rows[1:]):
@@ -115,9 +118,16 @@ def snaps(rows):
         too_fast = top is not None and gap > top * seconds * 1.1
         sudden = expected is not None and abs(gap - expected * seconds) > SNAP_BLOCKS
         if too_fast or sudden:
-            found.append({"t_ms": int(after["t_ms"]), "from_ms": int(before["t_ms"]), "gap": gap, "held": after.get("held") == "1",
-                          "expected": expected or 0.0, "seconds": seconds})
-    return found
+            move = {"t_ms": int(after["t_ms"]), "from_ms": int(before["t_ms"]), "gap": gap, "held": after.get("held") == "1",
+                    "expected": expected or 0.0, "seconds": seconds}
+            riding = after.get("riding") or before.get("riding") or ""
+            if riding:
+                carried.append(dict(move, by=riding))
+            elif before.get("held") == "1" and after.get("held") == "1" and not sudden:
+                carried.append(dict(move, by="held"))
+            else:
+                found.append(move)
+    return found, carried
 
 
 def teleports(events, player):
@@ -171,6 +181,10 @@ def pullback_stats(events, player, pullbacks=None):
     return {"count": len(pullbacks), "biggest": max(gaps) if gaps else None, "near_release": near, "held": held}
 
 
+# The per-player event counts: a crash line is a body's impact (`debug record`'s `crash`), not the game's.
+EVENT_COUNTS = {"death": "deaths", "crash": "crashes (body impacts)"}
+
+
 def plural(count, word):
     return f"{count} {word}" + ("" if count == 1 else "s")
 
@@ -183,7 +197,7 @@ def player_section(name, rows, events):
     first, last = int(rows[0]["t_ms"]), int(rows[-1]["t_ms"])
     tops = [t for t in (number(r.get("top_bps")) for r in rows) if t is not None]
     tps = teleports(events, name)
-    all_snaps = snaps(rows)
+    all_snaps, carried = snaps(rows)
     all_pullbacks = [e for e in events if e.get("type") == "pullback" and e.get("player") == name]
     found, pullbacks = line_up(all_snaps, all_pullbacks, tps)
     pb = pullback_stats(events, name, pullbacks)
@@ -202,6 +216,13 @@ def player_section(name, rows, events):
                    + excused)
     else:
         out.append("- snaps: none" + excused)
+    if carried:
+        kinds = {}
+        for move in carried:
+            kinds[move["by"]] = kinds.get(move["by"], 0) + 1
+        out.append(f"- carried, not snaps: {len(carried)} (biggest {fmt(max(m['gap'] for m in carried))} blocks; "
+                   + ", ".join(f"{n} {'held, matching its last speed' if by == 'held' else 'riding ' + by}" for by, n in sorted(kinds.items()))
+                   + ")")
     if tps:
         causes = {}
         for tp in tps:
@@ -219,7 +240,7 @@ def player_section(name, rows, events):
     for kind in ("death", "crash", "hold", "release", "dock", "undock", "dimension", "join", "leave"):
         count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
         if count and kind in ("death", "crash"):
-            out.append(f"- {kind}s: {count}")
+            out.append(f"- {EVENT_COUNTS[kind]}: {count}")
     return out
 
 
