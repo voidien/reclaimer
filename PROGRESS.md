@@ -12876,6 +12876,37 @@ und a giant's outer band and out of it (`/void_reclaimer scene orbit rock aboard
 - Not seen in a client: docs only.
 - Ref: `skill-playtest-triage`.
 
+## Debug: a play-test bundle takes the logs of the last two games (2026-12-12, bundle-earlier-logs)
+- A bundle took only `logs/latest.log`, which the game starts afresh each time: a tester whose game crashed, and who started it again to run `/vrclient record bundle`, sent the new game's log, and the crashed game's sat in `logs/<date>-N.log.gz`. Now `PlaytestBundle.pick` also takes the newest `EARLIER_LOGS` (2) of the `logs/*.log.gz` written in the last 3 days, for both the client's bundle and the server's (a server restarted after a crash). `docs/PLAYTEST.md` §10: after a crash, start the game again, join any world and make the bundle there. Read-only, no save, no packet; under the owner's yes to play-test data tools.
+- Test: `PlaytestBundleTest.theNewestTwoEarlierLogsOfTheLastThreeDaysGoInBesideTheLatest`. Seen to fail (`tools/fault.py`): 4 of 4 caught (every earlier log taken, the 3-day limit dropped, the oldest two taken, none taken).
+- Decisions pending (for the owner):
+  - (n1211w-da-bundle-earlier-logs) the newest 2 earlier logs of the last 3 days, beside `latest.log` (tool; decided alone).
+- Not seen in a client: no text a player reads changed.
+- Ref: `bundle-earlier-logs`.
+
+## Debug: the bundle's earlier logs leave out the rotated debug logs (2026-12-12, bundle-no-debug-logs)
+- `bundle-earlier-logs` took the newest 2 `logs/*.log.gz`, but the game also rotates `debug.log` to `logs/debug-N.log.gz` at the same moment (seen in a test client's `run/logs/`: `debug-1.log.gz` beside `2026-12-12-1.log.gz`, same time); a real client's debug log is far bigger, and the pair could push the game before out. Names starting with `debug` are now left out, as `debug.log` already was. Found checking a real `logs/` folder after the merge.
+- Test: `PlaytestBundleTest.theNewestTwoEarlierLogsOfTheLastThreeDaysGoInBesideTheLatest` now has the newest `debug-3.log.gz`. Seen to fail (`tools/fault.py`): 1 of 1 caught (the filter removed).
+- Decisions pending (for the owner):
+  - None (follows `n1211w-da-bundle-earlier-logs`).
+- Not seen in a client: no text a player reads changed.
+- Ref: `bundle-no-debug-logs`.
+
+## Tool: the report's Problems read the earlier games' logs too (2026-12-12, report-earlier-logs)
+- With `bundle-earlier-logs` a bundle carries the newest 2 earlier logs (`logs/*.log.gz`), the crashed game's among them when a tester bundles from the next game; `tools/playtest_report.py`'s "Problems" read only `logs/latest.log`, so the errors of the game that crashed stayed out. Now it reads `latest.log` and every `logs/*.log.gz` in a bundle, counted together; a `.gz` that is not gzip is skipped. Under the owner's yes to play-test data tools.
+- Test: `tools/test_playtest_report.py` `test_problems_read_the_earlier_games_logs_a_bundle_carries`. Seen to fail (`tools/fault.py`): 3 of 3 caught (no earlier logs read, read without unzipping, a broken one stopping the report).
+- Decisions pending (for the owner):
+  - None (the counting is `report-problems`' row; reading the earlier logs follows from `bundle-earlier-logs`' row).
+- Not seen in a client: a tool's text.
+- Ref: `report-earlier-logs`.
+
+## Docs: the play-test triage skill says where a Problems line's context is (2026-12-12, skill-triage-raw-logs)
+- `.claude/skills/playtest-triage/SKILL.md`, the "Problems" step: for a line's context, read the zip's own `logs/latest.log`, the last two games' `logs/<date>-N.log.gz` (a crashed game's log is there once the tester started again) and `crash-reports/`, with the `unzip -p` commands to do it (tried on rehearsal 4's zip). Rides with the late fold 2 (bundle-earlier-logs, report-earlier-logs, bundle-no-debug-logs).
+- Decisions pending (for the owner):
+  - None (wording in a skill).
+- Not seen in a client: no text a player reads changed.
+- Ref: `skill-triage-raw-logs`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
