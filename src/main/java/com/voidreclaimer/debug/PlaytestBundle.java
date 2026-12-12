@@ -71,7 +71,9 @@ public final class PlaytestBundle {
             List<Path> earlier = new ArrayList<>();
             try (Stream<Path> files = Files.list(logs)) {
                 for (Path p : (Iterable<Path>) files::iterator) {
-                    if (Files.isRegularFile(p) && p.getFileName().toString().endsWith(".log.gz") && modified(p) >= oldest) {
+                    String name = p.getFileName().toString();
+                    // The game also rotates debug.log to debug-N.log.gz, at the same moment and far bigger: never those.
+                    if (Files.isRegularFile(p) && name.endsWith(".log.gz") && !name.startsWith("debug") && modified(p) >= oldest) {
                         earlier.add(p);
                     }
                 }
