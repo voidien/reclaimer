@@ -87,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE,
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED,
         PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL;
 
         public String id() {
@@ -137,6 +137,7 @@ public final class TestScenes {
             case BIGRING -> RingScene.build(space, origin, RingScene.Size.BIG);
             case PORTAL -> PortalScene.build(space, origin, false);
             case PORTAL_LOOSE -> PortalScene.build(space, origin, true);
+            case OWED -> LookWorld.build(space, origin, owner).view();
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {
