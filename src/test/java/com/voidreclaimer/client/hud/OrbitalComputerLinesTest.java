@@ -197,4 +197,24 @@ public class OrbitalComputerLinesTest {
     private static GravityFields.Field point(Vec3 centre, double radius) {
         return new GravityFields.Field(GravityMode.POINT, centre, new Vec3(0, 1, 0), radius, GravityField.pullOnly(0.2), null, Direction.UP, centre, null);
     }
+
+    /**
+     * A path with no far point names only its closest pass, and a farthest pass under the surface reads 0, as the closest does
+     * (orbit-passes-finite: a client showed "PASSES 0-InfinityM b, HITS" falling into a rock and "PASSES 0 TO -46 b OFF THE ROCK" against it).
+     */
+    @Test
+    void aPathWithNoFarPointOrOneUnderTheSurfaceReadsNoInfinityAndNoMinus() {
+        OrbitPlot.Readout unbound = new OrbitPlot.Readout(14.5, 10.9, -20, Double.POSITIVE_INFINITY, Double.NaN, false, 40, false, NONE);
+        List<Component> falls = OrbitalComputerLines.rows(unbound, true, true, true).get(1);
+        assertEquals("hud.void_reclaimer.orbital.falls_straight_rock", key(falls));
+        assertEquals(List.of("0"), List.of(contents(falls.get(0)).getArgs()));
+        assertEquals("hud.void_reclaimer.orbital.falls_straight", key(OrbitalComputerLines.rows(unbound, true, true, false).get(1)));
+        OrbitPlot.Readout under = new OrbitPlot.Readout(0.3, 8.7, -60, -46, 30, false, 40, false, NONE);
+        List<Component> hits = OrbitalComputerLines.rows(under, true, true, true).get(1);
+        assertEquals("hud.void_reclaimer.orbital.falls_rock", key(hits));
+        assertEquals(List.of("0", "0"), List.of(contents(hits.get(0)).getArgs()));
+        OrbitPlot.Readout round = new OrbitPlot.Readout(0.3, 8.7, -60, -46, 30, true, 40, false, NONE);
+        Object[] passes = contents(OrbitalComputerLines.rows(round, true, false, true).get(1).get(0)).getArgs();
+        assertEquals("0", passes[1], "a lap's farthest pass under the surface");
+    }
 }
