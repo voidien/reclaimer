@@ -155,6 +155,9 @@ final class KeepOut {
         return x < rect[2] && rect[0] < x + w && y < rect[3] && rect[1] < y + h;
     }
 
+    /** Everything over the screen's top edge, as a top piece's box: a label kept out of it stays on the screen (known issue mark-labels-top-edge). */
+    private static final int[] SCREEN_TOP = {Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, Integer.MAX_VALUE / 2, 0};
+
     /** Half a mark's dot: the marker shapes are 7 px across, and a label keeps a pixel clear of one. */
     static final int DOT = 4;
     /** Where a label's top goes against its own mark: this far above its centre, or {@link #LABEL_BELOW} under it. */
@@ -204,10 +207,12 @@ final class KeepOut {
      */
     static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> dots, List<int[]> pieces, int line, int height,
             int screenHeight) {
-        List<int[]> top = part(pieces, screenHeight, false);
+        List<int[]> top = new ArrayList<>(part(pieces, screenHeight, false));
+        // The screen's top edge is a top piece too: a label sent up past it comes back down under it, and goes on down from there.
+        top.add(SCREEN_TOP);
         List<int[]> foot = part(pieces, screenHeight, true);
         // Each move goes one way, past a label, a dot or a piece it was not past before: twice round them all is the most there can be.
-        for (int round = 0; round <= 2 * (labels.size() + dots.size() + pieces.size()) + 1; round++) {
+        for (int round = 0; round <= 2 * (labels.size() + dots.size() + top.size() + foot.size()) + 1; round++) {
             boolean moved = false;
             for (int[] taken : labels) {
                 if (x < taken[0] + taken[2] && taken[0] < x + w && Math.abs(y - taken[1]) < line) {
