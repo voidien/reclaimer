@@ -37,7 +37,8 @@ public record FarScreenRow(GlobalPos place, Optional<ResourceLocation> kind, dou
     }
 
     /**
-     * This row as the Control tab shows a block of the ship the player is aboard (row {@code n1211w-idea-cp-reach-aboard}): in reach at
+     * This row as the Control tab shows a block of the grid the player is in, a ship they are aboard or a world station's (rows
+     * {@code n1211w-idea-cp-reach-aboard}, {@code n1212b-q-station-reach}): in reach at
      * full signal whatever the relays say, as the body is on it; a row {@code not_loaded} stays so.
      */
     public FarScreenRow aboard() {

@@ -95,8 +95,8 @@ public final class ControlRows {
     }
 
     /**
-     * What an answer lists, before any row is read: the player's own grid as gathered ({@code null} with none), whether that grid is a ship
-     * the player is aboard (on it, held in it or on a rock it holds: {@link Grids#of}; a world station beside the body is not), the far screens list's
+     * What an answer lists, before any row is read: the player's own grid as gathered ({@code null} with none), whether the player is in a grid
+     * (aboard a ship: on it, held in it or on a rock it holds; or at a world station: {@link Grids#of}), whose rows are then in reach, the far screens list's
      * rows not on it, and the far grids the player's relays reach (Grid part 4, {@link RelayGrids}), each less the rows above it, at
      * most what {@link ControlRowsPayload#MOST_ROWS} leaves after the own grid and the far list. A far list row a far grid lists is
      * left out of Remote by {@link #of}, not here, so a far grid's room never hangs on it.
@@ -121,7 +121,7 @@ public final class ControlRows {
         UUID ownShip = grid == null || grid.ship() == null ? null : grid.ship().getUniqueId();
         int budget = ControlRowsPayload.MOST_ROWS - (own == null ? 0 : own.rows().size()) - far.size();
         List<RelayGrids.Listed> relays = RelayGrids.listed(RelayGrids.grids(player, RelayGrids.reached(player, signal, ownShip)), listed, budget);
-        return new Plan(own, grid != null && grid.ship() != null, far, relays);
+        return new Plan(own, grid != null, far, relays);
     }
 
     /** The far grids {@code player}'s answer lists now, read with {@code signal}: a write's last gate reads them ({@link RelayGrids#lists}). */
