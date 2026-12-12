@@ -187,6 +187,7 @@ gravity.bootsEnergyCost=0.25
 gravity.denseCoreRadius=8.0
 gravity.denseCoreStrength=0.25
 gravity.holdBodies=true
+gravity.letGoSlack=4.0
 gravity.spinHoldShare=0.25
 gravity.spinThreshold=0.25
 greenhouse.greenhouse=true

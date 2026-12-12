@@ -304,6 +304,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DENSE_CORE_STRENGTH;
     public static final ModConfigSpec.DoubleValue SPIN_GRAVITY_THRESHOLD;
     public static final ModConfigSpec.DoubleValue SPIN_HOLD_SHARE;
+    public static final ModConfigSpec.DoubleValue HOLD_LET_GO_SLACK;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
@@ -1101,6 +1102,8 @@ public final class Config {
                 .defineInRange("spinThreshold", 0.25, 0.0, 1000.0);
         SPIN_HOLD_SHARE = BUILDER.comment("Spin gravity: a spinning vessel takes a body into its frame, to stand on its rim, only where its pull is at least this share of normal gravity. Under it the pull only pushes, so a vessel that is merely steering does not take hold of its crew. 0.25 is a quarter of normal gravity, so only a fast ring holds.")
                 .defineInRange("spinHoldShare", 0.25, 0.0, 1.0);
+        HOLD_LET_GO_SLACK = BUILDER.comment("Just after a field lets a player go, its client still places it by its own copy of the vessel, which lags the server's. Its first moves, back along the way the vessel carried it, are spared vanilla's \"moved too quickly\" check once: this is how far off that line, in blocks, one may be. Larger forgives more lag on a turning vessel; smaller lets a modified client gain less. 0: none off the line.")
+                .defineInRange("letGoSlack", 4.0, 0.0, 10.0);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
