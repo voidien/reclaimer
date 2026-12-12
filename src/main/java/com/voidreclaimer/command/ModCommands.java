@@ -977,13 +977,22 @@ public final class ModCommands {
             if (player.hasDisconnected()) {
                 return;
             }
-            var view = box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
+            // The look world says every stop it built and where to look at it from.
+            com.voidreclaimer.debug.LookWorld.Built look = which == com.voidreclaimer.debug.TestScenes.Scene.OWED
+                    ? com.voidreclaimer.debug.LookWorld.build(space, origin, player.getUUID()) : null;
+            var view = look != null ? look.view()
+                    : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
                             ? com.voidreclaimer.debug.RingScene.Size.BIG : com.voidreclaimer.debug.RingScene.Size.RING, tilt)
                     : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
             player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
+            if (look != null) {
+                for (String line : look.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
             // A perf scene says what it built and which readout to run there.
             for (String line : com.voidreclaimer.debug.PerfScenes.notes(space, which, origin, player)) {
                 source.sendSuccess(() -> Component.literal(line), false);
