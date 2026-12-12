@@ -589,6 +589,19 @@ class Report(unittest.TestCase):
                       alex)
         self.assertNotIn("let-go grace", self.section(out, "### Sam"))
 
+    def test_a_grace_after_leaving_a_ship_is_counted_and_named(self):
+        out = self.with_events(
+            event(T0 + 7000, "Alex", "grace", gap=14.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=0, spared=True, why="spared",
+                  after="let_go"),
+            event(T0 + 7900, "Alex", "grace", gap=18.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=1, spared=True, why="spared",
+                  after="ship_leave"),
+            event(T0 + 9000, "Alex", "grace", gap=40.0, carry_bpt=2.8, slack=4.0, since_let_go_ticks=1, spared=False, why="over_bound",
+                  after="ship_leave"))
+        alex = self.section(out, "### Alex")
+        self.assertIn("- let-go grace: asked 3, spared 2, refused 1 (over_bound 1); 2 of them on leaving a ship, 1 spared", alex)
+        self.assertIn(f"  - t_ms {T0 + 9000}: over_bound, gap 40.00 (carry 2.80 b/t, slack 4.00, 1 ticks after Sable last carried it on a ship)",
+                      alex)
+
     def test_a_missing_folder_is_refused(self):
         result = subprocess.run([sys.executable, str(TOOL), str(self.root / "nope")], capture_output=True, text=True)
         self.assertEqual(2, result.returncode)

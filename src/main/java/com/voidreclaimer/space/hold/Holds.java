@@ -600,8 +600,8 @@ public final class Holds {
 
     /**
      * Whether a move packet from {@code player}, {@code gap} off where vanilla measures it, is spared vanilla's "moved too quickly" check as
-     * one its client placed by its lagging pose just before the server let it go ({@link ReleaseGrace}); sparing one uses the grace up after
-     * this tick. Server only.
+     * one its client placed by its lagging pose just before the server let it go, or just before Sable stopped carrying it on a ship
+     * ({@link ReleaseGrace}, {@link ShipLeave}); sparing one uses that grace up after this tick. Server only.
      */
     public static boolean inReleaseGrace(net.minecraft.server.level.ServerPlayer player, Vec3 gap) {
         HeldEntity held = (HeldEntity) player;
@@ -611,14 +611,24 @@ public final class Holds {
         boolean spared = ReleaseGrace.allows(mark, now, gap, slack);
         if (mark != null) {
             // A play-test recording's grace line, read before the mark is used up; it changes nothing.
-            com.voidreclaimer.debug.PlaytestRecorder.grace(player, mark, now, gap, slack, spared);
+            com.voidreclaimer.debug.PlaytestRecorder.grace(player, mark, now, gap, slack, spared, "let_go");
         }
-        if (!spared) {
+        if (spared) {
+            // Used up: the packets of this tick are spared, a later tick's are checked as before.
+            held.void_reclaimer$setReleased(ReleaseGrace.spent(mark, now));
+            return true;
+        }
+        // The same grace just after Sable stopped carrying the player on a ship (ShipLeave), whose pose it was placed by on each side.
+        ReleaseGrace.Mark left = ShipLeave.mark(player);
+        if (left == null) {
             return false;
         }
-        // Used up: the packets of this tick are spared, a later tick's are checked as before.
-        held.void_reclaimer$setReleased(ReleaseGrace.spent(mark, now));
-        return true;
+        boolean leftSpared = ReleaseGrace.allows(left, now, gap, slack);
+        com.voidreclaimer.debug.PlaytestRecorder.grace(player, left, now, gap, slack, leftSpared, "ship_leave");
+        if (leftSpared) {
+            ShipLeave.spend(player, now);
+        }
+        return leftSpared;
     }
 
     /** Server ticks since the server last let {@code player} go ({@link ReleaseGrace.Mark}), or -1 when it has not since login: a readout's, read only. */
