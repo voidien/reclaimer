@@ -2,6 +2,94 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-11: 28 answers
+
+- `n1211w-q-rock-orbit-lever` Which lever for orbiting a big rock?: **no box ticked; note** Your note: "Spike, test both. See which makes more sense." Spiked (branch spike-rock-orbit-lever, parked): the computer showed a body 2.9 times the circle speed it needs, fixed in orbit-body-felt-pull; with that, only a giant's outer band needs a lever. The follow-up is n1211w-q-rock-orbit-lever-2.
+- `n1211w-idea-squash-tool` A <code>tools/squash.sh</code> that cannot stage other merges' reverts: **Build it (recommended)** Built: tools/squash.sh, squashing onto the merge base and refusing stray files (squash-tool, 2676c20e4).
+- `n1211w-idea-mp-tp-helper` An mp.sh helper that teleports a test player in deep space: **Build it** Built: mp.sh server tp NAME X Y Z or NAME OTHER (mp-tp-helper, 9cbc867e5).
+- `n1211w-idea-standin-as` <code>debug standin as &lt;command&gt;</code>: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-vrclient-ship-way` A client-check step that turns a ship's way behind the camera: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-vrclient-configsync` A <code>/vrclient configsync</code> readout: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-one-picker-rest` Move the last two black-hole pickers onto the one picker: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-idea-debug-blackhole-pulls` <code>debug blackhole</code> says which hole pulls here: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-da-prograde-edge-colour` A mark carries its own dim colour for the screen's edge: **Keep (recommended)** Kept as built.
+- `n1211w-da-prograde-docking-shape` The docking target is drawn as a marker shape: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-no-save` The stand-in's player file is never written: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-stop-word` A <code>debug standin stop</code> word: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-no-tick` The stand-in never runs a player tick: **Keep (recommended)** Kept as built.
+- `n1211w-da-standin-creative` The stand-in player is in creative: **Keep (recommended)** Kept as built.
+- `n1211w-da-body-fit-components` <code>body fit</code> takes a module with components: **Keep (recommended)** Kept as built.
+- `n1211w-da-orbit-vessel-title` The ridden vessel's orbit panel says VESSEL, not SHIP: **Keep (recommended)** Kept as built.
+- `n1211w-da-configsync-touch` Leaving a server touches the time of your config file: **Keep (recommended)** Kept as built.
+- `n1211w-da-configsync-live` A server sends the config values it runs on, not its file: **Keep (recommended)** Kept as built.
+- `n1211w-da-showcase-pdf` The showcase page's old PDF was removed: **Keep (recommended)** Kept as built.
+- `n1211w-da-shiprock-mass` A vessel's orbit round a rock shows only while its Artificial Mass runs: **Keep (recommended)** Kept as built.
+- `n1211w-q-cortex-orbit-ship-key` The Cortex's <code>getOrbit()</code> says when it reads a ship: **Add ship (recommended)** Added: built on main as asked (cortex-orbit-ship).
+- `n1211w-q-onepulling-unfound` <code>getOrbit()</code> is nil when the hole that pulls is unfound: **Keep (recommended)** Kept as built.
+- `n1211w-q-onepulling-overlap` The Helm's and Cortex's <code>getOrbit()</code> name the hole that pulls: **Keep (recommended)** Kept as built.
+- `n1211w-idea-console-tp-lock` Let a server console's teleport past the dimension lock: **Later (recommended)** Left for later: back in the ideas list.
+- `n1211w-da-burn-debug-spot` The debug markers show a burn mark: **Keep (recommended)** Kept as built.
+- `n1211w-da-mp-console-tp` A server console's teleport is documented, not changed: **Keep (recommended)** Kept as built.
+- `n1211w-da-anchor-wait` The Anchor's missed-line restart test waits for the line, up to 100 ticks: **Keep (recommended)** Kept as built.
+- `n1211w-da-mp-nametag-height` Another player's name shows once, at vanilla's height over their body: **Keep (recommended)** Kept as built.
+
+## Moved 2026-12-11: 54 answers
+
+- `n1211w-da-standins-client` The stand-in readout is a client command, /vrclient standins, rather than a line under the server's debug,...: **Keep** Kept as built
+- `n1211w-da-recipe-makes` A Replicator recipe that takes the item it gives is an upgrade, not a way to make the item: **Keep** Kept as built
+- `n1211w-da-mp-smoke` The multiplayer checks run on tools/client-test/mp.sh (a dedicated server in run-server/, the test client...: **Keep** Kept as built
+- `n1211w-da-flying-kick` A body on its thrusters is never kicked for flying on a server without allow-flight (FlyingKickMixin,...: **Keep** Kept as built
+- `n1211w-da-falling-slot-place` The fall alert stands over vanilla's action bar line (18 px over its centre, which rises with the stacks...: **Keep** Kept as built
+- `n1211w-da-falling-slot-names` HUD Settings names the new layer "Fall alert" and the flight layer "Nose mark" (it was "Nose mark, fall...: **Keep** Kept as built
+- `n1211w-da-cluster-scale-rows` HUD Settings has two more rows, "Body cluster" and "Vessel cluster", under "Corner size": **Keep** Kept as built
+- `n1211w-da-cluster-scale-fit` A bottom cluster grows only while its frame keeps the smallest screen's room (69 px to the hotbar, 240 px...: **Keep** Kept as built
+- `n1211w-da-capacity-bar-look` The capacity bar is a dark 182 x 5 back with a 3 px cyan fill, red from 90%: **Keep** Kept as built
+- `n1211w-da-capacity-bar-level` Vanilla's experience level number still draws over the bar when the player has levels, rather than being...: **Keep** Kept as built
+- `n1211w-da-orbital-computer-input` The recipe takes only a plain Gravimeter (a strict components ingredient): **Keep** Kept as built
+- `n1211w-da-orbital-computer-api-class` The component's key and checks live in a new api class, api.blackhole.OrbitalComputerUpgrade (ID, KEY,...: **Keep** Kept as built
+- `n1211w-da-orbital-computer-any-kind` The check counts a module of any kind carrying the mark, not only sensors, through the new default api...: **Keep** Kept as built
+- `n1211w-da-orbit-ship-title` The Orbital Computer's panel reading a ridden vessel is titled "ORBITAL COMPUTER: **Keep** Kept as built
+- `n1211w-da-orbit-ship-thrust` A vessel's readout takes its thrust as boundless, its thrust not being modelled (n1211b-orbq-ship-burn): **Keep** Kept as built
+- `n1211w-da-orbit-server-payload` The payload carries the black hole as OrbitPlot.Hole sees it plus the vessel's middle and velocity (12...: **Keep** Kept as built
+- `n1211w-da-orbit-server-judged` The vessel's orbit is from its last judged look (once a second, up to a second old), as the Helm's readout...: **Keep** Kept as built
+- `n1211w-da-orbit-rocks-words` Round a rock the rows say "OFF THE ROCK" and "PATH MEETS THE ROCK" (short "ROCK HIT"): **Keep** Kept as built
+- `n1211w-da-orbit-rocks-which` Round rocks the Orbital Computer reads only big rocks' natural gravity (nearest field), the rock a ball of...: **Keep** Kept as built
+- `n1211w-da-orbit-rock-passes` A rock's closest and farthest passes are worked out exactly from its energy and angular momentum (the two...: **Keep** Kept as built
+- `n1211w-da-orbit-rock-lap` A rock's lap is the time its run takes to go once round the middle, at most four laps of the circle at its...: **Keep** Kept as built
+- `n1211w-da-orbit-rock-from-surface` A rock's passes are measured out from its radius, the furthest its rock reaches, as a black hole's are...: **Keep** Kept as built
+- `n1211w-da-orbit-readout-words` The rows' words: "SPEED 4.3 b/s, CIRCLE 5.0 b/s", "PASSES 80 TO 300 b OFF THE EDGE, LAP 125 s", "FOR A CIRCLE: **Keep** Kept as built
+- `n1211w-da-orbit-readout-way` The burn's way is named by its bigger part: **Keep** Kept as built
+- `n1211w-da-orbit-readout-place` The panel sits in the warning band right over the black hole row: **Keep** Kept as built
+- `n1211w-da-orbit-readout-falls` A path that meets the edge says "PASSES 0 TO 52 b OFF THE EDGE, FALLS IN" (short "LOW 0 b"), not "THEN...: **Keep** Kept as built
+- `n1211w-da-orbit-path-look` The path is cyan dashes, each with a gap as long, a 48th of their distance from the eye (at least half a...: **Keep** Kept as built
+- `n1211w-da-orbit-noreturn-shared` The point of no return held between the edge and the reach moves from the HUD's BlackHoleHudLine to...: **Keep** Kept as built
+- `n1211w-da-orbit-lap-returns` A lap's time is given only for an orbit that comes round again, bound, its farthest pass in the reach and...: **Keep** Kept as built
+- `n1211w-da-orbit-cc-nil-reason` A refusal is nil plus a reason word, the Jump Drive's false, reason form with nil for a table call: **Keep** Kept as built
+- `n1211w-da-orbit-cc-motion-middle` The server pairs the body's averaged speed with the middle of the ticks it is averaged over...: **Keep** Kept as built
+- `n1211w-da-orbit-cc-found-only` Only a black hole the body's world has found counts, and the nearest whose pull reaches the body, as the...: **Keep** Kept as built
+- `n1211w-da-orbit-burn-seconds` The burn time is rounded up, at least 1 s, in the panel and on the mark alike (the client showed "3 s"...: **Keep** Kept as built
+- `n1211w-da-orbit-burn-mark` The burn hint is a cyan hollow diamond round a dot (new MarkerShape BURN), on the screen or at its edge...: **Keep** Kept as built
+- `n1211w-da-orbit-burn-frame` The speed to add for a circle is split into a part along the way round the middle (prograde over 0,...: **Keep** Kept as built
+- `n1211w-idea-one-pulling` One rule for which black hole pulls, shared by the Helm, the Cortex and the Gravimeter: **Build it** Build it: queued in solo 12-11b, multiplayer first
+- `n1211w-idea-fitted-cache` Keep "Orbital Computer fitted" in the body's stats cache: **Later** Later: stays an idea
+- `n1211w-idea-debug-orbit-me` A read-only debug orbit me line: whether the readout shows for you and why: **Later** Later: stays an idea
+- `n1211w-idea-debug-orbitplot` A read-only debug orbitplot command: **Later** Later: stays an idea
+- `n1211w-idea-rock-orbit-speed` Round a giant rock a circle is far faster than a body can fly: **Build it** Build it: queued in solo 12-11b, multiplayer first
+- `n1211w-idea-ship-orbit-rock` A ship's orbit round a giant rock: **Build it** Build it: queued in solo 12-11b, multiplayer first
+- `n1211w-q-orbit-server-storm` An ion storm does not stop the Orbital Computer's power draw: **Keep: a storm does not stop the draw** Kept as built
+- `n1211w-q-orbit-server-rock` Round a big rock the computer draws power only in the rock's natural field, not a Gravity Generator's: **Keep: natural fields only** Kept as built
+- `n1211w-q-orbit-server-no-gravimeter` The Orbital Computer works with no Gravimeter fitted (its mark on another module): **Keep: the mark alone is enough** Kept as built
+- `n1211w-q-orbit-server-aboard` "The ship you ride" is any vessel the game counts you aboard: a seat, its deck or a frame holding you: **Keep: seat, deck or frame aboard** Kept as built
+- `n1211w-q-orbit-cc-low-power` In low power getOrbit() gives nil, "low_power": **Keep** Kept as built
+- `n1211w-q-orbit-cc-whom` Whose orbit the Cortex getOrbit() call reads: **Read the ridden vessel, as the HUD does** Build it: queued in solo 12-11b
+- `n1211w-q-orbit-cc-keys` The Cortex getOrbit() call's table keys and refusal reasons: **Keep these keys** Kept as built
+- `n1211w-q-orbital-computer-tooltip` The upgrade's tooltip and Replicator description: **Keep the words** Kept as built
+- `n1211w-q-orbital-computer-price` The upgrade's price is a placeholder: **Keep the placeholder price** Kept as built
+- `n1211w-idea-remote-thrust` Show other players' exhaust trails and play their thruster sounds: **Later** Later: stays an idea
+- `n1211w-idea-fake-remote-player` A debug command that adds a stand-in second player beside you: **Build it** Build it: queued in solo 12-11b, multiplayer first
+- `n1211w-idea-config-sync` Send the server's flight numbers to each player, so a server's tuning is the one flown: **Build it** Build it: queued in solo 12-11b, multiplayer first
+- `n1211w-q-mp-spawn-spread` Every new player starts at one point in deep space, so two bodies start inside each other: **Spread them a few body widths apart** Build it: queued in solo 12-11b (spawn spread)
+
 ## Moved 2026-12-11: 78 answers
 
 - `n1211b-orbq-ship-burn` The burn hint on a ship: **Speed to add and the mark, no burn time (recommended)** The plan's reading kept; built in the 12-11b stretch.
