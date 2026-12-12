@@ -55,24 +55,31 @@ class UplinkRideReadoutTest {
     @Test
     void theWakeLineSaysUprightStoodOnTheDeckOrSetDown() {
         assertEquals("A wake now (vessel tilted 12.5 degrees): on its spot and clear of the hull, so it stays upright, taking the vessel's speed"
-                + " there (the hold rule may take it a tick later).", UplinkRideReadout.wake(12.5, true, 0.0, false, false, true, 0.0));
-        assertEquals("A wake now (vessel tilted 180.0 degrees): on its spot with the hull in its upright box, so it is stood on the deck: held"
-                + " where a field, its Mag Boots or the vessel's spin keeps it, else it is set down 2.13 blocks clear along the deck's up.",
-                UplinkRideReadout.wake(180.0, true, 0.0, false, true, true, 2.125));
+                + " there (the hold rule may take it a tick later).", UplinkRideReadout.wake(12.5, true, 0.0, false, false, true, 0.0, null));
+        assertEquals("A wake now (vessel tilted 180.0 degrees): on its spot with the hull in its upright box, so it is stood on the deck, but no"
+                + " field, Mag Boots or spin would keep it there, so it is set down 2.13 blocks clear along the deck's up.",
+                UplinkRideReadout.wake(180.0, true, 0.0, false, true, true, 2.125, null));
+        assertEquals("A wake now (vessel tilted 180.0 degrees): on its spot with the hull in its upright box, so it is stood on the deck and held"
+                + " there by a field.", UplinkRideReadout.wake(180.0, true, 0.0, false, true, true, 2.125, "a field"));
+        assertEquals("A wake now (vessel tilted 30.0 degrees): on its spot with the hull in its upright box, so it is stood on the deck and held"
+                + " there by its Mag Boots.", UplinkRideReadout.wake(30.0, true, 0.0, false, true, true, 0.0, "its Mag Boots"));
+        assertEquals("A wake now (vessel tilted 30.0 degrees): on its spot with the hull in its upright box, so it is stood on the deck, but no"
+                + " field, Mag Boots or spin would keep it there, so it is set down where it is, needing no move.",
+                UplinkRideReadout.wake(30.0, true, 0.0, false, true, true, 0.0, null));
         assertEquals("A wake now (vessel tilted 90.0 degrees): on its spot with the hull in its upright box, and the hold rule is off here, so it"
-                + " can't be set down clear, so it stays where it is.", UplinkRideReadout.wake(90.0, true, 0.0, false, true, false, Double.NaN));
+                + " can't be set down clear, so it stays where it is.", UplinkRideReadout.wake(90.0, true, 0.0, false, true, false, Double.NaN, null));
         assertEquals("A wake now (vessel tilted 0.0 degrees): on its spot, but its mirror isn't loaded, so whether it would stand in the hull"
-                + " can't be read.", UplinkRideReadout.wake(0.01, true, 0.0, false, null, true, 0.0));
+                + " can't be read.", UplinkRideReadout.wake(0.01, true, 0.0, false, null, true, 0.0, null));
     }
 
     @Test
     void theWakeLineSaysWhenTheBodyIsLeftAsItWakes() {
         assertEquals("A wake now: the vessel isn't loaded, so the body is left as it wakes.",
-                UplinkRideReadout.wake(Double.NaN, false, 0.0, false, null, true, 0.0));
+                UplinkRideReadout.wake(Double.NaN, false, 0.0, false, null, true, 0.0, null));
         assertEquals("A wake now (vessel tilted 3.0 degrees): its spot is 1.50 blocks from where its link was, past a tick's travel, so the body"
-                + " is left as it wakes.", UplinkRideReadout.wake(3.0, false, 1.5, false, null, true, 0.0));
+                + " is left as it wakes.", UplinkRideReadout.wake(3.0, false, 1.5, false, null, true, 0.0, null));
         assertEquals("A wake now (vessel tilted 3.0 degrees): its spot is in a black hole's pull, so the body is left as it wakes, away from the"
-                + " spot.", UplinkRideReadout.wake(3.0, false, 0.0, true, null, true, 0.0));
+                + " spot.", UplinkRideReadout.wake(3.0, false, 0.0, true, null, true, 0.0, null));
     }
 
     @Test

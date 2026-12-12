@@ -929,6 +929,9 @@ public final class UplinkModuleGameTests {
                                 if (rewritten != link) {
                                     player.setData(ModAttachments.LINK, Links.state(player).withLink(rewritten));
                                 }
+                                // What link status says a wake now would do (wake-dry-hold): its dry run of the hold rule must match the wake's own.
+                                String said = com.voidreclaimer.debug.UplinkRideReadout.lines(player).stream().filter(line -> line.startsWith("A wake now"))
+                                        .findFirst().orElse("");
                                 long began = System.nanoTime();
                                 Links.Result woke;
                                 try {
@@ -941,6 +944,13 @@ public final class UplinkModuleGameTests {
                                 com.voidreclaimer.VoidReclaimer.LOGGER.info("VR_WAKE_TIME {} {} ms", chassis.location().getPath(),
                                         String.format(java.util.Locale.ROOT, "%.2f", (System.nanoTime() - began) / 1.0e6));
                                 helper.assertTrue(woke == Links.Result.WOKEN, "it did not wake");
+                                if (said.contains("stood on the deck") && !player.getTags().contains(TestEventListeners.THROW_HOLD)
+                                        && !player.getTags().contains(TestEventListeners.REFUSE_HOLD)) {
+                                    boolean saidHeld = said.contains("held there by");
+                                    helper.assertTrue(saidHeld == Holds.isHeld(player), "link status said \"" + said + "\", and the wake "
+                                            + (Holds.isHeld(player) ? "held it: " + Holds.of(player) : "set it down"));
+                                }
+                                com.voidreclaimer.VoidReclaimer.LOGGER.info("VR_WAKE_SAID {}: {}", chassis.location().getPath(), said);
                                 check.check(space, player, deck, spot);
                             } finally {
                                 Holds.release(player);
