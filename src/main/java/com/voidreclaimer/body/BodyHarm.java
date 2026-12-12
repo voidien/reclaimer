@@ -219,11 +219,15 @@ public final class BodyHarm {
         return fallback == null ? Optional.empty() : Optional.of(new Pick(fallback, false));
     }
 
-    /** Whether {@code box} can move {@link #LEAVE} blocks along one of the 26 directions ({@link #DIRECTIONS}), by vanilla's own collision against blocks. */
+    /**
+     * Whether {@code box} can move {@link #LEAVE} blocks along one of the 26 directions ({@link #DIRECTIONS}), by vanilla's own collision against
+     * blocks and then against the blocks of the vessels near it ({@link #sweep}): a spot whose only way out runs into a hull is not one it can leave.
+     */
     static boolean canLeave(Level level, Player player, AABB box) {
         double most = LEAVE * LEAVE - 1.0E-6;
+        List<BodyBoxes.Box> ships = BoxCollision.shipsNear(level, List.of(BodyBoxes.Box.of(box)), LEAVE);
         for (Vec3 direction : DIRECTIONS) {
-            if (Entity.collideBoundingBox(player, direction.scale(LEAVE), box, level, List.of()).lengthSqr() >= most) {
+            if (sweep(level, player, box, ships, direction.scale(LEAVE)).lengthSqr() >= most) {
                 return true;
             }
         }
@@ -233,10 +237,20 @@ public final class BodyHarm {
     /** The farthest {@code box} can move, up to {@code most} blocks, along any of the 26 directions: for {@code debug relief}. */
     static double farthest(Level level, Player player, AABB box, double most) {
         double far = 0.0;
+        List<BodyBoxes.Box> ships = BoxCollision.shipsNear(level, List.of(BodyBoxes.Box.of(box)), most);
         for (Vec3 direction : DIRECTIONS) {
-            far = Math.max(far, Entity.collideBoundingBox(player, direction.scale(most), box, level, List.of()).length());
+            far = Math.max(far, sweep(level, player, box, ships, direction.scale(most)).length());
         }
         return far;
+    }
+
+    /**
+     * How far {@code box} gets of {@code motion}: vanilla's collision against the world's blocks and border, then what is left of that against
+     * {@code ships}, the vessels' blocks near it ({@link BoxCollision#shipsNear}), as the flight rules sweep a body ({@link BodyBoxes#move}).
+     */
+    private static Vec3 sweep(Level level, Player player, AABB box, List<BodyBoxes.Box> ships, Vec3 motion) {
+        Vec3 moved = Entity.collideBoundingBox(player, motion, box, level, List.of());
+        return ships.isEmpty() ? moved : BodyBoxes.move(List.of(BodyBoxes.Box.of(box)), ships, moved).move();
     }
 
     /**
