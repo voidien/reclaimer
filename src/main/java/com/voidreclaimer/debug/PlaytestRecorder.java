@@ -368,10 +368,10 @@ public final class PlaytestRecorder {
             // Sable carries a player it tracks on a ship by the ship's pose and turns vanilla's "moved too quickly" off meanwhile: a line
             // each time that starts, ends or changes ship (record-sable-track), to set beside a pull back.
             var ship = dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
-            String now = ship == null ? "" : ship.getUniqueId().toString();
-            if (PlaytestFormat.trackChanged(recording.tracking.put(player.getUUID(), now), now)) {
+            String track = ship == null ? "" : ship.getUniqueId().toString();
+            if (PlaytestFormat.trackChanged(recording.tracking.put(player.getUUID(), track), track)) {
                 Map<String, Object> data = new LinkedHashMap<>();
-                data.put("ship", now);
+                data.put("ship", track);
                 data.put("pos", position(player));
                 write(name(player), "sable_track", data);
             }
