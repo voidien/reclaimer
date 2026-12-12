@@ -78,4 +78,28 @@ public final class DimensionLockGameTests {
         }
         line.getSiblings().forEach(sibling -> keys(sibling, out));
     }
+
+    /**
+     * A body an orbit catch-up carried keeps the vessel's frame (rejoin-dampener-frame); a dimension change ends it, so the server does not
+     * go on coasting at the hull's speed in the new world, where the client has no frame (a minor finding of that change's review).
+     */
+    @GameTest(template = "empty")
+    public static void aDimensionChangeEndsACarriedFrame(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 734_100.5, 80.0, 0.5);
+        try {
+            java.util.UUID vessel = java.util.UUID.randomUUID();
+            com.voidreclaimer.flight.ShipFrame.carried(player, vessel, new Vec3(0.5, 0.0, 0.0));
+            helper.assertTrue(vessel.equals(com.voidreclaimer.flight.ShipFrame.carried(player)), "the carry did not take");
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            player.teleportTo(player.server.overworld(), 0.5, 120.0, 0.5, 0.0F, 0.0F);
+            helper.assertTrue(player.level().dimension() == Level.OVERWORLD, "the player did not reach the Overworld");
+            com.voidreclaimer.flight.ShipFrame.tick(player);
+            helper.assertTrue(com.voidreclaimer.flight.ShipFrame.carried(player) == null, "the carried frame outlived the dimension change");
+            helper.assertTrue(com.voidreclaimer.flight.ShipFrame.speed(player).lengthSqr() == 0.0,
+                    "the server still coasts at " + com.voidreclaimer.flight.ShipFrame.speed(player) + " in the new dimension");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
 }

@@ -101,6 +101,20 @@ public final class ShipFrame {
         frame.speed = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
     }
 
+    /**
+     * A dimension change ends a carried frame: the vessel stays in the world left, and the client starts there with no attachments, so
+     * a server still coasting at the hull's speed would judge the speed check and a pull back by a frame the client does not have.
+     */
+    public static void changedDimension(Player player) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        if (frame.carried != null) {
+            frame.endCarried(player.level(), "a dimension change");
+            frame.coastLeft = 0;
+            frame.ship = null;
+            frame.speed = Vec3.ZERO;
+        }
+    }
+
     /** Whether a carried frame with {@code left} ticks of its coast to go still coasts ({@link #SETTLE_TICKS}): pure. */
     static boolean settling(int left) {
         return left > 0;

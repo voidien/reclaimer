@@ -106,6 +106,7 @@ public final class ServerFlightHandler {
     @SubscribeEvent
     static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         event.getEntity().setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+        ShipFrame.changedDimension(event.getEntity());
     }
 
     private static void chargeEnergy(ServerPlayer player, double speed) {
