@@ -498,7 +498,7 @@ def letgo_lines(names, events, server_events):
         if near:
             letgo = min(near, key=lambda e: abs(e["t"] - release["t"]))
             gaps.append(letgo["t"] - release["t"])
-            motion = letgo_motion(release, letgo)
+            motion = letgo_motion(release, letgo, events)
             if motion:
                 motions.append(motion)
     line = (f"- let-gos: {plural(len(releases), 'server release')}, {plural(len(letgos), 'client let-go')},"
@@ -516,20 +516,41 @@ def vector(text):
     return values if len(values) == 3 and None not in values else None
 
 
-def letgo_motion(release, letgo):
-    """Where and how fast the client let go beside the server's carry, moved on to the client's moment (lines since record-letgo-motion)."""
-    data, own = release.get("data", {}), letgo.get("data", {})
+def client_motion(release, line):
+    """A client line's place and speed beside the server's release, moved on by its carry to the line's moment: (behind, off, speed, carry)."""
+    data, own = release.get("data", {}), line.get("data", {})
     pos, vel = vector(data.get("pos")), vector(data.get("vel"))
     mine = [own.get(k) for k in ("x", "y", "z")]
     speed = [own.get(k) for k in ("vx", "vy", "vz")]
     if pos is None or vel is None or not all(isinstance(v, (int, float)) for v in mine + speed):
         return None
-    dt = (letgo["t"] - release["t"]) / 1000.0
+    dt = (line["t"] - release["t"]) / 1000.0
     off = [p + v * dt - m for p, v, m in zip(pos, vel, mine)]
     carry = math.sqrt(sum(v * v for v in vel))
     behind = sum(o * v for o, v in zip(off, vel)) / carry if carry > 0 else 0.0
-    return (f"  - t_ms {release['t']}: let go {behind:.1f} blocks behind the server's carry ({math.sqrt(sum(o * o for o in off)):.1f} off it"
-            f" in all), at {math.sqrt(sum(v * v for v in speed)):.1f} b/s against the server's {carry:.1f}")
+    return behind, math.sqrt(sum(o * o for o in off)), math.sqrt(sum(v * v for v in speed)), carry
+
+
+def letgo_motion(release, letgo, events=()):
+    """Where and how fast the client let go beside the server's carry, moved on to the client's moment (lines since record-letgo-motion),
+    then the same 5 and 20 ticks on from its letgo_after lines (record-letgo-after)."""
+    motion = client_motion(release, letgo)
+    if motion is None:
+        return None
+    behind, off, speed, carry = motion
+    line = (f"  - t_ms {release['t']}: let go {behind:.1f} blocks behind the server's carry ({off:.1f} off it in all), at {speed:.1f} b/s"
+            f" against the server's {carry:.1f}")
+    after = sorted((e for e in events if e.get("type") == "letgo_after" and 0 < e["t"] - letgo["t"] <= LETGO_MS),
+                   key=lambda e: e["t"])
+    seen = set()
+    for later in after:
+        ticks = later.get("data", {}).get("ticks")
+        found = client_motion(release, later)
+        if found is None or ticks in seen:
+            continue
+        seen.add(ticks)
+        line += f"; {ticks} ticks on, {found[0]:.1f} behind at {found[2]:.1f} b/s"
+    return line
 
 
 def client_files(paths):

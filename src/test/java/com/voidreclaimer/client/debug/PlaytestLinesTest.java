@@ -120,4 +120,13 @@ class PlaytestLinesTest {
                 + "\"z\":-3.25,\"vx\":55,\"vy\":0,\"vz\":-10}}", letGo);
         assertEquals(Map.of("held", true), PlaytestLines.heldData(true, 10.5, 200.0, -3.25, 2.75, 0.0, -0.5));
     }
+
+    @Test
+    void aLetGoIsFollowedAtFiveAndTwentyTicksOnly() {
+        assertTrue(PlaytestLines.letGoAfter(5));
+        assertTrue(PlaytestLines.letGoAfter(20));
+        assertFalse(PlaytestLines.letGoAfter(0));
+        assertFalse(PlaytestLines.letGoAfter(6));
+        assertFalse(PlaytestLines.letGoAfter(21));
+    }
 }

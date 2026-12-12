@@ -121,6 +121,10 @@ class Report(unittest.TestCase):
             event(T0 + 9950, "Alex", "gforce", g=4.5, level="warn"),
             event(T0 + 8000, "Alex", "long_frame", ms=250.0),
             event(T0 + 7100, "Alex", "held", held=False, x=0.0, y=100.0, z=-3.0, vx=0.0, vy=0.0, vz=-40.0),
+            # A second on (20 ticks), the server would have Alex at z -60; the client is at -45, 15 behind, at 45 b/s.
+            event(T0 + 8100, "Alex", "letgo_after", ticks=20, x=0.0, y=100.0, z=-45.0, vx=0.0, vy=0.0, vz=-45.0),
+            # 450 ms after the release the server has Alex at -22.5; the client is at -14, 8.5 behind.
+            event(T0 + 7350, "Alex", "letgo_after", ticks=5, x=0.0, y=100.0, z=-14.0, vx=0.0, vy=0.0, vz=-50.0),
             event(T0 + 8100, "Alex", "held", held=True),
         ]) + "\n")
         # Kim's release on the server is not Alex's client's to pair.
@@ -146,7 +150,7 @@ class Report(unittest.TestCase):
         self.assertIn("let-gos: 1 server release, 1 client let-go, 1 paired within 3000 ms; client minus server: median +200 ms,"
                       " min +200, max +200 (two machines' clocks)", client)
         self.assertIn(f"  - t_ms {T0 + 6900}: let go 7.0 blocks behind the server's carry (7.0 off it in all), at 40.0 b/s against the"
-                      " server's 50.0", client)
+                      " server's 50.0; 5 ticks on, 8.5 behind at 50.0 b/s; 20 ticks on, 15.0 behind at 45.0 b/s", client)
         # A folder of client files reads the same.
         self.assertEqual(client, self.section(self.run_tool(self.rec, self.root), "## Client 20261212-195950"))
         marks = self.section(out, f"### t_ms {T0 + 8000}")
