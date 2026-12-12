@@ -102,7 +102,11 @@ public final class PhotoScript {
                     return 1;
                 })))
                 // One fake mark of every kind on the HUD, some in view and some at the edge, to see the shapes and labels in one shot.
-                .then(Commands.literal("markers").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
+                // "markers top": labelled marks crowded at the top edge and just under it, for a look at the labels there (vrphoto-markers-top).
+                .then(Commands.literal("markers").then(Commands.literal("top").executes(c -> {
+                    com.voidreclaimer.client.hud.DebugMarkers.top();
+                    return 1;
+                })).then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     com.voidreclaimer.client.hud.DebugMarkers.set(BoolArgumentType.getBool(c, "on"));
                     return 1;
                 })))
