@@ -97,6 +97,21 @@ public final class PlaytestBundle {
     }
 
     /**
+     * The zip to write in DIR: {@link #zipName}, or with "-2", "-3" and so on before ".zip" when a zip of that name (or one being written,
+     * its {@code .part}) is already there. The names go by the second, and two bundles in one second (a hand-made one beside the one an
+     * autorecord stop makes) would otherwise leave only the last.
+     */
+    public static Path freeZip(Path dir, String stamp, String player) {
+        String name = zipName(stamp, player);
+        String base = name.substring(0, name.length() - ".zip".length());
+        Path zip = dir.resolve(name);
+        for (int n = 2; Files.exists(zip) || Files.exists(zip.resolveSibling(zip.getFileName() + ".part")); n++) {
+            zip = dir.resolve(base + "-" + n + ".zip");
+        }
+        return zip;
+    }
+
+    /**
      * Writes FILES (as {@link #pick} names them) from GAME_DIR into a zip at ZIP, {@code system.txt} first. It is written beside ZIP as
      * {@code .part} and moved into place, so a half-written zip never has the final name. A file that cannot be read (gone since the pick)
      * is listed in {@code skipped.txt} and the rest still go in.
