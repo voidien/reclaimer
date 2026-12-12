@@ -259,7 +259,7 @@ public final class AsteroidTugGameTests {
             helper.assertTrue(kept == DockingClampBlockEntity.Status.KEPT && !clamp.isDocked() && id.equals(clamp.keptRock()) && clamp.keptBlocks() == 27
                     && clamp.rockJointHolds(), "the clamp kept the rock: " + kept + ", " + clamp.keptBlocks() + " blocks" + (clamp.isDocked() ? ", docked as blocks" : ""));
             helper.assertTrue(!rock.isRemoved(), "the kept rock is no ship any more");
-            List<RockKeptEvent> told = keeps(clamp);
+            List<RockKeptEvent> told = keeps(clamp, base.station());
             helper.assertTrue(told.size() == 1 && told.get(0) instanceof RockKeptEvent.Kept keptEvent && id.equals(keptEvent.getRock()) && keptEvent.getBlocks() == 27
                     && base.station().getUniqueId().equals(keptEvent.getStation()), "told of the keeping: " + told);
             helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED && !TowedRocks.isTowed(id),
@@ -283,7 +283,7 @@ public final class AsteroidTugGameTests {
                 helper.assertTrue(letGo == DockingClampBlockEntity.Status.RELEASED && clamp.keptRock() == null && !clamp.rockJointHolds() && !clamp.isHolding(),
                         "letting go: " + letGo);
                 helper.assertTrue(!rock.isRemoved(), "the rock let go is no ship any more");
-                List<RockKeptEvent> after = keeps(clamp);
+                List<RockKeptEvent> after = keeps(clamp, base.station());
                 helper.assertTrue(after.size() == 2 && after.get(1) instanceof RockKeptEvent.LetGo letGoEvent && id.equals(letGoEvent.getRock())
                         && letGoEvent.getReason() == RockKeptEvent.LetGo.Reason.RELEASED, "told of the letting go: " + after);
                 ShipSpeed.set(base.station(), new Vec3(0.0, 0.0, -8.0));
@@ -314,7 +314,8 @@ public final class AsteroidTugGameTests {
             UUID id = clamp.keptRock();
             BlockPos at = clamp.getBlockPos();
             space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-            List<RockKeptEvent> told = TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == space && event.getClamp().equals(at)).toList();
+            List<RockKeptEvent> told = TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == space && event.getClamp().equals(at)
+                    && base.station().getUniqueId().equals(event.getStation())).toList();
             helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockKeptEvent.LetGo broken && id.equals(broken.getRock())
                     && broken.getReason() == RockKeptEvent.LetGo.Reason.BROKEN, "told of a broken clamp's let-go: " + told);
             ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel held ? held : null;
@@ -338,21 +339,31 @@ public final class AsteroidTugGameTests {
             Rig towing = rig(helper, space, towedAt, "vr_test_tow_gone");
             helper.assertTrue(towing.tug().grab() == Status.HOLDING, "the grab: " + towing.tug().status());
             UUID towed = towing.tug().rock();
-            DockingClampBlockEntity clamp = clampStation(helper, space, keptAt).clamp();
+            Station base = clampStation(helper, space, keptAt);
+            DockingClampBlockEntity clamp = base.clamp();
             clamp.setKeepRocks(true);
             Rig keeping = rig(helper, space, keptAt, "vr_test_tow_gone_kept");
             helper.assertTrue(keeping.tug().grab() == Status.HOLDING, "the second grab: " + keeping.tug().status());
             helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.KEPT, "the clamp didn't keep the rock: " + clamp.status());
             UUID kept = clamp.keptRock();
             SubLevelContainer ships = SubLevelContainer.getContainer(space);
-            for (UUID rock : new UUID[] {towed, kept}) {
-                if (ships.getSubLevel(rock) instanceof ServerSubLevel ship) {
-                    ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
-                }
-            }
-            // Waited for, not a set number of ticks: a ship's block entities tick only once its plot's chunks do, which a busy server can hold
-            // back past a test's first ticks (it failed once in the full CI with the clamp's new station not yet ticking; --chunk-delay 20 shows it).
+            int[] waited = {0};
+            // The tug and the clamp must tick before the test can ask what they noticed: see plotTicks. Then each state is waited for.
             helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        waited[0]++;
+                        helper.assertTrue(plotTicks(space, towing.tug().getBlockPos()) && plotTicks(space, clamp.getBlockPos()),
+                                "the new ships' plots don't tick yet: the tug's " + plotState(space, towing.tug().getBlockPos())
+                                        + ", the clamp's " + plotState(space, clamp.getBlockPos()));
+                    })
+                    .thenExecute(() -> {
+                        VoidReclaimer.LOGGER.info("TUG gone: the tug's and the clamp's plots ticked {} ticks in", waited[0]);
+                        for (UUID rock : new UUID[] {towed, kept}) {
+                            if (ships.getSubLevel(rock) instanceof ServerSubLevel ship) {
+                                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            }
+                        }
+                    })
                     .thenWaitUntil(() -> helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
                             "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : "")))
                     .thenWaitUntil(() -> helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
@@ -362,7 +373,7 @@ public final class AsteroidTugGameTests {
                         helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.LOST && towed.equals(letGo.getRock()),
                                 "told of the loss: " + told);
                         helper.assertTrue(!TowedRocks.gone(towed) && !TowedRocks.gone(kept), "a lost rock is still on the list of gone ones");
-                        List<RockKeptEvent> keptTold = keeps(clamp);
+                        List<RockKeptEvent> keptTold = keeps(clamp, base.station());
                         helper.assertTrue(!keptTold.isEmpty() && keptTold.get(keptTold.size() - 1) instanceof RockKeptEvent.LetGo lost && kept.equals(lost.getRock())
                                 && lost.getReason() == RockKeptEvent.LetGo.Reason.LOST, "the clamp told of the loss: " + keptTold);
                     })
@@ -384,8 +395,11 @@ public final class AsteroidTugGameTests {
             DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
             Rig rig = rig(helper, space, pos, "vr_test_tow_powered");
             space.setBlock(rig.tug().getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-            // Each step waited for, not a set number of ticks: the tug and the clamp tick only once their ships' plots do (see the test above).
+            // The tug and the clamp tick only once their new ships' plots do (plotTicks), and then each step is waited for.
             helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(plotTicks(space, rig.tug().getBlockPos()) && plotTicks(space, clamp.getBlockPos()),
+                            "the new ships' plots don't tick yet: the tug's " + plotState(space, rig.tug().getBlockPos())
+                                    + ", the clamp's " + plotState(space, clamp.getBlockPos())))
                     .thenWaitUntil(() -> helper.assertTrue(rig.tug().isHolding() && rig.tug().status() == Status.HOLDING, "the powered tug didn't grab: " + rig.tug().status()))
                     .thenExecute(() -> helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.DOCKED, "the clamp didn't dock the rock: " + clamp.status()))
                     .thenWaitUntil(() -> helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
@@ -564,11 +578,46 @@ public final class AsteroidTugGameTests {
         }
     }
 
+    /** How long each tick holds the server thread while a test waits for a new ship's plot to tick: see {@link #plotTicks}. */
+    private static final long PLOT_PACE_MILLIS = 10;
+
+    /**
+     * Whether the block entity at {@code pos} (in a ship's plot) ticks now: {@code LevelChunk.isTicking}, which needs its chunk at
+     * block-ticking status and the chunk's entities loaded (and {@code --chunk-delay}'s hold, {@code GameTestPlotDelayMixin}). The entities load on the IO worker, in real time, and the GameTest server ticks unthrottled
+     * (101 ticks in 284 ms on CI), so a new ship's plot can take more of a test's ticks than its timeout: the clamp on a station made a tick
+     * before never looked in 100 ticks (the full CI on c3dd68c5f, 2026-12-12). Not yet ticking, this holds the server thread
+     * {@link #PLOT_PACE_MILLIS}, so the wait is paced in real time, as {@code CCRealComputerGameTests.pace} paces a computer.
+     */
+    private static boolean plotTicks(ServerLevel level, BlockPos pos) {
+        boolean ticks = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) instanceof net.minecraft.world.level.chunk.LevelChunk loaded
+                && ((com.voidreclaimer.mixin.LevelChunkInvoker) loaded).void_reclaimer$isTicking(pos);
+        if (!ticks) {
+            try {
+                Thread.sleep(PLOT_PACE_MILLIS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return ticks;
+    }
+
+    /** Why {@link #plotTicks} says no, for a failure's message. */
+    private static String plotState(ServerLevel level, BlockPos pos) {
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk == null ? "chunk not loaded" : "status " + chunk.getFullStatus() + ", entities "
+                + (level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(pos)) ? "loaded" : "not loaded");
+    }
+
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
 
-    /** What {@code clamp} told of the rocks it kept and let go ({@code RockKeptEvent}), in order. */
-    private static List<RockKeptEvent> keeps(DockingClampBlockEntity clamp) {
-        return TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == clamp.getLevel() && event.getClamp().equals(clamp.getBlockPos())).toList();
+    /**
+     * What {@code clamp} aboard {@code station} told of the rocks it kept and let go ({@code RockKeptEvent}), in order. By the station too, not
+     * the clamp's block alone: Sable gives a new ship the plot of one removed before, so a station made after another test's was removed has
+     * its clamp on the same block, and that clamp's events came with it ("told of the keeping": kept, let go, kept; 2026-12-11).
+     */
+    private static List<RockKeptEvent> keeps(DockingClampBlockEntity clamp, ServerSubLevel station) {
+        return TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == clamp.getLevel() && event.getClamp().equals(clamp.getBlockPos())
+                && station.getUniqueId().equals(event.getStation())).toList();
     }
 
     /**
