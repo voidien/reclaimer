@@ -62,6 +62,35 @@ class OwedLooksTest(unittest.TestCase):
         self.assertIn(('2026-11-20', 'old-thing'), found)
         self.assertIn(('2026-12-03', 'tooltip'), found)
 
+    def test_every_heading_form_gives_date_and_slug(self):
+        text = ("# Progress\n## Batch client look, 2026-12-09 (`batch-a`)\n## UI: a thing (`thing-b`, 2026-12-10)\n"
+                "## Debug: a readout (readout-c)\n## Looks: the five owed (2026-12-11)\n")
+        found = [(d, s) for d, s, _ in owed_looks.entries(text)]
+        self.assertEqual([('2026-12-09', 'batch-a'), ('2026-12-10', 'thing-b'), ('2026-12-10', 'readout-c')], found[:3])
+        self.assertEqual('2026-12-11', found[3][0])
+        self.assertTrue(found[3][1].startswith(owed_looks.NO_SLUG))
+
+    def test_a_batch_look_titled_by_its_date_pays_and_owes_nothing_itself(self):
+        text = ("# Progress\n## HUD: a mark (2026-12-08, a-mark)\n- Not seen in a client: owed to the batch look.\n"
+                "## Batch client look, 2026-12-09 (`batch-a`)\n- Client look: `a-mark`: whole.\n"
+                "## Client looks: the rest (2026-12-10)\n- Not seen in a client: the toast, hidden by another.\n")
+        self.assertEqual(set(), self.owed(text))
+
+    def test_a_heading_with_no_date_or_slug_stays_in_its_entry(self):
+        text = ("# Progress\n## HUD: a mark (2026-12-08, a-mark)\n- Did a thing.\n## Tests\n"
+                "- Not seen in a client: the mark at GUI 3.\n")
+        self.assertEqual({'a-mark'}, self.owed(text))
+
+    def test_a_slug_named_inside_the_reason_is_not_owed(self):
+        text = ("# Progress\n## Cache: names (2026-12-08, names-cache)\n- Not seen in a client: the line comes with "
+                "`names-shown`, which gets its look.\n## Goggles: names (2026-12-09, names-shown)\n- Client look: whole.\n")
+        self.assertEqual({'names-cache'}, self.owed(text))
+
+    def test_a_slug_in_brackets_before_the_colon_is_named(self):
+        text = ("# Progress\n## Jade: names (2026-12-06, names-jade)\n- Not seen in a client: owed to the batch.\n"
+                "## Lane look (2026-12-07, lane-look)\n- Client look (names-jade): Jade over a renamed block, whole.\n")
+        self.assertEqual(set(), self.owed(text))
+
     def test_since_keeps_only_newer(self):
         text = TEXT.split('## Docs: batch look')[0]
         self.assertEqual({'tooltip'}, self.owed(text, '2026-12-02'))
