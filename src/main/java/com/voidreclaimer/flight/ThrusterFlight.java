@@ -303,12 +303,17 @@ public final class ThrusterFlight {
         Vec3 frame = ShipFrame.speed(player);
         double weight = weight(player);
         // A black hole's pull, which the dampener does not hold against (FlightPhysics.fall) unless it is weaker than a share of the body's
-        // thrust (FlightPhysics.holdsAgainst). A ship in its reach falls by the same pull (BlackHolePull), so a body in that ship's frame
-        // falls with it: the dampener holds it to the ship, and the pull goes on after.
-        Vec3 pull = BlackHoleGravity.perTick(player);
+        // thrust (FlightPhysics.holdsAgainst). A ship in its reach falls by the pull at its middle (BlackHolePull), and its frame takes that
+        // up as it speeds up (ShipFrame.speed, next tick), so the body is judged from the frame less the ship's fall this tick: the step
+        // feels only the tide, the pull where the body is less the ship's (a few hundredths of a b/s² a block off the middle), which the
+        // dampener holds against as against any weak pull, and the body moves by the frame, as the ship does. Before, the whole pull went on
+        // after the step, unbraked: a body beside an orbiting deck rode a tick's fall ahead of it, wandering a block, and the tide crept it
+        // off (frame-tidal-hold).
         boolean framed = ShipFrame.ship(player) != null;
+        Vec3 falls = framed ? shipPull(player) : Vec3.ZERO;
+        Vec3 pull = BlackHoleGravity.perTick(player).subtract(falls);
         Vec3 next = FlightPhysics.step(
-                velocity.subtract(frame),
+                velocity.subtract(frame.subtract(falls)),
                 thrust(player, input),
                 Energy.canPowerSystems(player),
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
@@ -318,12 +323,26 @@ public final class ThrusterFlight {
                 down(player),
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
                 FlightPhysics.sideShare(input),
-                framed ? Vec3.ZERO : pull,
+                pull,
                 Config.BLACK_HOLE_DAMPENER_HOLD.get(),
-                framed ? 0.0 : BlackHoleGravity.escape(player)).add(frame).add(framed ? pull : Vec3.ZERO);
+                framed ? 0.0 : BlackHoleGravity.escape(player)).add(frame);
         // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
         double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);
+    }
+
+    /**
+     * The pull the ship whose frame {@code player} flies in falls by this tick, blocks a tick: the black hole's at the ship's middle, as the
+     * ship layer gives it ({@link com.voidreclaimer.blackhole.BlackHolePull#pull}); on a client, by the hole the server told of. None
+     * without a frame, and none where the body feels no pull of its own for being out of deep space or carried by another mod.
+     */
+    public static Vec3 shipPull(Player player) {
+        dev.ryanhcode.sable.sublevel.SubLevel ship = ShipFrame.ship(player);
+        if (ship == null || !ModDimensions.isDeepSpace(player.level()) || com.voidreclaimer.api.CarriedEntities.isCarried(player)) {
+            return Vec3.ZERO;
+        }
+        org.joml.Vector3dc middle = ship.logicalPose().position();
+        return BlackHoleGravity.perTickAt(player.level(), new Vec3(middle.x(), middle.y(), middle.z()));
     }
 
     /** The recall winch overrides thrust; otherwise a clipped tether acts as a leash. */
