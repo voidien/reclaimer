@@ -198,14 +198,18 @@ public final class CamCheckMath {
 
     /** The CSV's first line. */
     public static final String CSV_HEADER = "frame,time_s,phase,exp_yaw,exp_pitch,exp_roll,exp_x,exp_y,exp_z,"
-            + "act_yaw,act_pitch,act_roll,act_x,act_y,act_z,body_x,body_y,body_z,speed_bps,angle_err,pos_err";
+            + "act_yaw,act_pitch,act_roll,act_x,act_y,act_z,body_x,body_y,body_z,speed_bps,angle_err,pos_err,view_yaw,view_pitch,flight_roll";
 
-    /** One frame's CSV line, the columns of {@link #CSV_HEADER}. */
-    public static String csvRow(int frame, double seconds, int phase, Frame f, Vec3 body, double speed) {
+    /**
+     * One frame's CSV line, the columns of {@link #CSV_HEADER}; the last three are the game's own values that frame: the player's view
+     * yaw and pitch and the flight roll, as the camera handlers read them, so a WARN can be told from a fault in the sums.
+     */
+    public static String csvRow(int frame, double seconds, int phase, Frame f, Vec3 body, double speed, float viewYaw, float viewPitch,
+            float flightRoll) {
         FlightAttitude e = angles(f.expectedForward, f.expectedUp);
         FlightAttitude a = angles(f.forward, f.up);
-        return String.format(Locale.ROOT, "%d,%.4f,%d,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.5f",
+        return String.format(Locale.ROOT, "%d,%.4f,%d,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.5f,%.3f,%.3f,%.3f",
                 frame, seconds, phase, e.yaw(), e.pitch(), e.roll(), f.expectedPos.x, f.expectedPos.y, f.expectedPos.z,
-                a.yaw(), a.pitch(), a.roll(), f.pos.x, f.pos.y, f.pos.z, body.x, body.y, body.z, speed, f.angleError(), f.positionError());
+                a.yaw(), a.pitch(), a.roll(), f.pos.x, f.pos.y, f.pos.z, body.x, body.y, body.z, speed, f.angleError(), f.positionError(), viewYaw, viewPitch, flightRoll);
     }
 }

@@ -143,8 +143,9 @@ class CamCheckMathTest {
 
     @Test
     void aCsvRowHasEveryHeaderColumn() {
-        String row = CamCheckMath.csvRow(3, 0.25, 1, frame(10, 10, 1), new Vec3(1, 2, 3), 4.5);
+        String row = CamCheckMath.csvRow(3, 0.25, 1, frame(10, 10, 1), new Vec3(1, 2, 3), 4.5, 10f, 0f, -180f);
         assertEquals(CamCheckMath.CSV_HEADER.split(",").length, row.split(",").length);
         assertTrue(row.startsWith("3,0.2500,1,10.000,0.000,0.000,"));
+        assertTrue(row.endsWith(",10.000,0.000,-180.000"));
     }
 }

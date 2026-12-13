@@ -6,6 +6,7 @@ import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.client.camera.OrbitCamera;
+import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
 import com.voidreclaimer.flight.FlightAttitude;
@@ -364,7 +365,8 @@ public final class CamCheck {
         if (r.csv != null) {
             try {
                 r.csv.write(CamCheckMath.csvRow(r.frames, (now - r.startNanos) / 1.0e9, r.phase, frame, player.position(),
-                        player.getDeltaMovement().length() * 20.0));
+                        player.getDeltaMovement().length() * 20.0, player.getViewYRot(partial), player.getViewXRot(partial),
+                        ClientFlightRoll.roll(player, partial)));
                 r.csv.newLine();
             } catch (IOException e) {
                 r.csv = null;
