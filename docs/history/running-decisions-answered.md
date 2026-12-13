@@ -2,6 +2,32 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-12: 4 answers
+
+- `n1212c-idea-parked-helm-holds-catchup` A parked Helm holds its vessel where it woke during an orbit catch-up: **Build it** Being built in solo 12-12c: "If it makes sense".
+- `n1212c-da-orbit-decks-fitted` Orbit scene decks: a Gravity Generator and a gyroscope on every deck: **Keep (recommended)** Kept as built.
+- `n1212c-da-carried-frame-tracked-early` Sable tracking a carried guest waits for the coast to end: **Keep (recommended)** Kept as built.
+- `n1212c-da-cf-pack-with-cc` `cf_pack.py --with-cc`: CC: Tweaked inside the pack: **Keep (recommended)** Kept as built.
+
+## Moved 2026-12-12: 16 answers
+
+- `n1212c-q-salvage-fallback-at-rest` A Salvage Tool break that falls back to a plain break: contents at rest too: **Keep: at rest, as n1125d says (recommended)** Kept as built (zero-g-contents-at-rest).
+- `n1212c-q-dampener-frame-pick` Choose the dampener's frame by hand (Ctrl+Z): **Build it as proposed (recommended)** Being built in solo 12-12c, with the Ctrl+Z aim reach at 64 blocks: "Change the blocks to within 64 not 48".
+- `n1212c-idea-debug-ledger-seats-away` `debug ledger seats_away [player] [clear]`: write a lost seat line by hand: **No** Dropped; nothing built.
+- `n1212c-idea-fault-reads-faults-file` `tools/fault.py --file FAULTS.txt` reads a faults file itself: **Build it** Being built in solo 12-12c.
+- `n1212c-idea-away-ledgers-one-file` One overworld ledger for players away, in place of three: **Build it** Being built in solo 12-12c.
+- `n1212c-idea-carried-frame-tests` One GameTest class for carried frames: **Build it** Being built in solo 12-12c.
+- `n1212c-idea-debug-drops` A read-only `debug drops [radius]`: **Later (recommended)** Left for later; nothing built.
+- `n1212c-idea-mp-check-rejoin-carried` `mp.sh check-rejoin-carried`: server and client frames side by side: **Later (recommended)** Left for later; nothing built.
+- `n1212c-da-seats-away-logout-lines` A lost Uplink Seat is found through a line written at every logout: **Keep (recommended)** Kept as built.
+- `n1212c-da-zero-g-contents-at-rest` How a body's break puts a block's contents at rest in zero-G: **Keep (recommended)** Kept as built.
+- `n1212c-da-cf-pack-docker` How `cf_pack.py server --docker` runs the server: **Keep (recommended)** Kept as built.
+- `n1212c-da-cf-pack` The play-test pack script's defaults: **Keep (recommended)** Kept as built.
+- `n1212c-da-removal-paths-helper` `RemovalPaths`: one helper takes an item-holding block through every removal: **Keep (recommended)** Kept as built.
+- `n1212c-da-carried-coast-through-steer` A steer during the carry's coast keeps the coast running: **Keep (recommended)** Kept as built.
+- `n1212c-da-orbit-scene-helm` `scene orbit hole aboard` seats you at the Helm; `scene orbit aboard` still stands you: **Keep (recommended)** Kept as built.
+- `n1212c-da-heldecks-column` `HeldDecks.column`: a column ship for relief and collision tests: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-12: 24 answers
 
 - `n1212c-idea-mp-fresh-world` `mp.sh server start --fresh`: a clean world for each run: **Later (recommended)** Later: not built.
