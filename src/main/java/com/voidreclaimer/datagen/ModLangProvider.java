@@ -483,7 +483,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.no_drive", "Jump refused: this vessel carries no Jump Drive");
         add("message.void_reclaimer.jump.spooling", "Jump refused: this vessel is spooling already");
         add("message.void_reclaimer.jump.resting", "Jump refused: the drives are settling after a cancelled spool");
-        add("message.void_reclaimer.jump.catching_up", "Jump refused: this vessel is still catching up on its orbit; try again in a few seconds");
+        add("message.void_reclaimer.jump.catching_up", "Jump refused: this vessel is still catching up on its orbit");
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
