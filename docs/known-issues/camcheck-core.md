@@ -1,3 +1,0 @@
-area: World, flight and dust
-
-Looping over the top with the free flight turn flips the drawn view upside down and rolls it back over about 0.9 s (found by `/vrclient camcheck turn`, 2026-12-13): at the top `FlightAttitude.of` turns the yaw and the roll half round together (the same view), and `client/camera/CameraSettle` sees the roll target jump 180° in one frame in the same mode (`RollSettle.jumped`) and eases it, so the screen snaps upside down and spins back at about 1.5° a frame. The game's yaw, pitch and flight roll stay right; only the drawn roll lags. camcheck-core 2026-12-13 (`camcheck-core`, 2026-12-13)
