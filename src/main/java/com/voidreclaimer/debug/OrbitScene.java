@@ -10,6 +10,7 @@ import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.space.hold.Holds;
@@ -52,7 +53,9 @@ import net.minecraft.world.phys.Vec3;
  * round the nearest small real black hole instead ({@link #goToHole}): {@link #HOLE_EDGES} edge radii out (the owner's answer: 3.5, 8 and 16;
  * 28, 64 and 128 blocks round a small hole of its kind's mass), at the circle's speed for that hole's real pull, named {@link #HOLE_PREFIX}
  * and the radius. The hole is real: it pulls bodies too, and a deck pushed inside its edge is gone with all aboard. So the view is past
- * its reach, straight over its middle, where every deck is still within 128 blocks across and stays loaded.
+ * its reach, straight over its middle, where every deck is still within 128 blocks across and stays loaded. Its {@code aboard} seats the
+ * player at the deck's Helm ({@link #seatAtHelm}, the owner's Build it on n1212c-idea-orbit-scene-helm), ready to fly round the real
+ * hole; the test hole's {@code aboard} still stands the player held on its deck.
  *
  * <p>{@code scene orbit launch} (the owner's ask of 2026-12-10) sets one deck at rest {@link #LAUNCH_EDGES} edge radii from that hole, with
  * a burn armed ({@link OrbitBurn}): it pushes itself, no harder than a Drone's thrust, to the circle's speed there and coasts on in orbit.
@@ -275,7 +278,7 @@ public final class OrbitScene {
                             OrbitBurn.arm(deck, hole.centre(), hole.strength(), OrbitBurn.CAP);
                         }
                     }, () -> {});
-                });
+                }, false);
             }
         }
         return view;
@@ -399,7 +402,8 @@ public final class OrbitScene {
                 Vec3 feet = spot == null ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
                 DebugAttractor.launch(deck, start.velocity());
                 if (feet != null && player != null) {
-                    ride(level, deck, feet, spot.yaw(), ride, player, view);
+                    // Round a real hole the rider sits at the Helm, ready to fly (the owner's Build it on n1212c-idea-orbit-scene-helm).
+                    ride(level, deck, feet, spot.yaw(), ride, player, view, null, HOLE_PREFIX.equals(prefix));
                 }
             }
         }
@@ -426,12 +430,15 @@ public final class OrbitScene {
      * there. Waits up to {@link SceneArrival#MOST_TICKS} ticks; a build again in the meantime takes its place.
      */
     private static void ride(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, Ride ride, ServerPlayer player, TestScenes.View view) {
-        ride(level, deck, feet, yaw, ride, player, view, null);
+        ride(level, deck, feet, yaw, ride, player, view, null, false);
     }
 
-    /** {@link #ride(ServerLevel, ServerSubLevel, Vec3, float, Ride, ServerPlayer, TestScenes.View)}, then {@code then}, if any, once it is done. */
+    /**
+     * {@link #ride(ServerLevel, ServerSubLevel, Vec3, float, Ride, ServerPlayer, TestScenes.View)}, then {@code then}, if any, once it is done;
+     * with {@code helm} the player is seated at the deck's Helm ({@link #seatAtHelm}) in place of standing on it (a shell is set down as ever).
+     */
     private static void ride(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, Ride ride, ServerPlayer player, TestScenes.View view,
-                             @Nullable Runnable then) {
+                             @Nullable Runnable then, boolean helm) {
         long builtAt = level.getGameTime();
         // Its middle, as the hold rule asks the fields: a body's middle, here a block above its feet.
         java.util.function.BooleanSupplier ready = () -> deck.isRemoved() || player.hasDisconnected()
@@ -440,13 +447,44 @@ public final class OrbitScene {
             if (deck.isRemoved() || player.hasDisconnected()) {
                 return;
             }
-            List<Component> said = ride.shell() ? parkShell(level, deck, feet, yaw, player) : standAboard(level, deck, feet, yaw, player, view);
+            List<Component> said = ride.shell() ? parkShell(level, deck, feet, yaw, player)
+                    : helm ? seatAtHelm(level, deck, feet, yaw, player, view) : standAboard(level, deck, feet, yaw, player, view);
             said.forEach(player::sendSystemMessage);
             if (then != null) {
                 then.run();
             }
         }, () -> player.sendSystemMessage(Component.literal("The field on " + deck.getName() + " was not up after "
                 + SceneArrival.MOST_TICKS / 20 + " seconds: trying anyway").withStyle(ChatFormatting.GOLD)));
+    }
+
+    /**
+     * Seats {@code player} at the Helm of {@code deck} ({@code scene orbit hole aboard}, the owner's Build it on n1212c-idea-orbit-scene-helm),
+     * as {@code scene orbit rock aboard} does ({@link OrbitRockScene}), so the deck can be flown round the real hole at once. A body held on
+     * a ship is let go first. Where it cannot be seated (no Helm aboard, or someone in its chair) it stands on the deck held instead
+     * ({@link #standAboard}), and is told. Returns what to say.
+     */
+    public static List<Component> seatAtHelm(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player, TestScenes.View view) {
+        HelmBlockEntity helm = OrbitRockScene.helm(level, deck);
+        if (helm != null) {
+            if (Holds.isHeld(player)) {
+                Holds.release(player);
+            }
+            Vec3 chair = deck.logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+            player.teleportTo(level, chair.x, chair.y + 1, chair.z, yaw, 10f);
+            if (helm.seat(player)) {
+                List<Component> said = new ArrayList<>();
+                said.add(Component.literal(String.format(Locale.ROOT, "Seated at the Helm of %s: the deck goes on round the black hole with you, a lap of about %.0f s, "
+                        + "and flies from here", deck.getName(), lap(level, deck))));
+                said.add(Component.literal("Read the deck with debug orbit, our ticks' cost with debug tickcost; scene orbit aboard (round the test hole) still stands you on its deck")
+                        .withStyle(ChatFormatting.GRAY));
+                return said;
+            }
+        }
+        List<Component> said = new ArrayList<>();
+        said.add(Component.literal("Could not seat you at the Helm of " + deck.getName() + (helm == null ? " (no Helm aboard)" : " (its chair is taken)")
+                + ", so you stand on it instead").withStyle(ChatFormatting.GOLD));
+        said.addAll(standAboard(level, deck, feet, yaw, player, view));
+        return said;
     }
 
     /**

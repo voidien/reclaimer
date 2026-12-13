@@ -74,6 +74,7 @@ jobs:
           python3 tools/test_check_held.py
           python3 tools/test_check_held_loop.py
           python3 tools/test_owed_looks.py
+          python3 tools/test_cf_pack.py
           python3 tools/test_quick_idle.py
           python3 tools/test_playtest_report.py
           python3 tools/test_quick_hud.py

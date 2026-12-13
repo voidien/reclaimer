@@ -175,6 +175,23 @@ public final class HeldDecks {
     }
 
     /**
+     * A ship that is one column of {@code height} iron blocks standing up from {@code pos}, lined up with the world's cells (not turned),
+     * for a relief or collision test against a hull: one call where such a test bent {@link #build} into a column through its extra
+     * blocks (the owner's Build it on n1212c-idea-heldecks-column). The deck's top is the column's top face. Clears as {@link #build}.
+     */
+    public static Deck column(ServerLevel level, BlockPos pos, int height) {
+        if (height < 1) {
+            throw new IllegalArgumentException("a column needs at least one block, not " + height);
+        }
+        Deck base = build(level, pos, 0, new Quaterniond(), (space, above) -> {
+            for (int up = 0; up < height - 1; up++) {
+                space.setBlock(above.above(up), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+        });
+        return new Deck(base.ship(), base.top().add(0.0, height - 1, 0.0));
+    }
+
+    /**
      * Puts {@code entity} at {@code local} on the deck, held to it and pulled at normal gravity, adding it to {@code level} unless it is
      * there already (a shell, which {@code BodyHost.spawn} adds). A mob loses its goals: it falls but doesn't wander.
      */
