@@ -448,10 +448,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 entity.getViewYRot(partialTick), Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot));
         float pitch = held != null ? (pitches ? held.pitch() : 0f) : !pitches ? 0f : heading != null ? heading.pitch() : entity.getViewXRot(partialTick);
         // The player's own body rolls with its flight roll (Q/E and the free mouse turn), as its camera does, a big one as its heading
-        // follows; another's big body as the server heard it. One that stands upright doesn't.
+        // follows; another's body as the server heard it, its heading's roll while a big one lags its view, else its view's roll (a small
+        // body's too, which once never rolled on another's screen). One that stands upright doesn't.
         float roll = !pitches || posed || held != null ? 0f
                 : entity instanceof net.minecraft.client.player.LocalPlayer local ? flightRoll(local, partialTick, heading)
-                : heading != null ? heading.roll() : 0f;
+                : heading != null ? heading.roll()
+                : entity instanceof net.minecraft.world.entity.player.Player other ? com.voidreclaimer.body.BodyTurning.heardRoll(other) : 0f;
         poseStack.mulPose(BodyLook.turn(yaw, pitch, roll, spec == null ? 0f : spec.yaw()));
         BodyRigSpec.Lean lean = spec == null ? BodyRigSpec.Lean.NONE : spec.lean();
         // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
