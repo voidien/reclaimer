@@ -20,27 +20,44 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * client takes relative and so keeps the speed it had.
  * <p>{@code frame}: the vessel an armed guest back from a logout was carried with, whose frame their dampener keeps until they first steer
  * ({@code flight.ShipFrame#carried}; the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12), as Sable does not track them to it again.
- * Empty for anyone else.
+ * Empty for anyone else. It names where the hull's middle was at the carry too, so the frame's first seconds of coasting fall by the pull
+ * there, as the hull does: the client's copy of the vessel is still gliding from the carry then and is not read (rejoin-coast-jump).
  */
-public record AddSpeedPayload(double x, double y, double z, Optional<UUID> frame) implements CustomPacketPayload {
+public record AddSpeedPayload(double x, double y, double z, Optional<Frame> frame) implements CustomPacketPayload {
     public static final Type<AddSpeedPayload> TYPE = new Type<>(VoidReclaimer.id("add_speed"));
+
+    /** The vessel whose frame the player keeps, and where its middle was at the carry, in the world. */
+    public record Frame(UUID vessel, Vec3 middle) {
+        public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, Frame::vessel,
+                ByteBufCodecs.DOUBLE, frame -> frame.middle().x,
+                ByteBufCodecs.DOUBLE, frame -> frame.middle().y,
+                ByteBufCodecs.DOUBLE, frame -> frame.middle().z,
+                (vessel, x, y, z) -> new Frame(vessel, new Vec3(x, y, z)));
+
+        /** The middle, or null where it is not a finite place (the coast then falls by the pull where the body is). */
+        @javax.annotation.Nullable
+        public Vec3 finiteMiddle() {
+            return Double.isFinite(middle.x) && Double.isFinite(middle.y) && Double.isFinite(middle.z) ? middle : null;
+        }
+    }
 
     public static final StreamCodec<ByteBuf, AddSpeedPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, AddSpeedPayload::x,
             ByteBufCodecs.DOUBLE, AddSpeedPayload::y,
             ByteBufCodecs.DOUBLE, AddSpeedPayload::z,
-            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), AddSpeedPayload::frame,
+            ByteBufCodecs.optional(Frame.STREAM_CODEC), AddSpeedPayload::frame,
             AddSpeedPayload::new);
 
     /** Client-side receiver, installed by the client entrypoint; keeps this class free of client references. */
-    public static volatile BiConsumer<Vec3, Optional<UUID>> clientHandler = (speed, frame) -> {};
+    public static volatile BiConsumer<Vec3, Optional<Frame>> clientHandler = (speed, frame) -> {};
 
     public static AddSpeedPayload of(Vec3 perTick) {
         return of(perTick, Optional.empty());
     }
 
-    /** As {@link #of(Vec3)}, with the vessel whose frame the dampener keeps until the player first steers. */
-    public static AddSpeedPayload of(Vec3 perTick, Optional<UUID> frame) {
+    /** As {@link #of(Vec3)}, with the vessel whose frame the dampener keeps until the player first steers, and its middle at the carry. */
+    public static AddSpeedPayload of(Vec3 perTick, Optional<Frame> frame) {
         return new AddSpeedPayload(perTick.x, perTick.y, perTick.z, frame);
     }
 
