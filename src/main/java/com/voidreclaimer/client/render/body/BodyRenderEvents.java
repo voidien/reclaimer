@@ -25,7 +25,11 @@ public final class BodyRenderEvents {
         private static void onCameraDistanceWork(CalculateDetachedCameraDistanceEvent event) {
             net.minecraft.world.entity.player.Player player = net.minecraft.client.Minecraft.getInstance().player;
             float radius = player == null ? 0f : BodyBounds.radius(com.voidreclaimer.body.Bodies.view(player));
-            event.setDistance(cameraDistance(event.getDistance(), event.getEntityScalingFactor(), radius) * com.voidreclaimer.client.camera.OrbitCamera.zoom());
+            float scale = event.getEntityScalingFactor();
+            float body = cameraDistance(event.getDistance(), scale, radius) * scale;
+            // Seated at a Helm, the camera stands back by the ship's size instead (HelmCamera); elsewhere this is the body's own distance.
+            float blocks = com.voidreclaimer.client.camera.HelmCamera.distance(event.getCamera().getEntity(), event.getCamera().getPosition(), body);
+            event.setDistance(com.voidreclaimer.client.camera.HelmCameraMath.eventDistance(blocks, scale, com.voidreclaimer.client.camera.OrbitCamera.zoom()));
         }
 
         @SubscribeEvent

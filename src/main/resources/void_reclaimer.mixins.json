@@ -85,6 +85,7 @@
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "CameraShipClipMixin",
     "ClientServerMovedMixin",
     "ClientTeleportGForceMixin",
     "ClientPlaytestCorrectionMixin",
