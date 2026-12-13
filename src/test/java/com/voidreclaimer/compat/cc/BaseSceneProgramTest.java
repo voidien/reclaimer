@@ -182,25 +182,12 @@ class BaseSceneProgramTest {
      * flew, one "fly x y z" for each hold.
      */
     private static List<String> patrol(String range) {
-        LuaRun.Result result = LuaRun.run("""
+        LuaRun.Result result = LuaRun.run(LuaRun.VESSEL + """
                 __pos = { x = 14, y = 0, z = 0 }
-                local helm = {
-                  getPosition = function() return { x = __pos.x, y = __pos.y, z = __pos.z } end,
-                  holdPosition = function(x, y, z) __pos = { x = x, y = y, z = z } print(string.format("fly %g %g %g", x, y, z)) return true end,
-                  isDocked = function() return false end, isOnShip = function() return true end, getPilot = function() return nil end,
-                  getVesselName = function() return "Base Vessel" end, getDockedTo = function() return nil end, hasControl = function() return true end,
-                  getSupplies = function() return { energy = 0, energyCapacity = 0, fuel = 0 } end, clearAutopilot = function() end,
-                }
-                local sensor = { scan = function() return {} end, range = """ + range + """
-                 }
-                peripheral = { find = function(kind)
-                  if kind == "void_reclaimer:helm" then return helm elseif kind == "void_reclaimer:vessel_sensor" then return sensor end
-                end }
-                local file = { writeLine = function() end, write = function() end, close = function() end, readAll = function() return "home" end }
-                fs = { open = function() return file end, exists = function(name) return name == "patrol.home" end }
+                __files["patrol.home"] = "home"
+                fake.sensor.range = """ + range + """
+
                 textutils.unserialize = function() return { x = 0, y = 0, z = 0 } end
-                function sleep() end
-                shell = { run = function(name) print("run " .. name) end }
                 """, "patrol", BaseSceneComputer.PATROL);
         assertNull(result.error(), "patrol flies to the end: " + result.out());
         assertEquals("run dock", result.out().get(result.out().size() - 1), "patrol ends by docking: " + result.out());
@@ -268,26 +255,12 @@ class BaseSceneProgramTest {
 
     /** Runs {@code door watch} over the events {@code script} lists, with stand-ins for the iris, redstone, timers and files; what the iris was told. */
     private static List<String> doorWatch(String script) {
-        LuaRun.Result result = LuaRun.run("""
-                __files, __input, __timers = {}, {}, 0
-                peripheral = { find = function(kind)
-                  if kind ~= "void_reclaimer:iris_hatch" then return nil end
-                  return { open = function() print("open") end, close = function() print("close") end }
-                end }
-                redstone = { getSides = function() return { "left", "right", "back" } end, getInput = function(side) return __input[side] == true end }
-                fs = { exists = function(name) return __files[name] ~= nil end }
-                os = os or {}
-                function os.startTimer() __timers = __timers + 1 return __timers end
-                local events = {
+        LuaRun.Result result = LuaRun.run(LuaRun.VESSEL + """
+                fake.peripherals = { ["void_reclaimer:iris_hatch"] = { open = function() print("open") end, close = function() print("close") end } }
+                redstone.getSides = function() return { "left", "right", "back" } end
+                fake.events = {
                 """ + script + """
                 }
-                local next = 0
-                function os.pullEventRaw()
-                  next = next + 1
-                  local step = events[next]
-                  if not step then error("no more events") end
-                  return step()
-                end
                 """, "door", BaseSceneComputer.DOOR, "watch");
         assertTrue(result.error() != null && result.error().contains("no more events"), "door watch ends only when the events do: " + result.error());
         return result.out();
@@ -319,33 +292,19 @@ class BaseSceneProgramTest {
 
     /** Runs the dockmaster over the events {@code script} lists, with stand-ins; what it did to the clamp, with the events' own marks. */
     private static List<String> dockmaster(String script) {
-        LuaRun.Result result = LuaRun.run("""
-                __input, __docked, __scans, __timers = {}, true, {}, 0
+        LuaRun.Result result = LuaRun.run(LuaRun.VESSEL + """
+                __docked = true
                 local clamp = { getDockedName = function() return "Base Vessel" end, isDocked = function() return __docked end,
                   release = function() __docked = false print("released") return "RELEASED" end }
-                local modem = { isWireless = function() return true end }
-                local sensor = { scan = function() return table.remove(__scans, 1) or {} end }
-                peripheral = {
-                  find = function(kind) if kind == "void_reclaimer:docking_clamp" then return clamp elseif kind == "modem" then return modem
-                    elseif kind == "void_reclaimer:vessel_sensor" then return sensor end end,
-                  getName = function(p) if p == clamp then return "front" end return "top" end,
-                }
-                rednet = { open = function() end, host = function() end, send = function() end }
-                redstone = { getSides = function() return { "front", "back", "left", "right", "top", "bottom" } end,
-                  getInput = function(side) return __input[side] == true end,
-                  setOutput = function(side, on) if side == "front" then print("clamp power " .. tostring(on)) elseif on then print("power " .. side) end end }
-                os = os or {}
-                function os.startTimer() __timers = __timers + 1 return __timers end
-                local events = {
+                fake.peripherals = { ["void_reclaimer:docking_clamp"] = clamp, modem = { isWireless = function() return true end },
+                  ["void_reclaimer:vessel_sensor"] = fake.sensor }
+                fake.sides[clamp] = "front"
+                redstone.setOutput = function(side, on)
+                  if side == "front" then print("clamp power " .. tostring(on)) elseif on then print("power " .. side) end
+                end
+                fake.events = {
                 """ + script + """
                 }
-                local next = 0
-                function os.pullEvent()
-                  next = next + 1
-                  local step = events[next]
-                  if not step then error("no more events") end
-                  return step()
-                end
                 """, "dockmaster", BaseSceneComputer.DOCKMASTER);
         assertTrue(result.error() != null && result.error().contains("no more events"), "the dockmaster ends only when the events do: " + result.error());
         return result.out().stream().filter(line -> line.startsWith("clamp power") || line.startsWith("power") || line.equals("released") || line.startsWith("tick")).toList();
