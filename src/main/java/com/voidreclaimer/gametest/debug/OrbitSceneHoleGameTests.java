@@ -5,10 +5,15 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.BuiltinBlackHoles;
 import com.voidreclaimer.debug.DebugAttractor;
+import com.voidreclaimer.debug.OrbitRockScene;
 import com.voidreclaimer.debug.OrbitScene;
+import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -19,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -116,6 +122,65 @@ public final class OrbitSceneHoleGameTests {
                 helper.assertTrue(wrong == null, wrong + read);
                 helper.succeed();
             });
+        });
+    }
+
+    /** The most ticks the scene may take to seat the player: it waits for the deck's field, which comes up in the generator's first tick. */
+    private static final int MOST_SEAT_WAIT = 80;
+
+    /**
+     * {@code scene orbit hole aboard} (the owner's Build it on n1212c-idea-orbit-scene-helm) seats the player at the Helm of the innermost
+     * deck within {@link #MOST_SEAT_WAIT} ticks: riding that Helm's seat, the Helm's pilot, and not held standing on the deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "hole_orbit_scene_helm")
+    public static void theHoleSceneAboardSeatsThePlayerAtTheHelm(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        BlackHoles.Hole hole = OrbitScene.nearestSmall(space, spawn);
+        helper.assertTrue(hole != null, "no small black hole within " + OrbitScene.HOLE_SEARCH_REGIONS + " regions of spawn");
+        int[] radii = OrbitScene.holeRadii(hole);
+        List<long[]> forced = force(space, BlockPos.containing(hole.centre()), radii[radii.length - 1] + 16);
+        Vec3 view = OrbitScene.holeView(space, hole).at();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, view.x, view.y, view.z);
+        Runnable tidy = () -> {
+            player.stopRiding();
+            Holds.release(player);
+            TestPlayers.remove(player);
+            OrbitScene.removeAll(space, OrbitScene.HOLE_PREFIX);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        ServerSubLevel[] deck = new ServerSubLevel[1];
+        int[] waited = {0};
+        // Each tick once built, at the test's top level: a runnable given again to runAfterDelay from inside itself is dropped.
+        helper.onEachTick(() -> {
+            ServerSubLevel ship = deck[0];
+            if (ship == null) {
+                return;
+            }
+            HelmBlockEntity helm = OrbitRockScene.helm(space, ship);
+            if (helm != null && helm.pilot() == player && player.getVehicle() instanceof HelmSeat) {
+                deck[0] = null;
+                boolean held = Holds.isHeld(player);
+                tidy.run();
+                helper.assertTrue(!held, "seated at the Helm, the player should not be held standing on the deck too");
+                helper.succeed();
+            } else if (++waited[0] >= MOST_SEAT_WAIT) {
+                deck[0] = null;
+                String where = "riding " + player.getVehicle() + ", held " + Holds.isHeld(player) + ", Helm " + (helm == null ? "none" : "pilot " + helm.pilot());
+                tidy.run();
+                helper.fail("the scene did not seat the player at the Helm of " + ship.getName() + " within " + MOST_SEAT_WAIT + " ticks: " + where);
+            }
+        });
+        // A while for the forced chunks to load, and with them any deck an earlier run left, which building takes away.
+        helper.runAfterDelay(40, () -> {
+            OrbitScene.buildAtHole(space, hole, new OrbitScene.Ride(false, radii[0]), player);
+            deck[0] = named(space, OrbitScene.deckName(OrbitScene.HOLE_PREFIX, radii[0]));
+            if (deck[0] == null) {
+                tidy.run();
+                helper.fail("the scene built no deck " + OrbitScene.deckName(OrbitScene.HOLE_PREFIX, radii[0]));
+            }
         });
     }
 
