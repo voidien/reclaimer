@@ -5,7 +5,7 @@ A follow-up to `clamp-hand-release-holds` (its xhigh review: "a pilot flying in 
 - A script's `getApproach().ready` is false at a held clamp too (it was true, though the clamp would not take the ship); `approachDock` still ends the hold itself (`dockingAsked()`), as before. No new key in the script's table.
 - `debug dock`'s clamp line adds ", held off since a release by hand".
 - Tests: `DockingLayerTest.theVerdictSaysTheRefusalFirstThenWhatTheClampStillNeeds` (held off, its colour, power first), `everyRowFitsTheBlock` (the new row), `AttitudeTest.anApproachIsReadyOnlyWhenTheClampWouldTakeTheShip` (held off), `EveryPayloadRoundTripsTest` (the flag round trips).
-- Not seen in a client: the base scene's cockpit release button shows it; batched with the stretch's look.
+- Client look: in the test client, `scene base`, sat at the vessel's Helm (`debug sit`), the powered clamp released by hand (`debug dock off`): docking mode's block reads "LET GO: BACK OFF THE FACE" in amber under the yaw and level row, all five rows clear at 1280 x 720, GUI 3; `debug dock` says "held off since a release by hand … not ready" and `debug clamp` "HELD OFF" (`~/Projects/reclaimer-audit/solo-1213a/clamp-held-approach/`, `look.sh`, `cha-held-off.png`).
 
 ## Decisions pending (for the owner)
 - (n1213a-da-clamp-held-approach-words) A held clamp's docking verdict reads "LET GO: BACK OFF THE FACE", shown after power and before a blocked face; a script's `getApproach().ready` turns false there with no new key. Undo: other words, or a `heldOff` key in the script's table.
