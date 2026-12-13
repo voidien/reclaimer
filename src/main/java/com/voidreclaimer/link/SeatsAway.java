@@ -3,7 +3,7 @@ package com.voidreclaimer.link;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.core.AwayLedger;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.Collection;
 import java.util.HashMap;
@@ -28,8 +28,8 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * may never come), which seat it is, and for a body left aboard a vessel through its own Uplink, which vessel; the edge marks the line lost
  * as it takes a vessel with that seat aboard, or that vessel ({@link #lost}); and at the player's next login a lost line marks their link's
  * seat lost at the game time the edge took it, as {@code Links.seatLost} would have at the take had they been here. Their wake is then told
- * of it as anyone's is ({@code message.void_reclaimer.link.seat_lost}) and goes clear of the reach. It is the overworld's and saved with it,
- * since a player's own data cannot be written while they are away.
+ * of it as anyone's is ({@code message.void_reclaimer.link.seat_lost}) and goes clear of the reach. It is a section of the overworld's
+ * {@link AwayLedger}, saved with it, since a player's own data cannot be written while they are away.
  *
  * <p>A seat broken some other way while its player is away (another LAN player breaks it) marks their line lost the same way, as its
  * block goes ({@link #seatGone}); but a ship that only takes a seat along removes its block and makes it again aboard, so a seat that ticks
@@ -185,7 +185,7 @@ public record SeatsAway(Map<UUID, Line> away) {
 
     /** What the ledger holds for {@code player}, for a test or a readout. */
     public static Optional<Line> of(MinecraftServer server, UUID player) {
-        return server.overworld().getData(ModAttachments.SEATS_AWAY).of(player);
+        return AwayLedger.seats(server).of(player);
     }
 
     /**
@@ -194,18 +194,16 @@ public record SeatsAway(Map<UUID, Line> away) {
      * nothing could mark it again after a crash that kept the vessel's removal. Whether a line was marked.
      */
     public static boolean vesselTaken(MinecraftServer server, List<UUID> seats, UUID vessel) {
-        var ledger = server.overworld();
-        SeatsAway was = ledger.getData(ModAttachments.SEATS_AWAY);
-        return marked(ledger, was.lost(seats, vessel, ledger.getGameTime()));
+        return marked(server, AwayLedger.seats(server).lost(seats, vessel, server.overworld().getGameTime()));
     }
 
-    /** Puts {@code now} on {@code ledger} and on the disk at once if it differs: a mark nothing could make again after a crash. */
-    private static boolean marked(net.minecraft.server.level.ServerLevel ledger, SeatsAway now) {
-        if (now == ledger.getData(ModAttachments.SEATS_AWAY)) {
+    /** Puts {@code now} in the ledger and on the disk at once if it differs: a mark nothing could make again after a crash. */
+    private static boolean marked(MinecraftServer server, SeatsAway now) {
+        if (now == AwayLedger.seats(server)) {
             return false;
         }
-        ledger.setData(ModAttachments.SEATS_AWAY, now);
-        Links.saveLevelDataNow(ledger);
+        AwayLedger.setSeats(server, now);
+        Links.saveLevelDataNow(server.overworld());
         return true;
     }
 
@@ -215,8 +213,7 @@ public record SeatsAway(Map<UUID, Line> away) {
      * ship only moved takes it back off at its next check ({@link #seatStands}). Whether a line was marked.
      */
     public static boolean seatGone(MinecraftServer server, UUID seat) {
-        var ledger = server.overworld();
-        return marked(ledger, ledger.getData(ModAttachments.SEATS_AWAY).lostSeat(seat, ledger.getGameTime()));
+        return marked(server, AwayLedger.seats(server).lostSeat(seat, server.overworld().getGameTime()));
     }
 
     /**
@@ -224,7 +221,7 @@ public record SeatsAway(Map<UUID, Line> away) {
      * off, since it was only moved. Not written to the disk at once: a crash that kept the mark finds the seat standing again at its next check.
      */
     public static void seatStands(MinecraftServer server, UUID seat) {
-        set(server, server.overworld().getData(ModAttachments.SEATS_AWAY).found(seat));
+        set(server, AwayLedger.seats(server).found(seat));
     }
 
     @SubscribeEvent
@@ -248,7 +245,7 @@ public record SeatsAway(Map<UUID, Line> away) {
      */
     static void leaving(ServerPlayer player) {
         MinecraftServer server = player.getServer();
-        SeatsAway was = server.overworld().getData(ModAttachments.SEATS_AWAY);
+        SeatsAway was = AwayLedger.seats(server);
         Optional<LinkState.Link> link = Links.state(player).link();
         Optional<UUID> seat = link.flatMap(LinkState.Link::seat);
         Optional<Line> line = atLogout(seat, link.map(LinkState.Link::seatEnd).orElse(0L),
@@ -276,7 +273,7 @@ public record SeatsAway(Map<UUID, Line> away) {
             return;
         }
         MinecraftServer server = player.getServer();
-        SeatsAway was = server.overworld().getData(ModAttachments.SEATS_AWAY);
+        SeatsAway was = AwayLedger.seats(server);
         Optional<Line> line = was.of(player.getUUID());
         if (line.isEmpty()) {
             return;
@@ -299,9 +296,6 @@ public record SeatsAway(Map<UUID, Line> away) {
     }
 
     static void set(MinecraftServer server, SeatsAway now) {
-        var ledger = server.overworld();
-        if (now != ledger.getData(ModAttachments.SEATS_AWAY)) {
-            ledger.setData(ModAttachments.SEATS_AWAY, now);
-        }
+        AwayLedger.setSeats(server, now);
     }
 }

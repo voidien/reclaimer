@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModDamageTypes;
+import com.voidreclaimer.core.AwayLedger;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.registry.ModCodecs;
@@ -50,8 +51,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * ({@link BlackHoleShips#crewOf}): one logged out aboard came back where they left, with no ship (known issue L159). So the game writes
  * down, as a player logs out aboard, which vessel they were on; the edge marks the vessel lost as it takes it, the one moment it knows (in
  * live play, a Relay keeping it loaded, or when the orbit catch-up finds it fell in while unloaded); and at the player's next login one
- * whose vessel was lost is taken, as if aboard: the body is lost and they wake at a Backup Core, with nothing to salvage. It is the
- * overworld's and saved with it, since a player's own data cannot be written while they are away.
+ * whose vessel was lost is taken, as if aboard: the body is lost and they wake at a Backup Core, with nothing to salvage. It is
+ * a section of the overworld's {@link AwayLedger}, saved with it, since a player's own data cannot be written while they are away.
  *
  * <p>A line is written as its player logs out aboard a vessel in deep space, and as the server stops for each player still here (a guest
  * online when the host stops may never log out); a logout aboard none ends the line, unless {@link #keepAtLogout} keeps it. A vessel
@@ -230,17 +231,17 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /** What the ledger holds for {@code player}, for a test or a readout. */
     public static Optional<Aboard> of(MinecraftServer server, UUID player) {
-        return server.overworld().getData(ModAttachments.CREW_AWAY).of(player);
+        return AwayLedger.crew(server).of(player);
     }
 
     /** Writes {@code line} down for {@code player}. */
     public static void write(MinecraftServer server, UUID player, Aboard line) {
-        set(server, server.overworld().getData(ModAttachments.CREW_AWAY).with(player, line));
+        set(server, AwayLedger.crew(server).with(player, line));
     }
 
     /** Hands over {@code player}'s line and takes it out of the ledger. */
     public static Optional<Aboard> take(MinecraftServer server, UUID player) {
-        CrewAway was = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway was = AwayLedger.crew(server);
         Optional<Aboard> line = was.of(player);
         set(server, was.without(player));
         return line;
@@ -270,7 +271,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             return List.of();
         }
         MinecraftServer server = level.getServer();
-        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway ledger = AwayLedger.crew(server);
         List<ServerPlayer> found = new ArrayList<>();
         for (UUID id : ARMED.keySet()) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
@@ -293,7 +294,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             taken.add(player.getUUID());
             ARMED.remove(player.getUUID());
         }
-        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway ledger = AwayLedger.crew(server);
         CrewAway next = ledger.lost(level.dimension(), vessel, Lost.of(hole, server.overworld().getGameTime()), taken);
         // The crew are taken now, so no older line of theirs (one naming another vessel) is left to take them again later.
         for (UUID id : taken) {
@@ -339,7 +340,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             server.execute(() -> removed(level, vessel));
             return;
         }
-        CrewAway was = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway was = AwayLedger.crew(server);
         CrewAway now = was.removedOtherwise(level.dimension(), vessel);
         if (now != was) {
             for (UUID player : was.aboard().keySet()) {
@@ -376,7 +377,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
      */
     static void leaving(ServerPlayer player, boolean disarm) {
         MinecraftServer server = player.getServer();
-        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway ledger = AwayLedger.crew(server);
         UUID id = player.getUUID();
         Optional<Aboard> had = ledger.of(id);
         boolean deep = ModDimensions.isDeepSpace(player.level());
@@ -419,7 +420,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             return;
         }
         MinecraftServer server = player.getServer();
-        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway ledger = AwayLedger.crew(server);
         Optional<Aboard> line = ledger.of(player.getUUID());
         if (line.isEmpty()) {
             return;
@@ -452,7 +453,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             return;
         }
         MinecraftServer server = event.getServer();
-        CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+        CrewAway ledger = AwayLedger.crew(server);
         for (Iterator<Map.Entry<UUID, Armed>> it = ARMED.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Armed> armed = it.next();
             ServerPlayer player = server.getPlayerList().getPlayer(armed.getKey());
@@ -498,7 +499,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         for (Map.Entry<UUID, Integer> back : List.copyOf(BACK.entrySet())) {
             UUID id = back.getKey();
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            CrewAway ledger = server.overworld().getData(ModAttachments.CREW_AWAY);
+            CrewAway ledger = AwayLedger.crew(server);
             Optional<Aboard> line = ledger.of(id).filter(found -> found.lost().isPresent());
             if (player == null || line.isEmpty()) {
                 BACK.remove(id);
@@ -570,9 +571,6 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     }
 
     static void set(MinecraftServer server, CrewAway now) {
-        var ledger = server.overworld();
-        if (now != ledger.getData(ModAttachments.CREW_AWAY)) {
-            ledger.setData(ModAttachments.CREW_AWAY, now);
-        }
+        AwayLedger.setCrew(server, now);
     }
 }

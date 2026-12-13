@@ -416,13 +416,28 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, BackupCoreList.STREAM_CODEC)
                     .build());
 
-    /** The overworld's: the places of Backup Cores that went while their owners were away, taken off their lists at login (core/CoresGone). Saved, not synced. */
+    /**
+     * The overworld's one ledger of what happened to players while they were away, a section each for the Backup Cores that went
+     * (core/CoresGone), the vessel they logged out aboard (blackhole/CrewAway) and the Uplink Seat they were linked from (link/SeatsAway);
+     * each read and dropped at that player's login (core/AwayLedger). Saved, not synced.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.core.AwayLedger>> AWAY_LEDGER = ATTACHMENT_TYPES.register("away_ledger",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.core.AwayLedger.EMPTY)
+                    .serialize(com.voidreclaimer.core.AwayLedger.CODEC)
+                    .build());
+
+    /**
+     * Old: kept registered only so a world saved before {@link #AWAY_LEDGER} still reads; its lines are moved into that ledger as the
+     * server starts and it is removed (core/AwayLedger#moveOld). The overworld's: the places of Backup Cores that went while their owners
+     * were away (core/CoresGone). Saved, not synced.
+     */
     public static final Supplier<AttachmentType<com.voidreclaimer.core.CoresGone>> CORES_GONE = ATTACHMENT_TYPES.register("cores_gone",
             () -> AttachmentType.builder(() -> com.voidreclaimer.core.CoresGone.EMPTY)
                     .serialize(com.voidreclaimer.core.CoresGone.CODEC)
                     .build());
 
     /**
+     * Old: kept registered only so a world saved before {@link #AWAY_LEDGER} still reads (moved in and removed as the server starts).
      * The overworld's: the players who logged out aboard a vessel, and whether a black hole took it while they were away; one whose vessel
      * was taken is taken at their next login (blackhole/CrewAway). Saved, not synced.
      */
@@ -432,6 +447,7 @@ public final class ModAttachments {
                     .build());
 
     /**
+     * Old: kept registered only so a world saved before {@link #AWAY_LEDGER} still reads (moved in and removed as the server starts).
      * The overworld's: the Uplink Seats players were linked from as they logged out, and whether a black hole took each while they were
      * away; a lost one marks the link's seat lost at their next login (link/SeatsAway). Saved, not synced.
      */
