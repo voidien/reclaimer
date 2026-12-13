@@ -17,7 +17,7 @@ public final class CrashRules {
 
     /**
      * The speed a crash harms a body from, in blocks a second: the one whose impact spike ({@link GForce#impact}) is G-force's instant
-     * {@code limit} in g (2.4 at 30 g), or {@code safe} when that limit is 0 or less, which turns the instant rule off.
+     * {@code limit} in g (5 at 62.5 g), or {@code safe} when that limit is 0 or less, which turns the instant rule off.
      */
     public static double hurtsFrom(double limit, double safe) {
         return limit > 0.0 ? GForce.speedForImpact(limit) * TICKS_PER_SECOND : safe;

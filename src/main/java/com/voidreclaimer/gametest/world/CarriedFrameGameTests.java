@@ -2,14 +2,22 @@ package com.voidreclaimer.gametest.world;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleGravity;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.body.ShipMotion;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.flight.FlightInput;
+import com.voidreclaimer.flight.FlightSettings;
+import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.gametest.TestPlayers;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -162,6 +170,122 @@ public final class CarriedFrameGameTests {
                 }
                 helper.succeed();
             });
+        });
+    }
+
+    /** Blocks the guest sits off the hull's middle, toward the hole: a seat on a small deck's edge. */
+    private static final double COAST_OFF = 4.0;
+    /** Blocks out from the guest's place to the copy of the vessel, which a client's copy still gliding from the carry is that far and more. */
+    private static final double COPY_OFF = 40.0;
+    /** The most the coasting guest may move from its place to the hull's middle, in blocks: it moved 0.02. */
+    private static final double MOST_COAST_OFF = 0.25;
+
+    /**
+     * A guest carried back aboard a vessel round a black hole keeps their place to the hull through the carried frame's coast
+     * (rejoin-coast-jump; the LAN look of rejoin-drift-recheck set them down at the deck and 13 blocks off it 10 s later). Where the pull is
+     * 0.7 of the guest's thrust, too strong for their dampener to hold a free body against, the guest sits {@link #COAST_OFF} blocks off
+     * the hull's middle, idle, dampener on, flown each tick by their own step as a client flies them. One is carried with a vessel whose
+     * pose is {@link #COPY_OFF} blocks further out, as a client's copy is while it glides from the carry; one with a vessel not loaded,
+     * as on a client just through its login. Both must keep their place to the hull's middle, which falls from the carry by the pull at it,
+     * as the ship layer pulls a hull: the coast read the pull at the copy (the guest flung off at up to 10 b/s), and fell by the pull where
+     * the guest is (a free fall from the seat, which the tide takes blocks off the hull's).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "carried_frame_coast")
+    public static void aCoastingGuestKeepsItsPlaceToTheHullsMiddle(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        ServerPlayer probe = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
+        double accel = Handling.of(probe).acceleration();
+        TestPlayers.remove(probe);
+        double gm = hole.strength() / (20.0 * 20.0);
+        double out = Math.sqrt(gm / (0.7 * accel));
+        Vec3 away = null;
+        for (Vec3 way : new Vec3[] {new Vec3(0, 0, 1), new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0)}) {
+            DustField field = DustField.of(space);
+            boolean clear = true;
+            for (double d = out - 2 * COAST_OFF; d <= out + COPY_OFF + 4; d += 2) {
+                clear &= field == null || field.sample(centre.add(way.scale(d))).density() <= 0.0;
+            }
+            if (clear) {
+                away = way;
+                break;
+            }
+        }
+        helper.assertTrue(away != null, "no way out of the black hole free of dust");
+        Vec3 way = away;
+        Vec3 middle = centre.add(way.scale(out));
+        Vec3 seat = middle.subtract(way.scale(COAST_OFF));
+        BlockPos copyAt = BlockPos.containing(centre.add(way.scale(out + COPY_OFF)));
+        TestAreas.inEntityTickingArea(helper, space, BlockPos.containing(centre.add(way.scale(out + COPY_OFF * 0.6))), 3, () -> {
+            HeldDecks.Deck copy = HeldDecks.build(space, copyAt, 2, new Quaterniond(), (level, top) -> {});
+            ServerPlayer seen = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y, seat.z);
+            ServerPlayer unloaded = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y, seat.z);
+            ServerPlayer[] guests = {seen, unloaded};
+            String[] names = {"with the vessel's copy " + COPY_OFF + " blocks out", "with the vessel not loaded"};
+            double[] worst = new double[guests.length];
+            String facts;
+            try {
+                double hold = Config.BLACK_HOLE_DAMPENER_HOLD.get() * accel;
+                Vec3 pull = BlackHoleGravity.perTickAt(space, seat);
+                org.joml.Vector3dc copyMiddle = copy.ship().logicalPose().position();
+                Vec3 atCopy = BlackHoleGravity.perTickAt(space, new Vec3(copyMiddle.x(), copyMiddle.y(), copyMiddle.z()));
+                Vec3 tide = pull.subtract(BlackHoleGravity.perTickAt(space, middle));
+                facts = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f, thrust %.5f, held up to %.5f: the pull at the seat %.5f, at"
+                        + " the copy %.5f, the tide %.5f", out, hole.kindId(), hole.edge(), accel, hold, pull.length(), atCopy.length(), tide.length());
+                helper.assertTrue(pull.length() > hold && pull.subtract(atCopy).length() > 1.2 * hold && tide.length() < hold / 2,
+                        "the test's places do not show the coast's faults: " + facts);
+                // The hull goes out from the hole a little at the carry, to come back about to where it was by the coast's end.
+                Vec3 hull = way.scale(BlackHoleGravity.perTickAt(space, middle).length() * ShipFrame.SETTLE_TICKS / 2.0);
+                java.util.UUID[] vessels = {copy.ship().getUniqueId(), java.util.UUID.randomUUID()};
+                Vec3[] speeds = new Vec3[guests.length];
+                for (int g = 0; g < guests.length; g++) {
+                    ServerPlayer guest = guests[g];
+                    guest.setData(ModAttachments.ENERGY, new EnergyData(50f, guest.getData(ModAttachments.ENERGY).capacity(), false));
+                    guest.setData(ModAttachments.FLIGHT_SETTINGS, FlightSettings.DEFAULT.withDampener(true));
+                    guest.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                    guest.setPos(seat.x, seat.y - guest.getBbHeight() / 2.0, seat.z);
+                    ShipFrame.carried(guest, vessels[g], hull, middle);
+                    speeds[g] = hull;
+                }
+                // The hull's middle, falling from the carry by the pull at it, as the ship layer pulls a hull: the carry's speed is the first tick's.
+                Vec3 hullAt = middle;
+                Vec3 hullSpeed = hull;
+                Vec3 place = seat.subtract(middle);
+                for (int t = 0; t < ShipFrame.SETTLE_TICKS; t++) {
+                    if (t > 0) {
+                        hullSpeed = hullSpeed.add(BlackHoleGravity.perTickAt(space, hullAt));
+                    }
+                    hullAt = hullAt.add(hullSpeed);
+                    for (int g = 0; g < guests.length; g++) {
+                        ServerPlayer guest = guests[g];
+                        ShipFrame.tick(guest);
+                        helper.assertTrue(ShipFrame.coastFall(guest) != null, "the guest " + names[g] + " does not coast at tick " + t + ": "
+                                + ShipFrame.readout(guest));
+                        speeds[g] = ThrusterFlight.step(guest, speeds[g], FlightInput.NONE);
+                        Vec3 to = guest.getBoundingBox().getCenter().add(speeds[g]);
+                        guest.setPos(to.x, to.y - guest.getBbHeight() / 2.0, to.z);
+                        worst[g] = Math.max(worst[g], to.subtract(hullAt).distanceTo(place));
+                    }
+                }
+                StringBuilder moved = new StringBuilder(facts);
+                for (int g = 0; g < guests.length; g++) {
+                    moved.append(String.format(Locale.ROOT, "; the guest %s moved at most %.3f blocks from its place to the hull's middle, going %.3f b/s"
+                            + " against it at the end", names[g], worst[g], speeds[g].subtract(hullSpeed).length() * 20));
+                }
+                facts = moved.toString();
+            } finally {
+                copy.remove(space);
+                for (ServerPlayer guest : guests) {
+                    TestPlayers.remove(guest);
+                }
+            }
+            VoidReclaimer.LOGGER.info("Carried coast: {}", facts);
+            for (int g = 0; g < guests.length; g++) {
+                helper.assertTrue(worst[g] < MOST_COAST_OFF, "the coasting guest " + names[g] + " did not keep its place to the hull: " + facts);
+            }
+            helper.succeed();
         });
     }
 }
