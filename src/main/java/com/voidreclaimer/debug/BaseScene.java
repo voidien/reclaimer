@@ -44,11 +44,13 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -357,7 +359,7 @@ public final class BaseScene {
         BlockState viewport = ModBlocks.VIEWPORT.get().defaultBlockState();
         BlockState battery = ModBlocks.HULL_BATTERY.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
-        // A light-alloy box, bow wall at x 9 and stern wall at x 17, walls at z -3 and 3, floor at 0 and roof at 4: inside, 7 long, 5
+        // A light-alloy box (then shaped as a ship, {@link #shape}), bow wall at x 9 and stern wall at x 17, walls at z -3 and 3, floor at 0 and roof at 4: inside, 7 long, 5
         // wide and 3 high. Light alloy keeps the mass down for the same jets.
         for (int x = 9; x <= 17; x++) {
             for (int y = 0; y <= 4; y++) {
@@ -367,6 +369,7 @@ public final class BaseScene {
                 }
             }
         }
+        shape(level, o);
         // The bow wall: the hatch to the north, viewports to fly by beside it; side viewports along the cockpit and the hold.
         BlockPos hatch = o.offset(SHIP_HATCH.getX(), SHIP_HATCH.getY(), SHIP_HATCH.getZ());
         BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
@@ -381,9 +384,11 @@ public final class BaseScene {
                 set(level, o.offset(9, y, z), viewport);
             }
         }
+        // The hold's sit a row higher, above the swept wings.
         for (int x : new int[] {11, 14}) {
-            set(level, o.offset(x, 2, -3), viewport);
-            set(level, o.offset(x, 2, 3), viewport);
+            int y = x == 14 ? 3 : 2;
+            set(level, o.offset(x, y, -3), viewport);
+            set(level, o.offset(x, y, 3), viewport);
         }
         // The nose, the one block before the bow wall: it lands in the clamp's cell, so the docked hatch faces the station's door.
         set(level, o.offset(NOSE.getX(), NOSE.getY(), NOSE.getZ()), hull);
@@ -483,6 +488,72 @@ public final class BaseScene {
             vessel.setName(VESSEL_NAME);
         }
         return vessel;
+    }
+
+    /**
+     * The vessel's lines, so it reads as a ship and not a box (the owner's undo of 2026-12-13, "less just a box and more of a ship"):
+     * its long edges and its bow and stern edges sloped with Light Alloy stairs and the eight corners cut away, a glass canopy over
+     * the cockpit, a dorsal fin rising toward the stern, the stub wings swept back in cyan, and a cowling round the engine's motor.
+     * Only the outside changes: every room, hatch, seat and machine stays where the scene's tests and programs look for it.
+     */
+    private static void shape(ServerLevel level, BlockPos o) {
+        ModBlocks.HullSet light = ModBlocks.HULL.get(HullGrade.LIGHT_ALLOY.name());
+        BlockState stairs = light.stairs().get().defaultBlockState();
+        BlockState hull = light.block().get().defaultBlockState();
+        BlockState cyan = ModBlocks.HULL.get(HullGrade.CYAN.name()).block().get().defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // Long edges: a roof edge is a lower stair rising inward, a keel edge an upper one.
+        for (int x = 10; x <= 16; x++) {
+            for (int side : new int[] {-3, 3}) {
+                Direction in = side < 0 ? Direction.SOUTH : Direction.NORTH;
+                set(level, o.offset(x, 4, side), slope(stairs, in, Half.BOTTOM));
+                set(level, o.offset(x, 0, side), slope(stairs, in, Half.TOP));
+            }
+        }
+        // Bow and stern edges, across the beam; the corners where three edges meet are cut away.
+        for (int z = -2; z <= 2; z++) {
+            set(level, o.offset(9, 4, z), slope(stairs, Direction.EAST, Half.BOTTOM));
+            set(level, o.offset(9, 0, z), slope(stairs, Direction.EAST, Half.TOP));
+            set(level, o.offset(17, 4, z), slope(stairs, Direction.WEST, Half.BOTTOM));
+            set(level, o.offset(17, 0, z), slope(stairs, Direction.WEST, Half.TOP));
+        }
+        for (int x : new int[] {9, 17}) {
+            for (int y : new int[] {0, 4}) {
+                for (int z : new int[] {-3, 3}) {
+                    set(level, o.offset(x, y, z), air);
+                }
+            }
+        }
+        // The canopy: roof glass either side of the cockpit's middle line, which holds the ceiling light and a jet's battery.
+        BlockState viewport = ModBlocks.VIEWPORT.get().defaultBlockState();
+        for (int x = 10; x <= 11; x++) {
+            set(level, o.offset(x, 4, -1), viewport);
+            set(level, o.offset(x, 4, 1), viewport);
+        }
+        // The fin, on the roof's middle line ahead of the stern jet, rising toward the stern, its top edge in cyan.
+        set(level, o.offset(13, 5, 0), slope(stairs, Direction.EAST, Half.BOTTOM));
+        set(level, o.offset(14, 5, 0), hull);
+        set(level, o.offset(14, 6, 0), slope(stairs, Direction.EAST, Half.BOTTOM));
+        set(level, o.offset(15, 5, 0), hull);
+        set(level, o.offset(15, 6, 0), cyan);
+        // The wings swept back from the stub wings (their batteries and jets are set later, at x 13).
+        for (int side : new int[] {-1, 1}) {
+            set(level, o.offset(14, 2, 4 * side), cyan);
+            set(level, o.offset(15, 2, 4 * side), cyan);
+            set(level, o.offset(14, 2, 5 * side), cyan);
+        }
+        // The engine's cowling: a ring round the motor between the stern wall and the engine.
+        for (int y = 1; y <= 3; y++) {
+            for (int z = -1; z <= 1; z++) {
+                if (y != 2 || z != 0) {
+                    set(level, o.offset(18, y, z), hull);
+                }
+            }
+        }
+    }
+
+    private static BlockState slope(BlockState stairs, Direction high, Half half) {
+        return stairs.setValue(StairBlock.FACING, high).setValue(StairBlock.HALF, half);
     }
 
     /** Has the station's clamp take the vessel, whose bow block stands in front of it: {@link DockingClampBlockEntity.Status#FAILED} with either gone. */
