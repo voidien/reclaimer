@@ -1,6 +1,9 @@
 package com.voidreclaimer.core;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.CrewAway;
@@ -37,10 +40,33 @@ public record AwayLedger(CoresGone cores, CrewAway crew, SeatsAway seats) {
      * entry costs that entry alone, as each section's codec reads entry by entry).
      */
     public static final Codec<AwayLedger> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            CoresGone.CODEC.lenientOptionalFieldOf("cores_gone", CoresGone.EMPTY).forGetter(AwayLedger::cores),
-            CrewAway.CODEC.lenientOptionalFieldOf("crew_away", CrewAway.EMPTY).forGetter(AwayLedger::crew),
-            SeatsAway.CODEC.lenientOptionalFieldOf("seats_away", SeatsAway.EMPTY).forGetter(AwayLedger::seats))
+            logged("cores_gone", CoresGone.CODEC, CoresGone.EMPTY).optionalFieldOf("cores_gone", CoresGone.EMPTY).forGetter(AwayLedger::cores),
+            logged("crew_away", CrewAway.CODEC, CrewAway.EMPTY).optionalFieldOf("crew_away", CrewAway.EMPTY).forGetter(AwayLedger::crew),
+            logged("seats_away", SeatsAway.CODEC, SeatsAway.EMPTY).optionalFieldOf("seats_away", SeatsAway.EMPTY).forGetter(AwayLedger::seats))
             .apply(instance, AwayLedger::new));
+
+    /**
+     * The section's codec, but one that cannot be read comes back as {@code empty} with an error in the log naming the section (as NeoForge
+     * logged an attachment it could not read), instead of failing the whole ledger or being dropped without a word.
+     */
+    private static <S> Codec<S> logged(String name, Codec<S> codec, S empty) {
+        return codec.mapResult(new Codec.ResultFunction<>() {
+            @Override
+            public <T> DataResult<Pair<S, T>> apply(DynamicOps<T> ops, T input, DataResult<Pair<S, T>> read) {
+                if (read.isSuccess()) {
+                    return read;
+                }
+                VoidReclaimer.LOGGER.error("The away ledger's {} section could not be read and is left empty: {}", name,
+                        read.error().map(DataResult.Error::message).orElse("?"));
+                return DataResult.success(Pair.of(empty, input));
+            }
+
+            @Override
+            public <T> DataResult<T> coApply(DynamicOps<T> ops, S input, DataResult<T> written) {
+                return written;
+            }
+        });
+    }
 
     public AwayLedger withCores(CoresGone now) {
         return now == cores ? this : new AwayLedger(now, crew, seats);
