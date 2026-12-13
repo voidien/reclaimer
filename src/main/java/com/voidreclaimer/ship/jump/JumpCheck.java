@@ -120,6 +120,7 @@ public record JumpCheck(String player, String asked, @Nullable String vessel, bo
             case NO_DRIVE -> "jump drives aboard: " + facts.drives();
             case SPOOLING -> "spooling already: " + yes(facts.spooling());
             case RESTING -> "resting after a cancel: " + yes(facts.resting());
+            case CATCHING_UP -> "woke behind, an orbit catch-up not done yet: " + yes(facts.behind());
             case OTHER_DIMENSION -> "the place is in this level: " + yes(facts.sameLevel());
             case TOO_FAR -> String.format(Locale.ROOT, "%.0f blocks off, the range is %.0f", facts.distance(), facts.range());
             case HOLDING -> "holding or held by a clamp or a tug: " + yes(facts.holding());
