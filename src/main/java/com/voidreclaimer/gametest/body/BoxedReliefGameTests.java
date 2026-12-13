@@ -428,10 +428,7 @@ public class BoxedReliefGameTests {
         BlockPos pos = new BlockPos(269_100, 120, 6_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck hull = HeldDecks.build(space, pos.east(2), 0, new org.joml.Quaterniond(), (level, above) -> {
-                level.setBlock(above, Blocks.IRON_BLOCK.defaultBlockState(), 3);
-                level.setBlock(above.above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
-            });
+            HeldDecks.Deck hull = HeldDecks.column(space, pos.east(2), 3);
             Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(1, 5, 3));
             rock.forEach(p -> set(space, p, p.getX() == pos.getX() + 1 && p.getZ() == pos.getZ() && p.getY() >= pos.getY() && p.getY() <= pos.getY() + 2
                     ? Blocks.AIR : Blocks.STONE));
@@ -451,6 +448,37 @@ public class BoxedReliefGameTests {
                     rock.forEach(p -> set(space, p, Blocks.AIR));
                     TestPlayers.remove(player);
                     hull.remove(space);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * {@link HeldDecks#column} stands {@code height} blocks of hull up from its cell and no more, lined up with the world's cells, with the
+     * deck's top at the column's top face: the relief test above leans on each of those.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aHeldDecksColumnFillsItsCellsAndNoMore(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_140, 120, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 1, () -> {
+            HeldDecks.Deck column = HeldDecks.column(space, pos, 3);
+            // As the relief test above: a few ticks for the new ship's pose and boxes to settle where it was built.
+            helper.runAfterDelay(5, () -> {
+                try {
+                    for (int up = 0; up < 3; up++) {
+                        helper.assertTrue(BodyHarm.inVessel(space, new net.minecraft.world.phys.AABB(pos.above(up)).deflate(0.1)),
+                                "the column should fill the cell " + up + " up from its foot");
+                    }
+                    helper.assertFalse(BodyHarm.inVessel(space, new net.minecraft.world.phys.AABB(pos.above(3)).deflate(0.1)),
+                            "the column should stop at three blocks");
+                    helper.assertFalse(BodyHarm.inVessel(space, new net.minecraft.world.phys.AABB(pos.east()).deflate(0.1)),
+                            "the column should be one block wide");
+                    double top = column.world(column.top()).y;
+                    helper.assertTrue(Math.abs(top - (pos.getY() + 3)) < 1.0E-3, "the deck's top should be the column's top face, not " + top);
+                } finally {
+                    column.remove(space);
                 }
                 helper.succeed();
             });
