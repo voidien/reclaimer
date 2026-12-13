@@ -129,6 +129,64 @@ public final class OrbitSceneHoleGameTests {
     private static final int MOST_SEAT_WAIT = 80;
 
     /**
+     * {@code scene orbit hole aboard stand} (the owner's Build it on n1212c-idea-scene-aboard-stand) stands the player on the innermost
+     * deck, held by its field, in place of seating them at its Helm: within {@link #MOST_SEAT_WAIT} ticks held, riding nothing, and
+     * not the Helm's pilot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "hole_orbit_scene_stand")
+    public static void theHoleSceneAboardStandHoldsThePlayerOnTheDeck(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        BlackHoles.Hole hole = OrbitScene.nearestSmall(space, spawn);
+        helper.assertTrue(hole != null, "no small black hole within " + OrbitScene.HOLE_SEARCH_REGIONS + " regions of spawn");
+        int[] radii = OrbitScene.holeRadii(hole);
+        List<long[]> forced = force(space, BlockPos.containing(hole.centre()), radii[radii.length - 1] + 16);
+        Vec3 view = OrbitScene.holeView(space, hole).at();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, view.x, view.y, view.z);
+        Runnable tidy = () -> {
+            player.stopRiding();
+            Holds.release(player);
+            TestPlayers.remove(player);
+            OrbitScene.removeAll(space, OrbitScene.HOLE_PREFIX);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        ServerSubLevel[] deck = new ServerSubLevel[1];
+        int[] waited = {0};
+        helper.onEachTick(() -> {
+            ServerSubLevel ship = deck[0];
+            if (ship == null) {
+                return;
+            }
+            HelmBlockEntity helm = OrbitRockScene.helm(space, ship);
+            boolean seated = player.getVehicle() != null || helm != null && helm.pilot() == player;
+            if (seated) {
+                deck[0] = null;
+                String where = "riding " + player.getVehicle() + ", Helm " + (helm == null ? "none" : "pilot " + helm.pilot());
+                tidy.run();
+                helper.fail("told to stand, the scene seated the player at the Helm of " + ship.getName() + ": " + where);
+            } else if (Holds.isHeld(player)) {
+                deck[0] = null;
+                tidy.run();
+                helper.succeed();
+            } else if (++waited[0] >= MOST_SEAT_WAIT) {
+                deck[0] = null;
+                tidy.run();
+                helper.fail("the scene did not stand the player on " + ship.getName() + " within " + MOST_SEAT_WAIT + " ticks: not held, riding nothing");
+            }
+        });
+        helper.runAfterDelay(40, () -> {
+            OrbitScene.buildAtHole(space, hole, new OrbitScene.Ride(false, radii[0], true), player);
+            deck[0] = named(space, OrbitScene.deckName(OrbitScene.HOLE_PREFIX, radii[0]));
+            if (deck[0] == null) {
+                tidy.run();
+                helper.fail("the scene built no deck " + OrbitScene.deckName(OrbitScene.HOLE_PREFIX, radii[0]));
+            }
+        });
+    }
+
+    /**
      * {@code scene orbit hole aboard} (the owner's Build it on n1212c-idea-orbit-scene-helm) seats the player at the Helm of the innermost
      * deck within {@link #MOST_SEAT_WAIT} ticks: riding that Helm's seat, the Helm's pilot, and not held standing on the deck.
      */

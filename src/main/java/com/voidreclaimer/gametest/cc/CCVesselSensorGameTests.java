@@ -47,6 +47,8 @@ public final class CCVesselSensorGameTests {
     private static final BlockPos LISTING_SPOT = new BlockPos(521_400, 80, 0);
     /** Where {@link #aListeningVesselSensorTellsOfVesselsComingAndGoing} lays its sensor, with its two decks around it. */
     private static final BlockPos COMING_SPOT = new BlockPos(526_000, 80, 0);
+    /** Where {@link #aVesselSensorRangefinderMeetsTheFirstBlockOutsideItsVessel} lays its sensor, with its two decks around it. */
+    private static final BlockPos RANGE_SPOT = new BlockPos(522_800, 80, 0);
     /** How far from its sensor a test of this class looks for the decks it left: its farthest deck is 24 blocks away. */
     private static final double DECKS_REACH = 40;
 
@@ -59,6 +61,7 @@ public final class CCVesselSensorGameTests {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         HeldDecks.removeShipsNear(space, LISTING_SPOT, DECKS_REACH);
         HeldDecks.removeShipsNear(space, COMING_SPOT, DECKS_REACH);
+        HeldDecks.removeShipsNear(space, RANGE_SPOT, DECKS_REACH);
     }
 
     /** Fails the test if a ship is still loaded within {@link #DECKS_REACH} of {@code sensorPos}, naming each one. */
@@ -297,6 +300,171 @@ public final class CCVesselSensorGameTests {
                     });
                 });
             });
+        });
+    }
+
+    /** A ray that should not be refused; a refusal fails the test. */
+    private static Map<String, Object> ray(GameTestHelper helper, VesselSensorPeripheral sensor, double dx, double dy, double dz, Double reach) {
+        try {
+            return sensor.range(dx, dy, dz, java.util.Optional.ofNullable(reach));
+        } catch (LuaException e) {
+            helper.fail("the ray was refused: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** The message a refused ray gives, or null when the ray ran. */
+    private static String rayRefusal(VesselSensorPeripheral sensor, double dx, double dy, double dz, Double reach) {
+        try {
+            sensor.range(dx, dy, dz, java.util.Optional.ofNullable(reach));
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage();
+        }
+    }
+
+    private static boolean within(Object value, double expected, double tolerance) {
+        return value instanceof Double d && Math.abs(d - expected) < tolerance;
+    }
+
+    /**
+     * The owner's answer of 2026-12-13, "a rangefinder on the Vessel Sensor": {@code range(dx, dy, dz [, reach])} meets the first block along a
+     * world direction of any length, a world block at its distance from the sensor's centre with its hit point and id, another vessel's block
+     * with that vessel's name; nil on a clear path or past the reach; and aboard a vessel the ray passes through that vessel's own blocks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
+    public static void aVesselSensorRangefinderMeetsTheFirstBlockOutsideItsVessel(GameTestHelper helper) {
+        BlockPos sensorPos = RANGE_SPOT;
+        TestAreas.inEntityTickingArea(helper, sensorPos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (BlockPos at : BlockPos.betweenClosed(sensorPos.offset(-12, -10, -12), sensorPos.offset(12, 10, 12))) {
+                if (!level.getBlockState(at).isAir()) {
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            // Another vessel's deck 8 blocks west; the sensor's own deck 8 south, with a sensor on top and a stone 6 blocks under it.
+            HeldDecks.Deck other = HeldDecks.build(level, sensorPos.west(8), 1, new Quaterniond(), (l, top) -> {});
+            HeldDecks.Deck own = HeldDecks.build(level, sensorPos.south(8), 1, new Quaterniond(),
+                    (l, top) -> l.setBlock(top, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3));
+            BlockPos under = sensorPos.south(8).below(6);
+            level.setBlock(under, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            BlockPos wall = sensorPos.east(10);
+            level.setBlock(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(charge(level, sensorPos), "the Vessel Sensor takes no Forge Energy");
+
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(Arrays.stream(VesselSensorPeripheral.class.getMethods()).anyMatch(m -> m.getName().equals("range") && m.isAnnotationPresent(LuaFunction.class)),
+                        "the Vessel Sensor's range is not a Lua function");
+                VesselSensorPeripheral sensor = new VesselSensorPeripheral(level, sensorPos);
+
+                // A world block 10 east: its west face is 9.5 from the sensor's centre, whatever length the direction has.
+                Map<String, Object> stone = ray(helper, sensor, 5, 0, 0, null);
+                helper.assertTrue(stone != null && within(stone.get("distance"), 9.5, 1e-3) && within(stone.get("x"), wall.getX(), 1e-3)
+                                && within(stone.get("y"), sensorPos.getY() + 0.5, 1e-3) && within(stone.get("z"), sensorPos.getZ() + 0.5, 1e-3),
+                        "the ray east meets the stone 9.5 away at its west face: " + stone);
+                helper.assertTrue(stone != null && "minecraft:stone".equals(stone.get("block")) && !stone.containsKey("vessel"),
+                        "the stone's id, and no vessel for a world block: " + stone);
+                // Short of it, and on a clear path: nil.
+                helper.assertTrue(ray(helper, sensor, 1, 0, 0, 8.0) == null, "a ray with a reach of 8 met the stone 9.5 away");
+                helper.assertTrue(ray(helper, sensor, 0, 0, -1, 10.0) == null, "a ray along a clear path met something");
+
+                // Another vessel 8 west: its east face is 6.5 away, and the ray names it.
+                Map<String, Object> deck = ray(helper, sensor, -2, 0, 0, null);
+                helper.assertTrue(deck != null && within(deck.get("distance"), 6.5, 0.05) && within(deck.get("x"), sensorPos.getX() - 6, 0.05)
+                                && "minecraft:iron_block".equals(deck.get("block")) && other.ship().getName().equals(deck.get("vessel")),
+                        "the ray west meets " + other.ship().getName() + "'s iron 6.5 away: " + deck);
+
+                // Aboard its own deck, the ray down passes the deck's iron and meets the stone under it.
+                BlockPos aboard = BlockPos.containing(own.top().add(0, 0.5, 0));
+                helper.assertTrue(level.getBlockState(aboard).is(ModBlocks.VESSEL_SENSOR.get()), "the test cannot find the sensor aboard the deck at " + aboard);
+                helper.assertTrue(charge(level, aboard), "the Vessel Sensor aboard the deck takes no Forge Energy");
+                Vec3 aboardFrom = Ships.worldCentre(level, aboard);
+                Map<String, Object> down = ray(helper, new VesselSensorPeripheral(level, aboard), 0, -1, 0, null);
+                helper.assertTrue(down != null && "minecraft:stone".equals(down.get("block")) && !down.containsKey("vessel")
+                                && within(down.get("distance"), aboardFrom.y - (under.getY() + 1), 0.05) && within(down.get("y"), under.getY() + 1, 0.05),
+                        "aboard, the ray down meets its own deck, or not the stone " + (aboardFrom.y - (under.getY() + 1)) + " under it: " + down);
+
+                level.removeBlock(sensorPos, false);
+                level.removeBlock(wall, false);
+                level.removeBlock(under, false);
+                other.remove(level);
+                own.remove(level);
+                assertNoDecksLeft(helper, level, sensorPos);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A ray takes the config's Forge Energy, all or nothing, and a sensor without it refuses the ray and says what it needs; a direction of no
+     * length and a reach not above 0 are refused before any energy is taken.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_vessel_sensor")
+    public static void aVesselSensorRayTakesItsPower(GameTestHelper helper) {
+        BlockPos sensorPos = new BlockPos(527_600, 80, 0);
+        TestAreas.inLoadedArea(helper, sensorPos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            VesselSensorPeripheral sensor = new VesselSensorPeripheral(level, sensorPos);
+            VesselSensorBlockEntity block = (VesselSensorBlockEntity) level.getBlockEntity(sensorPos);
+            int cost = block.rayCost();
+            helper.assertTrue(cost > 0 && sensor.getEnergyCapacity() >= 2 * cost, "the test needs a ray cost and room for two rays: " + cost);
+            String none = rayRefusal(sensor, 1, 0, 0, null);
+            helper.assertTrue(("Out of power: a ray takes " + cost + " FE, 0 stored").equals(none), "a sensor with no energy: " + none);
+
+            IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, sensorPos, null);
+            int fed = energy.receiveEnergy(cost + cost / 2, false);
+            String zero = rayRefusal(sensor, 0, 0, 0, null);
+            String backwards = rayRefusal(sensor, 1, 0, 0, -1.0);
+            helper.assertTrue("No direction: dx, dy and dz are all 0".equals(zero) && "The reach must be above 0".equals(backwards) && sensor.getEnergy() == fed,
+                    "a zero direction and a reach below 0: " + zero + " / " + backwards + ", holding " + sensor.getEnergy() + " of " + fed);
+            helper.assertTrue(rayRefusal(sensor, 0, 1, 0, 4.0) == null, "a sensor with the energy for a ray refused it");
+            helper.assertTrue(sensor.getEnergy() == cost / 2, "after one ray the sensor holds " + sensor.getEnergy() + ", not " + (cost / 2));
+            String short1 = rayRefusal(sensor, 0, 1, 0, 4.0);
+            helper.assertTrue(("Out of power: a ray takes " + cost + " FE, " + (cost / 2) + " stored").equals(short1) && sensor.getEnergy() == cost / 2,
+                    "a sensor with less than a ray's energy: " + short1 + ", holding " + sensor.getEnergy());
+
+            level.removeBlock(sensorPos, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The rangefinder reads loaded chunks only (the owner's answer of 2026-12-13): a ray toward a chunk with no ticket stops short of it, and
+     * neither loads nor generates it, even where the clip's own walk runs on a little past its end.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_vessel_sensor")
+    public static void aVesselSensorRayLoadsNoChunk(GameTestHelper helper) {
+        BlockPos sensorPos = new BlockPos(518_200, 80, 0);
+        TestAreas.inLoadedArea(helper, sensorPos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(charge(level, sensorPos), "the Vessel Sensor takes no Forge Energy");
+            VesselSensorPeripheral sensor = new VesselSensorPeripheral(level, sensorPos);
+            int cx = sensorPos.getX() >> 4;
+            int cz = sensorPos.getZ() >> 4;
+            int reachChunks = (sensor.getRange() >> 4) + 1;
+            int notLoaded = cz + 1;
+            while (notLoaded <= cz + reachChunks && level.getChunkSource().hasChunk(cx, notLoaded)) {
+                notLoaded++;
+            }
+            int firstNotLoaded = notLoaded;
+            helper.assertTrue(firstNotLoaded * 16 - sensorPos.getZ() < 128 && !level.getChunkSource().hasChunk(cx, firstNotLoaded),
+                    "the test needs a chunk not loaded within 128 blocks south of the sensor: chunks to " + firstNotLoaded + " are loaded");
+            // Clear the ray's path through the loaded chunks, so the ray runs on to where it is cut.
+            for (int z = sensorPos.getZ() + 1; z < firstNotLoaded * 16; z++) {
+                BlockPos at = new BlockPos(sensorPos.getX(), sensorPos.getY(), z);
+                if (!level.getBlockState(at).isAir()) {
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            Map<String, Object> south = ray(helper, sensor, 0, 0, 1, 128.0);
+            helper.assertTrue(south == null, "the ray south met something on a cleared path: " + south);
+            helper.assertTrue(!level.getChunkSource().hasChunk(cx, firstNotLoaded),
+                    "the ray loaded the chunk " + cx + ", " + firstNotLoaded + " where it was cut, " + (firstNotLoaded * 16 - sensorPos.getZ()) + " blocks south");
+            level.removeBlock(sensorPos, false);
+            helper.succeed();
         });
     }
 }

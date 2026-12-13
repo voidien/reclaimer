@@ -1081,12 +1081,25 @@ public final class ModCommands {
         return space == null ? 0 : com.voidreclaimer.debug.OrbitRockScene.goTo(source, player, space);
     }
 
-    /** {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's. */
+    /**
+     * {@code scene orbit hole aboard|shell [radius]}: a radius of 0 (none given) is the innermost deck; suggested, the nearest small hole's.
+     * {@code aboard [radius] stand} stands the player on the deck in place of seating them at its Helm (n1212c-idea-scene-aboard-stand).
+     */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneHoleRide(String word, boolean shell) {
-        return Commands.literal(word)
+        var ride = Commands.literal(word)
                 .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
-                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, 0)))
-                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, 0)));
+        var radius = Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1));
+        if (!shell) {
+            ride.then(Commands.literal("stand")
+                    .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
+                            new com.voidreclaimer.debug.OrbitScene.Ride(false, 0, true))));
+            radius.then(Commands.literal("stand")
+                    .executes(ctx -> sceneHole(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"),
+                            new com.voidreclaimer.debug.OrbitScene.Ride(false, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), true))));
+        }
+        return ride
+                .then(radius
                         .suggests((ctx, builder) -> {
                             var space = ctx.getSource().getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
                             var hole = space == null ? null : com.voidreclaimer.debug.OrbitScene.nearestSmall(space, ctx.getSource().getPosition());
@@ -1905,6 +1918,20 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.block(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("ray")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("dx", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("dy", DoubleArgumentType.doubleArg())
+                                                        .then(Commands.argument("dz", DoubleArgumentType.doubleArg())
+                                                                .executes(ctx -> com.voidreclaimer.debug.RayReadout.command(ctx.getSource(),
+                                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                        DoubleArgumentType.getDouble(ctx, "dx"), DoubleArgumentType.getDouble(ctx, "dy"),
+                                                                        DoubleArgumentType.getDouble(ctx, "dz"), null))
+                                                                .then(Commands.argument("reach", DoubleArgumentType.doubleArg(0.001, 4096.0))
+                                                                        .executes(ctx -> com.voidreclaimer.debug.RayReadout.command(ctx.getSource(),
+                                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                                DoubleArgumentType.getDouble(ctx, "dx"), DoubleArgumentType.getDouble(ctx, "dy"),
+                                                                                DoubleArgumentType.getDouble(ctx, "dz"), DoubleArgumentType.getDouble(ctx, "reach")))))))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
