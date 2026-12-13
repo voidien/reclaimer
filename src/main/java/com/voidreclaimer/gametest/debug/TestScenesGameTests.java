@@ -182,6 +182,13 @@ public final class TestScenesGameTests {
             com.voidreclaimer.body.Bodies.store(drone, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE));
             com.voidreclaimer.body.BodyTurning.heard(drone, true, 90f, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(drone).yaw() == drone.getYRot(), "a Drone has no heading of its own");
+            // A small body's roll is kept, as a big one's caught-up roll is, so the others' clients draw it rolled (remote-small-roll).
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.heardRoll(drone) == 0f, "a Drone that said a heading kept a roll of " + com.voidreclaimer.body.BodyTurning.heardRoll(drone));
+            com.voidreclaimer.body.BodyTurning.heard(drone, false, 0f, 0f, 30f);
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.heardRoll(drone) == 30f, "a Drone's roll of 30 was heard as " + com.voidreclaimer.body.BodyTurning.heardRoll(drone));
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(drone).yaw() == drone.getYRot(), "a rolled Drone has a heading of its own");
+            com.voidreclaimer.body.BodyTurning.heard(drone, false, 0f, 0f, 0f);
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.heardRoll(drone) == 0f, "a Drone's last word of no roll left " + com.voidreclaimer.body.BodyTurning.heardRoll(drone));
             TestPlayers.remove(titan);
             TestPlayers.remove(drone);
             helper.succeed();

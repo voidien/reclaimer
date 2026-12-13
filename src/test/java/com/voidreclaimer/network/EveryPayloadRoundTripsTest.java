@@ -196,7 +196,7 @@ class EveryPayloadRoundTripsTest {
         s.put("HelmReadoutPayload", () -> new HelmReadoutPayload(new HelmBlockEntity.Readout(true, 12,
                 new double[] {0.5, -0.5, 0.25, -0.25, 1.0, -1.0}, new double[] {0.125, -0.125, 0.75, -0.75, 0.0, 1.5}, 320.5, 1000.0, 4500, 9000,
                 new double[] {1.5, -2.5, 3.5}, new double[] {0.25, 0.5, -0.75}, new Attitude(5.5, -10.25, 270.0), "Gull", true, "Ring station",
-                new DockingApproach("Ring station", 24.5, -1.25, new double[] {0.5, -0.25, 0.125}, 3.5, 1.75, 4.0, true, false,
+                new DockingApproach("Ring station", 24.5, -1.25, new double[] {0.5, -0.25, 0.125}, 3.5, 1.75, 4.0, true, false, true,
                         DockingClampBlockEntity.Status.MISALIGNED, new Vec3(1_000_000.5, 64.25, -3.125)),
                 40.0, 2.5, 0.75, 1.0, "Ice field", true,
                 new OrbitReadout(VesselStanding.Standing.ORBIT, 4.5, 3.25, 9.5, 600.0, 1.5, 12.0, true))));

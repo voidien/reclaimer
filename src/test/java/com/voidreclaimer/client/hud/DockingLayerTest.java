@@ -19,10 +19,15 @@ import org.junit.jupiter.api.Test;
 
 /** Docking mode's block under the crosshair and its target (UI 5.3b): what the last row says, in which colour, and that every row fits. */
 class DockingLayerTest {
-    private static final String[] VERDICTS = {"ready", "unpowered", "face_blocked", "line_up", "refused_misaligned", "refused_blocked"};
+    private static final String[] VERDICTS = {"ready", "unpowered", "held_off", "face_blocked", "line_up", "refused_misaligned", "refused_blocked"};
 
     private static DockingApproach approach(double yaw, double level, boolean powered, boolean faceClear, Status refused) {
         return new DockingApproach("DockAhead", 3.5, 0.8, new double[] {0.8, 0, 0}, yaw, level, 10.0, powered, faceClear, refused,
+                new Vec3(0, 0, 0));
+    }
+
+    private static DockingApproach heldOff(boolean powered) {
+        return new DockingApproach("DockAhead", 3.5, 0.8, new double[] {0.8, 0, 0}, 2, 1, 10.0, powered, true, true, Status.IDLE,
                 new Vec3(0, 0, 0));
     }
 
@@ -54,6 +59,10 @@ class DockingLayerTest {
                 "a blocked landing even when lined up");
         assertEquals("hud.void_reclaimer.docking.ready", DockingLayer.verdict(approach(2, 1, true, true, Status.DOCKED)),
                 "a status that is no refusal is not one");
+        assertEquals("hud.void_reclaimer.docking.held_off", DockingLayer.verdict(heldOff(true)),
+                "a clamp let go by hand while powered takes no ship, lined up or not");
+        assertEquals("hud.void_reclaimer.docking.unpowered", DockingLayer.verdict(heldOff(false)), "power before the hold, which power off ends");
+        assertEquals(Kit.CAUTION, DockingLayer.verdictColour(heldOff(true)), "held off is still needed, amber");
     }
 
     @Test
