@@ -4,6 +4,33 @@ The Running Decisions page's "Answered already" lines, moved here word for word 
 
 ## Moved 2026-12-12: 24 answers
 
+- `n1212c-idea-mp-fresh-world` `mp.sh server start --fresh`: a clean world for each run: **Later (recommended)** Later: not built.
+- `n1212c-idea-record-frame-event` A `frame` event in `/vrclient record` for a few seconds after a carry: **Later (recommended)** Later: not built.
+- `n1212c-idea-owed-photos` `scene owed photos`: a batch look in one command: **Later (recommended)** Later: not built.
+- `n1212c-idea-orbit-scene-helm` `scene orbit hole aboard` starts you at the deck's Helm: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).
+- `n1212c-idea-removal-paths-helper` One GameTest helper that runs an item-holding block through every removal: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).
+- `n1212c-idea-heldecks-column` A test helper that builds a ship of given blocks at exact cells: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).
+- `n1212c-q-carried-deck-after-steer` After a carried guest first steers, keep the deck as their "ship last on"?: **Build it (recommended)** A go: built in the rest of solo 12-12c (the owner extended it).
+- `n1212c-q-wake-clear-of-holes` Tell a player who was away that a black hole took the vessel their link started on: **Build it (recommended)** A go: built in the rest of solo 12-12c (the owner extended it).
+- `n1212c-da-owed-looks-headings` `owed_looks.py` reads every heading form, so a batch look pays what it saw: **Keep (recommended)** Kept as built.
+- `n1212c-da-carried-frame-dimension` A dimension change ends a carried frame: **Keep (recommended)** Kept as built.
+- `n1212c-da-rejoin-dampener-frame-coast` The carried frame coasts on the hull's speed for its first 3 seconds: **Keep (recommended)** Kept as built.
+- `n1212c-da-rejoin-dampener-frame-wake-place` A guest carried back is set at their place on the hull as it woke: **Keep (recommended)** Kept as built.
+- `n1212c-da-look-world` `scene owed`: one look world for the owed looks: **Keep (recommended)** Kept as built.
+- `n1212c-da-debug-blackhole-ring` debug blackhole names a hole's ring and its core: **Keep (recommended)** Kept as built.
+- `n1212c-da-speedcheck-drift` debug speedcheck says what carries the body and the windows let go off a drift: **Keep (recommended)** Kept as built.
+- `n1212c-da-carried-drift-grace` A body that slows off a lost frame's drift gets a fresh speed-check window: **Keep (recommended)** Kept as built.
+- `n1212c-da-playtest-speed-teleports` Play-test report: a teleport's second sets no speed; snaps don't chain: **Keep (recommended)** Kept as built.
+- `n1212c-da-owed-looks-batch-order` A batch look counts after the entries it names on the same date: **Keep (recommended)** Kept as built.
+- `n1212c-da-blueprint-file-limit` A client's asks for blueprint files: one file per 10 ticks, the rest queued: **Keep (recommended)** Kept as built.
+- `n1212c-da-payload-gate-lint` Every payload a client sends is gated or says why: a fastTest: **Keep (recommended)** Kept as built.
+- `n1212c-da-orbit-ship` A ridden vessel's orbit reads the client's own copy of the vessel: **Keep (recommended)** Kept as built.
+- `n1212c-da-relief-when-boxed` `debug relief` sweeps vessels as relief does: **Keep (recommended)** Kept as built.
+- `n1212c-da-check-pullback` `mp.sh check-held-loop N` reruns the held check and counts pull backs: **Keep (recommended)** Kept as built.
+- `n1212c-da-owed-looks-tool` The owed-looks list is a list to read, not a gate: **Keep (recommended)** Kept as built.
+
+## Moved 2026-12-12: 24 answers
+
 - `n1212b-idea-relic-build-says-where` `relic build` says where its cache and heavy parts are: **Build it** Building it in the 12-12c stretch.
 - `n1212b-idea-vrphoto-markers-top` A crowded top-edge layout for `/vrphoto markers`: **Build it** Building it in the 12-12c stretch.
 - `n1212b-idea-look-world` One scene with everything a batch look needs: **Build it** Building it in the 12-12c stretch.

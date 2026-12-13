@@ -7,6 +7,25 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-12: 14 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- `n1212c-da-blueprint-file-limit` (decided alone, an implementation detail no player sees): one file per 10 ticks per player, a queue of at most 32 waiting files, rather than the name ask's 5 ticks and drop-all-but-last, since a client asks for each file once and would never ask again.
+- (n1212c-da-carried-drift-grace) An implementation detail with no new number, decided alone: a body that slows off a kept drift (by more than its top speed) gets a fresh speed-check window in the world, as after a teleport, rather than a pull back; a drift is never widened past the last frame's speed. Options: Keep (recommended) / Undo it.
+- (n1212c-da-check-pullback) A debug tool, decided alone: `mp.sh check-held-loop N` reruns `check-held` N times and counts both players' pull backs per run from the server's recording, keeping every run's recordings. Options: Keep (recommended) / Undo it.
+- (n1212c-da-debug-blackhole-ring) `debug blackhole` names a hole's ring and its core's place from the seed and config, not the blocks, so it says "ring" for a hole whose chunks were made before rings came. Decided alone (a debug tool, the standing yes).
+- `n1212c-da-owed-looks-batch-order` (decided alone, a tool): on one date, a batch look counts after the entries it names.
+- (n1212c-da-look-world) Decided alone (a debug aid): the stops and their order (station, props and lights, heavy parts, the wrecks by id, the nearest real geode last, found rather than built), 16 blocks between stops along +x from the scene's spot, the look spot south of each stop looking north, and "a renameable tagged block" read as a block given a name (the Gravity Generator, the block of the owed names look), since `#void_reclaimer:control_panel_no_rename` is empty in play.
+- (n1212c-da-orbit-ship) Decided alone (invisible implementation): a ridden vessel's velocity on the client is its logical pose's move over one tick, and a tick with no move keeps the server's sent velocity rather than reading a stop. Keep / Undo it.
+- (n1212c-da-owed-looks-tool) The owed-looks list is a heuristic read of the notes' wording, printed for a person to read, not a check that fails a ship or verify; `tools/ship.sh` does not call it yet. Decided alone (a tool).
+- (n1212c-da-payload-gate-lint) A test, decided alone: what counts as a gate token (ImpactReports, the shared `spend` write budget, an AskLimit's `ask` or a Budget's `take`, in the handler or a same-file method it calls straight; a cooldown or check in another file is a listed reason instead), and that the lint is a `fastTest` unit test reading the source. Options: Keep (recommended) / Undo it.
+- (n1212c-da-playtest-speed-teleports) The play-test report leaves a sample whose second holds a deliberate teleport out of a player's top and average speed, and says how many (a correction's still counts); a snap's speed from before it is carried over one pair only, and none after a deliberate teleport. Decided alone (a tool).
+- (n1212c-da-rejoin-dampener-frame-wake-place) Decided alone (keeps the owner's n1129o-wake-armed-guest, "keeping their place to it", read as their place when it woke): an armed guest is carried to their place to the hull as it woke, not as it is after the catch-up's wait for their client. Keep / Undo it.
+- (n1212c-da-rejoin-dampener-frame-coast) Decided alone (an implementation detail): a carried frame coasts on the hull's speed, falling, for its first 60 ticks, as the client's copy of a moved vessel glides for about two seconds. Keep / Undo it.
+- (n1212c-q-carried-deck-after-steer) **After the first steer, keep the carried deck as the "ship last on":** from the review of rejoin-dampener-frame: at the first steer the carried frame drops the vessel outright, so a guest set down 1.4 to 4 blocks off the deck who presses W to get back aboard loses its frame at once and the hull (15.6 b/s in the look) leaves them, the old bug one keypress later. Taking the carried vessel as the ship last on would let the frame's range end it, not the steer. A gameplay rule, so a question: Build it (recommended) / Leave it as it is / Later.
+- (n1212c-da-relief-when-boxed) `debug relief`'s farthest-move line sweeps vessels too, as relief now does, so the debug line and relief agree (decided alone: a debug aid).
+
 ## Moved 2026-12-12: 17 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
