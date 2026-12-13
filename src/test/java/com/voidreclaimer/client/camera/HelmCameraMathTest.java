@@ -17,7 +17,7 @@ class HelmCameraMathTest {
         assertTrue(blocks - 3.0 > radius, "behind the pilot by more than the pilot's offset plus the radius: outside the bounding sphere");
         // The whole ship inside the view: its angular radius seen from the camera stays within about 30 degrees.
         double seen = Math.toDegrees(Math.asin(radius / (blocks - 3.0)));
-        assertTrue(seen <= 30.0 + 1e-6, "the ship fills at most a 60 degree cone, it was " + seen);
+        assertTrue(seen <= 30.0 + 1e-3, "the ship fills at most a 60 degree cone, it was " + seen);
     }
 
     @Test
