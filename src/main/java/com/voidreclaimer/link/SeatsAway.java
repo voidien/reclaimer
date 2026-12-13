@@ -31,6 +31,11 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * of it as anyone's is ({@code message.void_reclaimer.link.seat_lost}) and goes clear of the reach. It is the overworld's and saved with it,
  * since a player's own data cannot be written while they are away.
  *
+ * <p>A seat broken some other way while its player is away (another LAN player breaks it) marks their line lost the same way, as its
+ * block goes ({@link #seatGone}); but a ship that only takes a seat along removes its block and makes it again aboard, so a seat that ticks
+ * again with that id takes the mark back off ({@link #seatStands}), as {@code Links.seatFound} does for a player online. Its player need
+ * not be online for that, so a moved seat is never told lost (known issue lost-seat-at-login-2).
+ *
  * <p>Every line goes at its player's next login, lost or not, and a logout from no seat (or one lost already) writes none. A player who
  * never comes back keeps one line for good: a seat id, at most a vessel id, and a game time.
  *
@@ -121,6 +126,42 @@ public record SeatsAway(Map<UUID, Line> away) {
     }
 
     /**
+     * This ledger once the block of the Uplink Seat {@code seat} went at game time {@code at}: the lines of that seat are marked lost then,
+     * as {@link #lost} marks them, and a body left through its own Uplink (a line with a vessel) is left alone. Pure.
+     */
+    public SeatsAway lostSeat(UUID seat, long at) {
+        Map<UUID, Line> next = null;
+        for (Map.Entry<UUID, Line> entry : away.entrySet()) {
+            Line line = entry.getValue();
+            if (!line.lost() && line.vessel().isEmpty() && line.seat().equals(seat)) {
+                if (next == null) {
+                    next = new HashMap<>(away);
+                }
+                next.put(entry.getKey(), new Line(line.seat(), line.vessel(), SeatCharge.lostAt(at)));
+            }
+        }
+        return next == null ? this : new SeatsAway(next);
+    }
+
+    /**
+     * This ledger once the Uplink Seat {@code seat} was found standing: a line of that seat marked lost is no longer, since a seat a ship
+     * took along was only moved. A body left through its own Uplink (a line with a vessel) has no seat block, so it is left alone. Pure.
+     */
+    public SeatsAway found(UUID seat) {
+        Map<UUID, Line> next = null;
+        for (Map.Entry<UUID, Line> entry : away.entrySet()) {
+            Line line = entry.getValue();
+            if (line.lost() && line.vessel().isEmpty() && line.seat().equals(seat)) {
+                if (next == null) {
+                    next = new HashMap<>(away);
+                }
+                next.put(entry.getKey(), new Line(line.seat(), line.vessel(), 0L));
+            }
+        }
+        return next == null ? this : new SeatsAway(next);
+    }
+
+    /**
      * The line a player leaves with, linked from {@code seat} (empty: no seat) lost at {@code seatEnd} (0 while it stands), their body left
      * aboard {@code aboard} through its own Uplink, if it was: none for no seat or a seat lost already, which nothing can lose again. Pure.
      */
@@ -155,13 +196,35 @@ public record SeatsAway(Map<UUID, Line> away) {
     public static boolean vesselTaken(MinecraftServer server, List<UUID> seats, UUID vessel) {
         var ledger = server.overworld();
         SeatsAway was = ledger.getData(ModAttachments.SEATS_AWAY);
-        SeatsAway now = was.lost(seats, vessel, ledger.getGameTime());
-        if (now == was) {
+        return marked(ledger, was.lost(seats, vessel, ledger.getGameTime()));
+    }
+
+    /** Puts {@code now} on {@code ledger} and on the disk at once if it differs: a mark nothing could make again after a crash. */
+    private static boolean marked(net.minecraft.server.level.ServerLevel ledger, SeatsAway now) {
+        if (now == ledger.getData(ModAttachments.SEATS_AWAY)) {
             return false;
         }
         ledger.setData(ModAttachments.SEATS_AWAY, now);
         Links.saveLevelDataNow(ledger);
         return true;
+    }
+
+    /**
+     * The Uplink Seat {@code seat}'s block went (broken, or taken along by a ship): the lines of those away linked from it (whoever online
+     * may be linked from it meanwhile, a seat whose player is away looking free; one online has no line) are marked lost now, and the overworld's data goes to the disk at once when one is, as {@link #vesselTaken}'s. A seat a
+     * ship only moved takes it back off at its next check ({@link #seatStands}). Whether a line was marked.
+     */
+    public static boolean seatGone(MinecraftServer server, UUID seat) {
+        var ledger = server.overworld();
+        return marked(ledger, ledger.getData(ModAttachments.SEATS_AWAY).lostSeat(seat, ledger.getGameTime()));
+    }
+
+    /**
+     * The Uplink Seat {@code seat} stands (its block ticks), whoever online is linked from it: a mark left by its block going is taken back
+     * off, since it was only moved. Not written to the disk at once: a crash that kept the mark finds the seat standing again at its next check.
+     */
+    public static void seatStands(MinecraftServer server, UUID seat) {
+        set(server, server.overworld().getData(ModAttachments.SEATS_AWAY).found(seat));
     }
 
     @SubscribeEvent
@@ -222,7 +285,7 @@ public record SeatsAway(Map<UUID, Line> away) {
         long seatEnd = seatEndAtLogin(line.get(), link.flatMap(LinkState.Link::seat), link.map(LinkState.Link::seatEnd).orElse(0L),
                 link.map(LinkState.Link::since).orElse(0L));
         if (seatEnd != 0L && Links.seatLostAt(player, seatEnd)) {
-            VoidReclaimer.LOGGER.info("{} is back; the Uplink Seat their link started from went into a black hole while they were away", player.getScoreboardName());
+            VoidReclaimer.LOGGER.info("{} is back; the Uplink Seat their link started from was lost (broken, or taken by a black hole) while they were away", player.getScoreboardName());
             Links.saveNow(server);
         }
         set(server, was.without(player.getUUID()));
@@ -231,7 +294,7 @@ public record SeatsAway(Map<UUID, Line> away) {
     /** A line in plain words, for {@code debug ledger}. */
     public static String describe(Optional<Line> line) {
         return line.map(found -> "seat " + found.seat() + found.vessel().map(vessel -> ", left aboard " + vessel).orElse("")
-                + (found.lost() ? ", taken by a black hole at game time " + found.lostAt() + ", so the next login marks it lost" : ", not lost"))
+                + (found.lost() ? ", lost (broken, or taken by a black hole) at game time " + found.lostAt() + ", so the next login marks it lost" : ", not lost"))
                 .orElse("none");
     }
 

@@ -69,6 +69,9 @@ public class UplinkSeatBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel && level.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) {
             seat.lost();
+            // Whoever is away linked from it is told at their login, unless it is found again (a ship's move). Also with someone online
+            // linked from it: a seat whose player is away looks free, so another can link from it meanwhile; one online has no line.
+            SeatsAway.seatGone(level.getServer(), seat.id());
             IonShields.dropAsItGoes(level, pos, seat, "An Uplink Seat");
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
