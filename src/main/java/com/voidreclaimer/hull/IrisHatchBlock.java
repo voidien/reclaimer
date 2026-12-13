@@ -55,6 +55,13 @@ public class IrisHatchBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // Open, a hand still finds it to shut it: the game's look ray reads this outline, and an empty one meant a fully open iris could
+        // not be clicked at all (the owner, play test 2026-12-13). What passes through reads the collision shape, empty while open.
+        return SlidingHatchBlock.panel(state.getValue(AXIS));
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(OPEN) ? Shapes.empty() : SlidingHatchBlock.panel(state.getValue(AXIS));
     }
 
