@@ -43,6 +43,13 @@ class CamCheckMathTest {
         CamCheckMath.Expected level = new CamCheckMath.Expected(new FlightAttitude(0f, 80f, 90f));
         level.turn(20.0, 0.0, false, true);
         assertEquals(90f, level.attitude().pitch(), 1e-4);
+        // Looking 60° down, a yaw about the body's own up drops the pitch; the level turn keeps it.
+        CamCheckMath.Expected free = new CamCheckMath.Expected(FlightAttitude.level(0f, 60f));
+        free.turn(30.0, 0.0, true, true);
+        CamCheckMath.Expected flat = new CamCheckMath.Expected(FlightAttitude.level(0f, 60f));
+        flat.turn(30.0, 0.0, false, true);
+        assertEquals(60f, flat.attitude().pitch(), 1e-4);
+        assertTrue(free.attitude().pitch() < 55f, "free turn pitch " + free.attitude().pitch());
     }
 
     @Test
