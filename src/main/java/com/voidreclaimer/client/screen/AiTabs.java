@@ -131,7 +131,7 @@ public final class AiTabs {
                 if (current.getAsInt() != index) {
                     open.accept(index);
                 }
-            }, () -> current.getAsInt() == index).thin());
+            }, () -> current.getAsInt() == index));
         }
         return bar;
     }

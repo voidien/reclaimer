@@ -65,7 +65,7 @@ abstract class BookViewScreenKitMixin {
         if (!(screen instanceof LecternScreen)) {
             return original.call(builder);
         }
-        return new KitButton(builder).thin().kitWhen(() -> VanillaKit.claim(screen));
+        return new KitButton(builder).kitWhen(() -> VanillaKit.claim(screen));
     }
 
     /** The page indicator ("Page 1 of 3", vanilla's line 186). */

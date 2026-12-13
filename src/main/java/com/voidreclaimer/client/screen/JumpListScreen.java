@@ -85,7 +85,7 @@ public final class JumpListScreen extends Screen {
             }
         }
         int markY = top + panelHeight - BOTTOM_MARGIN + 4;
-        nameBox = addRenderableWidget(new EditBox(font, left + 11, markY + 2, WIDTH - 20 - 90, 16, Component.translatable(KEY + "mark_name")));
+        nameBox = addRenderableWidget(new KitTextBox(font, left + 11, markY + 2, WIDTH - 20 - 90, 16, Component.translatable(KEY + "mark_name")));
         nameBox.setMaxLength(JumpPlaces.LONGEST_NAME);
         nameBox.setHint(Component.translatable(KEY + "mark_name"));
         nameBox.setValue(typed);
