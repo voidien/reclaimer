@@ -61,6 +61,7 @@ ship() {
         split_to=$(mktemp) || exit 2
         # A first line "same-test: TARGET" names the test once for every fault below it (fault.py's --same-test; the owner's "Build it"
         # on n1209n-idea-faults-file-same-test), so each fault line holds only its edits.
+        # tools/fault.py --file reads a faults file the same way (file_args): keep the two the same.
         if ! python3 -c '
 import re, shlex, sys
 lines = open(sys.argv[1]).read().split("\n")

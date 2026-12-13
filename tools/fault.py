@@ -14,6 +14,9 @@ below) names it once, and each fault after it names only its edits (n1209m-idea-
 
     tools/fault.py --same-test "main aTest" A.java 'old' 'new' -- B.java 'old' 'new' C.java 'old' 'new'
 
+`--file FAULTS.txt` (after any flags below) reads the faults from a file written as `tools/ship.sh --faults` takes it, so the list checked by
+hand is the one the ship runs (n1212c-idea-fault-reads-faults-file).
+
 A fault that still names its own test (one more argument than its edits) runs that test instead. Every fault is checked against
 its file before the first one runs, each prints
 under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0. A fault of a chain
@@ -78,6 +81,7 @@ import json
 import os
 import re
 import signal
+import shlex
 import shutil
 import subprocess
 import sys
@@ -164,6 +168,40 @@ def split(args):
 
 
 FLAGS = ("--warm", "--no-baseline", "--full")
+
+
+def file_args(path):
+    """The arguments a faults file holds, read as tools/ship.sh --faults reads it (keep the two the same): shell quoting over any number
+    of lines, "#" comments, and a first line "same-test: TARGET" for --same-test (the owner's "Build it" on n1212c-idea-fault-reads-faults-file)."""
+    try:
+        lines = open(path).read().split("\n")
+    except OSError as error:
+        fail(f"Cannot read the faults file {path}: {error.strerror}.", 2)
+    for i, line in enumerate(lines):
+        if line.strip() and not line.lstrip().startswith("#"):
+            head = re.match(r"\s*same-test:\s*(.*\S)\s*$", line)
+            if head:
+                lines[i] = "--same-test " + shlex.quote(" ".join(shlex.split(head.group(1))))
+            break
+    try:
+        words = shlex.split("\n".join(lines), comments=True)
+    except ValueError as error:
+        fail(f"Cannot read the faults in {path}: {error}.", 2)
+    if not words:
+        fail(f"{path} lists no faults.", 2)
+    return words
+
+
+def expand(args):
+    """A command line with `--file FILE` (after any flags) replaced by the arguments FILE holds."""
+    flags = []
+    while args[:1] and args[0] in FLAGS:
+        flags, args = flags + args[:1], args[1:]
+    if args[:1] == ["--file"]:
+        if len(args) != 2:
+            fail("--file takes one faults file and nothing after it.\n\n" + __doc__, 2)
+        args = file_args(args[1])
+    return flags + args
 
 
 def options(args):
@@ -552,17 +590,18 @@ def main():
             print("Put the code back.")
         return
     if sys.argv[1:2] == ["--lane"]:
-        kind, tools = lane(sys.argv[2:])
+        kind, tools = lane(expand(sys.argv[2:]))
         print(kind)
         for words in tools:
             print("tool " + " ".join(words))
         return
     global FULL, LIGHT, BASELINE_RAN
     LIGHT = os.environ.get("VR_LIGHT_LANE") == "1"
-    if LIGHT and lane(sys.argv[1:])[0] != "light":
+    argv = expand(sys.argv[1:])
+    if LIGHT and lane(argv)[0] != "light":
         fail("This chain has a fault that starts a game (main, aero, restart or datagen), or a unit filter that may match a class fastTest "
              "leaves out: run it under tools/heavy.sh, not the light lane.", 2)
-    warm, no_baseline, FULL, args = options(sys.argv[1:])
+    warm, no_baseline, FULL, args = options(argv)
     # Its GameTest runs are scratch ones: tools/gametest.sh keeps the log from before them as build/gametest-SUITE.log.prev, so a bench
     # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
     os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
