@@ -177,4 +177,18 @@ class CrewAwayTest {
         assertFalse(CrewAway.hovers(10.0, false), "a body 10 blocks off counts");
         assertFalse(CrewAway.hovers(1.0, true), "a body held to something else counts");
     }
+
+    @Test
+    void theLogoutVerdictSaysAboardHoveringOrWhyNot() {
+        assertEquals("A logout now writes them down aboard Deck: seated, standing, tracked or held on it", CrewAway.logoutVerdict("Deck", null, 0, false));
+        assertEquals("A logout now writes no vessel: not aboard one, and flying in no ship's frame", CrewAway.logoutVerdict(null, null, 0, false));
+        assertEquals("A logout now writes them down aboard Deck: hovering in its frame 1.9 blocks off its box (the margin is 3)",
+                CrewAway.logoutVerdict(null, "Deck", 1.9, false));
+        assertEquals("A logout now writes them down aboard Deck: hovering in its frame 3.0 blocks off its box (the margin is 3)",
+                CrewAway.logoutVerdict(null, "Deck", 3.0, false));
+        assertEquals("A logout now writes no vessel: flying in Deck's frame 3.1 blocks off its box, past the margin of 3",
+                CrewAway.logoutVerdict(null, "Deck", 3.1, false));
+        assertEquals("A logout now writes no vessel: flying in Deck's frame 1.0 blocks off its box, but held to something else",
+                CrewAway.logoutVerdict(null, "Deck", 1.0, true));
+    }
 }

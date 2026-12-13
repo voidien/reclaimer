@@ -613,5 +613,30 @@ for bad in "go" "go $tmp/go 11" "go $tmp/go 0" "go $tmp/go soon" "go $tmp/go 5 m
 done
 unset VR_BATCH_GO_POLL
 
+# --checks [FAULTS] runs a branch's checks as one batch, in one hold: compile and fastTest, the fault checks, then verify, stopping at the
+# first that fails (n1213a-idea-heavy-batch-verify). A checkout of stand-ins: gradlew, fault.py and verify.sh each note that they ran.
+mkdir -p "$tmp/co/tools" "$tmp/fa ults"
+printf '#!/usr/bin/env bash\necho "gradlew $*" >> %q\n' "$tmp/co-order" > "$tmp/co/gradlew"
+printf '#!/usr/bin/env bash\necho "fault $*" >> %q\n' "$tmp/co-order" > "$tmp/co/tools/fault.py"
+printf '#!/usr/bin/env bash\necho verify >> %q\nexit "${VR_TEST_VERIFY_EXIT:-0}"\n' "$tmp/co-order" > "$tmp/co/tools/verify.sh"
+chmod +x "$tmp/co/gradlew" "$tmp/co/tools/fault.py" "$tmp/co/tools/verify.sh"
+echo '# faults' > "$tmp/fa ults/f.txt"
+check "--checks with a faults file prints compile and fastTest, the faults, then verify" \
+    "./gradlew compileTestJava fastTest -q|tools/fault.py --file $(printf %q "$tmp/fa ults/f.txt")|tools/verify.sh" \
+    "$(cd "$tmp/co" && VR_CHECKS_PRINT=1 bash "$heavy" --checks "$tmp/fa ults/f.txt" | tr '\n' '|' | sed 's/|$//')"
+check "--checks with none leaves the fault step out" "./gradlew compileTestJava fastTest -q|tools/verify.sh" \
+    "$(cd "$tmp/co" && VR_CHECKS_PRINT=1 bash "$heavy" --checks | tr '\n' '|' | sed 's/|$//')"
+: > "$tmp/co-order"
+(cd "$tmp/co" && bash "$heavy" --checks "$tmp/fa ults/f.txt" > "$tmp/co.out" 2>&1); status=$?
+check "--checks runs all three in order and passes" "0|gradlew compileTestJava fastTest -q|fault --file $tmp/fa ults/f.txt|verify" \
+    "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"
+check "as one batch: one job in the job log" 1 "$(grep -c 'heavy-batch\.sh .*heavy-checks\.batch$' "$tmp/heavy-jobs.log")"
+: > "$tmp/co-order"
+(cd "$tmp/co" && VR_TEST_VERIFY_EXIT=3 bash "$heavy" --checks > /dev/null 2>&1); status=$?
+check "a failing verify fails --checks with its status" "3|gradlew compileTestJava fastTest -q|verify" "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"
+check "--checks refuses a faults file it cannot read" 2 "$(cd "$tmp/co" && bash "$heavy" --checks "$tmp/no-such-faults" >/dev/null 2>&1; echo $?)"
+check "--checks refuses outside a checkout's top" 2 "$(cd "$tmp" && bash "$heavy" --checks >/dev/null 2>&1; echo $?)"
+check "and takes no ticket when it refuses" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
