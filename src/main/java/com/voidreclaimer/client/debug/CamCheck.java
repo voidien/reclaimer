@@ -57,6 +57,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class CamCheck {
     private static final int WARM_TICKS = 10;
+    /** Ticks a case may take to get going (thrusters on, the camera settled) before it is given up. */
     private static final int SETUP_TICKS = 100;
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
 
@@ -137,6 +138,8 @@ public final class CamCheck {
         int frames;
         Vec3 pushFrom = Vec3.ZERO;
         boolean jumpOk = true;
+        /** The warm-up's last frame drew the body's own view: no roll still easing in from an earlier case. */
+        boolean settled;
         final List<String> notes = new ArrayList<>();
 
         Run(Case c) {
@@ -250,7 +253,7 @@ public final class CamCheck {
         player.setData(ModAttachments.FLIGHT_ROLL, 0f);
         player.setDeltaMovement(Vec3.ZERO);
         moveCursor(mc, 0.0, 0.0);
-        if (r.ticks >= WARM_TICKS) {
+        if (r.ticks >= WARM_TICKS && r.settled) {
             r.stage = 2;
             r.expected = new CamCheckMath.Expected(new FlightAttitude(player.getYRot(), player.getXRot(),
                     player.getData(ModAttachments.FLIGHT_ROLL)));
@@ -270,6 +273,10 @@ public final class CamCheck {
             } catch (IOException e) {
                 r.notes.add("no CSV: " + e.getMessage());
             }
+            r.phaseTick = 0;
+            drive(mc, player, r);
+        } else if (r.ticks > SETUP_TICKS) {
+            finish(mc, "the camera never settled on the body's view before the start");
         }
     }
 
@@ -317,10 +324,17 @@ public final class CamCheck {
         Run r = run;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (r == null || r.stage != 2 || player == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
+        if (r == null || r.stage == 0 || player == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
             return;
         }
         Camera camera = event.getCamera();
+        if (r.stage == 1) {
+            FlightAttitude.Basis body = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL))
+                    .basis();
+            r.settled = CamCheckMath.degreesBetween(body.up(), new Vec3(camera.getUpVector())) < 0.1
+                    && CamCheckMath.degreesBetween(body.forward(), new Vec3(camera.getLookVector())) < 0.1;
+            return;
+        }
         float partial = camera.getPartialTickTime();
         Phase p = r.phase();
         FlightAttitude drawn = r.expected.drawn(partial);
@@ -355,7 +369,8 @@ public final class CamCheck {
         if (yaw != 0.0 || pitch != 0.0) {
             double perPixel = CamCheckMath.degreesPerPixel(mc.options.sensitivity().get());
             moveCursor(mc, yaw / perPixel, pitch / perPixel * (mc.options.invertYMouse().get() ? -1.0 : 1.0));
-            if (!p.freeLook()) {
+            // Free Look takes the cursor from the tick OrbitCamera sees its key down; until then the cursor turns the body.
+            if (!p.freeLook() || !OrbitCamera.orbiting()) {
                 r.expected.turn(yaw, pitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
             }
         }
