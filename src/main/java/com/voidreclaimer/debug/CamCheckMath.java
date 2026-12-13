@@ -50,6 +50,20 @@ public final class CamCheckMath {
         return FlightAttitude.of(new FlightAttitude.Basis(f, u, f.cross(u)), 0f);
     }
 
+    /**
+     * The camera's view with the orbit camera's offsets on the body's {@code view} ({@code client/camera/OrbitCamera}, pitch stopped at
+     * ±90): a rolled body's camera rolls so the body's own up is the top of the screen ({@code client/camera/FlightCamera}), an unrolled
+     * one's not at all.
+     */
+    public static FlightAttitude orbitView(FlightAttitude view, float yawOffset, float pitchOffset) {
+        float yaw = view.yaw() + yawOffset;
+        float pitch = Math.max(-90f, Math.min(90f, view.pitch() + pitchOffset));
+        if (view.roll() == 0f) {
+            return FlightAttitude.level(yaw, pitch);
+        }
+        return new FlightAttitude(yaw, pitch, FlightAttitude.rollToward(yaw, pitch, view.basis().up(), 0f));
+    }
+
     /** Where a third-person camera should stand: {@code distance} back from {@code eye} along {@code forward}. */
     public static Vec3 behind(Vec3 eye, Vec3 forward, double distance) {
         return eye.subtract(forward.normalize().scale(distance));

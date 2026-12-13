@@ -57,6 +57,21 @@ class CamCheckMathTest {
     }
 
     @Test
+    void anOrbitAddsItsOffsetsAndKeepsTheBodysUpOnTop() {
+        FlightAttitude level = CamCheckMath.orbitView(FlightAttitude.level(10f, 80f), 30f, 20f);
+        assertEquals(40f, level.yaw(), 1e-4);
+        assertEquals(90f, level.pitch(), 1e-4);
+        assertEquals(0f, level.roll(), 1e-4);
+        // Rolled 20° and orbited a quarter turn round at a pitch, the camera rolls so the body's up stays at the screen's top.
+        FlightAttitude rolled = new FlightAttitude(0f, 0f, 20f);
+        FlightAttitude view = CamCheckMath.orbitView(rolled, 90f, 30f);
+        Vec3 bodyUp = rolled.basis().up();
+        FlightAttitude.Basis b = view.basis();
+        assertEquals(0.0, bodyUp.dot(b.right()), 1e-6);
+        assertTrue(bodyUp.dot(b.up()) > 0.0);
+    }
+
+    @Test
     void aThirdPersonCameraStandsBehindTheEyes() {
         Vec3 at = CamCheckMath.behind(new Vec3(1, 2, 3), new Vec3(0, 0, 2), 4.0);
         assertEquals(new Vec3(1, 2, -1), at);

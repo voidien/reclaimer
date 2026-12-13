@@ -140,6 +140,8 @@ public final class CamCheck {
         boolean jumpOk = true;
         /** The warm-up's last frame drew the body's own view: no roll still easing in from an earlier case. */
         boolean settled;
+        double pendingYaw;
+        double pendingPitch;
         final List<String> notes = new ArrayList<>();
 
         Run(Case c) {
@@ -337,9 +339,16 @@ public final class CamCheck {
         }
         float partial = camera.getPartialTickTime();
         Phase p = r.phase();
-        FlightAttitude drawn = r.expected.drawn(partial);
-        float orbitPitch = Math.max(-90f, Math.min(90f, drawn.pitch() + OrbitCamera.pitchOffset(partial)));
-        FlightAttitude view = new FlightAttitude(drawn.yaw() + OrbitCamera.yawOffset(partial), orbitPitch, drawn.roll());
+        if (r.pendingYaw != 0.0 || r.pendingPitch != 0.0) {
+            // The last frame's cursor move was turned into a turn as this frame began: the body's, unless Free Look took it then.
+            if (!p.freeLook() || !OrbitCamera.orbiting()) {
+                r.expected.turn(r.pendingYaw, r.pendingPitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
+            }
+            r.pendingYaw = 0.0;
+            r.pendingPitch = 0.0;
+        }
+        FlightAttitude view = CamCheckMath.orbitView(r.expected.drawn(partial), OrbitCamera.yawOffset(partial),
+                OrbitCamera.pitchOffset(partial));
         FlightAttitude.Basis basis = view.basis();
         Vec3 eye = player.getEyePosition(partial);
         Vec3 at = camera.getPosition();
@@ -369,10 +378,8 @@ public final class CamCheck {
         if (yaw != 0.0 || pitch != 0.0) {
             double perPixel = CamCheckMath.degreesPerPixel(mc.options.sensitivity().get());
             moveCursor(mc, yaw / perPixel, pitch / perPixel * (mc.options.invertYMouse().get() ? -1.0 : 1.0));
-            // Free Look takes the cursor from the tick OrbitCamera sees its key down; until then the cursor turns the body.
-            if (!p.freeLook() || !OrbitCamera.orbiting()) {
-                r.expected.turn(yaw, pitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
-            }
+            r.pendingYaw += yaw;
+            r.pendingPitch += pitch;
         }
     }
 
