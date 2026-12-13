@@ -87,6 +87,15 @@ public final class BodyTurning {
         return heard.lagging() ? heard.heading() : heard.view(player);
     }
 
+    /**
+     * The roll the server last heard from {@code player}'s client for a view it has caught up with, any body's (a small one's too): what
+     * another player's client draws that body rolled by. 0 while a big body lags its view, whose heading carries its roll.
+     */
+    public static float heardRoll(Player player) {
+        Heard heard = player.getData(ModAttachments.BODY_HEARD);
+        return heard.lagging() ? 0f : heard.roll();
+    }
+
     /** Whether {@code player}'s big body is turning on this side now: in flight, on the client that flies it. */
     public static boolean turning(Player player) {
         return live(player, player.getData(ModAttachments.BODY_TURN));
@@ -140,11 +149,8 @@ public final class BodyTurning {
         }
         double rate = rate(Bodies.view(player).stats());
         int tick = player.getServer().getTickCount();
-        if (Double.isInfinite(rate)) {
-            player.setData(ModAttachments.BODY_HEARD, Heard.NONE);
-            return;
-        }
-        if (!lagging) {
+        // A body too small to turn with weight has no heading of its own, only its view's roll, which the others' clients draw it with.
+        if (!lagging || Double.isInfinite(rate)) {
             player.setData(ModAttachments.BODY_HEARD, new Heard(false, 0f, 0f, Mth.wrapDegrees(roll), tick));
             return;
         }

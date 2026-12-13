@@ -22,7 +22,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * A body flying into something. Flight runs on the client, so the flying client says how much speed it lost, and the server takes that as
  * far as the body could have been going. A crash folds into G-force as an impact spike (the owner's answer, docs/design/plans.md,
- * "G-force"): from the speed whose spike is the instant limit ({@link #hurtsFrom}, 2.4 blocks a second at 30 g) the body is harmed, its
+ * "G-force"): from the speed whose spike is the instant limit ({@link #hurtsFrom}, 5 blocks a second at 62.5 g) the body is harmed, its
  * sections worn first as G-force wears them ({@link GForceBodyHarm#harm}), then its health. Over the safe speed a big body also breaks the
  * world's blocks it hit, the weak ones first, but none where its player may not build ({@link MayBuild}). A ship's blocks are left alone
  * here: they go with a ship's own crashes.
@@ -35,7 +35,7 @@ public final class BodyCrash {
 
     private BodyCrash() {}
 
-    /** The speed a crash harms a body from, in blocks a second, by the config ({@link CrashRules#hurtsFrom}): 2.4 at 30 g. */
+    /** The speed a crash harms a body from, in blocks a second, by the config ({@link CrashRules#hurtsFrom}): 5 at 62.5 g. */
     public static double hurtsFrom() {
         return CrashRules.hurtsFrom(Config.GFORCE_INSTANT_LIMIT.get(), Config.CRASH_SAFE_SPEED.get());
     }
