@@ -170,4 +170,55 @@ public final class DimensionLockGameTests {
             });
         });
     }
+
+    /**
+     * A guest Sable takes up on the carried vessel inside the carry's coast keeps coasting (carried-frame-tracked-early): the frame must not
+     * read the vessel's speed across the jump (the server's 20-tick history, a client's gliding copy) until the coast is over, and then
+     * Sable's tracking ends the carry as before and the frame goes at the hull's speed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCarriedGuestSableTracksInTheCoastKeepsCoasting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(736_600, 230, 9_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            HeldDecks.setMoving(deck, 0.0, new Vec3(4.0, 0.0, 0.0));
+            helper.runAfterDelay(5, () -> {
+                Vec3 on = deck.world(deck.local(0.0, 1.5, 0.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, on.x, on.y, on.z);
+                var sables = Aboard.trackedBy;
+                try {
+                    // Sable takes the guest up on the vessel at once, inside the coast.
+                    Aboard.trackedBy = who -> who == player ? deck.ship() : sables.apply(who);
+                    Vec3 carry = new Vec3(0.01, 0.0, 0.0);
+                    ShipFrame.carried(player, deck.ship().getUniqueId(), carry);
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(false, false, false, false, false, false));
+                    ShipFrame.tick(player);
+                    helper.assertTrue(ShipFrame.carried(player) != null, "Sable's tracking in the coast ended the carry: " + ShipFrame.readout(player));
+                    helper.assertTrue(ShipFrame.ship(player) == deck.ship(), "the tracked guest lost the vessel's frame: " + ShipFrame.readout(player));
+                    helper.assertTrue(ShipFrame.speed(player).distanceTo(carry) < 1.0E-6,
+                            "the tracked guest's frame read the vessel, not the coast: " + ShipFrame.speed(player));
+                    for (int i = 2; i <= ShipFrame.SETTLE_TICKS / 2; i++) {
+                        ShipFrame.tick(player);
+                    }
+                    // Mid-coast, tick 30: still the carry and its speed.
+                    helper.assertTrue(ShipFrame.carried(player) != null, "the carry ended mid-coast: " + ShipFrame.readout(player));
+                    helper.assertTrue(ShipFrame.speed(player).distanceTo(carry) < 1.0E-6,
+                            "mid-coast the tracked guest's frame read the vessel, not the coast: " + ShipFrame.speed(player));
+                    for (int i = ShipFrame.SETTLE_TICKS / 2 + 1; i <= ShipFrame.SETTLE_TICKS + 1; i++) {
+                        ShipFrame.tick(player);
+                    }
+                    Vec3 hull = ShipMotion.speedAt(space, deck.ship(), player.position());
+                    helper.assertTrue(ShipFrame.carried(player) == null, "after the coast Sable's tracking did not end the carry: " + ShipFrame.readout(player));
+                    helper.assertTrue(hull.length() > 0.05 && ShipFrame.speed(player).distanceTo(hull) <= 1.0E-6,
+                            "after the coast the frame does not go at the hull's speed " + hull + ": " + ShipFrame.speed(player));
+                } finally {
+                    Aboard.trackedBy = sables;
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+                helper.succeed();
+            });
+        });
+    }
 }

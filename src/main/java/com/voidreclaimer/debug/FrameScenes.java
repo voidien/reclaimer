@@ -125,6 +125,18 @@ public final class FrameScenes {
         }
     }
 
+    /** A Reaction Wheel Gyroscope at {@code at}, full, on an endless source under it (Create Crafts & Additions' creative energy), so a Helm can turn its ship. */
+    static void gyroscope(ServerLevel level, BlockPos at) {
+        Block endless = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ENDLESS_ENERGY);
+        if (endless != Blocks.AIR) {
+            level.setBlock(at.below(), endless.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.setBlock(at, ModBlocks.GYROSCOPE.get().defaultBlockState(), Block.UPDATE_ALL);
+        if (level.getBlockEntity(at) instanceof com.voidreclaimer.ship.GyroscopeBlockEntity gyro) {
+            gyro.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        }
+    }
+
     /** A generator as {@link #generator}, its field a box of the given sides in its own frame instead of a sphere. */
     private static void boxGenerator(ServerLevel level, BlockPos at, Direction facing, int across, int height, int along) {
         generator(level, at, facing, DECK_FIELD);

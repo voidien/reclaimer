@@ -116,6 +116,29 @@ assert [[(path.name, old, new) for path, old, new in edits] for _, edits in faul
 assert [t for t, _ in fault.faults_of(['main a', 'F', 'o', 'n', '--', 'unit *T', 'G', 'p', ''])] == [['main', 'a'], ['unit', '*T']], 'the old form'
 assert fault.lane(['--no-baseline', '--same-test', 'unit *T', 'F', 'o', 'n', '--', 'G', 'p', 'q'], excluded=set())[0] == 'light', 'lane reads it'
 assert fault.lane(['--same-test', 'main a', 'F', 'o', 'n', '--', 'G', 'p', 'q'], excluded=set())[0] == 'heavy', 'lane reads its target'
+# n1212c-idea-fault-reads-faults-file: `--file FAULTS.txt` reads a faults file as tools/ship.sh --faults does (the same two files
+# test_ship.sh writes), after any flags, and refuses a missing, empty or half-quoted file.
+with tempfile.TemporaryDirectory() as there:
+    def faults_file(name, *lines):
+        path = os.path.join(there, name)
+        open(path, 'w').write('\n'.join(lines) + '\n')
+        return path
+    two = faults_file('two.txt', '# the two faults of this branch', '"main aTest" A.java \'old text\' \'new\' --', '  "unit *B" B.java \'x y\' \'\'')
+    assert fault.expand(['--file', two]) == ['main aTest', 'A.java', 'old text', 'new', '--', 'unit *B', 'B.java', 'x y', ''], 'a faults file'
+    same = faults_file('same.txt', '# one test for both', 'same-test: "main aTest"', "A.java 'old text' 'new' --", "B.java 'x' ''")
+    assert fault.expand(['--no-baseline', '--file', same]) == ['--no-baseline', '--same-test', 'main aTest', 'A.java', 'old text', 'new', '--',
+                                                            'B.java', 'x', ''], 'its same-test line, after a flag'
+    assert [t for t, _ in fault.faults_of(fault.expand(['--file', same])[0:])] == [['main', 'aTest']] * 2, 'faults_of reads it'
+    assert fault.expand(['main a', 'F', 'o', 'n']) == ['main a', 'F', 'o', 'n'], 'no --file, no change'
+    for wrong in (['--file'], ['--file', two, 'extra'], ['--file', os.path.join(there, 'none.txt')],
+                  ['--file', faults_file('empty.txt', '# nothing')], ['--file', faults_file('open.txt', "\"main a\" F 'o n")]):
+        with contextlib.redirect_stderr(io.StringIO()):
+            try:
+                fault.expand(wrong)
+                raise AssertionError(f'{wrong} was taken')
+            except SystemExit as stop:
+                assert stop.code == 2, (wrong, stop.code)
+
 for wrong in (['--same-test'], ['--same-test', ' ', 'F', 'o', 'n'], ['--same-test', 'main a', 'F', 'o'], ['--same-test', 'main a', 'F', 'o', 'n', '--']):
     with contextlib.redirect_stderr(io.StringIO()):
         try:
