@@ -163,4 +163,18 @@ class CrewAwayTest {
         lines.put(OTHER, on(BOAT));
         assertEquals(Optional.empty(), ledger.of(OTHER));
     }
+
+    /**
+     * A body flying in its ship's frame counts as aboard at a logout only within {@link CrewAway#HOVER_MARGIN} of its box, and never while
+     * held to something else (carry-hovering-guest): a guest hovering 1.9 blocks off a deck counts, one 10 blocks off does not.
+     */
+    @Test
+    void aBodyHoveringJustOffItsFramesShipCountsAsAboardAndOneFurtherOrHeldElsewhereDoesNot() {
+        assertTrue(CrewAway.hovers(0.0, false), "a body inside its frame's box does not count");
+        assertTrue(CrewAway.hovers(1.9, false), "a body hovering 1.9 blocks off the deck, as in the LAN look, does not count");
+        assertTrue(CrewAway.hovers(CrewAway.HOVER_MARGIN, false), "a body at the margin does not count");
+        assertFalse(CrewAway.hovers(CrewAway.HOVER_MARGIN + 0.01, false), "a body just past the margin counts");
+        assertFalse(CrewAway.hovers(10.0, false), "a body 10 blocks off counts");
+        assertFalse(CrewAway.hovers(1.0, true), "a body held to something else counts");
+    }
 }
