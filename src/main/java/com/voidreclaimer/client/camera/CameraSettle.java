@@ -18,7 +18,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
  * ({@link HeldCamera}), one that lands anywhere else back to level, and one that sits down onto its seat's roll ({@link ShipCamera}). It
  * eases from what was drawn last, after every other camera handler has rolled the view; a roll that changes smoothly, as a turning
  * vessel's does, is never eased, but a jump between two frames in the same mode is ({@link RollSettle#jumped}): a hold moving to
- * another face, or a take-off's roll set on the tick after the hold's release was drawn. Photo mode owns the roll and is left alone.
+ * another face, or a take-off's roll set on the tick after the hold's release was drawn. A jump counts by the whole view, so a loop over the
+ * top, which flips the yaw and the roll half round together into the same view, is drawn as it is. Photo mode owns the roll and is left alone.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class CameraSettle {
@@ -27,6 +28,8 @@ public final class CameraSettle {
 
     private static Mode lastMode;
     private static float lastTarget;
+    private static float lastYaw;
+    private static float lastPitch;
     private static float shown;
     private static float offset;
     private static long lastNanos;
@@ -61,13 +64,17 @@ public final class CameraSettle {
         long now = System.nanoTime();
         Mode mode = mode(player);
         float target = event.getRoll();
-        if (lastMode != null && (mode != lastMode || RollSettle.jumped(lastTarget, target))) {
+        float yaw = event.getYaw();
+        float pitch = event.getPitch();
+        if (lastMode != null && (mode != lastMode || RollSettle.jumped(lastYaw, lastPitch, lastTarget, yaw, pitch, target))) {
             offset = RollSettle.offset(shown, target);
         } else if (offset != 0f) {
             offset = RollSettle.ease(offset, (now - lastNanos) / 1.0e9);
         }
         lastMode = mode;
         lastTarget = target;
+        lastYaw = yaw;
+        lastPitch = pitch;
         lastNanos = now;
         shown = target + offset;
         if (offset != 0f) {
