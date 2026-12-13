@@ -9,12 +9,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Vanilla travel applies air drag every tick, which would stop zero-G drift. For the local player under thruster
  * flight, travel is replaced by {@link ThrusterFlight#travel}, and for one drifting off a deck with its thrusters off by
- * {@code space.hold.Drift#travel}. Covers {@code Player.travel}, which ends in this method. A body held in a ship's frame travels there
+ * {@code space.hold.Drift#travel}. A body adrift anywhere else (thrusters off in zero-G) gets no push from the walk keys ({@code Drift#ownPush}). Covers {@code Player.travel}, which ends in this method. A body held in a ship's frame travels there
  * ({@code space.hold.Holds}).
  */
 @Mixin(LivingEntity.class)
@@ -57,6 +58,12 @@ abstract class LivingEntityTravelMixin {
             ThrusterFlight.travel(player);
             ci.cancel();
         }
+    }
+
+    /** A body adrift with nothing underfoot has no push of its own: vanilla's air control is not a thruster ({@code space.hold.Drift#ownPush}). */
+    @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
+    private Vec3 void_reclaimer$noPushAdrift(Vec3 travelVector) {
+        return (Object) this instanceof Player player ? com.voidreclaimer.space.hold.Drift.ownPush(player, travelVector) : travelVector;
     }
 
     /**
