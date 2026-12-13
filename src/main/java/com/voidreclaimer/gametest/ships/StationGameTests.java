@@ -1267,6 +1267,70 @@ public final class StationGameTests {
     }
 
     /**
+     * A powered clamp let go by hand or by a computer stays let go (the owner's answer of 2026-12-13, "stays released"): the power does not
+     * take the ship back at its next look, as it did a tick later before; once the ship is clear of the face the power docks again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aPoweredClampLetGoByHandDoesNotTakeTheShipBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(103_000, 200, 7_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("HandDock");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "HandDock");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        space.setBlock(clamp.getBlockPos().east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                        AeronauticsGameTests.whenAboardTicks(helper, () -> shipNamed(space, "HandDock"), 15, () -> {
+                            var docked = clampOf(space, "HandDock");
+                            helper.assertTrue(docked != null && docked.isDocked(), "the powered clamp did not dock: " + (docked == null ? "no clamp" : docked.status()));
+                            // Let go as sneak-use and a computer's release() do, with the power still on.
+                            var status = docked.release();
+                            helper.assertTrue(status == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "release: " + status);
+                            helper.runAfterDelay(20, () -> {
+                                var after = clampOf(space, "HandDock");
+                                var released = shipNamed(space, visitorName);
+                                helper.assertTrue(after != null && !after.isDocked(), "the powered clamp took the ship back after a release by hand");
+                                helper.assertTrue(released != null, "the released ship is not its own ship");
+                                helper.assertTrue(after.heldOff(), "a release while powered did not hold the power off");
+                                // Clear of the face, the hold ends: the power would dock the next ship that touches it.
+                                var away = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(released);
+                                away.teleport(new Vector3d(released.logicalPose().position()).add(0, 0, 12), new Quaterniond(released.logicalPose().orientation()));
+                                helper.runAfterDelay(20, () -> {
+                                    var clear = clampOf(space, "HandDock");
+                                    boolean ended = clear != null && !clear.heldOff();
+                                    remove(server, space, pos, "HandDock");
+                                    remove(server, space, pos, visitorName);
+                                    helper.assertTrue(ended, "the hold did not end once the ship was clear of the face");
+                                    helper.succeed();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * The Fabricator's links through the clamp (the owner's answer of 2026-11-14, Fabricator Step 3): a docked vessel's blocks join the
      * station, so its chest and its Dust Tank are aboard the station and count for a Fabricator there, as every container aboard does
      * ({@code fabricator/StorageLinks}, {@code DustLinks}); let go, the vessel takes them with it and they count no more.

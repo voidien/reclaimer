@@ -395,7 +395,7 @@ What sneak-use and redstone do.
 | `getDockedName()` | the docked ship's name, or `""` |
 | `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `kept` (a rock kept a ship), `released`, `empty`, `lost` (a kept rock drifted off while not loaded, or its ship was removed for good), `failed` |
 | `dock()` | docks the ship touching the clamp's face, or keeps a rock there a ship when `getKeepRocks()`; returns the status |
-| `release()` | lets the docked ship, or the kept rock, go; returns the status |
+| `release()` | lets the docked ship, or the kept rock, go; returns the status. On a powered clamp it stays let go: the power takes no ship again until it goes off and on, or nothing touches the face (2026-12-13) |
 | `getKeepRocks()`, `setKeepRocks(keep)` | whether a loose rock at the face (one a tug towed or let go, or a piece that broke off) is kept a ship, held fast as it lies at any angle, rather than docked as blocks; a vessel docks as blocks either way. Off at first, saved; a use with an empty hand changes it too. A change is for the next rock |
 | `getKeptBlocks()` | how many blocks the rock kept a ship has, or 0. A kept rock is not docked: `isDocked()` is false and no `vr_docked` is told |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the clamp (see "Events" at the top) |
