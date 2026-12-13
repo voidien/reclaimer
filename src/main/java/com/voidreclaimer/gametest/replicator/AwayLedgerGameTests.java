@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.CrewAway;
 import com.voidreclaimer.core.AwayLedger;
 import com.voidreclaimer.core.CoresGone;
+import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.SeatsAway;
 import com.voidreclaimer.registry.ModAttachments;
@@ -78,5 +79,54 @@ public final class AwayLedgerGameTests {
         helper.assertTrue(seatAfter.isEmpty(), "the login did not end the seat line: " + seatAfter);
         helper.assertTrue(armed, "the login did not arm the player whose vessel is not here, as a crew line does");
         helper.succeed();
+    }
+
+    /**
+     * The move over a real save and load (the owner's Build it on n1212c-idea-restart-pair-saved-moves): the old attachments are written
+     * to the disk as a world saved before the one ledger holds them ({@link RestartTests#saveLevelData}, in the same tick as they are
+     * set, so nothing reads the ledger and moves them first), then a crash. The server that loads that save moves them in as it starts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anOldAwayLedgerSaveMovesIntoOneLedgerOverACrashBeforeRestart(GameTestHelper helper) {
+        String name = "vr_test_away_ledger_restart";
+        ServerLevel overworld = helper.getLevel().getServer().overworld();
+        overworld.setData(ModAttachments.CORES_GONE, CoresGone.EMPTY.plus(id(name), RESTART_CORE));
+        overworld.setData(ModAttachments.CREW_AWAY, CrewAway.EMPTY.with(id(name), restartAboard()));
+        overworld.setData(ModAttachments.SEATS_AWAY, SeatsAway.EMPTY.with(id(name), restartSeat()));
+        RestartTests.saveLevelData(overworld);
+        RestartTests.crash();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anOldAwayLedgerSaveMovesIntoOneLedgerOverACrashAfterRestart(GameTestHelper helper) {
+        String name = "vr_test_away_ledger_restart";
+        UUID player = id(name);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel overworld = server.overworld();
+        // Read straight from the attachment, not through AwayLedger.of, which would move anything left over itself.
+        boolean oldLeft = overworld.hasData(ModAttachments.CORES_GONE) || overworld.hasData(ModAttachments.CREW_AWAY)
+                || overworld.hasData(ModAttachments.SEATS_AWAY);
+        AwayLedger ledger = overworld.getData(ModAttachments.AWAY_LEDGER);
+        List<GlobalPos> cores = ledger.cores().of(player);
+        Optional<CrewAway.Aboard> crew = ledger.crew().of(player);
+        Optional<SeatsAway.Line> seat = ledger.seats().of(player);
+        AwayLedger.set(server, ledger.withCores(ledger.cores().without(player)).withCrew(ledger.crew().without(player))
+                .withSeats(ledger.seats().without(player)));
+        helper.assertFalse(oldLeft, "an old attachment was still there after the restart: the server did not move it as it started");
+        helper.assertTrue(cores.equals(List.of(RESTART_CORE)), "the gone core did not come through the restart into the ledger: " + cores);
+        helper.assertTrue(crew.equals(Optional.of(restartAboard())), "the crew line did not come through the restart into the ledger: " + crew);
+        helper.assertTrue(seat.equals(Optional.of(restartSeat())), "the seat line did not come through the restart into the ledger: " + seat);
+        helper.succeed();
+    }
+
+    private static final GlobalPos RESTART_CORE = GlobalPos.of(Level.OVERWORLD, new BlockPos(4, 5, 6));
+
+    private static CrewAway.Aboard restartAboard() {
+        return CrewAway.Aboard.at(ModDimensions.DEEP_SPACE, id("vr_test_away_ledger_restart_vessel"), Optional.of("Old save, restarted"), 20L);
+    }
+
+    private static SeatsAway.Line restartSeat() {
+        return new SeatsAway.Line(id("vr_test_away_ledger_restart_seat"), Optional.empty(), 0L);
     }
 }
