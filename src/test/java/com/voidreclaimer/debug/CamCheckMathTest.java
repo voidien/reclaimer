@@ -150,9 +150,72 @@ class CamCheckMathTest {
 
     @Test
     void aCsvRowHasEveryHeaderColumn() {
-        String row = CamCheckMath.csvRow(3, 0.25, 1, frame(10, 10, 1), new Vec3(1, 2, 3), 4.5, 10f, 0f, -180f);
+        String row = CamCheckMath.csvRow(3, 0.25, 1, frame(10, 10, 1), new Vec3(1, 2, 3), 4.5, 10f, 0f, -180f, 25.0);
         assertEquals(CamCheckMath.CSV_HEADER.split(",").length, row.split(",").length);
         assertTrue(row.startsWith("3,0.2500,1,10.000,0.000,0.000,"));
-        assertTrue(row.endsWith(",10.000,0.000,-180.000"));
+        assertTrue(row.endsWith(",10.000,0.000,-180.000,25.000"));
+    }
+
+    @Test
+    void aCameraThatShowsTheVesselsWholeRollOnTimePasses() {
+        CamCheckMath.RollTrack t = new CamCheckMath.RollTrack();
+        for (int i = 0; i < 60; i++) {
+            t.add(i * 3.0, i * 3.0);
+        }
+        assertEquals(1.0, t.ratio(), 1e-9);
+        assertEquals(0, t.lag());
+        assertTrue(t.pass());
+    }
+
+    @Test
+    void aHalvedTiltReadsAsHalf() {
+        CamCheckMath.RollTrack t = new CamCheckMath.RollTrack();
+        for (int i = 0; i < 60; i++) {
+            t.add(i * 2.0, i * 1.0);
+        }
+        assertEquals(0.5, t.ratio(), 1e-9);
+        assertFalse(t.pass());
+        assertTrue(t.words().contains("roll shown 0.500 of the vessel's"));
+    }
+
+    @Test
+    void aCameraTrailingTheHullByFourFramesReadsFour() {
+        CamCheckMath.RollTrack t = new CamCheckMath.RollTrack();
+        for (int i = 0; i < 80; i++) {
+            // A roll that speeds up and slows down, so a shift is not a constant offset.
+            t.add(40.0 * Math.sin(i * 0.08), 40.0 * Math.sin(Math.max(0, i - 4) * 0.08));
+        }
+        assertEquals(4, t.lag());
+        assertEquals(1.0, t.ratio(), 0.02);
+        assertFalse(t.pass());
+    }
+
+    @Test
+    void aRollPastHalfATurnKeepsCounting() {
+        CamCheckMath.RollTrack t = new CamCheckMath.RollTrack();
+        for (int i = 0; i < 60; i++) {
+            double roll = i * 6.0;
+            double wrapped = ((roll + 180.0) % 360.0) - 180.0;
+            t.add(wrapped, wrapped);
+        }
+        assertEquals(1.0, t.ratio(), 1e-9);
+    }
+
+    @Test
+    void aVesselThatHardlyRolledGivesNoRatio() {
+        CamCheckMath.RollTrack t = new CamCheckMath.RollTrack();
+        for (int i = 0; i < 30; i++) {
+            t.add(i * 0.1, 0.0);
+        }
+        assertTrue(Double.isNaN(t.ratio()));
+        assertTrue(t.pass());
+    }
+
+    @Test
+    void theEndTableTakesEachCasesNumbers() {
+        String helm = "helm/drone/1p/x1: WARN, 400 frames, angle max 12.000° mean 3.000° (limits 1.0/0.3), position max 0.000 b (limit 0.05),"
+                + " jitter 0.500° 0.000 b (limits 1.0/0.05), roll shown 0.500 of the vessel's (limits 0.95-1.05), trailing 3 frames (limit 1)";
+        assertEquals("helm/drone/1p/x1         WARN     12.000°   0.500°  0.500    3", CamCheckMath.tableRow(helm));
+        assertEquals("turn                     ABORTED        -        -      -    -", CamCheckMath.tableRow("turn: ABORTED, no player"));
     }
 }
