@@ -914,7 +914,7 @@ public final class BlackHoleCatchUpGameTests {
                         // Sable tracks the guest to nothing, so their dampener keeps the deck's frame until they first steer, on their
                         // client by the kick's vessel and on the server alike (the owner's answer n1212b-q-rejoin-dampener-frame).
                         UUID deckId = flight.deck.ship().getUniqueId();
-                        helper.assertTrue(((AddSpeedPayload) kicks[0].get(0)).frame().equals(Optional.of(deckId)),
+                        helper.assertTrue(((AddSpeedPayload) kicks[0].get(0)).frame().map(AddSpeedPayload.Frame::vessel).equals(Optional.of(deckId)),
                                 "the kick does not name the deck whose frame the guest keeps: " + ((AddSpeedPayload) kicks[0].get(0)).frame());
                         com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
                         helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(guest[0]) == flight.deck.ship(),
