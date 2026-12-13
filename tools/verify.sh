@@ -104,6 +104,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(owed_looks|test_owed_looks)'; then
     run owed-looks python3 tools/test_owed_looks.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(pack/|test_cf_pack)|^gradle\.properties|^src/main/templates/META-INF/neoforge\.mods\.toml'; then
+    run cf-pack python3 tools/test_cf_pack.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held_loop|test_check_held_loop)'; then
     run check-held-loop python3 tools/test_check_held_loop.py
 fi

@@ -1,0 +1,155 @@
+{
+ "about": "Written by python3 tools/pack/cf_pack.py resolve; build reads it.",
+ "files": [
+  {
+   "mod": "geckolib",
+   "name": "GeckoLib",
+   "projectID": 388172,
+   "fileID": 8893490,
+   "fileName": "geckolib-neoforge-1.21.1-4.9.3.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/geckolib"
+  },
+  {
+   "mod": "create",
+   "name": "Create",
+   "projectID": 328085,
+   "fileID": 7963363,
+   "fileName": "create-1.21.1-6.0.10.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create"
+  },
+  {
+   "mod": "aeronautics",
+   "name": "Create Aeronautics (bundles Simulated and Offroad)",
+   "projectID": 676721,
+   "fileID": 8763471,
+   "fileName": "create-aeronautics-bundled-1.21.1-1.3.2.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create-aeronautics"
+  },
+  {
+   "mod": "sable",
+   "name": "Sable",
+   "projectID": 1312371,
+   "fileID": 9043865,
+   "fileName": "sable-neoforge-1.21.1-2.0.6.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/sable"
+  },
+  {
+   "mod": "createaddition",
+   "name": "Create Crafts & Additions",
+   "projectID": 439890,
+   "fileID": 9029800,
+   "fileName": "createaddition-1.7.2.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/createaddition"
+  },
+  {
+   "mod": "createpropulsion",
+   "name": "Create Propulsion: Simulated",
+   "projectID": 1522736,
+   "fileID": 8496246,
+   "fileName": "createpropulsion-1.1.5.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create-propulsion-simulated"
+  },
+  {
+   "mod": "tfmg",
+   "name": "Create: The Factory Must Grow",
+   "projectID": 693815,
+   "fileID": 7430073,
+   "fileName": "tfmg-1.2.0.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create-industry"
+  },
+  {
+   "mod": "light_bulb_addon_create_crafts_and__addions",
+   "name": "Create: Advanced Electricity / Technology Addon",
+   "projectID": 1743391,
+   "fileID": 9362753,
+   "fileName": "create_advanced_electricity-neoforge-1.21.1_1.0.0.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create-advanced-electricity-addon"
+  },
+  {
+   "mod": "advanced_computer_technic",
+   "name": "Create: Advanced Computer Technic",
+   "projectID": 1759784,
+   "fileID": 9362807,
+   "fileName": "create_advanced_technology-neoforge-1.21.1_1.0.2.jar",
+   "side": "both",
+   "group": "required",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/create-advanced-computer-technic"
+  },
+  {
+   "mod": "jei",
+   "name": "Just Enough Items",
+   "projectID": 238222,
+   "fileID": 9353559,
+   "fileName": "jei-1.21.1-neoforge-19.70.0.464.jar",
+   "side": "both",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/jei"
+  },
+  {
+   "mod": "jade",
+   "name": "Jade",
+   "projectID": 324717,
+   "fileID": 8591319,
+   "fileName": "Jade-1.21.1-NeoForge-15.10.6.jar",
+   "side": "both",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/jade"
+  },
+  {
+   "mod": "sodium",
+   "name": "Sodium",
+   "projectID": 394468,
+   "fileID": 8756580,
+   "fileName": "sodium-neoforge-0.8.13+mc1.21.1.jar",
+   "side": "client",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/sodium"
+  },
+  {
+   "mod": "modernfix",
+   "name": "ModernFix",
+   "projectID": 790626,
+   "fileID": 9309399,
+   "fileName": "modernfix-neoforge-5.27.27+mc1.21.1.jar",
+   "side": "both",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/modernfix"
+  },
+  {
+   "mod": "ferritecore",
+   "name": "FerriteCore",
+   "projectID": 429235,
+   "fileID": 7524151,
+   "fileName": "ferritecore-7.0.3-neoforge.jar",
+   "side": "both",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/ferritecore"
+  },
+  {
+   "mod": "immediatelyfast",
+   "name": "ImmediatelyFast",
+   "projectID": 686911,
+   "fileID": 9165518,
+   "fileName": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+   "side": "client",
+   "group": "recommended",
+   "url": "https://www.curseforge.com/minecraft/mc-mods/immediatelyfast"
+  }
+ ]
+}
