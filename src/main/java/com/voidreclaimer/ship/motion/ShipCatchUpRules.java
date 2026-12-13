@@ -16,12 +16,14 @@ public final class ShipCatchUpRules {
 
     /**
      * Why a vessel does not catch up. A fixed set by design ({@code extension-points.md}, "Fixed sets"): the owner's answers name these
-     * and no others. The last three are the wake's, found as it carries a plan out: its landing never loaded ({@code NOT_READY}), it
+     * and no others. NOT_READY, BURIED and SPARED are the wake's, found as it carries a plan out: its landing never loaded ({@code NOT_READY}), it
      * lies buried with no point to meet as a crash (n1129k-wake-buried), or an addon spared it from the edge (n1129k-wake-spared).
      */
     public enum Reason {
         NO_STAMP, NO_TIME, OFF, AWAY_FROM_ROW, CANCELLED, ATTRACTOR, ANCHOR_HOLDS, JOINED, TOUCHING, NO_HOLE, OUT_OF_REACH, DUST, BAD_PLAN,
-        NOT_READY, BURIED, SPARED
+        NOT_READY, BURIED, SPARED,
+        /** A parked Helm aboard holds it (the owner's yes to n1212c-idea-parked-helm-holds-catchup); after the others, so old ids keep their places. */
+        HELM_PARKED
     }
 
     /**
@@ -34,9 +36,15 @@ public final class ShipCatchUpRules {
      * The live facts: the catch-up is switched on (config, n1129j-catchup-switch), the level has the test attractor (its scene stays
      * frozen, 2026-11-08), an Anchor aboard holds the vessel (it stays, as held: n1129k-wake-anchor-short), and it is joined to another
      * vessel by a clamp or a tow (n1129j-catchup-joined), or it touches another loaded vessel joined to it by nothing, as a ship parked on a
-     * station's pad (it stays where it woke: the owner, n1129l-wake-touching, 2026-11-29).
+     * station's pad (it stays where it woke: the owner, n1129l-wake-touching, 2026-11-29); and a Helm aboard holds it with its parking hold
+     * ({@code helmParked}: nobody seated, no script, no clamp holding it, a thruster aboard able to push; it stays where it woke, as an Anchor's does, n1212c-idea-parked-helm-holds-catchup).
      */
-    public record Flags(boolean on, boolean attractor, boolean anchorHolds, boolean joined, boolean touching) {}
+    public record Flags(boolean on, boolean attractor, boolean anchorHolds, boolean joined, boolean touching, boolean helmParked) {
+        /** The flags with no parked Helm aboard. */
+        public Flags(boolean on, boolean attractor, boolean anchorHolds, boolean joined, boolean touching) {
+            this(on, attractor, anchorHolds, joined, touching, false);
+        }
+    }
 
     /** The verdict: go along {@code path}, or stay where it woke for {@code reason}. */
     public sealed interface Verdict permits Go, Stay {}
@@ -89,6 +97,10 @@ public final class ShipCatchUpRules {
         }
         if (flags.joined()) {
             return new Stay(Reason.JOINED);
+        }
+        // After the joins: a docked Helm does not park (the clamp holds it), and a clamp or a tow reads truer as why it stayed.
+        if (flags.helmParked()) {
+            return new Stay(Reason.HELM_PARKED);
         }
         if (flags.touching()) {
             return new Stay(Reason.TOUCHING);

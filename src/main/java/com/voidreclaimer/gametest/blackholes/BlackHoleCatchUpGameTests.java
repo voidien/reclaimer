@@ -72,6 +72,8 @@ public final class BlackHoleCatchUpGameTests {
     private static final String ON = "black_hole_catch_up";
     private static final String CAPPED = "black_hole_catch_up_capped";
     private static final String OFF = "black_hole_catch_up_off";
+    /** The parked-Helm decks, apart from {@link #ON}'s, whose landings leave no room for four more waits. */
+    private static final String HELM = "black_hole_catch_up_helm";
     /** The ticks each deck is woken as if away: 10 seconds. */
     private static final long AWAY = 200;
     /** How far above (or below) their deck's hull the far armed guests stand: well out of the carry box, a block round the hull. */
@@ -96,6 +98,11 @@ public final class BlackHoleCatchUpGameTests {
 
     @AfterBatch(batch = CAPPED)
     public static void afterCapped(ServerLevel level) {
+        restore();
+    }
+
+    @AfterBatch(batch = HELM)
+    public static void afterHelm(ServerLevel level) {
         restore();
     }
 
@@ -948,6 +955,78 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * A deck whose Helm is parked (nobody seated, no script), with a charged ion thruster aboard to hold with, stays where it woke, as an
+     * Anchor's station does, for HELM_PARKED (the owner's yes to n1212c-idea-parked-helm-holds-catchup): its parking hold means "stay here"
+     * while it is loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = HELM)
+    public static void aDeckWhoseHelmIsParkedStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        stays(helper, withCircle(helper, new Vec3(0, 0, -1), 12, false, (level, top) -> helmOnTop(level, top, PARKED, true)), false,
+                Optional.of(ShipCatchUpRules.Reason.HELM_PARKED));
+    }
+
+    /** A Helm holding after its script was lost (its parking switch off) holds the same: the hold on a loss is the parking hold without its switch. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = HELM)
+    public static void aDeckWhoseHelmHoldsAfterItsScriptWasLostStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        stays(helper, withCircle(helper, new Vec3(1, 0, 4).normalize(), 17, false, (level, top) -> helmOnTop(level, top, AFTER_LOSS, true)),
+                false, Optional.of(ShipCatchUpRules.Reason.HELM_PARKED));
+    }
+
+    /** The same deck with its Helm not parked catches up along its circle, as a deck with no Helm does. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = HELM)
+    public static void aDeckWhoseHelmIsNotParkedCatchesUp(GameTestHelper helper) {
+        switchOn(24_000);
+        caughtUp(helper, withCircle(helper, new Vec3(1, 0, 2).normalize(), 9, false, (level, top) -> helmOnTop(level, top, NOT_HELD, true)),
+                AWAY, AWAY / 20.0);
+    }
+
+    /** A parked Helm whose only thruster has no energy cannot hold, so it does not keep its deck: the deck catches up. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = HELM)
+    public static void aDeckWhoseParkedHelmHasNothingToPushWithCatchesUp(GameTestHelper helper) {
+        switchOn(24_000);
+        caughtUp(helper, withCircle(helper, new Vec3(-3, 0, 1).normalize(), 13, false, (level, top) -> helmOnTop(level, top, PARKED, false)),
+                AWAY, AWAY / 20.0);
+    }
+
+    /** How a test's Helm is set to hold: not at all, by its parking switch, or by the hold after a script's loss (as saved). */
+    private static final int NOT_HELD = 0, PARKED = 1, AFTER_LOSS = 2;
+
+    /**
+     * A Helm at one corner of the deck's top, set to {@code hold}, and an ion thruster at the opposite one, charged if {@code charged}, before
+     * the deck is assembled (what they save goes with them).
+     */
+    private static void helmOnTop(ServerLevel level, BlockPos top, int hold, boolean charged) {
+        BlockPos at = top.offset(2, 0, 2);
+        level.setBlock(at, com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
+        if (!(level.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
+            throw new AssertionError("no Helm at " + at);
+        }
+        if (hold == AFTER_LOSS) {
+            net.minecraft.nbt.CompoundTag tag = helm.saveCustomOnly(level.registryAccess());
+            tag.putBoolean("script_loss_hold", true);
+            helm.loadCustomOnly(tag, level.registryAccess());
+            if (!helm.holdsAfterScriptLoss() || helm.parked()) {
+                throw new AssertionError("the Helm did not take the hold after a loss from its saved tag");
+            }
+        } else {
+            helm.setParked(hold == PARKED);
+        }
+        BlockPos nozzle = top.offset(-2, 0, -2);
+        level.setBlock(nozzle, com.voidreclaimer.registry.ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+        if (!(level.getBlockEntity(nozzle) instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity thruster)) {
+            throw new AssertionError("no ion thruster at " + nozzle);
+        }
+        if (charged) {
+            thruster.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            if (thruster.storedEnergy() <= 0) {
+                throw new AssertionError("the ion thruster took no energy");
+            }
+        }
+    }
+
+    /**
      * An addon that cancels the catch-up ({@code ShipCaughtUpEvent}, the owner's n1129l-wake-event) has the last word: the deck, which every
      * rule let go and whose landing loaded, stays where it woke, for CANCELLED, and the addon heard it once.
      */
@@ -1071,7 +1150,11 @@ public final class BlackHoleCatchUpGameTests {
      * on along the circle by {@code seconds} of it, land on it at its speed and stay loaded on it.
      */
     private static void caughtUp(GameTestHelper helper, Vec3 from, double out, long away, double seconds) {
-        Flight flight = withCircle(helper, from, out);
+        caughtUp(helper, withCircle(helper, from, out), away, seconds);
+    }
+
+    private static void caughtUp(GameTestHelper helper, Flight flight, long away, double seconds) {
+        double out = flight.out;
         ServerLevel space = flight.space;
         BlackHoles.Hole hole = flight.hole;
         {
@@ -1523,6 +1606,12 @@ public final class BlackHoleCatchUpGameTests {
 
     /** As {@link #withCircle(GameTestHelper, Vec3, double)}, with a second deck parked against the first's +x side if {@code neighbour}. */
     private static Flight withCircle(GameTestHelper helper, Vec3 from, double out, boolean neighbour) {
+        return withCircle(helper, from, out, neighbour, (level, top) -> {});
+    }
+
+    /** As {@link #withCircle(GameTestHelper, Vec3, double, boolean)}, with {@code extra} setting blocks on the deck's top before it is assembled. */
+    private static Flight withCircle(GameTestHelper helper, Vec3 from, double out, boolean neighbour,
+            java.util.function.BiConsumer<ServerLevel, BlockPos> extra) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
         helper.assertTrue(hole != null, "no black hole within three regions of spawn");
@@ -1539,7 +1628,7 @@ public final class BlackHoleCatchUpGameTests {
             }
         }
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
-            flight.deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            flight.deck = HeldDecks.build(space, pos, 2, new Quaterniond(), extra);
             Vec3 at = middle(flight.deck).subtract(hole.centre());
             Vec3 along = new Vec3(-at.z, 0, at.x).normalize();
             double circle = OrbitMath.circularSpeed(hole.strength(), at.length());
