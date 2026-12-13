@@ -133,7 +133,8 @@
     "CreativeModeInventoryScreenAccessor",
     "CreativeInventoryKitMixin",
     "RecipeBookHideMixin",
-    "ImageButtonAccessor"
+    "ImageButtonAccessor",
+    "MouseHandlerInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
