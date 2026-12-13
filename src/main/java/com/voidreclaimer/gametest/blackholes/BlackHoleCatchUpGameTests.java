@@ -757,6 +757,12 @@ public final class BlackHoleCatchUpGameTests {
                         woke[0] = middle(flight.deck);
                         left[0] = guest[0].position();
                         offset[0] = left[0].subtract(woke[0]);
+                        // debug ledger crew_away why says the same before the logout (debug-away-why).
+                        String[] said = {CrewAway.logoutNow(guest[0]).get(0), CrewAway.logoutNow(guest[1]).get(0), CrewAway.logoutNow(guest[2]).get(0)};
+                        helper.assertTrue(said[0].contains("writes them down aboard") && said[0].contains("hovering"),
+                                "debug ledger crew_away why did not say the hovering guest would be written down: " + said[0]);
+                        helper.assertTrue(said[1].contains("past the margin"), "debug ledger crew_away why did not say the guest 10 blocks off is past the margin: " + said[1]);
+                        helper.assertTrue(said[2].contains("no ship's frame"), "debug ledger crew_away why did not say the guest never on it flies in no frame: " + said[2]);
                         for (ServerPlayer one : guest) {
                             TestPlayers.remove(one);
                         }
