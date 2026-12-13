@@ -27,6 +27,6 @@ abstract class LecternScreenKitMixin {
                     ordinal = 1)}, require = 2)
     private Button void_reclaimer$kitButton(Button.Builder builder, Operation<Button> original) {
         Screen screen = (Screen) (Object) this;
-        return new KitButton(builder).thin().kitWhen(() -> VanillaKit.claim(screen));
+        return new KitButton(builder).kitWhen(() -> VanillaKit.claim(screen));
     }
 }

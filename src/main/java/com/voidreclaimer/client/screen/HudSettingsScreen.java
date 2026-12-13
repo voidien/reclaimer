@@ -92,21 +92,21 @@ public final class HudSettingsScreen extends Screen {
             Line line = new Line();
             line.button = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + HEAD + i * LINE, BUTTON_WIDTH, BUTTON_HEIGHT,
                     Component.empty(), button -> press(line), () -> line.piece != null && !hidden(line.piece)
-                    && !HudModes.current().hides(line.piece) && !HudModes.worldMarks().hides(line.piece)).thin());
+                    && !HudModes.current().hides(line.piece) && !HudModes.worldMarks().hides(line.piece)));
             lines.add(line);
         }
         modeButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + MODE_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
-                Component.empty(), button -> stepMode(), () -> false).thin());
+                Component.empty(), button -> stepMode(), () -> false));
         marksButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + MARKS_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
-                Component.empty(), button -> stepMarks(), () -> false).thin());
+                Component.empty(), button -> stepMarks(), () -> false));
         sizeButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + SIZE_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
-                Component.empty(), button -> stepSize(), () -> false).thin());
+                Component.empty(), button -> stepSize(), () -> false));
         bodyButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + BODY_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
-                Component.empty(), button -> stepCluster(HudScale.BOTTOM_LEFT), () -> false).thin());
+                Component.empty(), button -> stepCluster(HudScale.BOTTOM_LEFT), () -> false));
         vesselButton = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + VESSEL_Y, BUTTON_WIDTH, BUTTON_HEIGHT,
-                Component.empty(), button -> stepCluster(HudScale.BOTTOM_RIGHT), () -> false).thin());
+                Component.empty(), button -> stepCluster(HudScale.BOTTOM_RIGHT), () -> false));
         addRenderableWidget(KitButton.of(CommonComponents.GUI_DONE, button -> onClose(), left + (WIDTH - 60) / 2,
-                top + panelHeight - FOOT + 6, 60, 14).thin());
+                top + panelHeight - FOOT + 6, 60, 14));
         scroll = Mth.clamp(scroll, 0, HudPieces.ALL.size() - shown);
         fill();
     }
