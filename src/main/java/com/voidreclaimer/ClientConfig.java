@@ -161,8 +161,9 @@ public final class ClientConfig {
 
         BUILDER.comment("Aids to flying a body.").push("flightAids");
         SPEED_LIMIT_NEAR_VESSELS = BUILDER
-                .comment("Inside a vessel's or station's bounds, thrust takes the body no faster than the world's interiorSpeedLimit from it, and a "
-                        + "body arriving faster is braked down to it. The Speed Limit Near Vessels key switches this.")
+                .comment("Inside the bounds of the vessel or station the body last touched, thrust takes the body no faster than the world's "
+                        + "interiorSpeedLimit from it, and a body arriving faster is braked down to it. The Speed Limit Near Vessels key switches "
+                        + "this.")
                 .define("speedLimitNearVessels", true);
         BUILDER.pop();
 

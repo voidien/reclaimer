@@ -137,7 +137,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_creative_thrusters", "Toggle Thruster Flight (Creative)");
         // The speed limit near vessels (n1213a-q-interior-speed): its key, its words on the action bar and in the flight readout.
         add("key.void_reclaimer.toggle_speed_limit", "Speed Limit Near Vessels");
-        add("message.void_reclaimer.speed_limit_on", "Speed limit near vessels: ON. Inside the vessel or station I last touched, thrust stops at %s b/s from it.");
+        add("message.void_reclaimer.speed_limit_on", "Speed limit near vessels: ON. %s b/s inside the vessel I last touched.");
         add("message.void_reclaimer.speed_limit_none", "Speed limit near vessels: ON, but this world sets no limit.");
         add("message.void_reclaimer.speed_limit_off", "Speed limit near vessels: OFF. Thrust is free inside vessels.");
         add("hud.void_reclaimer.speed_limit", "Speed limit %s b/s");
