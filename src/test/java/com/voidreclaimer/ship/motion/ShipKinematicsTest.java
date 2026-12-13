@@ -40,6 +40,28 @@ class ShipKinematicsTest {
     }
 
     @Test
+    void aGuestKeepsTheirPlaceToAHullThatTurnedSinceItWoke() {
+        Quaterniond still = new Quaterniond();
+        Quaterniond quarter = new Quaterniond().rotateY(Math.PI / 2);
+        // Only moved: as far as the hull went from where it woke (rejoin-dampener-frame's to - wokeAt).
+        assertClose(new Vec3(30, 0, 0), ShipKinematics.keptPlaceBy(new Vec3(10, 1, 0), Vec3.ZERO, still, new Vec3(30, 0, 0), still));
+        // Turned a quarter about up while it waited (carried-frame-turn): a guest 10 blocks east of its middle lands 10 blocks north of it,
+        // not 10 east, which a hull spun since would put inside its blocks.
+        Vec3 by = ShipKinematics.keptPlaceBy(new Vec3(10, 1, 0), Vec3.ZERO, still, new Vec3(30, 0, 0), quarter);
+        assertClose(new Vec3(30, 1, -10), new Vec3(10, 1, 0).add(by));
+        // Turned from a tilted wake to another tilt: the guest's place in the hull's own coordinates is kept.
+        Quaterniond tilted = new Quaterniond().rotateXYZ(0.3, -1.1, 0.7);
+        Quaterniond other = new Quaterniond().rotateXYZ(-0.9, 0.4, 2.0);
+        Vec3 guest = new Vec3(4, -2, 5);
+        Vec3 landed = guest.add(ShipKinematics.keptPlaceBy(guest, new Vec3(1, 2, 3), tilted, new Vec3(-7, 0, 9), other));
+        org.joml.Vector3d local = new org.joml.Vector3d(3, -4, 2);
+        tilted.transformInverse(local);
+        org.joml.Vector3d localNow = new org.joml.Vector3d(landed.x + 7, landed.y, landed.z - 9);
+        other.transformInverse(localNow);
+        assertTrue(local.distance(localNow) < 1.0E-12, "the guest's place in the hull moved from " + local + " to " + localNow);
+    }
+
+    @Test
     void theRoundingStepGrowsWithTheDistanceFromTheOrigin() {
         // As measured by shipPrecisionBench: fine near the origin, 0.03 blocks 315,000 out.
         assertEquals(Math.ulp(1000f), ShipKinematics.roundingStep(new Vec3(1000, 200, -40)), 0.0);

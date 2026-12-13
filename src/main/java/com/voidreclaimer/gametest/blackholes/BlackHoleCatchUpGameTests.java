@@ -485,6 +485,69 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * A deck that spins through its catch-up's wait for its armed guest's client sets the guest down at their place in its own coordinates,
+     * turned with it, not at their offset in the world's as it woke, which the turn would put elsewhere on it, perhaps inside its blocks
+     * (carried-frame-turn: at 0.25 rad/s over the 30-tick wait, a guest 40 blocks out would be 15 blocks off). Their place is read in the
+     * hull's frame as it is when checked, so the tick or two it spins after the move, the guest left at rest, counts within the bound.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void anArmedGuestOfADeckThatSpunWhileItWaitedKeepsTheirPlaceInItsFrame(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-3, 0, -1).normalize(), 16);
+        ServerLevel space = flight.space;
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3[] local = new Vec3[1];
+        Quaterniond[] wokeTurn = new Quaterniond[1];
+        double r = 16 * flight.hole.edge();
+        long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
+        double spin = 0.25;
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenExecute(() -> RigidBodyHandle.of(flight.deck.ship()).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, spin, 0)))
+                // The speeds are Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    guest[0] = armedGuest(helper, flight);
+                    // A teleport the client has not confirmed: as the login's is, while the client loads the world.
+                    ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) guest[0].connection)
+                            .void_reclaimer$setAwaitingPosition(guest[0].position());
+                    wokeTurn[0] = new Quaterniond(flight.deck.ship().logicalPose().orientation());
+                    local[0] = inFrame(flight.deck, guest[0].position());
+                    wake(helper, flight, halfLap, false, true);
+                })
+                .thenIdle(30)
+                .thenExecute(() -> TestPlayers.acceptTeleports(guest[0]))
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up once its guest's client confirmed"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        Quaterniond now = new Quaterniond(flight.deck.ship().logicalPose().orientation());
+                        double turned = wokeTurn[0].difference(now, new Quaterniond()).angle();
+                        turned = Math.min(turned, 2 * Math.PI - turned);
+                        helper.assertTrue(turned > 0.2, String.format(Locale.ROOT, "the deck turned only %.2f rad while it waited, too little to tell", turned));
+                        Vec3 place = inFrame(flight.deck, guest[0].position());
+                        helper.assertTrue(place.distanceTo(local[0]) < 1.5, String.format(Locale.ROOT,
+                                "the guest is %.1f blocks from their place in the deck's frame (it turned %.2f rad while it waited, %.1f blocks at their %.0f)",
+                                place.distanceTo(local[0]), turned, turned * local[0].length(), local[0].length()));
+                    } finally {
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(space.getServer(), guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Where {@code at}, a place in the world, is in {@code deck}'s own frame: its offset from the middle, turned back by the deck's turn. */
+    private static Vec3 inFrame(HeldDecks.Deck deck, Vec3 at) {
+        Vec3 off = at.subtract(middle(deck));
+        Vector3d local = deck.ship().logicalPose().orientation().transformInverse(new Vector3d(off.x, off.y, off.z), new Vector3d());
+        return new Vec3(local.x, local.y, local.z);
+    }
+
+    /**
      * A guest who logs back in after their vessel has woken, while it waits to be caught up (loaded, still behind), is armed for it, as one
      * armed before the wake stays armed ({@link #aGuestStaysArmedWhileTheirVesselWaitsToCatchUp}). Their login ended their line as soon as
      * the vessel was loaded, so its catch-up a tick or two later left them where they came back: in solo 12-12b's catch-up look a guest who
