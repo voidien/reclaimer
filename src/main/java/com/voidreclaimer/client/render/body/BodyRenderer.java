@@ -510,14 +510,14 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     private static long drawnRollNanos;
 
     /**
-     * The roll to draw the local player's body with: on thrusters its big body's heading's roll, else its flight roll
+     * The roll to draw the local player's body with: on thrusters or adrift its big body's heading's roll, else its flight roll
      * ({@code ClientFlightRoll.roll}), and off them the last
      * one drawn eased upright at the camera's rate ({@code RollSettle.ease}), so landing doesn't snap the model. One not drawn for half a
      * second (first person) starts again from its roll now.
      */
     private static float flightRoll(net.minecraft.client.player.LocalPlayer player, float partialTick, com.voidreclaimer.body.BodyHeading heading) {
         long now = System.nanoTime();
-        boolean flying = com.voidreclaimer.flight.ThrusterFlight.isActive(player);
+        boolean flying = com.voidreclaimer.flight.ThrusterFlight.keepsAttitude(player);
         float target = !flying ? 0f : heading != null ? heading.roll() : com.voidreclaimer.client.input.ClientFlightRoll.roll(player, partialTick);
         double seconds = (now - drawnRollNanos) / 1.0e9;
         float roll = flying || seconds > 0.5 ? target : com.voidreclaimer.client.camera.RollSettle.ease(drawnRoll, seconds);
