@@ -667,7 +667,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         approachHull = null;
         approachWaited = 0;
         // A hull already in a powered clamp's cell can be taken before this Helm ticks again: the command says it stands as it is given.
-        return scriptAutopilot(computer, new Autopilot.ApproachDock());
+        boolean given = scriptAutopilot(computer, new Autopilot.ApproachDock());
+        if (given) {
+            // A docking asked for ends a hold from a release by hand: else the hull waits at the face and the power never takes it.
+            clamp.dockingAsked();
+        }
+        return given;
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
