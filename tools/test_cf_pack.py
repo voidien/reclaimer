@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""tools/pack/cf_pack.py: the committed lock agrees with mods.json, gradle.properties and our required dependencies, and the pack's
+manifest is CurseForge's format (cf-pack). Offline.
+
+    python3 tools/test_cf_pack.py
+"""
+import contextlib
+import copy
+import io
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+import zipfile
+from types import SimpleNamespace
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack'))
+import cf_pack  # noqa: E402
+
+
+class TheCommittedFiles(unittest.TestCase):
+    def test_the_lock_mods_json_and_gradle_properties_agree(self):
+        self.assertEqual([], cf_pack.check(cf_pack.load_mods(), cf_pack.read_lock(), cf_pack.props(), cf_pack.required_deps()))
+
+    def test_every_required_dependency_is_found_in_the_template(self):
+        deps = cf_pack.required_deps()
+        for mod in ('create', 'aeronautics', 'sable', 'geckolib'):
+            self.assertIn(mod, deps)
+        self.assertNotIn('neoforge', deps)
+        self.assertNotIn('minecraft', deps)
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        self.mods, self.lock, self.p, self.deps = cf_pack.load_mods(), cf_pack.read_lock(), cf_pack.props(), cf_pack.required_deps()
+
+    def wrong(self):
+        return '\n'.join(cf_pack.check(self.mods, self.lock, self.p, self.deps))
+
+    def test_a_required_dependency_missing_from_mods_json(self):
+        self.mods = [m for m in self.mods if m['mod'] != 'sable']
+        self.assertIn('sable: a required dependency of neoforge.mods.toml with no entry', self.wrong())
+
+    def test_a_required_dependency_in_the_recommended_group(self):
+        self.mods = copy.deepcopy(self.mods)
+        next(m for m in self.mods if m['mod'] == 'create')['group'] = 'recommended'
+        self.assertIn("create: required by neoforge.mods.toml but not in the pack's required group", self.wrong())
+
+    def test_a_version_bump_without_resolve(self):
+        self.p = dict(self.p, geckolib_version='9.9.9')
+        self.assertIn('geckolib: locked geckolib-neoforge-1.21.1-', self.wrong())
+        self.assertIn('asks for geckolib-neoforge-1.21.1-9.9.9.jar', self.wrong())
+
+    def test_a_skipped_mod_still_in_the_lock(self):
+        self.lock = copy.deepcopy(self.lock)
+        self.lock['files'].append({'mod': 'computercraft', 'projectID': 282001, 'fileID': 1, 'fileName': 'cc.jar'})
+        self.assertIn('computercraft: skipped in mods.json but still in the lock', self.wrong())
+
+    def test_a_mod_missing_from_the_lock(self):
+        self.lock = copy.deepcopy(self.lock)
+        self.lock['files'] = [e for e in self.lock['files'] if e['mod'] != 'jei']
+        self.assertIn('jei: not in the lock', self.wrong())
+
+    def test_a_pinned_file_that_moved(self):
+        self.lock = copy.deepcopy(self.lock)
+        next(e for e in self.lock['files'] if e['mod'] == 'advanced_computer_technic')['fileID'] = 1
+        self.assertIn('advanced_computer_technic: locked file 1, mods.json pins 9362807', self.wrong())
+
+    def test_a_lock_entry_mods_json_no_longer_lists(self):
+        self.mods = [m for m in self.mods if m['mod'] != 'jade']
+        self.assertIn('jade: in the lock but not in mods.json', self.wrong())
+
+
+class Manifest(unittest.TestCase):
+    def setUp(self):
+        self.p, self.lock = cf_pack.props(), cf_pack.read_lock()
+
+    def test_the_loader_and_every_file_required(self):
+        m = cf_pack.manifest(self.p, cf_pack.chosen(self.lock, False))
+        self.assertEqual('minecraftModpack', m['manifestType'])
+        self.assertEqual(1, m['manifestVersion'])
+        self.assertEqual([{'id': 'neoforge-' + self.p['neo_version'], 'primary': True}], m['minecraft']['modLoaders'])
+        self.assertEqual(self.p['minecraft_version'], m['minecraft']['version'])
+        self.assertEqual('overrides', m['overrides'])
+        self.assertEqual(len(self.lock['files']), len(m['files']))
+        for f in m['files']:
+            self.assertEqual({'projectID', 'fileID', 'required'}, set(f))
+            self.assertIs(True, f['required'])
+
+    def test_minimal_keeps_only_the_required_group(self):
+        files = cf_pack.chosen(self.lock, True)
+        self.assertTrue(files)
+        self.assertEqual({'required'}, {e['group'] for e in files})
+        self.assertLess(len(files), len(cf_pack.chosen(self.lock, False)))
+
+    def test_the_server_leaves_out_client_only_mods(self):
+        mods = {e['mod'] for e in cf_pack.chosen(self.lock, False, 'server')}
+        self.assertNotIn('sodium', mods)
+        self.assertIn('create', mods)
+
+
+class Helpers(unittest.TestCase):
+    def test_cdn_url(self):
+        self.assertEqual('https://mediafilez.forgecdn.net/files/9362/753/a%20b.jar', cf_pack.cdn_url(9362753, 'a b.jar'))
+        self.assertEqual('https://mediafilez.forgecdn.net/files/7430/73/tfmg.jar', cf_pack.cdn_url(7430073, 'tfmg.jar'))
+
+    def test_expand_base_drops_the_build_suffix(self):
+        p = {'create_version': '6.0.10+mc1.21.1'}
+        self.assertEqual('create-6.0.10.jar', cf_pack.expand('create-{create_version.base}.jar', p))
+        self.assertEqual('create-6.0.10+mc1.21.1.jar', cf_pack.expand('create-{create_version}.jar', p))
+
+    def test_expand_a_missing_key_stops(self):
+        with self.assertRaises(SystemExit):
+            cf_pack.expand('{nope}', {})
+
+
+class Build(unittest.TestCase):
+    def test_the_zip_holds_the_manifest_the_list_and_our_jar(self):
+        with tempfile.TemporaryDirectory() as d:
+            jar, out = os.path.join(d, 'void_reclaimer-test.jar'), os.path.join(d, 'pack.zip')
+            with zipfile.ZipFile(jar, 'w') as z:
+                z.writestr('x', 'x')
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                cf_pack.build(SimpleNamespace(jar=jar, out=out, minimal=True))
+            with zipfile.ZipFile(out) as z:
+                self.assertEqual(['manifest.json', 'modlist.html', 'overrides/mods/void_reclaimer-test.jar'], sorted(z.namelist()))
+                m = json.loads(z.read('manifest.json'))
+                self.assertEqual(len(cf_pack.chosen(cf_pack.read_lock(), True)), len(m['files']))
+                self.assertIn('Void Reclaimer (void_reclaimer-test.jar, inside the pack)', z.read('modlist.html').decode())
+
+    def test_a_jar_older_than_src_warns(self):
+        with tempfile.TemporaryDirectory() as d:
+            jar = os.path.join(d, 'old.jar')
+            open(jar, 'w').close()
+            os.utime(jar, (0, 0))
+            self.assertIn('older than the last commit touching src/', cf_pack.stale(jar))
+            now = time.time() + 60
+            os.utime(jar, (now, now))
+            self.assertIsNone(cf_pack.stale(jar))
+
+
+if __name__ == '__main__':
+    unittest.main()
