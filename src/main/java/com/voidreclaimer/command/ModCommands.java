@@ -983,7 +983,10 @@ public final class ModCommands {
             // The look world says every stop it built and where to look at it from.
             com.voidreclaimer.debug.LookWorld.Built look = which == com.voidreclaimer.debug.TestScenes.Scene.OWED
                     ? com.voidreclaimer.debug.LookWorld.build(space, origin, player.getUUID()) : null;
-            var view = look != null ? look.view()
+            // The base scene says what is where and how to fly its vessel.
+            com.voidreclaimer.debug.BaseScene.Built base = which == com.voidreclaimer.debug.TestScenes.Scene.BASE
+                    ? com.voidreclaimer.debug.BaseScene.build(space, origin, player) : null;
+            var view = look != null ? look.view() : base != null ? base.view()
                     : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
@@ -991,6 +994,11 @@ public final class ModCommands {
                     : com.voidreclaimer.debug.TestScenes.build(space, which, player.getUUID());
             player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
+            if (base != null) {
+                for (String line : base.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
             if (look != null) {
                 for (String line : look.lines()) {
                     source.sendSuccess(() -> Component.literal(line), false);
