@@ -107,7 +107,7 @@ public final class FrameScenes {
     }
 
     /** Crafts & Additions' endless FE source: behind each generator, so the scene's fields never run down while someone looks at them. */
-    private static final net.minecraft.resources.ResourceLocation ENDLESS_ENERGY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("createaddition", "creative_energy");
+    static final net.minecraft.resources.ResourceLocation ENDLESS_ENERGY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("createaddition", "creative_energy");
 
     /**
      * A generator facing {@code facing}, its buffer full, with an endless FE source in the block behind it (the floor, wall or deck it
