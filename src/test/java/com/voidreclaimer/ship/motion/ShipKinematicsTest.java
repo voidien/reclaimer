@@ -62,6 +62,22 @@ class ShipKinematicsTest {
     }
 
     @Test
+    void aPlaceInTheHullIsTheOffsetFromItsMiddleTurnedBack() {
+        Quaterniond quarter = new Quaterniond().rotateY(Math.PI / 2);
+        // Unturned: just the offset from the middle.
+        assertClose(new Vec3(3, 1, -2), ShipKinematics.inHull(new Vec3(13, 6, 3), new Vec3(10, 5, 5), new Quaterniond()));
+        // Turned a quarter about up: 10 blocks north of the middle (-z) is 10 blocks along the hull's own +x, as keptPlaceBy lands it.
+        assertClose(new Vec3(10, 1, 0), ShipKinematics.inHull(new Vec3(30, 1, -10), new Vec3(30, 0, 0), quarter));
+        // A guest carried by keptPlaceBy keeps the same place in the hull, however it turned.
+        Quaterniond tilted = new Quaterniond().rotateXYZ(0.3, -1.1, 0.7);
+        Quaterniond other = new Quaterniond().rotateXYZ(-0.9, 0.4, 2.0);
+        Vec3 guest = new Vec3(4, -2, 5);
+        Vec3 landed = guest.add(ShipKinematics.keptPlaceBy(guest, new Vec3(1, 2, 3), tilted, new Vec3(-7, 0, 9), other));
+        assertTrue(ShipKinematics.inHull(guest, new Vec3(1, 2, 3), tilted)
+                .distanceTo(ShipKinematics.inHull(landed, new Vec3(-7, 0, 9), other)) < 1.0E-12, "the place in the hull changed");
+    }
+
+    @Test
     void theRoundingStepGrowsWithTheDistanceFromTheOrigin() {
         // As measured by shipPrecisionBench: fine near the origin, 0.03 blocks 315,000 out.
         assertEquals(Math.ulp(1000f), ShipKinematics.roundingStep(new Vec3(1000, 200, -40)), 0.0);

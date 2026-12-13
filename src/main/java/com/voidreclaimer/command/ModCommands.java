@@ -1918,6 +1918,20 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.block(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("ray")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("dx", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("dy", DoubleArgumentType.doubleArg())
+                                                        .then(Commands.argument("dz", DoubleArgumentType.doubleArg())
+                                                                .executes(ctx -> com.voidreclaimer.debug.RayReadout.command(ctx.getSource(),
+                                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                        DoubleArgumentType.getDouble(ctx, "dx"), DoubleArgumentType.getDouble(ctx, "dy"),
+                                                                        DoubleArgumentType.getDouble(ctx, "dz"), null))
+                                                                .then(Commands.argument("reach", DoubleArgumentType.doubleArg(0.001, 4096.0))
+                                                                        .executes(ctx -> com.voidreclaimer.debug.RayReadout.command(ctx.getSource(),
+                                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                                DoubleArgumentType.getDouble(ctx, "dx"), DoubleArgumentType.getDouble(ctx, "dy"),
+                                                                                DoubleArgumentType.getDouble(ctx, "dz"), DoubleArgumentType.getDouble(ctx, "reach")))))))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
