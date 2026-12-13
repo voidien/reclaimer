@@ -63,7 +63,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * above, a control room with an Uplink Seat. Docked at the clamp by its nose, the {@value #VESSEL_NAME}: a light-alloy hull with a hatch in
  * its bow wall facing the station's door, a cockpit (the Helm behind bow viewports, a passenger seat, with CC a computer with
  * {@code patrol} and a Vessel Sensor), an iris to the hold (cargo, a charged Jump Drive, the gyroscope), ceiling lights, a fuelled
- * chemical engine astern and RCS jets outside. The player's jump list gets a mark at the station. Built once: building again only goes back
+ * chemical engine astern and RCS jets outside. A Gravity Generator in the floor of each (the station's machine room, the vessel's hold) holds a
+ * body to their floors. The player's jump list gets a mark at the station. Built once: building again only goes back
  * to it.
  */
 public final class BaseScene {
@@ -86,6 +87,18 @@ public final class BaseScene {
     public static final BlockPos SHIP_HATCH = new BlockPos(9, 1, -2);
     /** The iris in the bulkhead between the cockpit and the hold, from the origin: its lowest north segment, 2 wide and 3 tall like the hatch. */
     public static final BlockPos HOLD_DOOR = new BlockPos(12, 1, -2);
+    /**
+     * The Gravity Generators (the owner's ask of 2026-12-13: a scene with a vessel or a station gives it gravity, so a body stands on its
+     * floors), from the origin: each set in a floor facing up with an endless energy source beside it in the floor, its box field over
+     * the rooms. The station's, in the machine room, reaches over both decks and out over the porch; the vessel's, in the hold behind
+     * the bulkhead, over the cockpit and the hold.
+     */
+    public static final BlockPos STATION_GRAVITY = new BlockPos(1, 0, 0);
+    public static final BlockPos VESSEL_GRAVITY = new BlockPos(13, 0, 0);
+    /** The station's field: 15 across x (west wall to the gap before the docked vessel), 8 up (both decks), 9 across z (wall to wall). */
+    public static final int[] STATION_FIELD = {15, 8, 9};
+    /** The vessel's field: 7 along it (bow wall to stern wall), 4 up (its floor to its roof), 5 across (side wall to side wall). */
+    public static final int[] VESSEL_FIELD = {7, 4, 5};
     /** The vessel's nose: the one block of it in front of the clamp, so the ROM's dock brings that block and no other to the clamp. */
     public static final BlockPos NOSE = new BlockPos(8, 1, 0);
     /** The vessel's Helm and Jump Drive, from the origin, as built before it docks. */
@@ -156,6 +169,7 @@ public final class BaseScene {
             lines.add(marked ? "Marked " + STATION_NAME + " in your jump list." : "Your jump list is full: no mark at the station.");
         }
         lines.add("Station, west to east: power room (Station Anchor, Hull Batteries, Solar Panels on its roof), machine room (Electric Motor, Spinner between two chests, Electrolyzer), dock room with the Docking Clamp on its east wall; above, the control room with an Uplink Seat.");
+        lines.add("Gravity: a Gravity Generator in the floor of the station's machine room and one in the vessel's hold keep you on the floors of both, and on the porch outside the station's door.");
         lines.add(VESSEL_NAME + ", docked at the clamp: a cockpit at the bow (Helm, viewports, a seat), an iris aft to the hold (a chest of cargo, the charged Jump Drive, the gyroscope), lights, a chemical engine astern and RCS jets outside.");
         lines.add(!CCCompat.isLoaded()
                 ? "Doors: click an iris to open or shut it. The station's door is in the dock room's east wall, north of the clamp; the lever inside beside it holds it open. The vessel's hatch faces it across a block of space."
@@ -214,6 +228,23 @@ public final class BaseScene {
         state.getBlock().setPlacedBy(level, segment, state, null, ItemStack.EMPTY);
     }
 
+    /**
+     * A Gravity Generator set in the floor at {@code at}, facing up, its box field {@code field} (width across x, height, depth across z),
+     * its buffer full and Crafts &amp; Additions' endless source beside it to the south, in the floor too, so the field never goes dark.
+     */
+    private static void gravity(ServerLevel level, BlockPos at, int[] field) {
+        net.minecraft.world.level.block.Block endless = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(FrameScenes.ENDLESS_ENERGY);
+        if (endless != Blocks.AIR) {
+            set(level, at.south(), endless.defaultBlockState());
+        }
+        set(level, at, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(com.voidreclaimer.station.GravityGeneratorBlock.FACING, Direction.UP));
+        if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+            generator.setBoxShape(true);
+            generator.setBox(field[0], field[1], field[2]);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        }
+    }
+
     private static void set(ServerLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_ALL);
     }
@@ -265,6 +296,7 @@ public final class BaseScene {
             }
         }
         set(level, o.offset(6, 2, 0), window);
+        gravity(level, o.offset(STATION_GRAVITY.getX(), STATION_GRAVITY.getY(), STATION_GRAVITY.getZ()), STATION_FIELD);
         // The control room above the machine room: walls 5 to 7, roof at 8, a hatch through its floor.
         for (int x = -2; x <= 3; x++) {
             for (int z = -3; z <= 3; z++) {
@@ -371,6 +403,7 @@ public final class BaseScene {
             }
         }
         shape(level, o);
+        gravity(level, o.offset(VESSEL_GRAVITY.getX(), VESSEL_GRAVITY.getY(), VESSEL_GRAVITY.getZ()), VESSEL_FIELD);
         // The bow wall: the hatch to the north, viewports to fly by beside it; side viewports along the cockpit and the hold.
         BlockPos hatch = o.offset(SHIP_HATCH.getX(), SHIP_HATCH.getY(), SHIP_HATCH.getZ());
         BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
