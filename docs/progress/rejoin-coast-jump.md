@@ -11,5 +11,7 @@ The known issue `rejoin-carried-drift-out`, as `rejoin-drift-recheck` left it: a
 - Known issues: `rejoin-carried-drift-out` narrowed: the cause found and fixed in code; a LAN look owed to see the guest stay on the deck.
 - Not seen in a client: no player text changes; the LAN look is owed (the known issue's `waits:`).
 
+Reviewer (xhigh, 2026-12-13): no must-fix. Left as found: no test carries the middle from the catch-up into the coast (`ShipCatchUp` sending `from` or null would pass; an assert on `BlackHoleCatchUpGameTests`' captured kick's `frame().middle()` against the deck's pose would cover it); the new test's hull follows the coast's own rule, so a one-tick gap with the real hull (the ship layer falls the hull in the next tick's pre-physics step, up to about 1.3 blocks on the innermost deck) would not show, unconfirmed; and main's `clamp-held-approach` changed `DockingApproach`'s codec without a protocol bump, which this branch's move to 7 covers.
+
 ## Decisions pending (for the owner)
 - (n1213a-da-rejoin-coast-jump) The kick names the hull's middle in the world at the carry (three doubles), not its offset from the guest; the client's coast starts from it at the kick's arrival, as the guest's own place, set by the carry's teleport, does. The coast's first tick adds no fall, as before.
