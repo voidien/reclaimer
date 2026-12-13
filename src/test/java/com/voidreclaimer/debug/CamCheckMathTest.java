@@ -283,4 +283,11 @@ class CamCheckMathTest {
         String row = CamCheckMath.tableRow("ring/titan/1p/x1: SKIP, held with no look in its frame");
         assertTrue(row.startsWith("ring/titan/1p/x1") && row.contains("SKIP"), row);
     }
+
+    @Test
+    void aCamerasDistanceIsReadAlongTheViewOnly() {
+        Vec3 eye = new Vec3(0, 0, 0);
+        // 4 blocks behind a south-facing view and 0.5 off to the side: the distance is 4, the side is left for the position check.
+        assertEquals(4.0, CamCheckMath.drawnDistance(eye, new Vec3(0, 0, 2), new Vec3(0.5, 0, -4)), 1e-9);
+    }
 }

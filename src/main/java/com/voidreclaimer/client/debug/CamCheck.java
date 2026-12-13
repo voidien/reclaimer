@@ -13,6 +13,7 @@ import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.mixin.MouseHandlerInvoker;
@@ -172,6 +173,10 @@ public final class CamCheck {
     private static final int RETRY_STEP = 5;
     /** Ticks a body must be placed (seated, or held and standing) on end before its case starts. */
     private static final int PLACED_TICKS = 20;
+    /** Ticks a body held by a case's retry may fall before it is let go and the retry sent again. */
+    private static final int FALL_TICKS = 30;
+    /** The most a body may stand, blocks, to fit in the ring scene: its floor is three blocks across between its kerbs' planes. */
+    private static final double RING_ROOM = 2.5;
     private static final String VR = "void_reclaimer ";
     /** A sweep's bodies, perspectives and cursor rates. */
     private static final List<String> SWEEP_BODIES = List.of("drone", "titan");
@@ -204,8 +209,9 @@ public final class CamCheck {
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug hold @s release")));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
-                // Into the ring's plane 30 blocks south of its axis (the scene's view is 90 up and 55 south): with thrusters off its spin takes the body to the rim.
-                List.of(VR + "scene ring", "tp @s ~ ~-90 ~-25"), 100, List.of(), List.of(VR + "debug hold @s release")));
+                // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
+                // spot, not from where the scene puts the player: one already there is not moved again.
+                List.of(VR + "scene ring", ringStart()), 100, List.of(), List.of(VR + "debug hold @s release")));
         add(Case.aboard("orbit-hole", "held standing on a deck orbiting the nearest real black hole (scene orbit hole aboard 64 stand), the cursor turning, then the deck rolled",
                 Seat.HELD, List.of(Phase.cursor(50, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 20 0 0"),
                         Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
@@ -216,6 +222,12 @@ public final class CamCheck {
                         Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
                 List.of(VR + "debug shipspin 0 0 0", "ride @s dismount")));
+    }
+
+    /** The command that puts the body in the ring scene's plane, 30 blocks south of its axis. */
+    private static String ringStart() {
+        Vec3 at = Vec3.atCenterOf(TestScenes.origin(TestScenes.Scene.RING)).add(0.0, 0.0, 30.0);
+        return String.format(Locale.ROOT, "tp @s %.1f %.1f %.1f", at.x, at.y, at.z);
     }
 
     private static void add(Case c) {
@@ -261,6 +273,11 @@ public final class CamCheck {
         int placed;
         /** Ticks on end the body has been held with no look in its frame (a parked big body). */
         int lookless;
+        /** Ticks on end the body has been held and not standing (falling to the deck, or past it). */
+        int falling;
+        /** The nearest and farthest a third-person camera aboard stood behind the eyes. */
+        double nearest = Double.MAX_VALUE;
+        double farthest;
         /** A frame-riding case's frame, once its first frame is drawn. */
         Ride ride;
         /** The ship whose hull is read as Sable draws it, and where {@code renderPose} put it this frame at {@code AFTER_SKY}. */
@@ -418,8 +435,17 @@ public final class CamCheck {
             }
             Hold hold = Holds.of(player);
             r.lookless = hold != null && hold.look == null ? r.lookless + 1 : 0;
+            r.falling = hold != null && !hold.grounded ? r.falling + 1 : 0;
+            if (r.falling > FALL_TICKS && !r.c.retry().isEmpty()) {
+                // Held where no deck lies under it (a dismount beside the ship): it would fall through the frame for good. Let go, try again.
+                player.connection.sendCommand(VR + "debug hold @s release");
+                r.falling = 0;
+            }
             r.placed = placed(r.c.seat(), player) ? r.placed + 1 : 0;
-            if (r.lookless > 2 * PLACED_TICKS) {
+            if (r.c.name().startsWith("ring") && player.getBbHeight() > RING_ROOM) {
+                finish(mc, null, String.format(Locale.ROOT, "a body %.1f blocks tall has no room in the ring, which is 3 blocks deep (room for %.1f)",
+                        player.getBbHeight(), RING_ROOM));
+            } else if (r.lookless > 2 * PLACED_TICKS) {
                 finish(mc, null, "held with no look in its frame (a parked big body, or a flyer): its view is the world's by design");
             } else if (r.placed >= PLACED_TICKS && since >= 0) {
                 r.stage = 1;
@@ -611,7 +637,7 @@ public final class CamCheck {
             }
             vesselRoll = CamCheckMath.angles(vessel[0], vessel[1]).roll();
             r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
-            Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, vessel[0], r.distance) : cockpit(r, player, eye, at);
+            Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);
             frame = new CamCheckMath.Frame(vessel[0], vessel[1], expectedPos, forward, up, at);
         } else if (r.c.riding()) {
             frame = rideFrame(r, mc, player, partial, forward, up, at);
@@ -776,8 +802,20 @@ public final class CamCheck {
             return null;
         }
         Vec3 eye = pose.transformPosition(ride.localEye);
-        Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, expectedForward, ride.distance) : cockpit(r, player, eye, at);
+        Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, expectedForward, at) : cockpit(r, player, eye, at);
         return new CamCheckMath.Frame(expectedForward, expectedUp, expectedPos, forward, up, at);
+    }
+
+    /**
+     * Where a third-person camera aboard should stand: behind the eyes along the expected view, as far back as it is drawn. Aboard, the
+     * blocks of the deck behind the body pull vanilla's camera in by turns (its clip against blocks, by design), so only the camera's
+     * place off the line of sight is checked; the distances seen go in the line.
+     */
+    private static Vec3 behindAboard(Run r, Vec3 eye, Vec3 forward, Vec3 at) {
+        double distance = CamCheckMath.drawnDistance(eye, forward, at);
+        r.nearest = Math.min(r.nearest, distance);
+        r.farthest = Math.max(r.farthest, distance);
+        return CamCheckMath.behind(eye, forward, distance);
     }
 
     private static final String LET_GO = "the body was let go or left its seat during the case: those frames are not checked";
@@ -893,7 +931,9 @@ public final class CamCheck {
                 : abort != null ? r.c.name() + ": ABORTED, " + abort
                 : r.tally.summary(r.c.name()).replace(r.tally.pass() ? ": PASS," : ": WARN,", passed ? ": PASS," : ": WARN,")
                         + (r.c.aboard() ? r.rolls.words() : "") + (r.ride != null ? CamCheckMath.frameWords(r.ride.turned) : "")
-                        + (r.c.aboard() ? r.hull.words() : "");
+                        + (r.c.aboard() ? r.hull.words() : "")
+                        + (r.c.aboard() && r.farthest > 0.0 ? String.format(Locale.ROOT, ", third-person distance %.2f-%.2f b (the pull-in by blocks, not checked)",
+                                r.nearest, r.farthest) : "");
         if (!r.notes.isEmpty()) {
             line += " [" + String.join("; ", r.notes) + "]";
         }

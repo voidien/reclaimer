@@ -307,6 +307,11 @@ public final class CamCheckMath {
         return d;
     }
 
+    /** How far behind {@code eye} a camera at {@code at} stands along the view {@code forward}: its distance, whatever is off the line. */
+    public static double drawnDistance(Vec3 eye, Vec3 forward, Vec3 at) {
+        return eye.subtract(at).dot(forward.normalize());
+    }
+
     /** A direction turned by an orientation: a frame's own (ship coordinates) direction as the world sees it. */
     public static Vec3 turned(Quaterniondc orientation, Vec3 local) {
         Vector3d v = orientation.transform(new Vector3d(local.x, local.y, local.z));
