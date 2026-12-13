@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Vector3d;
 
 /**
- * The camera of a rolled flyer (held bodies, plan step 2.10): it rolls so the body's own up, rolled about its view by
+ * The camera of a rolled flyer (held bodies, plan step 2.10), or of a rolled body adrift with its thrusters off ({@link ThrusterFlight#adrift}): it rolls so the body's own up, rolled about its view by
  * {@link ClientFlightRoll}, is the top of the screen, so the screen shows the axes the thrust goes along. Run after the orbit camera has
  * moved the angles, so an orbiting or front view still rolls with the body. Photo mode owns the roll and is left alone.
  */
@@ -34,7 +34,7 @@ public final class FlightCamera {
 
     private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || PhotoMode.active() || !ThrusterFlight.isActive(player)) {
+        if (player == null || PhotoMode.active() || !ThrusterFlight.keepsAttitude(player)) {
             return;
         }
         float partial = (float) event.getPartialTick();

@@ -427,6 +427,66 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         return !heldElsewhere && offBox <= HOVER_MARGIN;
     }
 
+    /**
+     * What a logout of {@code player} now would write in this ledger, and why, for {@code debug ledger crew_away why} (the carry builder's
+     * and review's idea, debug-away-why): read-only, so a play tester checks the carry before logging out, not after a rejoin. The first
+     * line is the verdict ({@link #logoutVerdict}); then the line the ledger holds now and whether they are armed; and, for a hovering
+     * body, what a rejoin while the vessel stays loaded does (known issue rejoin-hovering-guest-left).
+     */
+    public static List<String> logoutNow(ServerPlayer player) {
+        List<String> lines = new java.util.ArrayList<>();
+        MinecraftServer server = player.getServer();
+        boolean hovering = false;
+        if (!ModDimensions.isDeepSpace(player.level())) {
+            lines.add("A logout now writes nothing: not in deep space");
+        } else {
+            SubLevel aboard = BlackHoleShips.vesselOf(player);
+            SubLevel frame = aboard == null ? com.voidreclaimer.flight.ShipFrame.ship(player) : null;
+            double off = frame == null ? 0 : com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), player.position());
+            boolean held = Holds.of(player) != null;
+            lines.add(logoutVerdict(aboard != null ? label(aboard) : null, frame != null ? label(frame) : null, off, held));
+            hovering = aboard == null && frame != null && hovers(off, held);
+            UUID wait = aboard == null && !hovering ? waitingFor(player) : null;
+            if (wait != null) {
+                lines.add("It keeps a line for the vessel " + wait + ", which their body waits to be held in again (a saved hold)");
+            }
+        }
+        Optional<Aboard> had = server == null ? Optional.empty() : AwayLedger.crew(server).of(player.getUUID());
+        lines.add("The ledger now: " + had.map(line -> "aboard " + line.name().orElse(line.vessel().toString())
+                + (line.lost().isPresent() ? ", lost to a black hole" : "")).orElse("no line") + "; armed: " + (armed(player.getUUID()) ? "yes" : "no"));
+        if (hovering) {
+            lines.add("A rejoin while that vessel stays loaded (another player aboard, or a lit Relay) drops a hovering guest's line:"
+                    + " they come back where they logged out (rejoin-hovering-guest-left); log out seated, or standing with thrusters off");
+        }
+        return lines;
+    }
+
+    /**
+     * The verdict of {@link #logoutNow}, pure: aboard {@code aboard} by the edge's rule (seated, standing, tracked or held), else hovering
+     * {@code offBox} blocks off the box of {@code frame}, the ship whose frame they fly in, within {@link #HOVER_MARGIN} and held to nothing
+     * else, else why not. Null names mean none.
+     */
+    static String logoutVerdict(String aboard, String frame, double offBox, boolean heldElsewhere) {
+        if (aboard != null) {
+            return "A logout now writes them down aboard " + aboard + ": seated, standing, tracked or held on it";
+        }
+        if (frame == null) {
+            return "A logout now writes no vessel: not aboard one, and flying in no ship's frame";
+        }
+        String off = String.format(java.util.Locale.ROOT, "%.1f blocks off its box", offBox);
+        if (hovers(offBox, heldElsewhere)) {
+            return "A logout now writes them down aboard " + frame + ": hovering in its frame " + off
+                    + String.format(java.util.Locale.ROOT, " (the margin is %.0f)", HOVER_MARGIN);
+        }
+        return "A logout now writes no vessel: flying in " + frame + "'s frame " + off
+                + (heldElsewhere ? ", but held to something else" : String.format(java.util.Locale.ROOT, ", past the margin of %.0f", HOVER_MARGIN));
+    }
+
+    private static String label(SubLevel vessel) {
+        String name = vessel.getName();
+        return name == null || name.isEmpty() ? vessel.getUniqueId().toString() : name + " (" + vessel.getUniqueId() + ")";
+    }
+
     /** The vessel {@code player}'s body waits to be held in again ({@code Holds}' wait: a saved hold and no live one), or null. */
     private static UUID waitingFor(ServerPlayer player) {
         if (Holds.of(player) != null) {

@@ -189,7 +189,7 @@ class ParseTest(unittest.TestCase):
         with open(LIST, encoding='utf-8') as handle:
             entries, index = lookup.parse(handle.read())
         self.assertGreater(len(entries), 300)
-        self.assertTrue(25 <= len(index) <= 60, len(index))  # a sanity range for the parse, not a cap on the index (41 rows on 2026-12-02)
+        self.assertTrue(25 <= len(index) <= 120, len(index))  # a sanity range for the parse, not a cap on the index (41 rows on 2026-12-02, 61 on 2026-12-13)
         self.assertEqual([], lookup.tag(entries, index), 'task index commands that name no row: rename them to the rows')
         paths = {entry.path for entry in entries}
         for section in ('Server commands > Readouts', "Other mods' commands we use", 'Scripts > Tests and merging', 'How the tools work'):

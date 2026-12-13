@@ -40,7 +40,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
-import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -48,8 +47,6 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoorHingeSide;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -65,7 +62,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * wall and the station's door, an Iris Hatch north of the clamp worked by a computer and two buttons with CC ({@link BaseSceneComputer#DOOR});
  * above, a control room with an Uplink Seat. Docked at the clamp by its nose, the {@value #VESSEL_NAME}: a light-alloy hull with a hatch in
  * its bow wall facing the station's door, a cockpit (the Helm behind bow viewports, a passenger seat, with CC a computer with
- * {@code patrol} and a Vessel Sensor), a Hull Door to the hold (cargo, a charged Jump Drive, the gyroscope), ceiling lights, a fuelled
+ * {@code patrol} and a Vessel Sensor), an iris to the hold (cargo, a charged Jump Drive, the gyroscope), ceiling lights, a fuelled
  * chemical engine astern and RCS jets outside. The player's jump list gets a mark at the station. Built once: building again only goes back
  * to it.
  */
@@ -78,15 +75,17 @@ public final class BaseScene {
     public static final BlockPos CLAMP = new BlockPos(7, 1, 0);
     /** The dockmaster computer, from the scene's origin: beside the clamp, to its south (CC only). */
     public static final BlockPos DOCKMASTER = new BlockPos(7, 1, 1);
-    /** The station's door, from the origin: the lowest north segment of a 2 x 2 Iris Hatch in the dock room's east wall, north of the clamp. */
+    /** The station's door, from the origin: the lowest north segment of an Iris Hatch 2 wide and 3 tall in the dock room's east wall (3 tall so a Mech, about 2.2 blocks, walks through), north of the clamp. */
     public static final BlockPos STATION_DOOR = new BlockPos(6, 1, -2);
     /** The door's computer in the wall north of the iris, touching it (a wall block without CC). */
     public static final BlockPos DOOR_COMPUTER = new BlockPos(6, 1, -3);
     /** The door's buttons, each touching the computer and neither touching the iris, so a press is the computer's to answer (CC only). */
     public static final BlockPos INSIDE_BUTTON = new BlockPos(5, 1, -3);
     public static final BlockPos OUTSIDE_BUTTON = new BlockPos(7, 1, -3);
-    /** The vessel's hatch, from the origin: a 2 x 2 Iris Hatch in its bow wall, across a block of space from the station's door when docked. */
+    /** The vessel's hatch, from the origin: an Iris Hatch 2 wide and 3 tall in its bow wall, across a block of space from the station's door when docked. */
     public static final BlockPos SHIP_HATCH = new BlockPos(9, 1, -2);
+    /** The iris in the bulkhead between the cockpit and the hold, from the origin: its lowest north segment, 2 wide and 3 tall like the hatch. */
+    public static final BlockPos HOLD_DOOR = new BlockPos(12, 1, -2);
     /** The vessel's nose: the one block of it in front of the clamp, so the ROM's dock brings that block and no other to the clamp. */
     public static final BlockPos NOSE = new BlockPos(8, 1, 0);
     /** The vessel's Helm and Jump Drive, from the origin, as built before it docks. */
@@ -157,7 +156,7 @@ public final class BaseScene {
             lines.add(marked ? "Marked " + STATION_NAME + " in your jump list." : "Your jump list is full: no mark at the station.");
         }
         lines.add("Station, west to east: power room (Station Anchor, Hull Batteries, Solar Panels on its roof), machine room (Electric Motor, Spinner between two chests, Electrolyzer), dock room with the Docking Clamp on its east wall; above, the control room with an Uplink Seat.");
-        lines.add(VESSEL_NAME + ", docked at the clamp: a cockpit at the bow (Helm, viewports, a seat), a Hull Door aft to the hold (a chest of cargo, the charged Jump Drive, the gyroscope), lights, a chemical engine astern and RCS jets outside.");
+        lines.add(VESSEL_NAME + ", docked at the clamp: a cockpit at the bow (Helm, viewports, a seat), an iris aft to the hold (a chest of cargo, the charged Jump Drive, the gyroscope), lights, a chemical engine astern and RCS jets outside.");
         lines.add(!CCCompat.isLoaded()
                 ? "Doors: click an iris to open or shut it. The station's door is in the dock room's east wall, north of the clamp; the lever inside beside it holds it open. The vessel's hatch faces it across a block of space."
                 : "Doors: the station's door is in the dock room's east wall, north of the clamp. Press a button beside it, inside or out, and its computer opens it for " + DOOR_SECONDS
@@ -175,7 +174,7 @@ public final class BaseScene {
     }
 
     /**
-     * The station's door: a 2 x 2 Iris Hatch in the dock room's east wall, a porch of hull round it outside (the clamp is part of its south
+     * The station's door: an Iris Hatch 2 wide and 3 tall in the dock room's east wall, a porch of hull round it outside, as tall (the clamp is part of its south
      * side), and with CC a computer north of it running {@code door} with a button inside and out. Each button touches the computer and
      * is fixed to a block that does not touch the iris, so a press reaches the computer and not the iris, which a signal would hold open
      * against the program's close. Without CC that wall block stays, with a lever on it inside that holds the iris open.
@@ -184,17 +183,19 @@ public final class BaseScene {
         BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
         BlockPos door = o.offset(STATION_DOOR.getX(), STATION_DOOR.getY(), STATION_DOOR.getZ());
         for (int z = 0; z <= 1; z++) {
-            for (int y = 0; y <= 1; y++) {
+            for (int y = 0; y <= 2; y++) {
                 set(level, door.offset(0, y, z), iris);
             }
         }
         size(level, door);
         for (int z = -3; z <= 0; z++) {
             set(level, o.offset(7, 0, z), hull);
-            set(level, o.offset(7, 3, z), hull);
+            set(level, o.offset(7, 4, z), hull);
         }
-        set(level, o.offset(7, 2, -3), hull);
-        set(level, o.offset(7, 2, 0), hull);
+        for (int y = 2; y <= 3; y++) {
+            set(level, o.offset(7, y, -3), hull);
+            set(level, o.offset(7, y, 0), hull);
+        }
         BlockPos computer = o.offset(DOOR_COMPUTER.getX(), DOOR_COMPUTER.getY(), DOOR_COMPUTER.getZ());
         BlockPos inside = o.offset(INSIDE_BUTTON.getX(), INSIDE_BUTTON.getY(), INSIDE_BUTTON.getZ());
         if (CCCompat.isLoaded() && BaseSceneComputer.placeDoor(level, computer, Direction.WEST) >= 0) {
@@ -374,7 +375,7 @@ public final class BaseScene {
         BlockPos hatch = o.offset(SHIP_HATCH.getX(), SHIP_HATCH.getY(), SHIP_HATCH.getZ());
         BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
         for (int z = 0; z <= 1; z++) {
-            for (int y = 0; y <= 1; y++) {
+            for (int y = 0; y <= 2; y++) {
                 set(level, hatch.offset(0, y, z), iris);
             }
         }
@@ -407,16 +408,19 @@ public final class BaseScene {
         // A Vessel Sensor set in the floor under the computer, on a battery under the Helm: patrol scans with it to fly round what is in its way.
         BlockPos sensor = o.offset(SENSOR.getX(), SENSOR.getY(), SENSOR.getZ());
         set(level, sensor, ModBlocks.VESSEL_SENSOR.get().defaultBlockState());
-        // A bulkhead between the cockpit and the hold, with a Hull Door in it in line with the hatch.
+        // A bulkhead between the cockpit and the hold, with an iris in it in line with the hatch, 2 wide and 3 tall like it.
         for (int y = 1; y <= 3; y++) {
             for (int z = -2; z <= 2; z++) {
                 set(level, o.offset(12, y, z), hull);
             }
         }
-        BlockState door = ModBlocks.HULL_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST)
-                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT).setValue(DoorBlock.OPEN, false).setValue(DoorBlock.POWERED, false);
-        set(level, o.offset(12, 1, -1), door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
-        set(level, o.offset(12, 2, -1), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        BlockPos holdDoor = o.offset(HOLD_DOOR.getX(), HOLD_DOOR.getY(), HOLD_DOOR.getZ());
+        for (int z = 0; z <= 1; z++) {
+            for (int y = 0; y <= 2; y++) {
+                set(level, holdDoor.offset(0, y, z), iris);
+            }
+        }
+        size(level, holdDoor);
         // Lights: a strip along the ceiling, through a lamp in the bulkhead, fed by a battery in the stern wall.
         List<BlockPos> batteries = new ArrayList<>();
         for (int x = 10; x <= 16; x++) {

@@ -25,6 +25,13 @@ public enum JumpRefusal {
      * for free (the owner's answer of 2026-11-21, row {@code n1120v-jump-spool-loader}).
      */
     RESTING,
+    /**
+     * The vessel woke behind and an orbit catch-up has not caught it up yet ({@code ShipCatchUp.isBehind}): a jump in the catch-up's short
+     * wait would carry an arriving guest more than a hold's most move, which disarms them, and the catch-up would then move the vessel
+     * without them (known issue catch-up-jump-leaves-guest; the owner's "Build it" on row {@code n1212c-idea-jumps-wait-while-behind}).
+     * It lasts a few seconds at most, so the pilot tries again.
+     */
+    CATCHING_UP,
     /** The place is in another dimension. */
     OTHER_DIMENSION,
     /** The place is farther than the vessel's range at the Dyson tier reached. */

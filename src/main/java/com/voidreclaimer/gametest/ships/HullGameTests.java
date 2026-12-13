@@ -212,6 +212,8 @@ public class HullGameTests {
                 BlockState state = level.getBlockState(at);
                 helper.assertTrue(state.getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN) && state.getCollisionShape(level, at).isEmpty(),
                         "every block of the door opens and lets a ship through: " + at);
+                helper.assertTrue(handFinds(level, at, state.getValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS)),
+                        "open, a hand's look still finds the hatch to shut it: " + at);
                 var hatch = (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(at);
                 helper.assertTrue(hatch.travel() == 3 && hatch.movedAt() == level.getGameTime(), "each panel slides the door's width, 3: " + hatch.travel());
             }
@@ -350,6 +352,8 @@ public class HullGameTests {
                 for (int z = 0; z < 16; z++) {
                     BlockPos at = corner.offset(x, 0, z);
                     helper.assertTrue(level.getBlockState(at).getCollisionShape(level, at).isEmpty(), "fully open, every segment is clear for a shuttle: " + at);
+                    helper.assertTrue(handFinds(level, at, level.getBlockState(at).getValue(com.voidreclaimer.hull.IrisHatchBlock.AXIS)),
+                            "fully open, a hand's look still finds the segment to shut it: " + at);
                 }
             }
             helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, middle, false), "and shuts");
@@ -1102,5 +1106,23 @@ public class HullGameTests {
         helper.assertTrue(ironInput != null && ironInput.count() == 2, "the iron route no longer takes two iron ingots: " + ironInput);
         helper.assertTrue(a.inputs().stream().noneMatch(input -> input.ingredient().test(steelIngot)), "the iron route takes steel");
         helper.succeed();
+    }
+
+    /**
+     * Whether a player's look along {@code axis} at {@code at}, from either side, hits that block, as the game's pick does (the outline,
+     * {@code ClipContext.Block.OUTLINE}): an open hatch must still be found to be shut by hand (hatch-open-clickable).
+     */
+    private static boolean handFinds(ServerLevel level, BlockPos at, net.minecraft.core.Direction.Axis axis) {
+        net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(at);
+        for (net.minecraft.core.Direction.AxisDirection way : net.minecraft.core.Direction.AxisDirection.values()) {
+            net.minecraft.world.phys.Vec3 eye = middle.relative(net.minecraft.core.Direction.fromAxisAndDirection(axis, way), 1.5);
+            net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(eye, middle,
+                    net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE,
+                    net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && hit.getBlockPos().equals(at)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
