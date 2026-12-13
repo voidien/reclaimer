@@ -76,17 +76,19 @@ public final class ShipFrame {
         Level level = player.level();
         SubLevel aboard = aboard(player);
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
-        frame.ship = held(aboard == null ? null : aboard.getUniqueId(), frame.ship, frame.carried);
-        if (frame.carried != null && carriedAfter(aboard != null, frame.carried, steering) == null) {
-            frame.endCarried(level, aboard != null ? "Sable tracks the body to a ship"
+        UUID aboardId = aboard == null ? null : aboard.getUniqueId();
+        // Sable tracking the body to the vessel it coasts for, inside the coast, counts for nothing until the coast is over: the frame would
+        // read that vessel's poses (a client's copy still gliding from the carry) or the server's history across the jump (carried-frame-tracked-early).
+        // A Helm seat or a hold aboard still counts at once, as before.
+        boolean tracked = aboard != null && !trackedInCoast(frame.coastLeft, frame.coasting, aboardId, Aboard.bySable(player));
+        frame.ship = held(aboardId, frame.ship, frame.carried);
+        if (frame.carried != null && carriedAfter(tracked, frame.carried, steering) == null) {
+            frame.endCarried(level, tracked ? "Sable tracks the body to a ship"
                     : "the first steer; the vessel stays the ship last on, until the range rule ends it");
         }
-        if (aboard != null) {
-            // Aboard ends a coast, carried or not: one outlives the carry after a steer, and must not start again from a stale speed.
-            frame.coastLeft = 0;
-        }
+        frame.coastLeft = coastAfterAboard(frame.coastLeft, tracked);
         SubLevel ship = aboard != null ? aboard : frame.held(level);
-        if (aboard == null && coasts(frame.coastLeft, frame.coasting, frame.ship)) {
+        if (!tracked && coasts(frame.coastLeft, frame.coasting, frame.ship)) {
             // The hull's speed at the carry, falling as the body would: a body coasting with the hull under the same pull keeps with it.
             // A steer in the coast keeps it: the client's copy of the vessel still glides from the carry, and its poses read hundreds of b/s.
             if (frame.coastLeft < SETTLE_TICKS) {
@@ -134,6 +136,24 @@ public final class ShipFrame {
         return settling(left) && coasting != null && coasting.equals(frame);
     }
 
+    /**
+     * Whether Sable tracking the body to {@code aboard} leaves the coast going: it does while the coast has {@code left} ticks to go,
+     * {@code aboard} is the vessel it is for and Sable's tracking alone counts the body on it ({@code bySable}; a Helm seat or a hold aboard
+     * ends the coast as before), since Sable may take up a guest the catch-up just set on the deck within the coast, whose
+     * vessel's speed then reads wrong on both sides. Tracking to another ship, or after the coast, ends it as before: pure.
+     */
+    static boolean trackedInCoast(int left, @Nullable UUID coasting, @Nullable UUID aboard, boolean bySable) {
+        return aboard != null && bySable && coasts(left, coasting, aboard);
+    }
+
+    /**
+     * A coast's ticks to go once the body is counted aboard a ship ({@code tracked}, after {@link #trackedInCoast}): none, carried or not,
+     * since a coast outlives the carry after a steer and must not start again from a stale speed when the body comes back to its vessel: pure.
+     */
+    static int coastAfterAboard(int left, boolean tracked) {
+        return tracked ? 0 : left;
+    }
+
     /** Whether a carried frame with {@code left} ticks of its coast to go still coasts ({@link #SETTLE_TICKS}): pure. */
     static boolean settling(int left) {
         return left > 0;
@@ -165,7 +185,8 @@ public final class ShipFrame {
 
     /**
      * The carried vessel kept after this tick: pure. Let go at the first steer (the vessel staying the ship last on, {@link #held}), or once
-     * Sable counts the body on a ship itself.
+     * Sable counts the body on a ship itself ({@code aboard}; the caller passes false while that ship is the vessel the coast is for,
+     * {@link #trackedInCoast}).
      */
     @Nullable
     static UUID carriedAfter(boolean aboard, @Nullable UUID carried, boolean steering) {

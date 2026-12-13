@@ -56,9 +56,32 @@ class Check(unittest.TestCase):
         self.assertIn('asks for geckolib-neoforge-1.21.1-9.9.9.jar', self.wrong())
 
     def test_a_skipped_mod_still_in_the_lock(self):
+        self.mods = copy.deepcopy(self.mods)
+        next(m for m in self.mods if m['mod'] == 'jade')['skip'] = 'left out'
+        self.assertIn('jade: skipped in mods.json but still in the lock', self.wrong())
+
+    def test_a_bundled_mod_missing_from_the_lock(self):
+        self.lock = dict(self.lock, bundled=[])
+        self.assertIn("computercraft: not in the lock's bundled files", self.wrong())
+
+    def test_a_bundled_mod_bumped_without_resolve(self):
+        self.p = dict(self.p, cctweaked_version='1.999.0')
+        self.assertIn('computercraft: locked cc-tweaked-1.21.1-forge-1.120.2.jar, gradle.properties asks for cc-tweaked-1.21.1-forge-1.999.0.jar',
+                      self.wrong())
+
+    def test_a_bundled_mod_with_no_source_link(self):
+        self.lock = copy.deepcopy(self.lock)
+        self.lock['bundled'][0]['source'] = ''
+        self.assertIn('computercraft: bundled with no "source" link', self.wrong())
+
+    def test_a_bundled_mod_locked_as_a_curseforge_file(self):
         self.lock = copy.deepcopy(self.lock)
         self.lock['files'].append({'mod': 'computercraft', 'projectID': 282001, 'fileID': 1, 'fileName': 'cc.jar'})
-        self.assertIn('computercraft: skipped in mods.json but still in the lock', self.wrong())
+        self.assertIn('computercraft: bundled from Modrinth in mods.json but locked as a CurseForge file', self.wrong())
+
+    def test_a_bundled_lock_entry_mods_json_does_not_bundle(self):
+        self.mods = [m for m in self.mods if m['mod'] != 'computercraft']
+        self.assertIn('computercraft: bundled in the lock but not a Modrinth entry of mods.json', self.wrong())
 
     def test_a_mod_missing_from_the_lock(self):
         self.lock = copy.deepcopy(self.lock)
@@ -103,6 +126,48 @@ class Manifest(unittest.TestCase):
         self.assertIn('create', mods)
 
 
+class Bundled(unittest.TestCase):
+    def setUp(self):
+        self.lock = cf_pack.read_lock()
+
+    def test_cc_only_with_its_flag(self):
+        self.assertEqual([], cf_pack.extras(self.lock, False))
+        got = cf_pack.extras(self.lock, True)
+        self.assertEqual(['computercraft'], [b['mod'] for b in got])
+        self.assertTrue(got[0]['url'].startswith('https://cdn.modrinth.com/'))
+        self.assertRegex(got[0]['sha1'], '^[0-9a-f]{40}$')
+
+    def test_the_jar_must_match_the_locked_sha1(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = os.path.join(d, 'good.jar')
+            with open(good, 'wb') as f:
+                f.write(b'cc')
+            entry = {'fileName': 'cc.jar', 'url': 'https://example.invalid/cc.jar', 'sha1': cf_pack.sha1(good)}
+            real_tested, real_download = cf_pack.tested_jar, cf_pack.download
+            cf_pack.tested_jar = lambda mod, p: None
+            try:
+                cf_pack.download = lambda url, to: shutil.copy(good, to)
+                self.assertEqual(entry['sha1'], cf_pack.sha1(cf_pack.bundled_jar(entry, {}, {}, os.path.join(d, 'cache'))))
+                cf_pack.download = lambda url, to: open(to, 'wb').close()
+                with self.assertRaises(SystemExit):
+                    cf_pack.bundled_jar(dict(entry, fileName='other.jar'), {}, {}, os.path.join(d, 'cache'))
+                self.assertFalse(os.path.exists(os.path.join(d, 'cache', 'other.jar')), 'a file with the wrong SHA-1 was kept')
+            finally:
+                cf_pack.tested_jar, cf_pack.download = real_tested, real_download
+
+    def test_the_tested_jar_is_used_when_it_matches(self):
+        with tempfile.TemporaryDirectory() as d:
+            jar = os.path.join(d, 'tested.jar')
+            with open(jar, 'wb') as f:
+                f.write(b'tested')
+            real = cf_pack.tested_jar
+            cf_pack.tested_jar = lambda mod, p: jar
+            try:
+                self.assertEqual(jar, cf_pack.bundled_jar({'fileName': 'x.jar', 'url': '', 'sha1': cf_pack.sha1(jar)}, {}, {}, d))
+            finally:
+                cf_pack.tested_jar = real
+
+
 class Helpers(unittest.TestCase):
     def test_cdn_url(self):
         self.assertEqual('https://mediafilez.forgecdn.net/files/9362/753/a%20b.jar', cf_pack.cdn_url(9362753, 'a b.jar'))
@@ -125,12 +190,33 @@ class Build(unittest.TestCase):
             with zipfile.ZipFile(jar, 'w') as z:
                 z.writestr('x', 'x')
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                cf_pack.build(SimpleNamespace(jar=jar, out=out, minimal=True))
+                cf_pack.build(SimpleNamespace(jar=jar, out=out, minimal=True, with_cc=False))
             with zipfile.ZipFile(out) as z:
                 self.assertEqual(['manifest.json', 'modlist.html', 'overrides/mods/void_reclaimer-test.jar'], sorted(z.namelist()))
                 m = json.loads(z.read('manifest.json'))
                 self.assertEqual(len(cf_pack.chosen(cf_pack.read_lock(), True)), len(m['files']))
                 self.assertIn('Void Reclaimer (void_reclaimer-test.jar, inside the pack)', z.read('modlist.html').decode())
+
+    def test_with_cc_carries_its_jar_and_links_its_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            jar, cc, out = os.path.join(d, 'void_reclaimer-test.jar'), os.path.join(d, 'cc.jar'), os.path.join(d, 'pack.zip')
+            for path in (jar, cc):
+                with zipfile.ZipFile(path, 'w') as z:
+                    z.writestr('x', 'x')
+            real = cf_pack.bundled_jar
+            cf_pack.bundled_jar = lambda entry, mod, p, cache=None: cc
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    cf_pack.build(SimpleNamespace(jar=jar, out=out, minimal=False, with_cc=True))
+            finally:
+                cf_pack.bundled_jar = real
+            name = cf_pack.read_lock()['bundled'][0]['fileName']
+            with zipfile.ZipFile(out) as z:
+                self.assertIn(f'overrides/mods/{name}', z.namelist())
+                listing = z.read('modlist.html').decode()
+                self.assertIn('href="https://github.com/cc-tweaked/CC-Tweaked"', listing)
+                self.assertIn('ComputerCraft Public License', listing)
+                self.assertNotIn(282001, [f['projectID'] for f in json.loads(z.read('manifest.json'))['files']])
 
     def test_a_jar_older_than_src_warns(self):
         with tempfile.TemporaryDirectory() as d:
@@ -147,6 +233,8 @@ class Docker(unittest.TestCase):
     def test_off_unless_asked(self):
         self.assertFalse(cf_pack_args(['server']).docker)
         self.assertTrue(cf_pack_args(['server', '--docker']).docker)
+        self.assertFalse(cf_pack_args(['server']).with_cc)
+        self.assertTrue(cf_pack_args(['server', '--with-cc']).with_cc)
 
     def test_the_compose_file_runs_the_folder_as_its_owner(self):
         y = cf_pack.compose(1234, 99)
