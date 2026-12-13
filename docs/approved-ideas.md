@@ -1013,6 +1013,12 @@ From the agent's read; none built (the first two change what the code does, the 
 - (n1212c-idea-mp-check-rejoin-carried) **`mp.sh check-rejoin-carried`:** log the second client out aboard a vessel orbiting the test black hole, back in, hold W a few seconds, and log the server's `debug flight` and the client's `Client:` frame line side by side each tick, flagging ticks where they name different ships or speeds differ past a bound; the carried-guest series has been checked by hand LAN looks one at a time (the reviewer's idea).
   - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-mp-check-rejoin-carried`): `mp.sh check-rejoin-carried`: server and client frames side by side: **Later (recommended)** Left for later; nothing built.
 
+### Moved from "Ideas for the owner" on 2026-12-13
+
+- (n1212c-idea-seat-refuses-while-away) **A seat refuses new links while its player is away:** `uplink.taken` while `SeatsAway` holds a line for that seat, so a second player cannot take a seat whose player is away (the root of the review's should; today it also leaves two links on one seat when the first returns). A gameplay rule, the owner's call (the reviewer's idea).
+  - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-seat-refuses-while-away`): A seat refuses new links while its player is away: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+
+
 
 
 

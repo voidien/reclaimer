@@ -176,7 +176,13 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
-- (n1212c-idea-seat-refuses-while-away) **A seat refuses new links while its player is away:** `uplink.taken` while `SeatsAway` holds a line for that seat, so a second player cannot take a seat whose player is away (the root of the review's should; today it also leaves two links on one seat when the first returns). A gameplay rule, the owner's call (the reviewer's idea).
+- (n1212c-idea-jumps-wait-while-behind) **A Jump Drive waits while its vessel is still catching up.** A vessel that jumps during an orbit catch-up's short wait leaves an arriving guest behind (the jump disarms them; `docs/known-issues/catch-up-jump-leaves-guest.md`). One check, a jump refusing or waiting while `ShipCatchUp.isBehind`, closes that last way. (the `carried-frame-turn` review)
+- (n1212c-idea-catchup-log-hull-place) **The catch-up's log line gives the guest's place in the hull's own coordinates**, at the wake and after the carry, so a play test's log alone shows whether `carried-frame-turn` held on a spinning deck.
+- (n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.
+- (n1212c-idea-restart-pair-saved-moves) **A restart-pair GameTest for every saved-data move:** save with the old attachments, restart, read the new one. `away-ledgers-one-file` was tested in one run only (the reviewer named it; it went to that note's Left: line).
+- (n1212c-idea-scene-aboard-stand) **`scene orbit hole aboard stand`:** stands you held on the real-hole deck, as the scene used to, not seated at the Helm. Standing a guest there cost the drift recheck five of its seven runs, and every rejoin check on a real hole needs it. (debug aid; `rejoin-drift-recheck`)
+- (n1212c-idea-carry-hovering-guest) **The away carry also counts a body flying inside a ship's frame:** at logout `CrewAway.leaving` could count a body within a few blocks inside a ship's frame as aboard, so a guest hovering on a black-hole deck with thrusters on is carried like a standing one instead of falling in at the rejoin (`docs/known-issues/rejoin-hovering-guest-left.md`). A gameplay rule, so it waits for your yes.
+- (n1212c-idea-debug-cc-log) **`debug cc log <id>`:** prints a CC computer's log file (as the base scene's `patrol.log`) in chat; checking the scene's flight kept needing the computer's save folder found by hand. (read-only debug command; `scene-player-base`)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -297,9 +303,10 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - `n1209n-da-pins-tests-folder` (tools and tests, decided alone): `HudMarksGameTests` is in `gametest/control/`, as the GameTest placement rule wants, and the restart pair in `gametest/control/RestartGameTests`.
 - (Decided alone: test aid.) The GameTest server runs with no derelicts (`derelictShare` 0), as it does with drifting rocks.
 - (n1212c-da-speedcheck-drift) Built under the standing yes (read-only debug): `debug speedcheck` names what carries the body now and counts the windows let go off a drift. Closes: n1212c-idea-speedcheck-frame.
-- (n1212c-da-away-ledgers-one-file) The ledger lives in `core/` (beside `CoresGone`, the first of the three) rather than a new package, and the three login hooks stay separate: they act at different moments (Backup Cores before `refresh`, the crew after the first tick, the seat with the link), so one shared hook would only call the three in a fixed order and add a coupling; the codec, the save and the move from old saves are what they share.
-- (n1212c-da-seat-broken-while-away) A break marks the line at once and a seat found standing again takes the mark off, rather than a check at login whether the seat still exists: a seat's place can be unloaded at login (a ship moved it far off while its player was away), and a seat block cannot be found by id there, while the seat's own tick needs no lookup and no one online.
-- (n1212c-da-ui-machine-buttons-thin) Decided alone, yours to undo: screen look. Every KitButton draws kit 3's thin look (no opt-out back to the kit 2 bar), and every text box of ours is a KitTextBox; a lint test keeps vanilla's button and text box off our screens.
+- (n1212c-da-carried-frame-turn) The guest's place is turned by the change in the hull's turn between the wake and the move (read from its pose both times, not from its spin speed), and the issue's jump case is left unbuilt, since a jump that carries an armed guest disarms them. Undo: keep the middle only (rejoin-dampener-frame's `to - wokeAt`).
+- (n1212c-da-rejoin-drift-recheck) The recheck counted a pilot who logged out seated at the Helm as the carried guest, since `scene orbit hole aboard` now seats you there and no other way stood an armed guest on the deck and got them carried: the earlier look's standing guest was not repeated as it was.
+- (n1212c-da-rejoin-standing-guest) Case (B) is filed as a known issue and a play-test tip, not a strand bug: a body with thrusters on flies by design ("a flying body feels a field but isn't held"), and whether the carry should count a body flying in a ship's frame is a gameplay rule for the owner. The look left the Helm with BackSpace, not `/ride dismount`, which drops the body off the deck.
+- (n1212c-da-scene-player-base) Decided alone (a debug aid): `scene base`'s layout and blocks: an Anchor station (the early heart) on two decks: power, machines and dock below, control with the Uplink Seat above. Its power is solar plus Hull Batteries and its machine line is a C&A Electric Motor driving a Spinner between two chests, then an Electrolyzer. The vessel starts docked (bow computer touching the clamp), carries a Jump Drive and a battery, and gets a jump mark at the station. The CC demo `patrol` undocks through the clamp, restarts aboard from a note, flies six waypoints round the station and docks with the ROM's `dock`. Undo: any layout or block you would rather see.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -314,574 +321,7 @@ Entries older than two weeks leave this file at each fold, word for word, for `d
 - Entries dated 2026-11-25 to 2026-11-25 (35 sections) moved word for word to `docs/history/progress-2026-11-25.md` on 2026-12-10.
 - Entries dated 2026-11-26 to 2026-11-26 (57 sections) moved word for word to `docs/history/progress-2026-11-26.md` on 2026-12-11.
 - Entries dated 2026-11-27 to 2026-11-27 (50 sections) moved word for word to `docs/history/progress-2026-11-27.md` on 2026-12-12.
-
-## away-work-ci: an away-work night runs the full CI if one is due, and its summary opens with the result (2026-11-28)
-The owner's answer of 2026-11-28. Docs only (the `away-work` skill).
-
-- Before a night ends, and before any early stop, `tools/ci_due.py --status` is asked with half an hour left; "due soon", "due now" or "overdue" means the night stops shipping and runs the full CI on the Omen, and records a green one. It replaces "a night in which game code merged ends with a full CI".
-- The morning summary's first line is always the full CI: green or red with the commit and the seed, or "not run" with why, which says plainly when one was due and the night could not run it. The phone line starts with it too.
-
-Known issues: none.
-
-## away-work: on a night the owner opts in, four more unattended hours follow a stretch (2026-11-28)
-The owner's answers of 2026-11-28 to the away-work design (`audit-2026-11-27`): 4 hours a night, starting only at a stretch's end, opt-in per night, all for the first week; not turned on until the guard changes were in (they are: the guard refuses a push to main, a forced one, and any change in the primary checkout, and the forge protects `main`).
-
-- `HANDOFF.md`, the owner's standing rules: "Away-work". The `away-work` skill: what it may work on (a red main or an owed full CI, answered rows, the Next list, known issues that need no decision), what it never touches, one chain a machine, when it stops early, and the morning summary on the Running Decisions page.
-- **The opt-in** is in the solo mod (0.2.0, outside this repository): the owner's "go on tonight" during a stretch, in the message that starts one, or `/solo tonight`, makes a 4-hour stretch follow that stretch, once; `/solo tonight off` or "don't go on tonight" leaves it off. Its tests hold the start, the single use, the ordinary end with no opt-in, and the words. The T14 has neither this nor the new guard until its mods are synced.
-- Docs only in this repository.
-
-Not seen whole: no night has run yet. The first one is the trial; its morning summary should say what did not work.
-
-Known issues: none.
-
-## ci-due-from-git: the full CI's count is read from git, and saved-data runs are shared (2026-11-28)
-The owner's go of 2026-11-28 on two of the audit's recommendations (`audit-2026-11-27`): the counter out of `HANDOFF.md`, and coalesced triggers, with the full CI kept off the Omen while it ships.
-
-- **The count is read from git.** `tools/ci_due.py` counts the game-code merges on main's first-parent line since the run `HANDOFF.md` names ("**Full CI** last ran green on HASH", which only `tools/ci_reset.py` writes). The sentence "Code merges since: N." is gone from `HANDOFF.md`, and no ship writes that file for the count any more: it was in 1,201 of 2,483 merges, stopped ships on merge conflicts, and read wrong three times. `--bump` is still taken and does nothing; `--land` gives the tree back unchanged and says the line again when main moved. Checked against yesterday's history: 8 at 042815003 and 9 at 8b041b77f, as the counter read.
-- **Shared runs.** A merge that touches saved data, chunk handling or a restart test no longer makes a run due at once: the line reads "due soon", a run being due within five more game-code merges or an hour, whichever comes first, so two such merges close together share one run. After that the line reads "due now" and names the merge that waited. Nothing fires when the hour passes: the next ship says it, and `python3 tools/ci_due.py --status` does (new), which `tools/stretch-status.sh` now prints.
-- **Where it runs.** A "due now" line ends "Run it on the T14 unless this machine is idle", and `CLAUDE.md` rule 8 says the Omen never runs the full CI while it is shipping: the T14 does, or the run waits for the Omen's next pause.
-- `tools/ci_reset.py` writes the run and no number; `tools/ship.sh` no longer commits "HANDOFF: the merge counter".
-- Tests: `tools/test_ci_due.py` (37: the count from git, the status of main, a branch that records a run, due soon with its hour and its merges, a second trigger sharing the first one's clock, the five merges, the hour, a recorded run clearing what waited, the landing), and `test_ship.sh`, `test_land.sh`, `test_ci_reset.py`, `test_stretch_status.py` brought in line. Docs: `CLAUDE.md` rule 8, `docs/testing.md`, `docs/debug-commands.md`.
-
-Faults caught: 5 of 5 (the five merges ignored: `test_a_saved_data_merge_on_main_waits_for_five_more_or_an_hour`; the hour ignored: `test_an_hour_after_a_saved_data_merge_a_run_is_due_now`; no "due soon" at all: 14 tests; the tenth ignored: `test_the_tenth_is_due` and `test_the_status_of_main_as_it_stands`; a recorded run not read from the branch: `test_a_branch_that_records_a_full_run_says_the_count_since_that_run`).
-
-## ci-overdue: a full CI that is due and not run for an hour, or five merges, is overdue, and the shipping machine runs it (2026-11-28)
-The owner's answer of 2026-11-28 to the row `n1128a-omen-waits-with-t14-offline`: keep "never while shipping", with a ceiling.
-
-- `tools/ci_due.py`: a run that is due (the tenth game-code merge, or a saved-data, chunk or restart-test merge that has waited its five merges or its hour) and has been due for an hour, or has five more game-code merges on top of it, reads "Full CI: overdue: ... Due since HH:MM ...: finish the ship in hand, stop shipping and run it on this machine now, unless the other machine has said it is running it". A "due now" line names the ceiling.
-- `CLAUDE.md` rule 8, `docs/testing.md` and `docs/debug-commands.md` say it.
-- **The timer the first version left out** (the owner undid the row `n1128a-da-due-soon-no-timer`): the `reclaimer-guard` mod (0.3.0, outside this repository) asks `tools/ci_due.py --status` every ten minutes and tells the session once when a run becomes due, and once when it becomes overdue.
-- Tests: two new in `tools/test_ci_due.py` (39 in all): the count's run overdue after an hour and after five more merges, and a saved-data merge's run overdue an hour after it became due.
-
-Faults caught: 2 of 2 (the merges on top ignored, and the hour ignored: `test_a_due_run_is_overdue_after_an_hour_or_five_more_game_code_merges` each time; the hour also `test_a_saved_data_merge_is_overdue_two_hours_on_or_ten_merges_on`).
-
-Known issues: none.
-
-## ci-reset-9a36f3473: the full CI is green on 9a36f3473, the first run of the merged shuffle script (2026-11-28)
-- The owner asked for one full CI on current main, as the first run of the merged script and the first to write into the run log. Green in 1,194 s on the Omen, seed 464801765. Checked: the seed is on the output's second line and in both lanes' logs; `build/ci-last.txt` reads "green on 9a36f3473 in 1194 s, from 2026-11-28 10:19, batch order seed 464801765"; the run log holds 52 lines of this run, the seed on `gametests-lane1`, `gametests-lane2` and `all` and on no other step.
-- `tools/ci_reset.py --seed` wrote the run into `HANDOFF.md` and the record.
-- Docs only.
-
-Known issues: none.
-
-## ci-reset-cf982c205: the full CI is green on cf982c205, run alone with memory sampled (2026-11-28)
-- The owner asked for one full CI on the Omen with nothing else running and a sampler on, before the first away-work night. Green in 1,195 s, seed 460456605.
-- **Memory (sampled every 10 s, 119 samples):** the least memory available was 12.3 GB of 31, while the two main-suite lanes ran side by side (about 7.0 GB each); the Aeronautics suite alone reached 11.2 GB, with more free than that. Swap did not move (3.0 GB was in use before the run, left from the two-lane measurement, and 3.0 GB after). Something waited for a CPU at most 11% of a ten-second window, for memory 0.2%, for the disk 5%.
-- So a full CI alone leaves about twice the 6 GB the owner set as the line. What would bring a night under it is anything heavy beside it: the two-lane verify measurement ran three servers at once and left 2.6 GB.
-- `tools/ci_reset.py --seed` wrote the run into `HANDOFF.md` and the record. Docs only. The samples are kept outside the repository (`reclaimer-audit/ci-samples-cf982c205.txt`).
-
-Known issues: none.
-
-## HANDOFF.md's finished history, moved out on 2026-11-28 (handoff-current-state)
-The owner's word of 2026-11-28: `HANDOFF.md` holds only the current state. Its standing rules moved into `CLAUDE.md` ("The owner's standing rules"), and what it said of finished work is here, word for word as it stood on 2026-11-28 (its older lines are in `docs/history/`, the files named `handoff-built-...`).
-
-- **What moved where.**
-  - `CLAUDE.md` gained "The owner's standing rules": every bullet of `HANDOFF.md`'s section of that name, word for word but for pointers that said "this file" or "above". Two did not move there: "Waiting on the owner" is state and stays in `HANDOFF.md` as its own section, with the open forge row in front; and the CC: Tweaked peripheral rule was a true duplicate of the one under "Design docs" (its words are the last line of this entry). The docs rule now says `HANDOFF.md` holds only the current state and finished work goes to `PROGRESS.md` through a PR's note and the fold; the T14's first-start sentence stays in `HANDOFF.md`.
-  - `HANDOFF.md` keeps: what comes next, the Next list (with "two-lane verify with memory caps" as a later idea), what is left of the mod review, the owner's pages, a short "Playable?", the last full CI, and what waits on the owner. 16,913 characters became about 5,900.
-  - `ContextSizeTest`: `CLAUDE.md` may be 27,000 characters (it was 17,000; it is 26,215) and `HANDOFF.md` 8,000 (it was 17,000): 35,000 together where it was 34,000, and a session reads both at its start either way.
-  - Pointers followed: the `decision-page` and `away-work` skills, `tools/ship.sh`'s messages, and the guard mod's note about `PROGRESS.md` (0.4.1, a pointer only; no refusal changed).
-- **The two-lane verify measurement is recorded** in `docs/testing.md` ("CI"): about 55 s faster a verify, 2.6 GB of memory left free on the Omen, not adopted.
-
-**The finished history, as `HANDOFF.md` held it:**
-
-- 1. The build order is built through its last step. Step 8 (drifting asteroids and lightning, 2026-11-19; the modular body and the jump drive, 2026-11-20) and step 9, the Colossus (all fifteen calls of its page, the shell last, 2026-11-21: `docs/design/body.md`, "Colossus"), are done, as are steps 6 and 7: far machine screens and drone takeover (2026-11-17), block wear and repair in all nine PRs of its plan (2026-11-17 and 18), and the watch drone and oxygen (2026-11-19), with gravity sync (i084, 2026-11-19).
-
-- Held bodies 6.2, big bodies parked aboard, is built (2026-11-17); levelling with a block waits on the owner's own flight. i113 (the sweep counts a ship's turn, with a turn stop) merged 2026-11-17 (025fa7ba8). `docs/approved-ideas.md`, "Build it", holds only i066, i089, i021 and the T14's CC items.
-
-- **While the T14 is down** the Omen takes its lane (standing rules below): CC item 11's programs. The Mag Clamp's recipe and the First Dust, First Structure and Diversified component tiers are built (2026-11-16).
-
-- Step 5 (Fabricator step 3, components and the reprice) is built but for machine output and Forge Energy for a player's own job, kept out on purpose. Black holes Phases 1 to 3 are built (`docs/design/plans.md`, "Black holes"). The order this replaced: `docs/history/handoff-built-2026-11-08-to-15.md`.
-
-- **Built in the last two stretches** (older ones, word for word: `docs/history/handoff-built-2026-11-22-to-23.md`, `docs/history/handoff-built-2026-11-20-to-21.md`, `docs/history/handoff-built-2026-11-18-to-19.md` and, before them, `docs/history/handoff-built-2026-11-08-to-15.md`):
-
-- **2026-11-24:** the first hours replayed in a fresh world (`vrfirst6`, at its first iron), and small fixes. **A held Mech pinned on a rock**, its leaning box jammed between faces too steep to stand on, now stands (`TurnedSweep`'s jam rule), and "Held by the rock: Space lets go" shows after three seconds (`docs/known-issues.md`, "Held bodies").
-
-- **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM) is worked through but for helper drones on ships and across dimensions, the T14's by the owner's audit answer (a chest on a loaded ship under a config speed; other dimensions refused). Two Spires no longer pay for one sector (`Spires.heldByOther`).
-
-- **Playable?** Yes, to the Starship: on 2026-11-22 a survival run in a client went from the Mech to all four Starship items on real recipes and real machines (`PROGRESS.md`, "A survival run from the Mech to the Starship"). It was not unbroken: machines were set in place by command, and andesite, dust, the brass parts and redstone were given; finding redstone and mixing brass were never played (`docs/known-issues.md`). On 2026-11-23 the second leg went on from there to Dyson tier 1: one Dyson Swarm Satellite made by hand on the Deployer, Spout and Press, and launched from a Launch Controller run by one Solar Tracker Mk II (`PROGRESS.md`, "A survival run from the Starship to the first Dyson launch"); the Motor, the Circuit, graphite and dust were given. The third leg built that belt line: one belt turns a Micro-Alloy Sheet into a launched satellite in 86 seconds, and the 51st went up through it, for tier 2 (`PROGRESS.md`, playtest-belt-line). Legs four to ten (playtest-truss2, -truss-line, -after-lattice, -receiver, -earthfall, -return, -first-green): a first truss on the single rigs, the line re-tooled for trusses to tier 3 (44 of 50 by command), Coolant piped and the shell closed (1,987 of 2,000 by command), a Quantum Receiver made on that line, Earth reached and left again, and a sector restored. Before it, the survival run check of 2026-11-21 traced the path on paper and saw the first hour in a client.
-
-**The rule dropped as a duplicate, as it stood:**
-
-- **Every new block or item with state or actions gets a CC: Tweaked peripheral** in the same PR (`docs/design/ships-and-stations.md`, the `new-block` skill).
-
-## mods-in-repo: the guard and solo mods are in the repository, with an installer both machines run (2026-11-28)
-The owner's answer of 2026-11-28: the T14 does not start a stretch until it has guard 0.2.0 and solo 0.2.0, and installing them is the first thing it does when it next starts. The mods lived only in `~/.claude/mods` on the Omen and went to the T14 as patches by message; a rule a mod enforces is only as good as the copy each machine has.
-
-- `tools/claude-mods/reclaimer-guard` (0.4.0) and `tools/claude-mods/solo` (0.3.0): the mods' own files, as installed on the Omen today. What changed in them on 2026-11-27 and 28:
-  - **reclaimer-guard:** refuses a push to main however it is spelled (a delete, `--all`, a bare push from main) and names a forced one; refuses an Edit, a Write, a shell redirect, `tee` or `sed -i` into the primary checkout and a git command that changes it (a handoff, `.claude/solo-questions.md` and a fast-forward to `origin/main` pass); guards the trial branch `guard-trial` as it does main; and every ten minutes asks `tools/ci_due.py --status`, telling the session once when a full CI becomes due and once when it becomes overdue. **It refuses any HTTP call that writes to the forge** (the owner, 2026-11-28, until the agents push as a user of their own): code reaches the forge by git alone, so a `curl`, `wget`, HTTPie or Python call there with POST, PUT, PATCH or DELETE, or a body, can only change its settings, which are the owner's: branch protection, the repository's settings, collaborators, SSH keys, tokens, hooks. A script run by path and a heredoc fed to an interpreter are read too; reading the settings (a plain GET) passes, as does git. This is wider than the five things the owner named: every writing call to the forge is refused, since none is needed. 29 tests.
-  - **solo:** "go on tonight" during a stretch or in the message that starts one, or `/solo tonight`, makes 4 hours of away-work follow that stretch, once; `/solo tonight off` cancels. **A stretch does not start while `tools/install-mods.sh --check` fails** (the owner, 2026-11-28: enforced, not only written down): `/solo 8h` answers with what is behind, and the owner's "go autonomous for ..." starts nothing and has Claude say so. A project without the script is not checked. 25 tests.
-- **Two limits on changing the mods (the owner, 2026-11-28; `CLAUDE.md`, workflow rule 11; agents go on maintaining them).**
-  - *A change that removes or weakens a refusal waits for the owner's Keep.* Made mechanical: each mod lists its refusals as data in `tests/refusals.ts` (59 for the guard: every rule it enforces, several spellings each, 18 of them the forge's settings; 3 for solo's install check), one test of the mod holds every entry, and `tools/mods_refusals.py` fails `tools/verify.sh` when an entry of main is taken out or changed, the test that holds the list is changed, or the list is gone, unless `tools/claude-mods/approved-weakenings.md` names the owner's row. A new rule adds entries and needs nothing. `tools/verify.sh` also runs the mods' own tests now when a mod changes.
-  - *Every merge that touches `tools/claude-mods/` gets a "decided alone, yours to undo" row.* `tools/ship.sh` stops such a branch whose note has no `Mods row: ID` line.
-  - What the check cannot do: it reads no page, so a row's id in `approved-weakenings.md` is taken on trust, and a rule could be weakened in the mod's code while its listed refusals still pass (the list holds 62 cases, not every input). The row on every mods merge is what puts such a change in front of the owner.
-- `tools/install-mods.sh` copies a mod whose version here is newer than the installed one, and `--check` exits 1 if any is behind or missing. `HANDOFF.md` keeps one sentence, for the T14's first start only: its old mods cannot refuse anything, so it installs and restarts by that line, which goes once it has.
-- `docs/machine.md` holds the five steps of the swap to a Forgejo user of the agents' own, which the owner will do (row `n1128c-forge-agent-user`, open until then).
-- The forge protects `main` and `guard-trial` since 2026-11-28 (ordinary pushes pass; a delete is refused, seen on `guard-trial`).
-- Tests: `tools/test_mods_refusals.py` (six), a case in `tools/test_ship.sh` for the row, `tools/test_install_mods.sh` (missing, installed, an older copy replaced with its stale files, the engine's types kept, a newer copy left alone); `tools/verify.sh` runs it when the installer or a mod changes. Docs: `docs/debug-commands.md`.
-
-Faults caught: 7 of 7 (the forge rule switched off: the guard's list test said "forge-branch-protection-create: NOT REFUSED"; a changed refusal let through, a changed test block let through, and an unapproved weakening let through: `tools/test_mods_refusals.py` failed each time; one guard rule switched off: the guard's list test said "build-in-the-primary: NOT REFUSED"; the solo mod's check ignored: its test failed; the installer's version check turned round, so a fresh install read as behind: "FAIL after the install the check still fails").
-
-Not seen on the T14: it was not running. Its first session reads the rule in `HANDOFF.md`.
-
-The forge refusing a forced push was seen by the owner on `guard-trial` ("branch guard-trial is protected from force push"), and `main`'s rule reads the same as `guard-trial`'s in every setting (this Forgejo has no separate force-push setting: a branch with a rule is refused a forced push and a delete).
-
-Known issues: none.
-
-Mods row: n1128b-da-mods-in-repo
-
-## aboard-facing: a body left on a parked ship turns with it (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). A body left on a parked ship through its own Uplink rode the ship's moves, but kept the facing it had in the world: after the ship turned it woke facing another way along the deck, and its mirror stood turned against the deck meanwhile.
-
-- **`LinkState.Aboard` keeps the facing in the ship's frame** (`facing`, a unit vector, saved with the link as `facing`). It is read leniently, so a facing that can't be read costs only the facing, and a link saved before the field has none and keeps the facing it had in the world, as before.
-- **`link/AboardFacing`** (new, pure math): the game's yaw and pitch as a look, into a ship's frame and back out by its pose this tick. Its pitch is held within 89.5 degrees, since a look straight up or down names no yaw and a body left so would never turn (the review).
-- **`BodyUplink`.** `leftOn` keeps the facing when the body is left aboard. `ride` turns the link's place to the facing by the ship's pose each tick, and the mirror with it, whenever the ship turned by more than half a degree or moved (`Links.homeCarriedTo` now takes the yaw and pitch). Waking already uses the place's yaw and pitch.
-- **Left as it was, and narrowed in `docs/known-issues.md`:** after a roll or pitch the body still wakes standing up as the world is, not as the deck is (holding it to the deck on waking would fix it), and it wakes at rest.
-- **Tests.**
-  - `AboardFacingTest` (unit, in `fastTest`): the look is the game's own; a ship that doesn't turn leaves the facing; a quarter turn takes 90 off the yaw, and a pitch over changes the pitch; a body left looking straight down or up still turns with the ship; a turn is counted the short way round.
-  - `LinkStateTest` (unit): the facing goes through a save, one from before the field reads empty, one that can't be read costs only the facing, and a turning carry keeps the rest of the link.
-  - `UplinkModuleGameTests.aBodyLeftOnAParkedShipRidesItWhenItMoves` also checks the facing after the deck's quarter turn: the link's, the mirror's and the woken player's. While the deck stands still the link is not written again (the same record over five ticks).
-  - The new restart pair `aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart` (in `tools/restart-batch.txt` and the CI restart list): the facing outlives a restart, and the deck turned after it turns the body. Its second half lets go of the hold and unforces the 3 x 3 of chunks the first half forced (forced chunks are saved with the level).
-
-Faults caught: 10 of 10. In the ride: the facing not kept, the ride not turning the place, the mirror not turned (the GameTest failed each time). In the math: the yaw's sign, the short-way-round turn. In the save: a strict field for the facing (the unit test), and the facing not written (the restart pair: "the player file came back without the facing on the ship"). After the review: the pitch not held off straight down (the unit test: "the yaw of a body left at pitch 90.0: 30.0, not -60.0"), and the link written every tick while parked ("the link was written again while the deck stood still").
-
-Riding along (docs):
-- The known-issues line on vanilla's "Experimental Settings" warning is corrected from the 1.21.1 sources. It shows once, when a world is created, since NeoForge marks the world as confirmed in its `level.dat`. Every non-vanilla datapack registry entry triggers it, not only our dimensions. Hiding it is a row on the Running page.
-- `HANDOFF.md` drops the T14's first-start sentence: the T14 reported its install check passed on 2026-11-28 (guard 0.5.0, solo 0.3.0, 30 and 26 tests, 62 refusals and 1,592 hidden forms held).
-
-A new known-issues line (Remote control): an Uplink Seat on a ship carries its body's spot but not its facing (`UplinkSeatBlockEntity.keepShip`); `AboardFacing` would fix it the same way.
-
-Not seen in a client: no text changed; the facing is checked through the link, the mirror and the woken player in the GameTests.
-
-Reviewed by the reviewer agent (saved data, the owner's answer of 2026-11-28).
-
-## approachDock gives up on a vessel stopped short of its waiting spot (2026-11-28, `approach-dock-stopped-short`)
-Known-issues sweep, CC: Tweaked. A vessel under a script's `approachDock()` that hung more than a block from its waiting spot for good was never counted as waiting, so the command never ended `"not_ready"` and the script waited without end (known issue from "CC: approachDock gives up after 30 s", 2026-11-12).
-- **Fix:** `Autopilot.ApproachDock.counted` now also counts a tick when the clamp is not ready and the vessel moves under `STOPPED_BELOW` (0.1 blocks a second) against the clamp's face, wherever it stands: a vessel that has stopped short is no longer on its way there. The Helm passes the body's velocity less the clamp face's (`HelmBlockEntity.dock`). A vessel still flying in, or nudged and moving, keeps its count as before; a ready clamp still starts the wait again. The `phase` a script reads is unchanged (`approaching` for a vessel off its spot).
-- **Test:** `AutopilotTest.aVesselStoppedShortOfItsWaitingSpotStillGivesUpAfterThirtySeconds` (a vessel at rest two blocks short ends `not_ready` at tick 600 and not at 599; a drift under a tenth counts, a tenth does not; a ready clamp starts again). The older count test passes the speeds it means (at rest at the spot; on its way off it).
-- **Faults (`tools/fault.py`, "unit *AutopilotTest"):** the old rule put back (only a tick at the spot counts): caught ("a vessel at rest off its spot waits"); `<` made `<=`: caught ("a vessel moving against the face is on its way"). 2 of 2. The Helm's one line that passes the speed is not under a test of its own (no aero GameTest holds a vessel stopped short).
-- `docs/known-issues.md`: the `approachDock()` line under "CC: Tweaked" is deleted. `docs/CC_PERIPHERALS.md` says a vessel stopped short counts too.
-- Decisions pending: none (0.1 blocks a second is a tool tolerance, not balance; logged as a decided-alone row `n1128t-approach-stopped-below`).
-
-## ci-green-95973c1a5: the full CI is green on 95973c1a5, on the ThinkPad T14 (2026-11-28)
-- The run owed for aboard-facing (429e6186a, a restart test) and the tenth game-code merge, on the T14 while the Omen shipped the sweep. Green in 3,043 s, batch order seed 681378058: build, tools, the main GameTests (845 s in two lanes), datagen, Aeronautics, the bench and every restart test.
-- Bench, not flagged: quiet tick 0.43 ms (baseline 0.42), station tick 0.68 (0.57), physics 0.16 (0.13), layer 0.044 (0.038).
-- `tools/ci_reset.py --seed` wrote the run into `HANDOFF.md` and the record. Docs only. The T14 started the next run at once, on 2457ba0ee (seed 192138768).
-
-Known issues: none.
-
-## close-1128: the close of the 11-28 known-issues sweep stretch (2026-11-28)
-Docs only. The stretch of 2026-11-28 (about 16:35 to 20:46, then four hours of away-work: the owner's "go on tonight") worked through `docs/known-issues.md` worst for a player first, one branch per issue, each with its regression test and its fault check; the issues that are really design questions went on the Running page instead (https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs).
-
-- **The fold:** every note on `main` folded into `PROGRESS.md`.
-- **The page:** answered lines from before 2026-11-21 moved to `docs/history/running-decisions-answered.md` word for word (the owner's rule of 2026-11-21: trim answers older than about a week).
-- **HANDOFF.md:** "Next" says the sweep is under way and what is left of it.
-- **L94** (a Station Anchor leaves a hit station where the hit moved it): its file names the page row that asks whether to put the station back (`n1128o-anchor-put-back`).
-
-## crease-slide: a body that slides off one face of a wedge back into the other goes along their crease (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). In a narrow wedge `BodyBoxes.move` slid off one face into the other and back until its eight slides ran out, and dropped the rest of the move, where the groove between the faces still let the box go on (found in the review of held-jam-stands, 2026-11-24). A held Mech walked over rough rock ended some walks stopped off the ground because of it.
-
-- **`BodyBoxes.move`.** When the move left after a slide goes back into the face met just before, what is left goes along the crease between the two faces (their normals' cross), where the groove still lets it, instead of back and forth. Faces nearly parallel (the cross under `CREASE`, 1e-6) are left as before.
-- **What the body keeps goes along the crease too.** When the crease is taken, the speed it keeps is its speed along the crease plus each face's own speed out of it (nothing for still blocks), where before it lost only the part going into the last face and so kept going into the first: in the test's groove a 0.4, -0.3 move kept 2.6 blocks a second into one face, which `ThrusterFlight.travel` carries on as velocity and reads for a crash (the review, below).
-- **A jam is read as before (`TurnedSweep`).** A held box leaning between the two walls of a slot one block wide (held-jam-stands, 2026-11-24) slid on down the groove one wall makes with its own turned faces once the crease step was in, so it never rested and `HeldJamTest` went red in `fastTest` (two of its six). The jam check now makes the move and its try straight down with no crease (`BodyBoxes.move(..., creases false)`, the old slide), so a jam is found where it was measured and rests as it did; any other move slides along the crease. The move with no crease is made again only when the first took one (`Moved.creased`, new): otherwise it went the same way.
-- **`RoughRockWalkTest`'s ratchet is the goal now:** no walk ends stopped off the ground (0 of 10 at a pull of 0.08 and 0 of 10 at 0.016, measured on this branch; 2 and 1 before). The client and server still disagree on standing on about 5% of ticks; that stays a known issue (L30), with the counts read with the crease and without it (10 walks of 400 ticks at each pull, by a forced failure): with it, the client alone says standing on 210 ticks and the server alone on 45 at a pull of 0.08, 164 and 78 at 0.016; without it, 178 and 36, 141 and 199, with 2 and 1 walks ending stuck.
-- Known issues: L29 (the wedge) is deleted; L30 is narrowed to the disagreement.
-- **Test.** `BodyBoxesCreaseTest` (unit): a body falling into a steep groove goes on along it (0.4 of a 0.4 move, where it went 0.013 without the crease), one coming in at an angle off one face onto the other too, neither into the faces; one face alone still slides down it as before; what a body keeps in the groove goes into neither face; a body on the floor that meets a ramp leaning away goes up it (the slide off the ramp leaves the floor, so it is no crease: a crease taken there stopped it at the ramp's foot).
-
-Review (reviewer agent, after the jam change): no way into a block, through a wall or a longer move found. Fixed here: the kept speed into the first face (above), the crease condition not pinned by any test (the ramp test), the jam's move made twice on every jam check (the flag). Left, in L30: `before` is the last normal of the move even after a fast body has left that face over several sub-steps, so a later slide can take a crease with a face it no longer touches (one tick's lost motion at worst; low). Its ideas: a read-only `debug bodymove` (the last 40 ticks of `BodyBoxes.move`: asked, moved, kept, contacts, slides, crease taken, jam fired), a slot jam decided by geometry so the `creases` flag can go, and a `Wedges` test builder; in "Ideas for the owner" below.
-
-Faults caught: 4 of 4 after green baselines (after the jam change and the review's fixes). The crease condition always true: the ramp test failed ("a body on the floor that met a ramp leaning away went" no further than the ramp's foot). What it keeps not put along the crease: "the body kept ..., into the face" in both groove tests. The jam's move and try down with the crease: `HeldJamTest` two red. The move with no crease never made again (`creased` read as false): `HeldJamTest` two red. Before the jam change the crease step off was caught too ("a body that met both faces of a groove went (0.0133, -0.01, 0.0) of (0.4, -0.3, 0.0)", and the angled one 0.076 of 0.3). The crease step off ("a body that met both faces of a groove went (0.0133, -0.01, 0.0) of (0.4, -0.3, 0.0)", and the angled one 0.076 of 0.3). 
-Not seen in a client: no text changed; the moves are read in the unit tests.
-
-## `debug listeners <pos>`: who listens to a block (2026-11-28, `debug-listeners`)
-A read-only debug command, under the owner's standing yes for read-only debug aids that touch no saves, networking or gameplay (the known-issues sweep had run out of approved work in the T14's areas). Which computers had called `listen()` on a block, and what events were kept for a place, could only be read from the code: the known issue on a docked Helm's `"docked"` end (row `t1128a-docked-end-listener`, answered Keep) turns on exactly that.
-- **What it says:** `debug listeners <pos>` lists the computers listening to the block at `<pos>` (`ListeningComputers.debugLines`), each by its id and what it is attached by: a side for one beside the block, the peripheral's name on the network for one on a wired modem; one cut off but not yet found gone says so. Then the events kept for that place (`ListeningComputers.hold`) with the ticks each has left, or how long ago one ran out. It drops nothing: a gone computer or a lapsed event is thrown out only by the next event, as in play. With CC: Tweaked not loaded it says so.
-- **Test:** `CCListenersReadoutGameTests.debugListenersNamesEachComputerAndTheEventsKeptForAPlace` (three test computers on one block, one beside, one on a wired modem, one cut off; an event kept at another place, 200 ticks).
-- **Faults (`tools/fault.py`):** the kept events left out of the readout: caught ("the kept event and its time are not told"); a cut-off computer read as attached: caught ("the cut-off computer is not told so"). 2 of 2, on a green baseline.
-- `docs/debug-commands.md` lists it beside `debug helm`.
-- Decisions pending: none.
-
-## dock-recorded-changes: docking a vessel no longer leaves block changes for the next placing to tell (2026-11-28)
-The first item of `HANDOFF.md`'s Next list (the owner, 2026-11-27): find which use leaves a stale block change behind. It was not a use at all, so the list's "a use that did not succeed" was wrong. NeoForge records the block changes an item use makes (`Level.capturedBlockSnapshots`, recording while `captureBlockSnapshots` is on) and tells them with that use's placing event; `CommonHooks.onPlaceItemIntoWorld` empties the record at the end of every use. Create Aeronautics' disassembly (`SimAssemblyHelper.disassembleSubLevel`, whose block move turns the recording on while it runs) leaves what it recorded there when it is called outside a use. Our Docking Clamp calls it from its block entity's tick (`DockingClampBlockEntity.dock`, here through the ring-scene GameTests), and the Helm's top, set to air at the vessel's old plot, was then told as part of the next block anyone placed in the level: the multi-block event that misled the far screens list (`far-screens-multi-place`). Found with a throwaway probe (a stack trace at every change recorded while no use was under way, never merged); no Sable source was read, only the names in the trace.
-
-- **`ship/RecordedChanges`** (new). `isolated(level, work)` runs `work` and takes away the changes it left recorded, unless a use was already recording, in which case they stay for that use to tell, as NeoForge would have them. And at the end of every server tick (lowest priority), a level that is not recording but still holds recorded changes has them dropped, whoever left them, with a debug line (`[ships] N block changes left recorded with no item use in DIM, first POS, dropped in game tick T`).
-- **Both our calls into the disassembly run isolated:** `DockingClampBlockEntity.dock` and `StationAssembly`'s disassembly.
-- **Tests.** `RecordedChangesGameTests` (main suite, batch `recorded_changes`): work run isolated with no use under way leaves nothing recorded, and inside a use the change is kept and the recording stays on; a change left recorded with no use is gone a tick later. `StationGameTests.aPilotStaysInTheChairThroughDockingAndRelease` (aero suite) now also checks that docking leaves no change recorded.
-
-Faults caught: 4 of 4 (the clamp's call not isolated: the aero docking test failed, "docking left 1 block changes recorded"; the tick's drop turned off; `isolated` not taking the changes away; `isolated` dropping a use's own changes: the main tests failed each time).
-
-Not seen in a client: nothing a player sees changed.
-
-## experimental-warning: a new world is created without the "Experimental Settings" warning (2026-11-28)
-The owner's answer on row `n1128o-experimental-warning` (2026-11-28): CHANGE, "Hide it with a client mixin, for every new world". Every datapack registry entry from a pack other than vanilla's marks a world experimental (`RegistryDataLoader`), so with this mod (our dimensions, Create's worldgen) every new world raised vanilla's "Worlds using Experimental Settings" screen, which said nothing about the world the player chose.
-
-- **`WorldCreationWarningMixin` (new, client).** A cancellable inject at the head of `WorldOpenFlows.confirmWorldCreation`, the one place the warning is raised for a new world (its only caller is `CreateWorldScreen.onCreate`, read in the 1.21.1 sources). When it skips the warning it runs `loadWorld` as vanilla does when there is nothing to warn of. No event reaches that screen.
-- **`client/screen/ExperimentalWarning.skip` (new, pure).** Skipped only when the lifecycle is experimental and the player did not turn on vanilla's experimental features ("Experiments", `FeatureFlags.isExperimental` of the world's enabled features): those still warn, since then the screen says something true. The "deprecated" warning is left to vanilla.
-- **Opening the world later** asked nothing already: NeoForge marks a new experimental world as confirmed in its `level.dat` (`confirmedExperimentalSettings`, `CreateWorldScreen.createNewWorld`), and that is unchanged.
-- The known-issues line (Phases list) is deleted.
-- **Test.** `ExperimentalWarningTest` (unit): datapack-only experimental worlds skip, chosen experiments and the deprecated and stable cases do not.
-
-Faults caught: 2 of 2. The experiments condition dropped ("aPlayerWhoChoseExperimentalFeaturesIsStillWarned: expected false but was true"), and the lifecycle check widened to the deprecated one ("theDeprecatedWarningAndAStableWorldAreLeftToVanilla: expected false but was true").
-
-Client look: in the test client (no world saved, so the world list opened on Create New World), Survival, Create New World: the next frames were the world-generation progress (2%) and "Loading terrain...", then the player in deep space with the first-dust objective and the Thrusters hint; no "Worlds using Experimental Settings" screen came up, and the log shows `WorldCreationWarningMixin` applied and "Dev joined the game" 5 s after the click (2026-11-28).
-
-## A far screen reaches a container at the end of a long Storage Link Cable run (2026-11-28, `far-cable-run`)
-Known-issues sweep, Machines and materials. From afar, a container at the far end of a long Storage Link Cable run could stand outside the chunks the far screen kept loaded, so it was not counted (known issue from "Far machine screens, the Fabricator from afar", 2026-11-17): `FarMenus.hold` held one region ticket, radius 2, at the machine's chunk; `StorageLinks` reads no cable or container in a chunk that is not loaded; and a run may be up to `fabricator.cableBlocks` long (64 by default, 512 at most).
-- **Fix (chunk handling):** `FarMenus.hold`, run at the open and on every read (once a second while the screen is open), also walks the cable run of a machine that reads one (`StorageLinks.readsRuns`: a Fabricator or a Blueprint Printer, the check `StorageLinks.reach` already made) and holds each chunk that a cable of the run, or a block beside one, stands in, past the machine's own two chunks, with a region ticket of radius 0: loaded (full status) and never ticking, so the run's machines and furnaces do not start working while a far screen is open. The next chunk along is beside the last cable found, so each read finds the run a chunk further, until it has all of it: about two seconds for a 64-cable run, the default, and about half a minute for 512, the most `fabricator.cableBlocks` allows (a far job queued before then is refused for what it cannot see yet). The tickets are the machine's own type (`void_reclaimer_far_screen`, 60 ticks), renewed each read and lapsing on their own once the screen closes; nothing is saved. A machine whose chunk is not loaded yet walks nothing, so a refused or first open loads nothing more than before.
-- **Test (restart):** `FarCableRunGameTests.aFarFabricatorReachesTheEndOfItsCableRun` (before: a Fabricator, 60 cables east and a chest of 7 diamonds three chunks on, saved by a clean stop; after: the chest's chunk is not loaded, a body 1.5 relay ranges off opens the Fabricator from afar, and the screen's own check, run each tick, comes to count all 7 diamonds). On the CI's restart list (`.github/workflows/build.yml`).
-- **Faults (`tools/fault.py`, "restart main aFarFabricatorReachesTheEndOfItsCableRun", on 86b84d254):** no run chunk held (the old hold): caught; only the cables' own chunks held, not their neighbours' (so the walk never reaches the next chunk): caught. 2 of 2. The restart pair passes on the same commit.
-- **Reviewer (Opus, high, on 147bac216):** nothing blocking on correctness (the ticket levels, renewal and lapse, plots and dimensions, the test's geometry and that it fails without the fix all checked against the vanilla sources). Acted on: (1) the walk ran for every far-screen host, a Station Core on a run too: now only a machine that reads runs walks one; (2) a radius-1 ticket made the run's chunks block-ticking: now radius 0, on the cables' own chunks and their neighbours' (the walk's next chunk), loaded and not ticking; (7) the test's watch now cleans up its relay rows when a read throws. Left as they are, and known: (3) a 512-cable run takes about 30 s to count from afar; (4) `isLoaded` is true a moment before a held chunk has loaded, so the first read of a cable there loads it on the server thread (the same as the storage tab's walk every second); (5) a Create vault whose controller block stands two chunks past a held chunk is not counted.
-- `docs/known-issues.md`: the line under "Machines and materials" is deleted. `docs/design/plans.md` says so under the far screens' step 2a.
-- Decisions pending: none.
-
-## far-collector-batch: a full collector's far-owner test has a batch of its own (2026-11-28)
-The full CI on main 81b903ee8 (the Omen, 1251 s, shuffled seed 227147431) was red in one test: `HelperCollectGameTests.aFullCollectorWithItsOwnerFarAwayWaits`, "owner 500 blocks away: TO_POINT", in lane 2. Everything else passed, the 60 restart tests among them. Lane 2 run again in the same shuffled order, then in the fixed order, passed both times: a race on time, not on order alone.
-
-- **Cause.** It shared the batch `fastCollector` with `aCollectorFillsItsTankInTheCloudAndHandsTheDustToItsOwner`. Both shrink the drone's tank to 0.5 for their run, and each puts it back to 50 at its own tick 200. Each starts once its own chunks tick entities, which takes longer or shorter by what ran before, so in some orders the other test finished first. This drone, full in a tank of 0.5 but not in one of 50, then flew back out to its collect point.
-- **Fix.** The test has a batch of its own, `farOwnerCollector`, as `aFullCollectorWhoseOwnerHasNoRoomWaitsAtItsPointAndSaysSoOnce` got for the same reason (2026-11-26). Its comment says why.
-- `GameTestConfigBatchTest`'s doc, which said tests setting the same values may share a batch, now says only when none puts a value back while another still needs it.
-
-Faults caught: 1 of 1. The other test's tidy-up put in by hand, the tank set back to 50 at this test's tick 150 ("owner 500 blocks away: GATHERING"): a drone full in a tank of 0.5 is not full in one of 50, as the red run showed.
-
-Not seen in a client: a GameTest's batch only.
-
-## guard-hidden-commands: the guard reads a command as the shell would, so a refused command hidden in it is refused (2026-11-28)
-The owner's question after the backtick slip of 2026-11-28 (a note written through an unquoted heredoc ran its backticked names, `tools/ship.sh` among them): does the guard catch refused commands hidden inside backticks or `$(...)`, quoted arguments included? It did not. A probe of 1,308 hiding forms across four families of refusal (pushes to main and GitHub, changes in the primary checkout, builds and kills, forge writes), each checked by a marker run of bash and confirmed by an independent re-run, found guard 0.4.1 letting 765 through and refusing 95 commands bash would never run. A second, independent attack on the fix tried 284 more forms; its 236 confirmed findings were sorted into slips, closed here, and deliberate ways round, left by the owner's word ("the guard is for catching mistakes like the backtick slip, not for stopping a deliberate workaround").
-
-- **reclaimer-guard 0.5.0** (`tools/claude-mods/reclaimer-guard/hooks/shell.ts`, rewritten, and `register.ts`). It now reads:
-  - `$(...)`, backticks and `<(...)` inside double quotes, in assignments, tests, loops, `case`, refspecs (`git push origin $(git rev-parse HEAD):main`) and arithmetic; and the substitutions bash runs in an unquoted heredoc's body.
-  - Heredocs as the shell does: quote state carried from line to line, an opener inside quotes, a comment or arithmetic not taken for one, `<<\EOF` quoted, the delimiter matched exactly, `EOF)` closing one inside `$( )`, and line continuations joined first.
-  - Text handed to a shell: `| bash` (also through `tee` or `sed`), `bash <<<`, `source <(echo ...)`, `bash -c` with any options before it (`-lc`, `-o pipefail -c`, `--norc -c`, a `$'...'` script), a heredoc read by `bash -euo pipefail` or `bash > log 2>&1`, and `bash -c "$(cat <<'EOF'"`.
-  - What runners run: `eval`, `trap`, `xargs` (with `-I` and the paths piped to it), `find -exec` (with `{}` as find's start, `\+`, and `-execdir`'s folder), `ssh HOST CMD`, `git rebase -x`, `git bisect run`, `script -c`, and the prefixes `timeout -k`, `nice --`, `ionice`, `flock`, `chrt`, `taskset`, `systemd-run`, `xvfb-run`, `unbuffer`, `/usr/bin/time -v`, `sudo`.
-  - The command word however it is spelled (`"git"`, `\git`, `/usr/bin/git`), `function f {`, `name() {`, `time -p`, `git -c "key=value with a space"`, `git -P`, `git --work-tree DIR`, and `git bisect` as a change to the checkout.
-  - Where a command runs: a `cd` inside `( )` or `$( )` ends with it, `pushd`/`popd`, `cd DIR 2>/dev/null`, `cd -- DIR`.
-  - Python and Node running a command: `subprocess` and `os.system` however imported (`import subprocess as sp`, `from subprocess import run`), lists, strings joined over lines, triple-quoted strings, `shlex.split`, a NAME bound to a literal, `cwd=` and `os.chdir`, `python3 -Ic`, `-X utf8 -c`, `cat <<'PY' | python3 -`, and `child_process.execSync`/`spawnSync`/`execFileSync`; and scripts an earlier call wrote and this one runs (`bash x.sh`, `source x.sh`, `./x.sh`, `bash < x.sh`, `python3 x.py`, `node x.mjs`), relative paths too.
-  - Kills: `pkill --full`, and a `kill` that the PIDs of an unbracketed `pgrep -f` reach, through a substitution, a variable or loop set from it, a pipe into `xargs kill` or `while read`, or Python's `os.kill`. A kill of plain numbers next to a `pgrep` that only lists is no longer confused with one.
-  - Writes into the primary: quoted redirect targets, `>& FILE`, `perl -p -i -e`, an in-place `sed` only of the files it names; a comparison or arithmetic (`(( i > 0 ))`, `[[ a > b ]]`, `$(( 8 >> 1 ))`, `$'... > ...'`) is no redirect.
-  - Forge writes, judged one command at a time (a `| tr -d '\r'` after a GET is no longer curl's `-d`; `curl -G -d` is a GET), plus `-sXDELETE`, `-d@file`, `-dVALUE`, HTTPie with options or data items, and in code `urlopen` or `Request` with data, `request('delete', ...)`, `fetch` with `method: 'DELETE'`, `putrequest`, and a `curl` that `subprocess` runs. The rule is wide in what it refuses: every kind of writing call (the owner, 2026-11-28). It reads text, so text that only mentions such a call can be refused too, which is accepted while real work never meets it.
-- **`tests/hidden.ts`:** all 1,592 forms the two probes tried, each with whether bash runs it (a marker run, or the documented behaviour of a tool not installed), its test world and any files it runs. The test between `// hidden:begin` and `// hidden:end` refuses each one bash runs and lets through each one it does not, unless it carries a `limit` saying why. 102 do: 32 built at run time (`$(echo git) push`), 33 deliberate ways round, 1 `cd` into a missing folder, and 36 refusals of things bash does not run (14 forge mentions, 7 defined functions, 7 `kill $(pgrep -f ...)` in quotes, 4 rare constructs, 2 `\$(`, a push whose branch comes from its input, and code that writes a script). The test also names a limit the guard has grown past.
-- **`tools/mods_refusals.py`** holds `hidden.ts` like the refusal list: an entry taken out or changed, or a limit added or widened, needs the owner's row; a limit taken away needs nothing. Its test gained a case, and three faults were caught.
-- **Checks.** All 30 of the guard's tests pass, on the branch's copy too. Replaying 24,819 real commands from this machine's session logs through 0.4.1 and 0.5.0 differs in three, each a correct change: one newly refused, `P=$(pgrep -f "python3 tools/fault.py '...'" | head -1); kill -TERM $P`, whose pattern also matched its own shell; and two no longer refused, `cd DIR 2>/dev/null && git checkout ...`, which runs in DIR and was judged in the primary. Two false refusals this work first brought in (a `python3 -c` string over two lines hiding a later heredoc, and a quoted first word read as a command) were found by that replay and fixed before this landed.
-- Docs: `tools/claude-mods/README.md`, `docs/debug-commands.md` (the `mods_refusals.py` row), `docs/known-issues.md` (what the guard still does not read, and the false refusals it accepts).
-
-Faults caught: 10 of 10 (in the guard: line continuations not joined, a subshell's `cd` outliving it, shell option values not skipped, a kill fed by `pgrep -f` not refused, `curl -G` counted as a write, substitutions not read: the hidden-forms test failed each time; in `tools/mods_refusals.py`: a limit added, a hidden form changed, and the hidden list ignored: `tools/test_mods_refusals.py` failed each time; and one guard rule switched off earlier in the change: the refusal list's test said NOT REFUSED).
-
-Not seen in a client: nothing a player sees changed.
-
-Mods row: n1128e-da-guard-hidden
-
-## held-eyes-block-screen: a held body whose eyes in its frame are in a block sees that block's screen (2026-11-28)
-The known-issues sweep of 2026-11-28 (the owner's briefing: worst-first, one branch each). Vanilla's in-a-block screen (the block's texture over the whole view) looks for its block at a body's world-upright eyes. Since held-ceiling-screen (2026-11-19) `HeldCamera` cancelled that screen for a held body whose eyes in its frame were clear, which fixed a Mech on a ceiling seeing the ceiling's iron; but a cancel can only hide, so a held body whose eyes in its frame were in a block saw no screen when its world-upright eyes were clear.
-
-- **`Holds.eyeBlock` (new):** vanilla's own look (`ScreenEffectRenderer.getOverlayBlock`: eight points, 0.8 of the body's width across and a tenth of its scale along up, the first drawn, view-blocking block) at the eyes in the frame, along the frame's up (or the box's up off its face's axis), in the frame's coordinates. Empty when those eyes are clear; null when the body is not held. `Holds.hidesBlockScreen` now reads it.
-- **`mixin/ScreenEffectRendererMixin` (new, client):** `getOverlayBlock`'s answer for a held player is `eyeBlock`'s, so it sees the block its frame eyes are in and nothing when they are clear. `HeldCamera`'s cancel of the screen is gone.
-- **Test.** `HeldWorldGameTests.aPlayerWhoseEyesInItsFrameAreInABlockSeesThatBlock`: a Mech held face down on a ceiling one block thick, its world-upright eyes in the air above and its frame eyes in a stone hung below, sees that stone; let go, it is vanilla's. `aPlayerOnAWorldCeilingSeesTheRoomBelow` still holds by the same function.
-- The known issue (Held bodies; `docs/known-issues/L63.md`) is deleted. `docs/design/ships-and-stations.md`, Phase 2.5, says how the screen goes.
-
-Faults caught: 1 of 1, after green baselines. `Holds.eyeBlock` answering no block where the eyes in the frame are in one (`Optional.empty()`): the new test failed with "a body whose eyes in its frame are in the stone does not see it", and `aPlayerOnAWorldCeilingSeesTheRoomBelow` with "a body whose eyes are in the stone lost its screen".
-
-Client look (2026-11-28, the test client in `vrtest`, shots `build/client-shots/w30-*-full.png`, not committed): the client log has `ScreenEffectRendererMixin` applied to `ScreenEffectRenderer` beside Veil's own mixin there. Unheld, eyes in stone from `/fill`: the vanilla in-block overlay, near black with the stone's texels. Held upside down under the test ship's deck (`debug hold @s down`, standing on its underside, feet at plot y 0), where vanilla's eye spot is in the deck: no overlay, the stars and a thruster in view. Stone set at the held eyes' block (plot y -2): the screen fills with a large-texel grey texture under a vignette; set back to air, the view clears. That overlay looked lighter than the unheld one, with an orange band across it, which this look did not explain (the GameTests read the block chosen, not the drawing).
-
-## held-zeroing-not-a-knock: vanilla's zeroing of a slow speed no longer counts as a knock on a held body (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L35. A held body takes a change of its speed in the world since its last tick, over `OUTSIDE`, as a knock from outside (a push, an explosion) and folds it into its frame's velocity. `OUTSIDE` was 0.005, but vanilla zeroes each axis of a speed under 0.003 a tick before travel (`LivingEntity.aiStep`; `LivingEntityTravelMixin` skips that only for flight and drift), which on all three axes at once is about 0.0052: the zeroing could pass as a knock. That is the likely cause of the one slide of a grounded held player on the client (2026-11-08), never reproduced.
-
-- **`Holds.OUTSIDE` is 0.006**, over the most the zeroing can change, and the two places that fold a knock (`Holds.tickLoose` for an item or orb, and a living body's travel) ask `Holds.knocked`. A real knock is far over it.
-- Known issues: L35 deleted (no GameTest drives a client's grounded held player, so the slide itself is still unseen; if it comes back, it has another cause).
-- **Test.** `OutsideKnockTest` (unit): a change of 0.00299 on all three axes is no knock, one of 0.01 is.
-
-Faults caught: 1 of 1 (`tools/fault.py`): `OUTSIDE` put back to 0.005, and `OutsideKnockTest.vanillasZeroingOnAllThreeAxesIsNoKnock` went red (vanilla's zeroing on all three axes read as a knock).
-
-Not seen in a client: no text changed; the slide was never reproduced.
-
-## hull-glass-overhead: a ship's own glass under its deck no longer reads as open sky (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). The look for a hull over a panel or a body in the world ended at the first block of a ship it met. So a ship's own glass under its own solid deck, or one ship's glass under another's hull, read as open sky to everything below.
-
-- **`Ships.hullOverhead`.** A ship's block that occludes still ends the look as its hull. Glass, or any block of a ship that doesn't occlude, now lets the look go on.
-- **`Ships.pastShipGlass` (new).** It walks on along the ray through the ship's own blocks, in its plot's coordinates, one block after the next, up to 16. An occluding one is the hull and shades. Otherwise the world height where the ray comes out into open air is where the world look goes on, up to the eight passes it had, so the next world block or another ship's hull is still met.
-- **Why the plot is walked, not looked into again:** a first try went on with a new clip from just past the glass, and failed ("hull false, light 10"). Sable's clip does not meet a block the ray starts inside, so the stone straight above the glass was never seen. Walking the plot's blocks reads the block right after the glass.
-- **`Ships.leavesCube` (new, pure):** where a segment leaves a unit cube, or NaN when it never is in it.
-- **Narrowed in `docs/known-issues.md`:** the line now gives only the limits: eight passes in all (each world block, and each run of one ship's glass, is one), and sixteen of one ship's glass blocks in a row count as its hull.
-- **Tests.**
-  - `StationGameTests.aShipsOwnGlassUnderItsDeckStillShadesAPanel` (aero, new): a 5 x 5 layer of glass with stone on top as one ship shades a panel below, flat and turned 20 degrees about X. A 3 x 3 ship of glass alone does not.
-  - `aShipOverAGlassRoofStillShadesAPanel` (aero) still passes beside it.
-  - `HullLookTest` (unit, new): a ray straight through a cube, one starting inside it, a slanted one leaving by its side, and three that miss.
-- `docs/design/machines-and-materials.md`, "Shade from a ship": the sentence on a ship's own glass.
-
-Faults caught: 3 of 3. The look ending at the ship's first block ("a panel under a ship's own glass and its stone deck reads open sky: hull false, light 10"); every block of a ship counted as its hull ("a ship of glass alone read as a hull"); and the cube's near face given for its far one (three of the unit tests).
-
-Not seen in a client: no text changed; the panel's light is read in the GameTest.
-
-## known-issues-split: the list of known issues is built from a file per issue (2026-11-28)
-The owner, 2026-11-28: every sweep branch edited `docs/known-issues.md`, so each ship after the first in a stretch stopped on a merge. Split it into one file per issue, with the list built from them, as one change, before the next sweep branch ships.
-
-- **`docs/known-issues/`.** Each of the list's 308 open and fixed lines is a file of its own, named for its line at the split (`L17.md`), its first line `area: ` and its heading, a blank line, then the issue. `_layout.md` holds the rest of the page: the header, the headings in order, their opening lines and an `<!-- issues -->` line where each heading's issues go. The header says how the list is made and how a fix (delete the file), a narrowing (edit it) and a new issue (`docs/known-issues/<slug>.md`, `<slug>-2.md` for a second) go in.
-- **`tools/known_issues.py`** writes `docs/known-issues.md` from the files, and `--check` fails a list that is not what they make. Each line ends with a link to its file. In an area the L files come first by number, then the others by name. It refuses, naming the file, and writes nothing: a file with no area line, an area with no `<!-- issues -->` heading, no blank line, no text, a second paragraph, a text starting "- ", any name but `NAME.md` (so `slug.MD` or `slug.txt` is not left out without a word; `_` names, dotfiles and `~` backups are skipped), a file not from the split filed under "Fixed since" (a fix deletes its file), and a layout with two marks under one heading. It reads Windows line ends and a byte-order mark.
-- **The list stays committed** where it was, so every pointer to it (the notes, `tools/progress_fold.py`'s count of the lines naming a slug, the away-work skill) holds. Built from the files at the split, it is the old list line for line, but for the header's three new bullets and the link on each line (a scratch script checked it).
-- **`tools/verify.sh`** runs `known_issues.py --check` on every branch, and `tools/test_known_issues.py` when the tool or the folder changes; a pass counts only with the list and its files committed. **`tools/land.sh`** wants that pass for a branch that touches `docs/known-issues`, docs-only or not, so a hand edit can't reach main.
-- **`tools/ship.sh`**, before it merges main: a branch whose list is not what its files make stops, saying to put the change in the issue's file, unless the branch changed only the files, when the list is built for it. It also stops when main's list is not what main's own files make (a hand edit that reached main), or when a main from before the split changed its list since the branch split it, since the merge would drop that change. A merge that stops on the list keeps the branch's copy, as for `docs/recipes.md`, and after any merge the list is built again from the merged files and committed if it changed. So two branches that each delete a neighbouring issue's file both land. A branch made before the split stops on the list at the merge, "These need a person to merge", since the split changed every line of it.
-- Rules 6 and 8 in `CLAUDE.md`, `docs/progress/README.md`, `docs/testing.md`, `tools/ci-local.sh`'s shuffled-order hint and `tools/progress_fold.py`'s warning say where a known issue goes now; `docs/debug-commands.md` lists the tool.
-- **Reviewed** by a four-lens workflow (migration fidelity, the tool, ship and verify, rules and docs) with a skeptic per finding. Fidelity was proven (the built list less its links is the old one byte for byte but the header). Its five confirmed findings are fixed above: the tool missing from `docs/debug-commands.md` (`DebugCommandsListedTest`), a misnamed file dropped without a word, main's side not checked before keeping the branch's copy, land.sh letting a docs-only list edit skip verify, the fold's old wording.
-- **Tests.** `tools/test_known_issues.py` (6): the order of the lines and their headings, the check (a hand edit, a deleted file with the list left as it was, no list), each kind of file refused, Windows line ends and a byte-order mark, a layout it can't use, the arguments. `tools/test_ship.sh` gains the split over a main that changed its list (stops), two branches that each fix a neighbouring issue (both land, the merged list has neither and passes the check), a hand edit of the list (stops before the merge), a branch that changed only a file (its list is built and it lands) and a hand edit on main (stops). `tools/test_land.sh`: an issue's file and the list each need the check.
-
-Faults caught: 13 of 13. Ordering the L files by name ("Ten" before "Two"); the check passing any list; a file in an area with no place passing; a misnamed file skipped (`far-cable.MD`, `far-cable`, `L3.txt` built); a second paragraph let through; a new file under "Fixed since" let through; two marks under a heading let through; the merge's list not let through ("These need a person to merge"); the check before the merge off ("a hand edit of the list went on: landed handedit"); the build for a files-only branch off ("a fix of a file with the list not built"); main's side not checked ("a split over main's later change to its list went on: landed splitter"); the build after the merge off ("the merged list keeps a fixed issue"); land.sh's new gate off ("a known issue's file needs the check: wanted exit 3, got 0").
-
-Not seen in a client: tools and docs only.
-
-## Decided alone, yours to undo
-- `n1128f-da-known-issue-names`: the issues there at the split are named for their line then (`L17.md`), as the owner's example had it, and a new one for the slug of the PR that adds it, so two machines never pick the same name; the list stays committed where it was, built and never edited, so every pointer to it holds.
-
-## loose-block-falls-in-field: a block let loose and put back in zero-G falls when a field lights over it (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue), the rest of L17. Since `zero-g-falling-entity` a falling block entity let loose in zero-G by anything but a `FallingBlock`'s own tick (scaffolding with nothing to stand on, Create's Potato Cannon) is put back as its block, with the tick its placing scheduled cleared so it does not come loose again at once. A Gravity Generator lit over it afterwards then did nothing: unsupported scaffolding hung in the field until something next changed beside it.
-
-- **`HeldFalling.holdLoose` (new).** A block put back that is no `FallingBlock` is noted with the block it is (`Held.loose`, by place, at most `MOST` kept as the held blocks are).
-- **`HeldFalling.sweep`.** A loose block still in its place whose spot is no longer zero-G gets its tick back (`DELAY`, 2) and is forgotten, so the block decides for itself again: unsupported scaffolding falls, supported scaffolding and a Potato Cannon's stone stay. One whose place holds another block now is forgotten. A tick, not `FallingBlockEntity.fall`, which would drop supported scaffolding too and lose a block entity's data. A generator's change sweeps when either list has something in it.
-- `HeldFalling.holds` answers for a loose block too (only the GameTests ask it).
-- Known issues: L17 is narrowed to one loaded from disk, one whose spot is taken, and the note kept in memory only.
-- **Test.** `GravityGameTests.aLooseScaffoldingFallsWhenAGeneratorLightsUnderIt` (batch `gravity_holding_off`, at 294_200 80 0): scaffolding placed in deep space with nothing under it is put back and noted; a plane generator lit under it, the scaffolding falls three blocks onto the floor and is no longer noted.
-
-Faults caught: 2 of 2, after green baselines (the new test and `aBlockLetLooseByAnyMeansStaysInZeroG`). The put-back block not noted: "the scaffolding put back was not noted". The sweep giving no tick back: "the scaffolding did not fall once the field lit: Block{minecraft:air} on the floor, Block{minecraft:scaffolding} where it was".
-
-Not seen in a client: no text changed; the fall is read in the GameTest.
-
-## notes-quoting-rule: the quoting rule itself, which notes-quoting's merge left out (2026-11-28)
-- `notes-quoting` (64d6e3ac5) merged only its note: the Edit that added the rule to `docs/progress/README.md` had not applied, and the ship went on without it. This adds the rule as that note describes it, and one sentence more: after an Edit, check that it applied before the ship.
-- Docs only.
-
-Known issues: none.
-
-## notes-quoting: a note's text is written so the shell cannot run it (2026-11-28)
-The owner's rule of 2026-11-28, after a slip that day: a note was written through an unquoted heredoc (`python3 - <<EOF`), so the shell ran each backticked name in it as a command, `tools/ship.sh` among them (it printed its usage and did nothing).
-
-- `docs/progress/README.md`: notes, the words of a commit or a merge, page rows and messages to the other machine are written with the Write tool or by a heredoc with a quoted delimiter (`<<'EOF'`), never inside double quotes or an unquoted heredoc; a value the text needs goes in as an argument; short arguments such as `tools/ship.sh`'s subject and title go in single quotes. The owner placed the rule in the doc that covers notes, not `CLAUDE.md`, which has under 800 characters of room.
-- Docs only. Whether the guard itself catches a refused command hidden in backticks or `$(...)` is checked in its own change.
-
-Known issues: none.
-
-## A body that crosses a portal's pane between two ticks still travels (2026-11-28, `portal-swept`)
-Known-issues sweep, Earth. The pane block finds a body only where a move ends, so a body faster than the pane plus its own box a tick crossed a lit Atmospheric Portal without travelling and came out of the far side still in deep space (known issue `portal-fast-cross`, 2026-11-23; idea `n1123m-portal-swept`). Measured from the code: every size class is capped at 40 blocks a second (`SizeClass.DEFAULT_MAX_SPEED`) and the Afterburner multiplies that by 1.5, so a Shuttle (the one body that fits a portal; a box 1.2 wide, so 2.2 blocks a tick to cross) reaches 60 blocks a second, 3 a tick, and could miss the pane. A Mech peaks at 22.4 × 1.5 = 33.6 blocks a second, just under its 34.4.
-- **Fix:** `earth/PortalSweep`: each tick, before the flight tracker notes where a player is (`ServerFlightHandler.onPlayerTick`), the line from where it was seen a tick ago (`FlightTracker.lastSeen`) to where it is now is tested against the level's lit panes (`PortalPanes`, the list the pane block keeps), with the body's box: a pane the move entered takes the body through the pane block's own `entityInside`, so the same rules hold (a body that stays in orbit is told so; no lander, the warning). A move longer than 8 blocks is a teleport and is not tested; a move that starts in a pane is the pane block's own. Players only: the issue was about bodies, and ships have their own crossing (`ShipPortalTravel`).
-- **Tests:** `PortalSweepTest` (unit: a jump through, both ways and slantwise; the box's height and side; stopped short, started inside, no move) and `PortalGameTests.aBodyThatCrossesThePaneBetweenTwoTicksStillTravels` (GameTest, batch `portal_swept`: a body a block and a half short of a lit pane at one tick and two and a half past it at the next, never in it, arrives on Earth).
-- **Faults (`tools/fault.py`):** the sweep's call taken out of `ServerFlightHandler`: the GameTest caught it (no trip); `sweeps` reading only where a move ends: the unit test caught it (2 failed); `sweeps` counting a move that starts in the pane: caught (1 failed). 3 of 3. The GameTest passed in 7 ticks, and the one-tick test beside it still passes.
-- `docs/known-issues.md`: the line under "Earth" is deleted. `docs/design/earth.md` says so under "Portal". The idea row `n1123m-portal-swept` is built by this (the Omen's Running page: it can leave the open rows).
-- Decisions pending: none.
-
-## seat-turns-with-ship: a main body linked from an Uplink Seat on a ship turns with the ship (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L127 (found in the review of aboard-facing). A seat aboard a ship carried the main body linked from it to a free spot beside the seat each tick, but only its spot: after the ship turned, the player woke facing the way they faced in the world.
-
-- **`UplinkSeatBlockEntity.keepShip`.** The facing the link has is taken into the ship's frame once (`AboardFacing.local`, the same math as a body left aboard through its own Uplink), and each tick the link is carried to the seat's spot turned as the ship now is (`AboardFacing.world`); within `AboardFacing.TURNED` the link's facing is left as it was. The facing in the frame is not saved: a seat loaded again takes it afresh from the link's facing, which every turn has already written there, and it is taken again for another player or a new link (the link's epoch). So no saved field changes: the link's yaw and pitch are written by the path a ship through the portal already took (`Links.homeCarriedTo` now takes the facing, as its Uplink twin does).
-- Known issues: L127 deleted.
-- **Test.** `UplinkSeatGameTests.aSeatOnAShipThatTurnsTurnsTheBodyLinkedFromIt`: a seat on a deck, a player linked from it facing 30, the deck moved 20 blocks and turned a quarter: the link's place moved and its facing is -60, and the player wakes facing -60.
-
-Faults caught: 1 of 1 (`tools/fault.py`): the link carried with the seat's old facing (the fix taken out), and the test went red: "the body left facing 30.0 faces 30.0 after the deck's quarter turn, not -60.0".
-
-Not seen in a client: no text changed; the facing is read in the GameTest.
-
-## ship-meets-walker: a ship that moves into a body held in the world's frame pushes it aside (2026-11-28)
-The owner's answer on row `n1128o-ship-meets-walker` (2026-11-28): "Push it aside, as a body that isn't held is pushed". A body held to the world's blocks (walking with Mag Boots on a station, say) is moved by its hold alone, and a ship's blocks are not in the world, so a ship that flew into it went through it and left it standing inside the hull.
-
-- **`Holds.worldNear` for the world's frame** now gives the ships near the body (`Holds.shipParts`, new): each ship whose box meets the reach, its blocks there as boxes in the world's coordinates, turned and placed by that side's pose through `BoxCollision.onShip`, the same boxes a body that isn't held meets. For a ship's frame it gives the world's blocks as before. So everything that already met "the other frame's blocks" meets them here too: the push out of a block that moved into the body (`pushFromWorld`, a tick's push at most, `BodyBoxes.MOST_PUSH`), the sweep (a held body walks into a hull as into a wall, and can stand on one), the ground probe and the fit check.
-- A ship that would push the body into the world's own blocks passes through it instead, as the world already passes through a body a ship pushes into it (the existing rule in `pushFromWorld`).
-- Where no ship is near, `shipParts` is empty and a world-frame hold moves exactly as before.
-- **Test.** `HeldWorldGameTests.aShipThatMovesIntoABodyHeldInTheWorldPushesItAside`: a one-block ship moving at 2 blocks a second along a world wall into a pig held on the wall in the world's frame; after 25 ticks the pig has been pushed along and the ship is not in it.
-- The known-issues line (Held bodies 3.3) is narrowed to what is not tested: a ship faster than a tick's push, and no speed given to the body pushed. `docs/design/ships-and-stations.md`, "Held bodies, the world's own frame", says so.
-
-- **Review** (the reviewer agent, as it changes held-body movement): the transform matches `BoxCollision.onShip`, and the 8-corner hull of the reach can only take in extra plot blocks, never miss one. Its first copy of that transform now calls `BoxCollision.onShip` instead, so a turned or scaled ship meets the body as it meets anyone else; a turned one-block ship would look the same under either turn, so the test keeps an unturned one. Three paths that still see only the world's blocks, and the cost of the Sable lookup, are a new known issue (`docs/known-issues/ship-meets-walker.md`): letting go is not lifted clear of a hull, the sneaking edge stop is off near a ship, and a moving deck does not carry the body. Not seen with a player: the client pushes by its own pose, so expect corrections while a moving ship touches a held player.
-
-Faults caught: 1 of 1: `Holds.worldNear` giving no ships for the world's frame (the ship went into the pig, which stayed where it began).
-
-Not seen in a client: the push is the hold's own sweep on each side; the test reads it on the server.
-
-## spin-bounds-in-frame: a tilted spinning ship throws only what is within its own blocks (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). Spin gravity throws what is inside a turning ship's bounds outward from its axis. "Inside its bounds" was the box Sable finds a ship by, which stands square to the world. A tilted ship fills that box only in part, so a loose item, or a body, past a tilted ship's corner was thrown too, and the hold rule could take a body there into the ship's frame.
-
-- **`SpinFields.at`.** Sable's box still finds the ships near the place. A ship now pulls only when the place is within its own block bounds (its plot's bounding box), in its own frame (`holds`). A ship whose bounds this side can't read, or whose box is empty, keeps Sable's box, as before.
-- **`SpinFields.within` (new, pure):** both corner blocks are in, their far faces too.
-- The pull itself, its axis and its sum over ships are unchanged. So is the hold rule, which reads `at` and so gets the same bounds.
-- **Left, and narrowed in `docs/known-issues.md`:** each pulled entity still asks Sable for ships every tick, with no cache, not measured.
-- `docs/design/world-and-dust.md`, "Spin gravity": the bounds are the ship's own, in its frame.
-- **Tests.**
-  - `SpinGravityGameTests.aTiltedSpinningShipLeavesWhatIsPastItsBlocksAlone` (main, new): the deck and mast of `aSpinningShipThrowsWhatIsAboardOutward`, tilted 45 degrees and spun about its own up. An item beside the mast is thrown outward. One off the axis three blocks under the deck, inside Sable's box but past the ship's blocks, does not move.
-  - `SpinBoundsTest` (unit, new): a point among the blocks, the corner faces, and a point past each kind of face.
-
-Faults caught: 2 of 2. The ship's own bounds not asked ("an item past the tilted ship's blocks, inside the box square to the world, moved 2.3238481055154154": the bug as it was); and a face one block too far (the unit test, "past +x").
-
-Not seen in a client: no text changed. A body on thrusters goes by the same `SpinFields.at` on its own client, which reads the client's copy of the ship's bounds; the GameTest reads the server's.
-
-## tp-lock-says-why: a /tp into a locked dimension fails with the lock's line instead of saying "Teleported" (2026-11-28)
-The known-issues sweep of 2026-11-28 (the owner's briefing: worst-first, one branch each). A survival player's `/execute in minecraft:overworld run tp @s ...` was stopped by `DimensionLock`, which cancels `EntityTravelToDimensionEvent`, but vanilla's `TeleportCommand` sends its "Teleported ..." line after the loop whatever `teleportTo` returned, so the chat said the player had gone while it had not.
-
-- **`mixin/TeleportCommandLockMixin` (new):** wraps `Entity.teleportTo` in `TeleportCommand.performTeleport` (MixinExtras `@WrapOperation`, as our other wraps). A move into another dimension that `DimensionLock.refuses` throws `DimensionLock.LOCKED`, a command error with the lock's line ("Navigation error: no viable route to that destination."), where vanilla throws its own "Invalid position for teleport", so the command fails in red and sends no success line. A `/tp` within one dimension is never refused. As with vanilla's error, the targets before the refused one in a many-target `/tp` have moved.
-- **`DimensionLock.refuses(entity, to)` (new)** is the lock's one rule (a locked dimension, for anything but a creative or spectator player), read by the event and the mixin both.
-- **Test.** `DimensionLockGameTests.aTeleportIntoALockedDimensionFailsWithTheLocksLine`: a survival test player's `/tp` into the Overworld sends the lock's line and no teleport line and leaves it where it was; its `/tp` within deep space still moves it and says so; once creative, its `/tp` into the Overworld goes through.
-- The known issue (World, flight and dust; `docs/known-issues/L15.md`) is deleted. `docs/design/world-and-dust.md` says how the lock meets `/tp`.
-
-Faults caught: 2 of 2 (baseline green): the mixin's refusal taken out (the locked `/tp` said "Teleported" again), and `DimensionLock.refuses` without the creative bypass (the creative player's `/tp` was refused).
-
-Not seen in a client: the line is the command's own error, read from the command's output in the test.
-
-## wear-readout-names: the wear readout names a missing block as the game does (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). A holo projector's "Vessel condition" readout named the blocks a vessel misses from their ids, so a Hull Plate read "Hull plating". Its lines are English made on the server, which was thought to know no block's name.
-
-- **`ReadoutKinds.nameOf` (new).** A missing block is named by its English name, which the server has: NeoForge loads every mod's `en_us` into the server's language. A block the server doesn't know, such as a gone mod's, keeps its id's path as before.
-- `Readouts.named` is unchanged: it still capitalises and cuts a name to fit a line, now given the real name.
-- The deleted known-issues line, and the readout's content as answered on row `n1118c-wear-holo-lines` (share, counts, the three most missing), are unchanged.
-- **Test.** `WearReadoutGameTests.aHoloProjectorAboardShowsItsVesselsCondition` now expects "  Hull Plate x1" where it held "  Hull plating x1", so the server's names are read in the GameTest server too. `ReadoutsTest` keeps feeding the pure lines an id's path.
-
-Faults caught: 1 of 1. The block's name not looked up ("aboard it showed [... Hull plating x1]").
-
-Not seen in a client: the name is read in the GameTest from the server's lines, which the holo shows as sent.
-
-## zero-g-falling-entity: a block let loose by any means stays put in zero-G (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue). Zero-G held a `FallingBlock` (sand, gravel, anvils) by cancelling its tick, but a falling block entity let loose any other way still came loose: it drifted off as an entity and dropped as an item after 30 seconds. In our pack that is vanilla scaffolding with nothing to stand on (it lets itself go through `FallingBlockEntity.fall`) and a block from Create's Potato Cannon (`PlaceBlockOnGround` spawns one); any mod's own falling block too. A scan of the pack's jars found no other mod that spawns one (Create's plough only handles one it meets).
-
-- **`HeldFalling.onEntityJoinLevel` (new).** A fresh falling block entity whose spot is zero-G and free is cancelled, and its block goes back where it starts. A waterlogged one takes back the water it left, and one carrying block entity data gets it, as a landing one does.
-- **Its tick is cleared** when the block is no `FallingBlock`, since a block that falls by its own tick (scaffolding does) would come loose again at once, every tick. A `FallingBlock` keeps its tick, so `FallingBlockMixin` holds it and a Gravity Generator lit under it lets it fall as before.
-- **Left as it was, and narrowed in `docs/known-issues.md`:** a block put back with its tick cleared does not fall when a Gravity Generator lights under it until something changes beside it. One read from disk, or one whose spot is taken, floats and drops as an item as before.
-- **Not looked at:** how Sable treats falling block entities of its own. The auto-mode classifier refused a look at its class names (the owner's rule: no work on Sable's code). Both GameTest suites, its ships among them, pass on the branch.
-- `docs/design/world-and-dust.md`: the zero-G sentence says so.
-- **Test.** `SpaceGameTests.aBlockLetLooseByAnyMeansStaysInZeroG` (main): unsupported scaffolding and a block let go of through `FallingBlockEntity.fall` stay in deep space, with no falling entity left and no tick queued again; the same scaffolding in the overworld still falls.
-
-Faults caught: 3 of 3. The put-back off ("scaffolding with nothing to stand on came loose in zero-G: Block{minecraft:air}"); its tick not cleared ("the scaffolding put back ticks again and again"); and put back without asking whether the spot is zero-G ("scaffolding with nothing to stand on did not fall in the overworld").
-
-Not seen in a client: no text changed; the blocks and entities are read in the GameTest.
-
-## zero-g-kicked-falling: a block let loose aboard a ship in zero-G goes back on the ship (2026-11-28)
-A follow-up to `zero-g-falling-entity` (81b903ee8), from the owner's ask of 2026-11-28 to check Sable's falling-block mixin against that fix. Read as class and method names with `javap` (the owner's new standing rule, in `CLAUDE.md` in this PR):
-- Sable's `FallingBlockEntityMixin` hooks `FallingBlockEntity.tick` (at its `onGround()` call) to land a falling block in the plot of the ship it rides. `HeldFalling` cancels the entity before its first tick, so the two never meet.
-- Sable's `entity_kicking.ServerLevelMixin` does meet it. At the head of `ServerLevel.addFreshEntity` it moves every new entity whose type is not in `sable:retain_in_sub_level` out of a ship's plot into the world (`EntitySubLevelUtil.kickEntity`: the entity's middle placed by the ship's pose, its feet that far below). `minecraft:falling_block` is not in the tag, so a block let loose aboard a ship (scaffolding with nothing under it, a Potato Cannon's shot) reached `HeldFalling` already in the world, and was put back as a world block where the hull is.
-
-- **`HeldFalling.spot` (new).** A falling block entity whose place is inside a ship's box is mapped back into that ship's plot the way Sable moved it out (by its middle), and put back there when that spot is free and within a block of the ship's own block bounds (the block has left its cell by then, and a deck one block deep loses that layer from its bounds: the test's first run went red on exactly that); otherwise its own block, as before.
-- **Test.** `SpaceGameTests.aBlockLetLooseAboardAShipStaysOnTheShip`: a block let go of through `FallingBlockEntity.fall` on a deck turned 30 and 20 degrees is on the deck again five ticks later, with no stone in the world at its place and no falling block entity left.
-- **Docs.** `docs/design/world-and-dust.md` (the zero-G sentence). `CLAUDE.md`, the owner's standing rules: reading other mods' code is fine, Sable's included (class and method names, javap, a published sources jar), never copying it and never editing their files; a read the classifier blocks stops and becomes a page row.
-
-Faults caught: 2 of 2: `HeldFalling.onEntityJoinLevel` taking the entity's own block instead of `spot` (the block went back into the world, stone where the hull is), and `spot`'s bounds without the block more on each side (the same, as the deck one block deep loses its layer from its bounds).
-
-## action-bar-off-docking: the action bar's line keeps off the docking block on a short screen (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L190. On a screen under 272 GUI px tall (320 x 240 at its smallest), vanilla's action bar line, 68 px over the bottom, stood over the last two rows of docking mode's block under the crosshair (the alignment and the verdict), and `HudSlotsTest` allowed that one meeting. The block cannot rise: its first row is 4 px clear of the crosshair.
-
-- **`ActionBarClearance`:** while the docking block shows and vanilla's place would meet it (`meetsDocking`), the line, short or long, is drawn by us over the crosshair instead: its last row's backdrop ends 12 px over the middle, as the block starts 12 px under it (`overCentreLastY`), up to three rows going up, between what stands beside it at that height (at 320 x 240 a tall stack right of the hotbar reaches it) or else the screen's edges less 4 px (`overCentreRoom`). Elsewhere it is drawn as before.
-- `docs/design/ui.md`, "HUD slots": the new place.
-- Known issues: L190 deleted.
-- **Tests.** `HudSlotsTest.theActionBarGoesOverTheCrosshairWhereItWouldMeetTheDockingBlock`: at 320 x 240 the line meets the block, its new place ends as far over the middle as the block starts under it, clear of the crosshair, three rows on the screen, and at 360 tall it stays in vanilla's place. The layout sweep places the line where the code does, adds the crosshair, and no longer lets the line's one row meet the block; its first run caught the line over the crosshair running into a tall stack right of the hotbar, so what stands beside the line is measured at its new height too.
-
-Faults caught: 3 of 3 (`tools/fault.py`, `HudSlotsTest`): `meetsDocking` always false (the new test, and the sweep: "docking block overlaps action bar's one row at 320x240"); the line placed a text height lower (`+ TEXT`: 126 not 108, and the sweep: it meets the crosshair); and the room over the crosshair between the screen's edges only (the sweep: "right of the hotbar 12 overlaps action bar's one row at 320x240").
-
-Client look: `scene dock`, its computer shut down, seated at the Helm (`debug sit`), docking mode's block showing ("READY: TOUCH THE CLAMP"), and `/title @s actionbar` lines short and long. At 320 x 240 and 427 x 240 the line stands over the crosshair and all five rows of the block are clear: at 427 x 240 the short line wraps into two rows beside the stack right of the hotbar, and a line too long for three rows is cut on one, as before; at 320 x 240 that run's tall chat ran behind it (the chat may cross the middle).
-
-Decided alone (screen layout, the trial to 2026-12-04): row `n1128o-da-action-bar-over-crosshair` on the Running page.
-
-## bh-take-near-ship: a black hole taking a vessel looks for what is aboard near it, not through the whole level (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L156. When the edge took a vessel, `BlackHoleShips.take` looked through every entity in the level (`level.getAllEntities()`) for those aboard it: rare, but a level with many mobs, items or drones paid for all of them at once.
-
-- **`BlackHoleShips.take`.** It looks only at the entities whose boxes meet the vessel's world box grown by `NEAR` (32 blocks), at those in the vessel's own plot chunks (a Create seat's entity stands there, in plot coordinates, and a mob riding it with it: the first try left the plot out and the test's seated cow stayed behind; a box search over the plot's chunks did not find it either, since a plot's entity sections are not counted as accessible, so they are read chunk by chunk from the level's section storage, as Sable reads them when it removes a vessel, through two new accessors, `ServerLevelEntitiesAccessor` and `EntitySectionManagerAccessor`; that read finds the seat's entity, but the cow riding it stands outside the plot's sections, so whatever rides an entity found is taken with it, `getIndirectPassengers`), and at every body held in a frame in the level (`Holds.held`), since a field aboard holds a body out past its hull. Each still goes through the same `aboard` test (seated at its Helm, standing on it or riding on it by Sable's tracking, or held in its frame), so who goes with the vessel is unchanged for all but one: a mob or item Sable still tracks to the vessel more than 32 blocks off it, which went with it before and now stays (Sable keeps tracking one that stepped or jumped off for a while; 32 blocks is well past a jump).
-- Known issues: L156 deleted.
-- **Test.** `BlackHoleShipGameTests.theCrewGoWithTheVesselTheEdgeTakes` (its cow on a Create seat now found through the plot) gets a third cow, held in the vessel's frame 40 blocks off its side on a block of the world's (its chunk forced for the test): taken with the vessel like the others.
-
-Faults caught: 3 of 3 (`tools/fault.py`, one run): the riders of those found left out (the seated cow stays: "the cow on the seat was not taken with the vessel"); the plot's sections not read (the same); and the held bodies left out ("the cow held aboard was not taken with the vessel"). Not pinned by a fault: the box search near the hull, kept for what stands on a deck in the vessel's own field, as the whole-level loop found it; no test stands a mob there.
-
-Not seen in a client: no text changed; who is taken is read in the GameTest.
-
-## The Codex warns that Crushing Wheels crush a body (2026-11-28, `crushing-wheels-codex`)
-Known-issues sweep, Machines and materials. Nothing of ours said that turning Crushing Wheels kill a body that drifts into their gap: in the replay of 2026-11-27 a Mech went from 20 health to dead within seconds ("was processed by Crushing Wheels", Create's own harm; known issue from `replay-1127`).
-- **Fix (wording, decided alone):** the Codex's Machines page gains a sentence: "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair." (`ModLangProvider`, `codex.void_reclaimer.machines.text`; the generated `en_us.json` regenerated.) Logged as the decided-alone row `n1128z-da-crushing-wheels-codex` (Keep / Undo it). Making a body proof against the wheels would be a gameplay rule, so it is not done here.
-- **Test:** `CrushingWheelBodyGameTests.turningCrushingWheelsHurtABodyThatDriftsIntoTheirGap` holds the rule the line states: two Crushing Wheels a block apart, turned opposite ways each tick, and a body drifted into the controller between them (the block's own `entityInside`, as a move through it would) loses health; it passed in 27 ticks.
-- **Faults (`tools/fault.py`):** every damage made harmless to a body (`BodyHarm`'s tag check dropped, so a body took nothing): caught ("took no harm in 300 ticks"). 1 of 1.
-- Not seen in a client: the Codex page; it goes in the night's batch client look.
-- `docs/known-issues/L149.md` (the issue, under "Machines and materials") is deleted, and the list rebuilt (`tools/known_issues.py`).
-- Rides along (docs only): `docs/known-issues/L181.md`, the issue of a Spire's claim lost to a crash, now says why the forced save tried for it was withdrawn (the reviewer's read of `spire-claim-crash`, 2026-11-28) and names the row `t1128a-spire-claims-own-file`.
-- Decisions pending: none.
-
-## fab-craft-tag-order: a Fabricator crafting job spends a tag in the tag's own order (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28: worst for a player first, one branch per issue), L138. Since `pay-order` (2026-11-23) our own recipes spend an input a tag can pay in the tag's order (a Circuit takes our Plate before a brass sheet), storage before the body's pockets. A vanilla or Create crafting recipe run as a Fabricator job still took whatever vanilla's recipe book picked, which goes by item number: a recipe taking `#void_reclaimer:components/plate` could spend a brass sheet with a Plate beside it.
-
-- **`Fabricator.plan` (crafting recipes).** Vanilla's recipe book still says whether the recipe can be paid. Each ingredient then takes its slot by `byTagOrder` (new): the storage's slots before the body's, the ingredient's own list (a tag's order) inside each part, slot order within one item, and the first of those that leaves the rest of the recipe payable (asked of the recipe book over what is left), so a tag never takes the one item another ingredient needs (`aTagNeverTakesWhatAnotherIngredientNeeds` still holds). Where no choice leaves the rest payable, which only a different count could give, the recipe book's own pick is taken as before. `StorageCrafting.craft` passes the storage's slot count.
-- `RecipeInputs.rank` is public, so both spend by the same rank.
-- Known issues: L138 is deleted.
-- **Test.** `FabricatorGameTests.aCraftingJobSpendsATagInItsOwnOrder` (at 275_900 80 0), with two GameTest-pack tags of oak and birch planks in either order and a crafting recipe for each: carrying two of each, the birch-first recipe takes a birch plank and the oak-first one an oak plank (the recipe book alone takes the same plank for both).
-
-Faults caught: 2 of 2 (`tools/fault.py`): the tag's own order dropped from the sort of payers (`aCraftingJobSpendsATagInItsOwnOrder`: a tag of birch, then oak, left 1 oak and 2 birch, not 2 and 1), and every choice counted payable with the fallback finding nothing (`aTagNeverTakesWhatAnotherIngredientNeeds`: the picker recipe read MISSING_ITEMS).
-
-Not seen in a client: no text changed; what a job takes is read in the GameTest.
-
-## goggles-box-for-labels: the marks' labels keep off Create's goggles readout (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L187. The marks' labels kept out of every claimed box (`HudKeepOut`: the top pieces and Jade's box), and nothing claimed Create's goggles readout, so at small GUIs a label pushed under Jade's box, or a mark's label beside the crosshair ("WRECK 97269 b"), could sit on it. `GogglesFit` only shrinks the readout.
-
-- **`client/hud/GogglesClaim`:** while the `create:goggle_info` layer draws (its `RenderGuiLayerEvent.Pre`, last of all, so a layer something hid never counts, to its `Post`), NeoForge's `RenderTooltipEvent.Color` gives the box: Create's drawer (`RemovedGuiUtils.drawHoveringText`, read with javap) fires it once the box is placed, with the text's corner and the lines as drawn, so the claim is the widest line and every line's height with Create's frame round them (`box`, 4 px), a labels-only claim (`HudKeepOut.claimForLabels("goggles", ...)`) in the layer's pose, the one `GogglesFit` scales. A label goes off the readout and its mark stays on its target, as under Jade's box. Every other tooltip is left alone. Nothing of Create's is changed.
-- `docs/design/ui.md`, "HUD slots": the readout's claim.
-- Known issues: L187 deleted.
-- **Tests.** `GogglesClaimTest`: the box round a name and two lines, and the frame alone with no lines; at GUI 320 x 240 a wreck's mark just under and right of the crosshair sends its label onto the readout with nothing claimed, and off it with the readout claimed.
-
-Faults caught: 4 of 4 (`tools/fault.py`, `GogglesClaimTest`): the last line's width taken for the widest (`width = widths[i]`); the last line's height taken for all of them (`height = heights[i]`); no frame (`FRAME = 0`); and no height at all (`y + FRAME` as the bottom: both tests, the label no longer lying on the readout even unclaimed).
-
-Client look: Engineer's Goggles on, inside a hollow box of Dust Tanks (a Solar Panel is a half block, so a level view passes over it), the crosshair on one (`debug look`), Jade's box at the top and every fake mark on the HUD (`/vrphoto markers true`), at GUI 320 x 240, 427 x 240 and 640 x 360. Create's readout ("Dust Tank", "Empty", drawn smaller by `GogglesFit`) hangs right of the crosshair and no label lies on it: at 320 x 240 "Small wreck 57 b", sent down by Jade's box, went on past the readout to just under it, and at 427 x 240 "Iron Ore 31 b", "Wreck 380" and "Small wreck 1450 b" stand above, beside and under it.
-
-## labels-near-marks: a label in a crowd goes the nearer way to its mark (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L188; stacked on marks-fan-out. In a crowded middle the placer stepped a label one line at a time the way it was sent, with no limit, so a label could stand far from its mark (GATE four lines up at 427 x 240) while the other side of the mark was free.
-
-- **`KeepOut.labels`**: each label is placed both ways, over and under its mark (`label`, which keeps it clear of every label, dot and top piece either way), and goes the other way when that leaves it two lines nearer its starting place at least. A one-line step is ordinary stacking and keeps the way it was sent, so two marks close together still send their labels the same way.
-- `docs/design/ui.md`, the HUD's keep-out boxes: the rule.
-- Known issues: L188 deleted.
-- **Test.** `KeepOutTest.aLabelInACrowdGoesTheNearerWayToItsMark`: four labels stacked over a mark send its label under it, at its mark; one label in the way still steps it a line up. The seeded checks that no label of a frame touches a mark, a label or a piece run over the new placer unchanged.
-
-Faults caught: 1 of 1. `KeepOut.labels` never taking the other way (`if (false)`) fails `aLabelInACrowdGoesTheNearerWayToItsMark` ("the label climbed past the crowd instead of going under its mark", 98 not 155).
-
-Client look: `hud-labels-near.png` over eight screen sizes, beside `hud-marks-fan.png` from `marks-fan-out`: "Small wreck 57 b" now stands just above the three marks at (24, 10) where the crowd below would have pushed it two lines down; no two labels overlap. At 427x240 it goes below, under "Wreck 44 b".
-
-## marks-fan-out: marks on one spot stand side by side (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L186. Three or more marks on one spot (an ore in a rock, a wreck and a relic behind it, or several things pinned to one stretch of the screen's edge) drew their shapes on top of each other, and only their labels stepped apart.
-
-- **`KeepOut.apart`** (pure): a mark that touches one drawn before it this frame (within `MARK_APART`, a mark's 7 px and two clear, across and up and down) goes to the free spot nearest it along its row, right before left at a tie, kept on the screen; one with no free spot in its row stays. The nearest free spot is always a step from a mark or at the screen's edge, so only those are tried.
-- **`HudKeepOut.mark`**: the top pieces' clear, then `apart` against every mark drawn this frame, whichever layer drew it; the list is emptied each frame, and the layers draw in the same order every frame, so a mark keeps its place. Every layer that marks a thing uses it (wrecks, stations, relics, ores, rocks, the death mark, dust echoes, black holes, the way home, `debug markers`). Prograde and a docking target keep their true place (flight instruments); a Gravimeter's label for a hole already marked stays by that mark.
-- **`debug markers`** (`/vrphoto markers`): three fake marks on one spot (an ore, a wreck and a relic) to show it.
-- Known issues: L186 deleted.
-- **Tests.** `KeepOutTest`: three marks on one spot stand at 200, 209 and 191; a free mark stays and one at the screen's right edge goes inward; and a seeded property test, 5,000 crowded frames of up to eight marks on screens 200 to 600 wide, where no mark touches one before it or leaves the screen.
-
-Faults caught: 1 of 1. `KeepOut.apart` keeping every mark where it lands (`if (true) return x;`) fails all three `KeepOutTest` tests (a mark 9 px off, a touching pair in frame 2, the second mark at 200 not 209).
-
-Client look: `hud-marks-fan.png` over eight screen sizes; the wreck, ore and small relic marks at (24, 10) stand side by side above their labels at every scale, none on top of another.
-
-## no-wind-says-why: a wind turbine in deep space says there is no wind there (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L23. Since `no-wind-in-space` (2026-11-27) a wind turbine of Create: Advanced Electricity finds no wind in deep space and stands still, but nothing said why: used with an empty hand it showed the addon's own line, "Wind turbine: wind 0 % · 0 FE/t".
-
-- **`mixin/WindTurbineSaysNoWindMixin` (new, in `void_reclaimer.compat.mixins.json`).** At the head of the addon's `WindTurbineBlock.use` (which its `useItemOn` reaches): on the server, in a level with no wind for turbines (`StormInSpace.wind`), with an empty hand and a turbine's block entity there, it shows "Wind turbine: there is no wind in deep space, so it stands still here" on the action bar, in the addon's own colour, and the use is done. Anywhere else, or holding something, the addon's code runs as before.
-- Lang: `message.void_reclaimer.wind_turbine.no_wind`. Design doc: `world-and-dust.md`'s wind line. Known issues: L23 deleted.
-- **Test.** `SpaceGameTests.aTurbineInDeepSpaceSaysThereIsNoWind`: a turbine in deep space and one on ruined Earth, each used with an empty hand by a test player there; the first tells ours, the second the addon's own `wind.` line.
-
-Faults caught: 2 of 2 (`tools/fault.py`): the wind check dropped from the mixin (the turbine on ruined Earth then told its user our line, not the addon's), and the addon's own answer left in (`cir.setReturnValue` gone: the turbine in deep space told its user both lines).
-
-Client look: in the test client a small wind turbine set under the body's feet in deep space and used with an empty hand shows "Wind turbine: there is no wind in deep space, so it stands still here" on the action bar, whole and on one row; the same use in the overworld shows the addon's own line, "Wind turbine: wind 97 % · 24 W". (Two earlier looks missed: an absolute spot in deep space was not loaded, and the world was then saved in the overworld.)
-
-## orbit-before-roll: the orbit camera turns the view before any roll is worked out (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L36. `OrbitCamera` and `HeldCamera` both listened to `ViewportEvent.ComputeCameraAngles` at the default priority, where the bus keeps no order a mod can count on, and `HeldCamera` works the view's roll out from the event's yaw and pitch: run first, it rolled for the view before the orbit turned it, so a body held in a tilted frame and orbited saw a roll meant for another view. `ShipCamera` (a pilot's roll) had the same dependence.
-
-- **`OrbitCamera.onCameraAngles`** now runs at `EventPriority.HIGH`: its offsets are in the angles before `HeldCamera`, `ShipCamera` (both normal) and `FlightCamera` (low) read them. The other listeners only add to the roll or pitch (`CameraSway`), set the roll outright in photo mode (`PhotoMode`, which the others skip), or settle the roll last (`CameraSettle`, lowest), so the orbit going first changes nothing for them.
-- `docs/design/body.md`, "Orbit camera": the order.
-- Known issues: L36 deleted.
-- **Test.** `CameraOrderTest` reads the listeners' priorities: the orbit's comes before each that works out a roll.
-
-Faults caught: 1 of 1. `OrbitCamera.onCameraAngles` back at NORMAL priority fails `CameraOrderTest` ("OrbitCamera (NORMAL) does not run before HeldCamera (NORMAL)").
-
-Not seen in a client: no text changed; the order is read by the unit test. An orbit while held on a tilted deck, with the view's roll on, would show it.
-
-## recorded-at-use-start: a placing tells only its own blocks after a change left recorded earlier in the tick (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L205. A block change left in NeoForge's record of an item use's changes (`Level.capturedBlockSnapshots`) by code we do not call (another mod's block move outside a use) was dropped only at the tick's end (`ship/RecordedChanges`, `dock-recorded-changes`), so a placing later in the same tick, a Deployer's say, still told it as one of its own blocks, in a multi-block place event.
-
-- **`RecordedChanges.beforeUse`**, called by the new `mixin/RecordedAtUseStartMixin` at the head of NeoForge's `CommonHooks.onPlaceItemIntoWorld` (where an item use turns the recording on): what the level holds while no use is recording is dropped there too. Inside another use (recording on) it stays, for that use, as before.
-- `void_reclaimer.mixins.json`: the mixin.
-- Known issues: L205 deleted.
-- **Test.** `RecordedChangesGameTests.aPlacingTellsOnlyItsOwnBlockAfterAChangeLeftRecordedThatTick`: a change left recorded with no use under way, then a test player places stone in the same tick; the placing tells only the stone's block (`TestEventListeners.TELL_PLACED`, a new tag that records what a player's placings tell).
-
-Faults caught: 1 of 1 (`tools/fault.py`): the mixin's call to `beforeUse` taken out, the placing told the stale block with its own ("the placing told [179545, 80, 0, 179540, 80, 0], not only its own block").
-
-Not seen in a client: nothing a player sees changes; the place event is read by the GameTest.
-
-## roll-lock-test: a test that the RCS lock stops a roll alone (2026-11-28)
-The known-issues sweep (the owner, 2026-11-28), L82: a scene ship kept rolling at the Helm with the RCS lock on and no roll key held, its RCS at full throttle, after hitting other ships, and the code did not show why. No test spun a ship about its length with the lock on; the holds tests spin it about the vertical.
-
-- **Tests.** `AeronauticsGameTests.theRcsLockStopsARollSpin`: the holds ship (`holdShip`: a stone keel, a Helm, an ion engine each way and RCS jets for the drift, the yaw and the roll), its pilot seated with no key held and the dampener and the lock on, is spun at 1 radian a second about its length; 160 ticks later its spin is under `STOPPED_SPIN`. Measured: 0.0.
-- Known issues: L82 stays open, with what the test rules out: for a free roll, neither a sign in the lock nor too little authority; the contact with the other ships is what is left.
-- Nothing in the game changes.
-
-Faults caught: 1 of 1 (`tools/fault.py`, aero suite): the Helm asking no roll hold with the lock on (`settings.rcsLock()` passed as false to `AimController.Request`): the ship rolled on at 1.00 radian a second.
+- Entries dated 2026-11-28 to 2026-11-28 (71 sections) moved word for word to `docs/history/progress-2026-11-28.md` on 2026-12-13.
 
 ## A broken anchor frees the saved copies a link holds (known issue anchor-removed-saved-copies, 2026-11-29)
 - **What changed:** a broken Tether Anchor freed the players online, the loaded shells and the docked frames clipped to it (`anchor-removed-offline`), but not the saved copies of a body: the main body's tag while the player is linked (`LinkState.Link.home`) and each outbox's body. Woken back into one, the player wore a clip to the anchor's old place, and a recall hold out of the anchor's chunk started the winch toward empty space. Now `ClipsFreed.anchorRemoved` frees those too, for every player online: `ClipsFreed.freedIn` gives the link state with the docks, the home tag and the outbox bodies freed and how many, and `ClipsFreed.freedTag` rewrites only the `tether` key of a saved tag (by `TetherData.CODEC`, as `BodySnapshot.save` writes it), and only when it reads as anchored at that anchor; the rest of the tag stays as saved, an item or effect no mod can read in it too (`link/CLAUDE.md`, keep raw tags). A freed tether keeps the recall's cooldown, as a player's does.
@@ -932,248 +372,6 @@ The owner's answer of 2026-11-29, `n1128o-anchor-put-back`: "Put it back gently,
 - Not seen in a client: nothing a player reads changed.
 
 - **Review (reviewer, 2026-11-29):** nothing blocked. Fixed: the class doc named a main body left while linked and a drone, which the loop never reaches (the home body is a saved tag while linked, and a drone keeps no tether); the records are rebuilt by two new withers, `LinkState.withDocks` and `Dock.withFrameTether`, so a field added later is never reset here; the GameTest now holds a full link (an outbox, known shells, two docks) and checks the rest is left as it was. Kept as a known issue: the saved copies (`anchor-removed-saved-copies`). Noted in the design doc: moving an anchor (a ship assembled around it, a piston, a contraption) removes it as breaking does, now for shells and docks too, as it already did for players.
-
-## Away-work's chain file moves outside every checkout (2026-11-28)
-- The `away-work` skill now writes its one-chain-a-machine file at `~/.local/state/void-reclaimer/away.json` (`mkdir -p` first), outside every checkout, instead of `void-reclaimer-away.json` in the common git directory. The guard refused the primary checkout's `.git` on the first night ("in the primary checkout, where nothing is edited"), and the owner's answer to the row `n1128o-away-file-guard` (2026-11-28, ~21:25) was to move the file, not to loosen the guard: the guard keeps its refusal whole.
-- Nothing else reads the file: the solo mod only starts away-work and says so; the skill is the one place that writes it and reads it back.
-
-## A far wreck's beacon is drawn at its true depth (the owner's Build it, `n1128q-beacon-depth`, 2026-11-28)
-- **What changed:** `RelicBeaconRenderer` drew a far wreck's blink at 0.8 of the render distance, nearer than the chunks, so it could paint over a wall or a rock standing in front of the wreck. Now each corner of the blink is where it is out to two render distances and past them pulled in along its own line toward the far plane (`FarSize.squeeze`, as black holes Phase 4 PR 3 does for far black holes), so it keeps its pixel and its size on screen, and the world in front hides it. It draws last after the particles (lowest priority) with the black hole shadow's render type, which tests depth and writes none, so a beacon never hides what is drawn after it (vanilla's `debugQuads` wrote depth).
-- **Where:** `client/render/RelicBeaconRenderer` (`drawn`, `dot`), `client/render/BlackHoleRenderTypes` (its javadoc); `docs/design/relics.md`.
-- **Tests:** `RelicBeaconRendererTest`: a beacon among the chunks is drawn where it is; past them it is drawn between two render distances and the far plane, further for a further one, in its own direction.
-- Client look: 2026-11-29, in the test client (render distance 12, so the chunks end about 192 blocks out and the old beacon stood at 153): facing the `ark` wreck 1,455 blocks off, 16 shots over about ten seconds caught its blink three times, a few amber pixels with their glow; with a 10-block stone cube put 175 blocks out on the line to it (inside the chunks, past where the old beacon was drawn), 16 shots caught it no time: the cube hides it.
-
-## No black hole pops in after a jump or a teleport (black holes Phase 4, PR 9, 2026-11-28)
-- **What changed:** the server sends the black holes in sight at most once a second. So after a jump-drive arrival or a `/tp`, a black hole well inside its sight could appear at full strength up to a second late, all at once. Now one new to the list fades in over 10 ticks from when it came (`FarSize.appear`, a smoothstep), its shadow and its light alike, the page's default `n1128q-bh4-appear`. One that came at its sight's edge, already fading in by its sight, shows as that fade has it, so it is never faded twice.
-  - When each came is kept by its middle while it stays in the list, and cleared with the list on leaving deep space (the "black holes in sight" reset).
-  - The preview black holes of `/vrphoto blackhole many` show at once.
-  - `/vrclient blackholes` says "coming in 0.40" while one fades in.
-- **Where:** `client/render/FarSize` (`appear`), `BlackHoleFar`, `BlackHoleReadout`; `docs/design/ui.md`, `docs/debug-commands.md`.
-- **Tests:**
-  - `FarSizeTest`: a black hole just come is 0 at 0 ticks, a half at 5, whole at 10 and after, and never jumps; one that came at its sight's edge is shown whole at once.
-  - `BlackHoleReadoutTest`: the words.
-- **Stacked on** `bh4-real-holes` (Phase 4 PR 8).
-- **Decisions pending:** `n1128q-bh4-appear`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: straight after `debug blackhole goto` to a medium black hole 11,218 blocks off, the read-out said "coming in 1.00": the fade was just short of done (a share over 0.995, rounded), so the fade runs; the half-second between commands is most of its 10 ticks. Such a share reads 0.99 since `bh4-client-look`. The new text is a debug read-out's.
-
-## Black holes Phase 4 looked at in the client, and two read-out fixes it found (black holes Phase 4, 2026-11-28)
-- **What changed:** the stretch's client batch looked at Phase 4's PRs 3 to 11 and at `kept_unread`'s tooltip line, at the top of the Phase 4 stack. Each PR's note now has its `Client look:` line in place of its "Not seen in a client yet" line. Two debug fixes came of it:
-  - `/vrclient blackholes` never shows a share strictly between 0 and 1 as either end (`BlackHoleReadout.part`). It read "coming in 1.00" for a fade a hair short of done, and "the full look at 0.00" for a weight just begun; now those read 0.99 and 0.01.
-  - `/vrphoto blackhole many <count>` takes its spacing as optional, 3,000 blocks when left out, so `many 0` alone clears, as `docs/debug-commands.md` said it did. It failed as an incomplete command.
-- **Where:** `client/render/BlackHoleReadout`, `client/render/DebugBlackHole`; `docs/debug-commands.md`; the notes `bh4-depth`, `bh4-shape`, `bh4-split`, `bh4-disk-basis`, `bh4-cost`, `bh4-real-holes`, `bh4-appear`, `bh4-exposure`, `bh4-motes`, `bh4-readout`, `bh4-swirl-time` and `kept-unread-in-item` (`bh4-shared-types` keeps its line: its main-against-branch shots were not taken).
-- **Tests:** `BlackHoleReadoutTest`: a share a hair under 1 or just over 0 reads 0.99 or 0.01.
-- **Decided alone** (`n1128q-da-bh4-client-look`): the two debug fixes, and PR 12 (`bh4-hud-backdrop`) left unbuilt, as the body's black hole row stayed readable.
-- **Ideas:** the motes up close read as small hard squares, not soft points; a soft round mote (a few pixels of falloff in the quad's alpha) is a look for the owner (`n1128q-bh4-motes`).
-- Client look: this PR's own text is a debug read-out's and a debug command's, looked at in the same batch (the rounding before the fix, the incomplete `many 0`).
-
-## Black holes cost only what shows: culling, detail by size and a stress source (black holes Phase 4, PR 7, 2026-11-28)
-- **What changed:**
-  - **Culling.** A far disc, or the full look of `/vrphoto blackhole here` and `debug attractor`, whose box (its middle where it is drawn, pulled in past two render distances, plus its reach: the glow for a disc, the disk's 6.5 shadow radii for the full look) is outside the frame's view is not drawn. The pull-in never moves two points further apart, so that box holds all of it.
-  - **Far discs** are drawn in 8 to 48 segments by their glow's size on screen: the fewest whose straight edges stray under half a pixel from the circle (`FarSize.segments`). A 3-pixel speck takes 8; it was 48 for every one.
-  - **The full look** takes 64 to 128 segments and 6 to 10 rings by its disk's size on screen, in steps of 8 segments, the most from 400 pixels and never under 64, as the swirl's 9 streaks a turn would alias (`BlackHoleShape.fullSegments`, `rings`). Its tables are built once for each detail.
-  - **A stress source:** `/vrphoto blackhole many <count> <spacing>` puts up to 2,000 small preview black holes on a lattice round you, on this client only, drawn and listed with the server's; `0`, `clear` and the reset take them away.
-  - **The read-out** (`/vrclient blackholes`) gives each black hole's segments or "out of view: not drawn", marks a preview, and adds the last frame's far discs (drawn, out of view, draw calls, quads, µs) and the full look's (segments, rings, quads, µs).
-- Both rules are the page's default for `n1128q-bh4-lod`. The full look's steps (64 at 100 pixels and under, 128 from 400) are mine: that row gave the range, not the steps.
-- **Where:**
-  - `client/render/FarSize` (`segments`), `BlackHoleShape` (`fullSegments`, `rings`, `diskBrightness` by detail);
-  - `client/render/BlackHoleFar` (culling, `stress`, the cost), `BlackHoleLook`, `DebugBlackHole`, `BlackHoleReadout`;
-  - `docs/debug-commands.md`.
-- **Tests:**
-  - `FarSizeTest`: a far disc's segments rise with its size, stay from 8 to 48, keep its edge within half a pixel below the cap, and no fewer would do; 8 at 0 pixels and NaN, 48 at 300 pixels.
-  - `BlackHoleShapeTest`: the full look's detail rises with its size, stays from 64 to 128 segments in steps of 8 and from 6 to 10 rings, is the most by 400 pixels and the least at 0, below 0 and NaN; and its brightness at low detail is taken at its own vertices.
-  - `BlackHoleReadoutTest`: the cost lines.
-- **Stacked on** `bh4-disk-basis` (Phase 4 PR 6).
-- **Decisions pending:** `n1128q-bh4-lod`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: `/vrphoto blackhole many 300 3000`: 300 listed, 56 drawn and 244 out of view, 2 draw calls, 1,344 quads, about 470 µs; turned round, 60 drawn and 240 out of view. `many 0` failed as incomplete without a spacing; it takes 3,000 when left out since `bh4-client-look`.
-- The new text is a debug command's and a debug read-out's.
-
-## Black holes kept past the chunks by depth compression, and nothing of them writes depth (black holes Phase 4, PR 3, 2026-11-28)
-- **What changed:** a far black hole (`BlackHoleFar`) and the full look (`DebugBlackHole`, `BlackHoleLook`) used to be drawn nearer, at 0.8 or 0.75 of the render distance, with a shadow that wrote depth. That painted them black or glowing over the blocks between there and the render distance. Now:
-  - each is drawn where it is, at its true size;
-  - each point past two render distances is pulled in along its own line toward the far plane, never past 0.95 of it (`FarSize.depth`, `squeeze`). So it keeps its pixel, a big disk is never cut by the far plane, and the world within two render distances meets it at its true depth.
-  - no layer of a black hole writes depth (`BlackHoleRenderTypes.SHADOW`). Each is drawn in the painter's order (far pieces, shadow, near pieces), its handler last in the stage (`EventPriority.LOWEST`), and far discs far to near.
-  - `/vrclient blackholes` says "at its true depth" or "drawn in at 725 b, past the chunks".
-- **Known issue:** a black hole behind glass or water is hidden there under Fast and Fancy graphics, as it already was (`docs/known-issues/bh4-depth.md`).
-- **Where:**
-  - `client/render/FarSize`, `BlackHoleRenderTypes`, `BlackHoleFar`, `BlackHoleLook`, `DebugBlackHole`, `BlackHoleReadout`;
-  - `docs/design/ui.md`, `docs/debug-commands.md`.
-- **Decisions pending, decided alone** (Running page): `n1128q-da-bh4-depth-method`, `n1128q-da-bh4-no-depth-write`, `n1128q-da-bh4-glass`, `n1128q-da-bh4-many-order`.
-- **Tests:**
-  - `FarSizeTest`: within two render distances a point is drawn where it is; past that, farther the farther, never past 0.95 of the far plane; the same slope where the pull-in starts; a pulled point keeps its direction.
-  - `BlackHoleReadoutTest`: the true depth, and drawn in.
-- **Stacked on** `bh4-shared-types` (itself on `bh4-readout` and `bh4-swirl-time`).
-- Client look: 2026-11-28, the stretch's client batch: 2,000 blocks from a medium black hole (drawn in at 726 b, past the chunks), an 11 by 17 stone wall 120 blocks out across the line hid its glow, and only the HUD's mark stayed over the wall.
-- **Idea:** `client/render/RelicBeaconRenderer` draws wreck beacons nearer at 0.8 of the render distance the same way, and may paint over blocks the same way (`n1128q-beacon-depth`, for the page).
-
-## Each black hole's own disk plane (black holes Phase 4, PR 6, 2026-11-28)
-- **What changed:** every black hole's accretion disk lay the same way: level, tilted 4 degrees about east, turning clockwise seen from above. Now each lies and turns its own way, from a hash of its middle's block (`blackhole/BlackHoleDisk.of`, SplitMix64), as the page's defaults have it:
-  - a yaw of 0 to 360 degrees about the vertical, seeded (`n1128q-bh4-tilt`);
-  - the spike's 4-degree tilt for every one, so from level flight a disk is seen almost edge-on, the Interstellar view (`n1128q-bh4-tilt`);
-  - a spin either way, seeded, so the brighter side lands differently on two black holes in sight (`n1128q-bh4-spin`).
-- `BlackHoleDisk` is common code with nothing of the client in it, so a later phase (an orbit's plane, the Helm) can tell the same plane with nothing sent or saved. No payload, save or datapack changed. The middles come from the region grid, so a change to the region config moves the black holes and so turns their disks.
-- **Drawn:** the full look (`BlackHoleLook`) draws on the black hole's own axes. The test black hole of `debug attractor` and the preview take theirs from their own middles. `/vrphoto blackhole here <radius> <yaw> <tilt> [<spin>]` forces one for shots, and its chat line says which way the disk lies. `/vrclient blackholes` ends each line with it ("disk yaw 90°, tilt 4°, turning clockwise from above"). Real black holes get the full look in PR 8; the far disc has no disk.
-- **Where:**
-  - `blackhole/BlackHoleDisk` (new, pure);
-  - `client/render/BlackHoleLook`, `BlackHoleShape` (`along`), `DebugBlackHole`, `BlackHoleReadout`, `BlackHoleFar`;
-  - `docs/debug-commands.md`.
-- **Tests:**
-  - `BlackHoleDiskTest`:
-    - one middle always gives the same disk, anywhere in its block;
-    - the axes are unit and square, and the normal is their cross;
-    - every disk has the spike's tilt and a yaw from 0 to 360;
-    - no yaw is the spike's plane, a turn the other way lies in the same plane, and a quarter yaw turns u to north;
-    - over 10,000 middles one to a region, all eight 45-degree yaw sectors come up, and between 45 and 55% turn clockwise;
-    - neighbouring regions' disks differ.
-  - `BlackHoleReadoutTest`: the line's end.
-- **Stacked on** `bh4-split` (Phase 4 PR 5).
-- **Decisions pending:** the tilt and the spin are the page's rows `n1128q-bh4-tilt` and `n1128q-bh4-spin`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: `here 8 0 4 1`, `here 8 90 4 1` and `here 8 90 4 -1` from pitch 30: the bright side moves as the heading turns, then swaps sides with the spin; the chat line names yaw, tilt and the way round each time. The new text is a debug command's and a debug read-out's.
-
-## The black hole look from close in and from inside the photon ring (black holes Phase 4, PR 10, 2026-11-28)
-- **What changed:** the full look (a real black hole near enough, the test black hole of `debug attractor`, `/vrphoto blackhole here`):
-  - **Exposure** (`BlackHoleShape.exposure`): the additive glow of a disk across most of the screen washed the view, and the HUD's warning rows over it, toward white. Now the disk and the bent image of its far side dim as the disk fills the screen. They stay whole while it spans under a fifth of the screen's height, then fall smoothly to 45% as it spans all of it. The photon ring is never dimmed. That is the page's default `n1128q-bh4-exposure`.
-  - **Inside the photon ring** (`BlackHoleShape.insideRing`, only a creative or spectating camera gets there, as the edge takes the rest): the disk alone is drawn. A camera-facing shadow round a point the camera is inside of is no shape at all. That is the page's default `n1128q-bh4-inside`, groundwork before Phase 5's orbits.
-- **Where:** `client/render/BlackHoleShape`, `BlackHoleLook`.
-- **Tests:** `BlackHoleShapeTest`:
-  - the glow is whole under a fifth of the screen, the floor across all of it and beyond, and never jumps;
-  - the shadow is left out exactly from inside the photon ring.
-- **Stacked on** `bh4-appear` (Phase 4 PR 9).
-- **Decisions pending:** `n1128q-bh4-exposure` and `n1128q-bh4-inside`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: the test black hole (edge 16) from 400, 150, 60 and 30 blocks: the disk dims as it fills the screen and is never washed white. The body's black hole row stayed readable at 150 blocks from a real medium black hole, so PR 12 (bh4-hud-backdrop) is not built. The spectator look from inside the photon ring was not taken. No text a player reads changed.
-
-## Client options for the black hole look: an on/off for the full look, and three quality levels (the owner's answer, `n1128q-bh4-config`, 2026-11-28; black holes Phase 4)
-- **What changed:** Phase 4 PR 7 (`bh4-cost`) left the look with no option, as the page recommended; the owner chose an on/off for the full look and quality levels. Two client options in a new `blackHoles` section: `fullLook` (on) and `quality` (HIGH). Off, no black hole shows the full look, so every one stays the far disc and ring at any distance. HIGH is the look as designed (up to 4 full looks, 64 to 128 segments and 6 to 10 bands by size, every mote the Particles option allows); MEDIUM takes 2 at a time, up to half the detail (96 segments, 8 bands) and half the motes; LOW 1, the least detail (64, 6) and no motes. The test black hole's preview keeps the full look whatever `fullLook` says (the page's Keep of `n1128q-da-bh4-debug-slot`) and follows the quality.
-- **Where:** `client/render/BlackHoleQuality` (new), `client/render/BlackHoleShape` (`fullSegments` and `rings` with a most), `client/render/BlackHoleLook`, `client/render/BlackHoleFar`, `ClientConfig`; `docs/design/ui.md`, `docs/design/extension-points.md` ("Fixed sets").
-- **Tests:** `BlackHoleQualityTest`: the defaults keep the look as designed; off, none shows the full look at any level; each level draws fewer full looks, less detail and fewer motes than the one over it.
-- Client look: at the medium hole from 576 blocks, with the client config changed while the game ran (it reloads at once): HIGH and MEDIUM drew the same 936 quads there (the hole is small enough that both sit at the least detail), LOW 768, and the three looked alike; `fullLook = false` left only the far disc and its glow (78 quads) and the read-out dropped "the full look". Options, Black holes in the menu was not opened.
-- **Decisions pending (for the owner):** the levels' numbers (`n1128r-bh4-quality-levels`, numbers stay questions): MEDIUM 2 looks, half the detail, half the motes; LOW 1, the least detail, no motes. Built so until answered.
-
-## Matter spiralling into a black hole (black holes Phase 4, PR 11, 2026-11-28)
-- **What changed:** with the full look whole (a real black hole near enough, the test black hole of `debug attractor`, `/vrphoto blackhole here`), small motes of matter spiral in. These are the owner's "particles", drawn with the look itself rather than by the particle engine. The engine culls unforced particles past 32 blocks, caps each layer at 16,384 shared with Create, and a custom additive sheet would leak its blend (ImmediatelyFast).
-  - Each mote (`client/render/InfallMotes`, pure) lives about 24 seconds, each its own. It drifts in the disk's plane, with a little height, from 5.8 shadow radii in to 1.25. It turns the disk's way faster the nearer it is, as the inverse 1.5 power of its distance, then begins again.
-  - It fades in at the start of a life, then reddens and dims to nothing before the edge, never seen to cross (`n1128q-bh4-mote-end`).
-  - There are 192 a black hole at Particles All, 64 at Decreased and none at Minimal (`n1128q-bh4-motes`). They are not tied to reduceFlashing, as nothing blinks (`n1128q-bh4-reduce-flashing`).
-  - They are drawn only at the full look's whole strength, and once a mote would be 1.5 pixels or more. A mote nearing the camera fades out from 6 pixels across and is gone at 12 (`InfallMotes.nearFade`): the camera can sit inside the motes' span, 5.8 shadow radii out, and the stretch's client look found one drawn as a square across a quarter of the screen 60 blocks from the test black hole. Each is a small square facing the camera, in the disk's two passes by which side of the middle it lies, so they add no draw call.
-  - `/vrclient blackholes` counts them in the full look's line.
-- **Where:** `client/render/InfallMotes` (new, pure), `BlackHoleLook`, `BlackHoleReadout`, `DebugBlackHole`; `docs/design/ui.md`, `docs/debug-commands.md`.
-- **Tests:**
-  - `InfallMotesTest`:
-    - a mote stays near the disk's plane, within its span, and shows from 0 to 1;
-    - over a life it only falls inward, turning faster and faster, and shows nothing at the edge;
-    - each black hole's motes are its own, and the same every time;
-    - the Particles option sets how many;
-    - a mote reddens toward the edge and is drawn from 1.5 pixels.
-    - a mote nearing the camera fades out rather than filling the view.
-  - `BlackHoleReadoutTest`: the full look's line.
-- **Stacked on** `bh4-exposure` (Phase 4 PR 10).
-- **Decisions pending:** `n1128q-bh4-motes`, `n1128q-bh4-mote-end` and `n1128q-bh4-reduce-flashing`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: 192 motes at 150 blocks from the test black hole, orange specks along the disk; none at 400 (under 1.5 pixels). At 60 blocks one passing by the camera was drawn as a square across a quarter of the screen, fixed in this PR before it merged (`InfallMotes.nearFade`) and looked at again at 150, 60 and 30 blocks. Up close the motes read as small hard squares, not soft points: a look for the owner.
-- The new text is a debug read-out's.
-
-## `/vrclient blackholes`: a read-out of every black hole drawn (black holes Phase 4, PR 1, 2026-11-28)
-- **What changed:** a read-only client command, beside `/vrclient statics`. It lists each black hole the server last told of, nearest first, as the last frame drew it: its middle, edge, distance and sight; at its true place or drawn nearer, and by how much; its shadow's radius on screen in pixels, and whether the 3-pixel floor holds it up; and how far it has faded in and been dimmed. With it, each later Phase 4 check is a read, not a guess from pixels. Two fixes ride along:
-  - the "black holes in sight" list is now counted as a list the server sends (`ClientResets.registerSent`), so `/vrclient statics` no longer reads it as a leak straight after joining near one;
-  - the preview's wording: `/vrphoto blackhole here <radius>` makes a shadow `radius` blocks round (the edge radius), not across.
-- **Where:**
-  - `client/render/BlackHoleReadout` (new, pure);
-  - `client/render/BlackHoleFar` keeps the last frame's camera, its farthest drawing distance and one pixel's share, and has `readout()`;
-  - `client/ClientResetEvents` (the command);
-  - `client/render/BlackHoleLook` (the preview's line);
-  - `docs/debug-commands.md`.
-- **Decided alone** (a debug aid, the trial to 2026-12-04): Running page row `n1128q-da-bh-readout`.
-- **Tests:** `BlackHoleReadoutTest` covers:
-  - the true place and drawn nearer;
-  - the shadow in pixels;
-  - the floor and its dimming;
-  - the fade;
-  - why one is not drawn;
-  - the heading.
-- Client look: 2026-11-28, the stretch's client batch: after `debug blackhole goto`, `/vrclient blackholes` listed the medium black hole with its distance, sight, depth ("drawn in at 531 b, past the chunks"), shadow in pixels, detail and disk, and the frame's line.
-
-## The full look reaches the real black holes (black holes Phase 4, PR 8, 2026-11-28)
-- **What changed:** a real black hole in deep space was only ever a far disc (a black disc in a warm ring and glow). Now `BlackHoleFar`, the one renderer of real black holes, cross-fades the biggest on screen into the full look:
-  - **The band** (`BlackHoleShape.lookWeight`): as a black hole's shadow grows from 4 to 10 pixels round on screen (a medium one at about 4,600 to 1,850 blocks at 1080p), the full look's light rises from 0 to all of it by a smoothstep, and the far disc's ring and glow fall by the same. That is the page's default `n1128q-bh4-band`.
-  - **One shadow:** a black hole showing any of the full look draws its shadow there, between the disk's far half and its near one, at its sight's fade as the far disc's is, so the shadow never doubles or greys.
-  - **The cap** (`BlackHoleShape.pickFull`): the 4 biggest on screen get it, ties going by their middles so the pick never flickers; the rest stay far discs. That is the page's default `n1128q-bh4-cap`.
-  - Each on its own disk plane (`BlackHoleDisk`, PR 6) and at the detail of its size (PR 7). Out of the frame's view, by the disk's reach once it is big enough, it is not drawn.
-  - Deep space only, as before. The test black hole of `debug attractor` and `/vrphoto blackhole here` keep the full look at any size and anywhere.
-  - `/vrclient blackholes` says how much of the full look each shows ("the full look at 0.45").
-- **Where:**
-  - `client/render/BlackHoleFar`, `BlackHoleLook` (a strength and a shadow alpha), `BlackHoleShape` (`lookWeight`, `pickFull`), `BlackHoleReadout`;
-  - `docs/design/ui.md`, `plans.md`, `art.md`.
-- **Tests:**
-  - `BlackHoleShapeTest`: the weight is 0 at 4 pixels and under, 1 at 10 and over, 0.5 at 7, smooth and rising, and 0 for NaN, the far disc showing the rest. The pick takes the biggest, both of a tie with room, the first by its middle without room whichever way they are listed, and none under the band.
-  - `BlackHoleReadoutTest`: the weight's words.
-- **Stacked on** `bh4-cost` (Phase 4 PR 7).
-- **Decisions pending:** `n1128q-bh4-band`, `n1128q-bh4-cap`, `n1128q-bh4-sizes` and `n1128q-bh4-models`, built as recommended.
-- Client look: 2026-11-28, the stretch's client batch: toward a medium black hole on one line, the read-out gave 1.6 px and "fading in 0.13" at 7,900 blocks, 4.1 px and "the full look at 0.00" at 3,000 (a weight just over 0, rounded; it reads 0.01 since `bh4-client-look`), 6.2 px at 0.30 at 2,000, 8.2 px at 0.79 at 1,500, 21.5 px and the full look at 576 and 82.8 px at 150, with no pop between shots. The new text is a debug read-out's.
-
-## The black hole disk without spokes, and the full look drawn with no garbage (black holes Phase 4, PR 4, 2026-11-28)
-- **What changed:** the full look (`/vrphoto blackhole here`, the test black hole of `debug attractor`):
-  - **No spokes.** The disk's and the bent image's brightness was taken at the middle of each of the 128 pieces round the hole, so two neighbours met with a step at their shared edge, seen from above as flat wedges (`docs/images/black-hole-spike-above.png`). Each vertex now takes its own angle's brightness, so neighbours share their edge's.
-  - **No garbage.** A look made about 20,000 `Vector3f` and `float[]` objects a frame. Now the disk's brightness at every vertex goes into one kept array a frame, and the angles and the colour of each band are tables built once. The look is drawn from plain floats.
-  - The rest of the look is as it was (the swirl in double precision came in `bh4-swirl-time`).
-- **Where:**
-  - `client/render/BlackHoleShape`, pure: `heat`, `approach`, `nearSide`, `brightness`, `diskBrightness`, `arcWeight`, `quads`, and the look's piece counts;
-  - `client/render/BlackHoleLook`.
-- **Tests:** `BlackHoleShapeTest`, six new:
-  - the disk is hotter inward in every channel;
-  - the side turning toward the viewer is brighter, and the disk fades outward;
-  - its brightness is taken at each vertex's own angle, and the last edge round meets the first;
-  - the near half is the one on the viewer's side;
-  - the bent image is brightest along the disk's normal;
-  - the full look stays within 2,300 quads (it is 2,048).
-- **Stacked on** `bh4-depth` (Phase 4 PR 3).
-- Client look: 2026-11-28, the stretch's client batch, at the top of the Phase 4 stack, so with PRs 5 to 11: `/vrphoto blackhole here 8` with time frozen, orbited at pitch 60 and 89: no straight spokes. The swirl shows as about a dozen soft curved arms, stronger than the spike's wisps in `docs/images/black-hole-spike-above.png`. Seen level, the 4-degree disk is a thin line with the shadow's halo, where the spike's level shot showed a broad band (that shot's camera was above the disk's plane). No text a player reads changed.
-- **Decisions pending:** None.
-
-## The black hole look's render types and debug slot out of the spike, far discs in two draw calls (black holes Phase 4, PR 2, 2026-11-28)
-- **What changed:** a refactor with nothing to see, so the later steps of Phase 4 have one place for each piece:
-  - the glow's render type is now `BlackHoleRenderTypes.GLOW`, not sorted on upload, since added light comes out the same in any order;
-  - the one black hole drawn for tuning (the test black hole of `debug attractor`, and `/vrphoto blackhole here|clear`) is now `DebugBlackHole`, with its "test black hole" line in `/vrclient statics`;
-  - `BlackHoleLook` is now a stateless `draw` of the full look;
-  - `BlackHoleFar` draws every far disc's shadow, then every glow: two draw calls in all, not two for each black hole in sight. Each shadow still writes depth, so a far glow behind a nearer shadow stays hidden, as before.
-- **Where:**
-  - `client/render/BlackHoleRenderTypes`, `DebugBlackHole` (new);
-  - `client/render/BlackHoleLook`, `BlackHoleFar`;
-  - `VoidReclaimerClient` (the test black hole's handler);
-  - `debug/DebugAttractor` (a comment);
-  - `docs/debug-commands.md`.
-- **Tests:** no new logic; `FarSizeTest`, `DebugCommandsListedTest` and fastTest. Stacked on `bh4-readout` and `bh4-swirl-time`.
-- Not seen in a client yet: the same shots on main and the branch (`/vrphoto blackhole here 8`, `debug blackhole goto`, 3,000 blocks from a small black hole), compared, for the stretch's client batch.
-
-## The black hole's bent image an even ring face-on, and the near half's split proven (black holes Phase 4, PR 5, 2026-11-28)
-- **What changed:** the full look (`/vrphoto blackhole here`, the test black hole of `debug attractor`):
-  - **The bent image of the far side** (the arcs over and under the shadow) was brightest along the disk's normal as seen on screen, made unit whatever the tilt. Seen nearly face-on, that direction swung round with the smallest turn of the camera, and the two lobes swung with it. Now the lobes are weighted by how far the disk is from face-on (the square of the normal's length on screen). Face-on the image is an even ring, and between, a smooth blend. Its mean brightness round the ring is the same at every tilt, so turning about the hole neither brightens nor dims it. Edge-on nothing changed.
-  - **The near half's split** (which pieces of the disk are drawn after the shadow): the plan took it to be by the camera's forward, wrong with the hole off the middle of the screen or the camera inside the disk. It was already by the hole's own line of sight, against the plane square to it through the middle, where the shadow is drawn; and by the piece's angle alone, since every band along one angle lies on the same side. So nothing changed there but the tests, and the disk's axes moved to `BlackHoleShape` (`alongU`, `alongV`), so the tests use what the look uses.
-  - Left out of the plan's step: skipping the disk's pieces within a block of the camera. A piece is up to 8 blocks across on a 16-block black hole, so skipping the one the camera is over would leave a dark square in the disk below it. The near plane clips a piece through the camera anyway.
-- **Where:** `client/render/BlackHoleShape` (`arcWeight`, `alongU`, `alongV`, the disk's axes), `client/render/BlackHoleLook`.
-- **Tests:** in `BlackHoleShapeTest`:
-  - with the camera inside the disk, 3 radii out in its plane, the pieces between it and the middle are in front and those beyond are behind;
-  - with the hole 30 degrees off the middle of the screen, a piece nearer along the camera's forward but beyond the plane goes behind;
-  - the bent image is even face-on, the edge-on lobes are as before, and from face-on to edge-on nothing jumps and the mean stays.
-- **Stacked on** `bh4-shape` (Phase 4 PR 4).
-- **Decisions pending, decided alone** (Running page): `n1128q-da-bh4-even-ring`, the face-on ring at the lobes' mean brightness and no skip near the camera.
-- Client look: 2026-11-28, the stretch's client batch: orbit shots at pitch 0, 10, 30, 60 and 89 round `/vrphoto blackhole here 8`: a thin line level, the bright side (the spike's Doppler) clear at 10 and 30, swirl arms all round at 60, and by 89 an even ring. The inside-the-disk pass (24 blocks out in its plane) was not looked at. No text a player reads changed.
-
-## The black hole disk's swirl no longer freezes in an old world (black holes Phase 4, 2026-11-28)
-- **What changed:** the look's accretion disk (`/vrphoto blackhole here`, the test black hole of `debug attractor`) swirls by the world's game time.
-  - **Before:** it used `Mth.sin` in floats. That table's index stops at the largest int once the phase passes about 206,000, so after about six hours of world time the inner streaks froze, and the outer ones soon after. A float time also stepped as the world aged.
-  - **Now:** the swirl is worked out in double precision with `Math.sin`, from a double time. Found by the Phase 4 plan's survey of the spike.
-- **Where:**
-  - `client/render/BlackHoleShape` (new, pure: `seconds`, `swirl`), the home of the look's pure shape as Phase 4 goes on;
-  - `client/render/BlackHoleLook`.
-- **Tests:** `BlackHoleShapeTest` checks three things:
-  - the swirl moves at a place over a second, in a new world and after 1, 7, 100 and 10,000 hours;
-  - it stays between 0.44 and 1;
-  - the seconds keep a tick's fraction in an old world.
-- Client look: 2026-11-28, the stretch's client batch: the test world aged to game time 443,362 (over six hours) with `/tick sprint 400000`, then two shots a second apart 67 blocks from a medium black hole: the whole disk's light changed between them, not only the motes, so the swirl still turns. No text a player reads changed.
-
-## Each black hole's disk tips by its own seeded tilt, 2 to 20 degrees (the owner's answer, `n1128q-bh4-tilt`, 2026-11-28; black holes Phase 4)
-- **What changed:** Phase 4 PR 6 (`bh4-disk-basis`) gave every black hole the spike's 4-degree tilt with its own seeded yaw and spin, as the page recommended; the owner chose a seeded yaw and a seeded tilt of 2 to 20 degrees. `BlackHoleDisk.of` now takes the tilt from its own stir of the middle's hash, even over 2 to 20 degrees, so the yaw and spin each black hole had are kept, the same black hole always tips the same way, and one shows its disk nearly edge-on from level flight where another shows more of its face. A preview black hole (`/vrphoto blackhole here`) given no disk still takes the spike's 4 degrees (`SPIKE_TILT_DEGREES`).
-- **Where:** `blackhole/BlackHoleDisk` (`TILT_MIN_DEGREES`, `TILT_MAX_DEGREES`, `SPIKE_TILT_DEGREES`, `of`), `client/render/DebugBlackHole`; `docs/design/ui.md`.
-- **Tests:** `BlackHoleDiskTest`: one middle always gives the same tilt; every disk tilts 2 to 20 degrees, its face rising by that tilt, spread over the whole range (500 middles, fewer than 3 and more than 19 degrees both met, each half holding over 180).
-- Client look: 2026-11-29, in the test client: the medium black hole at 34410 710 22989 now reads "tilt 12°" in `/vrclient blackholes` (it was 4°) and, 576 blocks off with the full look, shows more of its disk's face, the swirl's arms across it; a preview at the top of the range (`/vrphoto blackhole here 16 30 20 1`, 192 blocks ahead) shows the near half crossing the shadow and the motes, nothing drawn wrong.
 
 ## close-1129b: the close of the 11-28 to 29 night stretch (2026-11-29)
 Docs only. The stretch of 2026-11-28 to 29 (about 21:25 to 05:25, unattended) took its approved work first: the known issues L76, L134, L55 and L44, black holes Phase 4 (the look, with the owner's answers of 2026-11-28 on its tilt, its config and its quality levels) and the eight Build-it answers of that evening. Then known issues, read-only debug aids under the standing yes and the decide-and-log trial, and page rows for new ideas (https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs).
@@ -1265,13 +463,6 @@ The owner's answer of 2026-11-29, `n1128t-debug-hold-letgo`: "Build it". It was 
 - The form (one line a stack, a `hand` word for the held item) is mine: row `n1129a-da-debug-unreadable-form` on the Running page.
 - Not seen in a client: a debug command's chat lines; the unit test holds their words.
 
-## A dock keeps the frame's own tether and effects (L76, part, 2026-11-28)
-- **What changed:** a frame that a body docks into kept nothing of its own tether or effects: `Docks.part` put it back with `TetherData.NONE` and no effects. Now the dock (`LinkState.Dock`, saved in the player file) also keeps the frame's tether (`frame_tether`: its anchor, whether it was clipped, the recall teleport's cooldown; a winch in mid-pull never carries over, as for any snapshot) and its effects (`frame_effects`, each as `MobEffectInstance.save` wrote it, held as a parked shell holds them, so they do not count down while docked). An undock gives them back to the frame; the escape pod gives back the tether, and its wreck keeps no effects, as every wreck (`Wrecks.make`). A frame put back beyond its leash (16 blocks, `tether.length`) from its anchor, or in another level, comes back unclipped, keeping the anchor and the cooldown: nothing held it on its way there, and a leash met from beyond its length stops a body leaving (`Docks.leftClipped`; the reviewer's finding). The two fly on the docked body's own tether and effects, as before.
-- **Saves:** a dock saved before reads as keeping none (as now). A tether that can't be read costs the tether alone, not the dock's health and charge; an effect of a mod that has gone stays in the list as saved and is handed back as it was.
-- **Left of L76:** the two still take the frame's yaw and pitch by a teleport, not its body heading, and an undock on a deck still puts the frame back with no hold (the known-issues line, narrowed).
-- **Tests:** `LinkStateTest.aDockKeepsTheFramesTetherAndEffectsThroughASaveAndADockFromBeforeHasNone`; `DockingGameTests.aDroneDocksIntoItsMechAndLeavesWithNothingLost` now gives the Mech a clipped tether and Speed, the Drone its own tether and Night Vision, and checks each keeps its own through the dock and the undock; the restart pair `aDockAndAnUndockOutliveACrash` checks the second Mech's tether and effects are in the dock after the crash. Seven faults caught (the codec writing no effects, the dock sharing the caller's tags, the dock not keeping the tether, the undock not giving the effects back, the codec writing no tether: caught by the restart pair; the put-back keeping a far clip, and unclipping a near one: the round trip also checks a frame put back 5 blocks from its anchor stays clipped).
-- Not seen in a client: nothing a player reads changed.
-
 ## link docks: a dock's saved state in one command (L76 follow-up, the owner's answer n1128p-dock-readout, 2026-11-29)
 - **What changed:** a read-only `/void_reclaimer link docks <player>` lists each frame the player's body is docked into, as the link state keeps it while the two fly as one: the frame's id and link number, the docked body's own health and the frame's own charge (which wait there), and the frame's own tether (its anchor, clipped or not, recalling, when the recall is ready) and effects (each with its level and seconds left, and one of a mod that has gone marked "can't be read: kept as saved"), which go back to the frame at the undock (L76).
 - **Why:** a dock's saved state could be read only through a restart test or the player file.
@@ -1288,15 +479,6 @@ The owner's answer of 2026-11-29, `n1128t-debug-hold-letgo`: "Build it". It was 
 - **Faults:** 1 of 1 caught: the plot rule left out (`Ships.shipAt` not asked), the item judged in the plot is taken.
 - **Decided alone:** row `n1129c-da-edge-plot-test` (a test, the decide-and-log trial).
 - Not seen in a client: nothing a player sees changed.
-
-## A parked big body let go is lifted clear by its own boxes (2026-11-28, `held-big-lift`)
-Known issue L44, first part (the Omen handed L44 to the T14 in stretch 11-28b): a parked big body's lift clear at release went by its one small entity box. `Holds.liftClear` built the box a body has once let go from `getDimensions`, world-upright at its feet. A parked Frigate rests on its lowest box (its fin), whose bottom is a fin's depth under its feet, so that small box stood clear above the deck and never asked for a lift. The body was then let go with its 29 real boxes resting on the deck within a hair, and with no gap: the gap a small body gets (`LIFT_GAP`, 0.1) came only with a lift. A deck that moves on, a spinning or turning one, could then reach its boxes on the next tick.
-- **Fix:** `liftClear` lifts by `Holds.letGoBoxes`: the body's world-upright box at its real size, which vanilla's move and Sable's collision go by once it is let go, and for a parked big body with boxes of its own (`BodyBoxes.Kind.BOXES`) those too (`BodyBoxes.place`, at the heading `parkedHeading` gives back to it, the one it flies on with). A big body is given the real gap where there is room even when it needs no lift, as its own boxes are let go as they stood, resting on the deck; a small body is lifted as before. The ship's blocks are gathered once over the whole lift (`shipBlocks`) and each step is tested against them (`meets`, each box a hair smaller so touching is not overlapping), not gathered again at every 0.02 step.
-- **Found on the way:** a body's real box is a player's, 0.6 by 1.8, whatever its scale (`getBbWidth`, the size `setPos` builds it at). `getDimensions(getPose())`, which the lift went by before, gives the scaled box, 4.8 by 14.4 for a Titan, which the body never has, so a big body on a turned deck was lifted further than it needed: a Titan on a deck turned 20° about 0.9 instead of 0.2.
-- **Tests:** `HeldBigLetGoGameTests` (batch `held_big_let_go`, which sets `holdBodies` and puts it back after), on a deck turned 20°: `aParkedFrigateLetGoIsLiftedClearByItsOwnBoxes` (616_000): a parked Frigate rests with its lowest box 0.0000 off the deck and its upright box 0.2874 clear; let go, it is lifted 0.1000, its own boxes 0.1000 off (29 boxes). `aParkedTitanLetGoHasItsUprightBoxClearOfTheDeck` (617_000): a parked Titan's neck reaches its feet, so its upright box starts 0.1026 in the deck; let go, it is lifted 0.2200, the upright box 0.1174 clear and its own boxes 0.2200 off (19 boxes).
-- **Faults (`tools/fault.py`):** the big body's gap taken out (a gap only after a lift, as before): `aParkedFrigateLetGo` caught it ("0.0000 once let go", main's behaviour); the upright box kept only for a body with no boxes of its own (the reviewer's finding): `aParkedTitanLetGo` caught it ("let go with a box in the deck"). 2 of 2. The test reads both box sets itself, not through `letGoBoxes`, so a fault there fails the right assertion.
-- **Reviewer (Opus, high, on b6ee7b9a9):** one blocking finding, acted on: a big body still has its world-upright box once let go, which vanilla's move and Sable's collision go by, and the first version lifted by its own boxes alone, so a Titan on a turned deck was let go with that box in the deck; now both are cleared (the Titan test). Also acted on: only a `BOXES` chassis takes the big path (an `EXTRA` walker's arm boxes stand upright in flight), and the blocks are gathered once (a turned Titan's lift is several steps). Left as they are: a datapack size class that parks with boxes but has rank 0 or 1 is not turned back to its parked heading (`BodyTurning.resume`), so its boxes fly by its view; the gap does not ask the world's blocks or other ships, as a small body's never did. The reviewer's ideas (a `debug hold letgo` readout, a sweep over deck angles for each parking body) are under "Ideas for the owner".
-- `docs/known-issues/L44.md` is narrowed to the eyes, the wall check and the boots pull, which follow in their own PRs. `space/hold/CLAUDE.md` names `letGoBoxes` for the boxes once let go.
 
 ## A held mob climbs a ladder in its frame (known issue L38, 2026-11-29)
 - **What changed:** a mob held to a ship's frame (or the world's) stood at a ladder's foot: only a walking player's move ran the climb (`Holds.climbSweep`). Now a held mob's move does as vanilla's mobs do and as a held player's does: on a ladder standing square to its frame's up (`Holds.climbing`), its speed going in is capped (`HeldWalk.climb`, 0.15 a tick across up and down along it) and its fall forgotten, and after the move, when it walked into something and is on a ladder, its speed up is set to vanilla's 0.2 (`HeldWalk.climbUp`). A held mob has no air drag, so it climbs at 0.2 less its pull, about 0.12 a tick, where vanilla's mob climbs at 0.1176; it does not hold on as a sneaking player does.
@@ -1339,33 +521,6 @@ Known issue L44, first part (the Omen handed L44 to the T14 in stretch 11-28b): 
 - **Known issues (new files):** `docs/known-issues/kept-unread-other-keys.md` (a block that takes the component loses a key it has no list for; older than this PR) and `docs/known-issues/kept-unread-helper-2.md` (a printer whose saved schematic is not a compound loses it on break; older than this PR).
 - Not seen in a client: nothing a player reads changed.
 
-## A broken Station Core's or Relic Locker's item carries what it couldn't read (L134, part, 2026-11-28)
-- **What changed:** a Station Core or a Relic Locker that kept stacks it can't read (items of a mod that has gone, or known items with a gone mod's component) lost them when it broke, with a log line. Now it drops what it can read, as before, and its own item carries the rest whole in a new data component, `void_reclaimer:kept_unread` (`CustomData`, each list under the key the block saves it by: `Items` for the near slots, `more_items` for the Station Core's far ones), copied by the block's loot table (`dropSelfCarryingUnread`). Set down again from that item, the block keeps them again (`applyImplicitComponents`), and they read again once their mod is back, as any kept stack does. The tooltip of such an item says "Keeps N stack(s) for a missing mod: set down, it holds them again".
-- **Both ways a block breaks:** a player's break drops the contents before the loot is rolled, `Level.destroyBlock` (a tool, the world) rolls the loot first; `SavedStacks.dropKept` now drops only what can be read and gives the rest back for the block to keep, and the item takes only what can't be read, so each stack goes one way once in either order. A block emptied first (a command, or Sable once it has copied the block into a ship) carries nothing, as it drops nothing. An item that also holds the block's saved data (given by a command or an addon) is set down keeping each of its entries once.
-- **Never paid as a plain one:** a print places a block without the paying item's components, so the Swarm's refill and a nanite schematic print never pay with an item that carries what its block could not read (`SavedStacks.carriesUnread`, in `SchematicPrint.source`): with a plain one there the plain one pays, with only a carrying one nothing does. Create's own Schematicannon, fed from a chest, matches by item alone and would use one up; that is outside our code and stays in L134.
-- **Not lost now, still lost:** a block removed with no drop loses them, as it loses all it holds, and the log line now says so: a creative break, a block salvaged by the Salvage Tool or the salvage turtle (a wreck's Relic Locker is the common case), a break that can't harvest, `doTileDrops` off, `/setblock`, a black hole, and an explosion that destroys the item (its loot keeps the explosion's chance) while the readable contents spill. The Blueprint Printer's schematic, the Relay's and Uplink Seat's ion shields, and salvage are the rest of L134.
-- **Tests:** `KeptItemsGameTests.aStationCoreItemCarriesWhatItCantReadAndSetDownKeepsIt` and `aRelicLockerItemCarriesWhatItCantReadAndSetDownKeepsIt` (a player's break, set down from the item, broken again by the world: each stack carried once each time); `aBrokenLockerDropsWhatItKeptThatCanBeRead` and `aBrokenStationCoreDropsWhatItKeptThatCanBeRead` now also hold that the item carries what can't be read, and nothing when the block was emptied first; the restart pair `aKeptItemThatCantBeReadOutlivesARestart` now also keeps a broken core's and locker's items in a chest through a real stop, and a core set down from one; `aPrintNeverPaysWithAnItemThatCarriesWhatItCantRead`; the unit test `TakeUnreadTest` (an entry kept already is not added twice, two equal carried entries are both kept). Seven faults caught before the review's fixes.
-- **Reviewer:** nothing to fix before merge; both break orders hold, and nothing reads a carried stack before the block keeps it again. Fixed from its findings: the prints above, the log line that said the item carries them when nothing dropped, the dedup now against what the block kept only (the note's creative-pick reason was wrong: a pick carries no kept list), a test Javadoc that lost its method, and the tooltip reading the tag instead of copying it every frame. Left in L134: salvage, the explosion's chance, Create's Schematicannon.
-
-## Decided alone (yours to undo)
-- (n1128p-da-kept-unread-tooltip) The kept item's tooltip reads "Keeps N stack(s) for a missing mod: set down, it holds them again", in gray, under the name: the Fabricator's goggles already say "kept for a missing mod".
-
-Client look: 2026-11-28, the stretch's client batch, at the top of the Phase 4 stack: a Station Core given `kept_unread` with one stack from `gone_mod` shows "Keeps 1 stack(s) for a missing mod: set down, it holds them again" under its description, whole on one line, in the creative inventory at GUI scale 2.
-
-## A broken Relay's, Uplink Seat's or Blueprint Printer's item carries what it couldn't read (L134, part 2, 2026-11-28)
-- **What changed:** part 1's way for three more blocks. A Link Relay or an Uplink Seat that kept an ion shield it can't read (a gone mod's component), and a Blueprint Printer that kept such a schematic, lost it when broken, with a log line. Now each drops what it can read, as before, and its own item carries the rest whole in `void_reclaimer:kept_unread` (the shields under `kept_ion_shields`, the printer's schematic as a list of one under `schematic`), copied by its loot table (`dropSelfCarryingUnread`, now also for these three); set down from that item, the block keeps it again. A printer set down already holding a schematic, or keeping one, takes none from the item.
-- **Where:** `link/IonShields.withUpgrade` drops only the kept shields that can be read and logs the rest as carried; `RelayBlockEntity` and `UplinkSeatBlockEntity` carry and take back their kept shields; `BlueprintPrinterBlockEntity.drops` leaves a kept schematic it can't read for its item (a player's break drops its contents before the loot is rolled), and carries and takes it back; `datagen/ModBlockLootProvider`; `docs/design/extension-points.md` and `replicator-and-tools.md`.
-- **Left of L134:** salvage, the explosion's chance on the block's item, Create's Schematicannon, a Relic Locker given a loot table later writing it over what it kept, and the goggles of the core, locker, relay and seat not saying they keep any.
-- **The review's fixes (the reviewer agent, saved data):**
-  - The Blueprint Printer's own payment from the storage beside it (`reserve`) took an item carrying what its block can't read as a plain one, and placed a plain block, losing it: now it skips one, as part 1's prints do (`aPrinterNeverPaysWithAnItemThatCarriesWhatItCantRead`, on `BlueprintPrinterBlockEntity.wouldTake`, for tests).
-  - Nothing tested that a kept shield that can be read is not carried as well as dropped (a mutation that doubles it passed): the two readable-shield tests now check the block's own item carries only the one it can't read.
-  - A printer set down already keeping a schematic left its item's carried one among its components, and broken, its own wrote over it: it now carries both (`aPrinterKeepingASchematicCarriesItsItemsOneOnToo`); an item carrying more than one (only a command makes one) is logged as keeping the first.
-  - `IonShields.withUpgrade`'s log line says, as part 1's does, that a creative break, salvage or an explosion that destroys the item loses them.
-  - Left in L134: a carried shield whose mod has come back shields the block only once the chunk loads again; a recipe, salvage or the Replicator taking a carrying item as an ingredient (`n1128q-ingredient-carrying`).
-  - The reviewer's ideas, on the Running page: one shared payment check with a source test (`n1128q-pays-as-plain`), one shared helper for blocks that keep unread stacks (`n1128q-kept-unread-helper`); its `debug kept <pos>` is `n1128q-debug-unreadable-block`, already there.
-- **Tests:** `KeptItemsGameTests.aRelayItemCarriesAShieldItCantReadAndSetDownKeepsIt`, `anUplinkSeatItemCarriesAShieldItCantReadAndSetDownKeepsIt` and `aBlueprintPrinterItemCarriesASchematicItCantReadAndSetDownKeepsIt` (a player's break, set down from the item, broken again by the world: carried once each time), on part 1's helper, which now takes how a block's lists are read; and the review's two above.
-- Not seen in a client: the tooltip is part 1's line, unchanged.
-
 ## The let-go sweep: each parking body, four deck angles (2026-11-29, `letgo-angle-sweep`)
 Test only. The owner's answer of 2026-11-29, `n1128t-letgo-angle-sweep`: "Build it". It was the reviewer's idea on `held-big-lift`: that PR's blocking finding (a Titan's real box left in a deck turned 20°) was one body at one angle, and the sweep asks each.
 - **Tests:** `HeldLetGoSweepGameTests`, twelve of them. The Frigate (Ship size), the Shuttle and the Titan are each parked on a deck turned 0°, 20°, 45° and 90° (a wall), let go, and both box sets must be clear of the deck: its own boxes and its real box, which vanilla's move and Sable's collision go by. There is one batch per body, which sets `holdBodies` and puts it back after. `HeldBigLetGoGameTests.letGo` takes the deck's angle now. Its rest-on-the-lowest-box check moved into its own two tests, as the Shuttle does not (below).
@@ -1392,32 +547,6 @@ Test only. The owner's answer of 2026-11-29, `n1128t-letgo-angle-sweep`: "Build 
 - **Where:** `registry/SavedStacks` (`paysAsPlain`, `pays`), `nanite/SchematicPrint.source` (the Swarm's refill pays through it), `blueprint/BlueprintPrinterBlockEntity.reserve`.
 - **Tests:** `PaysAsPlainTest` (unit: plain and named items pay, a box with its slots, a worn tool and an item with a default component taken away do not; a plain requirement takes only a plain item, a strict one its own, a wear any that match; it boots the game, so it is off the `fastTest` list in `build.gradle`) and `PaysThroughSavedStacksTest` (a source check, apart so it runs in `fastTest`, that fails for code that matches a Create item requirement with `.matches(` or `ItemStack.isSameItem(` instead of `SavedStacks.pays`), and `KeptItemsGameTests.aPrintNeverPaysWithAnItemThatCarriesItsContents` (an Electrolyzer with its tanks in a nanite print, a Dust Tank with its dust at the printer).
 - Not seen in a client: no new text; a print's "missing" line is the one it had.
-
-## The pilot's HUD says when the Helm matches a vessel and when its parking hold is on (known issue L88, 2026-11-28)
-- **What changed:** a pilot had no lasting sign of either hold, only the chat line at the toggle.
-  - While the Helm matches another vessel's speed (Ctrl+Z), the speed row reads "12.0 b/s, MATCHED: Freighter", then "12.0 b/s MATCHED" where that does not fit (the word alone for a vessel with no name), then the speed alone. The cap's amber row still comes first.
-  - With the parking hold on, the leave row reads "BACKSPACE: LEAVE SEAT, PARKING HOLD ON", then "BACKSPACE: EXIT, PARKED".
-  - Both ride on rows that were there, so the stack is no taller on the smallest screen. The Helm's readout carries the matched vessel's name (null while matching none, "" for a vessel with no name) and the hold; it is read without the match's drop, which the tick does.
-- **Where:** `ship/HelmBlockEntity` (`Readout.matched`, `Readout.parked`, `matchedName`), `client/hud/PilotHudLayer` (`speedForms`, `leaveForms`), `datagen/ModLangProvider`; `docs/design/ui.md`; `docs/known-issues/L88.md` keeps its other two parts.
-- **Tests:**
-  - `PilotHudLayerTest`: the speed row names the matched vessel, then the word, then the speed; at the cap, the cap's row. The leave row names the parking hold.
-  - `AttitudeTest`: the match and the hold round-trip with the readout.
-  - `AeronauticsGameTests.aPilotIsToldWhenTheMatchedVesselDriftsOutOfRange`: the HUD is sent the matched vessel's name beside the ship and none past its range, and the parking hold.
-- **Decided alone** (`n1128q-da-pilot-match-park`): where the two show and their words.
-- Client look: 2026-11-29, in the test client (a scratch worktree with this branch, `beacon-depth` and `bh4-tilt-range` merged on main `be3e95d9a`): `scene ship`, `debug sit`, P: the leave row read "BACKSPACE: LEAVE SEAT, PARKING HOLD ON" in full at GUI 3, over the speed row; a 9-block stone slab assembled 15 blocks off and Ctrl+Z: the speed row read "0.0 b/s MATCHED", the form for a vessel with no name, right-aligned with the rows under it. The named form ("MATCHED: Freighter") was not seen: no command names a vessel; it falls back the same way where it does not fit.
-
-## A body let go off a fast-turning deck is not kicked (L55 closed, tests only, 2026-11-28)
-- **What changed:** nothing in the game. L55 said a pig let go on a deck turning at 0.3 rad/s was kicked 0.05 blocks a tick off its speed. It no longer is, and the cure was the release lift's gap of 2026-11-27 (`Holds.LIFT_GAP`, 71720fc07, row n1127g-release-lift-gap), which leaves the let-go box clear of the deck instead of 0.015 from it: with the gap set back to 0 (a fault run), the 0.3 rad/s test sees the kick again, 0.049 blocks a tick off its speed, all of it up, the body standing on the deck again, lifted only 0.24.
-- **Tests:** `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` (0.15 rad/s) and the new `aStandingBodyLetGoOffAFasterDeckIsNotKicked` (0.3 rad/s) share `letGoOnASpinningDeck`, which now watches ten ticks after letting go, not one: the first step must match the speed the deck gave the body within 0.02 blocks, and each step after it the one before within 0.03 (a pig's own wandering changes its step by up to about 0.014 a tick; the kick was 0.05), so a kick, or the turning deck meeting the body again, fails it. The log's `HOLD lift:` line gives the lift, the first step and the largest change of a step.
-- **Fault:** `Holds.LIFT_GAP` 0.1 to 0.0, caught by `aStandingBodyLetGoOffAFasterDeckIsNotKicked` (the lift 0.24, the first step 0.049 off, a step changing 0.043 within the ten ticks).
-- L55's file is deleted.
-- Not seen in a client: nothing a player reads changed.
-
-## The roll keys and the mouse share a big body's turn rate (L19 closed, 2026-11-28)
-- **What changed:** in a big body (client config `camera.craftMouseTurn`, on by default), the roll keys turned the view at up to the body's turn rate and the mouse at the body's rate as well, so rolling and turning together ran the view at about twice what the body follows, and the mouse stalled at the three-tick lead until the body caught up. Now the mouse gets what the roll leaves of the body's rate, the two sharing it as a right triangle's sides share its long side (`CraftTurn.mouseRate`): a roll at the body's whole rate leaves the mouse nothing, half of it leaves the mouse 87%, and with the keys up the mouse has it all, as before. The roll itself is unchanged. The owner's answer of 2026-11-28 on the Running page (n1128o-roll-and-mouse-lead, as recommended).
-- **Where:** `body/CraftTurn.mouseRate` (pure); `client/input/ClientFlightRoll` keeps how far the roll keys turn the view this tick and hands the rest to the mouse; `docs/design/hit-boxes.md`, "Heading".
-- **Tests:** `CraftTurnTest.theRollAndTheMouseShareTheBodysRate`.
-- Not seen in a client yet: a roll and a mouse sweep together in a Titan, for the stretch's client batch (no text a player reads changed).
 
 ## A parked Shuttle does not hover: it stood on the test's Gravity Generator (2026-11-29, `shuttle-parks-on-generator`)
 Test and docs only. `letgo-angle-sweep` (2c0893dd7) found a parked Shuttle resting with its own boxes 0.55 above the deck at every angle and filed it as a known issue (`shuttle-parks-hovering`). It was the test's own setup, not the game.
@@ -13690,6 +12819,84 @@ A body's break with its digging tool, or salvage, left a block's loot at rest wh
 - Not seen in a client: no text a player reads; the drops' rest is checked by the GameTests' speeds and places.
 - Left: catching by the block's cube misses contents a block pops outside it (a vanilla jukebox pops its disc at y + 1.01, which stays tossed); and `RemovalPaths`' at-rest check allows 0.5 blocks from the middle while vanilla's container spread reaches about 0.65, so the speed check is what proves the rest there.
 - Docs: `docs/design/machines-and-materials.md` ("Drops stay put"), `docs/design/replicator-and-tools.md` (salvage). The known issue `docs/known-issues/removal-paths-helper.md` is deleted.
+
+## Black holes: an armed guest keeps their place in a hull that spun through its catch-up's wait (2026-12-12, carried-frame-turn)
+- Fixes the known issue carried-frame-turn (found by the review of rejoin-dampener-frame). An orbit catch-up sets an armed guest, back at rest from a logout, at their place to the hull as it woke; it kept only the hull's middle then (`to - wokeAt`), so a hull that spun through the wait for the guest's client (its spin is kept) set the guest off their place by the turn, perhaps inside its blocks.
+- `ShipCatchUp.Behind` now keeps the hull's turn as it woke too (`wokeTurn`). The guest's move is `ShipKinematics.keptPlaceBy`: their offset from the hull's middle as it woke, turned by the change of turn about the middle, set at the landing's middle, the hull landing turned as it is now. In memory only: nothing saved changes.
+- The issue's jump case does not arise: a jump in the wait that carried the guest moves them past `Holds.MOST_MOVE` (5 blocks) from where they came back, which disarms them (`CrewAway.Armed.left`), so the catch-up no longer counts them as crew. A first GameTest of it (a 30-block jump through `Jumps.carryLoose` in the wait) found the guest 726 blocks off the caught-up deck, left behind as no crew; it was dropped with the jump part of the fix.
+- Design doc: `docs/design/ships-and-stations.md`, the catch-up's carry and its tests.
+- Tests: unit `ShipKinematicsTest.aGuestKeepsTheirPlaceToAHullThatTurnedSinceItWoke` (moved only, a quarter turn, two tilts keeping the place in the hull's coordinates); GameTest `BlackHoleCatchUpGameTests.anArmedGuestOfADeckThatSpunWhileItWaitedKeepsTheirPlaceInItsFrame` (a deck on a circle spinning at 0.25 rad/s, its armed guest 40 blocks off, waits 30 ticks for the guest's client: the deck turns over 0.2 rad, and the guest ends within 1.5 blocks of their place in the deck's frame).
+- Seen to fail: `tools/fault.py`, 2 of 2 caught: the move turned by the wake's turn only (unit: "expected (30.0, 1.0, -10.0), was (40.0, 1.0, 0.0)"), the wake's turn not passed to the carry, the old `to - wokeAt` (GameTest: "the guest is 16.6 blocks from their place in the deck's frame (it turned 0.43 rad while it waited") (faults in `~/Projects/reclaimer-audit/solo-1212c/carried-frame-turn/faults.txt`).
+- Left: a guest on a vessel that jumps during its catch-up's wait is disarmed by the jump's carry and left where it put them while the vessel is caught up without them (as above); a jump needs a seated pilot and a spool, rare in the wait's 100 ticks. Not filed: no play test met it. Filed as `docs/known-issues/catch-up-jump-leaves-guest.md` (the review: the guest left so is lost if a black hole's pull is near). Also left (review nits): the turn is about `pose.position()`, so blocks placed or broken aboard during the wait (moving the centre of mass) set the guest off by that shift, as before; Sable's `transformPosition` would be exact. The GameTest's frame check makes the same assumption. The guest's facing is not turned, as in live play.
+- Not seen in a client: no player text changes; the LAN test can look at a spinning deck.
+- Ref: `carried-frame-turn`, n1212c-da-carried-frame-turn.
+
+## Tests: the full CI record on 3d3840414 (2026-12-12, ci-green-3d3840414)
+- GitHub Actions green on 3d3840414 (1002 s, seed 1027096641, run 49066510538), due early because away-ledgers-one-file changed saved data.
+- Left: nothing.
+
+## Docs: the 12-12c late fold (2026-12-13, fold-1212c-late)
+- `python3 tools/progress_fold.py` folded 8 notes of solo 12-12c's last hours and this one into `PROGRESS.md`; `--prune-ideas` moved 1 answered idea (Later, to the approved list) out of "Ideas for the owner"; 5 answered "Decisions pending" bullets went to `docs/history/decisions-pending-answered.md` and 2026-11-28's 71 entries to `docs/history/progress-2026-11-28.md`.
+- Rides with `answers-1212c-late5` (the owner's 11 answers of the 12-12 late rows into `docs/history/running-decisions-answered.md`) and the play test's line in `HANDOFF.md` (the pack, its build, and the rule that every machine runs this build or newer, since an older one drops the away ledger).
+- Also the pack's line in `HANDOFF.md` now names 846459e9e and adds the play test's logout tip from `rejoin-standing-guest` (seated at the Helm, or standing with thrusters off).
+- Left: `dampener-frame-pick` (e7e12d2ab, verified, 21 of 21 faults, LAN check 0 pull-backs) is held until after the 2026-12-13 play test, as told to the owner; its note folds with it.
+
+## Docs: the 12-12c fold (2026-12-12, fold-1212c)
+- `python3 tools/progress_fold.py` folded 22 notes of solo 12-12c into `PROGRESS.md`; `--prune-ideas` moved 12 answered ideas out of "Ideas for the owner" (7 to the approved list, 5 built), and 10 answered "Decisions pending" bullets went to `docs/history/decisions-pending-answered.md`.
+- Rides with `plans-long-lines` (plans.md's four bullets over 3,000 characters split into sub-bullets; the seat-broken-while-away sentence merged into the split, its wording now "whoever online is linked from it", as the merged code does) and `answers-1212c-late2` (the owner's 16 answers of the 12-12 evening into `docs/history/running-decisions-answered.md`).
+- Left: the notes of branches still in flight at the wrap (frame-tidal-hold, parked-helm-holds-catchup, dampener-frame-pick, scene-player-base) fold next time.
+
+## Black holes: a body in an orbiting deck's frame holds still on it (2026-12-12, frame-tidal-hold)
+From the owner's report of 2026-12-12 on `scene orbit launch`: beside `Launch Test 64`, dampener on, the deck as the frame, the body read ~0.1 b/s, was "jumpy left right" and was pulled into the platform.
+- Cause, two parts, both in `ThrusterFlight.step`'s frame branch: it ran the step with no pull and then added the whole black hole pull at the body after, unbraked. (1) The frame (`ShipFrame.speed`) already takes the ship's fall up next tick, so the body's velocity ran a tick's fall (0.085 b/s at 64 blocks round a small hole) ahead of the deck: the HUD's 0.1 b/s, and an offset that turns with the pull's direction, a wander of about a block round each lap (0.97 blocks in 15 s, measured). (2) The ship falls by the pull at its middle, the body by the pull where it is: the tide (about 0.05 b/s² a block off the middle, 0.27 b/s² 5 blocks in or out) was never held by the dampener.
+- Fix: `ThrusterFlight.shipPull(player)` (new, public): the frame ship's pull at its pose's middle, by the hole each side knows (`BlackHoleGravity.perTickAt`: the server's holes, the client's told one). The step judges the body from the frame less that fall, feels only the tide (the body's pull less the ship's), which the dampener holds against as any weak pull (`FlightPhysics.holdsAgainst`), and moves the body by the frame, as the ship moves; nothing is added after. Dampener off, the body still falls with the deck and the tide alone moves it. The HUD's speed against the frame now reads 0.0 for a body at rest on such a deck, with no change of its own.
+- Design doc: `docs/design/world-and-dust.md`, the dampener paragraph.
+- Tests: GameTest `BlackHoleFrameTideGameTests.idleBodiesInAnOrbitingDecksFrameStayWhereTheyAre` (aero, batch `hole_frame_tide`: the launch deck burned into orbit at 64 blocks; idle bodies 5 blocks toward the hole, away and above the middle, 3 up, flown by their own step for 300 ticks, each within 0.25 blocks of its place in the deck's coordinates, measured 0.042; one with its dampener off, 24 blocks above the middle, clear of the deck's Gravity Generator, within the tide's swing toward the deck's plane over 120 ticks plus a block. The first version put that body 3 up, inside the generator's field every scene deck has had since main's orbit-scene change of 2026-12-12, so after the merge it fell under the field, as it should, and the test was red at baseline); `BlackHoleBodyGameTests.aBodyInAShipsFrameFallsWithItWhereTheDampenerHoldsAFreeBody` now checks the held body goes at the deck's speed and the ship's pull is about the body's; new `aBodyInAShipsFrameIsHeldToItWhereAFreeBodyFalls` (batch `black_hole_pull_near`): where the pull is half the body's thrust, too strong to hold a free body against, a body held on a deck there still goes at the deck's speed. No unit test: the step's pure part (`FlightPhysics.step`) is unchanged.
+- Seen to fail: 4 of 4 faults caught (`tools/fault.py`, baselines green): the step ignoring the ship's pull (`falls` zero; the near test: "not held to the ship's speed", 102 blocks out from a medium hole); the ship's fall added after the step again, as before the fix (held bodies "moved at most 0.96"); the frame not less the fall (the dampener-off body "did not fall with the deck"); the same first fault in `BlackHoleBodyGameTests` ("not held to the ship's speed").
+- Left: holding against the tide in a frame is free, as before: `ServerFlightHandler.hoverShare` still gives no share inside a frame, so no charge and no thruster wear. Charging it would wear every thruster of an idle body beside an orbiting deck about 1.2% a minute, since the tide is never exactly 0; a gameplay rule, the owner's call.
+- Left: on the client, `BlackHoleGravity.perTickAt` ignores `clientHoleMadeUp` (`/vrphoto blackhole`), so a framed body there brakes against a fall its ship never takes; only the debug command.
+- Known issues: `rejoin-carried-drift-out` narrowed: both parts are the likely cause of its 5 blocks a minute; not rechecked in a LAN look. The "jumpy left right" matches part (1) on the server; any client pose scatter in `ShipMotion.speedAt` is untouched.
+- Not seen in a client: no new text; the HUD speed's number at rest on an orbiting deck goes from 0.1 to 0.0.
+
+## Black holes: a parked Helm holds its vessel where it woke in an orbit catch-up (2026-12-12, parked-helm-holds-catchup)
+- The owner's "Build it" on n1212c-idea-parked-helm-holds-catchup. A vessel that wakes behind in a black hole's reach with a Helm aboard holding it with its parking hold now stays where it woke, as a station held by its Station Anchor does: `ShipCatchUpRules.Flags.helmParked`, reason `HELM_PARKED` (added last to the fixed set, listed in `docs/design/extension-points.md`; checked after JOINED, since a docked Helm does not park and a clamp or tow reads truer, and before TOUCHING, the reach and the path). The wake (`ShipCatchUp`) reads it from `HelmBlockEntity.parkedAboard`: a Helm aboard set to park as its own tick parks (nobody seated, no script at it, its parking switch on or the hold after a script's loss kept), with no Docking Clamp holding the vessel (read from the clamp's saved list, `holdingClamp()`, since the Helm's own `docked` is unsaved and unset before its first tick) and a thruster of ours aboard able to push now (`maxForce() > 0`: an ion thruster with energy, a chemical one with fuel and spin), as an Anchor holds only with energy stored: a hold with nothing to push with keeps nothing. Create Propulsion's thrusters are not counted (their force is learned in flight), so a vessel flown by them alone catches up as before. So a vessel a script was flying when it unloaded, which kept the hold on the loss (the default), now stays where it woke too.
+- `debug orbit` names such a vessel "held by its parked Helm", beside "held by its Station Anchor" (`docs/debug-commands.md`).
+- Design doc: `docs/design/ships-and-stations.md`, the catch-up's gates, names the parked Helm.
+- Tests: unit `ShipCatchUpRulesTest.aParkedHelmKeepsItsVesselWhereItWokeAfterTheJoinsAndBeforeTheRest` (parked stays, not parked goes, ANCHOR_HOLDS and JOINED come first, it comes before TOUCHING, the reach and the path, CANCELLED before it); GameTests, in a batch of their own (`black_hole_catch_up_helm`: the shared batch's landings left no room for four more waits), `BlackHoleCatchUpGameTests.aDeckWhoseHelmIsParkedStaysWhereItWoke` (a real deck on a circle round the black hole nearest spawn, its Helm parked and a charged ion thruster aboard, woken 10 s behind: stays, for HELM_PARKED), `aDeckWhoseHelmHoldsAfterItsScriptWasLostStaysWhereItWoke` (the Helm loaded with the saved hold after a loss and its switch off: stays), `aDeckWhoseHelmIsNotParkedCatchesUp` (the Helm not parked: caught up along its circle) and `aDeckWhoseParkedHelmHasNothingToPushWithCatchesUp` (parked, its thruster dry: caught up).
+- Seen to fail: `tools/fault.py`, 7 of 7 caught (faults in `~/Projects/reclaimer-audit/solo-1212c/parked-helm-holds-catchup/faults.txt`): the HELM_PARKED rule removed (unit: "expected Stay[HELM_PARKED] but was Go"), JOINED giving way to a parked Helm (unit: "expected JOINED but was HELM_PARKED"), any Helm counted as parked (GameTest: the unparked deck "stayed HELM_PARKED"), the wake passing no parked Helm (GameTest: the parked deck "was moved on ... 145 blocks"), the hold after a loss not counted (GameTest: the loss-hold deck "was moved on"), the push check dropped (GameTest: the dry deck "stayed HELM_PARKED"), no thruster ever able to push (GameTest: the parked deck "was moved on").
+- Left: the pilot and script checks in `parkingHolds` and the clamp check in `parkedAboard` have no test of their own (at a wake a script is never there, being unsaved; a docked visitor needs an aero station rig); a chemical thruster's spin at a wake is read as its kinetic network has it then.
+- Known issues: `carried-coast-hull-change` narrowed: its likeliest case (a parked vessel landing braking under a coasting guest) is gone; a crash handed back short within the coast, or a vessel's thrust or a joint, are left.
+- Not seen in a client: no player text changes (the debug line is a developer's).
+- Ref: `parked-helm-holds-catchup`, n1212c-idea-parked-helm-holds-catchup, n1212c-da-parked-helm-condition.
+
+## Black holes: the rejoin drift rechecked in a LAN look after frame-tidal-hold (2026-12-13, rejoin-drift-recheck)
+The known issue `rejoin-carried-drift-out` was narrowed by `frame-tidal-hold` with no LAN look; the multiplayer play test is next, so it was looked at on main at 593f01723.
+- The look: `mp.sh` dedicated server and the test client, `scene orbit hole aboard` (the innermost deck, 3.5 edges, lap about 11 s), `debug thrusters on`, logout, back about 63 s later, never steering; the ship frame line of `debug flight` (its distance from the deck's box) read at about 3, 10, 20, 30, 40, 55, 70 and 85 s after the rejoin, the client's `Client: flies in` at 3 and 55 s. The script: `~/Projects/reclaimer-audit/solo-1212c/rejoin-drift-recheck/look.sh` and `look-b.sh`, logs `look1.log` to `look7.log`.
+- Carried pilot (seated at the Helm at the logout, as the scene now puts you; runs 1 and 2): 1.0 and 0.0 blocks off at 3 s; 12.7 and 14.0 at 10 s; then 13.6, 15.5, 15.8, 14.8, 13.5, 14.2 and 13.9, 14.6, 16.5, 13.5, 13.8, 13.3 out to 85 s. The client read 9.2 b/s in the frame at 3 s and 10.0 b/s at 55 s while the distance held. The creep of about 5 blocks a minute is gone; a jump of about 13 blocks in the first 10 s is new to the look. The frame held throughout (within its 48 blocks).
+- A guest standing held on the deck (`/ride Dev dismount` under `debug hold`, the hold released so the field took them, then thrusters on and the logout at once; runs 6 and 7): never carried (no kick, no frame), crossed the hole's edge 3 s after the rejoin. Runs 3 and 4 (dismount alone) left the body behind the deck before the logout, and run 5 (the command hold kept) came back held at 0.0 blocks, as a held guest does: none of them count.
+- Known issue `rejoin-carried-drift-out` kept, its text now carrying these numbers; not fixed.
+- Client look: the LAN look above (`mp.sh`, seven runs, numbers from `debug flight` and the photo facts); no player text changes.
+
+## Black holes: a guest standing on an orbit deck at logout, looked at on LAN (2026-12-13, rejoin-standing-guest)
+Runs 6 and 7 of `rejoin-drift-recheck` lost a guest standing on the deck with thrusters on; this look asked whether a guest standing the normal way is lost too, before the multiplayer play test. A look only: no game code changed.
+- The look: `mp.sh` dedicated server and the test client, `scene orbit hole aboard`, `debug thrusters off`, leave the Helm with BackSpace (as a player does), logout about 7 s later, back about 63 s later; `debug vessel`, `debug held`, `debug flight` and the entity's position read before the logout and 3, 12, 25, 45 and 65 s after the rejoin. Script and logs: `~/Projects/reclaimer-audit/solo-1212c/rejoin-standing-guest/` (`look.sh off|on`, `look1..3.log`).
+- (A) thrusters off, standing: carried and safe. Held by the hold rule at logout and at every reading after the rejoin, on the same deck block, 0.0 blocks off the frame, alive at 65 s.
+- (B) thrusters on 3 s before the logout: lost. Let go by the field (1.9 blocks off the deck), no vessel written down, no frame or kick at the rejoin, across the hole's edge 3.2 s after joining. New known issue `rejoin-hovering-guest-left`, with the code it points to and a play-test tip.
+- Run 1 is left out: `/ride Dev dismount` from the server put the body off the deck (not held, no deck within 1.25 blocks), which a player leaving the Helm does not do.
+- Client look: the LAN look above; no player text changes.
+
+## Debug tools: a player base scene, a station and its vessel (2026-12-12, scene-player-base)
+- The owner's ask of 2026-12-12 (22:12, and the Jump Drive at 22:22): `/void_reclaimer scene base` (`debug/BaseScene`) builds, once and through the real code, how a player base could function and look early to mid game. `Base Station`, assembled by a charged Station Anchor that holds it: below, a power room (the Anchor, six charged Hull Batteries, a roof of Solar Panels on them), a machine room (a Crafts & Additions Electric Motor off the batteries, a shaft through the partition, a Spinner fed High-Purity Graphite from a chest by a hopper with its thread going into a chest under it, then an Electrolyzer with a Create tank of water) and a dock room with a Docking Clamp on its east wall; above, a control room with an Uplink Seat. Sea lanterns light it, with glass windows.
+- `Base Vessel`, docked at the clamp by the clamp's own `dock()`: a Helm, a Create seat, a Reaction Wheel Gyroscope, a fuelled chemical engine with its motor, RCS jets for yaw, pitch, roll and thrust astern, a keel and wings of Hull Batteries that every jet touches, a Jump Drive that starts full (through its saved charge, as a drive takes only its charge rate a tick) over a battery of its own, and a chest of cargo. The scene marks `Base Station` in the player's jump list (`JumpMarks.markAt`), so a jump from the Helm's list can come back.
+- With CC: Tweaked loaded, a computer at the vessel's bow touches the Helm, and the clamp while docked (`compat/cc/BaseSceneComputer`). A second computer beside the clamp, the dockmaster, hosts `base_dock` over ender modems (one on each computer): `release` cuts the clamp's redstone and lets the vessel go, `dock` powers the clamp, as an unpowered clamp lets a vessel go and the ROM's `dock` needs a powered one. Typing `patrol` leaves a note and asks the dockmaster to let go. Letting go moves the computer back into the vessel, which starts it again, and its startup finds the note and flies a loop round the station by `holdPosition` waypoints. Then it asks the dockmaster to power the clamp and docks again with the ROM's `dock`. It writes each step to `patrol.log` (the Helm's state, each leg, every 5 seconds the distance left, charge and fuel). The computer gets a new id from CC on each build, which chat names. A vessel left from an earlier build is renamed `Old Base Vessel`, so it keeps its own computer and is not mistaken for the new one. Without CC the scene builds no computer and says so.
+- Chat on arrival: what was built and the clamp's status, the jump mark, what each room holds, how to fly (use the clamp to let go, then the Helm and its jump list), and `patrol` or "CC: Tweaked is not loaded".
+- Tests: GameTest `BaseSceneGameTests.theBaseSceneIsAnAnchoredPoweredStationHoldingItsVessel` (aero) checks that the Anchor holds with charge, the batteries hold power, the Spinner turns, the clamp holds `Base Vessel`, and the docked blocks have a Helm, 14 charged RCS jets, a gyroscope, a fuelled engine and a Jump Drive, and with CC loaded that a computer and a modem stand beside the clamp (the dockmaster). It also checks that `JumpDrives.pool` (the jump list's count) counts at least one drive, full. Unit `BaseSceneProgramTest` checks that every Helm and clamp function `patrol` and the dockmaster call is one the peripherals offer, that they find the Helm and the clamp by type, that patrol looks up the host the dockmaster names, and that startup and patrol agree on the note.
+- The clamp takes the vessel 2 ticks after it is assembled (`BaseScene.DOCK_DELAY_TICKS`, through `SceneArrival.whenLoaded`). Docking in the tick it was assembled crashed the server inside Sable ("Sub-level assembly attempted inside plot of already removed sub-level", from its heat map splitting the emptied vessel's plot). At 10 ticks the vessel had drifted a block off the clamp's cell in a client run, and the clamp found no visitor. A docked Helm's readout counts no thrusters, so the test counts the charged jets aboard.
+- Seen to fail: `tools/fault.py` on the faults in `~/Projects/reclaimer-audit/solo-1212c/scene-player-base/faults.txt`: the Anchor switched off, no dock, the gyroscope swapped for hull, the Jump Drive swapped for hull, the jets swapped for hull, the motor left out, the Jump Drive left empty, the dockmaster's modem left out (GameTest), and the dockmaster calling a clamp function that does not exist (unit). The counts are in the ship's fault report.
+- Client look: `scene base` in the test client (shots `base-overview.png`, `base-northwest.png`, `base-machines.png` in `~/Projects/reclaimer-audit/solo-1212c/scene-player-base/`): the two-deck station with its solar roof and windows, the vessel docked on its east side, the Spinner under its hopper and graphite chest with the Electrolyzer beside it, and the arrival chat with every line. A flight in the test client (`flight.sh` there, shots `base-flight-*.png`, the log `patrol.log`): `patrol` had the dockmaster let go, the computer started again aboard, flew all six legs, had the clamp powered and docked again; the clamp held `Base Vessel` at the end.
+- Left: no jump from the Helm's list to the mark and back was watched. A player must use the clamp (or `patrol`) to let the vessel go before flying it. First flights showed why the vessel has a battery keel and jets astern: without them leg 1 (astern) never closed and the jets ran dry on leg 4.
+- Known issues: none.
+- Ref: `scene-player-base`, n1212c-da-scene-player-base.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
