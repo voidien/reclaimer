@@ -5,4 +5,4 @@ The owner's Build it on `n1213a-idea-lua-fake-vessel` (from the patrol builder: 
 - Tests: `LuaRunVesselTest` (the fake's helm, sensor, files, sides, timers and event end). Faults: see the PR.
 
 ## Decisions pending (for the owner)
-- None (built on the owner's Build it; tests only).
+- None.
