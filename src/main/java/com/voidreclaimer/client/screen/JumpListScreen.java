@@ -175,7 +175,7 @@ public final class JumpListScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        Kit.frame(graphics, left, top, WIDTH, panelHeight, Kit.margin(WIDTH, panelHeight, width, height));
+        Kit.panel(graphics, left, top, WIDTH, panelHeight, Kit.thinMargin(WIDTH, panelHeight, width, height));
     }
 
     @Override
