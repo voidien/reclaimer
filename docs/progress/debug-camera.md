@@ -5,4 +5,4 @@ The owner's Build it on `n1213a-idea-debug-camera` (it would have found the Helm
 - Not seen in a client: a debug readout; looked at with the stretch's batch look if time allows.
 
 ## Decisions pending (for the owner)
-- None (built on the owner's Build it; read-only).
+- None.
