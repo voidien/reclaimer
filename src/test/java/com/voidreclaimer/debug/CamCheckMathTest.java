@@ -1,0 +1,135 @@
+package com.voidreclaimer.debug;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.flight.FlightAttitude;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** The sums of {@code /vrclient camcheck} ({@link CamCheckMath}): the expected view, the errors and the verdict. */
+class CamCheckMathTest {
+    private static final Vec3 SOUTH = new Vec3(0, 0, 1);
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    @Test
+    void vanillasDefaultSensitivityTurnsAPixelAboutAFifthOfADegree() {
+        // Sensitivity 0.5: (0.5 x 0.6 + 0.2)^3 x 8 = 1, times Entity.turn's 0.15.
+        assertEquals(0.15, CamCheckMath.degreesPerPixel(0.5), 1e-9);
+        assertEquals(0.008 * 8 * 0.15, CamCheckMath.degreesPerPixel(0.0), 1e-9);
+    }
+
+    @Test
+    void anglesReadBackAViewsYawPitchAndRoll() {
+        FlightAttitude a = new FlightAttitude(30f, -20f, 45f);
+        FlightAttitude.Basis b = a.basis();
+        FlightAttitude read = CamCheckMath.angles(b.forward(), b.up());
+        assertEquals(30.0, read.yaw(), 1e-3);
+        assertEquals(-20.0, read.pitch(), 1e-3);
+        assertEquals(45.0, read.roll(), 1e-3);
+        assertEquals(90.0, CamCheckMath.degreesBetween(SOUTH, UP), 1e-9);
+    }
+
+    @Test
+    void aCursorYawWhileRolledOnItsSideTurnsTheLookDown() {
+        // Rolled 90° right, the body's up points at the world's right and its right at the world's down: yaw to the right looks down.
+        CamCheckMath.Expected e = new CamCheckMath.Expected(new FlightAttitude(0f, 0f, 90f));
+        e.turn(10.0, 0.0, true, true);
+        Vec3 forward = e.attitude().basis().forward();
+        assertEquals(-Math.sin(Math.toRadians(10.0)), forward.y, 1e-6);
+        // The level turn instead yaws about the world's up, the roll turning the cursor's movement into pitch: still down, with the
+        // pitch stopped at 90.
+        CamCheckMath.Expected level = new CamCheckMath.Expected(new FlightAttitude(0f, 80f, 90f));
+        level.turn(20.0, 0.0, false, true);
+        assertEquals(90f, level.attitude().pitch(), 1e-4);
+    }
+
+    @Test
+    void theRollKeysTickIsDrawnSpreadOverTheTick() {
+        CamCheckMath.Expected e = new CamCheckMath.Expected(FlightAttitude.level(0f, 0f));
+        e.tick(6.0);
+        assertEquals(0.0, e.drawn(0f).roll(), 1e-4);
+        assertEquals(3.0, e.drawn(0.5f).roll(), 1e-4);
+        assertEquals(6.0, e.drawn(1f).roll(), 1e-4);
+        e.tick(0.0);
+        assertEquals(6.0, e.drawn(0f).roll(), 1e-4);
+    }
+
+    @Test
+    void aThirdPersonCameraStandsBehindTheEyes() {
+        Vec3 at = CamCheckMath.behind(new Vec3(1, 2, 3), new Vec3(0, 0, 2), 4.0);
+        assertEquals(new Vec3(1, 2, -1), at);
+    }
+
+    private static CamCheckMath.Frame frame(double yawExpected, double yawDrawn, double z) {
+        Vec3 e = FlightAttitude.level((float) yawExpected, 0f).basis().forward();
+        Vec3 d = FlightAttitude.level((float) yawDrawn, 0f).basis().forward();
+        return new CamCheckMath.Frame(e, UP, new Vec3(0, 0, z), d, UP, new Vec3(0, 0, z));
+    }
+
+    @Test
+    void aCameraThatFollowsTheScriptPasses() {
+        CamCheckMath.Tally t = new CamCheckMath.Tally();
+        for (int i = 0; i < 20; i++) {
+            t.add(frame(i * 2.0, i * 2.0, i * 0.1), false);
+        }
+        assertTrue(t.pass(), t.summary("turn"));
+        assertEquals(20, t.frames());
+        assertEquals(0.0, t.angleMax(), 1e-6);
+        assertTrue(t.summary("turn").startsWith("turn: PASS, 20 frames"));
+    }
+
+    @Test
+    void aCameraLaggingTheCursorWarnsWithItsError() {
+        CamCheckMath.Tally t = new CamCheckMath.Tally();
+        for (int i = 0; i < 10; i++) {
+            t.add(frame(i * 2.0, i == 0 ? 0.0 : i * 2.0 - 2.0, 0), false);
+        }
+        assertEquals(2.0, t.angleMax(), 1e-3);
+        assertEquals(1.8, t.angleMean(), 1e-3);
+        assertFalse(t.pass());
+        assertTrue(t.summary("turn").startsWith("turn: WARN"));
+    }
+
+    @Test
+    void aOneFrameSnapCountsAsJitterUnlessItWasExpected() {
+        CamCheckMath.Tally t = new CamCheckMath.Tally();
+        t.add(frame(0, 0, 0), false);
+        t.add(frame(1, 1.5, 0), false);
+        t.add(frame(2, 2, 0), false);
+        // The drawn camera turned 1.5° then 0.5°, the script 1° each: 0.5° beyond it.
+        assertEquals(0.5, t.jitterDegrees(), 1e-3);
+        CamCheckMath.Tally moved = new CamCheckMath.Tally();
+        moved.add(new CamCheckMath.Frame(SOUTH, UP, Vec3.ZERO, SOUTH, UP, Vec3.ZERO), false);
+        moved.add(new CamCheckMath.Frame(SOUTH, UP, Vec3.ZERO, SOUTH, UP, new Vec3(0, 0.2, 0)), false);
+        assertEquals(0.2, moved.jitterBlocks(), 1e-9);
+        CamCheckMath.Tally switched = new CamCheckMath.Tally();
+        switched.add(new CamCheckMath.Frame(SOUTH, UP, Vec3.ZERO, SOUTH, UP, Vec3.ZERO), false);
+        switched.add(new CamCheckMath.Frame(SOUTH, UP, Vec3.ZERO, SOUTH, UP, new Vec3(0, 0.2, 0)), true);
+        assertEquals(0.0, switched.jitterBlocks(), 1e-9);
+    }
+
+    @Test
+    void walkKeysThatPushAnAdriftBodyWarn() {
+        CamCheckMath.Tally t = new CamCheckMath.Tally();
+        t.add(frame(0, 0, 0), false);
+        t.notePush(0.05);
+        assertTrue(t.pass());
+        t.notePush(0.5);
+        assertFalse(t.pass());
+        assertTrue(t.summary("adrift").endsWith("walk-key push 0.500 b/s (limit 0.10)"));
+    }
+
+    @Test
+    void aCaseWithNoFramesNeverPasses() {
+        assertFalse(new CamCheckMath.Tally().pass());
+    }
+
+    @Test
+    void aCsvRowHasEveryHeaderColumn() {
+        String row = CamCheckMath.csvRow(3, 0.25, 1, frame(10, 10, 1), new Vec3(1, 2, 3), 4.5);
+        assertEquals(CamCheckMath.CSV_HEADER.split(",").length, row.split(",").length);
+        assertTrue(row.startsWith("3,0.2500,1,10.000,0.000,0.000,"));
+    }
+}
