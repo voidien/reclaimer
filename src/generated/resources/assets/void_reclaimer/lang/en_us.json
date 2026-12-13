@@ -617,6 +617,7 @@
   "goggles.void_reclaimer.clamp.blocked": "Empty: the vessel would overlap the station",
   "goggles.void_reclaimer.clamp.empty": "Empty: power it to dock the vessel at its face",
   "goggles.void_reclaimer.clamp.failed": "Empty: the last try failed",
+  "goggles.void_reclaimer.clamp.held_off": "Let go by hand: takes no vessel until its power goes off or its face is clear",
   "goggles.void_reclaimer.clamp.holding": "Holding %s, %s blocks",
   "goggles.void_reclaimer.clamp.holding_one": "Holding %1$s, 1 block",
   "goggles.void_reclaimer.clamp.holding_unnamed": "Holding a vessel, %s blocks",

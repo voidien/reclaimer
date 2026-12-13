@@ -37,7 +37,13 @@ public final class ClampsReadout {
      * @param why            when the clamp answers "no visitor": how far off the nearest vessel is ({@link #why}), null when there is nothing to add
      */
     public record Row(@Nullable String ship, BlockPos at, String facing, double distance, boolean powered, boolean faceClear, Status status,
-                      @Nullable String holds, int held, int heldInPlot, boolean letsGoWithPower, @Nullable String why) {
+                      @Nullable String holds, int held, int heldInPlot, boolean letsGoWithPower, @Nullable String why, boolean heldOff) {
+        /** A row of a clamp not held off after a release by hand. */
+        public Row(@Nullable String ship, BlockPos at, String facing, double distance, boolean powered, boolean faceClear, Status status,
+                   @Nullable String holds, int held, int heldInPlot, boolean letsGoWithPower, @Nullable String why) {
+            this(ship, at, facing, distance, powered, faceClear, status, holds, held, heldInPlot, letsGoWithPower, why, false);
+        }
+
     }
 
     /** How far off a vessel still gets a direction in {@link #why}: beyond it only the distance is said. */
@@ -62,7 +68,8 @@ public final class ClampsReadout {
             Status status = clamp.keptRock() != null ? Status.KEPT : clamp.status();
             rows.add(new Row(name, at, clamp.getBlockState().getValue(DockingClampBlock.FACING).getName(), Ships.worldCentre(level, at).distanceTo(from),
                     level.hasNeighborSignal(at), level.getBlockState(clamp.front()).isAir(), status, clamp.isDocked() ? clamp.dockedName() : null,
-                    held.size(), inPlot, clamp.letsGoWithPower(), status == Status.NO_VISITOR ? whyNoVisitor(level, clamp, ship) : null));
+                    held.size(), inPlot, clamp.letsGoWithPower(), status == Status.NO_VISITOR ? whyNoVisitor(level, clamp, ship) : null,
+                    clamp.heldOff()));
         }
         return format(rows);
     }
@@ -154,7 +161,9 @@ public final class ClampsReadout {
         if (row.holds() == null) {
             // A kept rock is no docked vessel: the clamp holds it by a joint, as a ship of its own.
             return row.status() == Status.KEPT ? text.append(words(row.status())).toString()
-                    : text.append("empty (").append(words(row.status())).append(row.why() == null ? "" : ": " + row.why()).append(")").toString();
+                    : text.append("empty (").append(words(row.status())).append(row.why() == null ? "" : ": " + row.why()).append(")")
+                    .append(row.heldOff() ? ", HELD OFF since a release by hand: its power takes no vessel until it goes off or the face is clear" : "")
+                    .toString();
         }
         text.append("holds ").append(row.holds().isBlank() ? "an unnamed vessel" : "\"" + row.holds() + "\"").append(", ")
                 .append(row.held()).append(row.held() == 1 ? " block" : " blocks");

@@ -104,8 +104,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
      * What the goggles say of a clamp: the vessel it holds, how many blocks and how it lets go; or, holding none, why. The client only hears
      * them from the server, in the block's update tag.
      */
-    record Goggles(boolean onStation, int held, String name, boolean byPower, Status status, boolean keepRocks, int kept) {
-        static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE, false, 0);
+    record Goggles(boolean onStation, int held, String name, boolean byPower, Status status, boolean keepRocks, int kept, boolean heldOff) {
+        static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE, false, 0, false);
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -116,6 +116,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             tag.putString("status", status.name());
             tag.putBoolean("keep_rocks", keepRocks);
             tag.putInt("kept", kept);
+            tag.putBoolean("held_off", heldOff);
             return tag;
         }
 
@@ -127,7 +128,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
                 status = Status.IDLE;
             }
             return new Goggles(tag.getBoolean("on_station"), tag.getInt("held"), tag.getString("name"), tag.getBoolean("by_power"), status,
-                    tag.getBoolean("keep_rocks"), tag.getInt("kept"));
+                    tag.getBoolean("keep_rocks"), tag.getInt("kept"), tag.getBoolean("held_off"));
         }
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
@@ -143,6 +144,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
                 say(lines, net.minecraft.ChatFormatting.GRAY, byPower ? "clamp.lets_go_unpowered" : "clamp.lets_go_on_use");
             } else if (!onStation) {
                 say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.not_on_station");
+            } else if (heldOff) {
+                // Let go by hand while powered: an empty powered clamp that takes nothing would look broken without this line.
+                say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.held_off");
             } else {
                 switch (status) {
                     case NO_VISITOR -> say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.no_visitor");
@@ -668,7 +672,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (!(level instanceof ServerLevel server)) {
             return seen;
         }
-        return new Goggles(Ships.shipAt(server, worldPosition) != null, docked.size(), dockedName, dockedByPower, status, keepRocks, keptBlocks);
+        return new Goggles(Ships.shipAt(server, worldPosition) != null, docked.size(), dockedName, dockedByPower, status, keepRocks, keptBlocks, heldOff);
     }
 
     /** The client gets what the goggles show, not the docked blocks or the vessel's data. */

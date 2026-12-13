@@ -1840,6 +1840,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.lets_go_on_use", "Sneak-use it to let go");
         add("goggles.void_reclaimer.clamp.not_on_station", "Not on a station: build it into one");
         add("goggles.void_reclaimer.clamp.empty", "Empty: power it to dock the vessel at its face");
+        add("goggles.void_reclaimer.clamp.held_off", "Let go by hand: takes no vessel until its power goes off or its face is clear");
         add("goggles.void_reclaimer.clamp.no_visitor", "Empty: no vessel is touching its face");
         add("goggles.void_reclaimer.clamp.misaligned", "Empty: the vessel must be level and square to the station");
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");

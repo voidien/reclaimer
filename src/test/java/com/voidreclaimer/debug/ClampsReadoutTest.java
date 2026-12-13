@@ -32,6 +32,14 @@ class ClampsReadoutTest {
                 ClampsReadout.line(empty("Alpha", 5, Status.MISALIGNED)));
     }
 
+    @Test
+    void aClampHeldOffAfterAReleaseByHandSaysSo() {
+        Row held = new Row("Alpha", AT, "south", 5, true, false, Status.RELEASED, null, 0, 0, false, null, true);
+        String line = ClampsReadout.line(held);
+        assertTrue(line.endsWith(", HELD OFF since a release by hand: its power takes no vessel until it goes off or the face is clear"), line);
+        assertFalse(ClampsReadout.line(empty("Alpha", 5, Status.RELEASED)).contains("HELD OFF"));
+    }
+
     private static Row noVisitor(String why) {
         return new Row("Alpha", AT, "south", 5, true, true, Status.NO_VISITOR, null, 0, 0, false, why);
     }
