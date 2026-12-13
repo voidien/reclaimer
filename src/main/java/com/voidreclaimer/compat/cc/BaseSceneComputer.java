@@ -411,6 +411,11 @@ public final class BaseSceneComputer {
               local status = clamp.release()
               print("Let " .. tostring(name) .. " go: " .. status)
               leaving = { name = name, tries = 0 }
+              -- Kept on the computer's disk, so a dockmaster restarted before the vessel is away (a server restart, a chunk reload) watches it
+              -- leave instead of powering the clamp at once, which would dock it again at the face.
+              local f = fs.open("dock.leaving", "w")
+              f.write(tostring(name))
+              f.close()
               timer = os.startTimer(1)
               return status
             end
@@ -437,8 +442,17 @@ public final class BaseSceneComputer {
               end
               return false
             end
-            power(true)
-            print("Dockmaster: the clamp holds " .. tostring(clamp.getDockedName()) .. ". Press the release button to undock it.")
+            if not clamp.isDocked() and fs.exists("dock.leaving") then
+              local f = fs.open("dock.leaving", "r")
+              leaving = { name = f.readAll(), tries = 0 }
+              f.close()
+              timer = os.startTimer(1)
+              print("Dockmaster: " .. leaving.name .. " was let go; the clamp is powered again once it is away.")
+            else
+              fs.delete("dock.leaving")
+              power(true)
+              print("Dockmaster: the clamp holds " .. tostring(clamp.getDockedName()) .. ". Press the release button to undock it.")
+            end
             local held = false
             while true do
               local event, a, b, c = os.pullEvent()
@@ -447,6 +461,7 @@ public final class BaseSceneComputer {
                   rednet.send(a, release(), "base_dock")
                 elseif b == "dock" then
                   leaving = nil
+                  fs.delete("dock.leaving")
                   power(true)
                   print("Clamp powered for docking.")
                   rednet.send(a, "powered", "base_dock")
@@ -460,6 +475,7 @@ public final class BaseSceneComputer {
               elseif event == "timer" and a == timer and leaving then
                 if away() then
                   leaving = nil
+                  fs.delete("dock.leaving")
                   power(true)
                   print("The vessel is away: the clamp is powered for its return.")
                 else
