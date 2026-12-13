@@ -43,6 +43,9 @@ public final class BaseSceneComputer {
      * waypoints to {@code to}: just {@code to} when the straight way keeps {@code clearance} blocks from every box, else two detour points
      * over, under or round the first box in the way (whichever leaves every segment clear) and then {@code to}, with that box's name; nil
      * when no detour is clear. A segment that starts inside a grown box may leave it: a vessel already near a box flies out of it.
+     * {@code route.obstacle(hit, length, boxes, half)} turns a Vessel Sensor rangefinder hit on a way into a box round the hit point, or nil
+     * when it is past the way's end or in a box already known; such a box's {@code keep} caps how far {@code route.plan} grows it, so the
+     * vessel that saw it is not inside its grown box.
      */
     public static final String ROUTE = """
             local route = {}
@@ -84,7 +87,7 @@ public final class BaseSceneComputer {
             end
             function route.plan(from, to, boxes, clearance)
               local grown = {}
-              for i, box in ipairs(boxes) do grown[i] = route.grow(box, clearance) end
+              for i, box in ipairs(boxes) do grown[i] = route.grow(box, box.keep and math.min(box.keep, clearance) or clearance) end
               local ok, box = route.clear({ from, to }, grown)
               if ok then return { to } end
               local function level(y) return { x = from.x, y = y, z = from.z }, { x = to.x, y = y, z = to.z } end
@@ -95,11 +98,33 @@ public final class BaseSceneComputer {
               end
               return nil, box.name
             end
+            -- The way from p to q as a direction and a length, for the rangefinder.
+            function route.ray(p, q)
+              local dx, dy, dz = q.x - p.x, q.y - p.y, q.z - p.z
+              return dx, dy, dz, math.sqrt(dx * dx + dy * dy + dz * dz)
+            end
+            -- A rangefinder hit on a way `length` blocks long as a box `half` blocks each way round the hit point, named for what it hit;
+            -- nil when it saw nothing, when the hit is at or past the way's end, or when the point lies in a box already known (within half a
+            -- block: a scan's box ends at the vessel's skin, where the ray stops). Its keep, the most route.plan grows it by, leaves the ray's
+            -- start a block and a half outside, else a near hit's grown box would hold the vessel and the way out of it would count as clear.
+            function route.obstacle(hit, length, boxes, half)
+              if type(hit) ~= "table" or type(hit.distance) ~= "number" or hit.distance >= length then return nil end
+              local at = { x = hit.x, y = hit.y, z = hit.z }
+              for _, box in ipairs(boxes) do
+                if route.inside(at, route.grow(box, 0.5)) then return nil end
+              end
+              local what = hit.vessel == "void_reclaimer:drifting_rock" and "a drifting rock" or tostring(hit.vessel or hit.block or "something")
+              return { name = string.format("%s at %.0f %.0f %.0f", what, at.x, at.y, at.z),
+                       min = { x = at.x - half, y = at.y - half, z = at.z - half }, max = { x = at.x + half, y = at.y + half, z = at.z + half },
+                       keep = math.max(1, hit.distance - half - 1.5) }
+            end
             """;
 
     /**
      * The demo: undock, a loop round the station by waypoints from home, each leg routed round what a scan finds, and back in by the
-     * ROM's {@code dock}. It begins with {@link #ROUTE}.
+     * ROM's {@code dock}. Before each way it flies, a sensor with a rangefinder ({@code sensor.range}) casts one ray along it, and
+     * a hit the scan missed (a loose rock, a block) is routed round too; without a rangefinder, or once it errs, the scan alone. It begins
+     * with {@link #ROUTE}.
      */
     public static final String PATROL = ROUTE + """
             -- patrol: the base scene's demo flight. Docked, it saves home and lets the clamp go; the computer starts again aboard and flies a
@@ -110,6 +135,11 @@ public final class BaseSceneComputer {
             -- Without a scan: a box round the station, from home (the Helm's place docked) or from its middle once a scan found it.
             local KEEP_OUT = { min = { -17, -2, -6 }, max = { -2, 8, 4 } }
             local STATION_HALF = { 8, 6, 6 }
+            -- The rangefinder (the Vessel Sensor's range): one ray along each way before it is flown, reaching CLEARANCE past its end; a
+            -- hit the scan did not list becomes a box ROCK_HALF blocks each way round the hit point, and the leg is planned again, at most
+            -- RANGE_REPLANS times a leg.
+            local ROCK_HALF = 2
+            local RANGE_REPLANS = 3
             local function say(text, bad)
               if bad then printError(text) else print(text) end
               local log = fs.open("patrol.log", "a")
@@ -208,6 +238,24 @@ public final class BaseSceneComputer {
               end
               return { { name = "the station (kept out)", min = route.at(home, KEEP_OUT.min), max = route.at(home, KEEP_OUT.max) } }
             end
+            -- Whether to cast rays: only on a sensor with a rangefinder, and never again once it errs (no FE, say).
+            local ranging = sensor ~= nil and type(sensor.range) == "function"
+            if sensor and not ranging then
+              say("The Vessel Sensor has no rangefinder: routing round what its scan finds alone.")
+            end
+            -- What the rangefinder sees on the way p to q that the boxes do not hold, as a box, or nil.
+            local function look(p, q, list)
+              if not ranging then return nil end
+              local dx, dy, dz, length = route.ray(p, q)
+              if length < 1 then return nil end
+              local ok, hit = pcall(sensor.range, dx, dy, dz, length + CLEARANCE)
+              if not ok then
+                ranging = false
+                say("The rangefinder would not look (" .. tostring(hit) .. "): routing round what the scan finds alone.", true)
+                return nil
+              end
+              return route.obstacle(hit, length, list, ROCK_HALF)
+            end
             local function fly(x, y, z)
               local tick = 0
               while true do
@@ -243,17 +291,38 @@ public final class BaseSceneComputer {
               say(string.format("Leg %d of %d", i, #legs))
               local here = helm.getPosition()
               if not here then return end
-              local points, around = route.plan(here, route.at(home, leg), boxes(here), CLEARANCE)
-              if not points then
-                say("No clear way round " .. tostring(around) .. ": stopping here.", true)
-                helm.clearAutopilot()
-                return
-              end
-              if around then
-                say("  Detour round " .. around .. ": " .. (#points - 1) .. " extra waypoints.")
-              end
-              for _, point in ipairs(points) do
-                if not fly(point.x, point.y, point.z) then return end
+              local target = route.at(home, leg)
+              local list = boxes(here)
+              local points, around = route.plan(here, target, list, CLEARANCE)
+              local replans = 0
+              while true do
+                if not points then
+                  say("No clear way round " .. tostring(around) .. ": stopping here.", true)
+                  helm.clearAutopilot()
+                  return
+                end
+                if around then
+                  say("  Detour round " .. around .. ": " .. (#points - 1) .. " extra waypoints.")
+                end
+                -- Each way is looked along from where the vessel is, just before it is flown; a new find plans the rest of the leg again.
+                local found
+                for _, point in ipairs(points) do
+                  if replans < RANGE_REPLANS then
+                    found = look(here, point, list)
+                    if found then break end
+                  end
+                  if not fly(point.x, point.y, point.z) then return end
+                  here = helm.getPosition()
+                  if not here then return end
+                end
+                if not found then break end
+                replans = replans + 1
+                list[#list + 1] = found
+                say("  The rangefinder sees " .. found.name .. ", which the scan does not list: planning the leg again.")
+                if replans == RANGE_REPLANS then
+                  say("  " .. RANGE_REPLANS .. " finds this leg: the rest of it is flown without looking again.", true)
+                end
+                points, around = route.plan(here, target, list, CLEARANCE)
               end
             end
             helm.clearAutopilot()
