@@ -196,20 +196,144 @@ public final class CamCheckMath {
         }
     }
 
+    /** The least share of the vessel's roll the drawn camera may show, and the most, for a PASS: a halved tilt reads 0.5. */
+    public static final double RATIO_MIN = 0.95;
+    public static final double RATIO_MAX = 1.05;
+    /** The most frames the drawn camera's roll may trail the vessel's, for a PASS. */
+    public static final int LAG_MAX = 1;
+    /** Frames looked back for the lag. */
+    static final int LAG_SEARCH = 30;
+    /** Less roll of the vessel than this over the case, degrees, gives no ratio or lag. */
+    static final double ROLL_RANGE_MIN = 5.0;
+
+    /**
+     * The vessel's roll and the drawn camera's, frame by frame, at a Helm (the owner's "a lag behind the camera, or the tilt halved"):
+     * each unwrapped, so a roll past ±180 keeps counting; the share of the vessel's roll the camera shows (the slope of one against the
+     * other, from the first frame) and how many frames the camera trails it (the shift that fits them best).
+     */
+    public static final class RollTrack {
+        private final java.util.List<double[]> rows = new java.util.ArrayList<>();
+        private double lastVessel = Double.NaN;
+        private double lastDrawn = Double.NaN;
+        private double vessel;
+        private double drawn;
+
+        public void add(double vesselRoll, double drawnRoll) {
+            vessel = Double.isNaN(lastVessel) ? vesselRoll : vessel + wrap(vesselRoll - lastVessel);
+            drawn = Double.isNaN(lastDrawn) ? drawnRoll : drawn + wrap(drawnRoll - lastDrawn);
+            lastVessel = vesselRoll;
+            lastDrawn = drawnRoll;
+            rows.add(new double[] {vessel, drawn});
+        }
+
+        /** Whether the vessel rolled enough over the case for a ratio and a lag. */
+        public boolean rolled() {
+            double low = Double.MAX_VALUE;
+            double high = -Double.MAX_VALUE;
+            for (double[] r : rows) {
+                low = Math.min(low, r[0]);
+                high = Math.max(high, r[0]);
+            }
+            return !rows.isEmpty() && high - low >= ROLL_RANGE_MIN;
+        }
+
+        /** The share of the vessel's roll the camera showed, at the best lag; NaN when it hardly rolled. */
+        public double ratio() {
+            return rolled() ? slope(lag()) : Double.NaN;
+        }
+
+        /** The frames the camera trails the vessel, 0 to {@link #LAG_SEARCH}: the shift with the least misfit once scaled. */
+        public int lag() {
+            int best = 0;
+            double bestMiss = Double.MAX_VALUE;
+            for (int k = 0; k <= Math.min(LAG_SEARCH, rows.size() / 2); k++) {
+                double a = slope(k);
+                double miss = 0.0;
+                int n = 0;
+                for (int i = k; i < rows.size(); i++) {
+                    double d = rows.get(i)[1] - rows.get(0)[1] - a * (rows.get(i - k)[0] - rows.get(0)[0]);
+                    miss += d * d;
+                    n++;
+                }
+                miss /= Math.max(1, n);
+                if (miss < bestMiss - 1.0e-9) {
+                    bestMiss = miss;
+                    best = k;
+                }
+            }
+            return best;
+        }
+
+        private double slope(int k) {
+            double vv = 0.0;
+            double vd = 0.0;
+            for (int i = k; i < rows.size(); i++) {
+                double v = rows.get(i - k)[0] - rows.get(0)[0];
+                double d = rows.get(i)[1] - rows.get(0)[1];
+                vv += v * v;
+                vd += v * d;
+            }
+            return vv < 1.0e-9 ? Double.NaN : vd / vv;
+        }
+
+        /** Whether the camera showed the vessel's whole roll, on time; true when the vessel hardly rolled. */
+        public boolean pass() {
+            if (!rolled()) {
+                return true;
+            }
+            double r = ratio();
+            return r >= RATIO_MIN && r <= RATIO_MAX && lag() <= LAG_MAX;
+        }
+
+        /** The words added to the case's line. */
+        public String words() {
+            if (!rolled()) {
+                return ", vessel roll under " + (int) ROLL_RANGE_MIN + "°: no ratio or lag";
+            }
+            return String.format(Locale.ROOT, ", roll shown %.3f of the vessel's (limits %.2f-%.2f), trailing %d frames (limit %d)", ratio(),
+                    RATIO_MIN, RATIO_MAX, lag(), LAG_MAX);
+        }
+    }
+
+    private static double wrap(double degrees) {
+        double d = degrees % 360.0;
+        if (d >= 180.0) {
+            d -= 360.0;
+        } else if (d < -180.0) {
+            d += 360.0;
+        }
+        return d;
+    }
+
+    private static final java.util.regex.Pattern ROW = java.util.regex.Pattern.compile(
+            "^(\\S+): (PASS|WARN|ABORTED)(?:.*?angle max ([0-9.]+)°)?(?:.*?jitter ([0-9.]+)°)?(?:.*?roll shown ([0-9.]+))?(?:.*?trailing (\\d+) frames)?");
+
+    /** A case's line ({@link Tally#summary}, with a Helm's roll words) as one row of the end table: name, verdict and the numbers. */
+    public static String tableRow(String line) {
+        java.util.regex.Matcher m = ROW.matcher(line);
+        if (!m.find()) {
+            return line;
+        }
+        return String.format(Locale.ROOT, "%-24s %-7s %8s %8s %6s %4s", m.group(1), m.group(2), m.group(3) == null ? "-" : m.group(3) + "°",
+                m.group(4) == null ? "-" : m.group(4) + "°", m.group(5) == null ? "-" : m.group(5), m.group(6) == null ? "-" : m.group(6));
+    }
+
     /** The CSV's first line. */
     public static final String CSV_HEADER = "frame,time_s,phase,exp_yaw,exp_pitch,exp_roll,exp_x,exp_y,exp_z,"
-            + "act_yaw,act_pitch,act_roll,act_x,act_y,act_z,body_x,body_y,body_z,speed_bps,angle_err,pos_err,view_yaw,view_pitch,flight_roll";
+            + "act_yaw,act_pitch,act_roll,act_x,act_y,act_z,body_x,body_y,body_z,speed_bps,angle_err,pos_err,view_yaw,view_pitch,flight_roll,"
+            + "vessel_roll";
 
     /**
      * One frame's CSV line, the columns of {@link #CSV_HEADER}; the last three are the game's own values that frame: the player's view
-     * yaw and pitch and the flight roll, as the camera handlers read them, so a WARN can be told from a fault in the sums.
+     * yaw and pitch and the flight roll, as the camera handlers read them, then the vessel's roll about the view at a Helm (NaN
+     * elsewhere), so a WARN can be told from a fault in the sums.
      */
     public static String csvRow(int frame, double seconds, int phase, Frame f, Vec3 body, double speed, float viewYaw, float viewPitch,
-            float flightRoll) {
+            float flightRoll, double vesselRoll) {
         FlightAttitude e = angles(f.expectedForward, f.expectedUp);
         FlightAttitude a = angles(f.forward, f.up);
-        return String.format(Locale.ROOT, "%d,%.4f,%d,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.5f,%.3f,%.3f,%.3f",
+        return String.format(Locale.ROOT, "%d,%.4f,%d,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.5f,%.3f,%.3f,%.3f,%.3f",
                 frame, seconds, phase, e.yaw(), e.pitch(), e.roll(), f.expectedPos.x, f.expectedPos.y, f.expectedPos.z,
-                a.yaw(), a.pitch(), a.roll(), f.pos.x, f.pos.y, f.pos.z, body.x, body.y, body.z, speed, f.angleError(), f.positionError(), viewYaw, viewPitch, flightRoll);
+                a.yaw(), a.pitch(), a.roll(), f.pos.x, f.pos.y, f.pos.z, body.x, body.y, body.z, speed, f.angleError(), f.positionError(), viewYaw, viewPitch, flightRoll, vesselRoll);
     }
 }

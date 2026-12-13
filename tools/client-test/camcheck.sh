@@ -5,10 +5,13 @@
 #
 #   tools/heavy.sh tools/client-test/camcheck.sh            # every case
 #   tools/heavy.sh tools/client-test/camcheck.sh turn,roll  # those cases
+#   tools/heavy.sh tools/client-test/camcheck.sh sweep helm # a case over Drone and Titan, first and third person, three cursor rates
 #
+# CAMCHECK_WAIT is the seconds it waits for the run (240, a sweep 2400).
 # Exit 0 when every case said PASS, 1 when one said WARN or ABORTED, 2 when the run never finished.
 source "$(dirname "${BASH_SOURCE[0]}")/look_lib.sh"
-cases=${1:-all}
+cases=${*:-all}
+case "$cases" in sweep*) wait=${CAMCHECK_WAIT:-2400} ;; *) wait=${CAMCHECK_WAIT:-240} ;; esac
 look_init camcheck || exit 2
 $Q start || exit 2
 look_sleep 15
@@ -18,7 +21,7 @@ $Q cmd "/tp @s ~ ~25 ~"
 look_sleep 3
 mark=$(stat -c %s build/client-test.log)
 $Q cmd "/vrclient camcheck $cases"
-for _ in $(seq 1 240); do
+for _ in $(seq 1 "$wait"); do
     tail -c +"$((mark + 1))" build/client-test.log | grep -aq '\[camcheck\] done:' && break
     look_sleep 1
 done

@@ -5,7 +5,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyTurning;
+import com.voidreclaimer.client.camera.FirstPersonCockpit;
 import com.voidreclaimer.client.camera.OrbitCamera;
+import com.voidreclaimer.client.camera.ShipCamera;
+import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
@@ -15,6 +18,10 @@ import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.mixin.MouseHandlerInvoker;
 import com.voidreclaimer.network.ToggleFlightSettingPayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -46,6 +53,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Vector3d;
 
 /**
  * {@code /vrclient camcheck <case>[,<case>...]|all|list} (the owner's ask of 2026-12-13): drives the local player for a few seconds with a scripted
@@ -91,7 +99,34 @@ public final class CamCheck {
         }
     }
 
-    record Case(String name, String what, boolean thirdPerson, List<Phase> phases) {}
+    /**
+     * A case: its phases, the perspective, and how it starts: on thrusters in open space, or ({@code helm}) seated at a vessel's Helm
+     * after its server {@code commands} (the player is op in the test client), sent {@link #COMMAND_GAP} ticks apart; {@code body} a
+     * body preset sent first (a sweep's), or null for the body the player has. {@code rate} scales the cursor's turns.
+     */
+    record Case(String name, String what, boolean thirdPerson, List<Phase> phases, boolean helm, List<String> commands, String body,
+            double rate) {
+        Case(String name, String what, boolean thirdPerson, List<Phase> phases) {
+            this(name, what, thirdPerson, phases, false, List.of(), null, 1.0);
+        }
+
+        /** This case for a sweep: with {@code body}, in first or third person, the cursor {@code rate} times as fast. */
+        Case variant(String body, boolean third, double rate) {
+            List<String> sent = new ArrayList<>();
+            sent.add("void_reclaimer body preset @s " + body);
+            sent.addAll(commands);
+            String label = String.format(Locale.ROOT, "%s/%s/%s/x%s", name, body, third ? "3p" : "1p", rate == 1.0 ? "1" : String.valueOf(rate));
+            return new Case(label, what, third || name.equals("orbit"), phases, helm, sent, body, rate);
+        }
+    }
+
+    /** Ticks between a case's server commands: a scene is built and its ship settled before the next. */
+    private static final int COMMAND_GAP = 60;
+    /** Ticks a case seated at a Helm may take to get going: the scene built, the seat taken. */
+    private static final int HELM_SETUP_TICKS = 400;
+    /** A sweep's bodies, perspectives and cursor rates. */
+    private static final List<String> SWEEP_BODIES = List.of("drone", "titan");
+    private static final List<Double> SWEEP_RATES = List.of(0.5, 1.0, 2.0);
 
     private static final Map<String, Case> CASES = new LinkedHashMap<>();
 
@@ -109,6 +144,9 @@ public final class CamCheck {
         add(new Case("orbit", "third person: the cursor turns the body, then Free Look swings the camera round it, then thrust", true, List.of(
                 Phase.cursor(40, 40, 0), Phase.cursor(40, 60, 15).swing(), Phase.cursor(40, 0, 0).swing().keys(true, false, false),
                 Phase.cursor(30, 0, 0))));
+        add(new Case("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", false, List.of(
+                Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
+                true, List.of("void_reclaimer scene ship", "void_reclaimer debug sit"), null, 1.0));
     }
 
     private static void add(Case c) {
@@ -145,6 +183,11 @@ public final class CamCheck {
         double pendingYaw;
         double pendingPitch;
         final List<String> notes = new ArrayList<>();
+        final CamCheckMath.RollTrack rolls = new CamCheckMath.RollTrack();
+        int sent;
+        /** A big body's craft mouse turn caps the view: the camera is checked against the body's own view, not the cursor's turn. */
+        boolean crafted;
+        boolean cockpitNoted;
 
         Run(Case c) {
             this.c = c;
@@ -180,6 +223,13 @@ public final class CamCheck {
             return 0;
         }
         List<Case> cases = new ArrayList<>();
+        boolean sweep = which.startsWith("sweep");
+        if (sweep) {
+            which = which.substring("sweep".length()).trim();
+            if (which.isEmpty()) {
+                which = "all";
+            }
+        }
         for (String name : which.split(",")) {
             if ("all".equals(name)) {
                 cases.addAll(CASES.values());
@@ -193,6 +243,23 @@ public final class CamCheck {
         folder = Minecraft.getInstance().gameDirectory.toPath().resolve("void_reclaimer").resolve("camcheck")
                 .resolve(LocalDateTime.now().format(FOLDER));
         RESULTS.clear();
+        if (sweep) {
+            List<Case> swept = new ArrayList<>();
+            for (Case c : cases) {
+                for (String body : SWEEP_BODIES) {
+                    for (boolean third : List.of(false, true)) {
+                        if (c.name().equals("orbit") && !third) {
+                            continue;
+                        }
+                        for (double rate : SWEEP_RATES) {
+                            swept.add(c.variant(body, third, rate));
+                        }
+                    }
+                }
+            }
+            cases.clear();
+            cases.addAll(swept);
+        }
         QUEUE.addAll(cases);
         source.sendSuccess(() -> Component.literal("Camera check: " + cases.size() + " case(s), hands off the mouse and keys; CSVs in "
                 + folder), false);
@@ -238,6 +305,24 @@ public final class CamCheck {
     /** Thrusters on (and the creative switch, in creative), then on to the warm-up. */
     private static void setup(Minecraft mc, LocalPlayer player, Run r) {
         release(mc);
+        if (r.sent < r.c.commands().size()) {
+            if (r.ticks >= 1 + r.sent * COMMAND_GAP) {
+                player.connection.sendCommand(r.c.commands().get(r.sent++));
+            }
+            return;
+        }
+        if (r.c.helm()) {
+            if (ClientPilotController.seat(player) != null && r.ticks >= r.sent * COMMAND_GAP + 20) {
+                r.stage = 1;
+                r.ticks = 0;
+            } else if (r.ticks > HELM_SETUP_TICKS) {
+                finish(mc, "never seated at a Helm (the scene or debug sit failed?)");
+            } else if (ClientPilotController.seat(player) == null && (r.ticks - r.sent * COMMAND_GAP) % COMMAND_GAP == 0) {
+                // A scene is built once the chunks round it load, seconds on: the last command (the sit) again until it takes.
+                player.connection.sendCommand(r.c.commands().get(r.c.commands().size() - 1));
+            }
+            return;
+        }
         if (ThrusterFlight.switchedOff(player) && !r.thrustersOffSent) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
             r.thrustersOffSent = true;
@@ -250,7 +335,7 @@ public final class CamCheck {
         if (ThrusterFlight.isActive(player)) {
             r.stage = 1;
             r.ticks = 0;
-        } else if (r.ticks > SETUP_TICKS) {
+        } else if (r.ticks > SETUP_TICKS + r.sent * COMMAND_GAP) {
             finish(mc, "the thrusters never came on (held, seated or out of zero-G?)");
         }
     }
@@ -258,10 +343,15 @@ public final class CamCheck {
     /** Level, still and unrolled, the cursor's first move used up, for a few ticks. */
     private static void warm(Minecraft mc, LocalPlayer player, Run r) {
         release(mc);
-        player.setXRot(0f);
-        player.xRotO = 0f;
-        player.setData(ModAttachments.FLIGHT_ROLL, 0f);
-        player.setDeltaMovement(Vec3.ZERO);
+        if (r.c.helm()) {
+            // The vessel's own attitude is the reference at a Helm: nothing to level or settle.
+            r.settled = true;
+        } else {
+            player.setXRot(0f);
+            player.xRotO = 0f;
+            player.setData(ModAttachments.FLIGHT_ROLL, 0f);
+            player.setDeltaMovement(Vec3.ZERO);
+        }
         moveCursor(mc, 0.0, 0.0);
         if (r.ticks >= WARM_TICKS && r.settled) {
             r.stage = 2;
@@ -273,11 +363,13 @@ public final class CamCheck {
             }
             double rate = BodyTurning.degreesPerTick(player);
             if (ClientConfig.CRAFT_MOUSE_TURN.get() && !Double.isInfinite(rate)) {
-                r.notes.add(String.format(Locale.ROOT, "craft mouse turn on: the view turns at most %.1f°/tick", rate));
+                r.crafted = true;
+                r.notes.add(String.format(Locale.ROOT, "craft mouse turn on (the view turns at most %.1f°/tick): checked against the body's own"
+                        + " view, not the cursor", rate));
             }
             try {
                 Files.createDirectories(folder);
-                r.csv = Files.newBufferedWriter(folder.resolve(r.c.name() + ".csv"));
+                r.csv = Files.newBufferedWriter(folder.resolve(r.c.name().replace('/', '_') + ".csv"));
                 r.csv.write(CamCheckMath.CSV_HEADER);
                 r.csv.newLine();
             } catch (IOException e) {
@@ -293,7 +385,7 @@ public final class CamCheck {
     private static void drive(Minecraft mc, LocalPlayer player, Run r) {
         Phase p = r.phase();
         if (r.phaseTick == 0) {
-            if (p.thrusters() == ThrusterFlight.switchedOff(player)) {
+            if (!r.c.helm() && p.thrusters() == ThrusterFlight.switchedOff(player)) {
                 PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
                 r.toggled = !r.toggled;
             }
@@ -302,8 +394,10 @@ public final class CamCheck {
         mc.options.keyUp.setDown(p.forward());
         mc.options.keyLeft.setDown(p.left());
         mc.options.keyJump.setDown(p.up());
-        ModKeyMappings.FLY_ROLL_RIGHT.setDown(p.roll() > 0);
-        ModKeyMappings.FLY_ROLL_LEFT.setDown(p.roll() < 0);
+        ModKeyMappings.FLY_ROLL_RIGHT.setDown(!r.c.helm() && p.roll() > 0);
+        ModKeyMappings.FLY_ROLL_LEFT.setDown(!r.c.helm() && p.roll() < 0);
+        ModKeyMappings.ROLL_RIGHT.setDown(r.c.helm() && p.roll() > 0);
+        ModKeyMappings.ROLL_LEFT.setDown(r.c.helm() && p.roll() < 0);
         ModKeyMappings.FLY_FREE_LOOK.setDown(p.freeLook());
     }
 
@@ -321,7 +415,7 @@ public final class CamCheck {
             return;
         }
         Phase p = r.phase();
-        boolean rolled = p.roll() != 0 && ThrusterFlight.isActive(player);
+        boolean rolled = !r.c.helm() && p.roll() != 0 && ThrusterFlight.isActive(player);
         r.expected.tick(rolled ? p.roll() * ThrusterFlight.rollPerTick(player) : 0.0);
         if (p.noPush() && (p.forward() || p.left() || p.up())) {
             r.tally.notePush(player.getDeltaMovement().subtract(r.pushFrom).length() * 20.0);
@@ -350,34 +444,39 @@ public final class CamCheck {
             return;
         }
         Camera camera = event.getCamera();
-        if (r.stage == 1) {
+        if (r.stage == 1 && !r.c.helm()) {
             FlightAttitude.Basis body = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL))
                     .basis();
             r.settled = CamCheckMath.degreesBetween(body.up(), new Vec3(camera.getUpVector())) < 0.1
                     && CamCheckMath.degreesBetween(body.forward(), new Vec3(camera.getLookVector())) < 0.1;
             return;
         }
+        if (r.stage == 1) {
+            return;
+        }
         float partial = camera.getPartialTickTime();
         Phase p = r.phase();
-        if (r.pendingYaw != 0.0 || r.pendingPitch != 0.0) {
-            // The last frame's cursor move was turned into a turn as this frame began: the body's, unless Free Look took it then.
-            if (!p.freeLook() || !OrbitCamera.orbiting()) {
-                r.expected.turn(r.pendingYaw, r.pendingPitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
-            }
-            r.pendingYaw = 0.0;
-            r.pendingPitch = 0.0;
-        }
-        FlightAttitude view = CamCheckMath.orbitView(r.expected.drawn(partial), OrbitCamera.yawOffset(partial),
-                OrbitCamera.pitchOffset(partial));
-        FlightAttitude.Basis basis = view.basis();
-        Vec3 eye = player.getEyePosition(partial);
+        Vec3 forward = new Vec3(camera.getLookVector());
+        Vec3 up = new Vec3(camera.getUpVector());
         Vec3 at = camera.getPosition();
-        if (r.c.thirdPerson() && r.distance < 0.0) {
-            r.distance = at.distanceTo(eye);
+        double vesselRoll = Double.NaN;
+        CamCheckMath.Frame frame;
+        if (r.c.helm()) {
+            Vec3[] vessel = vesselAxes(mc, player, partial, forward);
+            if (vessel == null) {
+                return;
+            }
+            Vec3 eye = player.getEyePosition(partial).add(ShipCamera.seatGap(player, partial));
+            if (r.c.thirdPerson() && r.distance < 0.0) {
+                r.distance = at.distanceTo(eye);
+            }
+            vesselRoll = CamCheckMath.angles(vessel[0], vessel[1]).roll();
+            r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
+            Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, vessel[0], r.distance) : cockpit(r, player, eye, at);
+            frame = new CamCheckMath.Frame(vessel[0], vessel[1], expectedPos, forward, up, at);
+        } else {
+            frame = freeFrame(r, p, player, partial, forward, up, at);
         }
-        Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, basis.forward(), r.distance) : eye;
-        CamCheckMath.Frame frame = new CamCheckMath.Frame(basis.forward(), basis.up(), expectedPos,
-                new Vec3(camera.getLookVector()), new Vec3(camera.getUpVector()), at);
         r.tally.add(frame, r.jumpOk);
         r.jumpOk = false;
         long now = System.nanoTime();
@@ -385,7 +484,7 @@ public final class CamCheck {
             try {
                 r.csv.write(CamCheckMath.csvRow(r.frames, (now - r.startNanos) / 1.0e9, r.phase, frame, player.position(),
                         player.getDeltaMovement().length() * 20.0, player.getViewYRot(partial), player.getViewXRot(partial),
-                        ClientFlightRoll.roll(player, partial)));
+                        ClientFlightRoll.roll(player, partial), vesselRoll));
                 r.csv.newLine();
             } catch (IOException e) {
                 r.csv = null;
@@ -394,14 +493,77 @@ public final class CamCheck {
         r.frames++;
         double dt = r.lastFrame == 0L ? 0.0 : Math.min(0.1, (now - r.lastFrame) / 1.0e9);
         r.lastFrame = now;
-        double yaw = p.yawRate() * dt;
-        double pitch = p.pitchRate() * dt;
+        double yaw = p.yawRate() * r.c.rate() * dt;
+        double pitch = p.pitchRate() * r.c.rate() * dt;
         if (yaw != 0.0 || pitch != 0.0) {
             double perPixel = CamCheckMath.degreesPerPixel(mc.options.sensitivity().get());
             moveCursor(mc, yaw / perPixel, pitch / perPixel * (mc.options.invertYMouse().get() ? -1.0 : 1.0));
             r.pendingYaw += yaw;
             r.pendingPitch += pitch;
         }
+    }
+
+    /**
+     * The view a pilot's camera should have, from the vessel as it is drawn this frame: its forward (the Helm's nose when the mouse
+     * steers, else where the camera looks) and the vessel's up laid square to it, so the top of the screen is the vessel's top. Null
+     * when not seated or the ship isn't here.
+     */
+    private static Vec3[] vesselAxes(Minecraft mc, LocalPlayer player, float partial, Vec3 looking) {
+        HelmSeat seat = ClientPilotController.seat(player);
+        if (seat == null || mc.level == null || !(Ships.shipAt(mc.level, seat.helmPos()) instanceof ClientSubLevel ship)) {
+            return null;
+        }
+        org.joml.Quaterniondc turn = ship.renderPose(partial).orientation();
+        Vec3 forward = looking;
+        if (ClientPilotController.steersWithMouse(player) && mc.level.getBlockState(seat.helmPos()).hasProperty(HelmBlock.FACING)) {
+            Vector3d nose = turn.transform(Ships.unit(mc.level.getBlockState(seat.helmPos()).getValue(HelmBlock.FACING)), new Vector3d());
+            forward = new Vec3(nose.x, nose.y, nose.z).normalize();
+        }
+        Vector3d top = turn.transform(new Vector3d(0, 1, 0));
+        Vec3 up = new Vec3(top.x, top.y, top.z);
+        up = up.subtract(forward.scale(up.dot(forward)));
+        if (up.lengthSqr() < 1.0e-6) {
+            return null;
+        }
+        return new Vec3[] {forward, up.normalize()};
+    }
+
+    /** The view a free body's camera should have: the script's own turn, with the orbit camera's offsets, and where it should stand. */
+    private static CamCheckMath.Frame freeFrame(Run r, Phase p, LocalPlayer player, float partial, Vec3 forward, Vec3 up, Vec3 at) {
+        if (r.pendingYaw != 0.0 || r.pendingPitch != 0.0) {
+            // The last frame's cursor move was turned into a turn as this frame began: the body's, unless Free Look took it then.
+            if (!p.freeLook() || !OrbitCamera.orbiting()) {
+                r.expected.turn(r.pendingYaw, r.pendingPitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
+            }
+            r.pendingYaw = 0.0;
+            r.pendingPitch = 0.0;
+        }
+        FlightAttitude body = r.crafted
+                ? new FlightAttitude(player.getViewYRot(partial), player.getViewXRot(partial), ClientFlightRoll.roll(player, partial))
+                : r.expected.drawn(partial);
+        FlightAttitude view = CamCheckMath.orbitView(body, OrbitCamera.yawOffset(partial), OrbitCamera.pitchOffset(partial));
+        FlightAttitude.Basis basis = view.basis();
+        Vec3 eye = player.getEyePosition(partial);
+        if (r.c.thirdPerson() && r.distance < 0.0) {
+            r.distance = at.distanceTo(eye);
+        }
+        Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, basis.forward(), r.distance) : cockpit(r, player, eye, at);
+        return new CamCheckMath.Frame(basis.forward(), basis.up(), expectedPos, forward, up, at);
+    }
+
+    /**
+     * Where a first-person camera should stand: at the eyes, but a big body's eyes sit in its cockpit ({@code CameraPhotoMixin}), so
+     * there it is not checked (the drawn spot is taken, and the case's line says so).
+     */
+    private static Vec3 cockpit(Run r, LocalPlayer player, Vec3 eye, Vec3 at) {
+        if (FirstPersonCockpit.of(player) == null) {
+            return eye;
+        }
+        if (!r.cockpitNoted) {
+            r.cockpitNoted = true;
+            r.notes.add("first person in a cockpit: position not checked");
+        }
+        return at;
     }
 
     /** Moves the cursor by pixels as GLFW's callback does; vanilla turns the player by it on the next frame. */
@@ -412,7 +574,7 @@ public final class CamCheck {
 
     private static void release(Minecraft mc) {
         for (KeyMapping key : List.of(mc.options.keyUp, mc.options.keyLeft, mc.options.keyJump, ModKeyMappings.FLY_ROLL_RIGHT,
-                ModKeyMappings.FLY_ROLL_LEFT, ModKeyMappings.FLY_FREE_LOOK)) {
+                ModKeyMappings.FLY_ROLL_LEFT, ModKeyMappings.FLY_FREE_LOOK, ModKeyMappings.ROLL_RIGHT, ModKeyMappings.ROLL_LEFT)) {
             key.setDown(false);
         }
     }
@@ -438,15 +600,25 @@ public final class CamCheck {
                 r.notes.add("CSV not closed: " + e.getMessage());
             }
         }
-        String line = abort != null ? r.c.name() + ": ABORTED, " + abort : r.tally.summary(r.c.name());
+        if (r.c.helm() && mc.player != null) {
+            mc.player.connection.sendCommand("ride @s dismount");
+        }
+        boolean passed = abort == null && r.tally.pass() && r.rolls.pass();
+        String line = abort != null ? r.c.name() + ": ABORTED, " + abort
+                : r.tally.summary(r.c.name()).replace(r.tally.pass() ? ": PASS," : ": WARN,", passed ? ": PASS," : ": WARN,")
+                        + (r.c.helm() ? r.rolls.words() : "");
         if (!r.notes.isEmpty()) {
             line += " [" + String.join("; ", r.notes) + "]";
         }
         RESULTS.add(line);
-        say(mc, line, abort == null && r.tally.pass() ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        say(mc, line, passed ? ChatFormatting.GREEN : ChatFormatting.GOLD);
         if (QUEUE.isEmpty()) {
-            long passed = RESULTS.stream().filter(s -> s.contains(": PASS")).count();
-            say(mc, "done: " + passed + " PASS of " + RESULTS.size() + ", CSVs in " + folder, ChatFormatting.AQUA);
+            long passes = RESULTS.stream().filter(s -> s.contains(": PASS")).count();
+            if (RESULTS.size() > 1) {
+                say(mc, "table (case: verdict, angle max, jitter, roll shown, trailing):", ChatFormatting.AQUA);
+                RESULTS.forEach(s -> say(mc, "  " + CamCheckMath.tableRow(s), ChatFormatting.AQUA));
+            }
+            say(mc, "done: " + passes + " PASS of " + RESULTS.size() + ", CSVs in " + folder, ChatFormatting.AQUA);
         }
     }
 
