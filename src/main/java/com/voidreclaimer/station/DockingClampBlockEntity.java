@@ -68,6 +68,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     private CompoundTag dockedData = new CompoundTag();
     private boolean dockedByPower;
     /**
+     * Let go by hand or by a computer while powered (the owner's answer of 2026-12-13, "stays released"): the power does not take that ship
+     * again until the power goes off and on, or nothing touches the face any more, so a release is not undone at the next look.
+     */
+    private boolean heldOff;
+    /**
      * Whether a loose rock at the face is kept a ship, held by a joint as it lies, rather than docked as blocks (the owner's answer on the
      * tug: "a clamp chooses whether it locks as blocks or stays a ship"). Only rocks: a vessel docks as blocks either way.
      */
@@ -316,7 +321,13 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             } else if (clamp.keptRock != null && !clamp.rockJointHolds()) {
                 clamp.keepAgain(server);
             }
-        } else if (powered) {
+        } else if (!powered) {
+            clamp.holdOff(false);
+        } else if (clamp.heldOff) {
+            if (clamp.visitorAtFace(server) == null) {
+                clamp.holdOff(false);
+            }
+        } else {
             Status took = clamp.dock();
             if (took == Status.DOCKED || took == Status.KEPT) {
                 clamp.dockedByPower = true;
@@ -335,11 +346,65 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
     }
 
-    /** Docks the ship whose block sits in front of the clamp, if there is one and it is aligned. */
+    /** Whether a release while powered keeps the power from taking the ship again ({@link #heldOff}). */
+    public boolean heldOff() {
+        return heldOff;
+    }
+
+    /**
+     * A docking asked for of this clamp by other means than {@link #dock} (a script's {@code approachDock}, which flies the hull to
+     * the face and leaves the taking to the power): it ends a hold from a release by hand, so the power takes the ship at its next look.
+     */
+    public void dockingAsked() {
+        holdOff(false);
+    }
+
+    private void holdOff(boolean off) {
+        if (heldOff != off) {
+            heldOff = off;
+            setChanged();
+        }
+    }
+
+    /** The ship (not the station) with a block in the cell in front of the face, or null. */
+    @Nullable
+    private ServerSubLevel visitorAtFace(ServerLevel server) {
+        ServerSubLevel station = Ships.shipAt(server, worldPosition);
+        return station == null ? null : visitorAt(server, station, front());
+    }
+
+    /** {@link #visitorAt}'s ship and the block of it that touches the face. */
+    private record Touching(ServerSubLevel ship, BlockPos block) {}
+
+    @Nullable
+    private static Touching touching(ServerLevel server, ServerSubLevel station, BlockPos front) {
+        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front));
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
+            if (ship == station || ship.isRemoved()) {
+                continue;
+            }
+            Vec3 local = ship.logicalPose().transformPositionInverse(point);
+            BlockPos candidate = BlockPos.containing(local);
+            // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
+            if (Ships.shipAt(server, candidate) == ship && !server.getBlockState(candidate).isAir()) {
+                return new Touching(ship, candidate);
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static ServerSubLevel visitorAt(ServerLevel server, ServerSubLevel station, BlockPos front) {
+        Touching t = touching(server, station, front);
+        return t == null ? null : t.ship();
+    }
+
+    /** Docks the ship whose block sits in front of the clamp, if there is one and it is aligned. Asked for, it ends a {@link #heldOff}. */
     public Status dock() {
         if (!(level instanceof ServerLevel server)) {
             return set(Status.FAILED);
         }
+        holdOff(false);
         if (isDocked()) {
             return set(Status.DOCKED);
         }
@@ -354,22 +419,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (!server.getBlockState(front).isAir()) {
             return set(Status.BLOCKED);
         }
-        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front));
-        ServerSubLevel visitor = null;
-        BlockPos touching = null;
-        for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
-            if (ship == station || ship.isRemoved()) {
-                continue;
-            }
-            Vec3 local = ship.logicalPose().transformPositionInverse(point);
-            BlockPos candidate = BlockPos.containing(local);
-            // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
-            if (Ships.shipAt(server, candidate) == ship && !server.getBlockState(candidate).isAir()) {
-                visitor = ship;
-                touching = candidate;
-                break;
-            }
-        }
+        Touching found = touching(server, station, front);
+        ServerSubLevel visitor = found == null ? null : found.ship();
+        BlockPos touching = found == null ? null : found.block();
         if (visitor == null) {
             return set(Status.NO_VISITOR);
         }
@@ -505,8 +557,19 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         setChanged();
     }
 
-    /** Lets the docked ship go: its blocks become their own ship again, moving as the station moves. A kept rock is let go as it is. */
+    /**
+     * Lets the docked ship go: its blocks become their own ship again, moving as the station moves. A kept rock is let go as it is. Let go
+     * while powered, the clamp is {@link #heldOff}: the power does not take the ship again at once.
+     */
     public Status release() {
+        Status status = releaseNow();
+        if (status == Status.RELEASED && level != null && level.hasNeighborSignal(worldPosition)) {
+            holdOff(true);
+        }
+        return status;
+    }
+
+    private Status releaseNow() {
         if (!(level instanceof ServerLevel server)) {
             return set(Status.FAILED);
         }
@@ -631,6 +694,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         dockedName = tag.getString("docked_name");
         dockedData = tag.getCompound("docked_data");
         dockedByPower = tag.getBoolean("docked_by_power");
+        heldOff = tag.getBoolean("held_off");
         keepRocks = tag.getBoolean("keep_rocks");
         keptRock = tag.hasUUID("kept_rock") ? tag.getUUID("kept_rock") : null;
         keptBlocks = keptRock == null ? 0 : tag.getInt("kept_blocks");
@@ -652,6 +716,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         tag.putString("docked_name", dockedName);
         tag.put("docked_data", dockedData);
         tag.putBoolean("docked_by_power", dockedByPower);
+        tag.putBoolean("held_off", heldOff);
         tag.putBoolean("keep_rocks", keepRocks);
         if (keptRock != null) {
             tag.putUUID("kept_rock", keptRock);
