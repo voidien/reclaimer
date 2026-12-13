@@ -43,6 +43,16 @@ public final class ShipKinematics {
     }
 
     /**
+     * How far to move a guest at {@code guest} so they keep their place to a ship as it was posed at {@code placeThen}, turned by
+     * {@code turnThen}, now that it lands at {@code placeNow} turned by {@code turnNow}: their offset from it then, turned by the change of
+     * turn about its middle, set at its middle now (carried-frame-turn: the orbit catch-up's armed guest, back at rest while the hull flew
+     * and spun on through the wait for their client).
+     */
+    public static Vec3 keptPlaceBy(Vec3 guest, Vec3 placeThen, Quaterniondc turnThen, Vec3 placeNow, Quaterniondc turnNow) {
+        return carried(guest, placeThen, turnThen, placeNow, turnNow).subtract(guest);
+    }
+
+    /**
      * The smallest step Sable's physics can make at {@code at}, in blocks: it keeps a ship's place in single precision, in the world's
      * coordinates, so the step is that of a float at the largest of them. Measured (`shipPrecisionBench`): about 0.03 blocks 315,000
      * blocks out, and a move smaller than about half of it in a physics step is lost.
