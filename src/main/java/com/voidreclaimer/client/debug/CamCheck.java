@@ -9,6 +9,7 @@ import com.voidreclaimer.client.camera.OrbitCamera;
 import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
+import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.mixin.MouseHandlerInvoker;
@@ -200,6 +201,12 @@ public final class CamCheck {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onTickStart(ClientTickEvent.Pre event) {
+        long started = FrameCost.start();
+        tickStart(event);
+        FrameCost.end(FrameCost.CAM_CHECK_TICK_START, started);
+    }
+
+    private static void tickStart(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (run == null) {
@@ -302,6 +309,12 @@ public final class CamCheck {
 
     @SubscribeEvent
     static void onTickEnd(ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        tickEnd(event);
+        FrameCost.end(FrameCost.CAM_CHECK_TICK_END, started);
+    }
+
+    private static void tickEnd(ClientTickEvent.Post event) {
         Run r = run;
         LocalPlayer player = Minecraft.getInstance().player;
         if (r == null || r.stage != 2 || player == null) {
@@ -324,6 +337,12 @@ public final class CamCheck {
     /** Every frame: the drawn camera against the expected one, then this frame's cursor move. */
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.CAM_CHECK_STAGE, started);
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
         Run r = run;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
