@@ -180,10 +180,11 @@ public final class BlackHoleBodyGameTests {
     }
 
     /**
-     * A body in a ship's frame falls with the ship: a ship in a black hole's reach is pulled by it ({@code BlackHolePull}), so the
-     * dampener holds the body to the ship and the pull goes on after it ({@code ThrusterFlight.step}'s framed branch, which no test
-     * ran). Ten edge radii out, where the pull is under a quarter of the body's thrust and the dampener holds a free body still, a body
-     * held on a deck is pulled all the same, by the pull, on top of the deck's own speed.
+     * A body in a ship's frame falls with the ship: a ship in a black hole's reach is pulled by it ({@code BlackHolePull}), and its
+     * frame takes that up as it speeds up, so the dampener holds the body to the ship's speed ({@code ThrusterFlight.step}'s framed
+     * branch), judged from the frame less the ship's fall this tick (frame-tidal-hold; before, the pull went on after the step). Ten edge
+     * radii out, where the pull is under a quarter of the body's thrust and the dampener holds a free body still, the ship's pull is about
+     * the body's and a body held on a deck goes at the deck's own speed.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
     public static void aBodyInAShipsFrameFallsWithItWhereTheDampenerHoldsAFreeBody(GameTestHelper helper) {
@@ -203,6 +204,7 @@ public final class BlackHoleBodyGameTests {
             boolean alone;
             Vec3 frame;
             Vec3 pull;
+            Vec3 shipPull;
             double thrust;
             Vec3 fell;
             Vec3 held;
@@ -217,6 +219,7 @@ public final class BlackHoleBodyGameTests {
                 alone = ShipFrame.ship(free) == null;
                 frame = ShipFrame.speed(framed);
                 pull = BlackHoleGravity.perTick(framed);
+                shipPull = ThrusterFlight.shipPull(framed);
                 thrust = Handling.of(framed).acceleration();
                 fell = ThrusterFlight.step(framed, frame, FlightInput.NONE).subtract(frame);
                 held = ThrusterFlight.step(free, Vec3.ZERO, FlightInput.NONE);
@@ -232,7 +235,64 @@ public final class BlackHoleBodyGameTests {
             helper.assertTrue(aboard && alone, "the held body is not in the deck's frame, or the free one is: " + facts);
             helper.assertTrue(pull.length() > 1.0e-6 && pull.length() < thrust / 4, "the pull is not one the dampener holds a free body against: " + facts);
             helper.assertTrue(held.length() < 1.0e-9, "the dampener did not hold a free body against the pull: " + facts);
-            helper.assertTrue(fell.subtract(pull).length() < 1.0e-9, "the body in the ship's frame did not fall with the ship by the pull: " + facts);
+            helper.assertTrue(shipPull.length() > 0.9 * pull.length() && shipPull.subtract(pull).length() < 0.1 * pull.length(),
+                    "the ship's pull " + shipPull + " is not about the body's: " + facts);
+            helper.assertTrue(fell.length() < 1.0e-9, "the body in the ship's frame was not held to the ship's speed (the ship's pull "
+                    + shipPull + "): " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Near the hole, where the pull is half the body's thrust, too strong for the dampener to hold a free body against, a body held on a
+     * deck there is still held to the deck's speed: in a ship's frame the step feels only the tide, the body's pull less the ship's
+     * ({@code ThrusterFlight.shipPull}, frame-tidal-hold), and holds against that. Judged against the whole pull, as if the ship fell by
+     * nothing, it would fall away from its deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull_near")
+    public static void aBodyInAShipsFrameIsHeldToItWhereAFreeBodyFalls(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        ServerPlayer probe = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
+        double accel = Handling.of(probe).acceleration();
+        TestPlayers.remove(probe);
+        double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
+        double out = Math.sqrt(gm / (accel / 2));
+        helper.assertTrue(out > 2 * hole.edge() && out < hole.reach(), "the body's thrust puts the test's place off the pull: " + out
+                + " blocks for an edge of " + hole.edge());
+        Vec3 away = clearWay(space, centre, out);
+        helper.assertTrue(away != null, "no way out of the black hole free of dust");
+        BlockPos at = BlockPos.containing(centre.add(away.scale(out)));
+        TestAreas.inEntityTickingArea(helper, space, at, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {});
+            ServerPlayer framed = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+            boolean aboard;
+            Vec3 frame;
+            Vec3 pull;
+            Vec3 shipPull;
+            Vec3 fell;
+            try {
+                framed.setData(ModAttachments.ENERGY, new EnergyData(50f, framed.getData(ModAttachments.ENERGY).capacity(), false));
+                HeldDecks.heldAt(space, deck, framed, deck.local(0, 0, 0));
+                ShipFrame.tick(framed);
+                aboard = ShipFrame.ship(framed) == deck.ship();
+                frame = ShipFrame.speed(framed);
+                pull = BlackHoleGravity.perTick(framed);
+                shipPull = ThrusterFlight.shipPull(framed);
+                fell = ThrusterFlight.step(framed, frame, FlightInput.NONE).subtract(frame);
+            } finally {
+                deck.remove(space);
+                TestPlayers.remove(framed);
+            }
+            String facts = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f: the pull is %s a tick, the ship's %s, for a thrust"
+                    + " of %.5f; the body in the ship's frame, going with the ship at %s, was moved %s from it", out, hole.kindId(), hole.edge(),
+                    pull, shipPull, accel, frame, fell);
+            VoidReclaimer.LOGGER.info("BLACK HOLE framed near: {}", facts);
+            helper.assertTrue(aboard, "the held body is not in the deck's frame: " + facts);
+            helper.assertTrue(pull.length() > accel / 4, "the pull is one the dampener would hold a free body against: " + facts);
+            helper.assertTrue(fell.length() < 1.0e-6, "the body in the ship's frame was not held to the ship's speed: " + facts);
             helper.succeed();
         });
     }
