@@ -70,9 +70,6 @@ class BaseSceneProgramTest {
         assertTrue(named.contains("scan"), "patrol scans: " + named);
         Set<String> missing = new TreeSet<>(named);
         missing.removeAll(offered);
-        // The rangefinder lands in its own branch; patrol checks for it before calling (theRangefinderIsOptional). Once
-        // VesselSensorPeripheral offers range, this line changes nothing.
-        missing.remove("range");
         assertTrue(missing.isEmpty(), "patrol names Vessel Sensor functions that do not exist: " + missing);
         assertTrue(BaseSceneComputer.PATROL.contains("peripheral.find(\"void_reclaimer:vessel_sensor\")"), "finds the sensor by type");
         assertTrue(BaseSceneComputer.DOOR.contains("peripheral.find(\"void_reclaimer:iris_hatch\")"), "the door finds the iris by type");
