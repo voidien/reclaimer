@@ -28,8 +28,7 @@ public final class Aboard {
     /** The ship {@code player} is on or seated at, or null. */
     @Nullable
     public static SubLevel shipOf(Player player) {
-        Hold hold = Holds.of(player);
-        SubLevel holding = hold == null || Holds.isWorld(hold.ship) ? null : Holds.ship(player.level(), hold.ship);
+        SubLevel holding = holding(player);
         if (holding != null) {
             return holding;
         }
@@ -41,6 +40,20 @@ public final class Aboard {
         // frame went 6 b/s sixty blocks away, so thrust one way crawled and the other way doubled (replay finding 69, 2026-11-26).
         SubLevel tracked = trackedBy.apply(player);
         return tracked != null && distance(tracked.boundingBox(), player.position()) > Config.SHIP_FRAME_RANGE.get() ? null : tracked;
+    }
+
+    /**
+     * Whether {@link #shipOf} takes {@code player}'s ship from Sable's tracking alone: no hold in a ship's frame and no Helm seat. A carried
+     * frame's coast lets only Sable's tracking wait ({@code ShipFrame.trackedInCoast}); a seat or a hold ends it at once.
+     */
+    public static boolean bySable(Player player) {
+        return holding(player) == null && !(player.getVehicle() instanceof HelmSeat);
+    }
+
+    @Nullable
+    private static SubLevel holding(Player player) {
+        Hold hold = Holds.of(player);
+        return hold == null || Holds.isWorld(hold.ship) ? null : Holds.ship(player.level(), hold.ship);
     }
 
     /**
