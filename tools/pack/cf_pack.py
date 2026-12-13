@@ -13,10 +13,11 @@
                                                      two All Rights Reserved addons are links, never files), modlist.html, and our jar
                                                      under overrides/mods (build/libs/void_reclaimer-<version>.jar unless --jar);
                                                      --minimal leaves out the recommended mods (JEI, Jade, the performance mods)
-    python3 tools/pack/cf_pack.py server [--minimal] [--jar JAR] [--dir DIR]
+    python3 tools/pack/cf_pack.py server [--minimal] [--jar JAR] [--dir DIR] [--docker]
                                                      a dedicated server folder (default build/pack/server): the server-side mods from
                                                      CurseForge's CDN and our jar in mods/, and NeoForge installed there by its own
-                                                     installer; the EULA is left for whoever runs it to accept
+                                                     installer; the EULA is left for whoever runs it to accept; --docker also writes
+                                                     docker-compose.yml there, running the folder's own run.sh in a Java 21 container
     python3 tools/pack/cf_pack.py check              offline: every required dependency of our neoforge.mods.toml is in mods.json, and
                                                      the lock matches mods.json and gradle.properties (tools/test_cf_pack.py runs it)
 
@@ -264,6 +265,40 @@ def server(args):
         download(f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{neo}/neoforge-{neo}-installer.jar', installer)
     subprocess.run(['java', '-jar', installer, '--install-server', d], check=True, stdout=subprocess.DEVNULL)
     print(f'server in {os.path.relpath(d, ROOT)}: start it with run.sh (run.bat on Windows); the first start asks you to accept the EULA in eula.txt')
+    if args.docker:
+        with open(os.path.join(d, 'docker-compose.yml'), 'w', encoding='utf-8') as f:
+            f.write(compose(os.getuid(), os.getgid()))
+        print(f'  and {os.path.relpath(os.path.join(d, "docker-compose.yml"), ROOT)}: docker compose up -d in that folder, once the EULA is accepted')
+
+
+JAVA_IMAGE = 'eclipse-temurin:21-jre'
+
+
+def compose(uid, gid, image=JAVA_IMAGE):
+    """docker-compose.yml for a server folder: the folder mounted as it is (so logs, crash reports and debug record bundles stay in
+    it), its own run.sh started as the folder's owner, port 25565, and the JVM let use 75% of the container's memory (Java's default
+    is 25%, too little for this pack). The EULA stays as eula.txt says; a crash restarts it up to 3 times, a clean stop does not."""
+    return f"""# Written by python3 tools/pack/cf_pack.py server --docker. Start: docker compose up -d; console: docker attach void-reclaimer
+# (detach with Ctrl+P, Ctrl+Q); stop: docker compose down. Accept the EULA in eula.txt first, and see docs/PLAYTEST.md, section 9e.
+services:
+  server:
+    image: {image}
+    container_name: void-reclaimer
+    working_dir: /server
+    volumes:
+      - ./:/server
+    user: "{uid}:{gid}"
+    environment:
+      HOME: /server
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    command: ["bash", "run.sh", "nogui"]
+    ports:
+      - "25565:25565"
+    mem_limit: 8g
+    stdin_open: true
+    tty: true
+    restart: on-failure:3
+"""
 
 
 def main(argv=None):
@@ -280,6 +315,7 @@ def main(argv=None):
             s.add_argument('--out')
         else:
             s.add_argument('--dir')
+            s.add_argument('--docker', action='store_true', help='also write docker-compose.yml (off by default)')
     args = ap.parse_args(argv)
     if args.cmd == 'check':
         wrong = check(load_mods(), read_lock(), props(), required_deps())

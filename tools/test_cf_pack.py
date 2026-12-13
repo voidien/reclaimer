@@ -9,6 +9,8 @@ import copy
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -139,6 +141,39 @@ class Build(unittest.TestCase):
             now = time.time() + 60
             os.utime(jar, (now, now))
             self.assertIsNone(cf_pack.stale(jar))
+
+
+class Docker(unittest.TestCase):
+    def test_off_unless_asked(self):
+        self.assertFalse(cf_pack_args(['server']).docker)
+        self.assertTrue(cf_pack_args(['server', '--docker']).docker)
+
+    def test_the_compose_file_runs_the_folder_as_its_owner(self):
+        y = cf_pack.compose(1234, 99)
+        for line in ('image: eclipse-temurin:21-jre', '- ./:/server', 'user: "1234:99"', 'command: ["bash", "run.sh", "nogui"]',
+                     '- "25565:25565"', 'JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75', 'restart: on-failure:3'):
+            self.assertIn(line, y)
+        self.assertNotIn('EULA', y.split('services:')[1], 'the compose file accepted the EULA')
+
+    @unittest.skipUnless(shutil.which('docker'), 'no docker here')
+    def test_docker_compose_reads_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'docker-compose.yml'), 'w') as out:
+                out.write(cf_pack.compose(1000, 1000))
+            r = subprocess.run(['docker', 'compose', 'config', '-q'], cwd=d, capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, r.returncode, r.stderr)
+
+
+def cf_pack_args(argv):
+    """The parsed arguments main would act on, without acting."""
+    seen = {}
+    real = cf_pack.server
+    cf_pack.server = lambda args: seen.setdefault('args', args)
+    try:
+        cf_pack.main(argv)
+    finally:
+        cf_pack.server = real
+    return seen['args']
 
 
 if __name__ == '__main__':
