@@ -167,11 +167,13 @@ public final class ClientFlightController {
 
     /**
      * Tells the server where a big body points while that isn't its view, once for each change and once more when it catches up, and how
-     * its view is rolled while it is rolled, so the server's boxes roll with it. A small body has no boxes to roll, and says nothing.
+     * its view is rolled while it is rolled, so the server's boxes roll with it; a small body's roll too, in flight or adrift, so the
+     * others' clients draw it rolled (it has no boxes to roll).
      */
     private static void reportHeading(LocalPlayer player) {
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
-        float roll = com.voidreclaimer.body.BodyTurning.turning(player) ? player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL) : 0f;
+        float roll = com.voidreclaimer.body.BodyTurning.turning(player) || com.voidreclaimer.flight.ThrusterFlight.keepsAttitude(player)
+                ? player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL) : 0f;
         boolean lagging = heading.degreesTo(new com.voidreclaimer.body.BodyHeading(player.getYRot(), player.getXRot(), roll)) > HEADING_SAME;
         com.voidreclaimer.body.BodyHeading word = lagging ? heading : new com.voidreclaimer.body.BodyHeading(0f, 0f, roll);
         boolean speaking = lagging || roll != 0f;

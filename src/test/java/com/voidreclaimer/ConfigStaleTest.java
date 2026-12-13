@@ -216,9 +216,9 @@ class ConfigStaleTest {
 
     @Test
     void crashWearsFirstIsOnTheListWithItsOldDefault() {
-        // It was on until 2026-11-13 and is off now (5002525f4): a file written then keeps it.
-        boolean listed = ConfigStale.changedFlags().stream().anyMatch(changed -> changed.option() == Config.CRASH_WEARS_FIRST && changed.was());
-        assertTrue(listed, "crash.wearsFirst (true before 2026-11-13) is not on ConfigStale.changedFlags");
+        // It was off from 2026-11-13 (5002525f4) and is on again (the owner's answer of 2026-12-13): a file written then keeps it off.
+        boolean listed = ConfigStale.changedFlags().stream().anyMatch(changed -> changed.option() == Config.CRASH_WEARS_FIRST && !changed.was());
+        assertTrue(listed, "crash.wearsFirst (false before 2026-12-13) is not on ConfigStale.changedFlags");
     }
 
     @Test
