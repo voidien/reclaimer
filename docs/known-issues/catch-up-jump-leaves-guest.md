@@ -1,0 +1,3 @@
+area: Black holes
+
+A vessel that jumps during an orbit catch-up's wait for an arriving guest's client (about 100 ticks) carries the guest more than `Holds.MOST_MOVE` (5 blocks), which disarms them (`CrewAway.Armed.left`), so the catch-up then moves the vessel without them: in `carried-frame-turn`'s first GameTest the guest was left about 726 blocks behind with no kick, and a guest at rest in a black hole's pull falls in (rejoin-kick saw that within 4 s), so the body is lost. A jump needs a seated pilot and a spool inside the wait, so it is rare; found by a test and a review, not seen in a game. A fix: a Jump Drive refuses or waits while its vessel is behind (`ShipCatchUp.isBehind`; idea `n1212c-idea-jumps-wait-while-behind`). (carried-frame-turn, 2026-12-12)
