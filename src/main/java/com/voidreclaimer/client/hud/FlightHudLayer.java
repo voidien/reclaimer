@@ -227,6 +227,13 @@ public final class FlightHudLayer {
         double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
         out.add(HudPiece.fitted(room, COLOR_NORMAL, false, speedLine(speed, player)));
 
+        // Above the speed, while the speed limit near vessels holds the body (n1213a-q-interior-speed): the speed it stops at.
+        if (com.voidreclaimer.flight.InteriorSpeedLimit.holding(player)) {
+            String limit = String.format(java.util.Locale.ROOT, "%.1f", com.voidreclaimer.Config.INTERIOR_SPEED_LIMIT.get());
+            out.add(HudPiece.fitted(room, COLOR_NORMAL, false, Component.translatable("hud.void_reclaimer.speed_limit", limit),
+                    Component.translatable("hud.void_reclaimer.speed_limit.short", limit)));
+        }
+
         // Above the speed: how much burn is left, or how far it has to cool.
         AfterburnerState burner = player.getData(ModAttachments.AFTERBURNER);
         if (burner.heat() > 0f) {

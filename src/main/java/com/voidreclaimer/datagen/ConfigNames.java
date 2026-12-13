@@ -23,6 +23,8 @@ public final class ConfigNames {
     /** Better names than the option's own: the client's options, the ones a player opens. */
     private static final Map<String, String> NAMES = Map.ofEntries(
             Map.entry("motion", "Motion"),
+            Map.entry("flightAids", "Flight aids"),
+            Map.entry("speedLimitNearVessels", "Speed limit near vessels"),
             Map.entry("specks", "Space specks"),
             Map.entry("specksDensity", "Speck density"),
             Map.entry("cameraSway", "Camera sway"),

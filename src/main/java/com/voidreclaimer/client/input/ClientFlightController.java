@@ -224,9 +224,32 @@ public final class ClientFlightController {
         while (ModKeyMappings.TOGGLE_DAMPENER.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.DAMPENER));
         }
+        while (ModKeyMappings.TOGGLE_SPEED_LIMIT.consumeClick()) {
+            toggleSpeedLimit(mc.player);
+        }
         while (ModKeyMappings.TOGGLE_CREATIVE_THRUSTERS.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.CREATIVE_THRUSTERS));
         }
+    }
+
+    /**
+     * The Speed Limit Near Vessels key: switches the limit in the client config, which keeps it, and says so on the action bar. Client only:
+     * the limit holds back this client's own thrust ({@code flight/InteriorSpeedLimit}), so nothing goes to the server.
+     */
+    private static void toggleSpeedLimit(LocalPlayer player) {
+        boolean on = !com.voidreclaimer.ClientConfig.SPEED_LIMIT_NEAR_VESSELS.get();
+        com.voidreclaimer.ClientConfig.SPEED_LIMIT_NEAR_VESSELS.set(on);
+        com.voidreclaimer.ClientConfig.SPEED_LIMIT_NEAR_VESSELS.save();
+        player.displayClientMessage(speedLimitMessage(on, com.voidreclaimer.Config.INTERIOR_SPEED_LIMIT.get()), true);
+    }
+
+    /** What the action bar says as the key switches the limit {@code on} or off, with the world's limit in blocks a second (0: none). */
+    static net.minecraft.network.chat.Component speedLimitMessage(boolean on, double perSecond) {
+        if (!on) {
+            return net.minecraft.network.chat.Component.translatable("message.void_reclaimer.speed_limit_off");
+        }
+        return perSecond <= 0.0 ? net.minecraft.network.chat.Component.translatable("message.void_reclaimer.speed_limit_none")
+                : net.minecraft.network.chat.Component.translatable("message.void_reclaimer.speed_limit_on", String.format(java.util.Locale.ROOT, "%.1f", perSecond));
     }
 
     private static void setInput(LocalPlayer player, FlightInput input) {

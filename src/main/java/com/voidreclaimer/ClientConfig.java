@@ -40,6 +40,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
     public static final ModConfigSpec.BooleanValue KIT_VANILLA_SCREENS;
     public static final ModConfigSpec.BooleanValue BLACK_HOLE_FULL_LOOK;
+    public static final ModConfigSpec.BooleanValue SPEED_LIMIT_NEAR_VESSELS;
     public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.render.BlackHoleQuality> BLACK_HOLE_QUALITY;
 
     static {
@@ -156,6 +157,13 @@ public final class ClientConfig {
                 .comment("Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
                 .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);
         ORBIT_INVERT_Y = BUILDER.comment("Orbit camera: swap the mouse's up and down.").define("orbitInvertY", false);
+        BUILDER.pop();
+
+        BUILDER.comment("Aids to flying a body.").push("flightAids");
+        SPEED_LIMIT_NEAR_VESSELS = BUILDER
+                .comment("Inside a vessel's or station's bounds, thrust takes the body no faster than the world's interiorSpeedLimit from it, and a "
+                        + "body arriving faster is braked down to it. The Speed Limit Near Vessels key switches this.")
+                .define("speedLimitNearVessels", true);
         BUILDER.pop();
 
         BUILDER.push("body");

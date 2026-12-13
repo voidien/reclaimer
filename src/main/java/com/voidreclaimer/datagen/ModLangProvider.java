@@ -135,6 +135,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.categories.void_reclaimer", "Void Reclaimer");
         add("key.void_reclaimer.toggle_dampener", "Toggle Inertial Dampener");
         add("key.void_reclaimer.toggle_creative_thrusters", "Toggle Thruster Flight (Creative)");
+        // The speed limit near vessels (n1213a-q-interior-speed): its key, its words on the action bar and in the flight readout.
+        add("key.void_reclaimer.toggle_speed_limit", "Speed Limit Near Vessels");
+        add("message.void_reclaimer.speed_limit_on", "Speed limit near vessels: ON. Inside a vessel or station, thrust stops at %s b/s from it.");
+        add("message.void_reclaimer.speed_limit_none", "Speed limit near vessels: ON, but this world sets no limit.");
+        add("message.void_reclaimer.speed_limit_off", "Speed limit near vessels: OFF. Thrust is free inside vessels.");
+        add("hud.void_reclaimer.speed_limit", "Speed limit %s b/s");
+        add("hud.void_reclaimer.speed_limit.short", "LIMIT %s");
 
         add("hud.void_reclaimer.speed", "%s b/s");
         add("hud.void_reclaimer.speed_to", "%s b/s to %s");
@@ -2163,7 +2170,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. Nothing pulls me "
                 + "here: what I start, I keep. With the dampener on, letting go brakes me to a stop and a turn carries my speed round; %7$s "
                 + "switches it off, and then I drift. %8$s and %9$s roll me about my view, and my thrust turns with it. Every part adds mass, and more mass "
-                + "needs more thrust.");
+                + "needs more thrust. Inside a vessel or station my thrust holds me to a gentle speed from it, and brakes me down to it if I come "
+                + "in faster, until I switch that limit off.");
         add("codex.void_reclaimer.energy.title", "Energy");
         add("codex.void_reclaimer.energy.text", "Thrust, the dampener's braking, tools and the Replicator all draw on my energy, and sunlight "
                 + "refills it; a Solar Core takes in more. When it runs out, thrusters, tools and the Replicator go offline and I drift until "

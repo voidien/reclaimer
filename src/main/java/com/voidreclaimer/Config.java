@@ -71,6 +71,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ROCK_ORBIT_TOP_SHARE;
     public static final ModConfigSpec.DoubleValue ROCK_ORBIT_EASE_SECONDS;
     public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
+    public static final ModConfigSpec.DoubleValue INTERIOR_SPEED_LIMIT;
     public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
@@ -604,6 +605,12 @@ public final class Config {
                 .comment("A body flies relative to the vessel it was last on while it stays this close to it, in blocks: the dampener stops it at the vessel's speed. "
                         + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")
                 .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
+        // The owner's answer of 2026-12-13 (n1213a-q-interior-speed): automatic inside a vessel's or station's bounds, 4 b/s from it.
+        INTERIOR_SPEED_LIMIT = BUILDER
+                .comment("Inside the bounds of the vessel or station a body flies relative to (shipFrameRange), its thrust takes it no faster than this "
+                        + "from that vessel, in blocks a second, and a body arriving faster is braked down to it at the dampener's rate. Pushes, jumps and "
+                        + "the vessel's own motion are not held back. Each player can turn it off with a key. 0 turns it off for everyone.")
+                .defineInRange("interiorSpeedLimit", 4.0, 0.0, 100.0);
         FLIGHT_ROLL_RATE = BUILDER
                 .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns, "
                         + "so its Gyro Stabilisers speed its roll up to this. (Was rollRate, 90, until 2026-11-11.)")
