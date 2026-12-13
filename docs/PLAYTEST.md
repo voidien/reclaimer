@@ -148,7 +148,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] Stations and helper drones of two players near each other.
 - [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
 - [ ] The server's config reaches everyone: a player's log says `[config] flying on the server's void_reclaimer-common.toml` on joining, and `[config] back on this game's own` on leaving.
-- [ ] Flying around inside the ship or station you last touched: thrust stops at 4 b/s from it ("Speed limit 4.0 b/s" shows above the speed), and a body coming in faster is braked. Gentle enough, or too slow? The "Speed Limit Near Vessels" key (unbound: bind it in Controls) switches it off for you alone; the server's `flight.interiorSpeedLimit` sets the speed (0 turns it off for everyone).
+- [ ] Flying around inside the ship or station you last touched (where no Gravity Generator's field holds you: held, you walk, and the limit leaves you alone): thrust stops at 4 b/s from it ("Speed limit 4.0 b/s" shows above the speed), and a body coming in faster is braked. Gentle enough, or too slow? The "Speed Limit Near Vessels" key (unbound: bind it in Controls) switches it off for you alone; the server's `flight.interiorSpeedLimit` sets the speed (0 turns it off for everyone).
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
   Before the test, `tools/client-test/mp.sh check-held` runs this on the dev machine under 150 ms of lag: a second player let go three times from a deck at 60 b/s, then `PASS` or `WARN` from `debug speedcheck`'s pull-back counts.
 
