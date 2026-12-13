@@ -190,12 +190,17 @@ public final class DebugAttractorGameTests {
             }
             for (ServerSubLevel ship : ships) {
                 boolean helm = false;
+                boolean generator = false;
+                boolean gyroscope = false;
                 for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
                     helm |= space.getBlockState(at).is(com.voidreclaimer.registry.ModBlocks.HELM.get());
+                    generator |= space.getBlockState(at).is(com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get());
+                    gyroscope |= space.getBlockEntity(at) instanceof com.voidreclaimer.ship.GyroscopeBlockEntity gyro && gyro.storedEnergy() > 0;
                 }
-                if (!helm) {
+                // Every deck can be stood on and turned from its Helm (the owner's ask of 2026-12-12).
+                if (!helm || !generator || !gyroscope) {
                     tidy.run();
-                    helper.fail(ship.getName() + " has no Helm");
+                    helper.fail(ship.getName() + (!helm ? " has no Helm" : !generator ? " has no Gravity Generator" : " has no charged gyroscope"));
                     return;
                 }
             }
