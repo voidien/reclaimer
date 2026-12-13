@@ -25,7 +25,7 @@ import org.joml.Vector3d;
  * and the speed it would come back with after an unload ({@code ship/motion/ShipResume}). Then, from where it is run, the real black
  * hole nearest (black holes Phase 5, found or not, as its pull is): every loaded vessel in its reach with its band, its closest and
  * farthest pass, its lap, the verdict of {@link OrbitRules} (in orbit, dipping into the inner band, or not bound), the margin of its
- * closest pass outside the inner band, whether its far pass leaves the pull's reach, whether its Station Anchor holds it, the server's
+ * closest pass outside the inner band, whether its far pass leaves the pull's reach, whether its Station Anchor or a parked Helm holds it, the server's
  * standing for it ({@code blackhole/BlackHoleOrbits}) and the speed it would come back with. Read only.
  */
 public final class OrbitReadout {
@@ -216,10 +216,11 @@ public final class OrbitReadout {
                 .map(w -> String.format(Locale.ROOT, ", %s, watched round %s at %.0f %.0f%s", w.progress(), w.hole(), w.centre().x, w.centre().z,
                         w.lastSkipped() ? ", its last look judged nothing (just arrived, or its body unread)" : ""))
                 .orElse(", not watched");
-        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s; %s%s; comes back with %s, %s",
+        return String.format(Locale.ROOT, "%s: %.1f blocks out (%.2f r, %s band), %.2f b/s; %s; %s, margin %.1f%s%s%s; %s%s; comes back with %s, %s",
                 ship.getName() == null ? "a vessel" : ship.getName(), distance, distance / edge, band.name().toLowerCase(Locale.ROOT), orbit.speed(), passes,
                 standing, verdict.periapsisMargin(), verdict.leavesReach() && verdict.bound() ? ", its far pass leaves the reach" : "",
-                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "", counted, watch, remembered,
+                AnchorHold.holdsNow(level, ship) ? ", held by its Station Anchor" : "",
+                com.voidreclaimer.ship.HelmBlockEntity.parkedAboard(level, ship) ? ", held by its parked Helm" : "", counted, watch, remembered,
                 ShipResume.rowKept(level, ship.getUniqueId()));
     }
 
