@@ -513,6 +513,10 @@ public final class ShipCatchUp {
         // now. (A jump in the wait that carried them moved them past Holds.MOST_MOVE, which disarms them: they are no crew by then.)
         Vec3 by = to.subtract(from);
         Quaterniondc turnNow = new Quaterniond(ship.logicalPose().orientation());
+        java.util.Map<ServerPlayer, Vec3> placeAtWake = new java.util.HashMap<>();
+        for (ServerPlayer guest : crew) {
+            placeAtWake.put(guest, ShipKinematics.inHull(guest.position(), woke.wokeAt(), woke.wokeTurn()));
+        }
         Jumps.carry(riders, rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
                 ? ShipKinematics.keptPlaceBy(guest.position(), woke.wokeAt(), woke.wokeTurn(), to, turnNow) : by,
                 rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
@@ -529,8 +533,20 @@ public final class ShipCatchUp {
             if (riders.contains(guest)) {
                 com.voidreclaimer.flight.ShipFrame.carried(guest, id, end.velocity().scale(1 / 20.0));
             }
+            // Their place in the hull's own coordinates as it woke and after the carry, so a play test's log alone shows whether they kept
+            // it on a turning deck (catchup-log-hull-place); not carried, it shows how far the hull went from them.
+            Vec3 then = placeAtWake.get(guest);
+            Vec3 after = ShipKinematics.inHull(guest.position(), to, turnNow);
+            VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) was {}: at {} in its hull as it woke, {} after the carry, {} blocks apart",
+                    guest.getGameProfile().getName(), ship.getName(), id, riders.contains(guest) ? "carried" : "not carried",
+                    shortly(then), shortly(after), String.format(java.util.Locale.ROOT, "%.2f", then.distanceTo(after)));
         }
         ShipSpeed.set(ship, end.velocity());
+    }
+
+    /** {@code at} to one decimal place, for a log line. */
+    private static String shortly(Vec3 at) {
+        return String.format(java.util.Locale.ROOT, "(%.1f, %.1f, %.1f)", at.x, at.y, at.z);
     }
 
     /**

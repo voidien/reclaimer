@@ -53,6 +53,17 @@ public final class ShipKinematics {
     }
 
     /**
+     * Where {@code point} lies in the hull's own coordinates, for a ship whose middle is at {@code middle}, turned by {@code turn}: its
+     * offset from the middle, turned back. The orbit catch-up logs an armed guest's place so, as the hull woke and after the carry, to show
+     * from a log alone whether the guest kept their place to it ({@link #keptPlaceBy}; catchup-log-hull-place).
+     */
+    public static Vec3 inHull(Vec3 point, Vec3 middle, Quaterniondc turn) {
+        Vector3d offset = new Vector3d(point.x - middle.x, point.y - middle.y, point.z - middle.z);
+        turn.transformInverse(offset);
+        return new Vec3(offset.x, offset.y, offset.z);
+    }
+
+    /**
      * The smallest step Sable's physics can make at {@code at}, in blocks: it keeps a ship's place in single precision, in the world's
      * coordinates, so the step is that of a float at the largest of them. Measured (`shipPrecisionBench`): about 0.03 blocks 315,000
      * blocks out, and a move smaller than about half of it in a physics step is lost.
