@@ -7,6 +7,7 @@ import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.link.BodyUplink;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.SeatsAway;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
 import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
@@ -55,7 +56,8 @@ import org.joml.Vector3dc;
  * black hole nearest it, as a body's is ({@link BlackHoleEdge}, whose jump rule it shares). A vessel inside, or one whose path passed
  * inside, is removed for good after an addon has had its say ({@link ShipCrossedBlackHoleEvent}), with every block and all they hold. Its
  * Backup Cores leave their owners' lists first, as Sable's removal breaks no block, and its Uplink Seats, and the bodies left aboard
- * through their own Uplinks, are lost to whoever is linked from them, so a wake goes clear of the reach ({@code Links.mayWakeAtStart}). Its crew, seated, standing or held aboard, go with it: each
+ * through their own Uplinks, are lost to whoever is linked from them, so a wake goes clear of the reach ({@code Links.mayWakeAtStart}), or,
+ * for one away, at their next login ({@link SeatsAway}). Its crew, seated, standing or held aboard, go with it: each
  * is taken as a body that crossed, which an addon can still spare (it is then left where it was, with no ship). So does everything else
  * aboard, a mob, an item, a helper drone, held, standing or seated, each taken as a loose thing that crossed ({@link BlackHoleLoose}).
  * Aboard, a thing's own crossing does not count ({@link #aboard}):
@@ -161,15 +163,19 @@ public final class BlackHoleShips {
         }
         VoidReclaimer.LOGGER.info("A black hole's edge took the vessel {} ({}) by the {} at {}", ship.getName(), ship.getUniqueId(), hole.kindId(), hole.centre());
         boolean seatsLost = false;
+        List<UUID> seats = new ArrayList<>();
         for (BlockPos pos : Ships.blocksOf(level, ship)) {
             if (level.getBlockEntity(pos) instanceof BackupCoreBlockEntity core) {
                 BackupCores.onCoreRemoved(level, pos.immutable(), core.owner());
             } else if (level.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) {
                 // Nor does Sable tell a seat aboard it is gone: whoever is linked from it has lost it, so their wake goes clear of the reach.
                 seatsLost |= seat.lost();
+                seats.add(seat.id());
             }
         }
         seatsLost |= BodyUplink.vesselGone(level, ship.getUniqueId());
+        // Whoever is away linked from a seat aboard, or with a body left aboard, is told at their next login (SeatsAway).
+        SeatsAway.vesselTaken(level.getServer(), seats, ship.getUniqueId());
         if (seatsLost) {
             // Sable writes the removal on its own schedule: a crash that kept it and lost the mark would leave the start a seat that
             // stands, which nothing could mark lost again once the vessel is gone. The player files go to disk now (rare: one vessel).

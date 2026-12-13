@@ -1461,10 +1461,17 @@ public final class Links {
      * put at 1. Whether a link was changed: the caller saves it when it must outlive a crash.
      */
     static boolean seatLost(ServerPlayer player) {
+        return seatLostAt(player, SeatCharge.lostAt(player.server.overworld().getGameTime()));
+    }
+
+    /**
+     * {@link #seatLost} at game time {@code at} (not 0), for a player away when the seat went, told at their login ({@link SeatsAway}).
+     * Whether a link was changed.
+     */
+    static boolean seatLostAt(ServerPlayer player, long at) {
         LinkState state = state(player);
-        long now = SeatCharge.lostAt(player.server.overworld().getGameTime());
         Optional<LinkState.Link> link = state.link().filter(found -> found.seat().isPresent());
-        link.ifPresent(found -> player.setData(ModAttachments.LINK, state.withLink(found.withSeatEnd(now))));
+        link.ifPresent(found -> player.setData(ModAttachments.LINK, state.withLink(found.withSeatEnd(at))));
         return link.isPresent();
     }
 
