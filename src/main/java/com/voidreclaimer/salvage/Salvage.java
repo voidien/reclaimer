@@ -43,7 +43,7 @@ public final class Salvage {
             return;
         }
         BlockState state = event.getState();
-        if (!state.is(ModBlocks.SALVAGEABLE) || Modules.activeType(player) != ToolModules.SALVAGE.get()) {
+        if (!salvages(player, state)) {
             return;
         }
         ServerLevel level = player.serverLevel();
@@ -72,6 +72,14 @@ public final class Salvage {
             DustData dust = player.getData(ModAttachments.DUST);
             player.setData(ModAttachments.DUST, refund.giveTo(dust, DustData.capacity(player)));
         }
+    }
+
+    /**
+     * Whether {@code player} breaking {@code state} takes it apart: a survival body with the Salvage Tool active (hand empty) and the block
+     * salvageable. One that keeps what no mod can read, or whose own item carries what it keeps, still breaks as any block ({@link #onBreak}).
+     */
+    public static boolean salvages(ServerPlayer player, BlockState state) {
+        return !player.isCreative() && state.is(ModBlocks.SALVAGEABLE) && Modules.activeType(player) == ToolModules.SALVAGE.get();
     }
 
     /**
@@ -133,7 +141,7 @@ public final class Salvage {
         }
         net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(pos);
         net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(level, middle.x, middle.y, middle.z, stack, 0.0, 0.0, 0.0);
-        drop.setPos(middle.x, middle.y - drop.getBbHeight() / 2, middle.z);
+        com.voidreclaimer.space.ZeroGDrops.putAtRest(drop, pos);
         drop.setDefaultPickUpDelay();
         level.addFreshEntity(drop);
     }
