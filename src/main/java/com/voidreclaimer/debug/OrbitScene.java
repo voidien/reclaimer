@@ -259,7 +259,7 @@ public final class OrbitScene {
         clear(level, centre, new int[] {radius});
         BlockPos middle = BlockPos.containing(hole.centre().add(radius, 0, 0));
         Spot spot = rider == null ? null : spot(centre, middle);
-        ServerSubLevel deck = deck(level, middle, spot);
+        ServerSubLevel deck = deck(level, middle, spot(centre, middle));
         TestScenes.View view = holeView(level, hole);
         StaleSceneDecks.built(HOLE_PREFIX, List.of());
         StaleSceneDecks.built(LAUNCH_PREFIX, deck == null ? List.of() : List.of(deck.getUniqueId()));
@@ -393,13 +393,14 @@ public final class OrbitScene {
         BlockPos centreBlock = BlockPos.containing(centre);
         List<java.util.UUID> built = new ArrayList<>();
         for (Start start : starts(centre, gm, radii, prefix)) {
-            Spot spot = ride != null && start.name().equals(deckName(prefix, ride.radius())) ? spot(centreBlock, start.at()) : null;
+            Spot spot = spot(centreBlock, start.at());
+            boolean riding = ride != null && start.name().equals(deckName(prefix, ride.radius()));
             ServerSubLevel deck = deck(level, start.at(), spot);
             if (deck != null) {
                 built.add(deck.getUniqueId());
                 deck.setName(start.name());
                 // Taken before the launch: the pose still lays the deck's own blocks where they were built.
-                Vec3 feet = spot == null ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
+                Vec3 feet = !riding ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
                 DebugAttractor.launch(deck, start.velocity());
                 if (feet != null && player != null) {
                     // Round a real hole the rider sits at the Helm, ready to fly (the owner's Build it on n1212c-idea-orbit-scene-helm).
@@ -410,17 +411,21 @@ public final class OrbitScene {
         return built;
     }
 
-    private static ServerSubLevel deck(ServerLevel level, BlockPos middle, @Nullable Spot spot) {
+    /**
+     * One deck: 5 x 5 iron with a Helm, a Gravity Generator on its endless source at {@code spot}'s far edge, so a body can stand on any
+     * deck, and a Reaction Wheel Gyroscope on its own endless source under the middle, so the Helm can turn it (the owner's ask of
+     * 2026-12-12: "make sure all have gravity generators so I can stand on the decks", "and maybe RCS, or gyro").
+     */
+    private static ServerSubLevel deck(ServerLevel level, BlockPos middle, Spot spot) {
         for (int a = -DECK_HALF; a <= DECK_HALF; a++) {
             for (int b = -DECK_HALF; b <= DECK_HALF; b++) {
                 level.setBlock(middle.offset(a, 0, b), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
         level.setBlock(middle.above(), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        if (spot != null) {
-            // Its endless source takes the deck block under it: one block of the deck, so the deck stays whole.
-            FrameScenes.generator(level, spot.generator(), Direction.UP, FIELD);
-        }
+        // Its endless source takes the deck block under it: one block of the deck, so the deck stays whole.
+        FrameScenes.generator(level, spot.generator(), Direction.UP, FIELD);
+        FrameScenes.gyroscope(level, middle.below());
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(middle, level, DECK_BLOCKS, null);
         return SubLevelAssemblyHelper.assembleBlocks(level, middle, gathered.blocks(), gathered.boundingBox());
     }

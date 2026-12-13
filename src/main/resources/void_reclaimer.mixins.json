@@ -71,6 +71,8 @@
     "ServerGamePacketListenerImplAccessor",
     "ChunkSerializerMixin",
     "ClickBreakReachMixin",
+    "ZeroGBreakDropsMixin",
+    "ZeroGDropsAddMixin",
     "ClickUseReachMixin",
     "FarMenuClickMixin",
     "ScreenReachMixin",
