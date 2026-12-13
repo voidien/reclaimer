@@ -327,8 +327,8 @@ public final class ThrusterFlight {
         // feels only the tide, the pull where the body is less the ship's (a few hundredths of a b/s² a block off the middle), which the
         // dampener holds against as against any weak pull, and the body moves by the frame, as the ship does. Before, the whole pull went on
         // after the step, unbraked: a body beside an orbiting deck rode a tick's fall ahead of it, wandering a block, and the tide crept it
-        // off (frame-tidal-hold).
-        boolean framed = ShipFrame.ship(player) != null;
+        // off (frame-tidal-hold). A carried frame's coast is a frame too, its vessel loaded on this side or not (rejoin-coast-jump).
+        boolean framed = ShipFrame.ship(player) != null || ShipFrame.coastFall(player) != null;
         Vec3 falls = framed ? shipPull(player) : Vec3.ZERO;
         Vec3 pull = BlackHoleGravity.perTick(player).subtract(falls);
         Vec3 next = FlightPhysics.step(
@@ -353,9 +353,16 @@ public final class ThrusterFlight {
     /**
      * The pull the ship whose frame {@code player} flies in falls by this tick, blocks a tick: the black hole's at the ship's middle, as the
      * ship layer gives it ({@link com.voidreclaimer.blackhole.BlackHolePull#pull}); on a client, by the hole the server told of. None
-     * without a frame, and none where the body feels no pull of its own for being out of deep space or carried by another mod.
+     * without a frame, and none where the body feels no pull of its own for being out of deep space or carried by another mod. While a
+     * carried frame coasts, the pull it fell by ({@link ShipFrame#coastFall}), not one read at this side's copy of the vessel: a client's
+     * copy glides from the carry for about two seconds, tens of blocks off the hull, and the pull there, against the body's, flung a guest
+     * off the deck at up to 10 b/s (rejoin-coast-jump).
      */
     public static Vec3 shipPull(Player player) {
+        Vec3 coasting = ShipFrame.coastFall(player);
+        if (coasting != null) {
+            return coasting;
+        }
         dev.ryanhcode.sable.sublevel.SubLevel ship = ShipFrame.ship(player);
         if (ship == null || !ModDimensions.isDeepSpace(player.level()) || com.voidreclaimer.api.CarriedEntities.isCarried(player)) {
             return Vec3.ZERO;

@@ -521,17 +521,18 @@ public final class ShipCatchUp {
                 ? ShipKinematics.keptPlaceBy(guest.position(), woke.wokeAt(), woke.wokeTurn(), to, turnNow) : by,
                 rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
                 ? guestKick(end.velocity(), guest.getData(ModAttachments.FLIGHT_TRACKER).motion()) : change,
-                rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? id : null, () -> {
+                rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? new com.voidreclaimer.network.AddSpeedPayload.Frame(id, to) : null, () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(turnNow));
             ShipCrash.forget(id);
             BlackHoleShips.moved(id, to);
             ShipG.reset(ship);
         });
-        // Their server-side frame too, as their client takes it with the kick (the owner's answer n1212b-q-rejoin-dampener-frame).
+        // Their server-side frame too, as their client takes it with the kick (the owner's answer n1212b-q-rejoin-dampener-frame), with the
+        // hull's middle, which its coast falls by the pull at (rejoin-coast-jump).
         for (ServerPlayer guest : crew) {
             if (riders.contains(guest)) {
-                com.voidreclaimer.flight.ShipFrame.carried(guest, id, end.velocity().scale(1 / 20.0));
+                com.voidreclaimer.flight.ShipFrame.carried(guest, id, end.velocity().scale(1 / 20.0), to);
             }
             // Their place in the hull's own coordinates as it woke and after the carry, so a play test's log alone shows whether they kept
             // it on a turning deck (catchup-log-hull-place); not carried, it shows how far the hull went from them.
