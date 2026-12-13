@@ -54,17 +54,28 @@ public final class BlackHoleFrameTideGameTests {
      */
     private static final double MOST_OFF = 0.25;
     /**
-     * The most the body with its dampener off may move: the tide swings it through the deck's plane and back (0.026 b/s² a block toward it, a
-     * swing of 39 s), so never more than twice {@link #UP}; one that did not fall with the deck would be a fall of 190 blocks behind.
+     * How far above the deck the body with its dampener off starts: clear of the deck's Gravity Generator (every scene deck has one since
+     * 2026-12-12, its field {@link OrbitScene#FIELD} blocks round it), which it would fall in, as it should.
      */
-    private static final double MOST_SWING = 2 * UP + 0.5;
+    private static final double UP_FREE = 24;
+    /** Ticks that body is watched: the tide swings it toward the deck's plane, and in 120 ticks it is still 13 blocks up, out of the field. */
+    private static final int FREE_TICKS = 120;
+    /**
+     * The most that body may move from its place in the deck's coordinates: the tide's swing toward the deck's plane, its height times one less
+     * the cosine of the orbit's angular speed times the time (10.6 blocks), and a block; one that did not fall with the deck would fall
+     * 30 blocks behind it in that time.
+     */
+    private static double mostSwing(BlackHoles.Hole hole, double radius) {
+        double omega = Math.sqrt(hole.strength() / (radius * radius * radius));
+        return UP_FREE * (1 - Math.cos(omega * FREE_TICKS / 20.0)) + 1.0;
+    }
 
     /**
      * Once the launch deck is in orbit ({@link OrbitScene#LAUNCH_EDGES} edges out, the owner's scene), three idle bodies with their
      * dampeners on, {@link #OFF} blocks toward the hole, away from it and straight above the middle, each {@link #UP} above the deck, flown
      * each tick by their own flight step as a client flies them, stay within {@link #MOST_OFF} blocks of their place in the deck's own
      * coordinates for {@link #FLOAT_TICKS} ticks; a fourth above the middle with its dampener off falls with the deck, the tide alone moving
-     * it, within {@link #MOST_SWING}.
+     * it, within {@link #mostSwing} over {@link #FREE_TICKS} ticks from {@link #UP_FREE} above.
      */
     @GameTest(template = "empty", timeoutTicks = 800, batch = "hole_frame_tide")
     public static void idleBodiesInAnOrbitingDecksFrameStayWhereTheyAre(GameTestHelper helper) {
@@ -132,7 +143,7 @@ public final class BlackHoleFrameTideGameTests {
                     ServerPlayer body = bodies[i];
                     body.setData(ModAttachments.ENERGY, new EnergyData(50f, body.getData(ModAttachments.ENERGY).capacity(), false));
                     body.setData(ModAttachments.FLIGHT_SETTINGS, FlightSettings.DEFAULT.withDampener(i < 3));
-                    Vec3 centre = middle.add(offsets[i]).add(0, UP, 0);
+                    Vec3 centre = middle.add(offsets[i]).add(0, i < 3 ? UP : UP_FREE, 0);
                     body.setPos(centre.x, centre.y - body.getBbHeight() / 2.0, centre.z);
                     // Taken off the deck, as a body that stood on it and flew up: Sable counts it as on the deck for this one tick.
                     var tracked = Aboard.trackedBy;
@@ -146,7 +157,7 @@ public final class BlackHoleFrameTideGameTests {
                     if (ShipFrame.ship(body) != ship) {
                         deck[0] = null;
                         tidy.run();
-                        helper.fail("the body " + names[i] + " is not in the deck's frame: " + ShipFrame.readout(body));
+                        helper.fail("the body " + names[i] + " is not in the deck's frame: " + ShipFrame.readout(body) + " GRAV " + com.voidreclaimer.space.GravityAt.on(body) + " weight " + ThrusterFlight.weight(body));
                         return;
                     }
                     speeds[i] = ShipFrame.speed(body);
@@ -166,7 +177,9 @@ public final class BlackHoleFrameTideGameTests {
                 if (places[i] == null) {
                     places[i] = local;
                 }
-                mostOff[i] = Math.max(mostOff[i], local.distanceTo(places[i]));
+                if (i < 3 || floated[0] < FREE_TICKS) {
+                    mostOff[i] = Math.max(mostOff[i], local.distanceTo(places[i]));
+                }
             }
             if (++floated[0] < FLOAT_TICKS) {
                 return;
@@ -181,7 +194,7 @@ public final class BlackHoleFrameTideGameTests {
             VoidReclaimer.LOGGER.info("Frame tide: {} ticks at {} blocks round a hole of edge {}: {}", FLOAT_TICKS, radius, hole.edge(), facts);
             tidy.run();
             for (int i = 0; i < bodies.length; i++) {
-                helper.assertTrue(mostOff[i] < (i < 3 ? MOST_OFF : MOST_SWING), (i < 3 ? "an idle body with its dampener on did not stay put"
+                helper.assertTrue(mostOff[i] < (i < 3 ? MOST_OFF : mostSwing(hole, radius)), (i < 3 ? "an idle body with its dampener on did not stay put"
                         : "a body with its dampener off did not fall with the deck") + " in the orbiting deck's frame: " + facts);
             }
             helper.succeed();
