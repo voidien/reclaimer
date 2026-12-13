@@ -6,6 +6,24 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-12: 1 idea(s)
+
+### Built
+
+- (n1212c-idea-carried-frame-tests) **One GameTest class for carried frames:** `aDimensionChangeEndsACarriedFrame` and `aCarriedGuestWhoSteersKeepsTheVesselsFrameWithinRange` sit in `DimensionLockGameTests`; a class of their own would let `tools/gametest.sh main CarriedFrame` run every carried-frame test the next time the rule changes (the builder's idea).
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-carried-frame-tests`): One GameTest class for carried frames: **Build it** Being built in solo 12-12c.; built: named in fe0cc21e0 Merge carried-frame-tests: Tests: carried-frame-tests
+
+## Moved 2026-12-12: 3 idea(s)
+
+### Built
+
+- (n1212b-idea-owed-looks-tool) **A check that lists the owed client looks:** a `tools/` check listing the notes that say "Not seen in a client" whose slug has no later "Client look" line, so the owed-looks list comes without a hand audit, and `tools/ship.sh` could name the owed looks at a stretch's end (an explorer's idea, 12-12). (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212b-idea-owed-looks-tool`): A check that lists the owed client looks: **Build it** Building it in the 12-12c stretch.; built: named in 821cd26de Merge owed-looks-tool: Tests & debug tools: owed-looks-tool
+- (n1212c-idea-heldecks-column) **A test helper that builds a ship of given blocks at exact cells:** From the relief-when-boxed builder: every relief or collision test against a hull bends `HeldDecks.build` into a column through its extra-blocks callback. A one-call helper (`HeldDecks.column(space, pos, height)`, a ship lined up with world cells) would make those scenes quick to write. Test-only. (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-heldecks-column`): A test helper that builds a ship of given blocks at exact cells: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).; built: named in fe6cab2ef Merge heldecks-column: Tests: heldecks-column
+- (n1212c-idea-orbit-scene-helm) **`scene orbit hole aboard` starts you at the deck's Helm:** From the orbit-ship builder: standing on the deck, the body drifted off it within 45 s, so a look had to shoot within seconds of the scene being built. Starting at the Helm keeps the player aboard for as long as the look takes. (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-orbit-scene-helm`): `scene orbit hole aboard` starts you at the deck's Helm: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).; built: named in 21cc623d0 Merge orbit-scene-helm: Debug: orbit-scene-helm
+
 ## Moved 2026-12-05: 1 idea(s)
 
 ### Built
