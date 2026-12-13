@@ -19,6 +19,7 @@ import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDamageTypes;
+import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
 import com.voidreclaimer.ship.motion.ShipCatchUpRules;
@@ -547,6 +548,74 @@ public final class BlackHoleCatchUpGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A vessel a catch-up has behind does not jump while it waits for its armed guest's client: a start then (here a computer's, which asks
+     * the same rules as a pilot's) is refused as catching up and spools nothing, and the list's look says the same, so the guest stays armed
+     * and is carried with the catch-up as it ends. A jump in the wait would have carried them past a hold's most move, which disarms them,
+     * and the catch-up would then have moved the deck without them (catch-up-jump-leaves-guest; the owner's "Build it" on
+     * n1212c-idea-jumps-wait-while-behind). Once caught up, catching up no longer refuses it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aVesselBehindDoesNotJumpAndItsArmedGuestIsCaughtUpWithIt(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(3, 0, -1).normalize(), 15, false,
+                (level, top) -> level.setBlock(top.offset(-2, 0, -2), ModBlocks.JUMP_DRIVE.get().defaultBlockState(), 3));
+        ServerLevel space = flight.space;
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3[] offset = new Vec3[1];
+        Vec3[] target = new Vec3[1];
+        double r = 15 * flight.hole.edge();
+        long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                // The speed withCircle gives it is Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, flight.deck), Config.JUMP_BUFFER.get());
+                    guest[0] = armedGuest(helper, flight);
+                    // A teleport the client has not confirmed: as the login's is, while the client loads the world.
+                    ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) guest[0].connection)
+                            .void_reclaimer$setAwaitingPosition(guest[0].position());
+                    Vec3 woke = middle(flight.deck);
+                    offset[0] = guest[0].position().subtract(woke);
+                    target[0] = woke.add(0, 0, 300);
+                    wake(helper, flight, halfLap, false, true);
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    ServerSubLevel ship = flight.deck.ship();
+                    UUID id = ship.getUniqueId();
+                    helper.assertTrue(ShipCatchUp.isBehind(space, id), "the deck was caught up at once: the wait this test reads never came, "
+                            + ShipCatchUp.last(space, id));
+                    JumpRefusal refused = Jumps.start(space, ship, space.dimension(), target[0], "Away", null);
+                    helper.assertTrue(refused == JumpRefusal.CATCHING_UP, "a jump of a deck still behind was not refused as catching up: " + refused);
+                    helper.assertTrue(Jumps.spooling(id) == null, "a deck still behind spools a jump");
+                    JumpRefusal looked = Jumps.lookAt(space, ship).refusal(space.dimension(), target[0]);
+                    helper.assertTrue(looked == JumpRefusal.CATCHING_UP, "the jump list's look at a deck still behind says " + looked + ", not catching up");
+                    helper.assertTrue(CrewAway.armed(guest[0].getUUID()), "the guest was disarmed while their vessel waited to catch up");
+                    TestPlayers.acceptTeleports(guest[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up once its guest's client confirmed"))
+                .thenExecute(() -> {
+                    try {
+                        ServerSubLevel ship = flight.deck.ship();
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, ship.getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        Vec3 off = guest[0].position().subtract(middle(flight.deck));
+                        helper.assertTrue(off.distanceTo(offset[0]) < 1.5, String.format(Locale.ROOT,
+                                "the guest is %.1f blocks from their place to the deck as it woke: they were left behind", off.distanceTo(offset[0])));
+                        JumpRefusal looked = Jumps.lookAt(space, ship).refusal(space.dimension(), target[0]);
+                        helper.assertTrue(looked != JumpRefusal.CATCHING_UP, "a deck caught up still reads as catching up");
+                    } finally {
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(space.getServer(), guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** Where {@code at}, a place in the world, is in {@code deck}'s own frame: its offset from the middle, turned back by the deck's turn. */
     private static Vec3 inFrame(HeldDecks.Deck deck, Vec3 at) {
         Vec3 off = at.subtract(middle(deck));
@@ -688,6 +757,12 @@ public final class BlackHoleCatchUpGameTests {
                         woke[0] = middle(flight.deck);
                         left[0] = guest[0].position();
                         offset[0] = left[0].subtract(woke[0]);
+                        // debug ledger crew_away why says the same before the logout (debug-away-why).
+                        String[] said = {CrewAway.logoutNow(guest[0]).get(0), CrewAway.logoutNow(guest[1]).get(0), CrewAway.logoutNow(guest[2]).get(0)};
+                        helper.assertTrue(said[0].contains("writes them down aboard") && said[0].contains("hovering"),
+                                "debug ledger crew_away why did not say the hovering guest would be written down: " + said[0]);
+                        helper.assertTrue(said[1].contains("past the margin"), "debug ledger crew_away why did not say the guest 10 blocks off is past the margin: " + said[1]);
+                        helper.assertTrue(said[2].contains("no ship's frame"), "debug ledger crew_away why did not say the guest never on it flies in no frame: " + said[2]);
                         for (ServerPlayer one : guest) {
                             TestPlayers.remove(one);
                         }

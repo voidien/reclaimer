@@ -244,8 +244,8 @@ public final class Jumps {
             if (ship == null || here == null) {
                 return JumpRefusal.NO_VESSEL;
             }
-            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.drives(),
-                    distance(at), here.range(), here.holding(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
+            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.behind(),
+                    here.drives(), distance(at), here.range(), here.holding(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
         }
     }
 
@@ -313,7 +313,8 @@ public final class Jumps {
         double distance = from.distanceTo(target);
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
-                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()), drives.size(), distance, range, joined(level, ship),
+                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()),
+                com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, ship.getUniqueId()), drives.size(), distance, range, joined(level, ship),
                 inPull(level, from), inPull(level, target), stored, cost(ship, distance));
     }
 
