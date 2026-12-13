@@ -144,15 +144,22 @@ public final class Drilling {
      */
     @SubscribeEvent
     static void onDrops(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof ServerPlayer player) || player instanceof FakePlayer || !canDig(player)
-                || !com.voidreclaimer.space.ZeroGravity.isZeroG(event.getLevel(), event.getPos())) {
+        if (!dropsAtRest(event.getBreaker(), event.getLevel(), event.getPos())) {
             return;
         }
-        net.minecraft.world.phys.Vec3 middle = net.minecraft.world.phys.Vec3.atCenterOf(event.getPos());
         for (net.minecraft.world.entity.item.ItemEntity drop : event.getDrops()) {
-            drop.setPos(middle.x, middle.y - drop.getBbHeight() / 2, middle.z);
-            drop.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            com.voidreclaimer.space.ZeroGDrops.putAtRest(drop, event.getPos());
         }
+    }
+
+    /**
+     * Whether what {@code breaker} breaks at {@code pos} comes out at rest ({@link #onDrops}): a body (no fake player) whose digging tool
+     * can dig, in zero-G. What the block held comes out so too ({@code space/ZeroGDrops}).
+     */
+    public static boolean dropsAtRest(@javax.annotation.Nullable net.minecraft.world.entity.Entity breaker, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos) {
+        return breaker instanceof ServerPlayer player && !(player instanceof FakePlayer) && canDig(player)
+                && com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos);
     }
 
     @SubscribeEvent
