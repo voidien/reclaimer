@@ -151,5 +151,18 @@
    "group": "recommended",
    "url": "https://www.curseforge.com/minecraft/mc-mods/immediatelyfast"
   }
+ ],
+ "bundled": [
+  {
+   "mod": "computercraft",
+   "name": "CC: Tweaked",
+   "fileName": "cc-tweaked-1.21.1-forge-1.120.2.jar",
+   "url": "https://cdn.modrinth.com/data/gu7yAYhd/versions/1ewzHZYg/cc-tweaked-1.21.1-forge-1.120.2.jar",
+   "sha1": "f35d4f636c2eb1b30c5d3f5c08e110c6acb8e02f",
+   "side": "both",
+   "license": "ComputerCraft Public License",
+   "source": "https://github.com/cc-tweaked/CC-Tweaked",
+   "page": "https://modrinth.com/mod/cc-tweaked"
+  }
  ]
 }

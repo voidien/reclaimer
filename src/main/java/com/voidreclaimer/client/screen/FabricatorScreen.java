@@ -231,7 +231,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     protected void init() {
         super.init();
         String typed = search == null ? "" : search.getValue();
-        search = new EditBox(font, leftPos + SEARCH_X, topPos + TOP_ROW_Y, SEARCH_WIDTH, TOP_ROW_HEIGHT, Component.translatable("screen.void_reclaimer.fabricator.search"));
+        search = new KitTextBox(font, leftPos + SEARCH_X, topPos + TOP_ROW_Y, SEARCH_WIDTH, TOP_ROW_HEIGHT, Component.translatable("screen.void_reclaimer.fabricator.search"));
         search.setHint(Component.translatable("screen.void_reclaimer.fabricator.search").withColor(Kit.DIM));
         search.setValue(typed);
         search.setResponder(text -> sort());
@@ -265,7 +265,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 leftPos + LIST_X + 84, topPos + LIST_Y + ROWS * ROW - 18, 76, 14));
         // The Keep panel's widgets: how many (typed, or by the buttons), give the order, take it away, and the way back.
         keepLess = addRenderableWidget(KitButton.of(Component.literal("-"), button -> changeKeepCount(-1), leftPos + LIST_X + KEEP_LESS_X, topPos + LIST_Y + 22, 14, 14));
-        keepBox = addRenderableWidget(new EditBox(font, leftPos + LIST_X + KEEP_BOX_X, topPos + LIST_Y + 22, KEEP_BOX_WIDTH, 14,
+        keepBox = addRenderableWidget(new KitTextBox(font, leftPos + LIST_X + KEEP_BOX_X, topPos + LIST_Y + 22, KEEP_BOX_WIDTH, 14,
                 Component.translatable("screen.void_reclaimer.fabricator.keep.label")));
         keepBox.setMaxLength(7);
         keepBox.setFilter(text -> text.matches("\\d*"));

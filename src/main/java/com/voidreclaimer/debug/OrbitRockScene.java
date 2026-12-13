@@ -134,6 +134,8 @@ public final class OrbitRockScene {
             mass.energy().receiveEnergy(mass.energyCapacity(), false);
         }
         level.setBlock(middle.above(), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        // A gyroscope under the deck beside the mass's source, so the Helm can turn the deck (the owner's ask of 2026-12-12).
+        FrameScenes.gyroscope(level, middle.offset(1, -1, 0));
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(middle, level, DECK_BLOCKS, null);
         ServerSubLevel deck = SubLevelAssemblyHelper.assembleBlocks(level, middle, gathered.blocks(), gathered.boundingBox());
         StaleSceneDecks.built(OrbitScene.ROCK_PREFIX, deck == null ? List.of() : List.of(deck.getUniqueId()));

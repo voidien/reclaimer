@@ -111,7 +111,7 @@ public final class BackupCoreScreen extends Screen {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
         BackupCoreBlockEntity core = core();
-        nameBox = addRenderableWidget(new EditBox(font, left + 10, top + NAME_BOX_Y, WIDTH - 80, 16, Component.translatable("screen.void_reclaimer.core.name")));
+        nameBox = addRenderableWidget(new KitTextBox(font, left + 10, top + NAME_BOX_Y, WIDTH - 80, 16, Component.translatable("screen.void_reclaimer.core.name")));
         nameBox.setMaxLength(BackupCoreBlockEntity.MAX_NAME_LENGTH);
         nameBox.setValue(typed != null ? typed : core == null ? "" : core.name());
         nameBox.setResponder(value -> typed = value);

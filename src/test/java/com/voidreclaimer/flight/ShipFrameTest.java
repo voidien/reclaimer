@@ -117,4 +117,36 @@ class ShipFrameTest {
         assertEquals(false, ShipFrame.settling(left), "from then on, the vessel's own poses");
         assertEquals(0, ShipFrame.nextCoast(0), "and the count stays at nothing");
     }
+
+    @Test
+    void sableTrackingTheGuestToTheCoastingVesselLeavesTheCoastGoing() {
+        // carried-frame-tracked-early: Sable taking up the guest on the vessel inside the coast must not read the jump's speeds at once.
+        assertTrue(ShipFrame.trackedInCoast(30, DECK, DECK, true), "tracked to the coasting vessel mid-coast: it keeps coasting");
+        assertTrue(ShipFrame.trackedInCoast(ShipFrame.SETTLE_TICKS, DECK, DECK, true), "from the carry's first tick");
+        assertFalse(ShipFrame.trackedInCoast(0, DECK, DECK, true), "after the coast, tracking ends the carry as before");
+        assertFalse(ShipFrame.trackedInCoast(30, DECK, OTHER, true), "tracked to another ship: that ship's frame, at once");
+        assertFalse(ShipFrame.trackedInCoast(30, DECK, null, true), "not tracked: nothing to leave");
+        assertFalse(ShipFrame.trackedInCoast(30, null, DECK, true), "no coast: tracking holds as ever");
+        assertFalse(ShipFrame.trackedInCoast(30, DECK, DECK, false), "a Helm seat or a hold on the vessel ends the coast at once, as before");
+    }
+
+    @Test
+    void aGuestTrackedToAnotherShipMidCoastDoesNotResumeTheStaleCoastBackOnTheVessel() {
+        // Carried onto DECK, tracked to OTHER mid-coast, then back on DECK: the coast is over, and the frame reads the hull.
+        int left = ShipFrame.SETTLE_TICKS;
+        for (int i = 0; i < 20; i++) {
+            boolean tracked = !ShipFrame.trackedInCoast(left, DECK, DECK, true);
+            left = ShipFrame.coastAfterAboard(left, tracked);
+            assertTrue(ShipFrame.coasts(left, DECK, DECK), "tracked to the vessel itself, tick " + i + ": still coasting");
+            left = ShipFrame.nextCoast(left);
+        }
+        boolean onOther = !ShipFrame.trackedInCoast(left, DECK, OTHER, true);
+        assertTrue(onOther, "tracking to another ship counts at once");
+        left = ShipFrame.coastAfterAboard(left, onOther);
+        assertEquals(0, left, "and ends the coast");
+        boolean backOnDeck = !ShipFrame.trackedInCoast(left, DECK, DECK, true);
+        assertTrue(backOnDeck, "back on the vessel, the tracking counts: the coast is over");
+        assertFalse(ShipFrame.coasts(ShipFrame.coastAfterAboard(left, backOnDeck), DECK, DECK), "no stale coast resumes on the carry's old speed");
+        assertEquals(17, ShipFrame.coastAfterAboard(17, false), "not counted aboard: the coast keeps its ticks");
+    }
 }

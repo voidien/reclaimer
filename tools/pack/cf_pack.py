@@ -7,13 +7,15 @@
     python3 tools/pack/cf_pack.py verify             downloads each locked file from CurseForge's CDN and compares its SHA-1 with the jar
                                                      Gradle tested (~/.gradle/caches): the dev runs and GameTests use Modrinth's and
                                                      cursemaven's copies, the pack hands testers CurseForge's
-    python3 tools/pack/cf_pack.py build [--minimal] [--jar JAR] [--out ZIP]
+    python3 tools/pack/cf_pack.py build [--minimal] [--with-cc] [--jar JAR] [--out ZIP]
                                                      writes the pack (default build/pack/void-reclaimer-<version>.zip): manifest.json
                                                      (each mod by project and file id, so the launcher downloads it from CurseForge: the
                                                      two All Rights Reserved addons are links, never files), modlist.html, and our jar
                                                      under overrides/mods (build/libs/void_reclaimer-<version>.jar unless --jar);
-                                                     --minimal leaves out the recommended mods (JEI, Jade, the performance mods)
-    python3 tools/pack/cf_pack.py server [--minimal] [--jar JAR] [--dir DIR] [--docker]
+                                                     --minimal leaves out the recommended mods (JEI, Jade, the performance mods);
+                                                     --with-cc adds CC: Tweaked's jar from Modrinth under overrides/mods (CurseForge
+                                                     lacks the build we need), checked by SHA-1 against the lock
+    python3 tools/pack/cf_pack.py server [--minimal] [--with-cc] [--jar JAR] [--dir DIR] [--docker]
                                                      a dedicated server folder (default build/pack/server): the server-side mods from
                                                      CurseForge's CDN and our jar in mods/, and NeoForge installed there by its own
                                                      installer; the EULA is left for whoever runs it to accept; --docker also writes
@@ -21,7 +23,7 @@
     python3 tools/pack/cf_pack.py check              offline: every required dependency of our neoforge.mods.toml is in mods.json, and
                                                      the lock matches mods.json and gradle.properties (tools/test_cf_pack.py runs it)
 
-The lock is committed; build and check need no network. Run resolve after changing a dependency's version, then verify.
+The lock is committed; build and check need no network (--with-cc takes the jar from the Gradle cache when it is there, else Modrinth). Run resolve after changing a dependency's version, then verify.
 """
 import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, tomllib, urllib.parse, urllib.request, zipfile
 
@@ -94,6 +96,17 @@ def check(mods, lock, p, deps):
             if m['mod'] in locked:
                 wrong.append(f'{m["mod"]}: skipped in mods.json but still in the lock')
             continue
+        if 'modrinth' in m:
+            b = next((x for x in lock.get('bundled', []) if x['mod'] == m['mod']), None)
+            if m['mod'] in locked:
+                wrong.append(f'{m["mod"]}: bundled from Modrinth in mods.json but locked as a CurseForge file')
+            if b is None:
+                wrong.append(f'{m["mod"]}: not in the lock\'s bundled files (run python3 tools/pack/cf_pack.py resolve)')
+            elif b['fileName'] != expand(m['file'], p):
+                wrong.append(f'{m["mod"]}: locked {b["fileName"]}, gradle.properties asks for {expand(m["file"], p)} (run resolve)')
+            elif not b.get('source'):
+                wrong.append(f'{m["mod"]}: bundled with no "source" link (its licence asks for a free way to its source)')
+            continue
         e = locked.get(m['mod'])
         if e is None:
             wrong.append(f'{m["mod"]}: not in the lock (run python3 tools/pack/cf_pack.py resolve)')
@@ -107,15 +120,22 @@ def check(mods, lock, p, deps):
     for mod in locked:
         if mod not in listed:
             wrong.append(f'{mod}: in the lock but not in mods.json')
+    for b in lock.get('bundled', []):
+        if 'modrinth' not in listed.get(b['mod'], {}):
+            wrong.append(f'{b["mod"]}: bundled in the lock but not a Modrinth entry of mods.json')
     return wrong
 
 
 def resolve(args):
     p = props()
-    files = []
+    files, bundled = [], []
     for m in load_mods():
         if m.get('skip'):
             print(f'  skip {m["mod"]}: {m["skip"]}')
+            continue
+        if 'modrinth' in m:
+            bundled.append(modrinth_file(m, p))
+            print(f'  {m["mod"]}: {bundled[-1]["fileName"]} (Modrinth, bundled)')
             continue
         d = fetch_json(f'https://api.cfwidget.com/{m["cf"]}')
         want = expand(m['file'], p) if 'file' in m else None
@@ -129,11 +149,23 @@ def resolve(args):
         files.append(dict(mod=m['mod'], name=m['name'], projectID=m['cf'], fileID=f['id'], fileName=f['name'],
                           side=m['side'], group=m['group'], url=d.get('urls', {}).get('curseforge', '')))
         print(f'  {m["mod"]}: {f["name"]} ({f["id"]})')
-    lock = dict(about='Written by python3 tools/pack/cf_pack.py resolve; build reads it.', files=files)
+    lock = dict(about='Written by python3 tools/pack/cf_pack.py resolve; build reads it.', files=files, bundled=bundled)
     with open(LOCK, 'w', encoding='utf-8') as out:
         json.dump(lock, out, indent=1, ensure_ascii=False)
         out.write('\n')
     print(f'wrote {os.path.relpath(LOCK, ROOT)}: {len(files)} files')
+
+
+def modrinth_file(m, p):
+    """A bundled mod's file on Modrinth: the NeoForge 1.21.1 version whose file is named as mods.json says, with its URL and SHA-1."""
+    want = expand(m['file'], p)
+    q = urllib.parse.urlencode({'loaders': '["neoforge"]', 'game_versions': '["1.21.1"]'})
+    for v in fetch_json(f'https://api.modrinth.com/v2/project/{m["modrinth"]}/version?{q}'):
+        for f in v.get('files', []):
+            if f['filename'] == want:
+                return dict(mod=m['mod'], name=m['name'], fileName=want, url=f['url'], sha1=f['hashes']['sha1'], side=m['side'],
+                            license=m.get('license', ''), source=m.get('source', ''), page=f'https://modrinth.com/mod/{m["modrinth"]}')
+    raise SystemExit(f'cf_pack: {m["name"]} has no NeoForge 1.21.1 file {want} on Modrinth')
 
 
 def read_lock():
@@ -183,6 +215,20 @@ def verify(args):
             else:
                 bad += 1
                 print(f'  DIFFERENT {e["mod"]}: CurseForge\'s {e["fileName"]} is not {os.path.relpath(ours, CACHE)}')
+        for b in read_lock().get('bundled', []):
+            got = os.path.join(tmp, b['fileName'])
+            download(b['url'], got)
+            ours = tested_jar(listed.get(b['mod'], {}), p)
+            if sha1(got) != b['sha1']:
+                bad += 1
+                print(f'  DIFFERENT {b["mod"]}: Modrinth\'s {b["fileName"]} is not the SHA-1 the lock holds')
+            elif ours is None:
+                print(f'  ?  {b["mod"]}: {b["fileName"]} matches the lock, no tested jar in the Gradle cache to compare')
+            elif sha1(ours) == b['sha1']:
+                print(f'  ok {b["mod"]}: {b["fileName"]} (Modrinth, bundled) is the jar Gradle tested')
+            else:
+                bad += 1
+                print(f'  DIFFERENT {b["mod"]}: Modrinth\'s {b["fileName"]} is not {os.path.relpath(ours, CACHE)}')
     if bad:
         raise SystemExit(f'cf_pack: {bad} file(s) differ from what was tested: look before handing the pack out')
 
@@ -192,6 +238,29 @@ def our_jar(args, p):
     if not os.path.isfile(jar):
         raise SystemExit(f'cf_pack: no {jar}: run ./gradlew build first, or give --jar')
     return jar
+
+
+def bundled_jar(entry, mod, p, cache=None):
+    """A bundled mod's jar, its SHA-1 the lock's: the one Gradle tested when that matches, else a copy under build/pack/cache,
+    downloaded once."""
+    ours = tested_jar(mod, p)
+    if ours and sha1(ours) == entry['sha1']:
+        return ours
+    cache = cache or os.path.join(ROOT, 'build', 'pack', 'cache')
+    os.makedirs(cache, exist_ok=True)
+    got = os.path.join(cache, entry['fileName'])
+    if not (os.path.exists(got) and sha1(got) == entry['sha1']):
+        download(entry['url'], got)
+    if sha1(got) != entry['sha1']:
+        os.remove(got)
+        raise SystemExit(f'cf_pack: {entry["fileName"]} from {entry["url"]} is not the SHA-1 the lock holds ({entry["sha1"]})')
+    return got
+
+
+def extras(lock, with_cc, side=None):
+    """The bundled files the flags ask for: --with-cc is CC: Tweaked."""
+    want = {'computercraft'} if with_cc else set()
+    return [b for b in lock.get('bundled', []) if b['mod'] in want and (side is None or b['side'] in ('both', side))]
 
 
 def chosen(lock, minimal, side=None):
@@ -211,8 +280,10 @@ def manifest(p, files):
     }
 
 
-def modlist(files, jar_name):
+def modlist(files, jar_name, bundled=()):
     rows = ''.join(f'<li><a href="{html.escape(e["url"])}">{html.escape(e["name"])}</a> ({html.escape(e["fileName"])})</li>\n' for e in files)
+    rows += ''.join(f'<li><a href="{html.escape(b["page"])}">{html.escape(b["name"])}</a> ({html.escape(b["fileName"])}, inside the pack, under the '
+                    f'{html.escape(b["license"])}; its source: <a href="{html.escape(b["source"])}">{html.escape(b["source"])}</a>)</li>\n' for b in bundled)
     return f'<ul>\n{rows}<li>Void Reclaimer ({html.escape(jar_name)}, inside the pack)</li>\n</ul>\n'
 
 
@@ -237,14 +308,20 @@ def build(args):
     if warn:
         print(warn, file=sys.stderr)
     files = chosen(lock, args.minimal)
-    out = args.out or os.path.join(ROOT, 'build', 'pack', f'void-reclaimer-{p["mod_version"]}{"-minimal" if args.minimal else ""}.zip')
+    listed = {m['mod']: m for m in load_mods()}
+    extra = [(b, bundled_jar(b, listed[b['mod']], p)) for b in extras(lock, args.with_cc)]
+    tag = ('-minimal' if args.minimal else '') + ('-cc' if args.with_cc else '')
+    out = args.out or os.path.join(ROOT, 'build', 'pack', f'void-reclaimer-{p["mod_version"]}{tag}.zip')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     name = os.path.basename(jar)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('manifest.json', json.dumps(manifest(p, files), indent=2) + '\n')
-        z.writestr('modlist.html', modlist(files, name))
+        z.writestr('modlist.html', modlist(files, name, [b for b, _ in extra]))
         z.write(jar, f'overrides/mods/{name}')
-    print(f'wrote {os.path.relpath(out, ROOT)}: {len(files)} mods from CurseForge, and {name} inside')
+        for b, path in extra:
+            z.write(path, f'overrides/mods/{b["fileName"]}')
+    inside = ', '.join([name] + [b['fileName'] for b, _ in extra])
+    print(f'wrote {os.path.relpath(out, ROOT)}: {len(files)} mods from CurseForge, and {inside} inside')
 
 
 def server(args):
@@ -259,6 +336,10 @@ def server(args):
             download(cdn_url(e['fileID'], e['fileName']), to)
         print(f'  {e["fileName"]}')
     shutil.copy(jar, os.path.join(mods, os.path.basename(jar)))
+    listed = {m['mod']: m for m in load_mods()}
+    for b in extras(lock, args.with_cc, 'server'):
+        shutil.copy(bundled_jar(b, listed[b['mod']], p), os.path.join(mods, b['fileName']))
+        print(f'  {b["fileName"]} (bundled)')
     neo = p['neo_version']
     installer = os.path.join(d, f'neoforge-{neo}-installer.jar')
     if not os.path.exists(installer):
@@ -310,6 +391,7 @@ def main(argv=None):
     for name in ('build', 'server'):
         s = sub.add_parser(name)
         s.add_argument('--minimal', action='store_true')
+        s.add_argument('--with-cc', action='store_true', help="also carry CC: Tweaked's jar from Modrinth (off by default)")
         s.add_argument('--jar')
         if name == 'build':
             s.add_argument('--out')

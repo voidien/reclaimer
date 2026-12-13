@@ -454,7 +454,7 @@ public final class ControlScreen extends Screen {
             if (item != null && item.openable()) {
                 open(item.row());
             }
-        }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT).thin());
+        }, layout.left() + ControlLayout.OPEN_X, layout.top() + ControlLayout.OPEN_Y, ControlLayout.OPEN_WIDTH, ControlLayout.TITLE_HEIGHT));
         Component rename = Component.translatable("screen.void_reclaimer.control.rename");
         nameBox = addRenderableWidget(new KitTextBox(font, layout.left() + ControlLayout.NAME_BOX_X, layout.top() + ControlLayout.NAME_BOX_Y,
                 ControlLayout.nameBoxWidth(false), ControlLayout.TITLE_HEIGHT, rename));
@@ -468,7 +468,7 @@ public final class ControlScreen extends Screen {
                 return Component.translatable("gui.narrate.button", CommonComponents.optionNameValue(getMessage(),
                         pickedPinned() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
             }
-        }.thin());
+        });
         pinButton.visible = false;
         settingLines.clear();
         Tooltip step = Tooltip.create(Component.translatable("screen.void_reclaimer.control.step"));
@@ -479,16 +479,16 @@ public final class ControlScreen extends Screen {
             line.value = addRenderableWidget(new KitButton(Button.builder(Component.empty(), button -> pressSetting(slot, false))
                     .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.CONTROL_WIDTH, ControlLayout.SETTING_BUTTON)
                     .createNarration(said -> Component.translatable("gui.narrate.button", CommonComponents.optionNameValue(line.name, line.shown)))
-                    ).thin());
+                    ));
             line.less = addRenderableWidget(new KitButton(Button.builder(Component.literal("-"), button -> pressSetting(slot, true))
                     .bounds(layout.left() + ControlLayout.CONTROL_X, y, ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
                     .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.less", line.name))
-                    ).thin());
+                    ));
             line.more = addRenderableWidget(new KitButton(Button.builder(Component.literal("+"), button -> pressSetting(slot, false))
                     .bounds(layout.left() + ControlLayout.CONTROL_X + ControlLayout.CONTROL_WIDTH - ControlLayout.STEP_WIDTH, y,
                             ControlLayout.STEP_WIDTH, ControlLayout.SETTING_BUTTON).tooltip(step)
                     .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.more", line.name))
-                    ).thin());
+                    ));
             settingLines.add(line);
         }
         showOpen();
