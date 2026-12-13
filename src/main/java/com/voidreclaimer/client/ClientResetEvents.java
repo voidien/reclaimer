@@ -58,6 +58,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(ControlHistoryClient.command()));
         // /vrclient orientation: the view, body heading, holding frame, velocity and camera rotation in numbers (OrientationProbe).
         event.getDispatcher().register(Commands.literal("vrclient").then(OrientationProbe.command()));
+        // /vrclient camera: the third-person camera's wanted and actual distance, and what pulled it in (CameraProbe).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.CameraProbe.command()));
         // /vrclient held: the client's own copy of the local player's hold, then the server's (HeldProbe).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HeldProbe.command()));
         // /vrclient gravity: the gravity overlay, the pull on the body as an arrow, its sources and a graph (GravityOverlay).
