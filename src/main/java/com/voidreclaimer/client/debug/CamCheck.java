@@ -228,6 +228,7 @@ public final class CamCheck {
         if (ThrusterFlight.switchedOff(player) && !r.thrustersOffSent) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
             r.thrustersOffSent = true;
+            r.toggled = true;
         }
         if (player.isCreative() && !player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters() && !r.creativeSent) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.CREATIVE_THRUSTERS));
@@ -383,6 +384,9 @@ public final class CamCheck {
         }
         if (r.toggled) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
+        }
+        if (r.creativeSent) {
+            PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.CREATIVE_THRUSTERS));
         }
         if (r.csv != null) {
             try {
