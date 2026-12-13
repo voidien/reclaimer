@@ -5,4 +5,4 @@ The owner's Build it on `n1213a-idea-debug-ray` (raised by the rangefinder's bui
 - `docs/debug-commands.md`: the row.
 
 ## Decisions pending (for the owner)
-- None (built on the owner's Build it; read-only).
+- None.
