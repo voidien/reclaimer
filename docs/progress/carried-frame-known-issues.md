@@ -1,3 +1,0 @@
-## Docs: two known issues from the review of rejoin-dampener-frame (2026-12-12, carried-frame-known-issues)
-- Two minor findings of the independent review of `rejoin-dampener-frame`, not fixed before the weekend's LAN play test (the catch-up passed its LAN look as it is, and each fix would need a new test and another look), are known issues of their own: `carried-frame-turn` (a hull's turn or a jump during the catch-up's wait is not kept in an armed guest's place) and `carried-frame-tracked-early` (Sable tracking the guest within the coast's 60 ticks ends the coast early).
-- Ref: `carried-frame-known-issues`.

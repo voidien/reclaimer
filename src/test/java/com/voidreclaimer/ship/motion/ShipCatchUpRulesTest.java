@@ -63,6 +63,23 @@ class ShipCatchUpRulesTest {
         assertEquals(new ShipCatchUpRules.Go(CIRCLE), verdict(ROW, 600, CAP, ON, CIRCLE, true), "with every gate open it goes");
     }
 
+    /**
+     * A parked Helm aboard keeps the vessel where it woke, as an Anchor does (n1212c-idea-parked-helm-holds-catchup): after the joins, which
+     * read truer (a docked Helm does not park), and before touching, its reach and the path; without it the same vessel goes.
+     */
+    @Test
+    void aParkedHelmKeepsItsVesselWhereItWokeAfterTheJoinsAndBeforeTheRest() {
+        ShipCatchUpRules.Flags parked = new ShipCatchUpRules.Flags(true, false, false, false, false, true);
+        stays(ShipCatchUpRules.Reason.HELM_PARKED, verdict(ROW, 600, CAP, parked, CIRCLE, true));
+        assertEquals(new ShipCatchUpRules.Go(CIRCLE), verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, false, false, false), CIRCLE, true),
+                "with its Helm not parked it goes");
+        stays(ShipCatchUpRules.Reason.ANCHOR_HOLDS, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, true, false, false, true), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.JOINED, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, true, false, true), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.HELM_PARKED, verdict(ROW, 600, CAP, new ShipCatchUpRules.Flags(true, false, false, false, true, true), CIRCLE, true));
+        stays(ShipCatchUpRules.Reason.HELM_PARKED, verdict(ROW, 600, CAP, parked, null, false));
+        stays(ShipCatchUpRules.Reason.CANCELLED, verdict(new ShipCatchUpRules.Row(true, true, true), 600, CAP, parked, CIRCLE, true));
+    }
+
     @Test
     void aHeldStationStaysWhereAnUnheldDeckAtRestIsLost() {
         OrbitPath.Path fall = path(new Vec3(0, 0, 5 * EDGE), Vec3.ZERO, 60);

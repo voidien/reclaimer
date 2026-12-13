@@ -435,6 +435,44 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /**
+     * Whether this Helm is set to hold its vessel with the parking hold: nobody in the chair, no script at it, and its parking switch on
+     * or the hold after a script's loss kept (which is the parking hold without its switch). Whether a clamp holds the vessel instead, and
+     * whether anything aboard can push, are {@link #parkedAboard}'s: its own tick's {@code docked} is not saved, and is unset before its first tick.
+     */
+    public boolean parkingHolds() {
+        return pilot() == null && state.script() == null && (parked || state.holdsAfterLoss());
+    }
+
+    /**
+     * Whether a Helm aboard {@code ship} holds it with its parking hold ({@link #parkingHolds}), with no Docking Clamp holding the vessel
+     * (read from the clamp's saved list, {@link #holdingClamp}) and a thruster of ours aboard that can push now ({@link ThrusterLike#maxForce}
+     * above 0: an ion thruster with energy, a chemical one with fuel and spin), as an Anchor holds only with energy stored: a hold with
+     * nothing to push with holds nothing. Create Propulsion's thrusters are not counted (their force is learned in flight, not read).
+     * An orbit catch-up leaves such a vessel where it woke, as a Station Anchor's (the owner's yes to n1212c-idea-parked-helm-holds-catchup),
+     * and {@code debug orbit} names it.
+     */
+    public static boolean parkedAboard(ServerLevel level, ServerSubLevel ship) {
+        List<HelmBlockEntity> parkedHelms = new ArrayList<>();
+        boolean canPush = false;
+        for (BlockEntity entity : Ships.entitiesOf(level, ship)) {
+            if (entity instanceof HelmBlockEntity helm && helm.parkingHolds()) {
+                parkedHelms.add(helm);
+            } else if (entity instanceof ThrusterLike thruster && thruster.maxForce() > 0.0) {
+                canPush = true;
+            }
+        }
+        if (!canPush) {
+            return false;
+        }
+        for (HelmBlockEntity helm : parkedHelms) {
+            if (helm.holdingClamp() == null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Ends the hold the Helm keeps after a script was lost, if it keeps one: the Helm is then empty, or parked if the parking switch is on
      * (n1116z-ap-clear-loss-hold). True if there was a hold to end. A pilot's hand or a script that speaks again ends it too.
      */
