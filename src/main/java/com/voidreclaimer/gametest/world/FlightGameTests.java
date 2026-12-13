@@ -243,7 +243,7 @@ public final class FlightGameTests {
     /**
      * Adrift (the owner's ask of 2026-12-13, the view turned upright as the thrusters went off with no gravity to turn it): a body with
      * its thrusters switched off in zero-G keeps its own attitude, roll and all, as on thrusters; riding something, or switched off where
-     * there is gravity (ruined Earth), it does not.
+     * there is gravity (ruined Earth), it does not. Adrift, the walk keys push it nowhere; on Earth they still walk.
      */
     @GameTest(template = "empty")
     public static void aBodyAdriftWithItsThrustersOffKeepsItsAttitude(GameTestHelper helper) {
@@ -253,9 +253,13 @@ public final class FlightGameTests {
         try {
             setEnergy(player, 50f);
             helper.assertTrue(ThrusterFlight.keepsAttitude(player) && !ThrusterFlight.adrift(player), "a body on thrusters does not keep its attitude, or counts as adrift");
+            net.minecraft.world.phys.Vec3 keys = new net.minecraft.world.phys.Vec3(1, 0, 1);
             player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
             helper.assertTrue(!ThrusterFlight.isActive(player) && ThrusterFlight.adrift(player) && ThrusterFlight.keepsAttitude(player),
                     "a body with its thrusters off in zero-G is not adrift keeping its attitude");
+            // Nor can it push itself about: vanilla's air control is not a thruster (the owner's question of 2026-12-13).
+            helper.assertTrue(com.voidreclaimer.space.hold.Drift.ownPush(player, keys).equals(net.minecraft.world.phys.Vec3.ZERO),
+                    "the walk keys push a body adrift by " + com.voidreclaimer.space.hold.Drift.ownPush(player, keys));
             boat = net.minecraft.world.entity.EntityType.BOAT.create(player.serverLevel());
             boat.moveTo(player.getX(), player.getY(), player.getZ());
             player.serverLevel().addFreshEntity(boat);
@@ -264,6 +268,7 @@ public final class FlightGameTests {
             player.stopRiding();
             earthling.setData(ModAttachments.FLIGHT_SETTINGS, earthling.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
             helper.assertTrue(!ThrusterFlight.adrift(earthling) && !ThrusterFlight.keepsAttitude(earthling), "a body switched off on ruined Earth counts as adrift");
+            helper.assertTrue(com.voidreclaimer.space.hold.Drift.ownPush(earthling, keys).equals(keys), "the walk keys no longer move a body on ruined Earth");
             helper.succeed();
         } finally {
             if (boat != null) {

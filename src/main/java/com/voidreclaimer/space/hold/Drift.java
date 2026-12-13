@@ -66,6 +66,15 @@ public final class Drift {
         DRIFTING.remove(entity);
     }
 
+    /**
+     * What vanilla's travel may push {@code player} by, given the walk keys' {@code input} (the owner's question of 2026-12-13: "without
+     * thrusters you can move around laterally in space; how can the body move without thrusters?"): nothing for a body adrift
+     * ({@link ThrusterFlight#adrift}) with nothing underfoot to push off, else the input as it is. Vanilla's air control was moving it.
+     */
+    public static net.minecraft.world.phys.Vec3 ownPush(Player player, net.minecraft.world.phys.Vec3 input) {
+        return ThrusterFlight.adrift(player) && !player.onGround() ? net.minecraft.world.phys.Vec3.ZERO : input;
+    }
+
     /** Whether {@code player} may drift where it is: thrusters switched off, not held, and in zero-G with no field's pull on it. */
     static boolean keeps(Player player) {
         return ThrusterFlight.switchedOff(player) && !Holds.isHeld(player) && !player.isSpectator() && !player.isPassenger()
