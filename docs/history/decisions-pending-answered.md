@@ -7,6 +7,21 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-12: 10 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1212c-da-carried-coast-through-steer) A carried guest who steers within the carry's first 60 ticks keeps coasting on the hull's speed until they end, rather than reading the vessel at once: the client's copy of a vessel just moved glides and reads hundreds of b/s, which flung guests off the deck before (`carried-deck-after-steer`; undo: the steer reads the vessel at once).
+- (n1212c-da-carried-frame-tracked-early) Sable's own tracking (not a Helm seat or a hold, which end it at once as before) of a carried guest to the vessel they were carried with, within the carry's 60-tick coast, waits for the coast to end before it ends the carry and the frame reads the vessel; tracking to another ship still counts at once (an implementation detail of the existing coast, no number changed; undo: tracking ends the carry and the coast at once, as before).
+- (n1212c-da-cf-pack-docker) Decided alone, yours to undo: how the compose file runs the server. A plain Java 21 image running the folder's own `run.sh` (not `itzg/minecraft-server`, which would download NeoForge and the mods again by its own rules and needs a CurseForge API key for a pack), as the folder's owner, an 8 GB cap with 75% for the JVM, restarted up to 3 times after a crash, RCON not mapped.
+- (n1212c-da-cf-pack-with-cc) Decided alone, yours to undo: how `--with-cc` works. The Modrinth file is pinned in the lock by SHA-1 (the same file Gradle tests with), the Gradle cache's copy is used when it matches, the zip gets a `-cc` suffix, and the pack's `modlist.html` carries the licence and the source link.
+- (n1212c-da-cf-pack) Decided alone, yours to undo: a tool. The pack carries the recommended mods by default (`--minimal` for the required ones only), CurseForge files are pinned in a committed lock checked byte for byte against what Gradle tested, CC: Tweaked is left out (no NeoForge build on CurseForge), and the server folder leaves the EULA unaccepted.
+- (n1212c-da-seats-away-logout-lines) The lost seat is found through a line written at every logout from a seat that stands (as `CrewAway` does for crew), not one written at the take for the seat alone: a seat block does not know who is linked from it while they are away, so a take-only entry could not be matched to a player or ever removed. Each line goes at that player's next login.
+- (n1212c-da-orbit-decks-fitted) Decided alone, yours to undo: a gyroscope rather than RCS jets turns the orbit decks: one block gives all three turn axes and adds no push of its own that would knock a deck off its circle. The rock deck keeps its Artificial Mass for standing and gets no generator.
+- (n1212c-da-removal-paths-helper) Decided alone, yours to undo: a test helper. `RemovalPaths.run(helper, pos, Subject)` in the aero suite, a fixed order of six paths, each item counted from the saved data of whatever holds it; a path that does not apply is skipped by name with a reason, and a known toss is named by its known-issue slug.
+- (n1212c-da-zero-g-contents-at-rest) Decided alone, yours to undo: invisible implementation. The scope wraps the whole of `ServerPlayerGameMode.destroyBlock` for a body in zero-G whose tool digs or salvages, and catches an item by where it is added (inside the block's own cube, before Sable moves it), not by which code made it.
+- (n1212c-q-salvage-fallback-at-rest) A question, the default built: a salvageable block the Salvage Tool breaks as any block instead (one keeping what no mod can read, or whose item carries what it keeps) now leaves its loot and contents at rest in zero-G, where its loot was tossed before. Options: "Keep: at rest, as n1125d says (recommended)" / "Toss it as before".
+
 ## Moved 2026-12-12: 14 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

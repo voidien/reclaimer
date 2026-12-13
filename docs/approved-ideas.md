@@ -172,6 +172,16 @@ The debug and development-speed tools among these that are not built yet, ranked
 - ~~(n1210u-idea-launch-aboard) **`scene orbit launch aboard`.** The launch deck with a Gravity Generator and you held on it, as `scene orbit aboard`, to feel the burn (about a third of a g) and see whether the hold keeps you through it. Small; reuses the scene's ride.~~ **Built (2026-12-10, `launch-aboard`, merge a67ac114c).**
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-launch-aboard`): **Build it**
 
+### Moved from "Ideas for the owner" on 2026-12-12
+
+- ~~(n1212c-idea-removal-paths-helper) **One GameTest helper that runs an item-holding block through every removal:** From the shields-on-remove review: a shared helper that takes a block holding items through a player break, a world break, an explosion, `removeBlock`, salvage and a ship trip there and back, and checks each item ends up exactly once, at rest in zero-G. Today each block's tests cover some of these paths by hand. (section: tests)~~ **Built (2026-12-12, `removal-paths-helper`).**
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-removal-paths-helper`): One GameTest helper that runs an item-holding block through every removal: **Build it** A go: built in the rest of solo 12-12c (the owner extended it).
+
+### Moved from "Ideas for the owner" on 2026-12-12
+
+- (n1212c-idea-parked-helm-holds-catchup) **A parked Helm holds its vessel where it woke during an orbit catch-up**, as a Station Anchor does (`ShipCatchUpRules`, `ANCHOR_HOLDS`): a parked vessel would then not land braking under a coasting guest (`carried-coast-hull-change`) (the reviewer's idea). (section: blackholes)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-parked-helm-holds-catchup`): A parked Helm holds its vessel where it woke during an orbit catch-up: **Build it** Being built in solo 12-12c: "If it makes sense".
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
@@ -406,6 +416,8 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202i-lane-for-gametest-warm`): **Later (recommended)**
 - n1205f-idea-ship-name-x-check: a fastTest check that no two ship-naming GameTests share an X (`nameShip` names a ship by X alone). (section: tests)
   - *Moved 2026-12-06 from "Ideas for the owner":* the owner's answer on the Running page (`n1205f-idea-ship-name-x-check`): **Later (recommended)**
+- (n1211w-idea-bundle-after-crash) **Make the play-test bundle on the next launch after a crash:** with `-Dvoid_reclaimer.record=true`, a crash report newer than the last bundle, found when the game reaches the title screen, would make the zip there (the crashed game's log is in `logs/*.log.gz` by then), so a tester who crashed and gives up for the night still has one to send. Now they must start again, join a world and leave it (`bundle-on-leave`), or run the command. Debug only, client only. (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1211w-idea-bundle-after-crash`): Make the play-test bundle on the next launch after a crash: **Later (recommended)** Later: stays in the ideas list.
 
 ### UI and HUD
 
@@ -619,6 +631,10 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210t-idea-orbit-log`): Debug: <code>debug orbit log &lt;ship&gt; &lt;laps&gt;</code> measures an orbit: **Later (recommended)** Later, as recommended. A build of it (branch orbit-log, its GameTest and 7 faults passed) was made under the standing yes before this answer was read; it was stopped before it landed and stays parked, unmerged, in the worktree reclaimer-w87.
 - (n1210t-idea-frame-speed-readout) **`debug held` splits a held body's world speed.** One line more: the ship's translation, omega × r at the feet, and the body's own speed in the ship's frame, which sum to the world speed `Holds.worldSpeed` reports. Speeds: boarding, jumping and leaving an orbiting deck, where the frame composition is the question and is now implicit in successive placements. Size: small (`HoldReadout`); read-only.
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210t-idea-frame-speed-readout`): Debug: <code>debug held</code> splits a held body's world speed: **Later (recommended)** Later, as recommended: not built.
+- (n1211w-idea-debug-hold-recorded) **Record holds made by `debug hold`:** the play-test recorder writes `hold` and `release` from `BodyHoldEvent`, which only the hold rules post, so a hold you make with `debug hold` while reproducing a tester's report leaves no hold or release line and its let-go cannot be timed. Either the recorder also writes the command's holds (debug only), or `Holds.hold`/`release` post the events (an API change: addons would see debug holds too). The first is the small one. Testers don't use the command, so the weekend's data is not short of it.
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1211w-idea-debug-hold-recorded`): Record holds made by debug hold in the play-test recording: **Later (recommended)** Later: stays in the ideas list.
+- (n1212c-idea-debug-drops) **A read-only `debug drops [radius]`** listing the item entities near the player with their speed, distance from their cube's middle and whether they sit in a ship's plot: a toss, a still drop and a plot drop told apart at a glance, without a throwaway test (the reviewer's idea). (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-debug-drops`): A read-only `debug drops [radius]`: **Later (recommended)** Left for later; nothing built.
 
 ### Drones and machines
 
@@ -987,6 +1003,16 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211b-idea-pending-on-page`): "Decisions pending" holds a row's text twice while it is open on the Running page: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
 - (n1211b-idea-rock-wells) **Gravity wells for orbits round rocks.** The owner's note on the Orbit Instrument page: "Can we eventually have big enough asteroid, or create a gravity well on an asteroid to make it orbit?" A body can circle a big rock today (natural gravity, 0.2 g out to 1.5 times its size), and a ship only with a lit Artificial Mass aboard; a point-mode Gravity Generator pulls out to 64 blocks. A stronger well (a block that gives a rock an inverse-square pull, so orbits are ellipses as round a black hole) would make rock orbits a thing to fly. (section: blackholes)
   - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211b-idea-rock-wells`): Gravity wells for orbits round rocks: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+
+### Moved from "Ideas for the owner" on 2026-12-12
+
+- (n1212c-idea-owed-photos) **`scene owed photos`, a batch look in one command:** From the look-world builder: `scene owed photos` would teleport to each stop of `scene owed` in turn and fire the client's photo key, so a batch look becomes one command and reading the shots, with no `/tp` typed per stop. (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-owed-photos`): `scene owed photos`: a batch look in one command: **Later (recommended)** Later: not built.
+- (n1212c-idea-record-frame-event) **A `frame` event in `/vrclient record` for a few seconds after a carry:** From the rejoin-dampener-frame builder: for a few seconds after any carry (a catch-up, a rejoin, a frame handed over), write each tick's frame speed, distance to the deck and velocity as a `frame` event in the client's recording. A per-tick log found the cause of `rejoin-dampener-world` in one run, where the 1-second CSV and the photo facts could not. (section: tooling)
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-record-frame-event`): A `frame` event in `/vrclient record` for a few seconds after a carry: **Later (recommended)** Later: not built.
+- (n1212c-idea-mp-check-rejoin-carried) **`mp.sh check-rejoin-carried`:** log the second client out aboard a vessel orbiting the test black hole, back in, hold W a few seconds, and log the server's `debug flight` and the client's `Client:` frame line side by side each tick, flagging ticks where they name different ships or speeds differ past a bound; the carried-guest series has been checked by hand LAN looks one at a time (the reviewer's idea).
+  - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-mp-check-rejoin-carried`): `mp.sh check-rejoin-carried`: server and client frames side by side: **Later (recommended)** Left for later; nothing built.
+
 
 
 
