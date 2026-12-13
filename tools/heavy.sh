@@ -53,6 +53,14 @@
 # is checked before a ticket is taken (no steps, or a step naming heavy.sh, is refused with status 2), and the batch is a whole-machine
 # job when any step's text names one.
 #
+#   tools/heavy.sh --checks [FAULTS_FILE]
+#
+# a branch's checks as one batch, one place in the queue (the owner's "Build it" on n1213a-idea-heavy-batch-verify, 2026-12-13: a
+# builder queued its fault checks and its verify apart, 20 to 40 minutes a wait each): `./gradlew compileTestJava fastTest -q`, then
+# `tools/fault.py --file FAULTS_FILE` when one is given, then `tools/verify.sh`, stopping at the first that fails, as --batch does. Run
+# it at a checkout's top (it refuses, status 2, where there is no tools/verify.sh, or when FAULTS_FILE cannot be read). The steps are
+# written to build/heavy-checks.batch first; VR_CHECKS_PRINT=1 prints them and exits 0 with no ticket (for a test).
+#
 #   tools/heavy.sh -h | --help
 #
 # prints the usage and exits 0, with no ticket; any other first word starting with "-" is refused (status 2), also with no ticket.
@@ -130,6 +138,8 @@ usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or 
         echo "                                          process id is TARGET, then says queued, running or done; joins nothing"
         echo "       tools/heavy.sh --batch FILE        runs FILE's steps (a command a line) one after another in one hold, stopping at the"
         echo "                                          first that fails (tools/heavy-batch.sh)"
+        echo "       tools/heavy.sh --checks [FAULTS]   a branch's checks in one hold: compile and fastTest, fault.py --file FAULTS, then"
+        echo "                                          tools/verify.sh, stopping at the first that fails"
         echo "       tools/heavy.sh -h | --help         this text"
     } >&"$(( status == 0 ? 1 : 2 ))"
     exit "$status"
@@ -702,6 +712,23 @@ case "${1:-}" in
     --wait)
         shift
         wait_job "$@" ;;
+    --checks)
+        # A branch's checks in one hold (n1213a-idea-heavy-batch-verify): written as a batch, then run as --batch runs one.
+        [ $# -le 2 ] || { echo "heavy.sh: --checks takes at most one faults file" >&2; usage; }
+        [ -f tools/verify.sh ] || { echo "heavy.sh: --checks runs at a checkout's top, where tools/verify.sh is; not in $PWD" >&2; exit 2; }
+        if [ $# -eq 2 ] && { [ ! -f "$2" ] || [ ! -r "$2" ]; }; then echo "heavy.sh: --checks cannot read the faults file '$2'" >&2; exit 2; fi
+        mkdir -p build
+        checks_file=$PWD/build/heavy-checks.batch
+        {
+            echo "# tools/heavy.sh --checks: compile and fastTest, the fault checks, then tools/verify.sh, in one hold"
+            echo "./gradlew compileTestJava fastTest -q"
+            if [ $# -eq 2 ]; then printf 'tools/fault.py --file %q\n' "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; fi
+            echo "tools/verify.sh"
+        } > "$checks_file"
+        if [ -n "${VR_CHECKS_PRINT:-}" ]; then grep -v '^#' "$checks_file"; exit 0; fi
+        batch_runner=$(dirname "$0")/heavy-batch.sh
+        bash "$batch_runner" --check "$checks_file" >/dev/null || exit 2
+        set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$checks_file" ;;
     --batch)
         # Steps in one hold (n1209e-idea-heavy-batch): tools/heavy-batch.sh runs them, checked first so a bad file takes no ticket. The
         # batch takes the whole machine when any step would (a client look, a restart test), read from the file's text.

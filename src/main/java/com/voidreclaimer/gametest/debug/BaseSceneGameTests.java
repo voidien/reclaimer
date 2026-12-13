@@ -41,16 +41,26 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BaseSceneGameTests {
     private BaseSceneGameTests() {}
 
-    /** A shut 2 x 2 Iris Hatch across x whose lowest north segment is {@code at}. */
+    /** A shut Iris Hatch across x, 2 wide and 3 tall so a Mech walks through, whose lowest north segment is {@code at}. */
     private static void assertIris(GameTestHelper helper, ServerLevel level, BlockPos at, String what) {
-        helper.assertTrue(level.getBlockEntity(at) instanceof IrisHatchBlockEntity iris && iris.width() == 2 && iris.height() == 2
+        helper.assertTrue(level.getBlockEntity(at) instanceof IrisHatchBlockEntity iris && iris.width() == 2 && iris.height() == 3
                         && level.getBlockState(at).getValue(IrisHatchBlock.AXIS) == net.minecraft.core.Direction.Axis.X,
-                "no 2 x 2 iris for " + what + " at " + at + ": " + level.getBlockState(at)
+                "no 2 x 3 iris for " + what + " at " + at + ": " + level.getBlockState(at)
                         + (level.getBlockEntity(at) instanceof IrisHatchBlockEntity iris ? " " + iris.width() + " x " + iris.height() : ""));
-        helper.assertTrue(IrisHatches.door(level, at).size() == 4, what + " has " + IrisHatches.door(level, at).size() + " segments, not 4");
+        helper.assertTrue(IrisHatches.door(level, at).size() == 6, what + " has " + IrisHatches.door(level, at).size() + " segments, not 6");
         for (BlockPos segment : IrisHatches.door(level, at)) {
             helper.assertFalse(level.getBlockState(segment).getValue(IrisHatchBlock.OPEN), what + " starts open at " + segment);
         }
+    }
+
+    /** A Gravity Generator at {@code at} facing up, on, its box field {@code field} (width, height, depth), with energy in it. */
+    private static void assertGravity(GameTestHelper helper, ServerLevel level, BlockPos at, int[] field, String what) {
+        helper.assertTrue(level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator
+                        && generator.facing() == net.minecraft.core.Direction.UP && generator.isOn() && generator.isBox()
+                        && generator.width() == field[0] && generator.height() == field[1] && generator.depth() == field[2] && generator.storedEnergy() > 0,
+                "no full Gravity Generator facing up with a " + field[0] + " x " + field[1] + " x " + field[2] + " box in " + what + " at " + at + ": " + level.getBlockState(at)
+                        + (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity g
+                        ? " box " + g.isBox() + " " + g.width() + " x " + g.height() + " x " + g.depth() + ", " + g.storedEnergy() + " FE" : ""));
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
@@ -96,7 +106,7 @@ public final class BaseSceneGameTests {
                                     && com.voidreclaimer.compat.cc.CCCompat.MOD_ID.equals(BuiltInRegistries.BLOCK.getKey(space.getBlockState(dockmaster.above()).getBlock()).getNamespace()),
                             "no dockmaster computer and modem beside the clamp: " + space.getBlockState(dockmaster) + ", " + space.getBlockState(dockmaster.above()));
                 }
-                // The station's door: a shut 2 x 2 iris in the wall north of the clamp, which opens whole.
+                // The station's door: a shut 2 x 3 iris in the wall north of the clamp, which opens whole.
                 BlockPos plot = clamp.getBlockPos().subtract(BaseScene.CLAMP);
                 BlockPos door = plot.offset(BaseScene.STATION_DOOR);
                 assertIris(helper, space, door, "the station's door");
@@ -123,6 +133,10 @@ public final class BaseSceneGameTests {
                 }
                 // The vessel's hatch, docked: across one block of space from the station's door, so one can walk through both.
                 assertIris(helper, space, plot.offset(BaseScene.SHIP_HATCH), "the vessel's hatch");
+                assertIris(helper, space, plot.offset(BaseScene.HOLD_DOOR), "the hold's door");
+                // Gravity in both (the owner's ask of 2026-12-13): a generator in each floor, facing up, its box field over the rooms, full.
+                assertGravity(helper, space, plot.offset(BaseScene.STATION_GRAVITY), BaseScene.STATION_FIELD, "the station");
+                assertGravity(helper, space, plot.offset(BaseScene.VESSEL_GRAVITY), BaseScene.VESSEL_FIELD, "the vessel");
                 HelmBlockEntity helm = null;
                 boolean seat = false;
                 boolean sensor = false;

@@ -37,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * <li>{@code debug ledger crew_away [player]}: writes the player's line in the LAN guests' ledger ({@link CrewAway}, black holes Phase 5) as
  * one logged out aboard a vessel a black hole then took: a made-up vessel, and the nearest black hole's numbers. At the next login the player
  * is taken as if aboard, as the real path does. {@code clear} takes the line back before then.
+ * <li>{@code debug ledger crew_away why [player]}: read-only, what a logout of the player now would write in that ledger and why (aboard,
+ * hovering in a ship's frame within the margin, or not), the line it holds now, and whether they are armed ({@link CrewAway#logoutNow}).
  * </ul>
  * While a player is here, nothing else writes these ledgers for them, so {@code clear} takes only what these wrote (a logout aboard a vessel
  * writes a line of the guests' ledger, which a later {@code crew_away} replaces).
@@ -77,12 +79,23 @@ public final class LedgerDebug {
                                         .executes(ctx -> coresGoneClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("crew_away")
                         .executes(ctx -> crewAway(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                        .then(Commands.literal("why")
+                                .executes(ctx -> crewAwayWhy(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> crewAwayWhy(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("clear")
                                 .executes(ctx -> crewAwayClear(ctx.getSource(), ctx.getSource().getPlayerOrException())))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> crewAway(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
                                 .then(Commands.literal("clear")
                                         .executes(ctx -> crewAwayClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))));
+    }
+
+    /** {@code crew_away why}: what a logout of {@code player} now would write, one line each; the count of lines. */
+    private static int crewAwayWhy(CommandSourceStack source, ServerPlayer player) {
+        List<String> lines = CrewAway.logoutNow(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + ": " + String.join("\n", lines)), false);
+        return lines.size();
     }
 
     /**

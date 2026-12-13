@@ -75,6 +75,13 @@ public class SlidingHatchBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // Open, a hand still finds it to shut it (the look ray reads this outline; hatch-open-clickable); what passes through reads the
+        // collision shape, empty while open.
+        return panel(state.getValue(AXIS));
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(OPEN) ? Shapes.empty() : panel(state.getValue(AXIS));
     }
 
