@@ -96,9 +96,15 @@ public final class OrbitScene {
 
     /**
      * What {@code scene orbit aboard|shell [radius]} adds to the plain scene: a field on the deck of {@code radius}, and the player held
-     * on it, or with {@code shell} a shell of the player's.
+     * on it, or with {@code shell} a shell of the player's. Round a real hole the player is seated at the deck's Helm, or with
+     * {@code stand} held standing on the deck as round the test hole ({@code scene orbit hole aboard stand}, the owner's Build it on
+     * n1212c-idea-scene-aboard-stand: a rejoin check of a guest on the deck in one command).
      */
-    public record Ride(boolean shell, int radius) {}
+    public record Ride(boolean shell, int radius, boolean stand) {
+        public Ride(boolean shell, int radius) {
+            this(shell, radius, false);
+        }
+    }
 
     /**
      * Where a body stands on a deck: the deck's top, a block in from its middle toward the black hole, looking at it ({@code yaw}); and
@@ -305,7 +311,7 @@ public final class OrbitScene {
             return 0;
         }
         int[] radii = holeRadii(hole);
-        Ride chosen = ride == null || ride.radius() != 0 ? ride : new Ride(ride.shell(), radii[0]);
+        Ride chosen = ride == null || ride.radius() != 0 ? ride : new Ride(ride.shell(), radii[0], ride.stand());
         if (chosen != null && java.util.Arrays.stream(radii).noneMatch(r -> r == chosen.radius())) {
             source.sendFailure(Component.literal("This black hole's scene has no deck " + chosen.radius() + " blocks out: " + java.util.Arrays.toString(radii)));
             return 0;
@@ -403,8 +409,9 @@ public final class OrbitScene {
                 Vec3 feet = !riding ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
                 DebugAttractor.launch(deck, start.velocity());
                 if (feet != null && player != null) {
-                    // Round a real hole the rider sits at the Helm, ready to fly (the owner's Build it on n1212c-idea-orbit-scene-helm).
-                    ride(level, deck, feet, spot.yaw(), ride, player, view, null, HOLE_PREFIX.equals(prefix));
+                    // Round a real hole the rider sits at the Helm, ready to fly (the owner's Build it on n1212c-idea-orbit-scene-helm),
+                    // unless told to stand on the deck (n1212c-idea-scene-aboard-stand).
+                    ride(level, deck, feet, spot.yaw(), ride, player, view, null, HOLE_PREFIX.equals(prefix) && !ride.stand());
                 }
             }
         }
