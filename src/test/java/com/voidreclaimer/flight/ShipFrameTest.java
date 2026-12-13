@@ -1,7 +1,10 @@
 package com.voidreclaimer.flight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -73,18 +76,31 @@ class ShipFrameTest {
     @Test
     void aCarriedGuestKeepsTheVesselsFrameUntilTheyFirstSteer() {
         // n1212b-q-rejoin-dampener-frame: Sable tracks the guest to nothing, yet their dampener holds them to the vessel they were carried with.
-        assertEquals(DECK, ShipFrame.held(null, DECK, DECK, false), "not steering: the carried vessel's frame");
-        assertEquals(DECK, ShipFrame.held(null, null, DECK, false), "the carried vessel even with no ship last");
+        assertEquals(DECK, ShipFrame.held(null, DECK, DECK), "the carried vessel's frame");
+        assertEquals(DECK, ShipFrame.held(null, null, DECK), "the carried vessel even with no ship last");
         assertEquals(DECK, ShipFrame.carriedAfter(false, DECK, false), "kept while they do not steer");
     }
 
     @Test
-    void theFirstSteerLetsTheCarriedFrameGoForTheUsualRule() {
-        assertEquals(null, ShipFrame.held(null, DECK, DECK, true), "the first steer: no frame, the dampener brakes in the world");
-        assertEquals(null, ShipFrame.carriedAfter(false, DECK, true), "let go for good at the first steer");
-        assertEquals(DECK, ShipFrame.held(null, DECK, null, true), "after it, the usual rule: the ship last on, steering or not");
-        assertEquals(OTHER, ShipFrame.held(OTHER, DECK, DECK, false), "Sable's own tracking comes first");
+    void theFirstSteerKeepsTheCarriedVesselAsTheShipLastOn() {
+        // n1212c-q-carried-deck-after-steer: a guest set down off the deck who steers back aboard keeps the vessel; the range rule ends it.
+        UUID first = ShipFrame.held(null, null, DECK);
+        assertEquals(DECK, first, "the first steer's tick: still the carried vessel");
+        assertEquals(null, ShipFrame.carriedAfter(false, DECK, true), "the carry itself ends at the first steer");
+        UUID next = ShipFrame.held(null, first, null);
+        assertEquals(DECK, next, "every tick after: the ship last on, steering or not, for the range check to keep or end");
+        assertEquals(OTHER, ShipFrame.held(OTHER, DECK, DECK), "Sable's own tracking comes first");
         assertEquals(null, ShipFrame.carriedAfter(true, DECK, false), "and lets the carried vessel go");
+    }
+
+    @Test
+    void aSteerInTheCoastKeepsCoastingWhileTheFrameIsTheCarriedVessel() {
+        // The client's copy of a vessel glides for two seconds after the carry: a steer then must not read its poses.
+        assertTrue(ShipFrame.coasts(30, DECK, DECK), "mid-coast, on the vessel it is for");
+        assertFalse(ShipFrame.coasts(0, DECK, DECK), "the coast is over");
+        assertFalse(ShipFrame.coasts(30, DECK, OTHER), "another ship's frame does not coast on this vessel's speed");
+        assertFalse(ShipFrame.coasts(30, DECK, null), "no frame, no coast");
+        assertFalse(ShipFrame.coasts(30, null, DECK), "no carry, no coast");
     }
 
     @Test
