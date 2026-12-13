@@ -107,6 +107,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     record Goggles(boolean onStation, int held, String name, boolean byPower, Status status, boolean keepRocks, int kept, boolean heldOff) {
         static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE, false, 0, false);
 
+        /** A clamp no release by hand holds off. */
+        Goggles(boolean onStation, int held, String name, boolean byPower, Status status, boolean keepRocks, int kept) {
+            this(onStation, held, name, byPower, status, keepRocks, kept, false);
+        }
+
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putBoolean("on_station", onStation);
