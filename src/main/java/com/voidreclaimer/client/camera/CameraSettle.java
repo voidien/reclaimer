@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class CameraSettle {
-    /** How the view is rolled: on thrusters, held in a frame, seated, or none of them (level). */
+    /** How the view is rolled: on thrusters or adrift, held in a frame, seated, or none of them (level). */
     private enum Mode { FLYING, HELD, SEATED, LEVEL }
 
     private static Mode lastMode;
@@ -37,7 +37,8 @@ public final class CameraSettle {
         if (Holds.isHeld(player)) {
             return Mode.HELD;
         }
-        if (ThrusterFlight.isActive(player)) {
+        if (ThrusterFlight.keepsAttitude(player)) {
+            // Adrift with the thrusters off is the same mode: switching them off in zero-G turns nothing.
             return Mode.FLYING;
         }
         return player.isPassenger() ? Mode.SEATED : Mode.LEVEL;
