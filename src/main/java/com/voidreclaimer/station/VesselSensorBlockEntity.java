@@ -12,7 +12,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * The Vessel Sensor's energy (the owner's answer of 2026-11-14, "the Vessel Sensor needs power"): a Forge Energy buffer of
  * {@link Config#VESSEL_SENSOR_FE_BUFFER}, filled through the standard capability from any energy mod, and each scan takes
- * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, all or nothing. Nothing runs between scans, so it has no ticker. The buffer is saved.
+ * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, each rangefinder ray {@link Config#VESSEL_SENSOR_FE_PER_RAY}, all or nothing. Nothing runs between scans, so it has no ticker. The buffer is saved.
  */
 public class VesselSensorBlockEntity extends BlockEntity {
     private static final String ENERGY = "energy";
@@ -42,9 +42,23 @@ public class VesselSensorBlockEntity extends BlockEntity {
         return Config.VESSEL_SENSOR_FE_PER_SCAN.get();
     }
 
+    /** Forge Energy one rangefinder ray takes. */
+    public int rayCost() {
+        return Config.VESSEL_SENSOR_FE_PER_RAY.get();
+    }
+
     /** Takes one scan's energy and says true, or takes nothing and says false when the buffer holds less. */
     public boolean spendScan() {
-        int left = SensorEnergy.afterUse(stored, scanCost());
+        return spend(scanCost());
+    }
+
+    /** Takes one rangefinder ray's energy and says true, or takes nothing and says false when the buffer holds less. */
+    public boolean spendRay() {
+        return spend(rayCost());
+    }
+
+    private boolean spend(int cost) {
+        int left = SensorEnergy.afterUse(stored, cost);
         if (left < 0) {
             return false;
         }

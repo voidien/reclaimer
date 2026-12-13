@@ -171,6 +171,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_SCAN;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_CHECK_TICKS;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_RAY_RANGE;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_RAY;
     public static final ModConfigSpec.BooleanValue STARTER_DUST_ENABLED;
     public static final ModConfigSpec.DoubleValue STARTER_METALLIC;
     public static final ModConfigSpec.DoubleValue STARTER_SILICATE;
@@ -914,6 +916,10 @@ public final class Config {
                 .defineInRange("vesselSensorFePerScan", 200, 0, 100_000_000);
         VESSEL_SENSOR_CHECK_TICKS = BUILDER.comment("Ticks between a listening Vessel Sensor's checks for vessels coming into or leaving its reach. Each check takes a scan's Forge Energy; 20 is a check a second.")
                 .defineInRange("vesselSensorCheckTicks", 20, 1, 1200);
+        VESSEL_SENSOR_RAY_RANGE = BUILDER.comment("How far a Vessel Sensor's rangefinder (range() from a computer) reaches, in blocks. Never past vesselSensorRange: a longer one is cut to it.")
+                .defineInRange("vesselSensorRayRange", 128, 1, 8192);
+        VESSEL_SENSOR_FE_PER_RAY = BUILDER.comment("Forge Energy a Vessel Sensor takes for each rangefinder ray; without it the ray is refused. 0: rays are free.")
+                .defineInRange("vesselSensorFePerRay", 20, 0, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
