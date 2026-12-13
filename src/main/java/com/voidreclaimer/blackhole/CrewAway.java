@@ -381,7 +381,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         UUID id = player.getUUID();
         Optional<Aboard> had = ledger.of(id);
         boolean deep = ModDimensions.isDeepSpace(player.level());
-        SubLevel vessel = deep ? BlackHoleShips.vesselOf(player) : null;
+        SubLevel vessel = deep ? aboardAtLogout(player) : null;
         UUID waitingFor = deep && vessel == null && had.flatMap(Aboard::lost).isEmpty() ? waitingFor(player) : null;
         long now = server.overworld().getGameTime();
         if (vessel != null) {
@@ -397,6 +397,34 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             ARMED.remove(id);
             BACK.remove(id);
         }
+    }
+
+    /**
+     * How far off its vessel's box, in blocks, a body flying in that vessel's frame still counts as aboard it at a logout: a guest hovering
+     * on a deck with thrusters on, whom its Gravity Generator's field has let go (1.9 blocks off the deck in the LAN look,
+     * rejoin-hovering-guest-left). Small, so one flying round the vessel is not taken with it.
+     */
+    static final double HOVER_MARGIN = 3.0;
+
+    /**
+     * The vessel {@code player} is aboard as they leave: the one {@link BlackHoleShips#vesselOf} names, or else the ship whose frame they fly
+     * in (the ship they were last on, {@code ShipFrame}) if they are within {@link #HOVER_MARGIN} of its box and held to nothing else. A ship
+     * merely passing is never a body's frame, so it never counts (carry-hovering-guest).
+     */
+    @javax.annotation.Nullable
+    static SubLevel aboardAtLogout(ServerPlayer player) {
+        SubLevel aboard = BlackHoleShips.vesselOf(player);
+        if (aboard != null) {
+            return aboard;
+        }
+        SubLevel frame = com.voidreclaimer.flight.ShipFrame.ship(player);
+        return frame != null && hovers(com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), player.position()), Holds.of(player) != null)
+                ? frame : null;
+    }
+
+    /** Whether a body flying {@code offBox} blocks off the box of the ship whose frame it flies in counts as aboard it at a logout: pure. */
+    static boolean hovers(double offBox, boolean heldElsewhere) {
+        return !heldElsewhere && offBox <= HOVER_MARGIN;
     }
 
     /** The vessel {@code player}'s body waits to be held in again ({@code Holds}' wait: a saved hold and no live one), or null. */
