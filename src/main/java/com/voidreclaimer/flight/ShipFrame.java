@@ -30,7 +30,10 @@ public final class ShipFrame {
     @Nullable
     private UUID ship;
     private Vec3 speed = Vec3.ZERO;
-    /** The vessel an orbit catch-up carried this body with, back from a logout, whose frame it keeps until it first steers: null for none. */
+    /**
+     * The vessel an orbit catch-up carried this body with, back from a logout, whose frame it keeps until it first steers: null for none.
+     * At the first steer it stays the ship last on ({@link #ship}), for the range rule to end, as for any ship left (n1212c-q-carried-deck-after-steer).
+     */
     @Nullable
     private UUID carried;
     /** How the last carried frame ended, for {@code debug flight} and the photo facts: empty while none has. */
@@ -42,13 +45,16 @@ public final class ShipFrame {
      * sets outright every 20 server ticks, so a client a few ticks ahead of a slow host would see its clock go back past the carry.
      */
     private int coastLeft;
+    /** The vessel the coast is for: a steer in the coast keeps it coasting while that vessel is still the frame (see {@link #coasts}). */
+    @Nullable
+    private UUID coasting;
 
     /**
      * For this many ticks after a carry, a carried frame coasts rather than read the vessel's poses: a client's copy of a vessel moved in
      * one step glides to its new place for about two seconds after, read in the LAN look as frame speeds of 510 b/s and then 85 down to
      * 27 b/s, which flung the guest off the deck (rejoin-dampener-frame); the server's history of the move reads wrong for its 20-tick window.
      */
-    static final int SETTLE_TICKS = 60;
+    public static final int SETTLE_TICKS = 60;
 
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Pre event) {
@@ -70,14 +76,19 @@ public final class ShipFrame {
         Level level = player.level();
         SubLevel aboard = aboard(player);
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
-        frame.ship = held(aboard == null ? null : aboard.getUniqueId(), frame.ship, frame.carried, steering);
+        frame.ship = held(aboard == null ? null : aboard.getUniqueId(), frame.ship, frame.carried);
         if (frame.carried != null && carriedAfter(aboard != null, frame.carried, steering) == null) {
-            frame.endCarried(level, aboard != null ? "Sable tracks the body to a ship" : "the first steer");
+            frame.endCarried(level, aboard != null ? "Sable tracks the body to a ship"
+                    : "the first steer; the vessel stays the ship last on, until the range rule ends it");
+        }
+        if (aboard != null) {
+            // Aboard ends a coast, carried or not: one outlives the carry after a steer, and must not start again from a stale speed.
+            frame.coastLeft = 0;
         }
         SubLevel ship = aboard != null ? aboard : frame.held(level);
-        if (frame.carried != null && aboard == null && settling(frame.coastLeft)) {
+        if (aboard == null && coasts(frame.coastLeft, frame.coasting, frame.ship)) {
             // The hull's speed at the carry, falling as the body would: a body coasting with the hull under the same pull keeps with it.
-            frame.ship = frame.carried;
+            // A steer in the coast keeps it: the client's copy of the vessel still glides from the carry, and its poses read hundreds of b/s.
             if (frame.coastLeft < SETTLE_TICKS) {
                 frame.coast = frame.coast.add(com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player));
             }
@@ -107,12 +118,20 @@ public final class ShipFrame {
      */
     public static void changedDimension(Player player) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
-        if (frame.carried != null) {
-            frame.endCarried(player.level(), "a dimension change");
+        // A coast outlives the carry after a steer, so it ends here too.
+        if (frame.carried != null || settling(frame.coastLeft)) {
+            if (frame.carried != null) {
+                frame.endCarried(player.level(), "a dimension change");
+            }
             frame.coastLeft = 0;
             frame.ship = null;
             frame.speed = Vec3.ZERO;
         }
+    }
+
+    /** Whether the frame coasts this tick: its coast has {@code left} ticks to go and the frame is still the vessel it is for: pure. */
+    static boolean coasts(int left, @Nullable UUID coasting, @Nullable UUID frame) {
+        return settling(left) && coasting != null && coasting.equals(frame);
     }
 
     /** Whether a carried frame with {@code left} ticks of its coast to go still coasts ({@link #SETTLE_TICKS}): pure. */
@@ -132,22 +151,22 @@ public final class ShipFrame {
 
     /**
      * The ship the frame holds this tick, before the range check: pure. The ship Sable counts the body on ({@code aboard}) if any; else
-     * the vessel an orbit catch-up carried it with ({@code carried}), until it first steers, when it lets that go and brakes in the world
-     * (the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12: Sable does not track a guest back from a logout to the vessel again);
-     * else the ship it was last on ({@code last}).
+     * the vessel an orbit catch-up carried it with ({@code carried}: the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12, Sable
+     * does not track a guest back from a logout to the vessel again), which a steer turns into the ship last on, so that a guest steering
+     * back aboard keeps it until the range rule ends it (n1212c-q-carried-deck-after-steer); else the ship it was last on ({@code last}).
      */
     @Nullable
-    static UUID held(@Nullable UUID aboard, @Nullable UUID last, @Nullable UUID carried, boolean steering) {
+    static UUID held(@Nullable UUID aboard, @Nullable UUID last, @Nullable UUID carried) {
         if (aboard != null) {
             return aboard;
         }
-        if (carried != null) {
-            return steering ? null : carried;
-        }
-        return last;
+        return carried != null ? carried : last;
     }
 
-    /** The carried vessel kept after this tick: pure. Let go at the first steer, or once Sable counts the body on a ship itself. */
+    /**
+     * The carried vessel kept after this tick: pure. Let go at the first steer (the vessel staying the ship last on, {@link #held}), or once
+     * Sable counts the body on a ship itself.
+     */
     @Nullable
     static UUID carriedAfter(boolean aboard, @Nullable UUID carried, boolean steering) {
         return aboard || steering ? null : carried;
@@ -164,6 +183,7 @@ public final class ShipFrame {
         frame.ship = vessel;
         frame.carriedEnd = "";
         frame.coastLeft = SETTLE_TICKS;
+        frame.coasting = vessel;
         frame.coast = hullPerTick;
         frame.speed = hullPerTick;
     }
@@ -197,7 +217,7 @@ public final class ShipFrame {
         SubLevel tracked = Aboard.trackedBy.apply(player);
         return describe(ship == null ? null : String.valueOf(ship.getName()), ship == null ? 0.0 : distance(ship.boundingBox(), player.position()),
                 frame.speed.length() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND, tracked == null ? null : String.valueOf(tracked.getName()))
-                + (frame.carried == null ? frame.carriedEnd : "; kept from a catch-up's carry until the first steer");
+                + (frame.carried == null ? frame.carriedEnd : "; kept from a catch-up's carry until the first steer, then while in range");
     }
 
     /** The wording of {@link #readout}: pure. */

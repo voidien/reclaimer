@@ -646,9 +646,11 @@ public final class BlackHoleCatchUpGameTests {
                                 com.voidreclaimer.flight.FlightInput.of(true, false, false, false, false, false));
                         com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
                         com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
-                        helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(guest[0]) == null
+                        // The steer ends the carry, and the deck stays the ship last on, for the range rule to end (n1212c-q-carried-deck-after-steer).
+                        helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(guest[0]) == flight.deck.ship()
                                         && com.voidreclaimer.flight.ShipFrame.carried(guest[0]) == null,
-                                "the guest's first steer did not let the carried frame go: " + com.voidreclaimer.flight.ShipFrame.readout(guest[0]));
+                                "the guest's first steer did not end the carry and keep the deck as the ship last on: "
+                                        + com.voidreclaimer.flight.ShipFrame.readout(guest[0]));
                     } finally {
                         TestPlayers.stopRecording(guest[0]);
                         TestPlayers.remove(guest[0]);
