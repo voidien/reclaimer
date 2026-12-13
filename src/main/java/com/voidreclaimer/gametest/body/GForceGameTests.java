@@ -98,7 +98,7 @@ public final class GForceGameTests {
     }
 
     /**
-     * A gentle hit, under the speed whose spike is the instant limit (2.4 blocks a second), harms nothing and still reads on the meter as
+     * A gentle hit, under the speed whose spike is the instant limit (5 blocks a second), harms nothing and still reads on the meter as
      * its speed lost over a twentieth of a tick.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -669,15 +669,18 @@ public final class GForceGameTests {
         return pig;
     }
 
-    /** Moves {@code entity} {@code blocks} along x since the meter's last read, and reads it: a move of 3.6 from still is 45 g. */
+    /** A move in one tick from still that reads 93.75 g, half again the 62.5 g instant limit. */
+    private static final double FLING = 7.5;
+
+    /** Moves {@code entity} {@code blocks} along x since the meter's last read, and reads it: a move of {@link #FLING} from still is 93.75 g. */
     private static void moveAndRead(net.minecraft.world.entity.Entity entity, double blocks) {
         entity.setPos(entity.getX() + blocks, entity.getY(), entity.getZ());
         GForceMeter.tick(entity);
     }
 
     /**
-     * A mob is harmed plainly (G-force, step 3b): a pig flung 3.6 blocks a tick from still (45 g, half again the 30 g instant limit) loses a
-     * quarter of its health, as a mob's own top is the limit, so twice the limit takes all of it.
+     * A mob is harmed plainly (G-force, step 3b): a pig flung 7.5 blocks a tick from still (93.75 g, half again the 62.5 g instant limit) loses a
+     * quarter of {@code crash.atTopSpeed} of its health, as a mob's own top is the limit, so twice the limit takes that share of it.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMobFlungPastTheInstantLimitIsHurt(GameTestHelper helper) {
@@ -685,18 +688,18 @@ public final class GForceGameTests {
         TestAreas.inEntityTickingArea(helper, pos, 3, () -> {
             Pig pig = stillPig(helper, pos);
             float before = pig.getHealth();
-            moveAndRead(pig, 3.6);
+            moveAndRead(pig, FLING);
             float after = pig.getHealth();
             pig.discard();
-            float expected = 0.25f * pig.getMaxHealth();
-            helper.assertTrue(Math.abs(before - after - expected) < 0.05f, "a pig flung at 45 g lost " + (before - after) + " health, not " + expected);
+            float expected = 0.25f * Config.CRASH_AT_TOP_SPEED.get().floatValue() * pig.getMaxHealth();
+            helper.assertTrue(Math.abs(before - after - expected) < 0.05f, "a pig flung at 93.75 g lost " + (before - after) + " health, not " + expected);
             helper.succeed();
         });
     }
 
     /**
      * A landing is vanilla's fall to charge: the tick a mob lands in (LivingFallEvent) and the next read no harm at once, though the
-     * landing moved it 45 g and the next tick stopped it as hard; the tick after, the same fling hurts.
+     * landing moved it 93.75 g and the next tick stopped it as hard; the tick after, the same fling hurts.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMobsLandingIsLeftToItsFall(GameTestHelper helper) {
@@ -705,11 +708,11 @@ public final class GForceGameTests {
             Pig pig = stillPig(helper, pos);
             float before = pig.getHealth();
             NeoForge.EVENT_BUS.post(new LivingFallEvent(pig, 4.0f, 1.0f));
-            moveAndRead(pig, 3.6);
+            moveAndRead(pig, FLING);
             float afterLanding = pig.getHealth();
             moveAndRead(pig, 0.0);
             float afterStop = pig.getHealth();
-            moveAndRead(pig, -3.6);
+            moveAndRead(pig, -FLING);
             float afterFling = pig.getHealth();
             pig.discard();
             helper.assertTrue(afterLanding == before, "the tick a pig landed in hurt it by " + (before - afterLanding));
@@ -740,11 +743,11 @@ public final class GForceGameTests {
                 float before = mob.getHealth();
                 // A fall of 4 blocks: under what hurts a horse, so only the G-force reading could harm it.
                 mob.causeFallDamage(4.0f, 1.0f, level.damageSources().fall());
-                moveAndRead(mob, 3.6);
+                moveAndRead(mob, FLING);
                 float afterLanding = mob.getHealth();
                 moveAndRead(mob, 0.0);
                 float afterStop = mob.getHealth();
-                moveAndRead(mob, -3.6);
+                moveAndRead(mob, -FLING);
                 float afterFling = mob.getHealth();
                 mob.discard();
                 String name = EntityType.getKey(type).getPath();
@@ -765,7 +768,7 @@ public final class GForceGameTests {
 
     /**
      * A helper drone, which has no health, counts as one point: moved 2 blocks a tick (25 g, under the limit) and stopped it is unharmed;
-     * flung 5 blocks a tick (62.5 g, past twice the limit) it breaks and drops as its item.
+     * flung 13 blocks a tick (162.5 g, where half the share over the 62.5 g limit passes its one point) it breaks and drops as its item.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHelperDroneFlungHardBreaksToItsItem(GameTestHelper helper) {
@@ -780,14 +783,14 @@ public final class GForceGameTests {
             moveAndRead(drone, 2.0);
             moveAndRead(drone, 0.0);
             boolean gentleBroke = drone.isRemoved();
-            moveAndRead(drone, -5.0);
+            moveAndRead(drone, -13.0);
             boolean broke = drone.isRemoved();
             drone.discard();
             List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(12.0),
                     item -> item.getItem().is(ModItems.HELPER_DRONE.get()));
             drops.forEach(ItemEntity::discard);
             helper.assertTrue(!gentleBroke, "a drone moved at 25 g broke");
-            helper.assertTrue(broke, "a drone flung at 62.5 g did not break");
+            helper.assertTrue(broke, "a drone flung at 162.5 g did not break");
             helper.assertTrue(drops.size() == 1, "a broken drone dropped " + drops.size() + " drone items, not 1");
             helper.succeed();
         });
@@ -801,7 +804,7 @@ public final class GForceGameTests {
             Pig pig = stillPig(helper, pos);
             pig.addTag(TestEventListeners.NO_G_FORCE);
             float before = pig.getHealth();
-            moveAndRead(pig, 3.6);
+            moveAndRead(pig, FLING);
             float after = pig.getHealth();
             pig.discard();
             helper.assertTrue(after == before, "a pig whose G-force was called off lost " + (before - after) + " health");
@@ -811,7 +814,7 @@ public final class GForceGameTests {
 
     /**
      * A teleport is no flight (EntityTeleportEvent): a pig that hops 8 blocks reads nothing and is unharmed, where 8 blocks in a tick read
-     * as flight would be 100 g, past three times the limit.
+     * as flight would be 100 g, past the limit.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTeleportReadsNothing(GameTestHelper helper) {
@@ -838,7 +841,7 @@ public final class GForceGameTests {
 
     /**
      * What a player's client steers, a saddled horse, and the player on it are moved by that client, so the server, which hears those moves
-     * in bunches, measures neither: the horse moved 3.6 blocks in a tick under its rider reads nothing and is unharmed. Once the rider is
+     * in bunches, measures neither: the horse moved 7.5 blocks in a tick under its rider reads nothing and is unharmed. Once the rider is
      * off, the horse is measured here again.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -862,7 +865,7 @@ public final class GForceGameTests {
                 float before = horse.getHealth();
                 GForceMeter.tick(horse);
                 GForceMeter.tick(horse);
-                moveAndRead(horse, 3.6);
+                moveAndRead(horse, FLING);
                 double reading = GForceMeter.track(horse).reading();
                 float after = horse.getHealth();
                 player.stopRiding();
