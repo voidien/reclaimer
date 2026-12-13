@@ -542,12 +542,13 @@ public final class Jumps {
 
     /**
      * As {@link #carry(List, Vec3, java.util.function.Function, Runnable)}, and a player {@code frameOf} names a vessel for is told it with
-     * their kick, so their client keeps its frame for their dampener until they first steer ({@code flight.ShipFrame#carried}): the
+     * their kick, and where its middle is (read after the move), so their client keeps its frame for their dampener until they first steer
+     * ({@code flight.ShipFrame#carried}): the
      * orbit catch-up's armed guest, whom Sable does not track to the vessel again (the owner's answer n1212b-q-rejoin-dampener-frame). Each
      * rider is moved by its own {@code byOf}, read before the move: that guest keeps their place to the hull as it woke.
      */
     public static int carry(List<? extends Entity> riders, java.util.function.Function<Entity, Vec3> byOf, java.util.function.Function<Entity, Vec3> kickOf,
-            java.util.function.Function<Entity, java.util.UUID> frameOf, Runnable move) {
+            java.util.function.Function<Entity, AddSpeedPayload.Frame> frameOf, Runnable move) {
         List<Vec3> before = riders.stream().map(Entity::position).toList();
         List<Vec3> kicks = riders.stream().map(kickOf).toList();
         List<Vec3> bys = riders.stream().map(byOf).toList();
@@ -556,7 +557,7 @@ public final class Jumps {
             Entity rider = riders.get(i);
             Vec3 perTick = kicks.get(i).scale(1 / 20.0);
             move(rider, before.get(i).add(bys.get(i)));
-            java.util.UUID frame = rider instanceof ServerPlayer ? frameOf.apply(rider) : null;
+            AddSpeedPayload.Frame frame = rider instanceof ServerPlayer ? frameOf.apply(rider) : null;
             if (perTick.lengthSqr() == 0 && frame == null) {
                 continue;
             }
