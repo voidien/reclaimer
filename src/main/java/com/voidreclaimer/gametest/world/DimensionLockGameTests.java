@@ -1,11 +1,20 @@
 package com.voidreclaimer.gametest.world;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.ShipMotion;
+import com.voidreclaimer.flight.FlightInput;
+import com.voidreclaimer.flight.ShipFrame;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -17,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /** The lock on the vanilla dimensions as a command meets it ({@code space/DimensionLock}, {@code mixin/TeleportCommandLockMixin}). */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -101,5 +111,63 @@ public final class DimensionLockGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A guest an orbit catch-up carried and set down a few blocks off the deck, who steers back aboard, keeps the vessel's frame
+     * (n1212c-q-carried-deck-after-steer): the steer ends the carry, and the vessel stays the ship last on, so the usual range rule
+     * ({@code flight.shipFrameRange}) ends the frame, not the steer. Before, the first steer dropped the frame and the hull flew on without them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCarriedGuestWhoSteersKeepsTheVesselsFrameWithinRange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(734_600, 230, 9_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            HeldDecks.setMoving(deck, 0.0, new Vec3(4.0, 0.0, 0.0));
+            helper.runAfterDelay(5, () -> {
+                Vec3 off = deck.world(deck.local(0.0, 3.0, 0.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, off.x, off.y, off.z);
+                var sables = Aboard.trackedBy;
+                try {
+                    // Sable tracks a guest back from a logout to nothing (rejoin-dampener-frame).
+                    Aboard.trackedBy = who -> who == player ? null : sables.apply(who);
+                    ShipFrame.carried(player, deck.ship().getUniqueId(), Vec3.ZERO);
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(true, false, false, false, false, false));
+                    ShipFrame.tick(player);
+                    helper.assertTrue(ShipFrame.carried(player) == null, "the first steer did not end the carry: " + ShipFrame.readout(player));
+                    helper.assertTrue(ShipFrame.ship(player) == deck.ship(), "the first steer dropped the vessel's frame: " + ShipFrame.readout(player));
+                    // The steer keeps the coast (n1212c-da-carried-coast-through-steer): the carry's speed, not the hull's.
+                    helper.assertTrue(ShipFrame.speed(player).lengthSqr() < 1.0E-12, "the steer in the coast did not keep the carry's speed: " + ShipFrame.readout(player));
+                    for (int i = 0; i <= ShipFrame.SETTLE_TICKS; i++) {
+                        ShipFrame.tick(player);
+                    }
+                    Vec3 hull = ShipMotion.speedAt(space, deck.ship(), player.position());
+                    helper.assertTrue(ShipFrame.ship(player) == deck.ship(), "a steering guest within range lost the vessel's frame after the coast: "
+                            + ShipFrame.readout(player));
+                    helper.assertTrue(hull.length() > 0.05 && ShipFrame.speed(player).distanceTo(hull) <= 1.0E-6,
+                            "the steering guest's frame does not go at the hull's speed " + hull + ": " + ShipFrame.speed(player));
+                    double range = Config.SHIP_FRAME_RANGE.get();
+                    Vec3 far = deck.world(deck.local(0.0, 3.0 + range + 12.0, 0.0));
+                    player.setPos(far.x, far.y, far.z);
+                    ShipFrame.tick(player);
+                    helper.assertTrue(ShipFrame.ship(player) == null && ShipFrame.speed(player).lengthSqr() == 0.0,
+                            "a steering guest past the range still has the vessel's frame: " + ShipFrame.readout(player));
+                    // A coast that outlived the carry ends at a dimension change too.
+                    Vec3 back = deck.world(deck.local(0.0, 3.0, 0.0));
+                    player.setPos(back.x, back.y, back.z);
+                    ShipFrame.carried(player, deck.ship().getUniqueId(), Vec3.ZERO);
+                    ShipFrame.tick(player);
+                    ShipFrame.changedDimension(player);
+                    helper.assertTrue(ShipFrame.ship(player) == null && ShipFrame.speed(player).lengthSqr() == 0.0,
+                            "a dimension change in the coast after a steer kept the vessel's frame: " + ShipFrame.readout(player));
+                } finally {
+                    Aboard.trackedBy = sables;
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+                helper.succeed();
+            });
+        });
     }
 }
