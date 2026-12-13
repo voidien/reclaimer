@@ -331,10 +331,11 @@ public final class ThrusterFlight {
         boolean framed = ShipFrame.ship(player) != null || ShipFrame.coastFall(player) != null;
         Vec3 falls = framed ? shipPull(player) : Vec3.ZERO;
         Vec3 pull = BlackHoleGravity.perTick(player).subtract(falls);
+        boolean powered = Energy.canPowerSystems(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame.subtract(falls)),
                 thrust(player, input),
-                Energy.canPowerSystems(player),
+                powered,
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
                 stats,
                 cloudDrag(player),
@@ -345,6 +346,8 @@ public final class ThrusterFlight {
                 pull,
                 Config.BLACK_HOLE_DAMPENER_HOLD.get(),
                 framed ? 0.0 : BlackHoleGravity.escape(player)).add(frame);
+        // Inside a vessel's bounds thrust stops at the speed limit near vessels, measured from the vessel (n1213a-q-interior-speed).
+        next = InteriorSpeedLimit.apply(player, velocity, next, stats, powered);
         // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
         double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);
