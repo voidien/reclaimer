@@ -2,6 +2,21 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-13: 12 answers
+
+- `n1213a-idea-heavy-batch-verify` `tools/heavy.sh --batch` can end with a verify: **Build it (note: "Build rn")** Built at once as tools/heavy.sh --checks (heavy-checks).
+- `n1213a-q-jumps-catching-up` New CC jump refusal `catching_up`: **Keep `catching_up` (recommended)** Kept: catching_up (jumps-wait-while-behind).
+- `n1213a-q-carry-loaded-hover` A hovering guest whose vessel stayed loaded is not carried: fix it?: **Later, after the play test (recommended)** Later: after the play test; the known issue rejoin-hovering-guest-left and the play-test tip stay.
+- `n1213a-q-carry-hovering-how` A hovering guest is carried as an armed guest is: **Keep as built (recommended)** Kept as built (carry-hovering-guest, merged 85ec2d28a).
+- `n1213a-q-carry-hovering-inside` A hovering guest counts aboard only by their frame's own ship: **Keep as built (recommended)** Kept as built (carry-hovering-guest, merged 85ec2d28a).
+- `n1213a-q-carry-hovering-margin` The away carry's margin is 3 blocks: **Keep as built (recommended)** Kept as built (carry-hovering-guest, merged 85ec2d28a).
+- `n1213a-da-jumps-catching-up-text` The catching-up refusal's words: **Keep (recommended)** Kept (jumps-wait-while-behind; the line no longer promises a retry, per its review).
+- `n1213a-da-jumps-catching-up-order` "Catching up" is asked right after resting among the jump rules: **Keep (recommended)** Kept (jumps-wait-while-behind).
+- `n1213a-da-jumps-refuse-not-wait` A jump while catching up is refused, not queued: **Keep (recommended)** Kept (jumps-wait-while-behind).
+- `n1213a-da-debug-away-why` `debug ledger crew_away why`: would you be carried if you logged out now?: **Keep (recommended)** Kept (debug-away-why).
+- `n1213a-da-scene-base-ship-shape` The base scene's vessel, shaped as a ship (your undo): **Keep (recommended)** Kept (scene-base-ship-shape, merged 5cc6a0ecd).
+- `n1213a-da-clamp-hold-goggles-words` A held-off clamp's goggles say "Let go by hand: takes no vessel until its power goes off or its face is clear": **Keep (recommended)** Kept (clamp-hold-shown, merged 0f36aec6e).
+
 ## Moved 2026-12-13: 21 answers
 
 - `n1213a-q-clamp-hold-any-ship` A clamp let go by hand: hold off any ship, or only the one let go?: **Keep: any ship at the face (recommended)** Kept as built.
