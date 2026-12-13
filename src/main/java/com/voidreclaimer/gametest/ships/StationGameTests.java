@@ -1311,16 +1311,45 @@ public final class StationGameTests {
                                 helper.assertTrue(after != null && !after.isDocked(), "the powered clamp took the ship back after a release by hand");
                                 helper.assertTrue(released != null, "the released ship is not its own ship");
                                 helper.assertTrue(after.heldOff(), "a release while powered did not hold the power off");
-                                // Clear of the face, the hold ends: the power would dock the next ship that touches it.
-                                var away = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(released);
-                                away.teleport(new Vector3d(released.logicalPose().position()).add(0, 0, 12), new Quaterniond(released.logicalPose().orientation()));
-                                helper.runAfterDelay(20, () -> {
-                                    var clear = clampOf(space, "HandDock");
-                                    boolean ended = clear != null && !clear.heldOff();
-                                    remove(server, space, pos, "HandDock");
-                                    remove(server, space, pos, visitorName);
-                                    helper.assertTrue(ended, "the hold did not end once the ship was clear of the face");
-                                    helper.succeed();
+                                // The goggles say why a powered clamp takes nothing (clamp-hold-shown).
+                                List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+                                after.addMachineLines(lines);
+                                helper.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                                        && said.getKey().equals("goggles.void_reclaimer.clamp.held_off")), "the goggles do not say the clamp is held off: " + lines);
+                                // Saved with the clamp: a save and a load keep the hold.
+                                net.minecraft.nbt.CompoundTag saved = after.saveWithoutMetadata(space.registryAccess());
+                                var copy = new com.voidreclaimer.station.DockingClampBlockEntity(after.getBlockPos(), after.getBlockState());
+                                copy.loadWithComponents(saved, space.registryAccess());
+                                helper.assertTrue(copy.heldOff(), "the hold was not saved and loaded with the clamp: " + saved.getBoolean("held_off"));
+                                // The power going off ends the hold; back on, it takes the ship still at the face (the owner's way back).
+                                space.setBlock(after.getBlockPos().east(), Blocks.AIR.defaultBlockState(), 3);
+                                helper.runAfterDelay(10, () -> {
+                                    var off = clampOf(space, "HandDock");
+                                    helper.assertTrue(off != null && !off.heldOff(), "the hold did not end when the power went off");
+                                    space.setBlock(off.getBlockPos().east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                                    helper.runAfterDelay(15, () -> {
+                                        var again = clampOf(space, "HandDock");
+                                        helper.assertTrue(again != null && again.isDocked(), "with the power back the clamp did not take the ship still at its face: "
+                                                + (again == null ? "no clamp" : again.status()));
+                                        var second = again.release();
+                                        helper.assertTrue(second == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "second release: " + second);
+                                        helper.runAfterDelay(10, () -> {
+                                            var heldAgain = clampOf(space, "HandDock");
+                                            var loose = shipNamed(space, visitorName);
+                                            helper.assertTrue(heldAgain != null && heldAgain.heldOff() && loose != null, "the second release did not hold the power off");
+                                            // Clear of the face, the hold ends: the power would dock the next ship that touches it.
+                                            var away = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(loose);
+                                            away.teleport(new Vector3d(loose.logicalPose().position()).add(0, 0, 12), new Quaterniond(loose.logicalPose().orientation()));
+                                            helper.runAfterDelay(20, () -> {
+                                                var clear = clampOf(space, "HandDock");
+                                                boolean ended = clear != null && !clear.heldOff();
+                                                remove(server, space, pos, "HandDock");
+                                                remove(server, space, pos, visitorName);
+                                                helper.assertTrue(ended, "the hold did not end once the ship was clear of the face");
+                                                helper.succeed();
+                                            });
+                                        });
+                                    });
                                 });
                             });
                         });
