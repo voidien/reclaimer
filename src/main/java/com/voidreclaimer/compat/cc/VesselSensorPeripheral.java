@@ -2,14 +2,17 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.SensorRay;
 import com.voidreclaimer.station.VesselContacts;
 import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -18,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Vessel Sensor (CC: Tweaked, track item 10), attached through CC's block capability like the Sky Sensor. It runs on Forge Energy, a scan at a
  * time ({@link VesselSensorBlockEntity}; the owner's answer of 2026-11-14, "needs power"): a scan without the energy for it is refused. Read-only: the vessels of its dimension within {@link Config#VESSEL_SENSOR_RANGE} blocks, nearest first, each with its name,
- * place, speed, size and mass ({@link VesselReadings}). The vessel the sensor is built into is not one of them. A vessel that is docked is part
+ * place, speed, size and mass ({@link VesselReadings}). The vessel the sensor is built into is not one of them. Its rangefinder, {@link #range}, casts one ray for a block's distance. A vessel that is docked is part
  * of the station it docked with and is no longer a vessel of its own, so the sensor lists the station, flagged {@code docked} with the docked
  * vessels' names, as its Docking Clamps tell them (the owner's answer of 2026-11-14, "a docked flag from the clamp").
  */
@@ -48,6 +51,50 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
         }
         Vec3 from = Ships.worldCentre(level, pos);
         return from == null ? List.of() : VesselReadings.contacts(VesselContacts.inReach(server, pos, from), from, getRange());
+    }
+
+    /**
+     * The rangefinder (the owner's answer of 2026-12-13): one ray from the sensor's centre along {@code (dx, dy, dz)}, a direction in world
+     * coordinates (x east, y up, z south; the frame of the Helm's {@code getPosition}), of any length but not zero, up to {@code reach} blocks
+     * (none: the config {@code vesselSensorRayRange}; never past it, nor past {@link #getRange()}). Nil when the path is clear that far, else
+     * {@code distance} (blocks from the sensor's centre), the hit point {@code x}, {@code y}, {@code z} in world coordinates, {@code block}
+     * (the block's id) and {@code vessel} (the name of the vessel or station the block belongs to, empty with none; nil for a world block, such as
+     * a rock where the generator left it; a drifting rock is a vessel named {@code void_reclaimer:drifting_rock}). The ray meets blocks that something could bump into; it passes through the vessel the sensor is built into, and stops at chunks
+     * that are not loaded. Each ray takes the config {@code vesselSensorFePerRay} Forge Energy; with less in the buffer it is refused with the
+     * Lua error {@code Out of power: a ray takes N FE, M stored}, and takes nothing. A zero direction or a reach not above 0 is a Lua error.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> range(double dx, double dy, double dz, Optional<Double> reach) throws LuaException {
+        Vec3 dir = SensorRay.direction(dx, dy, dz);
+        if (dir == null) {
+            throw new LuaException("No direction: dx, dy and dz are all 0");
+        }
+        Double far = SensorRay.reach(reach.orElse(null), Config.VESSEL_SENSOR_RAY_RANGE.get(), getRange());
+        if (far == null) {
+            throw new LuaException("The reach must be above 0");
+        }
+        if (!(level instanceof ServerLevel server)) {
+            return null;
+        }
+        VesselSensorBlockEntity block = sensor();
+        if (block == null || !block.spendRay()) {
+            throw new LuaException(String.format(Locale.ROOT, "Out of power: a ray takes %d FE, %d stored", Config.VESSEL_SENSOR_FE_PER_RAY.get(),
+                    block == null ? 0 : block.storedEnergy()));
+        }
+        SensorRay.Hit hit = SensorRay.cast(server, pos, dir, far);
+        if (hit == null) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("distance", hit.distance());
+        out.put("x", hit.at().x);
+        out.put("y", hit.at().y);
+        out.put("z", hit.at().z);
+        out.put("block", hit.block());
+        if (hit.vessel() != null) {
+            out.put("vessel", hit.vessel());
+        }
+        return out;
     }
 
     /**
