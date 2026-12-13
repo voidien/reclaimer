@@ -4,6 +4,9 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.voidreclaimer.compat.cc.BaseSceneComputer;
 import com.voidreclaimer.compat.cc.CCCompat;
+import com.voidreclaimer.hull.HullGrade;
+import com.voidreclaimer.hull.IrisHatchBlock;
+import com.voidreclaimer.hull.LightStripBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModFluids;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
@@ -36,10 +39,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -47,14 +56,16 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
- * {@code scene base} (the owner's ask of 2026-12-12): a player base as one could build it early to mid game, through the real code. A
- * station held by a charged Station Anchor, two decks: below, a power room (the Anchor, a stack of Hull Batteries under a roof of Solar
- * Panels), a machine room (a Crafts &amp; Additions Electric Motor off the batteries turning a Spinner fed from a chest by a hopper, its thread
- * into a chest under it, and an Electrolyzer with a tank of water beside it) and a dock room with a Docking Clamp on the east wall; above,
- * a control room with an Uplink Seat. Docked at the clamp, the {@value #VESSEL_NAME}: a Helm, a Create seat, a Reaction Wheel Gyroscope, a
- * fuelled chemical engine, RCS jets, a charged Jump Drive fed by a Hull Battery, a chest of cargo and, with CC loaded, a computer at its
- * bow with {@code patrol} ({@link BaseSceneComputer}). The player's jump list gets a mark at the station. Built once: building again only
- * goes back to it.
+ * {@code scene base} (the owner's asks of 2026-12-12 and 2026-12-13): a player base as one could build it early to mid game, through the
+ * real code. A station held by a charged Station Anchor, two decks: below, a power room (the Anchor, a stack of Hull Batteries under a roof
+ * of Solar Panels), a machine room (a Crafts &amp; Additions Electric Motor off the batteries turning a Spinner fed from a chest by a hopper,
+ * its thread into a chest under it, and an Electrolyzer with a tank of water beside it) and a dock room with a Docking Clamp on the east
+ * wall and the station's door, an Iris Hatch north of the clamp worked by a computer and two buttons with CC ({@link BaseSceneComputer#DOOR});
+ * above, a control room with an Uplink Seat. Docked at the clamp by its nose, the {@value #VESSEL_NAME}: a light-alloy hull with a hatch in
+ * its bow wall facing the station's door, a cockpit (the Helm behind bow viewports, a passenger seat, with CC a computer with
+ * {@code patrol} and a Vessel Sensor), a Hull Door to the hold (cargo, a charged Jump Drive, the gyroscope), ceiling lights, a fuelled
+ * chemical engine astern and RCS jets outside. The player's jump list gets a mark at the station. Built once: building again only goes back
+ * to it.
  */
 public final class BaseScene {
     public static final String STATION_NAME = "Base Station";
@@ -63,12 +74,36 @@ public final class BaseScene {
     public static final String OLD_VESSEL_NAME = "Old Base Vessel";
     /** The clamp, from the scene's origin: on the east wall of the dock room, looking east. */
     public static final BlockPos CLAMP = new BlockPos(7, 1, 0);
-    /** The dockmaster computer, from the scene's origin: beside the clamp, to its north (CC only). */
-    public static final BlockPos DOCKMASTER = new BlockPos(7, 1, -1);
+    /** The dockmaster computer, from the scene's origin: beside the clamp, to its south (CC only). */
+    public static final BlockPos DOCKMASTER = new BlockPos(7, 1, 1);
+    /** The station's door, from the origin: the lowest north segment of a 2 x 2 Iris Hatch in the dock room's east wall, north of the clamp. */
+    public static final BlockPos STATION_DOOR = new BlockPos(6, 1, -2);
+    /** The door's computer in the wall north of the iris, touching it (a wall block without CC). */
+    public static final BlockPos DOOR_COMPUTER = new BlockPos(6, 1, -3);
+    /** The door's buttons, each touching the computer and neither touching the iris, so a press is the computer's to answer (CC only). */
+    public static final BlockPos INSIDE_BUTTON = new BlockPos(5, 1, -3);
+    public static final BlockPos OUTSIDE_BUTTON = new BlockPos(7, 1, -3);
+    /** The vessel's hatch, from the origin: a 2 x 2 Iris Hatch in its bow wall, across a block of space from the station's door when docked. */
+    public static final BlockPos SHIP_HATCH = new BlockPos(9, 1, -2);
+    /** The vessel's nose: the one block of it in front of the clamp, so the ROM's dock brings that block and no other to the clamp. */
+    public static final BlockPos NOSE = new BlockPos(8, 1, 0);
     /** The vessel's Helm and Jump Drive, from the origin, as built before it docks. */
-    public static final BlockPos HELM = new BlockPos(9, 1, 0);
-    public static final BlockPos JUMP_DRIVE = new BlockPos(12, -1, 0);
-    public static final BlockPos GYROSCOPE = new BlockPos(12, 1, 0);
+    public static final BlockPos HELM = new BlockPos(10, 1, 1);
+    public static final BlockPos JUMP_DRIVE = new BlockPos(16, 1, -2);
+    public static final BlockPos GYROSCOPE = new BlockPos(15, 1, -2);
+    /** The passenger seat beside the computer, to ride along on patrol without taking the Helm. */
+    public static final BlockPos PASSENGER_SEAT = new BlockPos(11, 1, 1);
+    /** The vessel's computer, beside the Helm (CC only). */
+    public static final BlockPos SHIP_COMPUTER = new BlockPos(10, 1, 2);
+    /** The release buttons (the owner's answer of 2026-12-13): in the dock room on the wall behind the dockmaster, whose computer it reaches through that wall; in the cockpit on the vessel's computer, which asks the dockmaster over its modem (CC only). */
+    public static final BlockPos DOCK_RELEASE_BUTTON = new BlockPos(5, 1, 1);
+    public static final BlockPos COCKPIT_RELEASE_BUTTON = new BlockPos(11, 1, 2);
+    /** The station's Vessel Sensor under the dockmaster, on a battery of its own: it sees the released vessel leave (CC only). */
+    public static final BlockPos DOCK_SENSOR = new BlockPos(7, 0, 1);
+    /** The Vessel Sensor in the floor under the computer, which patrol scans with. */
+    public static final BlockPos SENSOR = new BlockPos(10, 0, 2);
+    /** How long a button holds the station's door open, seconds (the door program's own number). */
+    public static final int DOOR_SECONDS = 5;
     public static final BlockPos ANCHOR = new BlockPos(-5, 1, 0);
     public static final BlockPos SPINNER = new BlockPos(-1, 1, 2);
     private static final int FUEL = 4000;
@@ -120,13 +155,60 @@ public final class BaseScene {
             lines.add(marked ? "Marked " + STATION_NAME + " in your jump list." : "Your jump list is full: no mark at the station.");
         }
         lines.add("Station, west to east: power room (Station Anchor, Hull Batteries, Solar Panels on its roof), machine room (Electric Motor, Spinner between two chests, Electrolyzer), dock room with the Docking Clamp on its east wall; above, the control room with an Uplink Seat.");
-        lines.add(VESSEL_NAME + ", docked at the clamp: Helm, seat, gyroscope, chemical engine and RCS, a charged Jump Drive, a chest of cargo.");
-        lines.add("Fly it: sit at the Helm; use the clamp to let it go first. At the Helm, open the jump list to jump, and back to " + STATION_NAME + ".");
+        lines.add(VESSEL_NAME + ", docked at the clamp: a cockpit at the bow (Helm, viewports, a seat), a Hull Door aft to the hold (a chest of cargo, the charged Jump Drive, the gyroscope), lights, a chemical engine astern and RCS jets outside.");
+        lines.add(!CCCompat.isLoaded()
+                ? "Doors: click an iris to open or shut it. The station's door is in the dock room's east wall, north of the clamp; the lever inside beside it holds it open. The vessel's hatch faces it across a block of space."
+                : "Doors: the station's door is in the dock room's east wall, north of the clamp. Press a button beside it, inside or out, and its computer opens it for " + DOOR_SECONDS
+                        + " seconds; or type door open or door close at that computer. The vessel's hatch faces it across a block of space: click it to open or shut it.");
+        lines.add((CCCompat.isLoaded()
+                ? "Fly it: press the release button to undock (in the dock room on the wall by the clamp, or in the cockpit on the computer); the clamp is powered again once the vessel is away, so it docks when you come back. Then sit at the Helm."
+                : "Fly it: use the clamp to let it go, then sit at the Helm in the cockpit.")
+                + " At the Helm, open the jump list to jump, and back to " + STATION_NAME + ".");
         lines.add(!CCCompat.isLoaded() ? "CC: Tweaked is not loaded: no computer aboard, fly it from the Helm."
                 : "Or by CC: type patrol on the computer at its bow" + (computerId >= 0 ? " (computer " + computerId + ")" : "")
-                        + ": it undocks, flies a loop round the station and docks again; it writes how it went to patrol.log. The computer"
-                        + " beside the clamp is the dockmaster: it cuts the clamp's redstone to let the vessel go and powers it to dock.");
+                        + ": it saves home, undocks, flies a loop round the station (round anything its Vessel Sensor finds in the way) and docks"
+                        + " again; it writes how it went to patrol.log. To ride along, sit in the passenger seat, not the Helm: a pilot there takes over. The computer"
+                        + " beside the clamp is the dockmaster: the release buttons and patrol ask it to let go, and it powers the clamp again once the vessel is away.");
         return new Built(view, lines);
+    }
+
+    /**
+     * The station's door: a 2 x 2 Iris Hatch in the dock room's east wall, a porch of hull round it outside (the clamp is part of its south
+     * side), and with CC a computer north of it running {@code door} with a button inside and out. Each button touches the computer and
+     * is fixed to a block that does not touch the iris, so a press reaches the computer and not the iris, which a signal would hold open
+     * against the program's close. Without CC that wall block stays, with a lever on it inside that holds the iris open.
+     */
+    private static void door(ServerLevel level, BlockPos o, BlockState hull) {
+        BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
+        BlockPos door = o.offset(STATION_DOOR.getX(), STATION_DOOR.getY(), STATION_DOOR.getZ());
+        for (int z = 0; z <= 1; z++) {
+            for (int y = 0; y <= 1; y++) {
+                set(level, door.offset(0, y, z), iris);
+            }
+        }
+        size(level, door);
+        for (int z = -3; z <= 0; z++) {
+            set(level, o.offset(7, 0, z), hull);
+            set(level, o.offset(7, 3, z), hull);
+        }
+        set(level, o.offset(7, 2, -3), hull);
+        set(level, o.offset(7, 2, 0), hull);
+        BlockPos computer = o.offset(DOOR_COMPUTER.getX(), DOOR_COMPUTER.getY(), DOOR_COMPUTER.getZ());
+        BlockPos inside = o.offset(INSIDE_BUTTON.getX(), INSIDE_BUTTON.getY(), INSIDE_BUTTON.getZ());
+        if (CCCompat.isLoaded() && BaseSceneComputer.placeDoor(level, computer, Direction.WEST) >= 0) {
+            set(level, inside, Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.WALL).setValue(ButtonBlock.FACING, Direction.SOUTH));
+            set(level, o.offset(OUTSIDE_BUTTON.getX(), OUTSIDE_BUTTON.getY(), OUTSIDE_BUTTON.getZ()),
+                    Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR).setValue(ButtonBlock.FACING, Direction.EAST));
+        } else {
+            set(level, computer, Blocks.WHITE_CONCRETE.defaultBlockState());
+            set(level, inside, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.WEST));
+        }
+    }
+
+    /** Placed by command, an iris doesn't know its size: told it was placed, as a hand would, it works it out ({@code HatchesExhibit}). */
+    private static void size(ServerLevel level, BlockPos segment) {
+        BlockState state = level.getBlockState(segment);
+        state.getBlock().setPlacedBy(level, segment, state, null, ItemStack.EMPTY);
     }
 
     private static void set(ServerLevel level, BlockPos pos, BlockState state) {
@@ -195,7 +277,7 @@ public final class BaseScene {
         set(level, o.offset(0, 5, 2), Blocks.CHEST.defaultBlockState());
         // The power room: the Anchor, a battery row it touches, a battery stack up to the Solar Panels on the roof.
         set(level, o.offset(ANCHOR.getX(), ANCHOR.getY(), ANCHOR.getZ()), ModBlocks.STATION_ANCHOR.get().defaultBlockState().setValue(StationAnchorBlock.FACING, Direction.EAST));
-        List<BlockPos> batteries = List.of(o.offset(-4, 1, 0), o.offset(-4, 1, 1), o.offset(-4, 1, 2), o.offset(-4, 2, 0), o.offset(-4, 3, 0), o.offset(-4, 4, 0));
+        List<BlockPos> batteries = new ArrayList<>(List.of(o.offset(-4, 1, 0), o.offset(-4, 1, 1), o.offset(-4, 1, 2), o.offset(-4, 2, 0), o.offset(-4, 3, 0), o.offset(-4, 4, 0)));
         for (BlockPos battery : batteries) {
             set(level, battery, ModBlocks.HULL_BATTERY.get().defaultBlockState());
         }
@@ -239,10 +321,19 @@ public final class BaseScene {
         }
         // The dock room: the clamp outside the east wall, a chest of spare fuel cells for the vessel.
         set(level, o.offset(CLAMP.getX(), CLAMP.getY(), CLAMP.getZ()), ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.EAST));
-        set(level, o.offset(5, 1, -3), Blocks.CHEST.defaultBlockState());
+        set(level, o.offset(5, 1, 3), Blocks.CHEST.defaultBlockState());
+        door(level, o, hull);
         // The dockmaster beside the clamp, which powers it for the vessel's patrol (CC only).
         if (CCCompat.isLoaded() && BaseSceneComputer.placeDockmaster(level, o.offset(DOCKMASTER.getX(), DOCKMASTER.getY(), DOCKMASTER.getZ())) >= 0) {
             BaseSceneComputer.placeEnderModem(level, o.offset(DOCKMASTER.getX(), DOCKMASTER.getY() + 1, DOCKMASTER.getZ()));
+            // The release button in the dock room, on the wall behind the dockmaster: a press powers that wall, which the dockmaster reads.
+            set(level, o.offset(DOCK_RELEASE_BUTTON.getX(), DOCK_RELEASE_BUTTON.getY(), DOCK_RELEASE_BUTTON.getZ()),
+                    Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.WALL).setValue(ButtonBlock.FACING, Direction.WEST));
+            BlockPos dockSensor = o.offset(DOCK_SENSOR.getX(), DOCK_SENSOR.getY(), DOCK_SENSOR.getZ());
+            set(level, dockSensor, ModBlocks.VESSEL_SENSOR.get().defaultBlockState());
+            set(level, dockSensor.below(), ModBlocks.HULL_BATTERY.get().defaultBlockState());
+            batteries.add(dockSensor.below());
+            charge(level, dockSensor, Integer.MAX_VALUE);
         }
         // Charge before assembly: what a block holds moves with it.
         for (BlockPos battery : batteries) {
@@ -262,83 +353,132 @@ public final class BaseScene {
     /** The vessel, its bow at the clamp's face, assembled and named. Null if Sable would not assemble it. */
     @Nullable
     private static ServerSubLevel vessel(ServerLevel level, BlockPos o, int[] computer) {
-        BlockState hull = Blocks.IRON_BLOCK.defaultBlockState();
-        // The keel aft of the Helm, the wings and their tips are Hull Batteries: every jet touches one, as its own buffer is five seconds
-        // of full thrust, and the batteries feed the gyroscope and the Jump Drive above and below the keel too.
+        BlockState hull = ModBlocks.HULL.get(HullGrade.LIGHT_ALLOY.name()).block().get().defaultBlockState();
+        BlockState viewport = ModBlocks.VIEWPORT.get().defaultBlockState();
         BlockState battery = ModBlocks.HULL_BATTERY.get().defaultBlockState();
-        List<BlockPos> batteries = new ArrayList<>();
-        for (int x = 8; x <= 13; x++) {
-            set(level, o.offset(x, 0, 0), x >= 10 ? battery : hull);
-            if (x >= 10) {
-                batteries.add(o.offset(x, 0, 0));
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // A light-alloy box, bow wall at x 9 and stern wall at x 17, walls at z -3 and 3, floor at 0 and roof at 4: inside, 7 long, 5
+        // wide and 3 high. Light alloy keeps the mass down for the same jets.
+        for (int x = 9; x <= 17; x++) {
+            for (int y = 0; y <= 4; y++) {
+                for (int z = -3; z <= 3; z++) {
+                    boolean shell = x == 9 || x == 17 || y == 0 || y == 4 || z == -3 || z == 3;
+                    set(level, o.offset(x, y, z), shell ? hull : air);
+                }
             }
         }
-        // The bow block lands in front of the clamp: the computer, so it touches the clamp while docked; plain hull without CC.
-        BlockPos bow = o.offset(8, 1, 0);
-        computer[0] = CCCompat.isLoaded() ? BaseSceneComputer.place(level, bow) : -1;
-        if (computer[0] < 0) {
-            set(level, bow, hull);
-        } else {
-            BaseSceneComputer.placeEnderModem(level, bow.above());
+        // The bow wall: the hatch to the north, viewports to fly by beside it; side viewports along the cockpit and the hold.
+        BlockPos hatch = o.offset(SHIP_HATCH.getX(), SHIP_HATCH.getY(), SHIP_HATCH.getZ());
+        BlockState iris = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(IrisHatchBlock.AXIS, Direction.Axis.X);
+        for (int z = 0; z <= 1; z++) {
+            for (int y = 0; y <= 1; y++) {
+                set(level, hatch.offset(0, y, z), iris);
+            }
         }
+        size(level, hatch);
+        for (int y = 1; y <= 3; y++) {
+            for (int z = 0; z <= 2; z++) {
+                set(level, o.offset(9, y, z), viewport);
+            }
+        }
+        for (int x : new int[] {11, 14}) {
+            set(level, o.offset(x, 2, -3), viewport);
+            set(level, o.offset(x, 2, 3), viewport);
+        }
+        // The nose, the one block before the bow wall: it lands in the clamp's cell, so the docked hatch faces the station's door.
+        set(level, o.offset(NOSE.getX(), NOSE.getY(), NOSE.getZ()), hull);
+        // The cockpit: the Helm looking out of the bow viewports, the computer beside it (CC only), a seat.
         set(level, o.offset(HELM.getX(), HELM.getY(), HELM.getZ()), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.WEST));
-        set(level, o.offset(11, 1, 0), AllBlocks.SEATS.get(DyeColor.LIGHT_BLUE).get().defaultBlockState());
-        set(level, o.offset(GYROSCOPE.getX(), GYROSCOPE.getY(), GYROSCOPE.getZ()), ModBlocks.GYROSCOPE.get().defaultBlockState());
-        set(level, o.offset(12, 2, 0), ModBlocks.HULL_BATTERY.get().defaultBlockState());
-        BlockPos drive = o.offset(JUMP_DRIVE.getX(), JUMP_DRIVE.getY(), JUMP_DRIVE.getZ());
-        set(level, drive, ModBlocks.JUMP_DRIVE.get().defaultBlockState());
-        set(level, drive.below(), ModBlocks.HULL_BATTERY.get().defaultBlockState());
-        BlockPos cargo = o.offset(12, 0, 1);
-        set(level, cargo, Blocks.AIR.defaultBlockState());
+        BlockPos desk = o.offset(SHIP_COMPUTER.getX(), SHIP_COMPUTER.getY(), SHIP_COMPUTER.getZ());
+        computer[0] = CCCompat.isLoaded() ? BaseSceneComputer.place(level, desk) : -1;
+        if (computer[0] >= 0) {
+            BaseSceneComputer.placeEnderModem(level, desk.above());
+            // The cockpit's release button, on the computer's east face: the computer asks the dockmaster to let go.
+            set(level, o.offset(COCKPIT_RELEASE_BUTTON.getX(), COCKPIT_RELEASE_BUTTON.getY(), COCKPIT_RELEASE_BUTTON.getZ()),
+                    Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.WALL).setValue(ButtonBlock.FACING, Direction.EAST));
+        }
+        // The passenger seat, to ride along on patrol: a pilot at the Helm takes over from the computer.
+        set(level, o.offset(PASSENGER_SEAT.getX(), PASSENGER_SEAT.getY(), PASSENGER_SEAT.getZ()), AllBlocks.SEATS.get(DyeColor.LIGHT_BLUE).get().defaultBlockState());
+        // A Vessel Sensor set in the floor under the computer, on a battery under the Helm: patrol scans with it to fly round what is in its way.
+        BlockPos sensor = o.offset(SENSOR.getX(), SENSOR.getY(), SENSOR.getZ());
+        set(level, sensor, ModBlocks.VESSEL_SENSOR.get().defaultBlockState());
+        // A bulkhead between the cockpit and the hold, with a Hull Door in it in line with the hatch.
+        for (int y = 1; y <= 3; y++) {
+            for (int z = -2; z <= 2; z++) {
+                set(level, o.offset(12, y, z), hull);
+            }
+        }
+        BlockState door = ModBlocks.HULL_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST)
+                .setValue(DoorBlock.HINGE, DoorHingeSide.LEFT).setValue(DoorBlock.OPEN, false).setValue(DoorBlock.POWERED, false);
+        set(level, o.offset(12, 1, -1), door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+        set(level, o.offset(12, 2, -1), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        // Lights: a strip along the ceiling, through a lamp in the bulkhead, fed by a battery in the stern wall.
+        List<BlockPos> batteries = new ArrayList<>();
+        for (int x = 10; x <= 16; x++) {
+            set(level, o.offset(x, 3, 0), x == 12 ? ModBlocks.HULL_LAMP.get().defaultBlockState()
+                    : ModBlocks.LIGHT_STRIP.get().defaultBlockState().setValue(LightStripBlock.FACING, Direction.DOWN));
+        }
+        batteries.add(o.offset(17, 3, 0));
+        batteries.add(sensor.north());
+        // The hold: a chest of cargo, the Jump Drive and the gyroscope, each on a battery set in the floor.
+        BlockPos cargo = o.offset(16, 1, 2);
         set(level, cargo, Blocks.CHEST.defaultBlockState());
         if (level.getBlockEntity(cargo) instanceof Container hold) {
             hold.setItem(0, new ItemStack(Items.IRON_INGOT, 32));
             hold.setItem(1, new ItemStack(Items.COPPER_INGOT, 32));
             hold.setItem(2, new ItemStack(AllBlocks.SHAFT.get(), 16));
         }
-        // The engine takes its shaft from behind, so its motor sits between it and the keel.
-        set(level, o.offset(14, 0, 0), AllBlocks.CREATIVE_MOTOR.get().defaultBlockState().setValue(DirectionalKineticBlock.FACING, Direction.EAST));
-        BlockPos engine = o.offset(15, 0, 0);
+        BlockPos drive = o.offset(JUMP_DRIVE.getX(), JUMP_DRIVE.getY(), JUMP_DRIVE.getZ());
+        set(level, drive, ModBlocks.JUMP_DRIVE.get().defaultBlockState());
+        set(level, o.offset(GYROSCOPE.getX(), GYROSCOPE.getY(), GYROSCOPE.getZ()), ModBlocks.GYROSCOPE.get().defaultBlockState());
+        batteries.add(drive.below());
+        batteries.add(o.offset(GYROSCOPE.getX(), GYROSCOPE.getY() - 1, GYROSCOPE.getZ()));
+        // The engine astern takes its shaft from behind, so its motor sits between it and the stern wall.
+        set(level, o.offset(18, 2, 0), AllBlocks.CREATIVE_MOTOR.get().defaultBlockState().setValue(DirectionalKineticBlock.FACING, Direction.EAST));
+        BlockPos engine = o.offset(19, 2, 0);
         set(level, engine, ModBlocks.CHEMICAL_THRUSTER.get().defaultBlockState().setValue(DirectionalKineticBlock.FACING, Direction.EAST));
         if (level.getBlockEntity(engine) instanceof ChemicalThrusterBlockEntity thruster) {
             thruster.tank().fill(new FluidStack(ModFluids.NEBULITE_PROPELLANT.source().get(), FUEL), IFluidHandler.FluidAction.EXECUTE);
         }
-        // A jet each way at the bow and the stern for yaw and pitch, one over and under each stub wing for roll.
+        // RCS outside, each jet on a Hull Battery set in the hull, as a jet's own buffer is five seconds of full thrust: one each way off
+        // the sides, roof and floor near the bow and the stern for yaw and pitch, one over and under a stub wing each side for roll, and a
+        // wing tip each side with a jet looking forward, the vessel's thrust astern, which a holdPosition behind it needs.
         java.util.Map<BlockPos, Direction> jets = new java.util.LinkedHashMap<>();
-        for (int x : new int[] {10, 13}) {
-            for (Direction way : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.DOWN}) {
-                jets.put(o.offset(x, 0, 0).relative(way), way);
+        for (int x : new int[] {10, 16}) {
+            for (BlockPos cell : List.of(o.offset(x, 2, -3), o.offset(x, 2, 3), o.offset(x, 4, 0), o.offset(x, 0, 0))) {
+                batteries.add(cell);
             }
+            jets.put(o.offset(x, 2, -4), Direction.NORTH);
+            jets.put(o.offset(x, 2, 4), Direction.SOUTH);
+            jets.put(o.offset(x, 5, 0), Direction.UP);
+            jets.put(o.offset(x, -1, 0), Direction.DOWN);
         }
         for (Direction side : new Direction[] {Direction.NORTH, Direction.SOUTH}) {
-            BlockPos wing = o.offset(11, 0, 0).relative(side);
-            set(level, wing, battery);
-            batteries.add(wing);
+            BlockPos wall = o.offset(13, 2, 0).relative(side, 3);
+            BlockPos wing = wall.relative(side);
+            BlockPos tip = wing.relative(side);
+            batteries.addAll(List.of(wall, wing, tip));
             jets.put(wing.above(), Direction.UP);
             jets.put(wing.below(), Direction.DOWN);
-            // A wing tip each side with a jet looking forward: the vessel's thrust astern, which a holdPosition behind it needs.
-            BlockPos tip = wing.relative(side);
-            set(level, tip, battery);
-            batteries.add(tip);
             jets.put(tip.west(), Direction.WEST);
         }
+        batteries.forEach(cell -> set(level, cell, battery));
         jets.forEach((jet, way) -> {
             set(level, jet, ModBlocks.RCS_THRUSTER.get().defaultBlockState().setValue(BlockStateProperties.FACING, way));
             charge(level, jet, CHARGE);
         });
         batteries.forEach(cell -> charge(level, cell, Integer.MAX_VALUE));
-        charge(level, o.offset(12, 2, 0), Integer.MAX_VALUE);
+        charge(level, sensor, Integer.MAX_VALUE);
         // The Jump Drive starts full and its battery full, to top it up after a jump. A drive takes only its charge rate a tick from
         // every source, so it is filled through its own saved charge, as a save holding a full drive would load it.
-        charge(level, drive.below(), Integer.MAX_VALUE);
         if (level.getBlockEntity(drive) instanceof JumpDriveBlockEntity jump) {
             CompoundTag saved = jump.saveWithoutMetadata(level.registryAccess());
             saved.putLong(JUMP_CHARGE_KEY, jump.capacity());
             jump.loadWithComponents(saved, level.registryAccess());
             jump.setChanged();
         }
-        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(o.offset(10, 0, 0), level, MOST_BLOCKS, null);
-        ServerSubLevel vessel = SubLevelAssemblyHelper.assembleBlocks(level, o.offset(10, 0, 0), gathered.blocks(), gathered.boundingBox());
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(o.offset(13, 0, 0), level, MOST_BLOCKS, null);
+        ServerSubLevel vessel = SubLevelAssemblyHelper.assembleBlocks(level, o.offset(13, 0, 0), gathered.blocks(), gathered.boundingBox());
         if (vessel != null) {
             vessel.setName(VESSEL_NAME);
         }
