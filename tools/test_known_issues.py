@@ -176,6 +176,20 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertIn('\n- Plain. (c, 2026-11-03) ([L3](known-issues/L3.md))\n', listed)
         self.assertNotIn('status:', listed)
 
+    def test_reachable_says_whether_a_player_can_get_there(self):
+        # n1213a-idea-known-issue-reachable: yes, no or unchecked, shown last in the tail; any other word is refused by name.
+        self.write('L1.md', 'area: World\nreachable: no\nstatus: narrowing\n\nTest only. (a, 2026-12-13)\n')
+        self.assertEqual((0, ''), self.run_tool())
+        self.assertIn('\n- Test only. (a, 2026-12-13) (narrowing; reachable in play: no) ([L1](known-issues/L1.md))\n', self.listed())
+        self.write('L1.md', 'area: World\nreachable: maybe\n\nX.\n')
+        code, said = self.run_tool()
+        self.assertEqual(1, code, said)
+        self.assertIn('L1.md: "reachable: maybe" is not one of yes, no, unchecked', said)
+        os.remove(os.path.join(self.root, 'docs', 'known-issues', 'L1.md'))
+        code, out, err = self.run_new('reach-fix', 'World', 'Found by a test.', '--reachable', 'unchecked')
+        self.assertEqual((0, ''), (code, err))
+        self.assertEqual('area: World\nreachable: unchecked\n\nFound by a test. (`reach-fix`, 2026-11-30)\n', self.read('reach-fix.md'))
+
     def test_a_bad_field_is_refused_by_name(self):
         cases = [
             ('area: World\nstatus: stuck\n\nX.\n', 'L1.md: "status: stuck" is not one of open, narrowing, blocked, answered'),

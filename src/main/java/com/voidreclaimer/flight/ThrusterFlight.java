@@ -88,6 +88,25 @@ public final class ThrusterFlight {
         return player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && hasSwitch(player);
     }
 
+    /**
+     * Whether the body is adrift (the owner's ask of 2026-12-13: the view turned upright when the thrusters went off, with no gravity to
+     * turn it): thrusters switched off ({@link #switchedOff}) in zero-G ({@link ZeroGravity#isZeroG}), with nothing seating, holding or
+     * carrying it. Nothing turns a body there, so it keeps the attitude it had, its flight roll too ({@link #keepsAttitude}).
+     */
+    public static boolean adrift(Player player) {
+        return switchedOff(player) && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
+                && !com.voidreclaimer.space.hold.Holds.isHeld(player) && !com.voidreclaimer.api.CarriedEntities.isCarried(player)
+                && ZeroGravity.isZeroG(player);
+    }
+
+    /**
+     * Whether the body keeps its own attitude, its flight roll ({@link ModAttachments#FLIGHT_ROLL}) and the mouse turning about its
+     * rolled axes: on thrusters ({@link #isActive}) or adrift ({@link #adrift}). Anything else (a hold, a seat, gravity) levels the view.
+     */
+    public static boolean keepsAttitude(Player player) {
+        return isActive(player) || adrift(player);
+    }
+
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */
     public static boolean canEngage(Player player) {
         if (switchedOff(player)) {

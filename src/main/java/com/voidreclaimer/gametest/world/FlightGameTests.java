@@ -241,6 +241,45 @@ public final class FlightGameTests {
     }
 
     /**
+     * Adrift (the owner's ask of 2026-12-13, the view turned upright as the thrusters went off with no gravity to turn it): a body with
+     * its thrusters switched off in zero-G keeps its own attitude, roll and all, as on thrusters; riding something, or switched off where
+     * there is gravity (ruined Earth), it does not. Adrift, the walk keys push it nowhere; on Earth they still walk.
+     */
+    @GameTest(template = "empty")
+    public static void aBodyAdriftWithItsThrustersOffKeepsItsAttitude(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_300.5, 80, 0.5);
+        ServerPlayer earthling = TestPlayers.survivalOnRuinedEarth(helper, 24_300.5, 120, 0.5);
+        net.minecraft.world.entity.vehicle.Boat boat = null;
+        try {
+            setEnergy(player, 50f);
+            helper.assertTrue(ThrusterFlight.keepsAttitude(player) && !ThrusterFlight.adrift(player), "a body on thrusters does not keep its attitude, or counts as adrift");
+            net.minecraft.world.phys.Vec3 keys = new net.minecraft.world.phys.Vec3(1, 0, 1);
+            player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
+            helper.assertTrue(!ThrusterFlight.isActive(player) && ThrusterFlight.adrift(player) && ThrusterFlight.keepsAttitude(player),
+                    "a body with its thrusters off in zero-G is not adrift keeping its attitude");
+            // Nor can it push itself about: vanilla's air control is not a thruster (the owner's question of 2026-12-13).
+            helper.assertTrue(com.voidreclaimer.space.hold.Drift.ownPush(player, keys).equals(net.minecraft.world.phys.Vec3.ZERO),
+                    "the walk keys push a body adrift by " + com.voidreclaimer.space.hold.Drift.ownPush(player, keys));
+            boat = net.minecraft.world.entity.EntityType.BOAT.create(player.serverLevel());
+            boat.moveTo(player.getX(), player.getY(), player.getZ());
+            player.serverLevel().addFreshEntity(boat);
+            helper.assertTrue(player.startRiding(boat, true), "the body would not get in the boat");
+            helper.assertTrue(!ThrusterFlight.adrift(player) && !ThrusterFlight.keepsAttitude(player), "a body riding something counts as adrift");
+            player.stopRiding();
+            earthling.setData(ModAttachments.FLIGHT_SETTINGS, earthling.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
+            helper.assertTrue(!ThrusterFlight.adrift(earthling) && !ThrusterFlight.keepsAttitude(earthling), "a body switched off on ruined Earth counts as adrift");
+            helper.assertTrue(com.voidreclaimer.space.hold.Drift.ownPush(earthling, keys).equals(keys), "the walk keys no longer move a body on ruined Earth");
+            helper.succeed();
+        } finally {
+            if (boat != null) {
+                boat.discard();
+            }
+            TestPlayers.remove(player);
+            TestPlayers.remove(earthling);
+        }
+    }
+
+    /**
      * X on foot (the thruster switch, held bodies plan step 4.1): a Mech that switched its thrusters off does not fly in zero-G and cannot
      * engage them, and on again it flies; and so does a Drone, which then only drifts (every body has the switch, the owner's answer of
      * 2026-11-11).

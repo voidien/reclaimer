@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
  * G-force as the owner answered it (2026-11-05, docs/design/plans.md, "G-force"). It is read the way an accelerometer reads: a body held
  * still on a deck under full gravity feels 1 g, and one falling freely feels nothing. A crash counts as the speed it lost, spent over a
  * twentieth of a tick, so a hit at 5 blocks a second reads about 60 g. The load builds up and cools down like heat, so a short burst
- * does no harm and a long hard pull does; 10 g held or 30 g at once is the limit, both in config. Pure and config-free, so it is unit
+ * does no harm and a long hard pull does; 10 g held or 62.5 g at once is the limit, both in config. Pure and config-free, so it is unit
  * tested: the limits and the times come in as arguments.
  */
 public final class GForce {

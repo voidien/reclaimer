@@ -53,6 +53,16 @@ public final class BaseSceneGameTests {
         }
     }
 
+    /** A Gravity Generator at {@code at} facing up, on, its box field {@code field} (width, height, depth), with energy in it. */
+    private static void assertGravity(GameTestHelper helper, ServerLevel level, BlockPos at, int[] field, String what) {
+        helper.assertTrue(level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator
+                        && generator.facing() == net.minecraft.core.Direction.UP && generator.isOn() && generator.isBox()
+                        && generator.width() == field[0] && generator.height() == field[1] && generator.depth() == field[2] && generator.storedEnergy() > 0,
+                "no full Gravity Generator facing up with a " + field[0] + " x " + field[1] + " x " + field[2] + " box in " + what + " at " + at + ": " + level.getBlockState(at)
+                        + (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity g
+                        ? " box " + g.isBox() + " " + g.width() + " x " + g.height() + " x " + g.depth() + ", " + g.storedEnergy() + " FE" : ""));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theBaseSceneIsAnAnchoredPoweredStationHoldingItsVessel(GameTestHelper helper) {
         BlockPos origin = TestScenes.origin(TestScenes.Scene.BASE);
@@ -124,6 +134,9 @@ public final class BaseSceneGameTests {
                 // The vessel's hatch, docked: across one block of space from the station's door, so one can walk through both.
                 assertIris(helper, space, plot.offset(BaseScene.SHIP_HATCH), "the vessel's hatch");
                 assertIris(helper, space, plot.offset(BaseScene.HOLD_DOOR), "the hold's door");
+                // Gravity in both (the owner's ask of 2026-12-13): a generator in each floor, facing up, its box field over the rooms, full.
+                assertGravity(helper, space, plot.offset(BaseScene.STATION_GRAVITY), BaseScene.STATION_FIELD, "the station");
+                assertGravity(helper, space, plot.offset(BaseScene.VESSEL_GRAVITY), BaseScene.VESSEL_FIELD, "the vessel");
                 HelmBlockEntity helm = null;
                 boolean seat = false;
                 boolean sensor = false;

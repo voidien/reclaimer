@@ -204,13 +204,14 @@ public final class DockingLayer {
 
     /**
      * The block's last row, a lang key: why the clamp turned the vessel away in the last two seconds, else what it still needs (power,
-     * then a clear face, then lining up), else ready.
+     * then the end of a hold from a release by hand, then a clear face, then lining up), else ready.
      */
     static String verdict(DockingApproach a) {
         return switch (a.refused()) {
             case MISALIGNED -> "hud.void_reclaimer.docking.refused_misaligned";
             case BLOCKED -> "hud.void_reclaimer.docking.refused_blocked";
             default -> !a.powered() ? "hud.void_reclaimer.docking.unpowered"
+                    : a.heldOff() ? "hud.void_reclaimer.docking.held_off"
                     : !a.faceClear() ? "hud.void_reclaimer.docking.face_blocked"
                     : !a.ready() ? "hud.void_reclaimer.docking.line_up"
                     : "hud.void_reclaimer.docking.ready";

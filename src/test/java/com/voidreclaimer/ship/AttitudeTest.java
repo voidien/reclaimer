@@ -140,6 +140,8 @@ class AttitudeTest {
         assertEquals(false, approach(true, false, 0, 0).ready(), "face taken");
         assertEquals(false, approach(true, true, 10.5, 0).ready(), "turned too far");
         assertEquals(false, approach(true, true, 0, 10.5).ready(), "leaning too far");
+        assertEquals(false, new DockingApproach("", 0, 0, new double[3], 0, 0, 10, true, true, true, DockingClampBlockEntity.Status.IDLE,
+                Vec3.ZERO).ready(), "held off by a release by hand");
     }
 
     private static DockingApproach approach(boolean powered, boolean faceClear, double yaw, double level) {

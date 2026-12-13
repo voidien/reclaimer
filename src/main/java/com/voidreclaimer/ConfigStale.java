@@ -35,10 +35,11 @@ public final class ConfigStale {
 
     /** Every yes-or-no option whose default has changed, with its old default. */
     static List<ChangedFlag> changedFlags() {
-        // crash.wearsFirst was on until 5002525f4 (2026-11-13): an old file keeps it, and a crash then wears the body's parts first.
+        // crash.wearsFirst was on until 5002525f4 (2026-11-13), then off until the owner's answer of 2026-12-13 (row n1213a-q-crash-wears-first):
+        // an old file keeps it off, and a crash then takes health at once.
         // ships.catchUpOrbits was off until the whole orbit catch-up was built (2026-11-30): an old file keeps it off, and a vessel back
         // after time away in a black hole's reach wakes where it was.
-        return List.of(new ChangedFlag(Config.CRASH_WEARS_FIRST, true, "2026-11-13"), new ChangedFlag(Config.SHIP_CATCH_UP_ORBITS, false, "2026-11-30"));
+        return List.of(new ChangedFlag(Config.CRASH_WEARS_FIRST, false, "2026-12-13"), new ChangedFlag(Config.SHIP_CATCH_UP_ORBITS, false, "2026-11-30"));
     }
 
     /** Every numeric option whose default has changed, with its old default. */
@@ -46,10 +47,13 @@ public final class ConfigStale {
         return List.of(new Changed(Config.SPIN_GRAVITY_THRESHOLD, 0.1, "2026-11-10"), new Changed(Config.SPIN_HOLD_SHARE, 0.1, "2026-11-10"),
                 new Changed(Config.CORE_CHEST_SLOTS, 27, "2026-11-11"), new Changed(Config.CORE_CHEST_MAX_SLOTS, 256, "2026-11-11"),
                 new Changed(Config.VEIN_RICHER_MOST, 2.0, "2026-11-16"),
+                // Softer hits (the owner's answers of 2026-12-13, rows n1213a-q-crash-harm-start and n1213a-q-crash-top-share): harm from 5
+                // blocks a second, not 2.4, and half the health under the plating at top speed, not all of it.
+                new Changed(Config.GFORCE_INSTANT_LIMIT, 30.0, "2026-12-13"), new Changed(Config.CRASH_AT_TOP_SPEED, 1.0, "2026-12-13"),
                 // Nearer and slower (the owner, 2026-11-21, row n1120b-dock-numbers).
                 new Changed(Config.LINK_DOCK_REACH, 3.0, "2026-11-21"), new Changed(Config.LINK_DOCK_MOST_SPEED, 2.0, "2026-11-21"),
                 // The numbers whose defaults changed from 2026-11-11 to 2026-11-18 before this list covered them (config-stale-fill);
-                // an old file kept each of these with no warning. wearsFirst (true before 2026-11-13) is a yes-or-no option: changedFlags.
+                // an old file kept each of these with no warning. wearsFirst (a yes-or-no option) is in changedFlags.
                 new Changed(Config.MASS_FE_BASE, 5, "2026-11-11"), new Changed(Config.MASS_FE_PER_MASS, 40, "2026-11-11"),
                 new Changed(Config.HELPER_PAD_FE_BUFFER, 4000, "2026-11-12"), new Changed(Config.PYLON_STRESS, 128, "2026-11-12"),
                 new Changed(Config.BLACK_HOLE_HEIGHT_RANGE, 200, "2026-11-13"), new Changed(Config.RELIC_HEIGHT_RANGE, 160, "2026-11-13"),

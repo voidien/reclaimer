@@ -89,12 +89,22 @@ public final class CrashGameTests {
         return Wear.condition(body.section(body.coreSocket()));
     }
 
+    /**
+     * A head-on hit at top speed takes {@code crash.atTopSpeed} of a worn body's health (half, the owner's answer of 2026-12-13, row
+     * {@code n1213a-q-crash-top-share}), so it lives through one and not a second.
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHeadOnHitAtTopSpeedDestroysABody(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_400, 300, 0), BuiltinBodies.SHIP, player -> {
             wornToHalf(player);
+            float full = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
-            helper.assertTrue(player.isDeadOrDying(), "it survived with " + player.getHealth());
+            float left = full - (float) (Config.CRASH_AT_TOP_SPEED.get() * Bodies.healthUnderPlating(player));
+            helper.assertTrue(player.isAlive() && Math.abs(player.getHealth() - left) < 0.01f,
+                    "the first head-on hit left " + player.getHealth() + " of " + full + ", not " + left);
+            player.invulnerableTime = 0;
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
+            helper.assertTrue(player.isDeadOrDying(), "it survived a second head-on hit with " + player.getHealth());
             UUID wreck = TestEventListeners.WRECKS.get(player.getUUID());
             helper.assertTrue(wreck != null, "it left no wreck");
             player.serverLevel().getEntity(wreck).discard();
@@ -109,8 +119,9 @@ public final class CrashGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSecondImpactReportInOneTickIsDropped(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(466_000, 300, 1_200), BuiltinBodies.SHIP, player -> {
+            wornToHalf(player);
             float fresh = player.getHealth();
-            var hit = com.voidreclaimer.network.BodyCrashPayload.of(new Vec3(0.0, 0.0, top(player) * 0.3));
+            var hit = com.voidreclaimer.network.BodyCrashPayload.of(new Vec3(0.0, 0.0, top(player) * 0.5));
             boolean first = com.voidreclaimer.network.BodyCrashPayload.receive(player, hit);
             float once = player.getHealth();
             // A hurt's grace ticks would hide a second crash's harm: without them, only the gate keeps it out.
@@ -134,9 +145,10 @@ public final class CrashGameTests {
             double usual = top(player);
             wornToHalf(player);
             player.setData(com.voidreclaimer.registry.ModAttachments.AFTERBURNER, new com.voidreclaimer.flight.AfterburnerState(0.5f, true, false, 1.5f));
+            float full = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, usual));
-            helper.assertTrue(player.isDeadOrDying(), "a burn softened the hit: it survived with " + player.getHealth());
-            player.serverLevel().getEntity(TestEventListeners.WRECKS.get(player.getUUID())).discard();
+            float unburnt = full - (float) (Config.CRASH_AT_TOP_SPEED.get() * Bodies.healthUnderPlating(player));
+            helper.assertTrue(player.getHealth() <= unburnt + 0.01f, "a burn softened the hit: it has " + player.getHealth() + ", not " + unburnt);
         });
     }
 
@@ -163,6 +175,7 @@ public final class CrashGameTests {
             BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.115));
             Hints.check(player);
             helper.assertTrue(Hints.showing(player).id() == null, "a bump at 2.3 blocks a second brought " + Hints.showing(player));
+            wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
             helper.assertTrue(player.isAlive() && player.getHealth() < health, "the hit did not hurt: " + player.getHealth() + " of " + health);
@@ -207,7 +220,7 @@ public final class CrashGameTests {
         });
     }
 
-    /** Under the speed whose impact spike is the instant limit (2.4 blocks a second at 30 g) a hit neither wears nor hurts a body. */
+    /** Under the speed whose impact spike is the instant limit (5 blocks a second at 62.5 g) a hit neither wears nor hurts a body. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void underTheInstantLimitAHitDoesNothing(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_800, 300, 0), BuiltinBodies.SHIP, player -> {
@@ -245,14 +258,19 @@ public final class CrashGameTests {
     }
 
     /**
-     * By default a crash takes health at once, as before G-force (the owner's answer of 2026-11-13, Running page row
-     * {@code n1113x-crash-wears-first}): a fresh body's hit costs health and leaves its frame whole.
+     * With {@code crash.wearsFirst} off (its default from 2026-11-13 to 2026-12-13, row {@code n1113x-crash-wears-first}; on again since
+     * row {@code n1213a-q-crash-wears-first}) a crash takes health at once: a fresh body's hit costs health and leaves its frame whole.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aCrashTakesAFreshBodysHealthAtOnce(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
+    public static void aCrashTakesAFreshBodysHealthAtOnceWhenWearsFirstIsOff(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(499_000, 300, 400), BuiltinBodies.SHIP, player -> {
             float health = player.getHealth();
-            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            try {
+                Config.CRASH_WEARS_FIRST.set(false);
+                BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            } finally {
+                Config.CRASH_WEARS_FIRST.set(Config.CRASH_WEARS_FIRST.getDefault());
+            }
             helper.assertTrue(player.getHealth() < health, "a fresh body's crash cost no health: " + player.getHealth() + " of " + health);
             helper.assertTrue(frame(player) == 1f, "a fresh body's crash wore its frame to " + frame(player));
         });
@@ -260,9 +278,10 @@ public final class CrashGameTests {
 
     /**
      * Between the instant limit's speed and the safe speed a worn big body is harmed and breaks nothing: blocks break only over
-     * {@code crash.safeSpeed}.
+     * {@code crash.safeSpeed}. By default both are 5 blocks a second, so the test sets the instant limit to 30 g (2.4 blocks a second)
+     * for the hit, in a batch of its own.
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "crashLimit")
     public static void aWornShipUnderTheSafeSpeedIsHarmedAndBreaksNothing(GameTestHelper helper) {
         BlockPos origin = new BlockPos(499_400, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 3, () -> {
@@ -282,7 +301,13 @@ public final class CrashGameTests {
             wornToHalf(player);
             player.addTag(TestEventListeners.CRASH_SAYS);
             float health = player.getHealth();
-            hit(player, 0.245);
+            double limitBefore = Config.GFORCE_INSTANT_LIMIT.get();
+            try {
+                Config.GFORCE_INSTANT_LIMIT.set(30.0);
+                hit(player, 0.245);
+            } finally {
+                Config.GFORCE_INSTANT_LIMIT.set(limitBefore);
+            }
             boolean offered = player.getTags().contains(TestEventListeners.CRASH_SAID_BREAKS);
             double owed = GForceMeter.track(player).owe(0.0);
             int glassLeft = 0;
@@ -313,7 +338,7 @@ public final class CrashGameTests {
         });
     }
 
-    /** Plating soaks up a hit: harm goes by the health under it, so what would destroy the body leaves it the plating. */
+    /** Plating soaks up a hit: harm goes by the health under it, so a head-on hit at top speed takes its share of that only. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void platingSoaksUpAHit(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(107_400, 300, 0), BuiltinBodies.SHIP, player -> {
@@ -326,7 +351,8 @@ public final class CrashGameTests {
             helper.assertTrue(plated < player.getMaxHealth(), "the plating added nothing: " + plated + " of " + player.getMaxHealth());
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
             helper.assertTrue(player.isAlive(), "the plating did not save it");
-            helper.assertTrue(Math.abs(player.getHealth() - (player.getMaxHealth() - plated)) < 0.01f, "it has " + player.getHealth() + " left");
+            float left = player.getMaxHealth() - (float) (Config.CRASH_AT_TOP_SPEED.get() * plated);
+            helper.assertTrue(Math.abs(player.getHealth() - left) < 0.01f, "it has " + player.getHealth() + " left, not " + left);
             // Plating worn right out adds nothing to the body's health, so it takes nothing off what harm goes by either.
             Bodies.store(player, Bodies.data(player).withModule(mount, Wear.withCondition(Bodies.data(player).module(mount), 0f)));
             helper.assertTrue(Math.abs(Bodies.healthUnderPlating(player) - plated) < 0.01f,
@@ -412,8 +438,8 @@ public final class CrashGameTests {
     }
 
     /**
-     * The flying client reports a hit from the speed a crash harms from ({@link BodyCrash#reportedFrom}, 2.4 blocks a second), not from
-     * the safe speed (5): a touch at 2 blocks a second goes unreported, and a bump at 3 is reported.
+     * The flying client reports a hit from the speed a crash harms from ({@link BodyCrash#reportedFrom}, 5 blocks a second), not from
+     * the safe speed (set to 8 here): a touch at 4 blocks a second goes unreported, and a bump at 6 is reported.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "crashSafeSpeed")
     public static void aBumpOverTheInstantLimitIsReported(GameTestHelper helper) {
@@ -431,21 +457,22 @@ public final class CrashGameTests {
             double safeBefore = Config.CRASH_SAFE_SPEED.get();
             ThrusterFlight.crashed = heard::set;
             try {
+                Config.CRASH_SAFE_SPEED.set(8.0);
                 for (int tick = 0; tick < 60 && heard.get() == null; tick++) {
-                    player.setDeltaMovement(0.0, 0.0, 0.1);
+                    player.setDeltaMovement(0.0, 0.0, 0.2);
                     ThrusterFlight.travel(player);
                 }
-                helper.assertTrue(heard.get() == null, "a touch at 2 blocks a second was reported: " + heard.get());
+                helper.assertTrue(heard.get() == null, "a touch at 4 blocks a second was reported: " + heard.get());
                 helper.assertTrue(player.getZ() + player.getBbWidth() / 2.0 > wall.getZ() - 0.01, "it never reached the wall: " + player.getZ());
-                player.setDeltaMovement(0.0, 0.0, 0.15);
+                player.setDeltaMovement(0.0, 0.0, 0.3);
                 ThrusterFlight.travel(player);
-                helper.assertTrue(heard.get() != null, "a bump at 3 blocks a second was not reported");
-                // A safe speed under the one a body is harmed from: blocks break from there, so the touch at 2 is reported.
+                helper.assertTrue(heard.get() != null, "a bump at 6 blocks a second was not reported");
+                // A safe speed under the one a body is harmed from: blocks break from there, so the touch at 4 is reported.
                 heard.set(null);
                 Config.CRASH_SAFE_SPEED.set(1.0);
-                player.setDeltaMovement(0.0, 0.0, 0.1);
+                player.setDeltaMovement(0.0, 0.0, 0.2);
                 ThrusterFlight.travel(player);
-                helper.assertTrue(heard.get() != null, "a touch at 2 blocks a second, over a safe speed of 1, was not reported");
+                helper.assertTrue(heard.get() != null, "a touch at 4 blocks a second, over a safe speed of 1, was not reported");
             } finally {
                 Config.CRASH_SAFE_SPEED.set(safeBefore);
                 ThrusterFlight.crashed = before;
@@ -787,6 +814,7 @@ public final class CrashGameTests {
             player.setYRot(0f);
             player.setXRot(0f);
             player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            wornToHalf(player);
             hit(player, top(player) * 0.7);
             long broken = BlockPos.betweenClosedStream(wall.offset(-6, -6, 0), wall.offset(6, 12, 0)).filter(p -> !space.getBlockState(p).is(Blocks.GLASS)).count();
             boolean harmed = player.getHealth() < player.getMaxHealth() || !player.isAlive();

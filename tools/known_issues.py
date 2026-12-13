@@ -4,9 +4,9 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
 
     python3 tools/known_issues.py            write docs/known-issues.md
     python3 tools/known_issues.py --check    fail if docs/known-issues.md is not what the files make (tools/verify.sh runs this)
-    python3 tools/known_issues.py --new SLUG "AREA" "TEXT" [--status WORD] [--waits "WHAT"] [--checked YYYY-MM-DD]
+    python3 tools/known_issues.py --new SLUG "AREA" "TEXT" [--status WORD] [--waits "WHAT"] [--checked YYYY-MM-DD] [--reachable WORD]
                                              write a new issue's file and the list again (the owner's idea n1128f-ki-new), with
-                                             any of the three fields (ki-new-fields)
+                                             any of the four fields (ki-new-fields)
     python3 tools/known_issues.py --stale [--names-only] [AREA]
                                              read-only: the names an issue gives that are gone, and the commits since its date
                                              that touched the files it names, most-moved first (n1201c, n1130g, t1123b)
@@ -14,16 +14,18 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
                                              read-only: the open issues to work next, never-checked first, then oldest-checked,
                                              with an age in days; status blocked or answered is skipped (n1130y-ki-waits-line)
 
-An issue's file may carry three optional fields, each a line right under the area line, in any order: "status: " and one of open,
+An issue's file may carry four optional fields, each a line right under the area line, in any order: "status: " and one of open,
 narrowing, blocked, answered (open when left out); "waits: " and what it waits on (an owner's row id, a mod update, another issue);
-"checked: " and the day it was last checked, YYYY-MM-DD. A bad status word or day, an empty or doubled field is refused with the file
+"checked: " and the day it was last checked, YYYY-MM-DD; "reachable: " and yes, no or unchecked, whether a player can reach it in play
+(the owner's Build it on n1213a-idea-known-issue-reachable: an issue a test found by calling code directly, past the game's own rules,
+says so before it becomes a build). A bad status word or day, an empty or doubled field is refused with the file
 named. They are not part of the issue's text: the build puts them after it as a short tail, "(blocked; waits: X; checked DAY)", and a
 file without them builds the line it always did. --stale reads a "checked:" day as the issue's date when it is the newest.
 
 --new writes docs/known-issues/SLUG.md (SLUG-2.md and on when that is taken): the area line, a blank line and TEXT ending with
 (`SLUG`, today's date), then builds the list. SLUG is the PR's slug; AREA must be one of the open headings of _layout.md with a
 "<!-- issues -->" line, not one under "Fixed since" (a wrong one is refused with the list of open ones). It prints the file's path.
---status, --waits and --checked write those fields under the area line, so a new issue starts with them and --sweep reads it right
+--status, --waits, --checked and --reachable write those fields under the area line, so a new issue starts with them and --sweep reads it right
 with no pass to fill them in later; a bad value is refused as in any file, and the file is not kept.
 
 An issue's file is docs/known-issues/NAME.md: a first line "area: " and the heading of its area as docs/known-issues/_layout.md has it,
@@ -77,12 +79,15 @@ class Bad(Exception):
 
 # Optional fields, each a line right under the area line (n1130y-ki-waits-line, n1201c-ki-status-line, n1130y-ki-checked-age): what an
 # issue waits on, its triage status and the day it was last checked. They stay out of the issue's text; the build shows them as a tail.
-FIELDS = ('status', 'waits', 'checked')
+FIELDS = ('status', 'waits', 'checked', 'reachable')
 # The status words: open (the default: work it), narrowing (part fixed or being cut down; work it), blocked (it waits on something
 # outside the code: an owner's row, another mod, a repeat) and answered (the owner gave it an answer such as Later or Keep). A sweep
 # (--sweep) skips the last two.
 STATUSES = ('open', 'narrowing', 'blocked', 'answered')
 SKIPPED = ('blocked', 'answered')
+# Whether a player can reach the issue in play (n1213a-idea-known-issue-reachable): yes, no (only a test or a command gets there), or
+# unchecked.
+REACHABLE = ('yes', 'no', 'unchecked')
 FIELD = re.compile(r'^([a-z]+): ?(.*)$')
 
 
@@ -109,6 +114,8 @@ def read_issue(path):
             raise Bad(f'{where}: the field "{key}:" is empty')
         if key == 'status' and value not in STATUSES:
             raise Bad(f'{where}: "status: {value}" is not one of {", ".join(STATUSES)}')
+        if key == 'reachable' and value not in REACHABLE:
+            raise Bad(f'{where}: "reachable: {value}" is not one of {", ".join(REACHABLE)}')
         if key == 'checked':
             try:
                 if not re.match(r'^\d{4}-\d\d-\d\d$', value):
@@ -136,7 +143,8 @@ def read_issue(path):
 def tail(fields):
     """The short tail the built list puts after an issue's text: "(blocked; waits: X; checked 2026-12-10)", or "" with no fields."""
     parts = ([fields['status']] if 'status' in fields else []) + ([f'waits: {fields["waits"]}'] if 'waits' in fields else []) \
-        + ([f'checked {fields["checked"]}'] if 'checked' in fields else [])
+        + ([f'checked {fields["checked"]}'] if 'checked' in fields else []) \
+        + ([f'reachable in play: {fields["reachable"]}'] if 'reachable' in fields else [])
     return f' ({"; ".join(parts)})' if parts else ''
 
 
@@ -623,7 +631,7 @@ def main(argv):
         print((__doc__ or "").strip())
         return 0
     if len(argv) > 1 and argv[1] == '--new':
-        usage = 'known_issues: --new takes SLUG "AREA" "TEXT", then any of --status WORD, --waits "WHAT", --checked YYYY-MM-DD'
+        usage = 'known_issues: --new takes SLUG "AREA" "TEXT", then any of --status WORD, --waits "WHAT", --checked YYYY-MM-DD, --reachable WORD'
         rest = argv[5:]
         if len(argv) < 5 or len(rest) % 2:
             print(usage, file=sys.stderr)
