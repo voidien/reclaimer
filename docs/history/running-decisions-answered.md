@@ -2,6 +2,44 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-13: 21 answers
+
+- `n1213a-q-clamp-hold-any-ship` A clamp let go by hand: hold off any ship, or only the one let go?: **Keep: any ship at the face (recommended)** Kept as built.
+- `n1213a-q-sensor-range-shape` Which block shapes does the rangefinder meet?: **Keep: collision shapes only (recommended)** Kept as built.
+- `n1213a-q-sensor-range-point` Rangefinder hit point: absolute or relative?: **Keep: absolute world coordinates (recommended)** Kept as built.
+- `n1213a-idea-lua-fake-vessel` A reusable fake vessel for testing CC demo programs: **Build it** Being built this stretch (lua-fake-vessel).
+- `n1213a-idea-debug-ray` A read-only `debug ray <pos> <dx> <dy> <dz> [reach]`: **Build it** Being built this stretch (debug-ray).
+- `n1213a-idea-debug-use-plot` `debug use` finds a block in a ship's plot from its world position: **Build it** Being built this stretch (debug-use-plot).
+- `n1213a-idea-debug-camera` `debug camera`: the camera's distance and what pulled it in: **Build it** Being built this stretch (debug-camera).
+- `n1213a-da-clamp-held-approach-words` A held clamp's docking verdict, and a script's ready there: **Keep (recommended)** Kept as built.
+- `n1213a-da-patrol-range-replans` `patrol`: at most 3 re-plans a leg; an erroring rangefinder stays off: **Keep (recommended)** Kept as built.
+- `n1213a-da-patrol-range-reach` `patrol`: each ray reaches the segment's length plus 9: **Keep (recommended)** Kept as built.
+- `n1213a-da-patrol-range-box` `patrol`: a rangefinder find becomes a 4 x 4 x 4 box to fly round: **Keep (recommended)** Kept as built.
+- `n1212c-da-sensor-rangefinder-errors` The rangefinder's error wording: **Keep (recommended)** Kept as built.
+- `n1213a-da-scene-aboard-stand-word` `scene orbit hole aboard [radius] stand` stands you on the deck, not at the Helm: **Keep (recommended)** Kept as built.
+- `n1213a-da-scene-base-patrol-route` `patrol` remembers home and routes each leg round any vessel its sensor scans: **Keep (recommended)** Kept as built.
+- `n1213a-da-scene-base-release` The base scene's release buttons, in the dock room and the cockpit, through the dockmaster: **Keep (recommended)** Kept as built.
+- `n1213a-da-scene-base-vessel` The base scene's vessel: a 9 x 7 x 5 hull with a cockpit, hold and hatch facing the door: **Undo it | note: "Make it less just a box and more of a ship."** Being undone: the vessel rebuilt ship-shaped (scene-base-ship-shape, this stretch).
+- `n1213a-da-scene-base-door` The base scene's station door: a 2 x 2 iris worked by a computer and buttons: **Keep (recommended)** Kept as built.
+- `n1213a-da-clamp-hand-release-computer` A powered clamp's hold after a release by hand applies to a computer's release() too: **Keep (recommended)** Kept as built.
+- `n1213a-da-helm-camera-clip` At the Helm, the camera passes through your own ship's blocks: **Keep (recommended)** Kept as built.
+- `n1213a-da-helm-camera-distance` At the Helm, the third-person camera stands back by the ship's size: **Keep (recommended)** Kept as built.
+- `n1213a-da-docker-stop-saves` A Docker stop now saves the play-test server's world: **Keep (recommended)** Kept as built.
+
+## Moved 2026-12-13: 11 answers
+
+- `n1212c-idea-debug-cc-log` `debug cc log <id>` prints a computer's log file in chat: **Later (recommended)** Later: not built.
+- `n1212c-idea-scene-aboard-stand` `scene orbit hole aboard stand`: stand on the real-hole deck, not at the Helm: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
+- `n1212c-idea-restart-pair-saved-moves` A restart-pair GameTest for every saved-data move: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
+- `n1212c-idea-mp-check-pick` `mp.sh check-pick`: the LAN dampener-pick check as one command: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
+- `n1212c-idea-catchup-log-hull-place` The catch-up's log line gives the guest's place in the hull's own coordinates: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
+- `n1212c-idea-carry-hovering-guest` The away carry also counts a body flying inside a ship's frame: **Build it** A go: being built in solo 12-13a (carry-hovering-guest).
+- `n1212c-idea-jumps-wait-while-behind` A Jump Drive waits while its vessel is still catching up: **Build it** A go: being built in solo 12-13a (jumps-wait-while-behind).
+- `n1212c-da-scene-player-base` `scene base`: a small player base, a two-deck Anchor station and its docked vessel: **Keep (recommended)** Kept as built.
+- `n1212c-da-rejoin-standing-guest` A guest flying in a ship's frame at logout is filed as a known issue, not fixed tonight: **Keep (recommended)** Kept as built.
+- `n1212c-da-rejoin-drift-recheck` The rejoin drift recheck counted a pilot seated at the Helm as the carried guest: **Keep (recommended)** Kept as built.
+- `n1212c-da-carried-frame-turn` A guest carried by an orbit catch-up keeps their place on a hull that turned: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-12: 11 answers
 
 - `n1212c-idea-frame-mismatch-line` A line showing the client's and the server's dampener frame side by side: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
