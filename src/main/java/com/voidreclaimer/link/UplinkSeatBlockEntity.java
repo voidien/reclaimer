@@ -130,6 +130,8 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
                 // A seat that was thought lost and is here again was only moved (a ship took it): its charge goes on.
                 Links.seatFound(player);
             });
+            // The same for a player away linked from it, whoever else is linked from it now: a mark its block's going left is taken back off.
+            SeatsAway.seatStands(server.getServer(), seat.id);
         }
     }
 
