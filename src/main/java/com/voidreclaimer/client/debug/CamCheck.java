@@ -736,7 +736,9 @@ public final class CamCheck {
             if (r.c.seat() == Seat.HELD) {
                 ride.basis = Holds.drawnBasis(player, hold, partial);
                 ride.look = Holds.drawnLook(player, hold, partial);
-                eye = player.getEyePosition(partial).add(HeldCamera.eyeShift(player, partial));
+                // Where the camera puts the eyes: vanilla's (the body's place and eye height, not getEyePosition, which a hold
+                // already shifts by the logical pose) moved along the frame's up as drawn (CameraPhotoMixin, HeldCamera.eyeShift).
+                eye = player.getPosition(partial).add(0.0, player.getEyeHeight(), 0.0).add(HeldCamera.eyeShift(player, partial));
             } else {
                 ride.localForward = CamCheckMath.unturned(turn, player.getViewVector(partial));
                 eye = player.getEyePosition(partial);

@@ -699,7 +699,8 @@ public final class ModCommands {
         net.minecraft.world.phys.Vec3 bestAt = null;
         for (var ship : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level, box)) {
             if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
-                for (net.minecraft.core.BlockPos pos : com.voidreclaimer.ship.Ships.blocksOf(level, server)) {
+                // Every block of the ship, not only its block entities: a Create seat has none.
+                for (net.minecraft.core.BlockPos pos : com.voidreclaimer.station.StationAssembly.blocksOf(level, server)) {
                     if (level.getBlockState(pos).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock
                             && !com.simibubi.create.content.contraptions.actors.seat.SeatBlock.isSeatOccupied(level, pos)) {
                         net.minecraft.world.phys.Vec3 at = server.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos));
