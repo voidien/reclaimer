@@ -281,7 +281,8 @@ class CamCheckMathTest {
     @Test
     void theEndTableKeepsASkippedCase() {
         String row = CamCheckMath.tableRow("ring/titan/1p/x1: SKIP, held with no look in its frame");
-        assertTrue(row.startsWith("ring/titan/1p/x1") && row.contains("SKIP"), row);
+        // A row of the table, its number columns empty, not the line itself.
+        assertTrue(row.matches("ring/titan/1p/x1 +SKIP +- +- +- +-"), row);
     }
 
     @Test

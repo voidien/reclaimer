@@ -304,7 +304,6 @@ public final class CamCheck {
         Quaterniond start;
         double turned;
         Vec3 localEye;
-        double distance = -1.0;
         /** Held: the basis and look the body's look is measured in. */
         FrameLook.Basis basis;
         FrameLook.Angles look;
@@ -632,9 +631,6 @@ public final class CamCheck {
             }
             noteHull(r, helmShip(mc, player), partial);
             Vec3 eye = player.getEyePosition(partial).add(ShipCamera.seatGap(player, partial));
-            if (r.c.thirdPerson() && r.distance < 0.0) {
-                r.distance = at.distanceTo(eye);
-            }
             vesselRoll = CamCheckMath.angles(vessel[0], vessel[1]).roll();
             r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
             Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);
@@ -770,7 +766,6 @@ public final class CamCheck {
                 eye = player.getEyePosition(partial);
             }
             ride.localEye = pose.transformPositionInverse(eye);
-            ride.distance = at.distanceTo(eye);
             r.ride = ride;
             r.pendingYaw = 0.0;
             r.pendingPitch = 0.0;
