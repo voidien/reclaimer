@@ -154,9 +154,11 @@ public final class LedgerDebug {
         List<AnchorMissed.Line> anchors = AnchorMissed.of(server, player.getUUID());
         List<GlobalPos> cores = CoresGone.of(server, player.getUUID());
         Optional<CrewAway.Aboard> crew = CrewAway.of(server, player.getUUID());
-        readout(player.getScoreboardName(), anchors, cores, crew, CrewAway.armed(player.getUUID()))
-                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
-        return anchors.size() + cores.size() + (crew.isPresent() ? 1 : 0);
+        var seat = com.voidreclaimer.link.SeatsAway.of(server, player.getUUID());
+        List<String> lines = new ArrayList<>(readout(player.getScoreboardName(), anchors, cores, crew, CrewAway.armed(player.getUUID())));
+        lines.add("Uplink Seat linked from at logout: " + com.voidreclaimer.link.SeatsAway.describe(seat));
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return anchors.size() + cores.size() + (crew.isPresent() ? 1 : 0) + (seat.isPresent() ? 1 : 0);
     }
 
     /** {@code debug ledger anchor_missed [player]}: writes the made-up Anchors and tells them now. Returns how many Anchors the ledger holds. */

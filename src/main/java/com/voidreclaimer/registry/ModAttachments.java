@@ -431,6 +431,15 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.blackhole.CrewAway.CODEC)
                     .build());
 
+    /**
+     * The overworld's: the Uplink Seats players were linked from as they logged out, and whether a black hole took each while they were
+     * away; a lost one marks the link's seat lost at their next login (link/SeatsAway). Saved, not synced.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.link.SeatsAway>> SEATS_AWAY = ATTACHMENT_TYPES.register("seats_away",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.SeatsAway.EMPTY)
+                    .serialize(com.voidreclaimer.link.SeatsAway.CODEC)
+                    .build());
+
     /** Per-player last death position, for the HUD marker. Persisted, kept on death, synced to the owner. */
     public static final Supplier<AttachmentType<DeathMarker>> DEATH_MARKER = ATTACHMENT_TYPES.register("death_marker",
             () -> AttachmentType.builder(() -> DeathMarker.NONE)
