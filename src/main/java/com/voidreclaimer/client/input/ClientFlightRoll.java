@@ -29,15 +29,17 @@ import org.joml.Quaterniond;
  * roll the body about its view at the config's roll rate ({@link ThrusterFlight#rollPerTick}); the roll is the player's
  * {@link ModAttachments#FLIGHT_ROLL}, which thrust follows ({@link ThrusterFlight#attitude}; a big body's thrust and boxes follow it at its turn rate), the camera draws
  * ({@code client/camera/FlightCamera}) and the mouse turns by ({@link #turn}). Vanilla's drop and inventory keys step aside in flight where
- * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Off thrusters the roll is let go at once,
- * and the camera eases from it ({@code client/camera/CameraSettle}). Taking off from a vessel's field, the body keeps the frame's up as its
+ * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Adrift with the thrusters switched off in
+ * zero-G ({@link ThrusterFlight#adrift}; the owner's ask of 2026-12-13) the roll is kept and the mouse still turns about the rolled axes,
+ * though the roll keys do nothing; anywhere else off thrusters (held, seated, gravity) the roll is let go at once, and the camera eases
+ * from it ({@code client/camera/CameraSettle}). Stepping out of a vessel's field adrift keeps the frame's up, as a take-off does. Taking off from a vessel's field, the body keeps the frame's up as its
  * own, rolled to match it ({@link FlightAttitude#rollToward}, plan step 2.11), so neither the view nor the thrust jumps.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientFlightRoll {
     /** The roll as the tick began, so the camera can draw between ticks. */
     private static float lastRoll;
-    /** Whether the player was on thrusters last tick. */
+    /** Whether the player kept its own attitude last tick: on thrusters or adrift ({@link ThrusterFlight#keepsAttitude}). */
     private static boolean wasFlying;
     /** The frame's up in the world last tick, while held; null when not held. */
     private static Vec3 heldUp;
@@ -93,15 +95,16 @@ public final class ClientFlightRoll {
         }
         float roll = player.getData(ModAttachments.FLIGHT_ROLL);
         boolean flying = ThrusterFlight.isActive(player);
-        if (flying && !wasFlying && heldUp != null && ClientConfig.SHIP_VIEW_ROLL.get()) {
+        boolean kept = flying || ThrusterFlight.adrift(player);
+        if (kept && !wasFlying && heldUp != null && ClientConfig.SHIP_VIEW_ROLL.get()) {
             // Taken off from a frame whose floor the view was level with: keep it level, and thrust along it.
             roll = FlightAttitude.rollToward(player.getYRot(), player.getXRot(), heldUp, 0f);
             player.setData(ModAttachments.FLIGHT_ROLL, roll);
         }
-        wasFlying = flying;
+        wasFlying = kept;
         heldUp = Holds.worldUp(player);
         lastRoll = roll;
-        if (!flying) {
+        if (!kept) {
             if (roll != 0f) {
                 player.setData(ModAttachments.FLIGHT_ROLL, 0f);
             }
@@ -111,7 +114,8 @@ public final class ClientFlightRoll {
         }
         // Read at the tick's start, so the turn it gives is the whole of the last tick's: the keys' and the mouse's.
         READOUT.tick(roll);
-        if (mc.screen != null) {
+        // Adrift, the roll is kept but nothing turns it: the roll keys need the thrusters.
+        if (!flying || mc.screen != null) {
             return;
         }
         for (KeyMapping vanilla : List.of(mc.options.keyDrop, mc.options.keyInventory)) {
@@ -142,7 +146,7 @@ public final class ClientFlightRoll {
 
     private static void afterClientTickWork(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || wasFlying || heldUp == null || !ClientConfig.SHIP_VIEW_ROLL.get() || !ThrusterFlight.isActive(player)) {
+        if (player == null || wasFlying || heldUp == null || !ClientConfig.SHIP_VIEW_ROLL.get() || !ThrusterFlight.keepsAttitude(player)) {
             return;
         }
         float roll = FlightAttitude.rollToward(player.getYRot(), player.getXRot(), heldUp, 0f);
@@ -164,7 +168,7 @@ public final class ClientFlightRoll {
             return;
         }
         FlightAttitude now = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL));
-        CROSSING.told(new Quaterniond(payload.turn()), payload.first(), now, wasFlying || ThrusterFlight.isActive(player), player.isPassenger() || Holds.isHeld(player));
+        CROSSING.told(new Quaterniond(payload.turn()), payload.first(), now, wasFlying || ThrusterFlight.keepsAttitude(player), player.isPassenger() || Holds.isHeld(player));
     }
 
     /**
@@ -201,11 +205,11 @@ public final class ClientFlightRoll {
      * Turns a flyer's view by the mouse's movement, in degrees, the way its rolled screen shows ({@link FlightAttitude#mouseTurn}: about
      * the body's own axes, or with {@code camera.freeFlightTurn} off about the world's up), as vanilla's {@code Entity.turn} would have:
      * the last tick's angles and roll move with it, so nothing jumps between ticks, even where a loop over the top turns the yaw and
-     * roll half round. False, with nothing done, when the player isn't on thrusters, or isn't rolled with the level turn: vanilla's turn
+     * roll half round. False, with nothing done, when the player keeps no attitude of its own (neither on thrusters nor adrift), or isn't rolled with the level turn: vanilla's turn
      * is then the same. A big body's view turns no faster than the body can ({@link #craftScale}).
      */
     public static boolean turn(LocalPlayer player, double yaw, double pitch) {
-        if (!ThrusterFlight.isActive(player)) {
+        if (!ThrusterFlight.keepsAttitude(player)) {
             return false;
         }
         float roll = player.getData(ModAttachments.FLIGHT_ROLL);
