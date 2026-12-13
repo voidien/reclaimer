@@ -43,6 +43,66 @@ final class LuaRun {
 
     private LuaRun() {}
 
+    /**
+     * A fake vessel for CC demo programs, run after {@link #CC} as (part of) a prelude (the owner's Build it on n1213a-idea-lua-fake-vessel):
+     * a Helm whose {@code holdPosition} puts the vessel there at once and prints "fly x y z", a Vessel Sensor whose {@code scan} hands out
+     * {@code __scans} in turn (none: nothing seen) and has no rangefinder, files kept in {@code __files} (name to text; opened to read, write or append), redstone inputs in
+     * {@code __input}, numbered timers, {@code sleep} and {@code shell.run} (prints "run NAME"), and {@code rednet}. {@code peripheral.find}
+     * answers from {@code fake.peripherals} (type to object; a test adds or clears entries), {@code peripheral.getName} from
+     * {@code fake.sides} (object to side, else "top"). {@code os.pullEvent} and {@code os.pullEventRaw} run {@code fake.events}, a list of
+     * functions, one each call, each returning an event; past the last they error "no more events", which ends an event loop.
+     */
+    static final String VESSEL = """
+            fake = { peripherals = {}, sides = {}, events = {}, next = 0 }
+            __pos, __files, __input, __scans, __timers = { x = 0, y = 0, z = 0 }, {}, {}, {}, 0
+            fake.helm = {
+              getPosition = function() return { x = __pos.x, y = __pos.y, z = __pos.z } end,
+              holdPosition = function(x, y, z) __pos = { x = x, y = y, z = z } print(string.format("fly %g %g %g", x, y, z)) return true end,
+              isDocked = function() return false end, isOnShip = function() return true end, getPilot = function() return nil end,
+              getVesselName = function() return "Base Vessel" end, getDockedTo = function() return nil end, hasControl = function() return true end,
+              getSupplies = function() return { energy = 0, energyCapacity = 0, fuel = 0 } end, clearAutopilot = function() end,
+            }
+            fake.sensor = { scan = function() return table.remove(__scans, 1) or {} end }
+            fake.peripherals["void_reclaimer:helm"] = fake.helm
+            fake.peripherals["void_reclaimer:vessel_sensor"] = fake.sensor
+            peripheral = {
+              find = function(kind) return fake.peripherals[kind] end,
+              getName = function(p) return fake.sides[p] or "top" end,
+            }
+            fs = {
+              exists = function(name) return __files[name] ~= nil end,
+              delete = function(name) __files[name] = nil end,
+              open = function(name, mode)
+                if mode ~= nil and (mode:sub(1, 1) == "w" or mode:sub(1, 1) == "a") then
+                  local parts = { mode:sub(1, 1) == "a" and __files[name] or "" }
+                  return { write = function(text) parts[#parts + 1] = tostring(text) end,
+                    writeLine = function(text) parts[#parts + 1] = tostring(text) .. "\\n" end,
+                    close = function() __files[name] = table.concat(parts) end }
+                end
+                local text = __files[name]
+                if text == nil then return nil end
+                return { readAll = function() return text end, close = function() end }
+              end,
+            }
+            redstone = {
+              getSides = function() return { "front", "back", "left", "right", "top", "bottom" } end,
+              getInput = function(side) return __input[side] == true end,
+              setOutput = function(side, on) print("redstone " .. side .. " " .. tostring(on)) end,
+            }
+            rednet = { open = function() end, host = function() end, send = function() end, receive = function() return nil end }
+            os = os or {}
+            function os.startTimer() __timers = __timers + 1 return __timers end
+            local function nextEvent()
+              fake.next = fake.next + 1
+              local step = fake.events[fake.next]
+              if not step then error("no more events") end
+              return step()
+            end
+            os.pullEvent, os.pullEventRaw = nextEvent, nextEvent
+            function sleep() end
+            shell = { run = function(name) print("run " .. name) end }
+            """;
+
     private static LuaFunction load(LuaState state, String name, String source) throws LuaError, CompileException {
         return LoadState.load(state, new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8)), "@" + name, state.globals());
     }

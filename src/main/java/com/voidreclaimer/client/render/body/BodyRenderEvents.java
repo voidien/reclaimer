@@ -29,7 +29,9 @@ public final class BodyRenderEvents {
             float body = cameraDistance(event.getDistance(), scale, radius) * scale;
             // Seated at a Helm, the camera stands back by the ship's size instead (HelmCamera); elsewhere this is the body's own distance.
             float blocks = com.voidreclaimer.client.camera.HelmCamera.distance(event.getCamera().getEntity(), event.getCamera().getPosition(), body);
-            event.setDistance(com.voidreclaimer.client.camera.HelmCameraMath.eventDistance(blocks, scale, com.voidreclaimer.client.camera.OrbitCamera.zoom()));
+            float zoom = com.voidreclaimer.client.camera.OrbitCamera.zoom();
+            com.voidreclaimer.client.debug.CameraProbe.noteWanted(body, blocks, zoom);
+            event.setDistance(com.voidreclaimer.client.camera.HelmCameraMath.eventDistance(blocks, scale, zoom));
         }
 
         @SubscribeEvent
