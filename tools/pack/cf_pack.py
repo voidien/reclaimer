@@ -19,7 +19,7 @@
                                                      a dedicated server folder (default build/pack/server): the server-side mods from
                                                      CurseForge's CDN and our jar in mods/, and NeoForge installed there by its own
                                                      installer; the EULA is left for whoever runs it to accept; --docker also writes
-                                                     docker-compose.yml there, running the folder's own run.sh in a Java 21 container
+                                                     docker-compose.yml there, running the folder's own run.sh's java in a Java 21 container
     python3 tools/pack/cf_pack.py check              offline: every required dependency of our neoforge.mods.toml is in mods.json, and
                                                      the lock matches mods.json and gradle.properties (tools/test_cf_pack.py runs it)
 
@@ -358,7 +358,11 @@ JAVA_IMAGE = 'eclipse-temurin:21-jre'
 def compose(uid, gid, image=JAVA_IMAGE):
     """docker-compose.yml for a server folder: the folder mounted as it is (so logs, crash reports and debug record bundles stay in
     it), its own run.sh started as the folder's owner, port 25565, and the JVM let use 75% of the container's memory (Java's default
-    is 25%, too little for this pack). The EULA stays as eula.txt says; a crash restarts it up to 3 times, a clean stop does not."""
+    is 25%, too little for this pack). The EULA stays as eula.txt says; a crash restarts it up to 3 times, a clean stop does not.
+    Java runs as the container's first process (run.sh's own java line, made an exec in .run-docker.sh), so `docker compose stop`
+    or `down` reaches it and the world saves: run as `bash run.sh`, bash took the stop, never passed it on, and Docker killed the
+    server unsaved after 10 s (the end-to-end look of 2026-12-13: exit 137, a base built a minute before gone at the restart).
+    Two minutes to stop, for a big world's save."""
     return f"""# Written by python3 tools/pack/cf_pack.py server --docker. Start: docker compose up -d; console: docker attach void-reclaimer
 # (detach with Ctrl+P, Ctrl+Q); stop: docker compose down. Accept the EULA in eula.txt first, and see docs/PLAYTEST.md, section 9e.
 services:
@@ -372,7 +376,8 @@ services:
     environment:
       HOME: /server
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
-    command: ["bash", "run.sh", "nogui"]
+    command: ["bash", "-c", "sed 's/^java /exec java /' run.sh > .run-docker.sh && exec bash .run-docker.sh nogui"]
+    stop_grace_period: 2m
     ports:
       - "25565:25565"
     mem_limit: 8g
