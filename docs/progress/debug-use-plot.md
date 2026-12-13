@@ -5,4 +5,4 @@ The owner's Build it on `n1213a-idea-debug-use-plot` (from the base-scene builde
 - `docs/debug-commands.md`: the `debug use` row.
 
 ## Decisions pending (for the owner)
-- None (built on the owner's Build it; a read-and-use debug aid).
+- None.
