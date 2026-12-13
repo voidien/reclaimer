@@ -238,10 +238,27 @@ class Docker(unittest.TestCase):
 
     def test_the_compose_file_runs_the_folder_as_its_owner(self):
         y = cf_pack.compose(1234, 99)
-        for line in ('image: eclipse-temurin:21-jre', '- ./:/server', 'user: "1234:99"', 'command: ["bash", "run.sh", "nogui"]',
+        for line in ('image: eclipse-temurin:21-jre', '- ./:/server', 'user: "1234:99"', 'stop_grace_period: 2m',
                      '- "25565:25565"', 'JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75', 'restart: on-failure:3'):
             self.assertIn(line, y)
         self.assertNotIn('EULA', y.split('services:')[1], 'the compose file accepted the EULA')
+
+    def test_a_stop_reaches_java_so_the_world_saves(self):
+        """Run as `bash run.sh`, bash is the container's first process, takes Docker's stop and never passes it on: the server
+        was killed unsaved after 10 s (2026-12-13). The command must exec java itself, from run.sh's own line."""
+        y = cf_pack.compose(1000, 1000)
+        command = next(l for l in y.splitlines() if l.strip().startswith('command:'))
+        self.assertIn("exec java", command)
+        self.assertIn('exec bash', command)
+        self.assertNotIn('["bash", "run.sh"', command)
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'run.sh'), 'w') as out:
+                out.write('#!/usr/bin/env sh\n# a comment naming java\njava @user_jvm_args.txt @libraries/x/unix_args.txt "$@"\n')
+            script = command.split('"-c", "')[1].rsplit(' && exec', 1)[0].replace("\\'", "'")
+            subprocess.run(['bash', '-c', script], cwd=d, check=True)
+            made = open(os.path.join(d, '.run-docker.sh')).read().splitlines()
+            self.assertEqual('exec java @user_jvm_args.txt @libraries/x/unix_args.txt "$@"', made[2])
+            self.assertEqual('# a comment naming java', made[1])
 
     @unittest.skipUnless(shutil.which('docker'), 'no docker here')
     def test_docker_compose_reads_it(self):
