@@ -292,8 +292,13 @@ class BaseSceneProgramTest {
 
     /** Runs the dockmaster over the events {@code script} lists, with stand-ins; what it did to the clamp, with the events' own marks. */
     private static List<String> dockmaster(String script) {
-        LuaRun.Result result = LuaRun.run(LuaRun.VESSEL + """
-                __docked = true
+        return dockmaster("__docked = true", script);
+    }
+
+    /** {@link #dockmaster(String)} after {@code setup}, which sets {@code __docked} and any files the computer kept. */
+    private static List<String> dockmaster(String setup, String script) {
+        LuaRun.Result result = LuaRun.run(LuaRun.VESSEL + setup + """
+
                 local clamp = { getDockedName = function() return "Base Vessel" end, isDocked = function() return __docked end,
                   release = function() __docked = false print("released") return "RELEASED" end }
                 fake.peripherals = { ["void_reclaimer:docking_clamp"] = clamp, modem = { isWireless = function() return true end },
@@ -318,6 +323,29 @@ class BaseSceneProgramTest {
                 function() print("tick 1") __scans = { { { name = "Base Vessel", distance = 2 } }, { { name = "Base Vessel", distance = 7 } } } return "timer", 1 end,
                 function() print("tick 2") return "timer", 2 end,
                 """));
+    }
+
+    @Test
+    void aReleaseKeepsTheVesselsNameOnDiskUntilItIsAway() {
+        assertEquals(List.of("clamp power true", "clamp power false", "released", "tick kept Base Vessel", "tick kept Base Vessel",
+                "clamp power true", "tick kept nil"), dockmaster("""
+                function() __input.left = true return "redstone" end,
+                function() __input.left = false return "redstone" end,
+                function() print("tick kept " .. tostring(__files["dock.leaving"])) __scans = { { { name = "Base Vessel", distance = 2 } }, { { name = "Base Vessel", distance = 7 } } } return "timer", 1 end,
+                function() print("tick kept " .. tostring(__files["dock.leaving"])) return "timer", 2 end,
+                function() print("tick kept " .. tostring(__files["dock.leaving"])) return "timer", 99 end,
+                """));
+    }
+
+    @Test
+    void aRestartedDockmasterWatchesTheVesselLetGoLeaveBeforePoweringTheClamp() {
+        // Restarted (a server restart, a chunk reload) with the vessel let go but still at the face: powering the clamp at once would dock it again.
+        assertEquals(List.of("tick 1", "tick 2", "clamp power true"), dockmaster("__docked = false __files[\"dock.leaving\"] = \"Base Vessel\"", """
+                function() print("tick 1") __scans = { { { name = "Base Vessel", distance = 2 } }, { { name = "Base Vessel", distance = 7 } } } return "timer", 1 end,
+                function() print("tick 2") return "timer", 2 end,
+                """));
+        // Docked again meanwhile, or never let go: powered at once, and a stale name is forgotten.
+        assertEquals(List.of("clamp power true"), dockmaster("__docked = true __files[\"dock.leaving\"] = \"Base Vessel\"", ""));
     }
 
     @Test

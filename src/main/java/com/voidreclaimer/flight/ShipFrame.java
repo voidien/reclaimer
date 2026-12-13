@@ -38,8 +38,26 @@ public final class ShipFrame {
     private UUID carried;
     /** How the last carried frame ended, for {@code debug flight} and the photo facts: empty while none has. */
     private String carriedEnd = "";
-    /** While a carried frame settles, its speed, blocks a tick: the hull's at the carry, falling as the body would ({@link #SETTLE_TICKS}). */
+    /**
+     * While a carried frame settles, its speed, blocks a tick: the hull's at the carry, falling as the hull does, by the pull at its middle
+     * ({@link #coastMiddle}; {@link #SETTLE_TICKS}).
+     */
     private Vec3 coast = Vec3.ZERO;
+    /**
+     * While a carried frame coasts, where the hull's middle is, worked out from where it was at the carry and the coast's speed: the hull
+     * falls by the pull there, not by the pull where the body is (on the innermost deck round a black hole the difference set a guest seated
+     * two blocks off the middle 3 to 7 blocks off the deck in the coast's three seconds: rejoin-coast-jump). Null for a carry that named no
+     * middle: the body's own place stands for it, as before.
+     */
+    @Nullable
+    private Vec3 coastMiddle;
+    /**
+     * The pull the coasting frame fell by this tick, blocks a tick, for {@link ThrusterFlight#shipPull}, which would otherwise read it at the
+     * middle of this side's copy of the vessel: on a client, a copy still gliding from the carry, tens of blocks from the hull, whose pull
+     * there flung the guest off the deck at up to 10 b/s (rejoin-coast-jump). Null while the frame does not coast.
+     */
+    @Nullable
+    private Vec3 coastFall;
     /**
      * Ticks the carried frame still coasts, counted down once a {@link #tick}: not read off the game clock, which a client's time packet
      * sets outright every 20 server ticks, so a client a few ticks ahead of a slow host would see its clock go back past the carry.
@@ -77,6 +95,7 @@ public final class ShipFrame {
         SubLevel aboard = aboard(player);
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
         UUID aboardId = aboard == null ? null : aboard.getUniqueId();
+        frame.coastFall = null;
         // Sable tracking the body to the vessel it coasts for, inside the coast, counts for nothing until the coast is over: the frame would
         // read that vessel's poses (a client's copy still gliding from the carry) or the server's history across the jump (carried-frame-tracked-early).
         // A Helm seat or a hold aboard still counts at once, as before.
@@ -91,9 +110,13 @@ public final class ShipFrame {
         if (!tracked && coasts(frame.coastLeft, frame.coasting, frame.ship)) {
             // The hull's speed at the carry, falling as the body would: a body coasting with the hull under the same pull keeps with it.
             // A steer in the coast keeps it: the client's copy of the vessel still glides from the carry, and its poses read hundreds of b/s.
-            if (frame.coastLeft < SETTLE_TICKS) {
-                frame.coast = frame.coast.add(com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player));
+            // The pull is taken at the hull's middle as it coasts, which the hull falls by (rejoin-coast-jump).
+            Vec3 fall = frame.coastLeft < SETTLE_TICKS ? frame.coastPull(player) : Vec3.ZERO;
+            frame.coast = frame.coast.add(fall);
+            if (frame.coastMiddle != null) {
+                frame.coastMiddle = frame.coastMiddle.add(frame.coast);
             }
+            frame.coastFall = fall;
             frame.coastLeft = nextCoast(frame.coastLeft);
             frame.speed = frame.coast;
             return;
@@ -126,6 +149,7 @@ public final class ShipFrame {
                 frame.endCarried(player.level(), "a dimension change");
             }
             frame.coastLeft = 0;
+            frame.coastFall = null;
             frame.ship = null;
             frame.speed = Vec3.ZERO;
         }
@@ -199,7 +223,16 @@ public final class ShipFrame {
      * with the hull's speed, blocks a tick (on the client, the body's own once the kick is added), for the frame to coast on at first.
      */
     public static void carried(Player player, UUID vessel, Vec3 hullPerTick) {
+        carried(player, vessel, hullPerTick, null);
+    }
+
+    /**
+     * As {@link #carried(Player, UUID, Vec3)}, with where the hull's middle was at the carry ({@code middle}, null for not known), so the
+     * coast falls by the pull there, as the hull does, rather than by the pull where the body is (rejoin-coast-jump).
+     */
+    public static void carried(Player player, UUID vessel, Vec3 hullPerTick, @Nullable Vec3 middle) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        frame.coastMiddle = middle;
         frame.carried = vessel;
         frame.ship = vessel;
         frame.carriedEnd = "";
@@ -207,6 +240,27 @@ public final class ShipFrame {
         frame.coasting = vessel;
         frame.coast = hullPerTick;
         frame.speed = hullPerTick;
+    }
+
+    /**
+     * The pull the carried frame of {@code player} fell by this tick while it coasts, blocks a tick, or null when it does not coast: what
+     * {@link ThrusterFlight#shipPull} gives then, as this side's copy of the vessel is not read in the coast (rejoin-coast-jump).
+     */
+    @Nullable
+    public static Vec3 coastFall(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).coastFall;
+    }
+
+    /**
+     * The pull the coast falls by this tick: the black hole's at the hull's middle as it coasts, or where the body is for a carry that named
+     * no middle; none where the body feels no pull of its own (out of deep space, carried by another mod), as {@link ThrusterFlight#shipPull}.
+     */
+    private Vec3 coastPull(Player player) {
+        if (coastMiddle == null) {
+            return com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player);
+        }
+        return com.voidreclaimer.api.CarriedEntities.isCarried(player) ? Vec3.ZERO
+                : com.voidreclaimer.blackhole.BlackHoleGravity.perTickAt(player.level(), coastMiddle);
     }
 
     /** The vessel {@code player} was carried with and keeps the frame of until they first steer, or null: for tests and {@code debug flight}. */

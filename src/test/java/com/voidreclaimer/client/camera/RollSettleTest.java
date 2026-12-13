@@ -47,4 +47,19 @@ class RollSettleTest {
         assertTrue(RollSettle.jumped(0f, 90f), "a hold onto another face");
         assertTrue(RollSettle.jumped(-30f, 30f), "a take-off's roll arriving");
     }
+
+    @Test
+    void aLoopOverTheTopIsTheSameViewAndNotAJump() {
+        // camcheck turn, frames 417 and 418: the yaw and the roll flip half round together looking straight up.
+        assertFalse(RollSettle.jumped(87.537f, 89.640f, 0f, -92.463f, 89.981f, -180f), "the same view");
+        assertFalse(RollSettle.jumped(87.537f, 89.640f, 0f, -92.463f, 89.981f, 180f), "the same view, the other way round");
+    }
+
+    @Test
+    void aWholeViewJumpStillCounts() {
+        assertTrue(RollSettle.jumped(30f, 0f, 0f, 30f, 0f, 90f), "a hold onto another face");
+        assertTrue(RollSettle.jumped(30f, 0f, -30f, 30f, 0f, 30f), "a take-off's roll arriving");
+        assertTrue(RollSettle.jumped(0f, 0f, 0f, 180f, 0f, 180f), "looking level, a half-turn of both is upside down behind");
+        assertFalse(RollSettle.jumped(30f, 0f, 10f, 30f, 0f, 14f), "a roll key's frame");
+    }
 }
