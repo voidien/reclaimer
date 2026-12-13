@@ -1,7 +1,6 @@
 package com.voidreclaimer.core;
 
 import com.mojang.serialization.Codec;
-import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,8 +16,8 @@ import net.minecraft.server.MinecraftServer;
  * A core aboard a vessel that a black hole took, or that crossed a portal, is not in the world to be found when its owner logs in, and a
  * place in a ship's plot with no ship loaded reads as an unloaded ship, whose core must stay listed ({@link BackupCores#refresh}). So the
  * game writes the place down as the core goes, the one moment it knows the ship is gone, and at the owner's next login
- * {@link BackupCores} takes those places off their list. It is the overworld's and saved with it, since the owner's own data cannot be
- * written while they are away.
+ * {@link BackupCores} takes those places off their list. It is a section of the overworld's {@link AwayLedger}, saved with it, since the owner's own data cannot
+ * be written while they are away.
  *
  * @param gone each owner's places, in the order they were written
  */
@@ -68,27 +67,19 @@ public record CoresGone(Map<UUID, List<GlobalPos>> gone) {
 
     /** What the ledger holds for {@code owner}, for a test. */
     public static List<GlobalPos> of(MinecraftServer server, UUID owner) {
-        return server.overworld().getData(ModAttachments.CORES_GONE).of(owner);
+        return AwayLedger.cores(server).of(owner);
     }
 
     /** Writes {@code at} down for {@code owner}, who is not here to have it taken off their list. */
     public static void write(MinecraftServer server, UUID owner, GlobalPos at) {
-        var ledger = server.overworld();
-        CoresGone was = ledger.getData(ModAttachments.CORES_GONE);
-        CoresGone now = was.plus(owner, at);
-        if (now != was) {
-            ledger.setData(ModAttachments.CORES_GONE, now);
-        }
+        AwayLedger.setCores(server, AwayLedger.cores(server).plus(owner, at));
     }
 
     /** Hands over everything written down for {@code owner} and takes it out of the ledger. */
     public static List<GlobalPos> take(MinecraftServer server, UUID owner) {
-        var ledger = server.overworld();
-        CoresGone was = ledger.getData(ModAttachments.CORES_GONE);
+        CoresGone was = AwayLedger.cores(server);
         List<GlobalPos> places = was.of(owner);
-        if (!places.isEmpty()) {
-            ledger.setData(ModAttachments.CORES_GONE, was.without(owner));
-        }
+        AwayLedger.setCores(server, was.without(owner));
         return places;
     }
 }
