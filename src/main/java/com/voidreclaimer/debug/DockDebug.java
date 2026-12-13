@@ -80,7 +80,7 @@ public final class DockDebug {
                 + ClampsReadout.number(a.drift()[2]) + " b/s");
         lines.add("  heading " + ClampsReadout.number(a.yaw()) + " degrees off a quarter turn, up " + ClampsReadout.number(a.level())
                 + " degrees off level; the clamp takes up to " + ClampsReadout.number(a.tolerance()));
-        lines.add("  clamp " + (a.powered() ? "powered" : "unpowered") + ", face " + (a.faceClear() ? "clear" : "taken")
+        lines.add("  clamp " + (a.powered() ? "powered" : "unpowered") + (a.heldOff() ? ", held off since a release by hand" : "") + ", face " + (a.faceClear() ? "clear" : "taken")
                 + (a.ready() ? ": ready, it takes the ship if it touches" : ": not ready"));
         if (a.refused() != Status.IDLE) {
             lines.add("  it turned this ship away just now: " + (a.refused() == Status.MISALIGNED ? "not lined up"

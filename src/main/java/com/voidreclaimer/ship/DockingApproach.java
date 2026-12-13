@@ -28,11 +28,19 @@ import org.joml.Vector3d;
  * @param tolerance how far yaw and level may be off for the clamp to take the ship ({@link DockingClampBlockEntity#ALIGN_DEGREES})
  * @param powered   whether the clamp has a redstone signal, so it takes a ship that touches it
  * @param faceClear whether the cell in front of the clamp is empty, which the clamp needs
+ * @param heldOff   whether a release by hand while powered holds the clamp off ({@link DockingClampBlockEntity#heldOff}): it takes no
+ *                  ship until its power goes off or nothing touches its face
  * @param refused   why the clamp turned this ship away in the last two seconds: MISALIGNED, BLOCKED, or IDLE for not at all
  * @param point     the middle of the cell in front of the face, in the world, for the HUD's marker
  */
 public record DockingApproach(String station, double distance, double closing, double[] drift, double yaw, double level,
-                              double tolerance, boolean powered, boolean faceClear, DockingClampBlockEntity.Status refused, Vec3 point) {
+                              double tolerance, boolean powered, boolean faceClear, boolean heldOff, DockingClampBlockEntity.Status refused, Vec3 point) {
+    /** An approach to a clamp no release holds off. */
+    public DockingApproach(String station, double distance, double closing, double[] drift, double yaw, double level, double tolerance,
+                           boolean powered, boolean faceClear, DockingClampBlockEntity.Status refused, Vec3 point) {
+        this(station, distance, closing, drift, yaw, level, tolerance, powered, faceClear, false, refused, point);
+    }
+
     /** How far from a clamp, in blocks from the hull, a Helm starts showing the approach, unless config {@code ship.dockingRange} says otherwise. */
     public static final double DEFAULT_RANGE = 64.0;
 
@@ -40,10 +48,10 @@ public record DockingApproach(String station, double distance, double closing, d
 
     /**
      * Whether the clamp would take the ship if it touched now, but for its landing cells, which only its own try checks (a refusal shows
-     * that): powered, its face clear, and lined up within tolerance.
+     * that): powered, not held off by a release by hand, its face clear, and lined up within tolerance.
      */
     public boolean ready() {
-        return powered && faceClear && yaw <= tolerance && level <= tolerance;
+        return powered && !heldOff && faceClear && yaw <= tolerance && level <= tolerance;
     }
 
     /** How long a clamp remembers that it turned a ship away, ticks: {@code DockingClampBlockEntity.REFUSAL_TICKS} ({@code DockingApproachMemoryTest}). */
@@ -145,7 +153,7 @@ public record DockingApproach(String station, double distance, double closing, d
         String name = station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
         return new DockingApproach(name, near.distance(local.x, local.y, local.z), closing, drift, StationMath.yawResidualDegrees(turn),
                 StationMath.tiltDegrees(turn), DockingClampBlockEntity.ALIGN_DEGREES, level.hasNeighborSignal(at),
-                level.getBlockState(front).isAir(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
+                level.getBlockState(front).isAir(), clamp.heldOff(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
     }
 
     /**
@@ -193,6 +201,7 @@ public record DockingApproach(String station, double distance, double closing, d
         buf.writeFloat((float) a.tolerance);
         buf.writeBoolean(a.powered);
         buf.writeBoolean(a.faceClear);
+        buf.writeBoolean(a.heldOff);
         buf.writeByte(a.refused.ordinal());
         // Doubles: far from the origin a float loses the marker's place.
         buf.writeDouble(a.point.x);
@@ -210,10 +219,11 @@ public record DockingApproach(String station, double distance, double closing, d
         double tolerance = buf.readFloat();
         boolean powered = buf.readBoolean();
         boolean faceClear = buf.readBoolean();
+        boolean heldOff = buf.readBoolean();
         int ordinal = buf.readByte();
         DockingClampBlockEntity.Status[] all = DockingClampBlockEntity.Status.values();
         DockingClampBlockEntity.Status refused = ordinal >= 0 && ordinal < all.length ? all[ordinal] : DockingClampBlockEntity.Status.IDLE;
         Vec3 point = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
-        return new DockingApproach(station, distance, closing, drift, yaw, level, tolerance, powered, faceClear, refused, point);
+        return new DockingApproach(station, distance, closing, drift, yaw, level, tolerance, powered, faceClear, heldOff, refused, point);
     }
 }
