@@ -149,7 +149,7 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
                 : minecraft.level.getBlockEntity(menu.pos()) instanceof ProbeLauncherBlockEntity launcher ? launcher.target() : null;
         int[] aimed = target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()};
         for (int axis = 0; axis < AXES; axis++) {
-            EditBox box = new EditBox(font, leftPos + boxX(axis), topPos + ProbeMenu.AIM_Y, boxWidth(axis), ROW_HEIGHT,
+            EditBox box = new KitTextBox(font, leftPos + boxX(axis), topPos + ProbeMenu.AIM_Y, boxWidth(axis), ROW_HEIGHT,
                     Component.translatable(AXIS + axis));
             box.setMaxLength(LONGEST_NUMBER);
             box.setFilter(text -> text.matches("-?\\d*"));

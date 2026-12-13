@@ -18,13 +18,11 @@ class KitButtonTest {
     void aLecternButtonFollowsTheSwitchEveryFrame() {
         // vkit-lectern-buttons-switch: built once in vanilla's place, it asks again each frame, so a switch turned while open counts at once.
         AtomicBoolean kit = new AtomicBoolean(true);
-        KitButton done = new KitButton(Button.builder(Component.literal("Done"), b -> { }).bounds(0, 0, 98, 20)).thin()
-                .kitWhen(kit::get);
+        KitButton done = new KitButton(Button.builder(Component.literal("Done"), b -> { }).bounds(0, 0, 98, 20)).kitWhen(kit::get);
         assertTrue(done.drawsKit());
         kit.set(false);
         assertFalse(done.drawsKit());
         kit.set(true);
         assertTrue(done.drawsKit());
-        assertTrue(done.isThin());
     }
 }

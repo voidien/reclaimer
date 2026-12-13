@@ -69,6 +69,25 @@ class SeatsAwayTest {
                 "a link begun after the take (own Uplink, a stale line kept by a crash) was marked lost");
     }
 
+    /**
+     * A seat broken while its player is away marks only that seat's lines (lost-seat-at-login-2), keeping a first time; a seat found standing
+     * again (a ship only moved it) takes the mark back off. Neither touches a body left aboard through its own Uplink, whose seat id is the
+     * player's.
+     */
+    @Test
+    void aSeatThatGoesMarksItsLinesAndASeatFoundStandingTakesTheMarkOff() {
+        SeatsAway ledger = SeatsAway.EMPTY.with(ANN, seat(SEAT)).with(BOB, aboard(BOB, VESSEL)).with(UUID.randomUUID(), seat(OTHER_SEAT));
+        SeatsAway gone = ledger.lostSeat(SEAT, 900L);
+        assertEquals(900L, gone.of(ANN).orElseThrow().lostAt());
+        assertEquals(1, gone.away().values().stream().filter(SeatsAway.Line::lost).count(), "another seat's line was marked");
+        assertSame(ledger, ledger.lostSeat(BOB, 900L), "a seat block's id matched a body left aboard through its own Uplink");
+        assertSame(gone, gone.lostSeat(SEAT, 1500L), "a second going moved the first time");
+        assertEquals(ledger, gone.found(SEAT), "a seat found standing kept its mark");
+        assertSame(gone, gone.found(OTHER_SEAT), "another seat found standing changed the ledger");
+        SeatsAway taken = ledger.lost(List.of(), VESSEL, 400L);
+        assertSame(taken, taken.found(BOB), "a seat found standing took the mark off a body left aboard a vessel the edge took");
+    }
+
     @Test
     void withAndWithoutChangeOnlyWhatTheyMust() {
         SeatsAway ledger = SeatsAway.EMPTY.with(ANN, seat(SEAT));

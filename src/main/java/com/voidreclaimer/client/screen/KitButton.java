@@ -1,6 +1,5 @@
 package com.voidreclaimer.client.screen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.ClientConfig;
 import java.util.function.BooleanSupplier;
@@ -16,18 +15,15 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 
 /**
- * A button drawn with the kit's button bar ({@link Kit#BUTTON}). The kit has one button picture, so hover and disabled are
- * shades of it: full, with white text, when hovered, focused or chosen (a tab that is open); darker, with grey text, at rest;
- * darkest when it can't be pressed. Not colour: the bar's own studs and traces are cyan, and cyan text on them was lost.
+ * A button in kit 3's thin look (the UI redo, step 4): a face and an edge by {@link ThinLook}, its face as solid as the screen
+ * opacity says, no picture and no shader colour. Lit cyan when hovered or focused, filled cyan when chosen (a tab that is open),
+ * dim when it can't be pressed. Every KitButton draws it, so a screen built from them is on kit 3 with nothing more to call
+ * (the kit 2 bar it replaced, {@link Kit#BUTTON}, is drawn by none since 2026-12-12).
  */
 public class KitButton extends Button {
-    private static final float REST = 0.68f;
-    private static final float INACTIVE = 0.45f;
     /** The label's margin inside each edge, as vanilla's {@code renderString} keeps. */
     static final int EDGE = 2;
     private final BooleanSupplier chosen;
-    /** Drawn in kit 3's thin look ({@link #thin()}) rather than the kit 2 bar. */
-    private boolean thin;
     /** Asked every frame: no draws vanilla's own button in its place ({@link #kitWhen}); always yes unless set. */
     private BooleanSupplier kitWhen = () -> true;
     private Tooltip wholeLabel;
@@ -46,19 +42,6 @@ public class KitButton extends Button {
 
     public static KitButton of(Component message, OnPress onPress, int x, int y, int width, int height) {
         return new KitButton(x, y, width, height, message, onPress, () -> false);
-    }
-
-    /**
-     * Draws this button in kit 3's thin look (the UI redo, step 4): a face and an edge by {@link ThinLook}, its face as solid as the
-     * screen opacity says, no picture and no shader colour. A screen moved to kit 3 calls it on each of its buttons.
-     */
-    public KitButton thin() {
-        thin = true;
-        return this;
-    }
-
-    public boolean isThin() {
-        return thin;
     }
 
     /**
@@ -83,23 +66,10 @@ public class KitButton extends Button {
             super.renderWidget(graphics, mouseX, mouseY, partialTick);
             return;
         }
-        if (thin) {
-            ThinLook look = ThinLook.of(active, chosen.getAsBoolean(), isHoveredOrFocused());
-            Kit.thin(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), look,
-                    (int) Math.round(ClientConfig.SCREEN_OPACITY.get() * Math.max(0f, Math.min(1f, alpha))));
-            renderLabel(graphics, Minecraft.getInstance().font, look.text() & 0xFFFFFF | Mth.ceil(alpha * 255f) << 24);
-            return;
-        }
-        boolean open = chosen.getAsBoolean();
-        float shade = !active ? INACTIVE : open || isHoveredOrFocused() ? 1f : REST;
-        graphics.setColor(shade, shade, shade, alpha);
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        graphics.blitSprite(Kit.BUTTON, getX(), getY(), getWidth(), getHeight());
-        RenderSystem.disableBlend();
-        graphics.setColor(1f, 1f, 1f, 1f);
-        int rgb = !active ? 0x8A8F99 : open || isHoveredOrFocused() ? 0xFFFFFF : 0xB8C4CE;
-        renderLabel(graphics, Minecraft.getInstance().font, rgb | Mth.ceil(alpha * 255f) << 24);
+        ThinLook look = ThinLook.of(active, chosen.getAsBoolean(), isHoveredOrFocused());
+        Kit.thin(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), look,
+                (int) Math.round(ClientConfig.SCREEN_OPACITY.get() * Math.max(0f, Math.min(1f, alpha))));
+        renderLabel(graphics, Minecraft.getInstance().font, look.text() & 0xFFFFFF | Mth.ceil(alpha * 255f) << 24);
     }
 
     /**

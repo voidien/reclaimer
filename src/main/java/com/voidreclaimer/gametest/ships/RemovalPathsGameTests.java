@@ -12,15 +12,16 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Item-holding blocks taken through every removal by one call ({@link RemovalPaths}): each item they held ends up exactly once, wherever it
- * went, and what a body broke or salvaged in zero-G lies at rest. A Spinner is not salvageable, so salvage is skipped for it by name; a
- * body's break (and salvage, of the locker) tosses what a Relic Locker or a Spinner held (known issue removal-paths-helper, named where
- * it passes); an Uplink Seat
- * (salvageable in the GameTest pack) goes through all six, its shields at rest.
+ * went, and what a body broke or salvaged in zero-G lies at rest, what the block held as well as its loot ({@code space/ZeroGDrops}). A
+ * Spinner and a vanilla chest are not salvageable, so salvage is skipped for them by name; an Uplink Seat (salvageable in the GameTest
+ * pack) goes through all six, its shields at rest.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -28,8 +29,6 @@ public final class RemovalPathsGameTests {
     private RemovalPathsGameTests() {}
 
     private static final String NOT_SALVAGEABLE = "not in #void_reclaimer:salvageable";
-    /** Known issue: a body's break or salvage in zero-G leaves the block's loot at rest but tosses what it held, dropped from its onRemove. */
-    private static final String TOSSED = "removal-paths-helper";
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aRelicLockerKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
@@ -38,7 +37,7 @@ public final class RemovalPathsGameTests {
                 Subject.of("relic locker", () -> ModBlocks.RELIC_LOCKER.get().defaultBlockState(), entity -> {
                     ((Container) entity).setItem(0, new ItemStack(Items.DIAMOND, 3));
                     ((Container) entity).setItem(5, new ItemStack(Items.EMERALD, 2));
-                }).tossed(Path.PLAYER_BREAK, TOSSED).tossed(Path.SALVAGE, TOSSED)));
+                })));
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
@@ -62,6 +61,96 @@ public final class RemovalPathsGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
                 Subject.of("spinner", () -> ModBlocks.SPINNER.get().defaultBlockState(),
                         entity -> ((com.voidreclaimer.machine.HoldsItems) entity).inventory().setStackInSlot(0, new ItemStack(Items.IRON_NUGGET, 5)))
-                        .skip(Path.SALVAGE, NOT_SALVAGEABLE).tossed(Path.PLAYER_BREAK, TOSSED)));
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aVanillaChestKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(939_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("chest", () -> Blocks.CHEST.defaultBlockState(), entity -> {
+                    ((Container) entity).setItem(0, new ItemStack(Items.GOLD_INGOT, 4));
+                    ((Container) entity).setItem(13, new ItemStack(Items.REDSTONE, 9));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    /**
+     * A chest a body breaks aboard a station: its block sits in the station's plot, and Sable moves an item spawned there out to the world
+     * with the station's speed. What the chest held must come out as its loot does, in the middle of where it stood and at the speed the
+     * loot leaves with (zero-g-contents-at-rest's review: stilled after Sable's move, the plot's cube never held it and it was tossed).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aChestABodyBreaksAboardAStationLeavesWhatItHeldAtRest(GameTestHelper helper) {
+        BlockPos anchor = new BlockPos(940_000, 200, 3_000);
+        String name = "Removal aboard " + anchor.getX();
+        TestAreas.inLoadedArea(helper, anchor, 3, () -> {
+            net.minecraft.server.level.ServerLevel level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            net.minecraft.server.MinecraftServer server = level.getServer();
+            var result = StationRigs.anchorStation(server, level, anchor, name, StationRigs.DECK, (space, deck) -> {
+                space.setBlock(deck.above(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(deck.above(), Blocks.CHEST.defaultBlockState(), 3);
+                Container chest = (Container) space.getBlockEntity(deck.above());
+                chest.setItem(0, new ItemStack(Items.GOLD_INGOT, 4));
+                chest.setItem(13, new ItemStack(Items.REDSTONE, 9));
+            });
+            helper.assertTrue(result == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + result);
+            helper.runAfterDelay(5, () -> {
+                java.util.List<net.minecraft.world.entity.item.ItemEntity> found = new java.util.ArrayList<>();
+                net.minecraft.server.level.ServerPlayer player = null;
+                try {
+                    dev.ryanhcode.sable.sublevel.ServerSubLevel station = null;
+                    for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
+                        if (!ship.isRemoved() && name.equals(ship.getName())) {
+                            station = (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship;
+                        }
+                    }
+                    helper.assertTrue(station != null, "no station named " + name);
+                    BlockPos plotChest = null;
+                    for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(level, station)) {
+                        if (level.getBlockState(p).is(Blocks.CHEST)) {
+                            plotChest = p.immutable();
+                        }
+                    }
+                    helper.assertTrue(plotChest != null, "no chest aboard " + name);
+                    Vec3 world = station.logicalPose().transformPosition(Vec3.atCenterOf(plotChest));
+                    player = com.voidreclaimer.gametest.TestPlayers.survivalInDeepSpace(helper, world.x, world.y + 2.0, world.z);
+                    player.getInventory().clearContent();
+                    com.voidreclaimer.gametest.TestPlayers.installModule(player, com.voidreclaimer.api.body.ModuleKind.TOOL, 0,
+                            new ItemStack(com.voidreclaimer.registry.ModItems.MATTER_HARVESTER.get()));
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player.gameMode.destroyBlock(plotChest);
+                    helper.assertTrue(!level.getBlockState(plotChest).is(Blocks.CHEST), "the chest aboard is still there");
+                    for (Vec3 at : java.util.List.of(world, Vec3.atCenterOf(plotChest))) {
+                        for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(12.0))) {
+                            if (!found.contains(item)) {
+                                found.add(item);
+                            }
+                        }
+                    }
+                    net.minecraft.world.entity.item.ItemEntity loot = found.stream().filter(item -> item.getItem().is(Items.CHEST)).findFirst().orElse(null);
+                    helper.assertTrue(loot != null, "the chest's own item did not drop: " + found);
+                    int gold = 0, redstone = 0;
+                    java.util.List<String> tossed = new java.util.ArrayList<>();
+                    for (var item : found) {
+                        gold += item.getItem().is(Items.GOLD_INGOT) ? item.getItem().getCount() : 0;
+                        redstone += item.getItem().is(Items.REDSTONE) ? item.getItem().getCount() : 0;
+                        if (item.getDeltaMovement().distanceToSqr(loot.getDeltaMovement()) > 1.0E-12
+                                || item.getBoundingBox().getCenter().distanceTo(loot.getBoundingBox().getCenter()) > 1.0E-6) {
+                            tossed.add(item.getItem() + " moving " + item.getDeltaMovement() + " at " + item.position());
+                        }
+                    }
+                    helper.assertTrue(gold == 4 && redstone == 9, "the chest held 4 gold and 9 redstone, found " + gold + " and " + redstone);
+                    helper.assertTrue(tossed.isEmpty(), "what the chest held did not leave as its loot did (" + loot.getDeltaMovement() + " at "
+                            + loot.position() + "): " + tossed);
+                } finally {
+                    found.forEach(net.minecraft.world.entity.Entity::discard);
+                    if (player != null) {
+                        com.voidreclaimer.gametest.TestPlayers.remove(player);
+                    }
+                    StationRigs.remove(server, level, anchor, name);
+                }
+                helper.succeed();
+            });
+        });
     }
 }
