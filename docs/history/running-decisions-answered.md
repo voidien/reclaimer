@@ -2,6 +2,20 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-12: 11 answers
+
+- `n1212c-idea-frame-mismatch-line` A line showing the client's and the server's dampener frame side by side: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-idea-ledger-unmoved-line` `debug ledger` says when an old away attachment hasn't been moved yet: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-idea-debug-flight-in-frame` `debug flight` prints the ship's fall and the tide when the body is in a frame: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-idea-debug-frame-offset` `debug frame`: the body's offset and drift in the ship's own coordinates: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-idea-debug-catchup-why` `debug catchup why <ship>`: every catch-up flag for one vessel: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-idea-seat-refuses-while-away` A seat refuses new links while its player is away: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
+- `n1212c-da-away-ledgers-one-file` The one away ledger lives in `core/`; the three login hooks stay separate: **Keep** Kept (2026-12-12 late, as recommended).
+- `n1212c-da-frame-tidal-hold` In a ship's frame near a black hole, the body moves with the frame and feels only the tide: **Keep** Kept (2026-12-12 late, as recommended).
+- `n1212c-da-parked-helm-condition` A Helm still holding after its script was lost counts as parked in an orbit catch-up: **Keep** Kept (2026-12-12 late, as recommended).
+- `n1212c-da-ui-machine-buttons-thin` Every machine screen's buttons and text boxes in Kit 3's thin look: **Keep** Kept (2026-12-12 late, as recommended).
+- `n1212c-da-seat-broken-while-away` A seat broken while its player is away: marked at the break, cleared when it stands again: **Keep** Kept (2026-12-12 late, as recommended).
+
 ## Moved 2026-12-12: 4 answers
 
 - `n1212c-idea-parked-helm-holds-catchup` A parked Helm holds its vessel where it woke during an orbit catch-up: **Build it** Being built in solo 12-12c: "If it makes sense".

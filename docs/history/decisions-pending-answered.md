@@ -7,6 +7,16 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-13: 5 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1212c-da-away-ledgers-one-file) The ledger lives in `core/` (beside `CoresGone`, the first of the three) rather than a new package, and the three login hooks stay separate: they act at different moments (Backup Cores before `refresh`, the crew after the first tick, the seat with the link), so one shared hook would only call the three in a fixed order and add a coupling; the codec, the save and the move from old saves are what they share.
+- (n1212c-da-seat-broken-while-away) A break marks the line at once and a seat found standing again takes the mark off, rather than a check at login whether the seat still exists: a seat's place can be unloaded at login (a ship moved it far off while its player was away), and a seat block cannot be found by id there, while the seat's own tick needs no lookup and no one online.
+- (n1212c-da-ui-machine-buttons-thin) Decided alone, yours to undo: screen look. Every KitButton draws kit 3's thin look (no opt-out back to the kit 2 bar), and every text box of ours is a KitTextBox; a lint test keeps vanilla's button and text box off our screens.
+- (n1212c-da-frame-tidal-hold) In a ship's frame the body moves by the frame and is judged from it less the ship's fall, instead of having the pull added after its step: an implementation of the design's "the dampener holds it to the ship", with nothing else a player sees beyond the hold and the HUD's 0.0.
+- (n1212c-da-parked-helm-condition) A vessel a script was flying when it unloaded (its Helm kept the hold on the script's loss, the default) now stays where it woke instead of catching up its orbit, as a parked one does; and a parked Helm keeps its vessel only with no clamp holding it and a thruster of ours aboard that can push (energy or fuel), Create Propulsion's thrusters not counted. Undo: only the parking switch counts (a lost script's vessel catches up as before).
+
 ## Moved 2026-12-12: 10 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
