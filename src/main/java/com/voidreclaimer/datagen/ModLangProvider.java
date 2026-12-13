@@ -1096,6 +1096,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.docking.ready", "READY: TOUCH THE CLAMP");
         add("hud.void_reclaimer.docking.unpowered", "CLAMP NEEDS REDSTONE");
         add("hud.void_reclaimer.docking.face_blocked", "CLAMP FACE BLOCKED");
+        add("hud.void_reclaimer.docking.held_off", "LET GO: BACK OFF THE FACE");
         add("hud.void_reclaimer.docking.line_up", "LINE UP TO DOCK");
         add("hud.void_reclaimer.docking.refused_misaligned", "TURNED AWAY: LINE UP");
         add("hud.void_reclaimer.docking.refused_blocked", "TURNED AWAY: NO ROOM");
