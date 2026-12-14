@@ -1,5 +1,6 @@
 -- vr: Void Reclaimer's programs under one name. "vr survey iron" runs survey with "iron", and so on; "vr" alone lists them.
--- Void Reclaimer. Each command is also a program of its own in the ROM (survey, vessels, dock, mine, status, here), with its own help page.
+-- Void Reclaimer. Each command is also a program of its own in the ROM (survey, vessels, dock, mine, status, here, goto,
+-- intercept), with its own help page.
 
 local commands = {
   { name = "survey", args = "[word]", what = "ore near a scanner or prospector" },
@@ -8,13 +9,15 @@ local commands = {
   { name = "mine", args = "[word]", what = "a turtle digs the nearest ore" },
   { name = "status", args = "", what = "the Cortex's readings of the body" },
   { name = "here", args = "", what = "where the Helm or Cortex says this computer stands" },
+  { name = "goto", args = "<x> <y> <z>", what = "fly to a spot and stop" },
+  { name = "intercept", args = "", what = "pace the nearest vessel" },
 }
 
 local function list()
   print("vr <command>: Void Reclaimer's programs")
   for _, command in ipairs(commands) do
     local usage = command.args ~= "" and command.name .. " " .. command.args or command.name
-    print(string.format("  %-14s %s", usage, command.what))
+    print(string.format("  %-16s %s", usage, command.what))
   end
   print('"help <command>" tells more.')
 end
