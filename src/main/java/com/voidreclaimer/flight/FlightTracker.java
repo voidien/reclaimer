@@ -72,6 +72,11 @@ public final class FlightTracker {
         return drift;
     }
 
+    /** What the check carried the body by at its last tick, blocks a tick ({@link #carry}): a frame's speed, the kept drift, or nothing. */
+    public Vec3 lastCarry() {
+        return drift;
+    }
+
     /** How far over its top speed a body may go in the world and still end its drift: a client capped to its top reads a little over it. */
     static final double DRIFT_END_SLACK = 1.1;
 

@@ -42,6 +42,7 @@ class PayloadGatesTest {
             Map.entry("BodyHeadingPayload", "the latest heading only: non-finite angles dropped, the turn rate capped by BodyTurning.rate"),
             Map.entry("PilotInputPayload", "helm input, one latest value kept; the Helm reads it only from its seated pilot"),
             Map.entry("PilotMousePayload", "each delta clamped to PilotMouse.MOST; the Helm takes and clears the sum each tick"),
+            Map.entry("PickDampenerFramePayload", "sets only the player's own transient frame; DampenerPick.pick looks the vessel up and refuses one gone or past flight.dampenerPickRange, so a lying client gets only a frame it could have aimed at"),
             Map.entry("ToggleFlightSettingPayload", "flips one of the player's own settings from a fixed enum; the creative one checks creative, helm ones need the Helm"),
             Map.entry("SensorPulsePayload", "SensorPulse.pulse keeps a cooldown (nextPulseTick) and charges energy"),
             Map.entry("ReplicatorActionPayload", "the player's own virtual replicator: job indexes bounded by ReplicatorData.MAX_JOBS, every job paid in dust"),

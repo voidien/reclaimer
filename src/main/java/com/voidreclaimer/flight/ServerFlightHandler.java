@@ -64,7 +64,7 @@ public final class ServerFlightHandler {
             tracker.settle(com.voidreclaimer.body.BodyTurning.of(player));
         }
         // A vessel's frame, or the drift kept from the last one: a body still at a vessel's speed just past its frame is judged by its own speed.
-        Vec3 carry = tracker.carry(ShipFrame.ship(player) != null, ShipFrame.speed(player), Handling.of(player).maxSpeed());
+        Vec3 carry = tracker.carry(ShipFrame.framed(player), ShipFrame.speed(player), Handling.of(player).maxSpeed());
         Vec3 position = tracker.inFrame(player.position(), carry);
         Vec3 previous = tracker.latest();
         double stepDistance = previous == null ? 0.0 : previous.distanceTo(position);
