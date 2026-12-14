@@ -390,6 +390,10 @@ show_queue() {
                 echo "        guess: no past runs of '${kind_of[$holder]:-?}', so no guess when it ends"
                 unsure=1
             fi
+            # A long hold (n1213c-idea-heavy-long-hold): a 35-minute client sweep once kept a builder's small check waiting 70 minutes.
+            if [ "$held_s" -ge "${VR_HEAVY_LONG_HOLD:-900}" ]; then
+                echo "        long hold: past $(span "${VR_HEAVY_LONG_HOLD:-900}"); a small branch's compile and fastTest need not wait: tools/light.sh ./gradlew compileJava compileTestJava fastTest"
+            fi
         fi
         slot_two_line
         # With two slots, slot 2 is free at its own holder's guessed end (heavy-queue-two-slots); a whole-machine job's is slot 1's.

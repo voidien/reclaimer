@@ -850,6 +850,8 @@ test('a git command that changes the primary checkout is refused; a fast-forward
   }
   expect(await bash($, 'git worktree add reclaimer-ci-red origin/main')).toMatch(/A git worktree add \(inside it\) there/)
   expect(await bash($, 'git worktree add --detach scratch')).toMatch(/worktree add \(inside it\)/)
+  expect(await bash($, 'git worktree add -q -b next scratch origin/main')).toMatch(/worktree add \(inside it\)/)
+  expect(await bash($, 'git worktree add -b next -q scratch origin/main')).toMatch(/worktree add \(inside it\)/)
   for (const fine of [
     'git status && git log --oneline -3 && git diff --stat',
     'git fetch -q origin',
@@ -858,6 +860,9 @@ test('a git command that changes the primary checkout is refused; a fast-forward
     'git checkout -q --detach origin/main',
     'git worktree add ../reclaimer-w30 origin/main',
     `git worktree add ${P}-w30 -b next origin/main`,
+    `git worktree add -q -b next ${P}-w30 origin/main`,
+    `git worktree add -b next -q ${P}-w30 origin/main`,
+    `git worktree add --reason why -f ${P}-w30 origin/main`,
     'git worktree list && git worktree remove ../reclaimer-ci-red',
     'git branch -D old && git stash list',
     `cd ${P}-w12 && git checkout -q -B next origin/main && git commit -m x && git stash`,
