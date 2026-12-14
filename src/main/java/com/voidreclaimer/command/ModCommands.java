@@ -689,15 +689,15 @@ public final class ModCommands {
     }
 
     /**
-     * Sits a player in the nearest free Create seat on a ship within {@link #SIT_REACH} blocks, a passenger's and not a Helm's (the camera
-     * check's {@code seated} case, camcheck-held): moved to it, then seated as a click on it seats one.
+     * Sits a player in the nearest free Create seat on any loaded ship of its level, a passenger's and not a Helm's (the camera check's
+     * {@code seated} case, camcheck-held, whose vessel may have drifted off since an earlier run): moved to it, then seated as a click
+     * on it seats one.
      */
     private static int sitSeat(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         net.minecraft.server.level.ServerLevel level = player.serverLevel();
-        var box = new dev.ryanhcode.sable.companion.math.BoundingBox3d(player.getBoundingBox().inflate(SIT_REACH));
         net.minecraft.core.BlockPos best = null;
         net.minecraft.world.phys.Vec3 bestAt = null;
-        for (var ship : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level, box)) {
+        for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
             if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
                 // Every block of the ship, not only its block entities: a Create seat has none.
                 for (net.minecraft.core.BlockPos pos : com.voidreclaimer.station.StationAssembly.blocksOf(level, server)) {
@@ -713,7 +713,7 @@ public final class ModCommands {
             }
         }
         if (best == null) {
-            source.sendFailure(Component.literal("No free seat on a ship within " + (int) SIT_REACH + " blocks of " + player.getScoreboardName()));
+            source.sendFailure(Component.literal("No free seat on a loaded ship in " + player.getScoreboardName() + "'s level"));
             return 0;
         }
         player.stopRiding();

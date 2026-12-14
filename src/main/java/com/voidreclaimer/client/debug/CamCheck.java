@@ -206,7 +206,7 @@ public final class CamCheck {
                 Seat.HELD, List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspin 0 30 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 25 0 0"),
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
-                List.of(VR + "debug shipspin 0 0 0", VR + "debug hold @s release")));
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
@@ -221,7 +221,8 @@ public final class CamCheck {
                 Seat.PASSENGER, List.of(Phase.cursor(60, 0, 0).send(VR + "debug shipspin 0 25 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 20 0 0"),
                         Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
-                List.of(VR + "debug shipspin 0 0 0", "ride @s dismount")));
+                // Stopped still before leaving, so the next run finds the vessel within the seat's reach.
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
     }
 
     /** The command that puts the body in the ring scene's plane, 30 blocks south of its axis. */
