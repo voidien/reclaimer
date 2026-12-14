@@ -14,7 +14,9 @@ import org.joml.Vector3d;
  * carry, each side writes a {@code [carried-trace]} line a tick to its log, the client from its flight step (the frame, the ship's fall it
  * took off, the pull felt, whether the dampener held it, the speed in and out, where the body and this side's copy of the ship are) and the
  * server from the frame's tick (where the body is to its hull, and Sable's own speed and spin of the hull). Only with
- * {@code -Dvoid_reclaimer.record=true}, which {@code tools/client-test/mp.sh} passes to the server and its clients. Read only.
+ * {@code -Dvoid_reclaimer.record=true}, which {@code tools/client-test/mp.sh} passes to the server and its clients, or, for the client's
+ * lines alone, after {@code /vrclient carriedtrace on} in any game (carried-trace-switch, 2026-12-14), which also sums each trace up
+ * ({@link CarriedTraceSummary}) for {@code /vrclient carriedtrace} and a last {@code [carried-trace] summary} line. Read only.
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class CarriedTrace {
@@ -25,19 +27,57 @@ public final class CarriedTrace {
 
     private static final boolean ON = Boolean.getBoolean(PlaytestRecorder.PROPERTY);
 
+    /* Side: client, set by /vrclient carriedtrace on|off; the server's lines still need -D. */
+    private static volatile boolean clientOn;
+
+    /* Side: client, the local player's current or last trace, summed. */
+    private static volatile CarriedTraceSummary last;
+
+    /** Whether the client traces carries without {@code -D} ({@code /vrclient carriedtrace on}). */
+    public static boolean clientOn() {
+        return clientOn;
+    }
+
+    public static void setClientOn(boolean on) {
+        clientOn = on;
+    }
+
+    /** The client's current or last trace summed up, or null before any. */
+    public static CarriedTraceSummary last() {
+        return last;
+    }
+
+    /** Ticks left of {@code player}'s trace, 0 when none runs. */
+    public static int left(Player player) {
+        Integer left = LEFT.get(player);
+        return left == null ? 0 : Math.max(0, left);
+    }
+
+    /** Forgets the client's last trace (leaving a world). */
+    public static void clearClient() {
+        last = null;
+    }
+
+    private static boolean on(Player player) {
+        return ON || clientOn && player.level().isClientSide;
+    }
+
     /* Side: both, keyed by each side's own player object, so a singleplayer host's two sides keep their own counts. */
     private static final java.util.Map<Player, Integer> LEFT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** A carry of {@code player}: its trace starts. */
     public static void carried(Player player) {
-        if (ON) {
+        if (on(player)) {
             LEFT.put(player, TICKS);
+            if (player.level().isClientSide) {
+                last = new CarriedTraceSummary();
+            }
         }
     }
 
     /** Whether {@code player}'s trace runs this tick. */
     public static boolean running(Player player) {
-        Integer left = ON ? LEFT.get(player) : null;
+        Integer left = on(player) ? LEFT.get(player) : null;
         return left != null && left > 0;
     }
 
@@ -46,9 +86,17 @@ public final class CarriedTrace {
         if (!running(player) || !player.level().isClientSide) {
             return;
         }
-        LEFT.merge(player, -1, Integer::sum);
+        int left = LEFT.merge(player, -1, Integer::sum);
         SubLevel ship = com.voidreclaimer.flight.ShipFrame.ship(player);
         Vec3 middle = ship == null ? null : middle(ship);
+        CarriedTraceSummary sum = last;
+        if (sum != null) {
+            Vec3 rel = middle == null ? null : player.position().subtract(middle);
+            sum.add(rel == null ? null : new double[] {rel.x, rel.y, rel.z}, coastLeft > 0, frame.length() * 20);
+            if (left <= 0) {
+                VoidReclaimer.LOGGER.info("[carried-trace] summary {}", sum.line());
+            }
+        }
         Vec3 spin = ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.spin(player.level(), ship);
         VoidReclaimer.LOGGER.info("[carried-trace] C gt={} coast={} ship={} pos={} mid={} rel={} frame={} falls={} pull={} held={} in={} out={} carry={} spin={} dist={}",
                 player.level().getGameTime(), coastLeft, ship == null ? "-" : String.valueOf(ship.getName()), v(player.position()), v(middle),
