@@ -58,7 +58,8 @@
 # a branch's checks as one batch, one place in the queue (the owner's "Build it" on n1213a-idea-heavy-batch-verify, 2026-12-13: a
 # builder queued its fault checks and its verify apart, 20 to 40 minutes a wait each): `./gradlew compileTestJava fastTest -q`, then
 # `tools/fault.py --file FAULTS_FILE` when one is given, then `tools/verify.sh`, stopping at the first that fails, as --batch does. Run
-# it at a checkout's top (it refuses, status 2, where there is no tools/verify.sh, or when FAULTS_FILE cannot be read). The steps are
+# it at a checkout's top (it refuses, status 2, where there is no tools/verify.sh, when FAULTS_FILE cannot be read, or when
+# `python3 tools/known_issues.py --check` fails: checked before a ticket, n1214h-idea-heavy-known-issues). The steps are
 # written to build/heavy-checks.batch first; VR_CHECKS_PRINT=1 prints them and exits 0 with no ticket (for a test).
 #
 #   tools/heavy.sh -h | --help
@@ -721,6 +722,12 @@ case "${1:-}" in
         [ $# -le 2 ] || { echo "heavy.sh: --checks takes at most one faults file" >&2; usage; }
         [ -f tools/verify.sh ] || { echo "heavy.sh: --checks runs at a checkout's top, where tools/verify.sh is; not in $PWD" >&2; exit 2; }
         if [ $# -eq 2 ] && { [ ! -f "$2" ] || [ ! -r "$2" ]; }; then echo "heavy.sh: --checks cannot read the faults file '$2'" >&2; exit 2; fi
+        # The known-issues list first, before a ticket (n1214h-idea-heavy-known-issues): a stale list fails verify only after the
+        # faults have run, and the second verify cost about 6 minutes more. It takes a second here, with no wait in the queue.
+        if [ -f tools/known_issues.py ] && ! python3 tools/known_issues.py --check >&2; then
+            echo "heavy.sh: --checks found docs/known-issues.md out of step with docs/known-issues/: run python3 tools/known_issues.py, commit, and run it again" >&2
+            exit 2
+        fi
         mkdir -p build
         checks_file=$PWD/build/heavy-checks.batch
         {
