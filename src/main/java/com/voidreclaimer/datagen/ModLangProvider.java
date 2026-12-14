@@ -2838,6 +2838,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.hud_link.drone_body", "A drone body's core takes no HUD Link.");
         add("message.void_reclaimer.hud_link.spectator", "A spectator can't fit or remove a HUD Link.");
         add("message.void_reclaimer.hud_link.no_room", "No free inventory slot for the HUD Link.");
+        add(com.voidreclaimer.body.HudLinkGifts.GIVEN, "Your HUD now waits for a HUD Link in your core. One is in your inventory: fit it in the Body tab.");
+        add(com.voidreclaimer.body.HudLinkGifts.WAITING, "Your HUD now waits for a HUD Link in your core. One waits for a free inventory slot.");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
         add(ModItems.GRAVIMETER.get(), "Gravimeter");
         add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");
