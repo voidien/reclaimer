@@ -326,6 +326,7 @@ An addon compiles against the api jar alone, so whatever the api package names o
 ## Fixed sets (enums by design)
 
 An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.
+- `CamCheck.Seat` (`client/debug`; FREE, HELM, HELD, PASSENGER): how a camera check case places the body, free on thrusters, at a Helm, held standing in a ship's frame or in a passenger seat, each with its own setup and expected view in the check's code; a client debug tool's private cases, which no addon or datapack adds to (camcheck-held).
 - `TestTickets.Change` (`gametest`; ADDED, REMOVED, TIMED_OUT): how a chunk ticket a GameTest records came or went, the three ways `DistanceManager` changes a level's tickets (an add, a removal, a time-out in `purgeStaleTickets`); test harness only, which no addon sees.
 - `RemovalPaths.Path` (`gametest/ships`; REMOVE_BLOCK, WORLD_BREAK, EXPLOSION, PLAYER_BREAK, SALVAGE, SHIP_TRIP): the ways a GameTest takes a block holding items out of the world, in the order `RemovalPaths.run` runs them; test harness only, which no addon sees.
 - `OrbitRules.Band` (`space`; INSIDE, INNER, WORKING, OUTER, BEYOND): which of a black hole's bands a distance lies in, the bands a black hole kind's data names (`inner_band`, `working_band`, `reach`) in the order its codec holds them to (black holes Phase 5); a kind's numbers are data, the set of bands is not. Never saved.
