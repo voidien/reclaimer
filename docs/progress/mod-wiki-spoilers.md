@@ -1,0 +1,17 @@
+## Tools: the Handbook keeps the story out (2026-12-15, mod-wiki-spoilers)
+- PR 4 of the plan in `docs/wiki/README.md`. `docs/wiki/hidden.txt` is filled: 38 lines, each with its reason, hiding 242 lang keys. The story's text (the log, relic signals, the codex and its chapters, the archive, the Monolith's screen, the survivor message, the name of the world beyond the portal); the ten wreck relics keep their names only; the six milestones past the Atmospheric Portal (and the endgame's and the relic logs' milestones); nine blocks and items left out whole because their name is the reveal (Terraforming Spire, Spire Column, Ashen Slag, Data Monolith, Monolith Stone, Shield Pylon, Pylon Stone, Shield Cell, Planetary Grid), with every recipe that makes or takes them; the Bio Engine as a name only; the Greenhouse's and the Seed Vault's tooltips (they name the Spires); and nine story words.
+- `hidden.txt` has three kinds of line: a lang key prefix, an id (name and picture only) or `!id` (left out whole), and `word: X`. A line may name a tooltip key alone, which hides that text and keeps the rest of the entry.
+- Progression stops at Dense Swarm, then one line: "15. The Atmospheric Portal: It leads somewhere new." An entry's "Opens at" never names a hidden milestone. The page has 335 entries (9 fewer); the Spire Column and Ashen Slag lines left `docs/wiki/sources.txt`.
+- `--check` fails on story: the text of a hidden key on the page (three words or more, or a left-out block's name at any length; a shorter text such as the codex title "Helm" is only a name), or a story word (matched at a word's start, any case) in an intro, `mods.md`, `sources.txt` or anywhere on the page, naming the file or the words around it.
+- `docs/known-issues/wiki-late-game-shown.md` is deleted (fixed), and `docs/known-issues.md` rebuilt. `docs/debug-commands.md`: the tool's row says what `--check` adds.
+- Not seen in a client: the wiki is a page.
+- Tests: `tools/test_mod_wiki.py` (8 new, 36 in all); 19 of 19 faults caught (`~/Projects/reclaimer-audit/mod-wiki-1214/mod-wiki-spoilers/FAULTS.txt`).
+
+## Known issues
+- None.
+
+## Decisions pending (for the owner)
+- (n1215c-da-wiki-spoilers-left-out) Nine blocks and items whose name is the reveal are left out whole, name and recipes too: Terraforming Spire, Spire Column, Ashen Slag, Data Monolith, Monolith Stone, Shield Pylon, Pylon Stone, Shield Cell and Planetary Grid. The Ashen Slag and the Spire Column were asked about by name: both are out. This is story, so the safest default (the least shown) was taken. Keep or Undo it.
+- (n1215c-da-wiki-spoilers-name-only) Name and picture only for the ten wreck relics and the Bio Engine (it fires only beyond the portal); the Greenhouse and the Seed Vault keep their entries without their tooltips, which name the Spires. The airship parts, the Cargo Relay and the Atmospheric Catalyst Core stay whole, their late milestones dropped from "Opens at". Keep or Undo it.
+- (n1215c-da-wiki-spoilers-beyond) Progression ends after Dense Swarm with one step, "The Atmospheric Portal: It leads somewhere new."; Earthfall, Two Worlds, Structural Lattice, First Green, Standing and Restoration are not listed. Keep or Undo it.
+- (n1215c-da-wiki-spoilers-words) The story words are Earth, Spire, terraform, archive, "the log", Monolith, survivor, ruined and codex; `--check` looks for them in the hand-written files and on the whole page, and a hidden key's text counts as a leak at three words or more. Keep or Undo it.

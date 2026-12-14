@@ -1,6 +1,5 @@
 # Reclaimer's Handbook: where things come from that no recipe, Replicator row or loot table makes (tools/mod_wiki.py).
 # One "namespace:id  how to get it" a line, in the player's words; it shows as the entry's "How to get it". No story here.
-void_reclaimer:ashen_slag  Found beyond the Atmospheric Portal.
 void_reclaimer:atmospheric_portal  Appears when you light a finished Atmospheric Portal Frame with a Portal Igniter.
 void_reclaimer:cargo_crane  Found in wrecks.
 void_reclaimer:crystal_carbon  Grows, rarely, on asteroid rock, and glows; mine it with a drill.
@@ -27,5 +26,4 @@ void_reclaimer:relic_locker  Found in wrecks.
 void_reclaimer:relic_pod_cradle  Found in wrecks.
 void_reclaimer:relic_seat  Found in wrecks.
 void_reclaimer:relic_smashed_instruments  Found in wrecks.
-void_reclaimer:spire_column  Appears when a late-game structure assembles; not made by hand.
 void_reclaimer:test_starship  A test item for checking models; not part of survival play.

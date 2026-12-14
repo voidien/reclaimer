@@ -7,7 +7,9 @@
                                           (or mods.md names one that is not there, or says required for an optional one),
                                           when a section has no intro in docs/wiki/ or its intro is still a "Placeholder:" line,
                                           when a hidden.txt line gives no reason, when an entry shows no way to get it and has no line
-                                          in docs/wiki/sources.txt or hidden.txt, or when sources.txt names an id with no entry
+                                          in docs/wiki/sources.txt or hidden.txt, when sources.txt names an id with no entry,
+                                          or when story reaches the page: a hidden key's text, or a hidden.txt story word in an intro,
+                                          mods.md, sources.txt or the page
   python3 tools/mod_wiki.py --html OUT    one self-contained HTML page (pictures inlined), outside the repo or under build/
 
 Every block and item in the lang file gets an entry: its picture, its name, its tooltip, how to get it, the milestone that opens it
@@ -51,6 +53,12 @@ PLACEHOLDER = 'Placeholder:'
 # where they are literal and always current. Minecraft and NeoForge are the game itself, not other mods.
 MODS_TOML = os.path.join(ROOT, 'src/main/templates/META-INF/neoforge.mods.toml')
 PLATFORM = ('minecraft', 'neoforge')
+WORD = 'word:'  # a hidden.txt line that names a story word
+# A hidden key's text this long is story wherever it is found; a shorter one (a codex title such as "Helm") is only a name, and
+# the story words catch a short one that is story. A left-out block or item's name counts at any length.
+LEAK_WORDS = 3
+# Progression ends here when the milestones past the Atmospheric Portal are hidden: the endgame is this one line.
+BEYOND = ('The Atmospheric Portal', 'It leads somewhere new.')
 LOOT = {'asteroid': 'asteroid ice-cave caches', 'black_hole': 'black holes', 'relic': 'wrecks', 'tribute': 'tributes'}
 
 
@@ -158,9 +166,24 @@ def check_mods(deps, mods):
 
 
 def is_hidden(key, hidden):
-    """A lang key is hidden when a hidden.txt line is a prefix of it, or names the id it belongs to."""
+    """A lang key is hidden when a hidden.txt line is a prefix of it, or names the id it belongs to (an id line, or a !id one)."""
     parts = key.split('.')
-    return any(key.startswith(what) or (len(parts) >= 3 and parts[1] == NS and parts[2] == what) for what, _ in hidden)
+    return any(not what.startswith(WORD) and (key.startswith(what) or (len(parts) >= 3 and parts[1] == NS and parts[2] == what.lstrip('!')))
+               for what, _ in hidden)
+
+
+def left_out(hidden):
+    """The ids a '!id' line leaves out whole: no entry, no name, no recipe that makes or takes them."""
+    return {what[1:] for what, _ in hidden if what.startswith('!')}
+
+
+def story_words(hidden):
+    """The 'word: X' lines: words no intro, mods.md, sources.txt or page may hold."""
+    return [what[len(WORD):].strip() for what, _ in hidden if what.startswith(WORD)]
+
+
+def milestone_shown(milestone, hidden):
+    return not is_hidden(f'milestone.{NS}.{milestone}', hidden)
 
 
 def tags():
@@ -281,7 +304,9 @@ def model(lang=None, hidden=None, sources=None):
     hidden = load_hidden() if hidden is None else hidden
     sources = load_sources() if sources is None else sources
     rows, drops, tagged, facts = recipes(lang), loot_sources(), tags(), prog.part_facts()
-    ids = lang_ids(lang)
+    ids, left = lang_ids(lang), left_out(hidden)
+    gone = {NS + ':' + i for i in left} | {'fluid:' + NS + ':' + i for i in left}
+    rows = [r for r in rows if not gone & set(r['inp'] + r['out'])]
     used = defaultdict(set)
     for row in rows:
         for item in row['inp']:
@@ -295,10 +320,12 @@ def model(lang=None, hidden=None, sources=None):
                 fluids[out.split(':')[2]].append(row)
     entries = {}
     for item_id, kind in ids.items():
+        if item_id in left:
+            continue
         key = f'{kind}.{NS}.{item_id}'
         secret = is_hidden(key, hidden)
         made = [r for r in rows if NS + ':' + item_id in r['out']]
-        desc = None if secret else lang.get(key + '.tooltip')
+        desc = None if secret or is_hidden(key + '.tooltip', hidden) else lang.get(key + '.tooltip')
         other = []
         if item_id.endswith('_bucket') and item_id[:-7] in fluids:
             made += fluids[item_id[:-7]]
@@ -314,7 +341,8 @@ def model(lang=None, hidden=None, sources=None):
         if item_id in sources:
             other.append(html.escape(sources[item_id]))
         entries[item_id] = dict(id=item_id, kind=kind, name=lang[key], desc=desc, hidden=secret, made=made, other=other,
-                                ms=sorted({r['ms'] for r in made if r['ms']}, key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
+                                ms=sorted({r['ms'] for r in made if r['ms'] and milestone_shown(r['ms'], hidden)},
+                                          key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
                                 used=sorted(used.get(item_id, ())), section=section_of(item_id, kind, made, lang.get(key + '.tooltip'), facts),
                                 pic=picture(item_id))
     return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources, deps=mod_dependencies())
@@ -389,6 +417,10 @@ def progression_html(m):
             opens[ms].append(e)
     out = []
     for step, ms in enumerate(prog.ORDER, 1):
+        if not milestone_shown(ms, m['hidden']):
+            out.append(f'<section class="s" id="ms-beyond"><h3>{step}. {html.escape(BEYOND[0])}</h3>'
+                       f'<p>{html.escape(BEYOND[1])}</p></section>')
+            break
         hint_key = f'milestone.{NS}.{ms}.hint'
         hint = '' if is_hidden(hint_key, m['hidden']) else m['lang'].get(hint_key, '')
         names = ', '.join(f'<a href="#e-{e["id"]}">{html.escape(e["name"])}</a>' for e in sorted(opens[ms], key=lambda e: e['name']))
@@ -438,7 +470,7 @@ def check(m, wiki=None):
     """What is wrong, as lines: an id with no entry and no hidden line, a section with no intro, a hidden line with no reason."""
     wiki = wiki or WIKI
     problems = [f'{kind} {NS}:{item_id} has no entry and no line in docs/wiki/hidden.txt'
-                for item_id, kind in m['ids'].items() if item_id not in m['entries'] and not any(w == item_id for w, _ in m['hidden'])]
+                for item_id, kind in m['ids'].items() if item_id not in m['entries'] and item_id not in left_out(m['hidden'])]
     problems += [f'section "{title}" has no intro: write docs/wiki/{name}' for _sid, title, name in SECTIONS
                  if not os.path.exists(os.path.join(wiki, name))]
     for _sid, title, name in SECTIONS:
@@ -452,6 +484,40 @@ def check(m, wiki=None):
                  for e in m['entries'].values() if not e['made'] and not e['other'] and not e['hidden']]
     problems += [f'docs/wiki/sources.txt: {NS}:{item_id} has no entry' for item_id in m.get('sources', {}) if item_id not in m['entries']]
     problems += check_mods(m.get('deps', {}), load_mods(os.path.join(wiki, 'mods.md'))[1])
+    problems += leaks(m, html_page(m, wiki), wiki)
+    return problems
+
+
+def page_text(page):
+    """What a reader sees of the page: the text of <main>, tags dropped, entities read."""
+    main = page[page.find('<main>'):page.find('</main>')]
+    return html.unescape(re.sub(r'<[^>]+>', ' ', main))
+
+
+def leaks(m, page, wiki=None):
+    """Story on the page: the text of a hidden lang key (a shown entry's own name aside), or a story word in a hand-written file or on
+    the page."""
+    wiki, problems, text = wiki or WIKI, [], page_text(page)
+    names = {f'{e["kind"]}.{NS}.{e["id"]}' for e in m['entries'].values()}
+    out = left_out(m['hidden'])
+    for key, value in sorted(m['lang'].items()):
+        parts = key.split('.')
+        story = is_hidden(key, m['hidden']) or (len(parts) >= 3 and parts[1] == NS and parts[2] in out)
+        long_enough = len(value.split()) >= LEAK_WORDS or (len(parts) == 3 and parts[2] in out)
+        if story and key not in names and long_enough and value.strip() in text:
+            problems.append(f'the page holds the text of hidden key {key}: "{value.strip()[:60]}"')
+    files = sorted(name for name in os.listdir(wiki) if name.endswith('.md') and name != 'README.md') + ['sources.txt']
+    for word in story_words(m['hidden']):
+        pattern = re.compile(r'(?<![A-Za-z])' + re.escape(word), re.I)
+        for name in files:
+            path = os.path.join(wiki, name)
+            if os.path.exists(path):
+                with open(path) as file:
+                    if pattern.search(file.read()):
+                        problems.append(f'docs/wiki/{name}: story word "{word}"')
+        found = pattern.search(text)
+        if found:
+            problems.append(f'the page: story word "{word}" in "...{text[max(0, found.start() - 40):found.end() + 40].strip()}..."')
     return problems
 
 
