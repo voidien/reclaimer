@@ -128,4 +128,25 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         out.put("z", at.z);
         return out;
     }
+
+    /** The names of the players the station's builder shared its HUD marker with, in the order they were added. */
+    @LuaFunction(mainThread = true)
+    public final java.util.List<String> sharedWith(StationAnchorBlockEntity anchor) {
+        return StationSharing.names(anchor);
+    }
+
+    /**
+     * Shows the station's HUD marker to the player called {@code name} too, as its builder can at its screen. Returns false when they
+     * already see it (on the list, or its builder). Errors for a station with no builder (every player sees it) or a name never seen.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean share(StationAnchorBlockEntity anchor, String name) throws dan200.computercraft.api.lua.LuaException {
+        return StationSharing.set(anchor, name, true);
+    }
+
+    /** Takes the player called {@code name} off the station's list. Returns false when they were not on it. */
+    @LuaFunction(mainThread = true)
+    public final boolean unshare(StationAnchorBlockEntity anchor, String name) throws dan200.computercraft.api.lua.LuaException {
+        return StationSharing.set(anchor, name, false);
+    }
 }

@@ -112,6 +112,24 @@ class StationListTest {
                 "the saved list keeps each owner");
     }
 
+    @Test
+    void aSharedPlayerIsMarkedTheStationTooAndTheListRoundTrips() {
+        UUID friend = UUID.nameUUIDFromBytes("friend".getBytes());
+        StationList shared = new StationList(List.of(
+                OWNED.stations().get(0).withShared(List.of(friend)), OWNED.stations().get(1), OWNED.stations().get(2)));
+        assertEquals(List.of("Mine", "Nobody's"), names(shared.farthestFirstNearest(Vec3.ZERO, 24, 3, entry -> entry.shownTo(friend))),
+                "a player on Mine's list is marked it, and still only that of the owned ones");
+        assertEquals(List.of("Yours", "Nobody's"), names(shared.farthestFirstNearest(Vec3.ZERO, 24, 3, entry -> entry.shownTo(YOU))),
+                "a player not on it is not");
+        ByteBuf buf = Unpooled.buffer();
+        StationList.STREAM_CODEC.encode(buf, shared);
+        assertEquals(shared, StationList.STREAM_CODEC.decode(buf), "the synced list carries each shared list");
+        assertEquals(shared, StationList.CODEC.parse(JsonOps.INSTANCE, StationList.CODEC.encodeStart(JsonOps.INSTANCE, shared).getOrThrow())
+                .getOrThrow(), "the saved list keeps each shared list");
+        assertEquals(OWNED, StationList.CODEC.parse(JsonOps.INSTANCE, StationList.CODEC.encodeStart(JsonOps.INSTANCE, OWNED).getOrThrow())
+                .getOrThrow(), "a list saved with no shares reads back with none");
+    }
+
     private static List<String> names(List<StationList.Entry> entries) {
         return entries.stream().map(StationList.Entry::name).toList();
     }

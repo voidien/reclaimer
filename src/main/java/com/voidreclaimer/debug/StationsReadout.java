@@ -21,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code /void_reclaimer debug stations} (the owner's yes to idea i124): every station of a level, nearest first. A loaded heart
- * is read as it is now: which block it is, its blocks against the most it assembles, its Replicator speed and its chest. A
+ * is read as it is now: which block it is, its blocks against the most it assembles, its Replicator speed, who is marked it (its
+ * builder and the players they shared it with, or everyone when it has none) and its chest. A
  * station whose chunk has unloaded is given as the level's list last saw it.
  */
 public final class StationsReadout {
@@ -37,7 +38,7 @@ public final class StationsReadout {
             live.add(heart.id());
             double distance = heart.worldSpot().distanceTo(from);
             rows.add(new Row(distance, heart.stationName() + ": " + kind(heart) + ", " + size(level, heart) + ", Replicator x" + number(heart.replicatorSpeed())
-                    + chest(heart) + ", " + away(distance, range)));
+                    + ", " + seenBy(level, heart) + chest(heart) + ", " + away(distance, range)));
         }
         for (StationList.Entry entry : level.getData(ModAttachments.STATIONS).stations()) {
             if (!live.contains(entry.id())) {
@@ -65,6 +66,18 @@ public final class StationsReadout {
         var ship = heart.ship();
         return ship == null ? "not assembled (up to " + heart.maxBlocks() + " blocks)"
                 : StationAssembly.blocksOf(level, ship).size() + " of " + heart.maxBlocks() + " blocks";
+    }
+
+    /** Who is marked the station: everyone when it has no builder, else its builder and the players they shared it with. */
+    private static String seenBy(ServerLevel level, StationHeart heart) {
+        UUID owner = heart.owner();
+        if (owner == null) {
+            return "marked to everyone (no builder)";
+        }
+        List<String> names = new ArrayList<>();
+        names.add(com.voidreclaimer.station.StationShares.name(level.getServer(), owner) + " (builder)");
+        heart.sharedWith().forEach(player -> names.add(com.voidreclaimer.station.StationShares.name(level.getServer(), player)));
+        return "marked to " + String.join(", ", names);
     }
 
     private static String chest(StationHeart heart) {

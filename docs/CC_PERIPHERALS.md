@@ -282,6 +282,9 @@ What a player can do at the core by hand.
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
 | `getFilledSlots()` | how many of the station chest's slots hold something |
 | `getChestSize()` | how many slots of the station's chest are open now (`station.coreChestSlots`, one more for each `station.coreChestBlocksPerSlot` blocks of station, up to `station.coreChestMaxSlots`) |
+| `sharedWith()` | the names of the players its builder shared its HUD marker with, in the order they were added (a player not online shows by the name the server last saw, or by id) |
+| `share(name)` | shows the station's HUD marker to the player called `name` (case ignored) too, as its builder can at its screen; `false` when they already see it (on the list, or its builder). Errors for a station with no builder (every player sees its marker) or a name never seen on the server. Only the marker: the station's perks, screens and drone charging are the same for every player (`station-share-list`, the owner's answers of 2026-12-14) |
+| `unshare(name)` | takes the player called `name` off the list; `false` when they were not on it |
 
 CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). `list()` is CC's own and gives what the chest holds, slot number to `{ name, count }`, empty slots left out (the Core has no `list` of its own: it was never reached, `t1118a-core-own-list-shadowed`), and `size()` is every slot the chest can ever have, 512 (`CCRealComputerGameTests`, `docs/progress/core-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
@@ -321,6 +324,9 @@ What a player can do at the anchor by hand.
 | `getHold()`, `setHold(hold)` | its switch: `true` holds the station still while there is charge, `false` lets it drift |
 | `isHolding()` | whether it holds its station still right now: assembled, switched to hold and with charge |
 | `getChestSize()` | how many slots of its chest are open now (`station.anchorChestSlots`, one more for each `station.anchorChestBlocksPerSlot` blocks of station, up to `station.anchorChestMaxSlots`) |
+| `sharedWith()` | the names of the players its builder shared its HUD marker with, in the order they were added (a player not online shows by the name the server last saw, or by id) |
+| `share(name)` | shows the station's HUD marker to the player called `name` (case ignored) too, as its builder can at its screen; `false` when they already see it (on the list, or its builder). Errors for a station with no builder (every player sees its marker) or a name never seen on the server. Only the marker: the station's perks, screens and drone charging are the same for every player (`station-share-list`, the owner's answers of 2026-12-14) |
+| `unshare(name)` | takes the player called `name` off the list; `false` when they were not on it |
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 

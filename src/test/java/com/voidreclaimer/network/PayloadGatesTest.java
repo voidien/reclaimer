@@ -37,6 +37,7 @@ class PayloadGatesTest {
             Map.entry("FabricatorActionPayload", "acts only through the Fabricator menu open at that block, checked with stillValid; spectators refused"),
             Map.entry("FabricatorStorageActionPayload", "acts only through the Fabricator menu open at that block; the menu's own storage rules apply"),
             Map.entry("FabricatorPatternPayload", "acts only through the Fabricator menu open at that block, checked with stillValid; spectators refused"),
+            Map.entry("StationSharePayload", "acts only through the station menu open at that block, checked with stillValid, for its builder or an op; spectators refused"),
             Map.entry("ThrustInputPayload", "flight input, one latest value kept; speed is validated against body stats by ServerFlightHandler"),
             Map.entry("GForcePayload", "a reported pull, capped by GForce.mostReported for the body's own thrust and ignored after a server move"),
             Map.entry("BodyHeadingPayload", "the latest heading only: non-finite angles dropped, the turn rate capped by BodyTurning.rate"),

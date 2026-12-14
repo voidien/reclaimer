@@ -37,6 +37,8 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private UUID id = UUID.randomUUID();
     @Nullable
     private UUID owner;
+    /** The players the owner shared the station's HUD marker with. */
+    private final StationShares shares = new StationShares();
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
     private final StationGoggles goggles = new StationGoggles();
@@ -126,6 +128,20 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Nullable
     public UUID owner() {
         return owner;
+    }
+
+    @Override
+    public java.util.List<UUID> sharedWith() {
+        return owner == null ? java.util.List.of() : shares.players();
+    }
+
+    @Override
+    public boolean share(UUID player, boolean on) {
+        if (owner == null || player.equals(owner) || !shares.set(player, on)) {
+            return false;
+        }
+        setChanged();
+        return true;
     }
 
     public void setOwner(@Nullable UUID owner) {
@@ -839,6 +855,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             id = tag.getUUID("station_id");
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        shares.load(tag);
         stationName = tag.getString("station_name");
         stored = Math.max(0, tag.getInt("energy"));
         hold = !tag.contains("hold") || tag.getBoolean("hold");
@@ -870,6 +887,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
+        shares.save(tag);
         tag.putString("station_name", stationName);
         tag.putInt("energy", stored);
         tag.putBoolean("hold", hold);

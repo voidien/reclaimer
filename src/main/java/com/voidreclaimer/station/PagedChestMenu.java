@@ -190,6 +190,12 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
         return pos;
     }
 
+    /** The block entity whose chest it shows, on the server; null on the client. */
+    @javax.annotation.Nullable
+    public Host host() {
+        return host;
+    }
+
     @javax.annotation.Nullable
     @Override
     public FarMenus.Check far() {
