@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModDamageTypes;
 import com.voidreclaimer.core.AwayLedger;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.motion.RejoinPlace;
 import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
@@ -119,23 +120,36 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
 
     /**
      * A player's line: the level and the vessel (Sable's id for it) they logged out aboard, its name then if it had one, the overworld's
-     * game time they logged out, and what took the vessel, if anything did.
+     * game time they logged out, what took the vessel, if anything did, and their place in it, if no other rule carries them back
+     * (flying in its frame: {@code RejoinPlace}; a line saved before it, or one waiting for its vessel, has none).
      */
-    public record Aboard(ResourceKey<Level> level, UUID vessel, Optional<String> name, long loggedOut, Optional<Lost> lost) {
+    public record Aboard(ResourceKey<Level> level, UUID vessel, Optional<String> name, long loggedOut, Optional<Lost> lost,
+            Optional<RejoinPlace.Place> place) {
         public static final Codec<Aboard> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ModCodecs.key(Registries.DIMENSION).fieldOf("level").forGetter(Aboard::level),
                 UUIDUtil.STRING_CODEC.fieldOf("vessel").forGetter(Aboard::vessel),
                 Codec.STRING.optionalFieldOf("name").forGetter(Aboard::name),
                 Codec.LONG.optionalFieldOf("logged_out", 0L).forGetter(Aboard::loggedOut),
-                Lost.CODEC.optionalFieldOf("lost").forGetter(Aboard::lost)).apply(instance, Aboard::new));
+                Lost.CODEC.optionalFieldOf("lost").forGetter(Aboard::lost),
+                RejoinPlace.Place.CODEC.optionalFieldOf("hull_place").forGetter(Aboard::place)).apply(instance, Aboard::new));
+
+        /** A line with no place in its vessel. */
+        public Aboard(ResourceKey<Level> level, UUID vessel, Optional<String> name, long loggedOut, Optional<Lost> lost) {
+            this(level, vessel, name, loggedOut, lost, Optional.empty());
+        }
 
         /** A line written at logout: nothing has taken the vessel yet. */
         public static Aboard at(ResourceKey<Level> level, UUID vessel, Optional<String> name, long loggedOut) {
             return new Aboard(level, vessel, name, loggedOut, Optional.empty());
         }
 
+        /** The same, with the player's place in the vessel ({@code RejoinPlace}). */
+        public static Aboard at(ResourceKey<Level> level, UUID vessel, Optional<String> name, long loggedOut, Optional<RejoinPlace.Place> place) {
+            return new Aboard(level, vessel, name, loggedOut, Optional.empty(), place);
+        }
+
         Aboard lostTo(Lost lost) {
-            return new Aboard(level, vessel, name, loggedOut, Optional.of(lost));
+            return new Aboard(level, vessel, name, loggedOut, Optional.of(lost), place);
         }
     }
 
@@ -386,7 +400,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         long now = server.overworld().getGameTime();
         if (vessel != null) {
             Optional<String> name = Optional.ofNullable(vessel.getName()).filter(text -> !text.isEmpty());
-            set(server, ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(), name, now)));
+            set(server, ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(), name, now, RejoinPlace.at(player, vessel))));
         } else if (waitingFor != null) {
             Optional<String> name = had.filter(line -> line.vessel().equals(waitingFor)).flatMap(Aboard::name);
             set(server, ledger.with(id, Aboard.at(player.level().dimension(), waitingFor, name, now)));
@@ -402,7 +416,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     /**
      * How far off its vessel's box, in blocks, a body flying in that vessel's frame still counts as aboard it at a logout: a guest hovering
      * on a deck with thrusters on, whom its Gravity Generator's field has let go (1.9 blocks off the deck in the LAN look,
-     * rejoin-hovering-guest-left). Small, so one flying round the vessel is not taken with it.
+     * carry-hovering-guest). Small, so one flying round the vessel is not taken with it.
      */
     static final double HOVER_MARGIN = 3.0;
 
@@ -431,7 +445,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
      * What a logout of {@code player} now would write in this ledger, and why, for {@code debug ledger crew_away why} (the carry builder's
      * and review's idea, debug-away-why): read-only, so a play tester checks the carry before logging out, not after a rejoin. The first
      * line is the verdict ({@link #logoutVerdict}); then the line the ledger holds now and whether they are armed; and, for a hovering
-     * body, what a rejoin while the vessel stays loaded does (known issue rejoin-hovering-guest-left).
+     * body, what a rejoin while the vessel stays loaded does (rejoin-hull-place).
      */
     public static List<String> logoutNow(ServerPlayer player) {
         List<String> lines = new java.util.ArrayList<>();
@@ -455,8 +469,8 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         lines.add("The ledger now: " + had.map(line -> "aboard " + line.name().orElse(line.vessel().toString())
                 + (line.lost().isPresent() ? ", lost to a black hole" : "")).orElse("no line") + "; armed: " + (armed(player.getUUID()) ? "yes" : "no"));
         if (hovering) {
-            lines.add("A rejoin while that vessel stays loaded (another player aboard, or a lit Relay) drops a hovering guest's line:"
-                    + " they come back where they logged out (rejoin-hovering-guest-left); log out seated, or standing with thrusters off");
+            lines.add("A rejoin while that vessel stays loaded (another player aboard, or a lit Relay) puts a hovering guest back at their"
+                    + " place on it as it is then, at its speed there (rejoin-hull-place)");
         }
         return lines;
     }
@@ -518,6 +532,13 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         } else if (loaded(server, line.get()) && !behind(server, line.get())) {
             // Loaded and still behind, its catch-up is yet to come and carries its armed crew: armed, as the tick keeps one (crew-login-behind).
             set(server, ledger.without(player.getUUID()));
+            // Loaded and caught up, it went on while they were away (the host aboard, a lit Relay): one flying in its frame is put back at
+            // their place on it, as it is now (rejoin-hull-place); a held or seated one is carried by their hold or seat.
+            if (line.get().place().isPresent() && player.level().dimension().equals(line.get().level())
+                    && Holds.ship(player.level(), line.get().vessel()) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+                // Once their client confirms where it is, as the catch-up waits for its armed crew (bh5-kick-resend).
+                RejoinPlace.later(player, ship.getUniqueId(), line.get().place().get());
+            }
         } else {
             ARMED.put(player.getUUID(), new Armed(server.getTickCount(), player.level().dimension(), player.position()));
         }

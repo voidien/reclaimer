@@ -129,6 +129,16 @@ class CrewAwayTest {
         assertEquals(id("void_reclaimer", "medium"), CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow().of(GUEST).orElseThrow().lost().orElseThrow().kind());
     }
 
+    /** A line's place in its vessel is saved and read back, and kept when the vessel is marked lost (rejoin-hull-place). */
+    @Test
+    void aLinesPlaceInItsVesselIsSavedAndKeptWhenLost() {
+        var place = new com.voidreclaimer.ship.motion.RejoinPlace.Place(new Vec3(4.25, 66.0, -3.5), new Vec3(0.6, -0.8, 0.0));
+        CrewAway ledger = CrewAway.EMPTY.with(GUEST, CrewAway.Aboard.at(SPACE, SHIP, Optional.empty(), 7L, Optional.of(place)));
+        CompoundTag nbt = (CompoundTag) CrewAway.CODEC.encodeStart(NbtOps.INSTANCE, ledger).getOrThrow();
+        assertEquals(ledger, CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
+        assertEquals(Optional.of(place), ledger.lost(SPACE, SHIP, HOLE, Set.of()).of(GUEST).orElseThrow().place());
+    }
+
     /** A line saved before a field was added reads, with that field's default. */
     @Test
     void aLineWithoutItsLaterFieldsReads() {
@@ -137,7 +147,7 @@ class CrewAwayTest {
         line.putString("vessel", SHIP.toString());
         CompoundTag nbt = new CompoundTag();
         nbt.put(GUEST.toString(), line);
-        assertEquals(Optional.of(new CrewAway.Aboard(SPACE, SHIP, Optional.empty(), 0L, Optional.empty())),
+        assertEquals(Optional.of(new CrewAway.Aboard(SPACE, SHIP, Optional.empty(), 0L, Optional.empty(), Optional.empty())),
                 CrewAway.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow().of(GUEST));
     }
 
