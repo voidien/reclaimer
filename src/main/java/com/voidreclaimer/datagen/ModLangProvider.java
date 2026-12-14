@@ -2820,6 +2820,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.hud_link.tooltip", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
         add("replicator.void_reclaimer.description.hud_link", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
         add("tooltip.void_reclaimer.hud_link_fitted", "HUD Link fitted");
+        // The Body tab's HUD Link socket (hud-link-fit).
+        add("body.void_reclaimer.hud_link.name", "HUD Link socket");
+        add("body.void_reclaimer.hud_link.mark", "HL");
+        add("body.void_reclaimer.hud_link.hint", "Fit a HUD Link here: it completes your HUD.");
+        add("body.void_reclaimer.hud_link.none", "No HUD Link in your inventory: the Replicator makes one.");
+        add("body.void_reclaimer.hud_link.click_fit", "Click to fit in the core");
+        add("body.void_reclaimer.hud_link.remove", "Remove the HUD Link");
+        add("message.void_reclaimer.hud_link.not_a_link", "That is not a HUD Link.");
+        add("message.void_reclaimer.hud_link.no_core", "Your body has no core to carry a HUD Link.");
+        add("message.void_reclaimer.hud_link.already", "Your core already carries a HUD Link.");
+        add("message.void_reclaimer.hud_link.drone_body", "A drone body's core takes no HUD Link.");
+        add("message.void_reclaimer.hud_link.spectator", "A spectator can't fit or remove a HUD Link.");
+        add("message.void_reclaimer.hud_link.no_room", "No free inventory slot for the HUD Link.");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
         add(ModItems.GRAVIMETER.get(), "Gravimeter");
         add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");

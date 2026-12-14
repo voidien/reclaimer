@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.Casing;
+import com.voidreclaimer.api.body.HudLink;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.Socket;
@@ -15,6 +16,7 @@ import com.voidreclaimer.client.hud.HudPiece;
 import com.voidreclaimer.client.render.body.BodyLook;
 import com.voidreclaimer.client.render.body.BodyRigSpec;
 import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.body.assembly.BodyPairs;
@@ -622,6 +624,8 @@ final class BodyPanel {
             ty += 11;
         }
 
+        ty = renderHudLink(graphics, player, view, socketId, tx, ty, mouseX, mouseY, hover);
+
         // What can go there from the inventory. A section or module put where one already is swaps with it, so a filled socket or mount
         // says so, and offers to queue only the other designs that fit: the one just installed, offered again, read as if it had not
         // gone in (2026-11-21, a mount first, then a socket).
@@ -697,6 +701,109 @@ final class BodyPanel {
             int hintY = ty + (candidates.size() + perRow - 1) / perRow * STEP + 1;
             graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("body.void_reclaimer.pair_hint").getString(), rightWidth() - 4), tx, hintY, Kit.DIM, false);
         }
+    }
+
+    /**
+     * The HUD Link socket (docs/design/ui.md, "HUD Link"), under the core's mounts while the core section is open with no other mount
+     * chosen, or its core chosen: the fitted Link with a [Remove], or an empty socket with a hint and the Links in the inventory to click.
+     * Only on the core a Link goes on ({@link HudLinks#socket}). Gives back where the next line goes.
+     */
+    private int renderHudLink(GuiGraphics graphics, LocalPlayer player, BodyView view, String socketId, int tx, int ty, int mouseX, int mouseY,
+                              Hover hover) {
+        BodyData.Mount core = HudLinks.socket(view.data());
+        if (core == null || !core.socket().equals(socketId) || (selectedMount != null && !selectedMount.equals(core))) {
+            return ty;
+        }
+        ItemStack link = HudLink.carries(view.data().module(core))
+                ? view.data().module(core).get(com.voidreclaimer.registry.ModDataComponents.HUD_LINK.get()).stack() : ItemStack.EMPTY;
+        int sx = tx + 1;
+        // The words start past the slot and a gap: the slot sits a pixel in, where a section's icon sits flush.
+        int indent = NAME_INDENT + 3;
+        Kit.slot(graphics, sx - 1, ty - 1, false);
+        boolean over = inside(mouseX, mouseY, sx, ty, SLOT, SLOT);
+        if (link.isEmpty()) {
+            graphics.drawCenteredString(font, Component.translatable(HUD_LINK_MARK), sx + 8, ty + 4, Kit.RIM);
+            if (over) {
+                hover.stack = ItemStack.EMPTY;
+                hover.emptyMount = List.of(Component.translatable(HUD_LINK_NAME), Component.translatable(HUD_LINK_HINT).withColor(Kit.DIM));
+            }
+            var hint = font.split(Component.translatable(HUD_LINK_HINT), rightWidth() - indent - 4);
+            // One line sits level with the slot's middle, as a fitted Link's name does; two or more start at its top.
+            int lineY = hint.size() == 1 ? ty + 4 : ty;
+            for (var seq : hint) {
+                graphics.drawString(font, seq, tx + indent, lineY, Kit.DIM, false);
+                lineY += 10;
+            }
+            ty = Math.max(ty + STEP, lineY + 1);
+            List<Integer> links = hudLinkCandidates(player);
+            if (links.isEmpty()) {
+                for (var seq : font.split(Component.translatable(HUD_LINK_NONE), rightWidth() - 4)) {
+                    graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
+                    ty += 10;
+                }
+                return ty + 3;
+            }
+            int perRow = Math.max(1, (rightWidth() - 2) / STEP);
+            for (int i = 0; i < links.size(); i++) {
+                int cx = tx + 1 + (i % perRow) * STEP;
+                int cy = ty + 1 + (i / perRow) * STEP;
+                int slot = links.get(i);
+                ItemStack stack = player.getInventory().items.get(slot);
+                HudLinks.Fit check = HudLinks.canFit(view.data(), stack);
+                boolean on = inside(mouseX, mouseY, cx, cy, SLOT, SLOT);
+                Kit.slot(graphics, cx - 1, cy - 1, false);
+                if (on) {
+                    graphics.fill(cx, cy, cx + SLOT, cy + SLOT, Kit.ROW);
+                }
+                graphics.renderItem(stack, cx, cy);
+                graphics.renderItemDecorations(font, stack, cx, cy);
+                if (check != HudLinks.Fit.OK) {
+                    graphics.fill(cx, cy, cx + SLOT, cy + SLOT, 0xA0101418);
+                }
+                Component blocked = check == HudLinks.Fit.OK ? null : Component.translatable(HudLinks.messageKey(check));
+                if (on) {
+                    hover.item(stack, cx, cy);
+                    hover.line = blocked == null ? Component.translatable(HUD_LINK_CLICK).withColor(Kit.ACCENT) : blocked.copy().withColor(Kit.CAUTION);
+                }
+                Runnable fit = () -> PacketDistributor.sendToServer(BodyActionPayload.fitHudLink(slot));
+                regions.add(new Region(cx, cy, SLOT, SLOT, fit));
+                spot(graphics, cx, cy, (n, of) -> RecipeRows.install(n, of, stack.getHoverName(), blocked), fit);
+            }
+            return ty + (links.size() + perRow - 1) / perRow * STEP + 3;
+        }
+        graphics.renderItem(link, sx, ty);
+        if (over) {
+            hover.item(link, sx, ty);
+        }
+        Component remove = Component.translatable("body.void_reclaimer.remove");
+        Component name = link.getHoverName();
+        int nameRoom = sectionNameRoom(rightWidth(), font.width(remove)) - (indent - NAME_INDENT);
+        graphics.drawString(font, HudPiece.cut(font, name, nameRoom), tx + indent, ty + 4, Kit.TEXT, false);
+        int rx = rightX() + rightWidth() - font.width(remove) - 2;
+        boolean onRemove = inside(mouseX, mouseY, rx, ty + 3, font.width(remove), 10);
+        graphics.drawString(font, remove, rx, ty + 4, onRemove ? Kit.CAUTION : Kit.DIM, false);
+        press(graphics, rx, ty + 3, font.width(remove), 10, Component.translatable(HUD_LINK_REMOVE),
+                () -> PacketDistributor.sendToServer(BodyActionPayload.removeHudLink()));
+        return ty + STEP + 3;
+    }
+
+    static final String HUD_LINK_NAME = "body.void_reclaimer.hud_link.name";
+    static final String HUD_LINK_MARK = "body.void_reclaimer.hud_link.mark";
+    static final String HUD_LINK_HINT = "body.void_reclaimer.hud_link.hint";
+    static final String HUD_LINK_NONE = "body.void_reclaimer.hud_link.none";
+    static final String HUD_LINK_CLICK = "body.void_reclaimer.hud_link.click_fit";
+    static final String HUD_LINK_REMOVE = "body.void_reclaimer.hud_link.remove";
+
+    /** The inventory slots holding a HUD Link, one per slot, in order. */
+    private static List<Integer> hudLinkCandidates(LocalPlayer player) {
+        List<Integer> slots = new ArrayList<>();
+        var items = player.getInventory().items;
+        for (int i = 0; i < items.size(); i++) {
+            if (HudLink.isLink(items.get(i))) {
+                slots.add(i);
+            }
+        }
+        return slots;
     }
 
     /** Installs a part; with shift held, the same on the other side of the body too, if there is one and a second part to fit. */
