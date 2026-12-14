@@ -1856,6 +1856,8 @@
   "message.void_reclaimer.holo.source": "Showing: %s",
   "message.void_reclaimer.hud_link.already": "Your core already carries a HUD Link.",
   "message.void_reclaimer.hud_link.drone_body": "A drone body's core takes no HUD Link.",
+  "message.void_reclaimer.hud_link.gift_given": "Your HUD now waits for a HUD Link in your core. One is in your inventory: fit it in the Body tab.",
+  "message.void_reclaimer.hud_link.gift_waiting": "Your HUD now waits for a HUD Link in your core. One waits for a free inventory slot.",
   "message.void_reclaimer.hud_link.no_core": "Your body has no core to carry a HUD Link.",
   "message.void_reclaimer.hud_link.no_room": "No free inventory slot for the HUD Link.",
   "message.void_reclaimer.hud_link.not_a_link": "That is not a HUD Link.",
