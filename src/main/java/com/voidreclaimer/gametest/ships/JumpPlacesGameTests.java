@@ -47,7 +47,7 @@ public final class JumpPlacesGameTests {
             ServerPlayer respawned = null;
             HeldDecks.Deck deck = null;
             try {
-                JumpPlaces.Mark open = JumpMarks.mark(player, "Open").orElseThrow();
+                com.voidreclaimer.marks.Waypoint open = JumpMarks.mark(player, "Open").orElseThrow();
                 helper.assertTrue(open.at().distanceTo(player.position()) < 1e-6 && open.dimension().equals(space.dimension()),
                         "a mark in open space is not the body's spot: " + open);
 
@@ -56,22 +56,23 @@ public final class JumpPlacesGameTests {
                 helper.assertTrue(Holds.of(player) != null, "the body is not held on the deck");
                 Vector3dc middle = deck.ship().logicalPose().position();
                 Vec3 vessel = new Vec3(middle.x(), middle.y(), middle.z());
-                JumpPlaces.Mark aboard = JumpMarks.mark(player, "Deck").orElseThrow();
+                com.voidreclaimer.marks.Waypoint aboard = JumpMarks.mark(player, "Deck").orElseThrow();
                 helper.assertTrue(aboard.at().distanceTo(vessel) < 1e-6 && aboard.at().distanceTo(player.position()) > 1.0,
                         "a mark aboard is not the vessel's middle: " + aboard + ", vessel " + vessel + ", body " + player.position());
                 JumpMarks.mark(player, "open").orElseThrow();
-                helper.assertTrue(JumpMarks.of(player).marks().stream().map(JumpPlaces.Mark::name).toList().equals(List.of("open", "Deck"))
-                        && JumpMarks.of(player).mark("Open").orElseThrow().at().distanceTo(vessel) < 1e-6, "a mark of a taken name did not move it: " + JumpMarks.of(player));
+                helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(player).list().stream().map(com.voidreclaimer.marks.Waypoint::name).toList().equals(List.of("open", "Deck"))
+                        && com.voidreclaimer.marks.PlayerWaypoints.of(player).named("Open").orElseThrow().at().distanceTo(vessel) < 1e-6, "a mark of a taken name did not move it: " + JumpMarks.of(player));
                 helper.assertTrue(JumpMarks.unmark(player, "OPEN") && !JumpMarks.unmark(player, "Open"), "an unmark took nothing, or took a mark twice");
                 JumpMarks.mark(player, "Open").orElseThrow();
-                JumpPlaces before = JumpMarks.of(player);
+                com.voidreclaimer.marks.Waypoints before = com.voidreclaimer.marks.PlayerWaypoints.of(player);
 
                 Holds.release(player);
                 TestPlayers.endSpawnProtection(player);
                 player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
                 helper.assertTrue(player.isDeadOrDying(), "the body did not die");
                 respawned = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
-                helper.assertTrue(JumpMarks.of(respawned).equals(before), "the marks did not outlive the death: " + JumpMarks.of(respawned) + ", were " + before);
+                helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(respawned).equals(before) && before.size() == 2,
+                        "the marks did not outlive the death: " + com.voidreclaimer.marks.PlayerWaypoints.of(respawned) + ", were " + before);
                 helper.succeed();
             } finally {
                 if (deck != null) {
@@ -106,10 +107,10 @@ public final class JumpPlacesGameTests {
                 helper.assertTrue(Holds.of(player) == null, "the seated player is held, so the Helm is not what is tried");
                 Vector3dc middle = deck.ship().logicalPose().position();
                 Vec3 vessel = new Vec3(middle.x(), middle.y(), middle.z());
-                JumpPlaces.Mark helm = JumpMarks.mark(player, "  Helm\u00a7c  ").orElseThrow();
+                com.voidreclaimer.marks.Waypoint helm = JumpMarks.mark(player, "  Helm\u00a7c  ").orElseThrow();
                 helper.assertTrue(helm.at().distanceTo(vessel) < 1e-6, "a mark at the Helm is not the vessel's middle: " + helm + ", vessel " + vessel);
                 helper.assertTrue(helm.name().equals("Helm"), "the name was not kept clean: '" + helm.name() + "'");
-                helper.assertTrue(JumpMarks.mark(player, " \u00a7 ").isEmpty() && JumpMarks.of(player).marks().size() == 1, "a name with nothing left was kept");
+                helper.assertTrue(JumpMarks.mark(player, " \u00a7 ").isEmpty() && com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == 1, "a name with nothing left was kept");
                 helper.succeed();
             } finally {
                 player.stopRiding();

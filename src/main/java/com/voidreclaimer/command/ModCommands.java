@@ -302,8 +302,9 @@ public final class ModCommands {
     private static int jumpMark(CommandSourceStack source, ServerPlayer player, String name) {
         var mark = com.voidreclaimer.ship.jump.JumpMarks.mark(player, name);
         if (mark.isEmpty()) {
-            source.sendFailure(Component.literal(player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size()
-                    + " marks, the most (jump.mostMarks)"));
+            source.sendFailure(Component.literal(com.voidreclaimer.ship.jump.JumpPlaces.cleanName(name).isEmpty()
+                    ? "No name is left of \"" + name + "\" once it is clean"
+                    : player.getScoreboardName() + " has " + com.voidreclaimer.marks.PlayerWaypoints.of(player).size() + " waypoints, the most (jump.mostMarks)"));
             return 0;
         }
         var at = mark.get().at();
@@ -324,7 +325,7 @@ public final class ModCommands {
         if (mark.isEmpty()) {
             source.sendFailure(Component.literal(com.voidreclaimer.ship.jump.JumpPlaces.cleanName(name).isEmpty()
                     ? "No name is left of \"" + name + "\" once it is clean"
-                    : player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size() + " marks, the most (jump.mostMarks)"));
+                    : player.getScoreboardName() + " has " + com.voidreclaimer.marks.PlayerWaypoints.of(player).size() + " waypoints, the most (jump.mostMarks)"));
             return 0;
         }
         String kept = mark.get().name();
@@ -334,11 +335,12 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code debug jumpplaces <player> clear}: empties the list the player sees; a mark that could not be read is left as saved. */
+    /** {@code debug jumpplaces <player> clear}: empties the list the player sees, waypoints and known places; a waypoint that could not be read is left as saved. */
     private static int jumpPlacesClear(CommandSourceStack source, ServerPlayer player) {
         var before = com.voidreclaimer.ship.jump.JumpMarks.clear(player);
-        source.sendSuccess(() -> Component.literal("Cleared " + player.getScoreboardName() + ": " + before.marks().size() + " marks, " + before.known().size()
-                + " known places" + (before.unreadMarks().isEmpty() ? "" : " (" + before.unreadMarks().size() + " marks that cannot be read are kept as saved)")), false);
+        source.sendSuccess(() -> Component.literal("Cleared " + player.getScoreboardName() + ": " + before.waypoints().size() + " waypoints, "
+                + before.places().known().size() + " known places" + (before.waypoints().unread().isEmpty() ? ""
+                : " (" + before.waypoints().unread().size() + " waypoints that cannot be read are kept as saved)")), false);
         return 1;
     }
 
@@ -388,8 +390,9 @@ public final class ModCommands {
 
     private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
         var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
-        for (var mark : places.marks()) {
+        var marks = com.voidreclaimer.marks.PlayerWaypoints.of(player).list();
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + marks.size() + " marks (their waypoints), " + places.known().size() + " known places"), false);
+        for (var mark : marks) {
             source.sendSuccess(() -> Component.literal("  mark " + mark.name() + ": " + jumpPlaceWhere(player, mark.dimension(), mark.at())), false);
         }
         for (var known : places.known()) {
@@ -1673,6 +1676,18 @@ public final class ModCommands {
                                         .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
                                         .then(Commands.literal("clear")
                                                 .executes(ctx -> jumpPlacesClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                        .then(Commands.literal("waypoints")
+                                .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.command(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.command(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
+                                        .then(Commands.literal("add")
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.add(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                StringArgumentType.getString(ctx, "name")))))
+                                        .then(Commands.literal("remove")
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.remove(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                StringArgumentType.getString(ctx, "name")))))))
                         .then(Commands.literal("jumpgo")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("place", StringArgumentType.greedyString())

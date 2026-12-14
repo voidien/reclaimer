@@ -104,7 +104,7 @@ public final class PinPlacesGameTests {
             UUID id = BlockIdentity.idOf(chest).orElseThrow();
             HudMarks.Pin pin = new HudMarks.Pin(GlobalPos.of(space.dimension(), plot), Optional.of(id),
                     Optional.of(Ships.worldCentre(space, plot)), Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.CHEST)));
-            player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin), List.of()));
+            player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
             List<CustomPacketPayload> got = TestPlayers.record(player, PinPlacesPayload.TYPE, SyncAttachmentsPayload.TYPE);
             body.accept(new Rig(player, deck, plot, got));
         });

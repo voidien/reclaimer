@@ -116,9 +116,7 @@ public final class JumpCheckGameTests {
                 Vec3 start = JumpGoGameTests.middle(deck);
                 Vec3 target = start.add(0, 0, 600);
                 Vec3 unvisited = start.add(0, 0, -900);
-                pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Far", space.dimension(), target), 32).orElseThrow()
-                        .withMark(new JumpPlaces.Mark("Unvisited", space.dimension(), unvisited), 32).orElseThrow()
-                        .withMark(new JumpPlaces.Mark("Elsewhere", Level.NETHER, new Vec3(0, 64, 0)), 32).orElseThrow());
+                pilot.setData(ModAttachments.JUMP_PLACES, new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Far", space.dimension(), target), com.voidreclaimer.marks.Waypoint.mark("Unvisited", space.dimension(), unvisited), com.voidreclaimer.marks.Waypoint.mark("Elsewhere", Level.NETHER, new Vec3(0, 64, 0))), java.util.List.of()));
                 BlockPos rock = BlockPos.containing(target);
                 space.setBlock(rock, Blocks.STONE.defaultBlockState(), 3);
                 Pig pig = JumpGoGameTests.loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
