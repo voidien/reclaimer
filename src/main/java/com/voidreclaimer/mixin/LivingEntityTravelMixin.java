@@ -49,6 +49,15 @@ abstract class LivingEntityTravelMixin {
                 return;
             }
         }
+        // A big body adrift turns after its view at its own rate, as in flight (BodyTurning.turn, which ThrusterFlight.travel runs there):
+        // one let go by the frame it was parked in starts from where it stood (BodyTurning.resume) rather than snapping to its view, so its
+        // boxes and its first-person cockpit don't jump (known issue L46, camcheck board-leave).
+        if ((Object) this instanceof Player adrift && adrift.isLocalPlayer() && ThrusterFlight.adrift(adrift)) {
+            Vec3 push = com.voidreclaimer.body.BodyTurning.turn(adrift);
+            if (push.lengthSqr() > 0.0) {
+                adrift.move(net.minecraft.world.entity.MoverType.SELF, push);
+            }
+        }
         // A player let go off a deck with its thrusters off drifts on, with no drag and no push of its own (space.hold.Drift).
         if ((Object) this instanceof Player drifting && drifting.isLocalPlayer() && com.voidreclaimer.space.hold.Drift.travel(drifting)) {
             ci.cancel();

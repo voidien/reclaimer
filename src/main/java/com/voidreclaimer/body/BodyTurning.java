@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A big body's turn: the view moves at once and the body follows, as fast as its weight lets it, pushed off anything in its way. It runs
- * in flight, so a body that isn't flying simply points where it looks. A small body has no state here and always points at its view.
+ * in flight and adrift (thrusters off in zero-G, {@code ThrusterFlight.adrift}), so a body that does neither simply points where it looks.
+ * A small body has no state here and always points at its view.
  */
 public final class BodyTurning {
     /** Further in a tick than any body flies: it was moved, by a teleport or a link, and starts again at its view. */
