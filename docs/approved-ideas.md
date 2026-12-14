@@ -179,7 +179,7 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Moved from "Ideas for the owner" on 2026-12-12
 
-- (n1212c-idea-parked-helm-holds-catchup) **A parked Helm holds its vessel where it woke during an orbit catch-up**, as a Station Anchor does (`ShipCatchUpRules`, `ANCHOR_HOLDS`): a parked vessel would then not land braking under a coasting guest (`carried-coast-hull-change`) (the reviewer's idea). (section: blackholes)
+- ~~(n1212c-idea-parked-helm-holds-catchup) **A parked Helm holds its vessel where it woke during an orbit catch-up**, as a Station Anchor does (`ShipCatchUpRules`, `ANCHOR_HOLDS`): a parked vessel would then not land braking under a coasting guest (`carried-coast-hull-change`) (the reviewer's idea). (section: blackholes)~~ **Built (2026-12-12, `parked-helm-holds-catchup`, merge ae69b26b0).**
   - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-parked-helm-holds-catchup`): A parked Helm holds its vessel where it woke during an orbit catch-up: **Build it** Being built in solo 12-12c: "If it makes sense".
 
 ### Moved from "Ideas for the owner" on 2026-12-13
