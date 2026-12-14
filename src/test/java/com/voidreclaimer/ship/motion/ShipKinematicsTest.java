@@ -114,4 +114,24 @@ class ShipKinematicsTest {
         assertEquals(0.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 0.0, 8), 1e-9);
         assertEquals(32.0, ShipKinematics.furthestPull(Vec3.ZERO, new Vec3(1.6, 0, 0), Vec3.ZERO, new Vec3(0, 2, 0), Vec3.ZERO, tick, -3), 1e-9);
     }
+
+    /** A look kept in the hull's frame turns with the hull, and the yaw and pitch read off it look that way again (rejoin-hull-place). */
+    @Test
+    void aLookKeptInTheHullTurnsWithItAndReadsBackAsAPlayersAngles() {
+        Quaterniond tilted = new Quaterniond().rotateXYZ(0.3, -1.1, 0.7);
+        Vec3 look = Vec3.directionFromRotation(20f, 130f);
+        assertClose(look, ShipKinematics.lookAtHull(ShipKinematics.lookInHull(look, tilted), tilted));
+        // Kept while the hull stood still, then turned a quarter about up: east becomes north.
+        Vec3 kept = ShipKinematics.lookInHull(new Vec3(1, 0, 0), new Quaterniond());
+        assertClose(new Vec3(0, 0, -1), ShipKinematics.lookAtHull(kept, new Quaterniond().rotateY(Math.PI / 2)));
+        for (float[] angles : new float[][] {{0f, 0f}, {130f, 20f}, {-75f, -60f}, {179f, 89f}}) {
+            float[] read = ShipKinematics.yawPitch(Vec3.directionFromRotation(angles[1], angles[0]).scale(3), 0f);
+            assertEquals(angles[0], read[0], 0.02, "yaw (vanilla's table of sines is coarse)");
+            assertEquals(angles[1], read[1], 0.02, "pitch");
+        }
+        // Straight down keeps the yaw it is given.
+        float[] down = ShipKinematics.yawPitch(new Vec3(0, -1, 0), 42f);
+        assertEquals(42f, down[0], 1e-6);
+        assertEquals(90f, down[1], 1e-3);
+    }
 }

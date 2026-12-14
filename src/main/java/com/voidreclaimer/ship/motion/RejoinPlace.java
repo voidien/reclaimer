@@ -1,0 +1,154 @@
+package com.voidreclaimer.ship.motion;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.AddSpeedPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.jump.Jumps;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaterniond;
+
+/**
+ * Puts a guest who logged out flying in a vessel's frame back at their place on it at the rejoin, when the vessel stayed loaded meanwhile
+ * and moved on (rejoin-hull-place, the owner's "Build it" on n1213a-idea-rejoin-hull-place; known issue rejoin-hovering-guest-left). The
+ * place is written with the guest's line in the crew ledger ({@code CrewAway.Aboard}) at logout: where the body was in the vessel's own
+ * (plot) coordinates, which a change of its blocks or its centre of mass does not move, and where it looked, in the hull's own frame.
+ *
+ * <p>A held body is carried by its saved hold, a seated one by its seat, and one whose vessel was unloaded or is still to be caught up by the
+ * orbit catch-up ({@link ShipCatchUp}, its armed crew): none of those is placed here. The rest is the catch-up's carry of an armed guest for
+ * one body: a relative teleport (the client keeps its speed), the speed of the hull at that spot less the body's own sent to add, with the
+ * hull's frame ({@code ShipFrame.carried}) for their dampener, and the place the server waits for their client to confirm kept on the hull
+ * ({@link CarriedResend}), so a resend lands on it.
+ *
+ * <p>Not at the login itself: a client still loading the world confirms no teleport until it is through, and 20 ticks on the server
+ * sends the login's teleport again, absolute, which zeroes the speed sent before it (bh5-kick-resend). So the guest waits ({@link #later})
+ * until their client has confirmed where it is, at most {@code ship.catchUpWaitTicks}, as the orbit catch-up waits for its armed crew.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class RejoinPlace {
+    /**
+     * Where a body was in its vessel as it logged out: {@code plot}, its feet in the vessel's own coordinates, and {@code look}, the way it
+     * looked, in the hull's own frame.
+     */
+    public record Place(Vec3 plot, Vec3 look) {
+        public static final Codec<Place> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Vec3.CODEC.fieldOf("plot").forGetter(Place::plot),
+                Vec3.CODEC.fieldOf("look").forGetter(Place::look)).apply(instance, Place::new));
+    }
+
+    private RejoinPlace() {}
+
+    /** A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, and the tick they came. */
+    private record Waiting(UUID vessel, Place place, int since) {}
+
+    /* Side: server, on its thread only (the login event and the server's tick). */
+    private static final Map<UUID, Waiting> WAITING = new HashMap<>();
+
+    /**
+     * Puts {@code player}, just logged in, at {@code place} on the vessel {@code vessel} once their client has confirmed where it is, or once
+     * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
+     */
+    public static void later(ServerPlayer player, UUID vessel, Place place) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount()));
+    }
+
+    /** Whether {@code player} waits to be put back at their place on a vessel ({@link #later}). */
+    public static boolean waiting(UUID player) {
+        return WAITING.containsKey(player);
+    }
+
+    @SubscribeEvent
+    static void afterServerTick(ServerTickEvent.Post event) {
+        if (WAITING.isEmpty()) {
+            return;
+        }
+        net.minecraft.server.MinecraftServer server = event.getServer();
+        for (Iterator<Map.Entry<UUID, Waiting>> it = WAITING.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Waiting> entry = it.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            Waiting waiting = entry.getValue();
+            if (player == null || !(Holds.ship(player.level(), waiting.vessel()) instanceof ServerSubLevel ship)) {
+                it.remove();
+                continue;
+            }
+            boolean unconfirmed = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection)
+                    .void_reclaimer$awaitingPosition() != null;
+            if (unconfirmed && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+                continue;
+            }
+            it.remove();
+            put(player, ship, waiting.place());
+        }
+    }
+
+    /** Forgets every waiting guest as the server stops. */
+    @SubscribeEvent
+    static void serverStopped(ServerStoppedEvent event) {
+        WAITING.clear();
+    }
+
+    /**
+     * {@code player}'s place in {@code vessel} as they log out aboard it, or empty for one another rule carries back: seated (riding
+     * anything) or held to a frame (a live hold, saved with the body).
+     */
+    public static Optional<Place> at(ServerPlayer player, SubLevel vessel) {
+        if (player.isPassenger() || Holds.of(player) != null) {
+            return Optional.empty();
+        }
+        Pose3dc pose = vessel.logicalPose();
+        return Optional.of(new Place(pose.transformPositionInverse(player.position()),
+                ShipKinematics.lookInHull(player.getLookAngle(), pose.orientation())));
+    }
+
+    /**
+     * Puts {@code player}, just logged in, at {@code place} in {@code ship} as it is posed now, looking the way they looked in it, and gives
+     * them the hull's speed there, so they coast on in its frame. Nothing, and false, for a body another rule carries: one riding something,
+     * held, or waiting for a saved hold.
+     */
+    public static boolean put(ServerPlayer player, ServerSubLevel ship, Place place) {
+        if (!Jumps.movable(player) || player.getExistingDataOrNull(ModAttachments.SAVED_HOLD) != null
+                || !(ship.getLevel() instanceof ServerLevel level) || player.level() != level) {
+            return false;
+        }
+        UUID id = ship.getUniqueId();
+        Pose3dc pose = ship.logicalPose();
+        Quaterniond turn = new Quaterniond(pose.orientation());
+        Vec3 middle = new Vec3(pose.position().x(), pose.position().y(), pose.position().z());
+        Vec3 at = pose.transformPosition(place.plot());
+        Vec3 from = player.position();
+        float[] look = ShipKinematics.yawPitch(ShipKinematics.lookAtHull(place.look(), turn), player.getYRot());
+        Vec3 hull = ShipHistory.pointVelocity(level, id, at);
+        Vec3 kick = ShipCatchUp.guestKick(hull, player.getData(ModAttachments.FLIGHT_TRACKER).motion());
+        // Relative, as a carry's: the client keeps the speed it has, and the kick after it adds the hull's.
+        player.connection.teleport(at.x, at.y, at.z, look[0], look[1], EnumSet.allOf(RelativeMovement.class));
+        player.setYHeadRot(look[0]);
+        Vec3 perTick = kick.scale(1 / 20.0);
+        PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(perTick, Optional.of(new AddSpeedPayload.Frame(id, middle, hull.scale(1 / 20.0)))));
+        com.voidreclaimer.flight.AddedSpeed.sent(player, perTick);
+        com.voidreclaimer.flight.ShipFrame.carried(player, id, hull.scale(1 / 20.0), middle);
+        CarriedResend.carried(player, level, id, ShipKinematics.inHull(at, middle, turn));
+        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they logged out, going {} b/s with it",
+                player.getGameProfile().getName(), ship.getName(), id, String.format(java.util.Locale.ROOT, "%.1f", at.distanceTo(from)),
+                String.format(java.util.Locale.ROOT, "%.1f", hull.length()));
+        return true;
+    }
+}

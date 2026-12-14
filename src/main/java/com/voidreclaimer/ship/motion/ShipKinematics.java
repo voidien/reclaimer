@@ -70,6 +70,31 @@ public final class ShipKinematics {
         return new Vec3(middle.x + offset.x, middle.y + offset.y, middle.z + offset.z);
     }
 
+    /** {@code look}, a direction in the world, in the hull's own frame for a ship turned by {@code turn}: turned back. */
+    public static Vec3 lookInHull(Vec3 look, Quaterniondc turn) {
+        Vector3d along = new Vector3d(look.x, look.y, look.z);
+        turn.transformInverse(along);
+        return new Vec3(along.x, along.y, along.z);
+    }
+
+    /** {@code local}, a direction in the hull's own frame ({@link #lookInHull}), in the world for a ship turned by {@code turn}. */
+    public static Vec3 lookAtHull(Vec3 local, Quaterniondc turn) {
+        Vector3d along = new Vector3d(local.x, local.y, local.z);
+        turn.transform(along);
+        return new Vec3(along.x, along.y, along.z);
+    }
+
+    /**
+     * The yaw and the pitch, in degrees as a player's ({@code Vec3.directionFromRotation}), that look along {@code look}, which need not be
+     * a unit vector; straight up or down keeps {@code yawIfVertical}. Measured with {@code atan2}, which keeps its precision near the poles.
+     */
+    public static float[] yawPitch(Vec3 look, float yawIfVertical) {
+        double flat = Math.sqrt(look.x * look.x + look.z * look.z);
+        float pitch = (float) Math.toDegrees(Math.atan2(-look.y, flat));
+        float yaw = flat < 1.0E-9 ? yawIfVertical : (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        return new float[] {yaw, pitch};
+    }
+
     /**
      * The smallest step Sable's physics can make at {@code at}, in blocks: it keeps a ship's place in single precision, in the world's
      * coordinates, so the step is that of a float at the largest of them. Measured (`shipPrecisionBench`): about 0.03 blocks 315,000
