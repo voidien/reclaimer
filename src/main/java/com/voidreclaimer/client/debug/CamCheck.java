@@ -642,6 +642,7 @@ public final class CamCheck {
         Vec3 at = camera.getPosition();
         double vesselRoll = Double.NaN;
         CamCheckMath.Frame frame;
+        boolean tallied = true;
         if (r.c.helm()) {
             Vec3[] vessel = vesselAxes(mc, player, partial, forward);
             if (vessel == null) {
@@ -660,16 +661,28 @@ public final class CamCheck {
                 r.jumpFrame = drawn;
             }
             frame = rideFrame(r, mc, player, partial, forward, up, at);
-            if (frame == null) {
+            if (letsGo(r.c) && r.notes.contains(LET_GO)) {
+                // Let go once: the body drifts off its spot and lands again, so its spot in the frame is no longer expected; jumps only.
+                frame = null;
+            }
+            if (frame == null && !letsGo(r.c)) {
                 return;
             }
-            vesselRoll = CamCheckMath.angles(frame.expectedForward(), frame.expectedUp()).roll();
-            r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
+            if (frame == null) {
+                // Written to the CSV as drawn (no error), for where the jumps came; not added up.
+                frame = new CamCheckMath.Frame(forward, up, at, forward, up, at);
+                tallied = false;
+            } else {
+                vesselRoll = CamCheckMath.angles(frame.expectedForward(), frame.expectedUp()).roll();
+                r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
+            }
         } else {
             frame = freeFrame(r, p, player, partial, forward, up, at);
         }
-        r.tally.add(frame, r.jumpOk);
-        r.jumpOk = false;
+        if (tallied) {
+            r.tally.add(frame, r.jumpOk);
+            r.jumpOk = false;
+        }
         long now = System.nanoTime();
         if (r.csv != null) {
             try {
