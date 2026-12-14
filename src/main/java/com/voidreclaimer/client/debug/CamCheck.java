@@ -207,12 +207,12 @@ public final class CamCheck {
                 Phase.cursor(30, 0, 0).roll(1), Phase.cursor(40, 60, 0).swing(), Phase.cursor(40, 0, -30).swing(), Phase.cursor(40, 0, 0))));
         add(Case.aboard("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", Seat.HELM,
                 List.of(Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
-                List.of(VR + "scene ship", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
+                List.of(VR + "scene ship", VR + "debug shiplevel", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
         // The held-frame cases (camcheck-held): the frame turns under the body, which should see it still, turning only by the cursor.
         add(Case.aboard("ship-spin", "held standing on scene ship's deck while the ship yaws, then rolls, then both with the cursor turning",
                 Seat.HELD, List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspin 0 30 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 25 0 0"),
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // The moments a frame takes the body and lets it go (camcheck-board-leave): held on a deck rolled 15°, let go, then held again.
         add(Case.aboard("board-leave", "held standing on scene ship's deck, the deck rolled 15° and stopped, then let go adrift and held"
@@ -220,14 +220,14 @@ public final class CamCheck {
                 List.of(Phase.cursor(30, 0, 0), Phase.cursor(30, 0, 0).send(VR + "debug shipspin 30 0 0"),
                         Phase.cursor(30, 0, 0).send(VR + "debug shipspin 0 0 0"), Phase.cursor(50, 0, 0).send(VR + "debug hold @s release"),
                         Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
         add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
                 + " cursor turning, then up and across, then stopped", Seat.HELD,
                 List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
                         Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 25 15 -20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // No cursor turn while seated: a seated view's turn is the seat's (vanilla's passenger turn), which the check does not follow,
         // as in seated.

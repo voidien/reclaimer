@@ -112,4 +112,37 @@ public final class ShipJumpGameTests {
             });
         });
     }
+
+    /**
+     * {@code debug shiplevel} puts a deck turned 60° about two axes back unturned, where it was, with its blocks: the camera check's
+     * held cases level the scene ship with it before each case (camera-harness).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLevelledDeckIsUnturnedWhereItWas(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        BlockPos pos = new BlockPos(577_000, 230, 0);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(60)).rotateZ(Math.toRadians(60)),
+                    (level, top) -> { });
+            helper.runAfterDelay(10, () -> {
+                var before = deck.ship().logicalPose().position();
+                Vec3 from = new Vec3(before.x(), before.y(), before.z());
+                ShipJump.level(deck.ship());
+                helper.runAfterDelay(10, () -> {
+                    try {
+                        var pose = deck.ship().logicalPose();
+                        double turned = Math.toDegrees(pose.orientation().angle());
+                        turned = Math.min(turned, 360.0 - turned);
+                        double moved = from.distanceTo(new Vec3(pose.position().x(), pose.position().y(), pose.position().z()));
+                        String facts = String.format(Locale.ROOT, "turned %.2f° from as built, moved %.3f b", turned, moved);
+                        helper.assertTrue(turned < 1.0, "the deck was not levelled: " + facts);
+                        helper.assertTrue(moved < 0.5, "levelling moved the deck: " + facts);
+                        helper.succeed();
+                    } finally {
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
+    }
 }
