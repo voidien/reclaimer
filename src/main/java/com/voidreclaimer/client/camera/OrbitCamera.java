@@ -2,11 +2,15 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.flight.FlightAttitude;
+import com.voidreclaimer.flight.ThrusterFlight;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -124,9 +128,33 @@ public final class OrbitCamera {
     private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (STATE.offset()) {
             float partial = (float) event.getPartialTick();
+            float roll = rolledView(partial);
+            if (roll != 0f) {
+                // A rolled flyer's swing goes along the screen's own axes: the yaw offset about the body's up, the pitch offset about its
+                // right (known issue L18). FlightCamera then rolls the camera so the body's up, projected on this view, is the screen's top:
+                // the swung view's own up, as the swing turned it.
+                FlightAttitude swung = new FlightAttitude(event.getYaw(), event.getPitch(), roll).turn(yawOffset(partial), pitchOffset(partial));
+                event.setYaw(swung.yaw());
+                event.setPitch(swung.pitch());
+                return;
+            }
             event.setYaw(event.getYaw() + yawOffset(partial));
             event.setPitch(Math.max(-90f, Math.min(90f, event.getPitch() + pitchOffset(partial))));
         }
+    }
+
+    /**
+     * The roll {@link FlightCamera} puts on this frame's camera, or 0 when it puts none (photo mode, a body that does not keep its
+     * attitude, no roll) or the camera looks back at the body from the front, whose angles vanilla has already turned round.
+     */
+    private static float rolledView(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || PhotoMode.active() || mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT
+                || !ThrusterFlight.keepsAttitude(player)) {
+            return 0f;
+        }
+        return ClientFlightRoll.roll(player, partial);
     }
 
     /** While orbiting the mouse must not turn the body. */
