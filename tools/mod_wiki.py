@@ -10,7 +10,7 @@
                                           in docs/wiki/sources.txt or hidden.txt, when sources.txt names an id with no entry,
                                           or when story reaches the page: a hidden key's text, or a hidden.txt story word in an intro,
                                           mods.md, sources.txt or the page
-  python3 tools/mod_wiki.py --html OUT    one self-contained HTML page (pictures inlined), outside the repo or under build/
+  python3 tools/mod_wiki.py --html OUT    one self-contained HTML page (every picture in one inlined sprite sheet), outside the repo or under build/
 
 Every block and item in the lang file gets an entry: its picture, its name, its tooltip, how to get it, the milestone that opens it
 and what it is used in. The recipes come from tools/progression.py's model. Everything is sorted, so the same repo gives the same page.
@@ -19,6 +19,7 @@ import argparse
 import base64
 import glob
 import html
+import io
 import json
 import os
 import re
@@ -53,6 +54,8 @@ PLACEHOLDER = 'Placeholder:'
 # where they are literal and always current. Minecraft and NeoForge are the game itself, not other mods.
 MODS_TOML = os.path.join(ROOT, 'src/main/templates/META-INF/neoforge.mods.toml')
 PLATFORM = ('minecraft', 'neoforge')
+CELL = 32  # a picture's size on the page, in pixels
+SHEET_COLUMNS = 32
 WORD = 'word:'  # a hidden.txt line that names a story word
 # A hidden key's text this long is story wherever it is found; a shorter one (a codex title such as "Helm") is only a name, and
 # the story words catch a short one that is story. A left-out block or item's name counts at any length.
@@ -274,12 +277,39 @@ def texture_path(model_ref, seen=None):
 
 
 def picture(item_id):
-    """The entry's picture as a data URI (the page stays one file), or None: the item model's layer0, or its block model's face."""
-    png = texture_path(f'{NS}:item/{item_id}')
-    if not png:
-        return None
-    with open(png, 'rb') as file:
-        return 'data:image/png;base64,' + base64.b64encode(file.read()).decode()
+    """The PNG of the entry's picture, or None: the item model's layer0, or its block model's face."""
+    return texture_path(f'{NS}:item/{item_id}')
+
+
+def cell(png):
+    """One picture as a CELL x CELL image, drawn as the browser drew a lone <img> with object-fit:cover and object-position:top: the
+    shorter side fills the cell, pixel for pixel (nearest), the top kept (an animated strip shows its first frame), the sides centred."""
+    from PIL import Image
+    with Image.open(png) as image:
+        image = image.convert('RGBA')
+    scale = CELL / min(image.size)
+    width, height = max(CELL, round(image.width * scale)), max(CELL, round(image.height * scale))
+    image = image.resize((width, height), Image.NEAREST)
+    left = (width - CELL) // 2
+    return image.crop((left, 0, left + CELL, CELL))
+
+
+def sprite_sheet(pngs):
+    """Every picture in one PNG, inlined once as a data URI, so the page stays one file with a handful of data URIs, not hundreds:
+    returns (data URI or None, {png: (x, y)}), the same pictures giving the same sheet."""
+    from PIL import Image
+    pngs = sorted(set(pngs))
+    if not pngs:
+        return None, {}
+    rows = (len(pngs) + SHEET_COLUMNS - 1) // SHEET_COLUMNS
+    sheet = Image.new('RGBA', (CELL * min(len(pngs), SHEET_COLUMNS), CELL * rows), (0, 0, 0, 0))
+    cells = {}
+    for n, png in enumerate(pngs):
+        cells[png] = (CELL * (n % SHEET_COLUMNS), CELL * (n // SHEET_COLUMNS))
+        sheet.paste(cell(png), cells[png])
+    data = io.BytesIO()
+    sheet.save(data, 'PNG', optimize=True)
+    return 'data:image/png;base64,' + base64.b64encode(data.getvalue()).decode(), cells
 
 
 def section_of(item_id, kind, made, desc, facts):
@@ -345,7 +375,9 @@ def model(lang=None, hidden=None, sources=None):
                                           key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
                                 used=sorted(used.get(item_id, ())), section=section_of(item_id, kind, made, lang.get(key + '.tooltip'), facts),
                                 pic=picture(item_id))
-    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources, deps=mod_dependencies())
+    sheet, cells = sprite_sheet(e['pic'] for e in entries.values() if e['pic'])
+    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources, deps=mod_dependencies(), sheet=sheet,
+                cells=cells)
 
 
 def link(item, ids, lang):
@@ -384,7 +416,8 @@ def source(m, row):
 
 
 def entry_html(m, e):
-    pic = f'<img src="{e["pic"]}" alt="" width="32" height="32">' if e['pic'] else '<span class="nopic"></span>'
+    x, y = m['cells'].get(e['pic'], (None, None)) if e['pic'] else (None, None)
+    pic = f'<i class="pic" style="background-position:-{x}px -{y}px"></i>' if x is not None else '<span class="nopic"></span>'
     out = [f'<section class="s e" id="e-{e["id"]}"><h3>{pic}{html.escape(e["name"])} <span class="muted">{e["kind"]}</span></h3>']
     if e['hidden']:
         return out[0] + '</section>'
@@ -431,12 +464,17 @@ def progression_html(m):
 
 
 STYLE = cc_wiki.STYLE + """
-.e h3 img,.e h3 .nopic{width:32px;height:32px;image-rendering:pixelated;object-fit:cover;object-position:top;vertical-align:middle;margin-right:8px;display:inline-block}
+.e h3 .pic,.e h3 .nopic{width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;margin-right:8px;display:inline-block}
+.e h3 .pic{background-repeat:no-repeat}
 .e p{margin:4px 0}.e p.ind{margin-left:1.5em}.az{columns:3 220px}.az li{break-inside:avoid}
 """
 SEARCH = ("Reclaimer's Handbook: a searchable players' wiki for the Void Reclaimer Minecraft mod: every block and item with its picture, "
           'how to get it, the milestone that opens it and what it is used in, section by section in the order of play. '
           "A dark contents menu beside plain documentation, like a mod's wiki.")
+
+
+def sheet_style(m):
+    return f'.e h3 .pic{{background-image:url({m["sheet"]})}}' if m.get('sheet') else ''
 
 
 def html_page(m, wiki=None):
@@ -459,7 +497,7 @@ def html_page(m, wiki=None):
     return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">' f'<title>{html.escape(TITLE, quote=False)}</title>'
             f'<meta name="claude:search" content="{html.escape(SEARCH)}">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<style>{STYLE}</style></head><body><nav><div class="bar"><b>{html.escape(TITLE, quote=False)}</b>'
+            f'<style>{STYLE}{sheet_style(m)}</style></head><body><nav><div class="bar"><b>{html.escape(TITLE, quote=False)}</b>'
             '<input id="q" placeholder="Search" type="search" aria-label="Search">'
             '<button id="menu" type="button" aria-expanded="false" aria-controls="links">Contents</button></div><div id="links">'
             + '\n'.join(nav) + f'</div></nav><main><h1>{html.escape(TITLE, quote=False)}</h1>' + cc_wiki.wrap_tables('\n'.join(parts)) +

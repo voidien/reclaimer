@@ -88,8 +88,44 @@ class Pictures(unittest.TestCase):
     def test_no_texture_is_no_picture(self):
         self.assertIsNone(wiki.texture_path('void_reclaimer:item/no_such_thing'))
         self.assertIsNone(wiki.picture('no_such_thing'))
-        self.assertTrue(wiki.picture('circuit').startswith('data:image/png;base64,iVBOR'))
+        self.assertTrue(wiki.picture('circuit').endswith('textures/item/circuit.png'))
         self.assertGreater(sum(bool(e['pic']) for e in M['entries'].values()), 250)
+
+    def test_one_sheet_holds_every_picture(self):
+        page = wiki.html_page(M)
+        self.assertLessEqual(page.count('data:'), 3, 'a handful of data URIs at most: the page can be checked for sharing')
+        self.assertEqual(page.count(M['sheet']), 1)
+        pictured = [e for e in M['entries'].values() if e['pic']]
+        self.assertEqual(set(M['cells']), {e['pic'] for e in pictured})
+        self.assertEqual(len(set(M['cells'].values())), len(M['cells']), 'one cell a picture')
+        for e in pictured:
+            x, y = M['cells'][e['pic']]
+            self.assertIn(f'<i class="pic" style="background-position:-{x}px -{y}px"></i>', wiki.entry_html(M, e), e['id'])
+        self.assertIn('<span class="nopic"></span>', wiki.entry_html(M, next(e for e in M['entries'].values() if not e['pic'])))
+
+    def test_a_cell_is_the_picture_at_32_px(self):
+        import base64
+        import io
+        from PIL import Image
+        sheet, cells = wiki.sprite_sheet([wiki.picture('circuit'), wiki.picture('circuit')])
+        self.assertEqual(list(cells), [wiki.picture('circuit')])
+        image = Image.open(io.BytesIO(base64.b64decode(sheet.split(',', 1)[1]))).convert('RGBA')
+        self.assertEqual(image.size, (32, 32))
+        with Image.open(wiki.picture('circuit')) as source:
+            source = source.convert('RGBA')
+            self.assertEqual(source.size, (16, 16))
+            for x, y in ((0, 0), (5, 9), (15, 15), (8, 3)):
+                self.assertEqual(image.getpixel((2 * x, 2 * y)), source.getpixel((x, y)))
+                self.assertEqual(image.getpixel((2 * x + 1, 2 * y + 1)), source.getpixel((x, y)))
+        strip = next(p for p in M['cells'] if Image.open(p).size == (16, 64))
+        with Image.open(strip) as source:
+            top = wiki.cell(strip)
+            self.assertEqual(top.size, (32, 32))
+            first = source.convert('RGBA').crop((0, 0, 16, 16)).resize((32, 32), Image.NEAREST)
+            self.assertEqual(top.tobytes(), first.tobytes(), 'an animated strip shows its first frame')
+        self.assertEqual(wiki.sprite_sheet([]), (None, {}))
+        many, places = wiki.sprite_sheet(sorted(M['cells'])[:40])
+        self.assertEqual(places[sorted(M['cells'])[33]], (32, 32), 'the next row after 32 columns')
 
 
 class Page(unittest.TestCase):
