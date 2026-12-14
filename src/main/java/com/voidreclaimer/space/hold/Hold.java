@@ -47,7 +47,11 @@ public final class Hold {
     /** The up its box stood along ({@code Holds.boxUp}) as its last tick began: frames between ticks are drawn from it to the up now. Not saved. */
     @javax.annotation.Nullable
     Vec3 boxUpBefore;
-    /** The game time {@link #boxUpBefore} was noted at: a body whose tick didn't run this tick is drawn at its up now. */
+    /**
+     * The body's own tick count ({@code Entity.tickCount}) {@link #boxUpBefore} was noted at: a body whose tick didn't run this tick is
+     * drawn at its up now. Not the level's game time: a client ticks its entities before its level's time moves on, so every frame would
+     * have read as a tick behind and drawn the up a tick at a time (camcheck asteroid-lap, known issue L226).
+     */
     long boxUpTick = Long.MIN_VALUE;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
