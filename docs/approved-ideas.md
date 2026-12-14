@@ -184,7 +184,7 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Moved from "Ideas for the owner" on 2026-12-13
 
-- (n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.
+- ~~(n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.~~ **Built (2026-12-13, `mp-check-pick`).**
   - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-mp-check-pick`): `mp.sh check-pick`: the LAN dampener-pick check as one command: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
 
 ## Waiting on the owner
