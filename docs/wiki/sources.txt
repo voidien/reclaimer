@@ -1,0 +1,31 @@
+# Reclaimer's Handbook: where things come from that no recipe, Replicator row or loot table makes (tools/mod_wiki.py).
+# One "namespace:id  how to get it" a line, in the player's words; it shows as the entry's "How to get it". No story here.
+void_reclaimer:ashen_slag  Found beyond the Atmospheric Portal.
+void_reclaimer:atmospheric_portal  Appears when you light a finished Atmospheric Portal Frame with a Portal Igniter.
+void_reclaimer:cargo_crane  Found in wrecks.
+void_reclaimer:crystal_carbon  Grows, rarely, on asteroid rock, and glows; mine it with a drill.
+void_reclaimer:crystal_ice  Grows, rarely, on asteroid rock, and glows; mine it with a drill.
+void_reclaimer:crystal_metallic  Grows, rarely, on asteroid rock, and glows; mine it with a drill.
+void_reclaimer:crystal_silicate  Grows, rarely, on asteroid rock, and glows; mine it with a drill.
+void_reclaimer:data_core  Found in wrecks; the Salvage Tool takes it out whole.
+void_reclaimer:dense_core  Found at the heart of a big asteroid; mine down to it.
+void_reclaimer:engine_assembly  Found in wrecks.
+void_reclaimer:helm_top  The top half of a Helm: place the Helm and it comes with it.
+void_reclaimer:kinetic_drive_base  No longer made: a part of the old Mass Driver, kept so older worlds still load. The Launch Complex does its work now.
+void_reclaimer:launch_pad  Fills the middle of a Launch Complex when its Launch Controller assembles it.
+void_reclaimer:magnetic_barrel_nozzle  No longer made: a part of the old Mass Driver, kept so older worlds still load. The Launch Complex does its work now.
+void_reclaimer:payload_chamber  No longer made: a part of the old Mass Driver, kept so older worlds still load. The Launch Complex does its work now.
+void_reclaimer:probe_capsule  Appears where a launched probe lands.
+void_reclaimer:reactor_housing  Found in wrecks.
+void_reclaimer:relic_array  Found in wrecks.
+void_reclaimer:relic_cargo_rack  Found in wrecks.
+void_reclaimer:relic_casing  Found in wrecks.
+void_reclaimer:relic_core  Found in wrecks.
+void_reclaimer:relic_crossed_chart  Found in wrecks.
+void_reclaimer:relic_hull  Found in wrecks.
+void_reclaimer:relic_locker  Found in wrecks.
+void_reclaimer:relic_pod_cradle  Found in wrecks.
+void_reclaimer:relic_seat  Found in wrecks.
+void_reclaimer:relic_smashed_instruments  Found in wrecks.
+void_reclaimer:spire_column  Appears when a late-game structure assembles; not made by hand.
+void_reclaimer:test_starship  A test item for checking models; not part of survival play.
