@@ -4,6 +4,7 @@
 - `--html OUT` writes one self-contained page (a sidebar, a plain-JS search box, Getting started, Coding a ship, Events, Bundled programs, the per-block reference rendered from `docs/CC_PERIPHERALS.md`, the method index with "used by", coverage), the same bytes each run, and refuses a path in the repo that git does not ignore. `--check` holds the ships guide to the functions and events that exist (until the guide lands it says there is none).
 - `tools/test_cc_wiki.py` (15 tests), run by `tools/verify.sh` whenever `compat/cc`, the ROM's Lua, the CC docs or the tool change. Fault-checked: 8 of 8 faults caught (`tools/fault.py --file`, the list in `~/Projects/reclaimer-audit/cc-wiki-1214/faults.txt`).
 - `docs/debug-commands.md`: the tool's row under "Looking things up" and a task-index row.
+- `.github/workflows/build.yml`: the tool test in the full CI's "Tool tests" step (`ToolTestsListedTest`).
 - Not seen in a client: no player text.
 
 ## Decisions pending (for the owner)
