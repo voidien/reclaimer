@@ -240,7 +240,14 @@ public final class FlightHudLayer {
                 color = COLOR_DIM;
             }
         }
-        out.add(shortStatus == null ? HudPiece.fitted(room, color, false, status) : HudPiece.fitted(room, color, false, status, shortStatus));
+        // Before the HUD Link only a warning shows (HudGate): no power, no thrusters, falling or too heavy; the readouts wait.
+        boolean readouts = HudGate.shows(HudGate.FLIGHT_LINES);
+        if (readouts || HudGate.shows(HudGate.FLIGHT_WARNING) && color == COLOR_WARNING) {
+            out.add(shortStatus == null ? HudPiece.fitted(room, color, false, status) : HudPiece.fitted(room, color, false, status, shortStatus));
+        }
+        if (!readouts) {
+            return;
+        }
 
         double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
         out.add(HudPiece.fitted(room, COLOR_NORMAL, false, speedLine(speed, player)));

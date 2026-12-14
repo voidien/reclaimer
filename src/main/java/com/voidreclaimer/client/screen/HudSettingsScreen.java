@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.client.hud.HudGate;
 import com.voidreclaimer.client.hud.HudMode;
 import com.voidreclaimer.client.hud.HudModes;
 import com.voidreclaimer.client.hud.HudScale;
@@ -25,7 +26,8 @@ import net.minecraft.util.Mth;
  * behind the see-through panel changes as it is pressed. Laid out as a block's settings column is: the name dim on the left, its button on
  * the right; the list scrolls with the wheel when the window is short. Above the list, the HUD mode's row steps the mode as F6 does; a
  * piece the mode hides says "Mode hides" rather than "Shown"; the world marks' row steps names, pins and off as Alt+F6 does, and a marker
- * layer it hides says "Mode hides" too; the corners' size row steps {@code hud.hudScale}, and the body's and the vessel's cluster rows step their own sizes in
+ * layer it hides says "Mode hides" too; a piece that waits for the HUD Link ({@link HudGate}) says "Locked", with "Needs a HUD Link"
+ * as its tip, and can't be pressed, and a cluster some of whose lines wait says so in its tip; the corners' size row steps {@code hud.hudScale}, and the body's and the vessel's cluster rows step their own sizes in
  * {@code hud.clusterScales} (the top corners' own sizes are set in the config alone). Opened with Shift+F6.
  */
 public final class HudSettingsScreen extends Screen {
@@ -91,7 +93,7 @@ public final class HudSettingsScreen extends Screen {
         for (int i = 0; i < shown; i++) {
             Line line = new Line();
             line.button = addRenderableWidget(new KitButton(left + WIDTH - BUTTON_WIDTH - 6, top + HEAD + i * LINE, BUTTON_WIDTH, BUTTON_HEIGHT,
-                    Component.empty(), button -> press(line), () -> line.piece != null && !hidden(line.piece)
+                    Component.empty(), button -> press(line), () -> line.piece != null && !hidden(line.piece) && !HudGate.waits(line.piece)
                     && !HudModes.current().hides(line.piece) && !HudModes.worldMarks().hides(line.piece)));
             lines.add(line);
         }
@@ -136,12 +138,19 @@ public final class HudSettingsScreen extends Screen {
             Line line = lines.get(i);
             line.piece = HudPieces.ALL.get(scroll + i);
             Component name = Component.translatable(HudPieces.nameKey(line.piece));
+            boolean locked = HudGate.waits(line.piece);
+            line.button.active = !locked;
+            if (locked) {
+                line.button.setMessage(Component.translatable(KEY + "locked"));
+                line.button.setTooltip(Tooltip.create(Component.translatable(KEY + "locked.tip")));
+                continue;
+            }
             boolean byMode = !hidden(line.piece) && mode.hides(line.piece);
             boolean byMarks = !hidden(line.piece) && !byMode && marks.hides(line.piece);
             line.button.setMessage(Component.translatable(KEY + (hidden(line.piece) ? "hidden" : byMode || byMarks ? "by_mode" : "shown")));
             line.button.setTooltip(Tooltip.create(byMode ? Component.translatable(KEY + "by_mode.tip", ModKeyMappings.HUD_MODE.getTranslatedKeyMessage())
                     : byMarks ? Component.translatable(KEY + "marks.tip", ModKeyMappings.WORLD_MARKS.getTranslatedKeyMessage())
-                    : Component.translatable(KEY + "toggle", name)));
+                    : Component.translatable(KEY + (HudGate.partWaits(line.piece) ? "part.tip" : "toggle"), name)));
         }
     }
 
@@ -180,7 +189,7 @@ public final class HudSettingsScreen extends Screen {
     }
 
     private void press(Line line) {
-        if (line.piece == null) {
+        if (line.piece == null || HudGate.waits(line.piece)) {
             return;
         }
         ClientConfig.HIDDEN_LAYERS.set(HudPieces.toggled(ClientConfig.HIDDEN_LAYERS.get(), line.piece));

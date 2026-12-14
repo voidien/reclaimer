@@ -237,6 +237,7 @@ holo.mapRadius=64
 holo.mapRefreshTicks=100
 holo.refreshTicks=10
 holo.sourceRange=8
+hud.needsLink=true
 jump.buffer=2000000
 jump.chargeRate=200
 jump.clearMargin=8.0
