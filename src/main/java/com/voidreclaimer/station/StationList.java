@@ -27,20 +27,23 @@ public record StationList(List<Entry> stations) {
     /**
      * One station: {@code assembled} is false for a heart still sitting in the world as plain blocks;
      * {@code replicatorSpeed} is its heart's Replicator progress per tick nearby (1 = no bonus); {@code shares} how much of a
-     * Station Core's other perks it gives.
+     * Station Core's other perks it gives; {@code owner} the player who placed its heart, none for an older heart or one a machine
+     * placed. A station's HUD marker shows only to its owner, and to everyone with none ({@link #shownTo}).
      */
-    public record Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares) {
+    public record Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares,
+                        Optional<UUID> owner) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("name").forGetter(Entry::name),
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Entry::id),
                 Vec3.CODEC.fieldOf("position").forGetter(Entry::position),
                 Codec.BOOL.optionalFieldOf("assembled", false).forGetter(Entry::assembled),
                 Codec.DOUBLE.optionalFieldOf("replicator_speed", 1.0).forGetter(Entry::replicatorSpeed),
-                Shares.CODEC.optionalFieldOf("shares", Shares.FULL).forGetter(Entry::shares)
+                Shares.CODEC.optionalFieldOf("shares", Shares.FULL).forGetter(Entry::shares),
+                UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Entry::owner)
         ).apply(instance, Entry::new));
         private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, v -> v.x, ByteBufCodecs.DOUBLE, v -> v.y, ByteBufCodecs.DOUBLE, v -> v.z, Vec3::new);
-        public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+        private static final StreamCodec<ByteBuf, Entry> UNOWNED = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Entry::name,
                 UUIDUtil.STREAM_CODEC, Entry::id,
                 VEC3, Entry::position,
@@ -48,6 +51,31 @@ public record StationList(List<Entry> stations) {
                 ByteBufCodecs.DOUBLE, Entry::replicatorSpeed,
                 Shares.STREAM_CODEC, Entry::shares,
                 Entry::new);
+        private static final StreamCodec<ByteBuf, Optional<UUID>> OWNER = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+        public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.of(
+                (buf, entry) -> {
+                    UNOWNED.encode(buf, entry);
+                    OWNER.encode(buf, entry.owner());
+                },
+                buf -> UNOWNED.decode(buf).withOwner(OWNER.decode(buf)));
+
+        /** A station with no recorded owner. */
+        public Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares) {
+            this(name, id, position, assembled, replicatorSpeed, shares, Optional.empty());
+        }
+
+        /** This station with {@code owner} as its owner. */
+        public Entry withOwner(Optional<UUID> owner) {
+            return new Entry(name, id, position, assembled, replicatorSpeed, shares, owner);
+        }
+
+        /**
+         * Whether the player {@code viewer} is shown this station's HUD marker: its owner is, and everyone is shown one with no owner
+         * (an older heart, or one a machine placed). In singleplayer every station placed is the player's own.
+         */
+        public boolean shownTo(UUID viewer) {
+            return owner.isEmpty() || owner.get().equals(viewer);
+        }
     }
 
     /**
@@ -125,8 +153,14 @@ public record StationList(List<Entry> stations) {
 
     /** The stations farther than {@code atLeast} blocks from {@code from}, nearest first, at most {@code count}. */
     public List<Entry> farthestFirstNearest(Vec3 from, double atLeast, int count) {
+        return farthestFirstNearest(from, atLeast, count, entry -> true);
+    }
+
+    /** The stations {@code which} takes farther than {@code atLeast} blocks from {@code from}, nearest first, at most {@code count}. */
+    public List<Entry> farthestFirstNearest(Vec3 from, double atLeast, int count, Predicate<Entry> which) {
         return stations.stream()
                 .filter(entry -> entry.position().distanceToSqr(from) > atLeast * atLeast)
+                .filter(which)
                 .sorted(Comparator.comparingDouble(entry -> entry.position().distanceToSqr(from)))
                 .limit(count)
                 .toList();
