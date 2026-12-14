@@ -2,6 +2,21 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 12 answers
+
+- `n1213c-q-station-marks-sharing` Station marks: share them with other players?: **A per-station list the builder edits at the Core** To build: a list on each station of the players who see its mark, edited by its builder at the Core. Its design questions were asked in the session on 12-14 before any code.
+- `n1213c-q-station-marks-lists` Station marks: do the other station lists filter too?: **Leave them all (recommended)** Kept: only the HUD marks are filtered.
+- `n1213c-q-station-marks-unowned` Station marks: who sees a station with no recorded builder?: **Everyone sees it (recommended)** Kept as built in 23ab27a38.
+- `n1214a-da-camcheck-parked-titan` camcheck board-leave-parked: which body: **Keep (recommended)** Kept.
+- `n1214a-da-heavy-long-hold` Heavy queue: what was built for a long hold: **Keep (recommended)** Kept.
+- `n1214a-da-guard-worktree-q` Guard: a worktree add with -q before -b is read right: **Keep (recommended)** Kept.
+- `n1213c-idea-camcheck-parked` A camcheck case that starts parked: **Build it** Built: 1b1fde9e2 (camcheck-parked): case board-leave-parked on a Titan, PASS in the client.
+- `n1213c-idea-sweep-filter` camcheck sweep for one case and body: **Build it** Built: 796b8c0f6 (camcheck-sweep-filter): camcheck sweep CASE@BODY.
+- `n1213c-idea-heavy-long-hold` Keep small checks from waiting behind long heavy jobs: **Build it** Built: ce73eb396 (heavy-long-hold): heavy.sh --queue prints a long-hold line past 15 minutes naming tools/light.sh.
+- `n1213c-idea-guard-worktree-q` Fix the guard's reading of git worktree add -q: **Build it** Built: 0b7f416e7 (guard-worktree-q), installed as reclaimer-guard 0.9.3 (4b2d21cf3).
+- `n1213a-idea-rejoin-hull-place` Carry a guest hovering in a loaded vessel back aboard at the rejoin: **Build it (recommended)** Built and landed as f4e552961 (rejoin-hull-place): a guest who logged out hovering in a loaded vessel's frame comes back at their place on it, once their client confirms the login (the review's must-fix). Not yet seen with two clients.
+- `n1213a-idea-station-marks-own` Station marks: only your own stations in multiplayer: **Build it (recommended)** Built and landed as 23ab27a38 (station-marks-own): a station mark shows only to its builder, and to everyone when it has none; seen with two clients. Protocol 11: the pack needs a rebuild.
+
 ## Moved 2026-12-14: 9 answers
 
 - `n1213c-q-let-go-eyes` The eyes at a let-go off a turned-over deck: **Keep: ease the eyes round with the roll ease, about 1 s for a half turn (recommended)** Kept as built.
