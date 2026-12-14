@@ -176,9 +176,6 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
-- (n1212c-idea-jumps-wait-while-behind) **A Jump Drive waits while its vessel is still catching up.** A vessel that jumps during an orbit catch-up's short wait leaves an arriving guest behind (the jump disarms them; `docs/known-issues/catch-up-jump-leaves-guest.md`). One check, a jump refusing or waiting while `ShipCatchUp.isBehind`, closes that last way. (the `carried-frame-turn` review)
-- (n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.
-- (n1212c-idea-debug-cc-log) **`debug cc log <id>`:** prints a CC computer's log file (as the base scene's `patrol.log`) in chat; checking the scene's flight kept needing the computer's save folder found by hand. (read-only debug command; `scene-player-base`)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -13276,6 +13273,13 @@ The owner's undo of `n1213a-da-scene-base-vessel` (2026-12-13): "Make it less ju
 - Not seen in a client: no player text but the CC docs and the Lua errors, which the GameTests read.
 
 - Review (xhigh), left: a block flush against a world sensor reads about 0.63 to 1.01 instead of 0.5, and is missed above a reach of about 1,000 (the ray starts past the sensor's own block, nudged); a huge or tiny direction such as `range(1e200, 0, 0)` or `range(1e-10, 0, 0)` is refused as "all 0", and NaN gets the same message; past about 1,000 blocks Sable's clip skips other vessels (its plot range), so a ray-range cap near 1,000 may be worth it later.
+
+## Docs: the 12-13a fold (2026-12-13, fold-1213a)
+- `python3 tools/progress_fold.py --answers` folded 44 notes of solo 12-13a into `PROGRESS.md`; 34 answered "Decisions pending" bullets went to `docs/history/decisions-pending-answered.md`, and `--prune-ideas` moved 3 answered ideas out of "Ideas for the owner" (2 to the approved list, 1 built).
+- The owner's 7 answers of the 12-13 evening moved to `docs/history/running-decisions-answered.md`.
+- `docs/PLAYTEST.md`: §9d says an old `void_reclaimer-common.toml` keeps the old crash values (edit or delete it), §9e asks every player to run the same pack (protocol 7), and the speed-limit line names the gravity fields that hold a body before the limit can act.
+- The known issue `rejoin-carried-drift-out` is open again (the look on main still jumps 14 to 15 blocks) and names the parked branch `rejoin-drift-cause` (w211, 727b5cec5), the two causes it fixes and the third cause's lead.
+- `HANDOFF.md`: the pack line names a08111ec9 and protocol 7; rejoin-drift-cause joins the parked list.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

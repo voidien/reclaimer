@@ -182,6 +182,11 @@ The debug and development-speed tools among these that are not built yet, ranked
 - (n1212c-idea-parked-helm-holds-catchup) **A parked Helm holds its vessel where it woke during an orbit catch-up**, as a Station Anchor does (`ShipCatchUpRules`, `ANCHOR_HOLDS`): a parked vessel would then not land braking under a coasting guest (`carried-coast-hull-change`) (the reviewer's idea). (section: blackholes)
   - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-parked-helm-holds-catchup`): A parked Helm holds its vessel where it woke during an orbit catch-up: **Build it** Being built in solo 12-12c: "If it makes sense".
 
+### Moved from "Ideas for the owner" on 2026-12-13
+
+- (n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.
+  - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-mp-check-pick`): `mp.sh check-pick`: the LAN dampener-pick check as one command: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
@@ -635,6 +640,8 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1211w-idea-debug-hold-recorded`): Record holds made by debug hold in the play-test recording: **Later (recommended)** Later: stays in the ideas list.
 - (n1212c-idea-debug-drops) **A read-only `debug drops [radius]`** listing the item entities near the player with their speed, distance from their cube's middle and whether they sit in a ship's plot: a toss, a still drop and a plot drop told apart at a glance, without a throwaway test (the reviewer's idea). (section: tooling)
   - *Moved 2026-12-12 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-debug-drops`): A read-only `debug drops [radius]`: **Later (recommended)** Left for later; nothing built.
+- (n1212c-idea-debug-cc-log) **`debug cc log <id>`:** prints a CC computer's log file (as the base scene's `patrol.log`) in chat; checking the scene's flight kept needing the computer's save folder found by hand. (read-only debug command; `scene-player-base`)
+  - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-debug-cc-log`): `debug cc log <id>` prints a computer's log file in chat: **Later (recommended)** Later: not built.
 
 ### Drones and machines
 
