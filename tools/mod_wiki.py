@@ -3,7 +3,9 @@
 
   python3 tools/mod_wiki.py               the counts: entries, with a picture, with a recipe, hidden, per section
   python3 tools/mod_wiki.py --check       fail when a block or item in the lang has no entry and no line in docs/wiki/hidden.txt,
-                                          when a section has no intro in docs/wiki/, or when a hidden.txt line gives no reason
+                                          when a section has no intro in docs/wiki/ or its intro is still a "Placeholder:" line,
+                                          when a hidden.txt line gives no reason, when an entry shows no way to get it and has no line
+                                          in docs/wiki/sources.txt or hidden.txt, or when sources.txt names an id with no entry
   python3 tools/mod_wiki.py --html OUT    one self-contained HTML page (pictures inlined), outside the repo or under build/
 
 Every block and item in the lang file gets an entry: its picture, its name, its tooltip, how to get it, the milestone that opens it
@@ -41,6 +43,9 @@ SHIP_WORDS = ('hull', 'helm', 'dock', 'hatch', 'door', 'viewport', 'station', 'v
               'railgun', 'relay', 'anchor', 'jump_drive', 'plating', 'cargo', 'lamp', 'light_strip', 'gyro', 'portal', 'launch', 'probe')
 TEXTURE_KEYS = ('layer0', 'front', 'face', 'all', 'side', 'panel', 'end', 'pane', 'cross', 'top', 'particle')
 STATIONS = {'crafting_shaped': 'Crafting table', 'crafting_shapeless': 'Crafting table', 'stonecutting': 'Stonecutter', 'fabricating': 'Fabricator'}
+# A section intro that still starts with this is unwritten; --check refuses it, except in the sections not written yet.
+PLACEHOLDER = 'Placeholder:'
+NOT_YET = ('mods.md',)  # mod-wiki-mods writes it
 LOOT = {'asteroid': 'asteroid ice-cave caches', 'black_hole': 'black holes', 'relic': 'wrecks', 'tribute': 'tributes'}
 
 
@@ -64,6 +69,19 @@ def load_hidden(path=None):
                 if line.strip() and not line.lstrip().startswith('#'):
                     what, _, why = line.partition('#')
                     rows.append((what.strip(), why.strip()))
+    return rows
+
+
+def load_sources(path=None):
+    """docs/wiki/sources.txt: 'namespace:id  how to get it' a line, for what no recipe or loot table makes. Returns {id: text}."""
+    path = path or os.path.join(WIKI, 'sources.txt')
+    rows = {}
+    if os.path.exists(path):
+        with open(path) as file:
+            for line in file:
+                if line.strip() and not line.lstrip().startswith('#'):
+                    what, _, text = line.strip().partition(' ')
+                    rows[what.removeprefix(NS + ':')] = text.strip()
     return rows
 
 
@@ -186,9 +204,10 @@ def section_of(item_id, kind, made, desc, facts):
     return 'machines'
 
 
-def model(lang=None, hidden=None):
+def model(lang=None, hidden=None, sources=None):
     lang = lang or prog.load_lang()
     hidden = load_hidden() if hidden is None else hidden
+    sources = load_sources() if sources is None else sources
     rows, drops, tagged, facts = recipes(lang), loot_sources(), tags(), prog.part_facts()
     ids = lang_ids(lang)
     used = defaultdict(set)
@@ -220,11 +239,13 @@ def model(lang=None, hidden=None):
             other.append('Found on asteroids; mine it with a drill.')
         if item_id.startswith('wreck_'):
             other.append('Found in wrecks.')
+        if item_id in sources:
+            other.append(html.escape(sources[item_id]))
         entries[item_id] = dict(id=item_id, kind=kind, name=lang[key], desc=desc, hidden=secret, made=made, other=other,
                                 ms=sorted({r['ms'] for r in made if r['ms']}, key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
                                 used=sorted(used.get(item_id, ())), section=section_of(item_id, kind, made, lang.get(key + '.tooltip'), facts),
                                 pic=picture(item_id))
-    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows)
+    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources)
 
 
 def link(item, ids, lang):
@@ -345,7 +366,16 @@ def check(m, wiki=None):
                 for item_id, kind in m['ids'].items() if item_id not in m['entries'] and not any(w == item_id for w, _ in m['hidden'])]
     problems += [f'section "{title}" has no intro: write docs/wiki/{name}' for _sid, title, name in SECTIONS
                  if not os.path.exists(os.path.join(wiki, name))]
+    for _sid, title, name in SECTIONS:
+        path = os.path.join(wiki, name)
+        if name not in NOT_YET and os.path.exists(path):
+            with open(path) as file:
+                if any(line.startswith(PLACEHOLDER) for line in file):
+                    problems.append(f'section "{title}": docs/wiki/{name} is still a placeholder: write its intro')
     problems += [f'docs/wiki/hidden.txt: "{what}" gives no reason (add "# why")' for what, why in m['hidden'] if not why]
+    problems += [f'{e["kind"]} {NS}:{e["id"]} shows no way to get it: add a line to docs/wiki/sources.txt (or hidden.txt)'
+                 for e in m['entries'].values() if not e['made'] and not e['other'] and not e['hidden']]
+    problems += [f'docs/wiki/sources.txt: {NS}:{item_id} has no entry' for item_id in m.get('sources', {}) if item_id not in m['entries']]
     return problems
 
 
@@ -373,7 +403,7 @@ def main(argv=None):
             print(p)
         if problems:
             return 1
-        print(f'docs/wiki: {len(m["entries"])} entries, every section has an intro')
+        print(f'docs/wiki: {len(m["entries"])} entries, every section has an intro, every entry a way to get it')
     if args.html:
         if not cc_wiki.kept_out(args.html):
             print(f'{args.html} is in the repo and not ignored: write the page outside it, or under build/', file=sys.stderr)
