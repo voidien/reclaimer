@@ -502,6 +502,27 @@ public final class ModAttachments {
                     .build());
 
     /**
+     * The player who placed a CC computer's block ({@code compat/cc/ComputerPlacers}, the owner's answers {@code n1214e-q-cc-share-who}
+     * and {@code n1214e-q-cc-placer-kinds}): set when a real player (never a fake one) places it, so a station's sharing list
+     * changes only from a computer its builder or an operator placed. Saved with the block entity, not synced. Ours and not api. The
+     * default is never read (absent means placed by nobody known).
+     */
+    public static final Supplier<AttachmentType<java.util.UUID>> COMPUTER_PLACER = ATTACHMENT_TYPES.register("computer_placer",
+            () -> AttachmentType.<java.util.UUID>builder(() -> new java.util.UUID(0L, 0L))
+                    .serialize(net.minecraft.core.UUIDUtil.CODEC)
+                    .build());
+
+    /**
+     * The real player who last placed each turtle by hand, by its CC computer id ({@code compat/cc/TurtlePlacers}): on the overworld, saved
+     * with it, not synced. A machine's placing takes a turtle's row away, so a turtle a Deployer placed counts as nobody at a station's
+     * sharing list. Ours and not api. Holds no CC class.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.compat.cc.TurtlePlacers>> TURTLE_PLACERS = ATTACHMENT_TYPES.register("turtle_placers",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.compat.cc.TurtlePlacers.NONE)
+                    .serialize(com.voidreclaimer.compat.cc.TurtlePlacers.CODEC)
+                    .build());
+
+    /**
      * The effects of the body the player wears that no mod can read now (a gone mod's), as saved: put on from a snapshot
      * ({@code BodySnapshot.applyTo}), they wait here and go with the body into its next snapshot, as a shell keeps them (extensibility rule
      * 9; the owner's answer of 2026-11-28, {@code n1128p-snapshot-unread-effects}). Saved, not kept on death: a death ends a body's effects,
