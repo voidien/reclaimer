@@ -164,6 +164,12 @@ public final class ModKeyMappings {
     public static final KeyMapping TOGGLE_MATCH_SPEED = new KeyMapping("key.void_reclaimer.toggle_match_speed",
             SeatKeyContext.HELM, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
     /**
+     * Away from a Helm: the vessel aimed at within {@code flight.dampenerPickRange} becomes the dampener's frame, or deep space's when aimed at
+     * nothing (Ctrl+Z, the Helm's match speed key, as Space Engineers' relative dampeners; plain Z stays the dampener's switch).
+     */
+    public static final KeyMapping PICK_DAMPENER_FRAME = new KeyMapping("key.void_reclaimer.pick_dampener_frame",
+            SeatKeyContext.BODY, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    /**
      * At the Helm: every Mag Clamp aboard on, or off when any is on (Ctrl+P by default: Space Engineers locks landing gear on P, and our P
      * is the parking hold; Running page {@code n1117c-clamp-key}).
      */
@@ -261,6 +267,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_THRUSTERS);
         event.register(TOGGLE_PARKING_HOLD);
         event.register(TOGGLE_MATCH_SPEED);
+        event.register(PICK_DAMPENER_FRAME);
         event.register(TOGGLE_MAG_CLAMPS);
         event.register(TOGGLE_AIM_STEERING);
         event.register(TOGGLE_SPEED_LIMIT);
