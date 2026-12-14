@@ -175,7 +175,8 @@ public final class CCComputerPlacerGameTests {
     /**
      * A turtle a machine placed is nobody's, even though CC records the machine's player as its owner (a fake player under the builder's
      * own id here, as Create's Deployer carries its placer's id): its share is refused. Broken and placed again by the builder's hand, the
-     * same turtle (its computer id) shares; and it still does after it moves, which makes it a new block entity.
+     * same turtle (its computer id) shares, and still does after it moves, which makes it a new block entity; broken and placed by the
+     * machine again, it is nobody's once more.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aTurtleAMachinePlacedIsNobodysUntilPlacedByHand(GameTestHelper helper) {
@@ -219,6 +220,14 @@ public final class CCComputerPlacerGameTests {
                         }
                     });
                     result = unshared == null ? null : "the turtle that moved could not unshare: " + unshared;
+                }
+                if (result == null) {
+                    // Broken and fed to a machine under the builder's id: nobody's again, though the builder had placed it by hand.
+                    level.setBlock(turtleAt.east(), Blocks.AIR.defaultBlockState(), 3);
+                    TestComputer fed = computer(placeAsFake(helper, level, at.south(4), builder.getUUID(), withId("turtle_normal", moved.getID())));
+                    String byMachine = refusal(() -> lua.share(core, fed, "vr_placer_m_friend"));
+                    result = fed.getID() != moved.getID() ? "the turtle fed to a machine has another id: " + fed.getID()
+                            : !REFUSED.equals(byMachine) ? "the builder's turtle a machine placed again shared: " + byMachine : null;
                 }
                 clear(level, at, 4);
                 TestPlayers.remove(builder);
@@ -403,11 +412,15 @@ public final class CCComputerPlacerGameTests {
     }
 
     private static BlockEntity placeAsFake(GameTestHelper helper, ServerLevel level, BlockPos under, UUID id, String item) {
+        return placeAsFake(helper, level, under, id, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item))));
+    }
+
+    private static BlockEntity placeAsFake(GameTestHelper helper, ServerLevel level, BlockPos under, UUID id, ItemStack stack) {
+        String item = stack.getItem().toString();
         level.setBlock(under.above(), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(under, Blocks.STONE.defaultBlockState(), 3);
         var fake = FakePlayerFactory.get(level, new GameProfile(id, "vr_placer_fake"));
         fake.setPos(under.getX() + 0.5, under.getY() + 3, under.getZ() + 0.5);
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item)));
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
         stack.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit(under)));
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
