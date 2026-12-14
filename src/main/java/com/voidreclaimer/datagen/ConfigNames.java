@@ -65,6 +65,7 @@ public final class ConfigNames {
             Map.entry("shipBlocks", "Vessel blocks"),
             Map.entry("shipBlockRecipes", "Vessel block recipes"),
             Map.entry("shipFrameRange", "Vessel frame range"),
+            Map.entry("dampenerPickRange", "Dampener frame key range"),
             Map.entry("sweepFastShips", "Sweep fast vessels"),
             Map.entry("gforce", "G-force"),
             Map.entry("heldLimit", "G-force held limit"),

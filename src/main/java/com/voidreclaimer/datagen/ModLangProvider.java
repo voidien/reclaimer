@@ -148,6 +148,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.speed_to_ship", "%s b/s to the vessel");
         add("hud.void_reclaimer.dampener_on", "Dampener ON");
         add("hud.void_reclaimer.dampener_on.short", "DMP ON");
+        add("hud.void_reclaimer.dampener_frame", "DAMPENER: %s");
+        add("hud.void_reclaimer.dampener_frame.space", "NO VESSEL");
+        add("hud.void_reclaimer.dampener_frame.vessel", "VESSEL");
+        add("hud.void_reclaimer.dampener_frame.rock", "ROCK");
         add("hud.void_reclaimer.afterburner", "Burner %s%%");
         add("hud.void_reclaimer.afterburner.short", "BURN %s%%");
         add("hud.void_reclaimer.afterburner_cooling", "Burner cooling %s%%");
@@ -990,6 +994,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
         add("key.void_reclaimer.toggle_match_speed", "Match Speed With Nearest Vessel (at the Helm)");
+        add("key.void_reclaimer.pick_dampener_frame", "Dampener Frame: Vessel Aimed At, or Space (away from the Helm)");
         add("key.void_reclaimer.toggle_mag_clamps", "Mag Clamps On/Off (at the Helm)");
         add("message.void_reclaimer.mag_clamps_on", "Mag Clamps: ON (%s aboard). Each locks to a vessel at its face, or pulls one in.");
         add("message.void_reclaimer.mag_clamps_off", "Mag Clamps: OFF (%s aboard). Whatever they held drifts free.");
