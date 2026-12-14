@@ -1,9 +1,0 @@
-## Tests: a batch lets go of the batch before's catch-up landing tickets (2026-12-13, catchup-batch-tickets)
-- `aGuestHoveringInADecksFrameAtLogoutIsCarriedAtTheRejoinAndOneFurtherOffIsNot` failed every time in a run of `BlackHoleCatchUpGameTests` alone (`tools/gametest.sh main BlackHoleCatchUpGameTests`, on main d5cab2cd3 and on the parked rejoin-drift-cause), and passed in the full suite. Its deck was caught up the tick after its wake, before the guest logged back in: its landing (9710, 7591) lay 29 blocks from where the batch before's deck had landed a second earlier (9739, 7592), whose `ShipCatchUp` `LANDING` region ticket stands 100 ticks, so the landing was loaded already and the catch-up never waited. `WaitSpots` keeps spots apart only within a batch, and `GameTestBatchChunkMixin` let go of forced chunks only. The failing step's own message was hidden by the next step's null `back[0]`.
-- `ShipCatchUp.hold` now writes each ticket down until it lapses, and `ShipCatchUp.letGoOfHolds(level)` takes away those still standing; `GameTestBatchChunkMixin` calls it for every level as a batch starts, beside the forced chunks (only when `GameTestFilter.releasesChunks()`, so never in a restart run, and the restart batches were not run for it). Nothing changes in a game: the list only records, pruned as tickets lapse.
-- Tests: no new test (a harness fix); the run of `BlackHoleCatchUpGameTests` alone, seen to fail twice without it (`~/Projects/reclaimer-audit/solo-1213a/rejoin-resend-place/main-filtered.log`, `gt7-without-new-test.log`), passes all 27 with it (`w220-filtered.log`).
-- Not seen in a client: test infrastructure only.
-- Left: the other six tests that wait on a landing to load (`wake(..., true)`) had the same exposure in a filtered run and are covered by the same fix.
-
-## Decisions pending (for the owner)
-- None.
