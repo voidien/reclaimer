@@ -1225,7 +1225,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // holds keep the force. A key always wins on its axis.
         // The gyroscopes the walk above found, unless a listener told of a command's end has been at the ship since: then they are
         // looked for again here, where they always were.
-        List<GyroscopeBlockEntity> gyroscopes = toldOfEnd ? Ships.gyroscopesOf(server, ship) : parts.gyroscopes();
+        // A gyroscope a computer holds (setTurn) is the computer's: the Helm steers with the others (n1214e-q-thr-which).
+        List<GyroscopeBlockEntity> gyroscopes = new ArrayList<>(toldOfEnd ? Ships.gyroscopesOf(server, ship) : parts.gyroscopes());
+        gyroscopes.removeIf(GyroscopeBlockEntity::computerHeld);
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
         Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing, levelTo);

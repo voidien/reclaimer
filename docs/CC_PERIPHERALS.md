@@ -173,8 +173,13 @@ A computer sets a Chemical, Ion or RCS Thruster's or a Bio Engine's power with C
 | | `getTanks()` | its fuel tank: `{ { name, amount, capacity } }` in mB |
 | Ion Thruster, RCS Thruster | `setPower(power)`, `setPowerNormalized(share)`, `getPower()`, `release()`, `getThrottle()`, `getForce()`, `isFiring()` | as above |
 | Reaction Wheel Gyroscope | `getTurn()`, `getEnergy()`, `getEnergyCapacity()` | how fast it is changing the ship's spin now, degrees per second squared, and its Forge Energy |
+| | `setTurn(pitch, yaw, roll)` | orders a turn, each -1 to 1 as a Helm's axes (nose up, turn left, roll right) in the frame of a Helm facing the ship's own north; out of range is clamped to -1 or 1, not a number is an error. It holds until `release()` or the computer goes (or reboots), through the same rules as a Helm's order (its energy, the `gyroscopeTurn` switch, the rate, the reserve to stop, here on its own energy); a Helm steers with the other gyroscopes. No redstone |
+| | `release()` | gives it back to a Helm; true when this computer held it |
 | Bio Engine | the same functions as a Chemical Thruster | it is one, with its own fuels, and it only fires on ruined Earth |
-| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure |
+| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure (`getThrust()` by a computer's share) |
+| | `setPower(power)`, `setPowerNormalized(share)` | scales its push from none to full while the computer holds it (a whole 0 to 15, or 0 to 1; out of range is clamped, as the thrusters' is); with no computer it pushes fully, as always. No redstone |
+| | `getPower()` | the share it pushes with now, 0 to 15 (15 with no computer) |
+| | `release()` | gives the full push back; true when this computer held it |
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
