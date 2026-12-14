@@ -103,6 +103,24 @@ class CamCheckMathTest {
         moved.add(level.forward(), level.up(), feet.add(0, 0.3, 0), feet, 1.0 / 60.0);
         assertFalse(moved.pass(), moved.words());
         assertEquals(0.3, moved.moveMax(), 1e-9);
+        // Eyes 24 b off the feet swinging round them at the ease's rate, 3° a frame at 60 frames a second, is an ease, not a jump;
+        // the same swing in one frame is one.
+        CamCheckMath.Jumps swung = new CamCheckMath.Jumps(180.0);
+        for (int i = 0; i <= 60; i++) {
+            double a = Math.toRadians(3.0 * i);
+            swung.add(level.forward(), level.up(), feet.add(24.0 * Math.sin(a), 24.0 * Math.cos(a), 0), feet, 1.0 / 60.0);
+        }
+        assertTrue(swung.pass(), swung.words());
+        CamCheckMath.Jumps flipped = new CamCheckMath.Jumps(180.0);
+        flipped.add(level.forward(), level.up(), feet.add(0, 24.0, 0), feet, 1.0 / 60.0);
+        flipped.add(level.forward(), level.up(), feet.add(0, -24.0, 0), feet, 1.0 / 60.0);
+        assertFalse(flipped.pass(), flipped.words());
+        // A Titan's cockpit camera 4 b off the feet while its eyes, 12 b out, ease round: the eyes' reach sets the swing, not the camera's.
+        CamCheckMath.Jumps cockpit = new CamCheckMath.Jumps(180.0);
+        for (int i = 0; i <= 10; i++) {
+            cockpit.add(level.forward(), level.up(), feet.add(0.6 * i - 3.0, 4.0, 0), feet, 12.0, 1.0 / 60.0);
+        }
+        assertTrue(cockpit.pass(), cockpit.words());
     }
 
     @Test

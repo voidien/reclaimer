@@ -36,6 +36,11 @@ public final class CameraSettle {
 
     private CameraSettle() {}
 
+    /** How far the roll drawn this frame is from the one the camera should have, in degrees; 0 when nothing is easing. */
+    public static float rollOffset() {
+        return offset;
+    }
+
     private static Mode mode(LocalPlayer player) {
         if (Holds.isHeld(player)) {
             return Mode.HELD;
