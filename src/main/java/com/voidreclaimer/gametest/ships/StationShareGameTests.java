@@ -86,6 +86,16 @@ public final class StationShareGameTests {
                 builder.closeContainer();
                 helper.runAfterDelay(Stations.REFRESH_TICKS + 2, () -> {
                     StationList.Entry after = entry(space);
+                    // An operator who did not build it may edit the list too.
+                    op(stranger, true);
+                    stranger.openMenu(core);
+                    boolean opShared = new StationSharePayload(pos, friend.getUUID(), true).apply(stranger) && core.sharedWith().equals(List.of(friend.getUUID()));
+                    stranger.closeContainer();
+                    op(stranger, false);
+                    UUID gone = UUID.nameUUIDFromBytes("vr_share_never_joined".getBytes());
+                    builder.openMenu(core);
+                    boolean offlineRefused = !new StationSharePayload(pos, gone, true).apply(builder) && !core.sharedWith().contains(gone);
+                    builder.closeContainer();
                     end.run();
                     helper.assertTrue(strangerRefused, "a player who did not build it changed the list: " + core.sharedWith());
                     helper.assertTrue(spectatorRefused, "the builder as a spectator changed the list: " + core.sharedWith());
@@ -97,6 +107,8 @@ public final class StationShareGameTests {
                     helper.assertTrue(named, "debug stations should name the builder and the friend: " + readout);
                     helper.assertTrue(unshared && after != null && !after.shownTo(friend.getUUID()) && after.shared().isEmpty(),
                             "taken off the list, the friend is still marked it: " + after);
+                    helper.assertTrue(opShared, "an operator could not share the station: " + core.sharedWith());
+                    helper.assertTrue(offlineRefused, "a player not online was put on the list: " + core.sharedWith());
                     helper.succeed();
                 });
             });
@@ -110,7 +122,7 @@ public final class StationShareGameTests {
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer op = TestPlayers.survivalInDeepSpace(helper, 66_350.5, 82, 803.5);
-            space.getServer().getPlayerList().op(op.getGameProfile());
+            op(op, true);
             space.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Nobody's Rest");
@@ -122,7 +134,7 @@ public final class StationShareGameTests {
                 StationList.Entry entry = space.getData(ModAttachments.STATIONS).stations().stream()
                         .filter(e -> e.name().equals("Nobody's Rest")).findFirst().orElse(null);
                 List<String> readout = com.voidreclaimer.debug.StationsReadout.lines(space, op.position());
-                space.getServer().getPlayerList().deop(op.getGameProfile());
+                op(op, false);
                 TestPlayers.remove(op);
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 helper.assertTrue(refused, "a station with no builder took a list: " + core.sharedWith());
@@ -174,6 +186,19 @@ public final class StationShareGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * Makes {@code player} an operator of level 4, or no longer one. {@code PlayerList.op} gives the server's operator level, which the
+     * GameTest server has at 0, so the entry is added whole.
+     */
+    private static void op(ServerPlayer player, boolean on) {
+        var ops = player.server.getPlayerList().getOps();
+        if (on) {
+            ops.add(new net.minecraft.server.players.ServerOpListEntry(player.getGameProfile(), 4, false));
+        } else {
+            ops.remove(player.getGameProfile());
+        }
     }
 
     private static StationList.Entry entry(ServerLevel space) {

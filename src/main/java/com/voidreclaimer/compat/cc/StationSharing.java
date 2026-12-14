@@ -29,8 +29,8 @@ final class StationSharing {
         if (server == null) {
             throw new LuaException("This station is not in a loaded world");
         }
-        UUID player = StationShares.find(server, name)
-                .orElseThrow(() -> new LuaException("No player called " + name + " has been on this server"));
+        UUID player = StationShares.find(server, name, heart.sharedWith())
+                .orElseThrow(() -> new LuaException(on ? "No player called " + name + " is online" : "No player called " + name + " is on the list"));
         return heart.share(player, on);
     }
 }

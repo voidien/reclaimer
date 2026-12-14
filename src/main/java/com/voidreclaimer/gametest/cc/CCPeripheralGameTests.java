@@ -2259,14 +2259,23 @@ public final class CCPeripheralGameTests {
                 boolean coreShared = coreLua.share(core, "VR_CC_SHARE") && !coreLua.share(core, "vr_cc_share")
                         && coreLua.sharedWith(core).equals(java.util.List.of("vr_cc_share")) && core.sharedWith().equals(java.util.List.of(friend.getUUID()));
                 String unknown = refusal(() -> coreLua.share(core, "vr_cc_never_seen"));
+                String offline = refusal(() -> coreLua.unshare(core, "vr_cc_never_seen"));
                 boolean coreUnshared = coreLua.unshare(core, "vr_cc_share") && !coreLua.unshare(core, "vr_cc_share") && coreLua.sharedWith(core).isEmpty();
                 boolean anchorShared = anchorLua.share(anchor, "vr_cc_share") && anchorLua.sharedWith(anchor).equals(java.util.List.of("vr_cc_share"))
                         && anchorLua.unshare(anchor, "vr_cc_share") && anchor.sharedWith().isEmpty();
+                coreLua.share(core, "vr_cc_share");
+                core.setOwner(builder);
+                boolean sameBuilderKeeps = core.sharedWith().size() == 1;
+                core.setOwner(java.util.UUID.nameUUIDFromBytes("vr_cc_share_other".getBytes()));
+                boolean newBuilderClears = core.sharedWith().isEmpty();
                 found = noBuilder == null ? "a station with no builder took a share"
                         : !coreShared ? "the Core's list by CC: " + coreLua.sharedWith(core)
-                        : unknown == null ? "a name never seen was shared"
+                        : unknown == null ? "a player not online was shared"
+                        : offline == null ? "unsharing a name on no list raised no error"
                         : !coreUnshared ? "unsharing on the Core: " + coreLua.sharedWith(core)
-                        : !anchorShared ? "the Anchor's list by CC: " + anchorLua.sharedWith(anchor) : null;
+                        : !anchorShared ? "the Anchor's list by CC: " + anchorLua.sharedWith(anchor)
+                        : !sameBuilderKeeps ? "setting the same builder again lost the list"
+                        : !newBuilderClears ? "a new builder kept the old builder's list: " + core.sharedWith() : null;
             } catch (dan200.computercraft.api.lua.LuaException e) {
                 found = "refused: " + e.getMessage();
             }

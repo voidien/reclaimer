@@ -40,5 +40,10 @@ class StationSharesTest {
         assertEquals(List.of(B, A), read.players(), "read back whole, in order, over what was there");
         read.load(new CompoundTag());
         assertEquals(List.of(), read.players(), "a save with no list reads as an empty one");
+        net.minecraft.nbt.ListTag bad = tag.getList(StationShares.TAG, net.minecraft.nbt.Tag.TAG_INT_ARRAY).copy();
+        bad.add(1, new net.minecraft.nbt.IntArrayTag(new int[] {1, 2, 3}));
+        tag.put(StationShares.TAG, bad);
+        read.load(tag);
+        assertEquals(List.of(B, A), read.players(), "an entry that is no player id is skipped alone");
     }
 }
