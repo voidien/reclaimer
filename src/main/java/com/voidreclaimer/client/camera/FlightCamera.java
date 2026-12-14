@@ -42,7 +42,9 @@ public final class FlightCamera {
         if (roll == 0f) {
             return;
         }
-        Vec3 up = new FlightAttitude(player.getViewYRot(partial), player.getViewXRot(partial), roll).basis().up();
+        // Swung by Free Look or the orbit key, the view's own up (OrbitCamera, which ran first); else the body's.
+        Vec3 swung = OrbitCamera.swungUp();
+        Vec3 up = swung != null ? swung : new FlightAttitude(player.getViewYRot(partial), player.getViewXRot(partial), roll).basis().up();
         event.setRoll(event.getRoll() + ShipCameraMath.roll(new Vector3d(up.x, up.y, up.z), event.getYaw(), event.getPitch(), 0f));
     }
 }
