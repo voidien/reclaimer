@@ -100,6 +100,8 @@ public final class CCCompat {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);
             }
             dan200.computercraft.api.ComputerCraftAPI.registerAPIFactory(ComputerBootWatch.factory());
+            dan200.computercraft.api.ComputerCraftAPI.registerAPIFactory(HudApi.factory());
+            com.voidreclaimer.marks.ProgramHud.placers = ComputerPlacers::of;
             VoidReclaimer.LOGGER.info("CC: Tweaked found: registered {} peripheral sources", all().size());
         }
     }

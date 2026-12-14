@@ -2775,6 +2775,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.station_markers", "Station marks");
         add("hud.void_reclaimer.layer.orbit_burn", "Burn mark");
         add("hud.void_reclaimer.layer.pinned_blocks", "Pinned blocks");
+        add("hud.void_reclaimer.layer.program_panels", "Program panels");
+        add("hud.void_reclaimer.program_panels.computer", "Computer #%s");
         add("hud.void_reclaimer.layer.dust_sensor", "Dust cloud marks");
         add("hud.void_reclaimer.layer.g_force_edge", "G-force edge");
         add("hud.void_reclaimer.layer.link_static", "Remote link static");

@@ -80,6 +80,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.BlackHoleSightPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleFar::onSight;
         com.voidreclaimer.network.GravimeterPayload.clientHandler = com.voidreclaimer.client.hud.GravimeterLayer::onReading;
         com.voidreclaimer.network.SwarmStatusPayload.clientHandler = com.voidreclaimer.client.hud.SwarmStatusLayer::onStatus;
+        com.voidreclaimer.network.HudPanelsPayload.clientHandler = com.voidreclaimer.client.hud.ProgramPanelsLayer::onPanels;
         com.voidreclaimer.network.GravityFieldsPayload.clientHandler = com.voidreclaimer.client.ClientGravityFields::onFields;
         com.voidreclaimer.space.GravityFields.clientSent = com.voidreclaimer.client.ClientGravityFields::forLevel;
         com.voidreclaimer.space.GravityFields.clientFarPose = com.voidreclaimer.client.ClientGravityFields::farPose;
@@ -254,6 +255,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.BodyClusterLayer.ID, com.voidreclaimer.client.hud.BodyClusterLayer::render);
         // Registered before every marker layer, so it draws after them all: the labels of all their marks, placed together.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.MarkLabels.ID, com.voidreclaimer.client.hud.MarkLabels::render);
+        // The program panels (hud-link-cc): after the top right corner's pieces, which it starts under, and before the labels, which keep out of it.
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.ProgramPanelsLayer.ID, com.voidreclaimer.client.hud.ProgramPanelsLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalBarsLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalMapperLayer::render));

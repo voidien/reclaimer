@@ -375,7 +375,7 @@ public final class CCComputerPlacerGameTests {
     }
 
     /** Gives a computer block the id {@code id} before it starts, as a copy of another computer carries it. */
-    private static void setId(BlockEntity block, int id) {
+    static void setId(BlockEntity block, int id) {
         try {
             block.getClass().getMethod("setComputerID", int.class).invoke(block, id);
         } catch (ReflectiveOperationException e) {
@@ -388,7 +388,7 @@ public final class CCComputerPlacerGameTests {
     }
 
     /** {@code player} places CC's block {@code item} on top of a stone at {@code under}, by hand; the block entity placed. */
-    private static BlockEntity placeAs(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos under, String item) {
+    static BlockEntity placeAs(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos under, String item) {
         return placeAs(helper, player, level, under, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item))));
     }
 

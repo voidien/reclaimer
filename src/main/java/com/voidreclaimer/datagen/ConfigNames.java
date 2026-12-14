@@ -23,6 +23,11 @@ public final class ConfigNames {
     /** Better names than the option's own: the client's options, the ones a player opens. */
     private static final Map<String, String> NAMES = Map.ofEntries(
             Map.entry("motion", "Motion"),
+            Map.entry("cc", "CC: Tweaked programs"),
+            Map.entry("hudLines", "HUD lines from programs"),
+            Map.entry("hudGauges", "HUD gauges from programs"),
+            Map.entry("hudRate", "HUD changes a second"),
+            Map.entry("hudWaypoints", "Waypoints from programs"),
             Map.entry("flightAids", "Flight aids"),
             Map.entry("speedLimitNearVessels", "Speed limit near vessels"),
             Map.entry("specks", "Space specks"),
