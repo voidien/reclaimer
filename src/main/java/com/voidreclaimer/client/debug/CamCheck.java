@@ -229,10 +229,13 @@ public final class CamCheck {
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // No cursor turn while seated: a seated view's turn is the seat's (vanilla's passenger turn), which the check does not follow,
         // as in seated.
-        add(Case.aboard("moving-seat", "seated in scene base's vessel's passenger seat while the vessel moves fast without turning, then"
-                + " stopped", Seat.PASSENGER,
-                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 0, 0),
-                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed -25 15 0"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+        // Each move is matched by one back, so the vessel ends where it started: `scene base` keeps a vessel it finds, so one left 150
+        // blocks off had every later seated case find no seat (the camera hunt's sweep, 2026-12-13).
+        add(Case.aboard("moving-seat", "seated in scene base's vessel's passenger seat while the vessel moves fast without turning, out"
+                + " and back, then stopped", Seat.PASSENGER,
+                List.of(Phase.cursor(45, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(45, 0, 0).send(VR + "debug shipspeed 0 0 -20"),
+                        Phase.cursor(40, 0, 0).send(VR + "debug shipspeed -25 15 0"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 25 -15 0"),
+                        Phase.cursor(30, 0, 0).send(VR + "debug shipspeed 0 0 0")),
                 List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
         // A lap round a rock in its own point field, held in the world's frame (camcheck-asteroid-lap, known issue L226): the client's
