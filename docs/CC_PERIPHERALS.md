@@ -3,6 +3,10 @@
 Void Reclaimer works with **CC: Tweaked** (optional). Put a computer next to one of our blocks, or connect it with a wired
 modem, and `peripheral.wrap(side)` gives you the functions below. Without CC: Tweaked installed none of this is loaded.
 
+**Coding a ship?** Start with the tutorial `docs/cc/ships-guide.md`: finding the Helm and the ship's blocks, flying by autopilot and waiting
+for its end, docking, sensors, jumps, stations, complete programs and the other mods' peripherals. `python3 tools/cc_wiki.py --html OUT`
+builds a wiki page with that guide, this reference, an index of every function (and which bundled programs call it) and the coverage.
+
 Functions run on the server thread (`mainThread = true`), so they always see the block's current state. Control
 functions follow the same rules as a player: anything a computer can do, a player could do by hand or with redstone.
 

@@ -80,6 +80,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
     run debug-lookup python3 tools/test_debug_lookup.py
 fi
+# The CC wiki reads the peripherals, the events, the ROM's Lua and the page, so a change to any of them runs its tests (and the guide's check).
+if [ "${1:-}" = "all" ] || touches '^tools/(cc_wiki|test_cc_wiki)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/'; then
+    run cc-wiki python3 tools/test_cc_wiki.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
     run integration-report python3 tools/test_integration_report.py
 fi
