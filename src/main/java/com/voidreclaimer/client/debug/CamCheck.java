@@ -207,6 +207,19 @@ public final class CamCheck {
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
+        add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
+                + " cursor turning, then up and across, then stopped", Seat.HELD,
+                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
+                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 25 15 -20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        add(Case.aboard("moving-seat", "seated in scene base's vessel's passenger seat while the vessel moves fast without turning, the"
+                + " cursor turning, then stopped", Seat.PASSENGER,
+                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
+                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed -25 15 0"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
