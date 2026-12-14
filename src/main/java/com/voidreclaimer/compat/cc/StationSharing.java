@@ -45,7 +45,7 @@ final class StationSharing {
         }
         Optional<UUID> placer = ComputerPlacers.of(server, computer);
         if (!StationShares.mayEditFrom(server, placer, heart.owner())) {
-            throw new LuaException("Only a computer this station's builder placed can change who sees its marker");
+            throw new LuaException("Only a computer the station's builder or an operator placed can change who sees its marker");
         }
         UUID player = StationShares.find(server, name, heart.sharedWith())
                 .orElseThrow(() -> new LuaException(on ? "No player called " + name + " is online" : "No player called " + name + " is on the list"));

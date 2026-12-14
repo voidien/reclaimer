@@ -46,7 +46,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CCComputerPlacerGameTests {
-    private static final String REFUSED = "Only a computer this station's builder placed can change who sees its marker";
+    private static final String REFUSED = "Only a computer the station's builder or an operator placed can change who sees its marker";
 
     private CCComputerPlacerGameTests() {}
 
@@ -173,6 +173,63 @@ public final class CCComputerPlacerGameTests {
     }
 
     /**
+     * A turtle a machine placed is nobody's, even though CC records the machine's player as its owner (a fake player under the builder's
+     * own id here, as Create's Deployer carries its placer's id): its share is refused. Broken and placed again by the builder's hand, the
+     * same turtle (its computer id) shares; and it still does after it moves, which makes it a new block entity.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTurtleAMachinePlacedIsNobodysUntilPlacedByHand(GameTestHelper helper) {
+        BlockPos at = new BlockPos(63_800, 80, 9_000);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer builder = TestPlayers.joinAs(helper, UUID.nameUUIDFromBytes("vr_placer_m_builder".getBytes()), "vr_placer_m_builder");
+            ServerPlayer friend = TestPlayers.joinAs(helper, UUID.nameUUIDFromBytes("vr_placer_m_friend".getBytes()), "vr_placer_m_friend");
+            StationCoreBlockEntity core = station(level, at, builder.getUUID());
+            var lua = new StationPeripheral();
+            BlockPos turtleAt = at.south(2).above();
+            String found;
+            TestComputer[] held = new TestComputer[1];
+            try {
+                TestComputer computer = computer(placeAsFake(helper, level, at.south(2), builder.getUUID(), "turtle_normal"));
+                held[0] = computer;
+                String byMachine = refusal(() -> lua.share(core, computer, "vr_placer_m_friend"));
+                level.setBlock(turtleAt, Blocks.AIR.defaultBlockState(), 3);
+                BlockEntity again = placeAs(helper, builder, level, at.south(2), withId("turtle_normal", computer.getID()));
+                int sameId = start(again);
+                boolean shared = sameId == computer.getID() && lua.share(core, computer, "vr_placer_m_friend")
+                        && core.sharedWith().equals(List.of(friend.getUUID()));
+                found = !REFUSED.equals(byMachine) ? "a turtle a fake player under the builder's id placed shared: " + byMachine
+                        : sameId != computer.getID() ? "the turtle placed again has another id: " + sameId + ", not " + computer.getID()
+                        : !shared ? "the builder's turtle placed by hand did not share: " + core.sharedWith() : null;
+                if (found == null) {
+                    var turtle = (dan200.computercraft.api.turtle.ITurtleAccess) again.getClass().getMethod("getAccess").invoke(again);
+                    found = turtle.teleportTo(level, turtleAt.east()) ? null : "the turtle could not move";
+                }
+            } catch (LuaException | ReflectiveOperationException e) {
+                found = "refused: " + e.getMessage();
+            }
+            String before = found;
+            TestComputer moved = held[0];
+            helper.runAfterDelay(5, () -> {
+                String result = before;
+                if (result == null) {
+                    String unshared = refusal(() -> {
+                        if (!lua.unshare(core, moved, "vr_placer_m_friend")) {
+                            throw new LuaException("the friend was not on the list");
+                        }
+                    });
+                    result = unshared == null ? null : "the turtle that moved could not unshare: " + unshared;
+                }
+                clear(level, at, 4);
+                TestPlayers.remove(builder);
+                TestPlayers.remove(friend);
+                helper.assertTrue(result == null, result);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A pocket computer counts as the player holding it, as it moves from pack to pack: the builder's shares, the same computer in a
      * stranger's pack is refused. (A pocket computer cannot reach a station's peripheral in plain CC, having no wired modem; the rule is
      * the same for it all the same.)
@@ -247,8 +304,12 @@ public final class CCComputerPlacerGameTests {
                 setId(strangers, computer.getID());
                 start(strangers);
                 String refused = refusal(() -> lua.unshare(core, computer, "vr_placer_c_stranger"));
+                // Read straight too: CC keeps its running computers in a map of no fixed order, so a rule where one copy decides would
+                // pass the refusal above whenever the stranger's came first; it never counts as nobody.
+                Optional<UUID> together = ComputerPlacers.of(level.getServer(), computer.getID());
                 found = !shared ? "two copies the builder placed did not share: " + core.sharedWith()
-                        : !REFUSED.equals(refused) ? "copies with a stranger's among them unshared: " + refused : null;
+                        : !REFUSED.equals(refused) ? "copies with a stranger's among them unshared: " + refused
+                        : together.isPresent() ? "copies that disagree counted as " + together : null;
             } catch (LuaException e) {
                 found = "refused: " + e.getMessage();
             }
@@ -319,10 +380,14 @@ public final class CCComputerPlacerGameTests {
 
     /** {@code player} places CC's block {@code item} on top of a stone at {@code under}, by hand; the block entity placed. */
     private static BlockEntity placeAs(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos under, String item) {
+        return placeAs(helper, player, level, under, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item))));
+    }
+
+    private static BlockEntity placeAs(GameTestHelper helper, ServerPlayer player, ServerLevel level, BlockPos under, ItemStack stack) {
+        String item = stack.getItem().toString();
         level.setBlock(under.above(), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(under, Blocks.STONE.defaultBlockState(), 3);
         player.teleportTo(level, under.getX() + 0.5, under.getY() + 3, under.getZ() + 0.5, 0f, 90f);
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item)));
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit(under));
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -334,16 +399,20 @@ public final class CCComputerPlacerGameTests {
 
     /** A fake player under {@code id} (as a machine acting for a player) places a computer on top of a stone at {@code under}. */
     private static BlockEntity placeAsFake(GameTestHelper helper, ServerLevel level, BlockPos under, UUID id) {
+        return placeAsFake(helper, level, under, id, "computer_normal");
+    }
+
+    private static BlockEntity placeAsFake(GameTestHelper helper, ServerLevel level, BlockPos under, UUID id, String item) {
         level.setBlock(under.above(), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(under, Blocks.STONE.defaultBlockState(), 3);
         var fake = FakePlayerFactory.get(level, new GameProfile(id, "vr_placer_fake"));
         fake.setPos(under.getX() + 0.5, under.getY() + 3, under.getZ() + 0.5);
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", "computer_normal")));
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item)));
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
         stack.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit(under)));
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         BlockEntity placed = level.getBlockEntity(under.above());
-        helper.assertTrue(placed != null && placed.getClass().getName().startsWith("dan200.computercraft."), "the fake player placed no computer: " + level.getBlockState(under.above()));
+        helper.assertTrue(placed != null && placed.getClass().getName().startsWith("dan200.computercraft."), "the fake player placed no " + item + ": " + level.getBlockState(under.above()));
         return placed;
     }
 
@@ -378,9 +447,14 @@ public final class CCComputerPlacerGameTests {
     }
 
     /** CC's plain Pocket Computer with its own id. */
-    @SuppressWarnings("unchecked")
     private static ItemStack pocket(int id) {
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", "pocket_computer_normal")));
+        return withId("pocket_computer_normal", id);
+    }
+
+    /** CC's item {@code item} carrying the computer id {@code id}, as a computer, turtle or pocket computer broken or picked up carries it. */
+    @SuppressWarnings("unchecked")
+    private static ItemStack withId(String item, int id) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("computercraft", item)));
         DataComponentType<Object> computerId = (DataComponentType<Object>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(
                 ResourceLocation.fromNamespaceAndPath("computercraft", "computer_id"));
         stack.set(computerId, computerId.codecOrThrow().parse(NbtOps.INSTANCE, IntTag.valueOf(id)).getOrThrow());

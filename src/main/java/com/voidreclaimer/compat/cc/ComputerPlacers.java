@@ -2,7 +2,9 @@ package com.voidreclaimer.compat.cc;
 
 import com.mojang.authlib.GameProfile;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.LoadedNow;
 import com.voidreclaimer.registry.ModAttachments;
+import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.pocket.IPocketAccess;
 import dan200.computercraft.api.turtle.ITurtleAccess;
@@ -30,8 +32,9 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /**
  * Who placed the computer that calls a peripheral (the owner's answers {@code n1214e-q-cc-share-who} and
  * {@code n1214e-q-cc-placer-kinds}): a plain, advanced or command computer counts as the real player who placed its block (our
- * {@code void_reclaimer:computer_placer} attachment, set here), a turtle as whoever CC itself recorded as placing it, a pocket computer as
- * the player holding it; a computer placed before this was recorded, or one a fake player placed, counts as nobody.
+ * {@code void_reclaimer:computer_placer} attachment, set here), a turtle as whoever CC itself recorded as placing it when that was a real
+ * player placing it by hand ({@link TurtlePlacers}), a pocket computer as the player holding it; a computer placed before this was
+ * recorded, or one a machine placed, counts as nobody.
  *
  * <p>{@link IComputerAccess} gives only the computer's id, so the computer is found in CC's own registry of the server's running
  * computers, by that id. That registry, the computer block entities and the pocket computer's brain are CC's internal classes, outside
@@ -82,14 +85,14 @@ public final class ComputerPlacers {
         }
         ServerLevel level = cc.level(computer);
         BlockPos pos = cc.position(computer);
-        if (level == null || pos == null || !level.isLoaded(pos)) {
-            return Optional.empty();
-        }
-        BlockEntity block = level.getBlockEntity(pos);
+        BlockEntity block = level == null || pos == null ? null : LoadedNow.blockEntity(level, pos);
         if (cc.turtle.isInstance(block)) {
+            // CC records any Player that places a turtle as its owner, a fake one included (a Deployer's carries its own placer's id), so
+            // the owner counts only when our record says a real player placed this turtle by hand and it is that player.
             ITurtleAccess turtle = cc.turtle(block);
             GameProfile owner = turtle == null ? null : turtle.getOwningPlayer();
-            return owner == null ? Optional.empty() : Optional.ofNullable(owner.getId());
+            Optional<UUID> byHand = placers(level.getServer()).of(cc.id(computer));
+            return owner != null && byHand.isPresent() && byHand.get().equals(owner.getId()) ? byHand : Optional.empty();
         }
         return cc.computerBlock.isInstance(block) ? placer(block) : Optional.empty();
     }
@@ -99,18 +102,25 @@ public final class ComputerPlacers {
         return computer.hasData(ModAttachments.COMPUTER_PLACER) ? Optional.of(computer.getData(ModAttachments.COMPUTER_PLACER)) : Optional.empty();
     }
 
+    /** The real players who placed turtles by hand, kept on the overworld ({@link TurtlePlacers}). */
+    private static TurtlePlacers placers(MinecraftServer server) {
+        return server.overworld().getData(ModAttachments.TURTLE_PLACERS);
+    }
+
     /**
-     * Records a real player as the placer of each computer block they place (a turtle keeps CC's own record), over any placer its item
-     * carried in (a creative copy). A placing of several blocks is read block by block, and there only a computer with no placer yet is
-     * marked: NeoForge tells a stale block change in front of a placing that way ({@code link/FarScreenPlaces}), which must never mark a
-     * computer someone else placed.
+     * Records who placed each computer block placed. A real player (never a fake one) becomes a computer's placer, over any placer its
+     * item carried in (a creative copy). A turtle gets a computer id at once if it had none, and that id's row in {@link TurtlePlacers}
+     * is the real player's, or is taken away when anything else placed it (a fake player, another entity, or none), so a turtle a
+     * machine placed is nobody's until a real player places it by hand again. A placing of several blocks is read block by block, and
+     * there only a computer or turtle with no placer yet is marked: NeoForge tells a stale block change in front of a placing that way
+     * ({@code link/FarScreenPlaces}), which must never mark one someone else placed.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onPlaced(BlockEvent.EntityPlaceEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer
-                || !(event.getLevel() instanceof ServerLevel level)) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
+        ServerPlayer player = event.getEntity() instanceof ServerPlayer real && !(real instanceof FakePlayer) ? real : null;
         if (event instanceof BlockEvent.EntityMultiPlaceEvent many) {
             for (BlockSnapshot placed : many.getReplacedBlockSnapshots()) {
                 if (placed.getLevel() == level) {
@@ -122,21 +132,35 @@ public final class ComputerPlacers {
         mark(level, event.getPos(), player, true);
     }
 
-    private static void mark(ServerLevel level, BlockPos pos, ServerPlayer player, boolean over) {
+    private static void mark(ServerLevel level, BlockPos pos, @Nullable ServerPlayer player, boolean over) {
         Internals cc = Internals.get();
-        if (cc == null || !level.isLoaded(pos)) {
+        BlockEntity block = cc == null ? null : LoadedNow.blockEntity(level, pos);
+        if (block == null) {
             return;
         }
-        BlockEntity block = level.getBlockEntity(pos);
-        if (cc.computerBlock.isInstance(block) && !cc.turtle.isInstance(block) && (over || !block.hasData(ModAttachments.COMPUTER_PLACER))) {
-            block.setData(ModAttachments.COMPUTER_PLACER, player.getUUID());
-            block.setChanged();
+        try {
+            if (cc.turtle.isInstance(block)) {
+                int id = cc.computerId(block);
+                if (id < 0) {
+                    id = ComputerCraftAPI.createUniqueNumberedSaveDir(level.getServer(), "computer");
+                    cc.setComputerId(block, id);
+                }
+                TurtlePlacers known = placers(level.getServer());
+                if (player == null || over || known.of(id).isEmpty()) {
+                    level.getServer().overworld().setData(ModAttachments.TURTLE_PLACERS, known.with(id, player == null ? null : player.getUUID()));
+                }
+            } else if (player != null && cc.computerBlock.isInstance(block) && (over || !block.hasData(ModAttachments.COMPUTER_PLACER))) {
+                block.setData(ModAttachments.COMPUTER_PLACER, player.getUUID());
+                block.setChanged();
+            }
+        } catch (Throwable e) {
+            Internals.broken(e);
         }
     }
 
     /** CC's internal classes and methods this needs, found by name once; null when one is missing (a CC update changed them). */
     private record Internals(Class<?> computerBlock, Class<?> turtle, Class<?> pocket, MethodHandle context, MethodHandle registry,
-            MethodHandle computers, MethodHandle id, MethodHandle level, MethodHandle position, MethodHandle brain, MethodHandle access) {
+            MethodHandle computers, MethodHandle id, MethodHandle level, MethodHandle position, MethodHandle brain, MethodHandle access, MethodHandle getComputerId, MethodHandle setComputerId) {
         private static final String SHARED = "dan200.computercraft.shared.";
         private static volatile Optional<Internals> found;
         private static volatile boolean logged;
@@ -169,7 +193,9 @@ public final class ComputerPlacers {
                         lookup.findVirtual(computer, "getLevel", MethodType.methodType(ServerLevel.class)),
                         lookup.findVirtual(computer, "getPosition", MethodType.methodType(BlockPos.class)),
                         lookup.findVirtual(pocket, "getBrain", MethodType.methodType(brain)),
-                        lookup.findVirtual(turtle, "getAccess", MethodType.methodType(ITurtleAccess.class))));
+                        lookup.findVirtual(turtle, "getAccess", MethodType.methodType(ITurtleAccess.class)),
+                        lookup.findVirtual(block, "getComputerID", MethodType.methodType(int.class)),
+                        lookup.findVirtual(block, "setComputerID", MethodType.methodType(void.class, int.class))));
             } catch (ReflectiveOperationException | LinkageError e) {
                 broken(e);
                 return Optional.empty();
@@ -206,6 +232,15 @@ public final class ComputerPlacers {
 
         @Nullable ITurtleAccess turtle(Object turtleBlock) throws Throwable {
             return (ITurtleAccess) access.invoke(turtleBlock);
+        }
+
+        /** A computer block's id, -1 until it has one. */
+        int computerId(Object computerBlock) throws Throwable {
+            return (int) getComputerId.invoke(computerBlock);
+        }
+
+        void setComputerId(Object computerBlock, int id) throws Throwable {
+            setComputerId.invoke(computerBlock, id);
         }
     }
 }
