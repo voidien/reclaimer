@@ -28,6 +28,7 @@ import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.render.SubLevelRenderData;
 import java.io.BufferedWriter;
@@ -47,6 +48,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
@@ -356,6 +358,8 @@ public final class CamCheck {
         int lookless;
         /** Ticks on end the body has been held and not standing (falling to the deck, or past it). */
         int falling;
+        /** What the wait to be placed aboard saw, for an ABORTED line. */
+        final CamCheckMath.SetupWatch watch = new CamCheckMath.SetupWatch();
         /** The nearest and farthest a third-person camera aboard stood behind the eyes. */
         double nearest = Double.MAX_VALUE;
         double farthest;
@@ -475,6 +479,17 @@ public final class CamCheck {
     private static void tickStart(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (player != null && mc.screen instanceof DeathScreen && (run != null || !QUEUE.isEmpty())) {
+            // A case that kills the body (the ring's rim in survival) would stall the rest behind the death screen: the case says so,
+            // the body comes back as the screen's button brings it, and the next case's own setup puts it where it needs to be.
+            if (run != null) {
+                finish(mc, "the body died during the case (" + (run.stage == 0 ? "in its setup" : "after its setup") + "): respawned, and the"
+                        + " run goes on");
+            }
+            player.respawn();
+            mc.setScreen(null);
+            return;
+        }
         if (run == null) {
             if (QUEUE.isEmpty() || player == null || mc.screen != null) {
                 return;
@@ -527,6 +542,9 @@ public final class CamCheck {
                 r.falling = 0;
             }
             r.placed = placed(r.c.seat(), player) ? r.placed + 1 : 0;
+            if (since >= 0) {
+                r.watch.tick(hold != null, hold != null && hold.grounded, hold != null && hold.look != null, player.isPassenger(), seen(mc, player));
+            }
             if (jumpsOnly(r.c) && hold != null && hold.look == null) {
                 // A body held in the world's frame takes its look at its first mouse turn (Holds.turnLook): a pixel's.
                 moveCursor(mc, 1.0, 0.0);
@@ -548,9 +566,11 @@ public final class CamCheck {
                 r.ticks = 0;
             } else if (since > ABOARD_SETUP_TICKS) {
                 finish(mc, switch (r.c.seat()) {
-                    case HELM -> "never seated at a Helm (the scene or debug sit failed?)";
-                    case PASSENGER -> "never seated in a passenger seat (the scene or debug sit seat failed?)";
-                    default -> "never held standing in a frame (the scene, the hold or the spin's pull failed?)";
+                    case HELM -> "never seated at a Helm (the scene or debug sit failed?)" + r.watch.words("a seat at a Helm");
+                    case PASSENGER -> "never seated in a passenger seat (the scene or debug sit seat failed?)"
+                            + r.watch.words("a passenger seat, not a Helm's");
+                    default -> "never held standing in a frame (the scene, the hold or the spin's pull failed?)"
+                            + r.watch.words("held, standing, with a look, not riding");
                 });
             } else if (since >= 0 && unplaced(r.c.seat(), player)) {
                 // A scene is built once the chunks round it load, seconds on: the retry again until it takes, a round each gap.
@@ -586,6 +606,45 @@ public final class CamCheck {
             case PASSENGER -> player.isPassenger() && !(player.getVehicle() instanceof HelmSeat);
             case FREE -> true;
         };
+    }
+
+    /**
+     * Where the body was, as an aborted case's line says it: its height, place and thrusters, what holds it (the frame's up and whether
+     * that frame is a ship or the world), what it rides, and the nearest ship this client knows, how far off and how far its up is tilted.
+     */
+    private static String seen(Minecraft mc, LocalPlayer player) {
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "a body %.1f b tall at (%.1f, %.1f, %.1f), thrusters %s",
+                player.getBbHeight(), player.getX(), player.getY(), player.getZ(), ThrusterFlight.switchedOff(player) ? "off" : "on"));
+        Hold hold = Holds.of(player);
+        b.append(hold == null ? ", not held"
+                : String.format(Locale.ROOT, ", held by %s, up %s, %s, %s", Holds.isWorld(hold.ship) ? "the world" : "a ship", hold.up,
+                        hold.grounded ? "standing" : "not standing", hold.look != null ? "a look" : "no look"));
+        if (player.getVehicle() != null) {
+            b.append(", riding ").append(player.getVehicle().getClass().getSimpleName());
+        }
+        if (mc.level != null) {
+            ClientSubLevel nearest = null;
+            double best = Double.MAX_VALUE;
+            var ships = SubLevelContainer.getContainer(mc.level);
+            if (ships != null) {
+                for (var ship : ships.getAllSubLevels()) {
+                    var at = ship.logicalPose().position();
+                    double d = player.position().distanceTo(new Vec3(at.x(), at.y(), at.z()));
+                    if (ship instanceof ClientSubLevel client && d < best) {
+                        best = d;
+                        nearest = client;
+                    }
+                }
+            }
+            if (nearest == null) {
+                b.append(", no ship known");
+            } else {
+                Vector3d up = nearest.logicalPose().orientation().transform(new Vector3d(0, 1, 0));
+                b.append(String.format(Locale.ROOT, ", nearest ship %.1f b off, its up %.0f° off the world's", best,
+                        Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, up.y))))));
+            }
+        }
+        return b.toString();
     }
 
     /** Whether nothing has placed the body yet, so the retry is sent: a body held but still falling to the deck is left to land. */
