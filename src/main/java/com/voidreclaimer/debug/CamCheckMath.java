@@ -201,9 +201,45 @@ public final class CamCheckMath {
     /**
      * The drawn camera's jumps from one frame to the next, across the moments a frame takes the body and lets it go (camcheck-board-leave),
      * where no expected view is known: the camera may ease its roll there ({@code client/camera/CameraSettle}), at most {@code easeRate}
-     * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it, not
-     * jump. Each frame: its forward, up and place, and the body's feet as drawn.
+     * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it or
+     * swing round the feet no faster than that ease, not jump. Each frame: its forward, up and place, and the body's feet as drawn.
      */
+    /**
+     * What a case aboard saw while it waited for its body to be placed (held and standing with a look, or seated), so an ABORTED line
+     * says what it waited for and what it saw instead, with no dig through the log (camera-harness).
+     */
+    public static final class SetupWatch {
+        private int ticks;
+        private int held;
+        private int standing;
+        private int looked;
+        private int seated;
+        private String last = "nothing";
+
+        /** One tick of the wait: what held the body, and {@code seen}, the client's own words for where it was. */
+        public void tick(boolean isHeld, boolean isStanding, boolean hasLook, boolean isSeated, String seen) {
+            ticks++;
+            held += isHeld ? 1 : 0;
+            standing += isHeld && isStanding ? 1 : 0;
+            looked += isHeld && hasLook ? 1 : 0;
+            seated += isSeated ? 1 : 0;
+            last = seen;
+        }
+
+        public int ticks() {
+            return ticks;
+        }
+
+        /** The words an ABORTED line gets after its reason: {@code waitedFor} the state the case needed. */
+        public String words(String waitedFor) {
+            if (ticks == 0) {
+                return "; waited for " + waitedFor + ", but no tick of the wait was watched";
+            }
+            return String.format(Locale.ROOT, "; waited %d ticks for %s: held %d of them (standing %d, with a look %d), seated %d;"
+                    + " last seen: %s", ticks, waitedFor, held, standing, looked, seated, last);
+        }
+    }
+
     public static final class Jumps {
         private final double easeRate;
         private Vec3 lastForward;
@@ -221,6 +257,14 @@ public final class CamCheckMath {
 
         /** Adds a frame drawn {@code seconds} after the last. */
         public void add(Vec3 forward, Vec3 up, Vec3 pos, Vec3 feet, double seconds) {
+            add(forward, up, pos, feet, 0.0, seconds);
+        }
+
+        /**
+         * Adds a frame drawn {@code seconds} after the last, the body's eyes {@code eyeHeight} from its feet: they may swing round the
+         * feet that far out even when the camera stands nearer them (a big body's cockpit).
+         */
+        public void add(Vec3 forward, Vec3 up, Vec3 pos, Vec3 feet, double eyeHeight, double seconds) {
             Vec3 f = forward.normalize();
             Vec3 u = up.normalize();
             Vec3 offset = pos.subtract(feet);
@@ -235,7 +279,10 @@ public final class CamCheckMath {
                 Vec3 lastRight = lastForward.cross(lastUp);
                 Vec3 right = f.cross(u);
                 Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
-                double moved = offset.subtract(carried).length();
+                // Past what the eyes may swing round the feet at the ease's rate in the frame: a held body let go eases them from the frame's
+                // up to the world's (client/camera/EyeSettle), a Titan's two dozen blocks over a second, which is not a jump.
+                double eased = Math.max(lastOffset.length(), eyeHeight) * Math.toRadians(easeRate * Math.min(seconds, 0.1));
+                double moved = Math.max(0.0, offset.subtract(carried).length() - eased);
                 if (moved > moveMax) {
                     moveMax = moved;
                     moveAt = frames;
@@ -256,7 +303,7 @@ public final class CamCheckMath {
             return turnExcess;
         }
 
-        /** The most the camera's place off the feet moved in a frame beyond the turn, blocks. */
+        /** The most the camera's place off the feet moved in a frame beyond the turn and the ease's swing, blocks. */
         public double moveMax() {
             return moveMax;
         }
@@ -267,7 +314,7 @@ public final class CamCheckMath {
 
         public String words() {
             return String.format(Locale.ROOT, ", frame to frame (%d frames): a frame's turn past the ease %.3f° (limit %.1f, frame %d),"
-                    + " a jump off the feet %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
+                    + " a jump off the feet past the ease %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
                     JITTER_BLOCKS, moveAt);
         }
     }

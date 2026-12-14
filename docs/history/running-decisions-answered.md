@@ -2,6 +2,12 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 3 answers
+
+- `n1213a-idea-camcheck-replay` Replay your own mouse through camcheck: **Build it** Built: /vrclient camcheck record start|stop records your own mouse moves and keys; /vrclient camcheck replay FILE plays them back through camcheck's frame checks (at a Helm if recorded at one). camcheck-replay, b6321a244.
+- `n1213a-idea-coast-trace` A per-tick coast trace for a carried guest: **Build it** Built: the carried-guest coast trace (debug/CarriedTrace) can now be switched on in a normal game, not only with the record flag. carried-trace-switch, b73684e40.
+- `n1213a-q-interior-speed-energy` Should the speed limit's braking cost energy?: **Charge like the dampener's brake** Built as answered: the limit's braking charges the brake's energy, once a tick with the dampener's; the client sends whether it wants the limit with its thruster input (protocol 10). interior-speed-energy, fc9368cff.
+
 ## Moved 2026-12-14: 21 answers
 
 - `n1213b-idea-testplayers-clienttick` A test helper that plays a test player's client for one tick: **Later (recommended)** Left for later.

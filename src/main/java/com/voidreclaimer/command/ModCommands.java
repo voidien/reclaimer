@@ -285,6 +285,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug shiplevel}: the ship nearest the source put back unturned where it is, and stopped ({@link com.voidreclaimer.debug.ShipJump#level}). */
+    private static int shipLevel(CommandSourceStack source) {
+        var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal("No ship in this level"));
+            return 0;
+        }
+        com.voidreclaimer.debug.ShipJump.level(ship.get());
+        source.sendSuccess(() -> Component.literal(com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId())
+                + " set level and stopped"), false);
+        return 1;
+    }
+
     /** {@code debug jumpmark}: "Mark here" for {@code player}, at the middle of the vessel they are aboard or at their own spot. */
     private static int jumpMark(CommandSourceStack source, ServerPlayer player, String name) {
         var mark = com.voidreclaimer.ship.jump.JumpMarks.mark(player, name);
@@ -1617,6 +1630,8 @@ public final class ModCommands {
                                                                 builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
                                                         .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
                                                                 IntegerArgumentType.getInteger(ctx, "tier"), StringArgumentType.getString(ctx, "traits")))))))
+                        .then(Commands.literal("shiplevel")
+                                .executes(ctx -> shipLevel(ctx.getSource())))
                         .then(Commands.literal("shipjump")
                                 .then(Commands.literal("to")
                                         .then(Commands.argument("x", DoubleArgumentType.doubleArg())
