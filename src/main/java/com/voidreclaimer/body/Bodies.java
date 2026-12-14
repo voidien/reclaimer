@@ -513,7 +513,12 @@ public final class Bodies {
         BodyData body = view.data();
         ItemStack old = body.module(mount);
         List<ItemStack> returned = old.isEmpty() ? List.of() : List.of(old);
-        return commit(player, new BodyRules.Change(body.withModule(mount, source.copyWithCount(1)), returned), source, inventorySlot);
+        BodyRules.Change change = new BodyRules.Change(body.withModule(mount, source.copyWithCount(1)), returned);
+        // A core swapped for another hands its HUD Link on to the new one.
+        if (mount.kind() == com.voidreclaimer.api.body.ModuleKind.CORE) {
+            change = HudLinks.keepOnSwap(body, change, mount);
+        }
+        return commit(player, change, source, inventorySlot);
     }
 
     /** Takes a module off the body into the inventory. */
@@ -608,7 +613,7 @@ public final class Bodies {
     }
 
     /** Puts {@code stack} into {@code preferredSlot} if it is empty, otherwise anywhere; drops it if all else fails. */
-    private static void giveBack(ServerPlayer player, int preferredSlot, ItemStack stack) {
+    static void giveBack(ServerPlayer player, int preferredSlot, ItemStack stack) {
         Inventory inventory = player.getInventory();
         if (preferredSlot >= 0 && preferredSlot < inventory.items.size() && inventory.items.get(preferredSlot).isEmpty()
                 && !InventoryLock.isLocked(player, preferredSlot)) {

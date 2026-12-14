@@ -66,10 +66,10 @@ public final class CortexReadings {
      * What the body is made of, from its stats: {@code size} (the size class's id), {@code scale}, {@code mass} and {@code massBudget}
      * with {@code overloaded}, {@code coreTier}, {@code maxHealth}, {@code energyCapacity}, {@code dustCapacity} (extra, from storage
      * parts), {@code slots} (inventory slots in use), and its flight: {@code maxSpeed} (blocks a second) and {@code acceleration}
-     * (blocks a second, each second); and {@code docked}, the size class of the body docked in it as its core (the modular body), only
-     * while one is: a frame's stats are the two's, run on the docked core.
+     * (blocks a second, each second); {@code docked}, the size class of the body docked in it as its core (the modular body), only
+     * while one is: a frame's stats are the two's, run on the docked core; and {@code hudLink}, whether a working core carries a HUD Link.
      */
-    static Map<String, Object> body(BodyStats stats, @Nullable ResourceLocation docked) {
+    static Map<String, Object> body(BodyStats stats, @Nullable ResourceLocation docked, boolean hudLink) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("size", stats.size().location().toString());
         out.put("scale", stats.scale());
@@ -87,12 +87,18 @@ public final class CortexReadings {
         if (docked != null) {
             out.put("docked", docked.toString());
         }
+        out.put("hudLink", hudLink);
         return out;
     }
 
-    /** {@link #body(BodyStats, ResourceLocation)} with nothing docked. */
+    /** {@link #body(BodyStats, ResourceLocation, boolean)} with no HUD Link. */
+    static Map<String, Object> body(BodyStats stats, @Nullable ResourceLocation docked) {
+        return body(stats, docked, false);
+    }
+
+    /** {@link #body(BodyStats, ResourceLocation, boolean)} with nothing docked and no HUD Link. */
     static Map<String, Object> body(BodyStats stats) {
-        return body(stats, null);
+        return body(stats, null, false);
     }
 
     /**

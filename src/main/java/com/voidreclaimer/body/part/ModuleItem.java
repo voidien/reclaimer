@@ -30,6 +30,9 @@ public class ModuleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DescribedItem.describe(this, tooltip);
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
+        if (com.voidreclaimer.api.body.HudLink.carries(stack)) {
+            tooltip.add(Component.translatable("tooltip.void_reclaimer.hud_link_fitted").withStyle(ChatFormatting.AQUA));
+        }
         ModuleStats stats = Parts.module(stack);
         if (stats == null) {
             return;
