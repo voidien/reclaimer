@@ -221,6 +221,14 @@ public final class CamCheckMath {
 
         /** Adds a frame drawn {@code seconds} after the last. */
         public void add(Vec3 forward, Vec3 up, Vec3 pos, Vec3 feet, double seconds) {
+            add(forward, up, pos, feet, 0.0, seconds);
+        }
+
+        /**
+         * Adds a frame drawn {@code seconds} after the last, the body's eyes {@code eyeHeight} from its feet: they may swing round the
+         * feet that far out even when the camera stands nearer them (a big body's cockpit).
+         */
+        public void add(Vec3 forward, Vec3 up, Vec3 pos, Vec3 feet, double eyeHeight, double seconds) {
             Vec3 f = forward.normalize();
             Vec3 u = up.normalize();
             Vec3 offset = pos.subtract(feet);
@@ -237,7 +245,7 @@ public final class CamCheckMath {
                 Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
                 // Past what the eyes may swing round the feet at the ease's rate in the frame: a held body let go eases them from the frame's
                 // up to the world's (client/camera/EyeSettle), a Titan's two dozen blocks over a second, which is not a jump.
-                double eased = lastOffset.length() * Math.toRadians(easeRate * Math.min(seconds, 0.1));
+                double eased = Math.max(lastOffset.length(), eyeHeight) * Math.toRadians(easeRate * Math.min(seconds, 0.1));
                 double moved = Math.max(0.0, offset.subtract(carried).length() - eased);
                 if (moved > moveMax) {
                     moveMax = moved;

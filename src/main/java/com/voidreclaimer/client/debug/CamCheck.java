@@ -736,7 +736,8 @@ public final class CamCheck {
         } else if (r.c.riding()) {
             if (letsGo(r.c) || jumpsOnly(r.c)) {
                 long drawn = System.nanoTime();
-                r.jumps.add(forward, up, at, player.getPosition(partial), r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
+                r.jumps.add(forward, up, at, player.getPosition(partial), player.getEyeHeight(),
+                        r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
                 r.jumpFrame = drawn;
             }
             if (jumpsOnly(r.c)) {

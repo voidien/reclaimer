@@ -18,6 +18,10 @@ class EyeSettleTest {
         return new Quaternionf().rotationYXZ((float) Math.PI, 0f, -(float) Math.toRadians(roll));
     }
 
+    private static Vector3d inView(Vector3d eyes, float roll) {
+        return eyes.rotate(new org.joml.Quaterniond(camera(roll)).conjugate(), new Vector3d());
+    }
+
     private static void assertNear(Vector3d expected, Vector3d actual) {
         assertEquals(0.0, expected.distance(actual), 1e-4, () -> "expected " + expected + " but drew " + actual);
     }
@@ -75,6 +79,27 @@ class EyeSettleTest {
         // At most a frame later than the view's own ease.
         assertNear(WORLD_UP, eyes.shown(WORLD_UP, false, camera(0f), 0f, FRAME));
         assertFalse(eyes.easing());
+    }
+
+    @Test
+    void aRollEaseStartingAgainHalfwayDoesntJumpTheEyes() {
+        EyeSettle eyes = new EyeSettle();
+        Vector3d deckUp = new Vector3d(0.0, 2.0, 0.0).rotate(new org.joml.Quaterniond().rotationYXZ(Math.PI, 0.0, -Math.toRadians(90.0)));
+        eyes.shown(deckUp, true, camera(90f), 0f, FRAME);
+        float drawn = 90f;
+        float target = 0f;
+        Vector3d last = inView(eyes.shown(WORLD_UP, false, camera(drawn), drawn - target, FRAME), drawn);
+        for (int i = 0; i < 40; i++) {
+            if (i == 5) {
+                // The take-off's roll arrives a tick after the let-go: the view stays where it was drawn, its target moves.
+                target = 30f;
+            }
+            drawn = target + RollSettle.ease(drawn - target, FRAME);
+            // Against the view, as the camera check measures it: no further than the eyes swing round the feet at the ease's rate.
+            Vector3d now = inView(eyes.shown(WORLD_UP, false, camera(drawn), drawn - target, FRAME), drawn);
+            assertTrue(now.distance(last) <= 2.0 * Math.toRadians(3.0) + 1e-6, "frame " + i + " moved the eyes " + now.distance(last));
+            last = now;
+        }
     }
 
     @Test

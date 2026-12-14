@@ -20,8 +20,9 @@ public final class EyeSettle {
     /** What the roll's carry leaves at the change, still drawn at {@code share} of it. */
     private final Vector3d rest = new Vector3d();
     private double share;
-    /** The camera's roll offset at the change, in degrees. */
+    /** The camera's roll offset at the change, in degrees, and last frame. */
     private float rollAtStart;
+    private float lastRoll;
 
     /** Forgets the last frame: the next one is drawn where it should be (photo mode, another world, no player). */
     public void reset() {
@@ -57,11 +58,26 @@ public final class EyeSettle {
             double byRoll = rollAtStart > 1f ? Math.abs(rollOffset) / rollAtStart : 0.0;
             share = Math.max(0.0, Math.min(share, Math.max(byTime, byRoll)));
         }
-        Vector3d shown = share > 0.0 ? carried.add(new Vector3d(rest).mul(share)) : new Vector3d(target);
+        Vector3d shown = share > 0.0 ? new Vector3d(carried).add(new Vector3d(rest).mul(share)) : new Vector3d(target);
+        if (share > 0.0 && rebased(lastRoll, rollOffset, seconds)) {
+            // While easing, the roll's own target moved at once (a take-off's roll set the tick after the hold's release was drawn): the
+            // carry jumps with it, so the ease starts again from what was drawn.
+            rest.set(lastShown).sub(carried);
+            share = 1.0;
+            rollAtStart = Math.abs(rollOffset);
+            shown = new Vector3d(lastShown);
+        }
         lastTarget = new Vector3d(target);
         lastShown = new Vector3d(shown);
         lastHeld = held;
+        lastRoll = rollOffset;
         return shown;
+    }
+
+    /** Whether the camera's roll offset went from {@code last} to {@code now} other than by easing: {@link CameraSettle} started again. */
+    static boolean rebased(float last, float now, double seconds) {
+        double eased = RollSettle.DEGREES_PER_SECOND * Math.max(0.0, Math.min(seconds, RollSettle.LONGEST_FRAME));
+        return Math.abs(RollSettle.wrap(now - last)) > eased + 0.5;
     }
 
     /**
