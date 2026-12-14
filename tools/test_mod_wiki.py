@@ -21,7 +21,7 @@ class Entries(unittest.TestCase):
     def test_every_block_and_item_has_an_entry(self):
         ids = wiki.lang_ids(M['lang'])
         self.assertEqual(sum(k == 'item' for k in ids.values()), len([k for k in M['lang'] if k.startswith('item.void_reclaimer.') and k.count('.') == 2]))
-        self.assertEqual(set(ids), set(M['entries']))
+        self.assertEqual(set(ids) - wiki.left_out(M['hidden']), set(M['entries']))
         self.assertGreater(len(M['entries']), 300)
         self.assertEqual(wiki.check(M), [])
         sections = {sid for sid, *_ in wiki.SECTIONS}
@@ -130,7 +130,8 @@ class Check(unittest.TestCase):
     def test_an_id_with_no_entry_fails(self):
         m = dict(M, entries={k: v for k, v in M['entries'].items() if k != 'helm'})
         self.assertEqual(wiki.check(m), ['block void_reclaimer:helm has no entry and no line in docs/wiki/hidden.txt'])
-        self.assertEqual(wiki.check(dict(m, hidden=M['hidden'] + [('helm', 'test')])), [])
+        self.assertNotIn('has no entry', ' '.join(wiki.check(wiki.model(hidden=M['hidden'] + [('!helm', 'test')]))))
+        self.assertTrue(wiki.check(dict(m, hidden=M['hidden'] + [('helm', 'test')])), 'a plain id line keeps the entry')
 
     def test_a_hidden_line_needs_a_reason(self):
         self.assertTrue(wiki.check(dict(M, hidden=[('log.', '')])))
@@ -179,6 +180,86 @@ class Check(unittest.TestCase):
     def test_command_line(self):
         out = subprocess.run([sys.executable, os.path.join(HERE, 'mod_wiki.py'), '--check'], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+
+class NoStory(unittest.TestCase):
+    PAGE = wiki.html_page(M)
+
+    def test_the_real_page_has_no_story(self):
+        self.assertEqual(wiki.leaks(M, self.PAGE), [])
+        self.assertGreaterEqual(len(wiki.story_words(M['hidden'])), 5)
+        for word in ('Earthfall', 'Terraforming Spire', 'Data Monolith', 'Ashen Slag'):
+            self.assertNotIn(word, self.PAGE)
+
+    def test_a_left_out_id_is_gone_with_its_recipes(self):
+        self.assertIn('void_reclaimer:gravimeter', [i for r in M['rows'] for i in r['out']])
+        m = wiki.model(hidden=M['hidden'] + [('!gravimeter', 'test')])
+        self.assertNotIn('gravimeter', m['entries'])
+        self.assertFalse([r for r in m['rows'] if 'void_reclaimer:gravimeter' in r['inp'] + r['out']])
+        page = wiki.html_page(m)
+        self.assertNotIn('href="#e-gravimeter"', page)
+        self.assertNotIn('Gravimeter', page)
+        self.assertEqual(wiki.leaks(m, page), [])
+        self.assertTrue(wiki.leaks(m, page.replace('</main>', '<p>Gravimeter</p></main>')), 'a left-out name is story at any length')
+        self.assertNotIn('void_reclaimer:monolith_stone', M['entries']['micro_alloy_sheet']['used'], 'nor what uses it')
+        self.assertIn('terraforming_spire', wiki.left_out(M['hidden']))
+        self.assertNotIn('terraforming_spire', M['entries'])
+
+    def test_a_tooltip_line_hides_the_text_only(self):
+        greenhouse = M['entries']['greenhouse']
+        self.assertIsNone(greenhouse['desc'])
+        self.assertFalse(greenhouse['hidden'])
+        self.assertIn('How to get it', wiki.entry_html(M, greenhouse))
+        self.assertTrue(wiki.model(hidden=[])['entries']['greenhouse']['desc'])
+
+    def test_progression_ends_at_the_portal(self):
+        prog_html = wiki.progression_html(M)
+        self.assertIn('id="ms-beyond"', prog_html)
+        self.assertIn(wiki.BEYOND[1], prog_html)
+        self.assertNotIn('id="ms-earthfall"', prog_html)
+        self.assertNotIn('id="ms-restoration"', prog_html)
+        self.assertIn('id="ms-dyson_tier_2"', prog_html)
+        self.assertLess(prog_html.index('id="ms-dyson_tier_2"'), prog_html.index('id="ms-beyond"'))
+        self.assertEqual(prog_html.count('<section'), wiki.prog.ORDER.index('earthfall') + 1)
+        shown = {ms for e in M['entries'].values() for ms in e['ms']}
+        self.assertNotIn('earthfall', shown)
+        self.assertTrue(all(wiki.milestone_shown(ms, M['hidden']) for ms in shown))
+        everything = wiki.progression_html(wiki.model(hidden=[]))
+        self.assertNotIn('ms-beyond', everything)
+        self.assertIn('id="ms-earthfall"', everything)
+
+    def test_a_seeded_story_key_is_refused(self):
+        text = M['lang']['block.void_reclaimer.helm.tooltip']
+        m = dict(M, lang=dict(M['lang'], **{'log.void_reclaimer.seeded': text}))
+        self.assertEqual(wiki.leaks(m, self.PAGE), [f'the page holds the text of hidden key log.void_reclaimer.seeded: "{text[:60]}"'])
+        short = dict(M, lang=dict(M['lang'], **{'log.void_reclaimer.seeded': 'Helm'}))
+        self.assertEqual(wiki.leaks(short, self.PAGE), [], 'a short hidden text is only a name')
+
+    def test_a_story_word_in_a_hand_written_file_is_refused(self):
+        for name in ('hud.md', 'mods.md', 'sources.txt'):
+            with tempfile.TemporaryDirectory() as tmp:
+                shutil.copytree(wiki.WIKI, tmp, dirs_exist_ok=True)
+                with open(os.path.join(tmp, name), 'a') as f:
+                    f.write('\nThe Spires wait.\n')
+                self.assertEqual(wiki.leaks(M, self.PAGE, tmp), [f'docs/wiki/{name}: story word "Spire"'], name)
+                self.assertIn(f'docs/wiki/{name}: story word "Spire"', wiki.check(M, tmp), '--check runs it')
+
+    def test_a_story_word_on_the_page_is_refused(self):
+        problems = wiki.leaks(M, self.PAGE.replace('</main>', '<p>Back to EARTH.</p></main>'))
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith('the page: story word "Earth"'), problems)
+        self.assertEqual(wiki.leaks(M, self.PAGE.replace('</main>', '<p>unearthed</p></main>')), [], 'a word matches at its start')
+
+    def test_hidden_file_kinds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'hidden.txt')
+            with open(path, 'w') as f:
+                f.write('# head\nlog.  # story\n!spire  # whole\nword: Earth  # a word\n')
+            hidden = wiki.load_hidden(path)
+        self.assertEqual(wiki.left_out(hidden), {'spire'})
+        self.assertEqual(wiki.story_words(hidden), ['Earth'])
+        self.assertTrue(wiki.is_hidden('block.void_reclaimer.spire', hidden))
+        self.assertFalse(wiki.is_hidden('word: Earth', hidden))
 
 
 class OtherMods(unittest.TestCase):

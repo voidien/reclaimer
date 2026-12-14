@@ -1,5 +1,58 @@
-# Reclaimer's Handbook: what stays out (tools/mod_wiki.py). One lang key prefix or item id a line, then "# why".
-# A hidden block or item keeps its name and picture only. The full list comes in mod-wiki-spoilers.
+# Reclaimer's Handbook: what stays out (tools/mod_wiki.py). The page carries no story (docs/wiki/README.md, "No story").
+# Three kinds of line, each ending in "# why":
+#   a lang key prefix (it ends in "." or names a key)   that text never reaches the page; a block or item key keeps its name and picture
+#   an id, or !id                                       the entry keeps only its name and picture; !id leaves it out whole, name too,
+#                                                       with every recipe that makes it or takes it
+#   word: Word                                          a story word: --check fails when it is in an intro, mods.md, sources.txt or
+#                                                       anywhere on the page (matched at a word's start, any case)
+# --check also fails when the text of any hidden key is on the page.
+
+# The story's own text
 log.  # the AI's log is story
 relic_signal.  # relic signals are story
 codex.  # the codex is story
+codex_category.  # the codex's chapters name the late game
+tooltip.void_reclaimer.archive.  # the archive's text is story
+screen.void_reclaimer.monolith.  # the Data Monolith's screen and its archive
+message.void_reclaimer.survivor  # who comes back is a late-game reveal
+dimension.void_reclaimer.  # the name of the world beyond the portal
+
+# Relics: what is found in wrecks tells who built them
+block.void_reclaimer.relic_  # each relic's name is kept; its text and the wrecks' story are not
+
+# Milestones past the Atmospheric Portal: Progression shows the portal as one line, "it leads somewhere new"
+milestone.void_reclaimer.earthfall  # the world beyond the portal
+milestone.void_reclaimer.cargo_relay  # names the world beyond the portal
+milestone.void_reclaimer.dyson_tier_3  # comes after the portal
+milestone.void_reclaimer.first_green  # restoring the world beyond the portal
+milestone.void_reclaimer.monolith_risen  # a late-game reveal
+milestone.void_reclaimer.restoration  # the endgame
+milestone.void_reclaimer.climate_shield  # the endgame
+milestone.void_reclaimer.relic_log_  # milestones for reading the relics' logs
+
+# Blocks and items whose name is the reveal: left out whole
+!terraforming_spire  # the Spires are the endgame
+!spire_column  # part of a Spire
+!ashen_slag  # found only beyond the portal
+!data_monolith  # a late-game reveal
+!monolith_stone  # what a Data Monolith is raised from
+!shield_pylon  # the endgame
+!pylon_stone  # what a Shield Pylon is raised from
+!shield_cell  # what a Shield Pylon charges from
+!planetary_grid  # names the world beyond the portal and opens there
+
+# Name and picture only: their text is about the world beyond the portal
+bio_engine  # fires only beyond the portal
+block.void_reclaimer.greenhouse.tooltip  # names the Spires
+item.void_reclaimer.seed_vault.tooltip  # names the Spires
+
+# Story words
+word: Earth  # the world beyond the portal
+word: Spire  # the endgame's towers
+word: terraform  # the endgame
+word: archive  # the Monolith's archive
+word: the log  # the AI's log
+word: Monolith  # a late-game reveal
+word: survivor  # a late-game reveal
+word: ruined  # the world beyond the portal
+word: codex  # the story's book
