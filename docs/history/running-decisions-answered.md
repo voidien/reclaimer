@@ -2,6 +2,18 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 9 answers
+
+- `n1213c-q-let-go-eyes` The eyes at a let-go off a turned-over deck: **Keep: ease the eyes round with the roll ease, about 1 s for a half turn (recommended)** Kept as built.
+- `n1213c-da-camcheck-replay` camcheck record and replay: how the owner's input is recorded and played: **Keep (recommended)** Kept as built.
+- `n1213c-da-debug-shiplevel` debug shiplevel: put the nearest ship back unturned: **Keep (recommended)** Kept as built.
+- `n1213c-d-jumps-ease-allowance` camcheck allows the eyes' let-go swing: **Keep (recommended)** Kept as built.
+- `n1213c-da-carried-trace-switch` Coast trace for a carried guest: what was built: **Keep (recommended)** Kept as built.
+- `n1213c-da-limit-wanted-on-input` Speed limit near vessels: how the server knows you want it: **Keep (recommended)** Kept as built.
+- `n1213c-da-limit-braking-slack` Speed limit near vessels: when the braking counts: **Keep (recommended)** Kept as built.
+- `n1213c-da-limit-brake-while-thrusting` Speed limit near vessels: thrust held while it brakes: **Keep (recommended)** Kept as built.
+- `n1213c-da-freelook-rolled-axes` Free Look swings along a rolled view's own axes: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-14: 3 answers
 
 - `n1213a-idea-camcheck-replay` Replay your own mouse through camcheck: **Build it** Built: /vrclient camcheck record start|stop records your own mouse moves and keys; /vrclient camcheck replay FILE plays them back through camcheck's frame checks (at a Helm if recorded at one). camcheck-replay, b6321a244.
