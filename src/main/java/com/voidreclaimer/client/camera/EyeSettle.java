@@ -8,8 +8,9 @@ import org.joml.Vector3d;
  * eyes sit along the frame's up from the feet; adrift, along the world's; off a deck turned over the two are twice the eye height apart,
  * and the camera would jump that far in one frame. Instead, from the frame the hold changes, the eyes are drawn where the camera's own
  * roll ease ({@link CameraSettle}, {@link RollSettle}) carries them: turned with the view as it rolls back, so a deck rolled about the
- * look moves them not at all against the view. What the roll can't carry (a deck tilted across the look) eases out at the same pace,
- * {@link RollSettle#DEGREES_PER_SECOND} of the eyes' own turn and never faster than the roll's ease: half a turn in about a second.
+ * look moves them not at all against the view. What the roll can't carry (a deck tilted across the look, the eye height changing) eases
+ * out at the pace eyes swinging round the feet at {@link RollSettle#DEGREES_PER_SECOND} go, and never faster than the roll's ease: from
+ * upside down, about a second.
  * Pure, so it can be unit tested; one instance for the local player's camera.
  */
 public final class EyeSettle {
@@ -19,9 +20,8 @@ public final class EyeSettle {
     /** What the roll's carry leaves at the change, still drawn at {@code share} of it. */
     private final Vector3d rest = new Vector3d();
     private double share;
-    /** The camera's roll offset at the change, in degrees, and the eyes' own turn then. */
+    /** The camera's roll offset at the change, in degrees. */
     private float rollAtStart;
-    private double degrees;
 
     /** Forgets the last frame: the next one is drawn where it should be (photo mode, another world, no player). */
     public void reset() {
@@ -45,14 +45,15 @@ public final class EyeSettle {
      */
     public Vector3d shown(Vector3d target, boolean held, Quaternionf camera, float rollOffset, double seconds) {
         Vector3d carried = carried(camera, rollOffset, target);
-        if (lastShown != null && (held != lastHeld || degreesBetween(lastTarget, target) > RollSettle.LARGEST_STEP)) {
+        if (lastShown != null && (held != lastHeld || jumped(lastTarget, target))) {
             rest.set(lastShown).sub(carried);
             share = 1.0;
             rollAtStart = Math.abs(rollOffset);
-            degrees = degreesBetween(lastShown, target);
         } else if (share > 0.0) {
-            double step = RollSettle.DEGREES_PER_SECOND * Math.max(0.0, Math.min(seconds, RollSettle.LONGEST_FRAME));
-            double byTime = degrees <= 1.0e-6 ? 0.0 : share - step / degrees;
+            // The rest goes at the pace eyes swinging round the feet at the ease's rate would go: across, a half turn in a second.
+            double step = Math.toRadians(RollSettle.DEGREES_PER_SECOND) * Math.max(0.0, Math.min(seconds, RollSettle.LONGEST_FRAME));
+            double length = rest.length();
+            double byTime = length <= 1.0e-9 ? 0.0 : share - step * target.length() * (2.0 / Math.PI) / length;
             double byRoll = rollAtStart > 1f ? Math.abs(rollOffset) / rollAtStart : 0.0;
             share = Math.max(0.0, Math.min(share, Math.max(byTime, byRoll)));
         }
@@ -61,6 +62,15 @@ public final class EyeSettle {
         lastShown = new Vector3d(shown);
         lastHeld = held;
         return shown;
+    }
+
+    /**
+     * Whether the eyes' place went from {@code last} to {@code target} in one frame further than they could swing round the feet in a
+     * {@link RollSettle#LARGEST_STEP} turn: a deck turning or the eye height growing moves them less, a frame letting go or a body
+     * set down elsewhere on its feet more.
+     */
+    static boolean jumped(Vector3d last, Vector3d target) {
+        return target.distance(last) > last.length() * Math.toRadians(RollSettle.LARGEST_STEP);
     }
 
     /**
@@ -73,14 +83,5 @@ public final class EyeSettle {
         }
         Quaternionf turn = new Quaternionf(camera).rotateZ(-(float) Math.toRadians(rollOffset)).mul(new Quaternionf(camera).conjugate());
         return eyes.rotate(new org.joml.Quaterniond(turn.x, turn.y, turn.z, turn.w), new Vector3d());
-    }
-
-    private static double degreesBetween(Vector3d a, Vector3d b) {
-        double la = a.length();
-        double lb = b.length();
-        if (la < 1.0e-9 || lb < 1.0e-9) {
-            return 0.0;
-        }
-        return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, a.dot(b) / (la * lb)))));
     }
 }

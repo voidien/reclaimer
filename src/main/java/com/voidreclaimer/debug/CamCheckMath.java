@@ -201,8 +201,8 @@ public final class CamCheckMath {
     /**
      * The drawn camera's jumps from one frame to the next, across the moments a frame takes the body and lets it go (camcheck-board-leave),
      * where no expected view is known: the camera may ease its roll there ({@code client/camera/CameraSettle}), at most {@code easeRate}
-     * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it, not
-     * jump. Each frame: its forward, up and place, and the body's feet as drawn.
+     * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it or
+     * swing round the feet no faster than that ease, not jump. Each frame: its forward, up and place, and the body's feet as drawn.
      */
     public static final class Jumps {
         private final double easeRate;
@@ -235,7 +235,10 @@ public final class CamCheckMath {
                 Vec3 lastRight = lastForward.cross(lastUp);
                 Vec3 right = f.cross(u);
                 Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
-                double moved = offset.subtract(carried).length();
+                // Past what the eyes may swing round the feet at the ease's rate in the frame: a held body let go eases them from the frame's
+                // up to the world's (client/camera/EyeSettle), a Titan's two dozen blocks over a second, which is not a jump.
+                double eased = lastOffset.length() * Math.toRadians(easeRate * Math.min(seconds, 0.1));
+                double moved = Math.max(0.0, offset.subtract(carried).length() - eased);
                 if (moved > moveMax) {
                     moveMax = moved;
                     moveAt = frames;
@@ -256,7 +259,7 @@ public final class CamCheckMath {
             return turnExcess;
         }
 
-        /** The most the camera's place off the feet moved in a frame beyond the turn, blocks. */
+        /** The most the camera's place off the feet moved in a frame beyond the turn and the ease's swing, blocks. */
         public double moveMax() {
             return moveMax;
         }
@@ -267,7 +270,7 @@ public final class CamCheckMath {
 
         public String words() {
             return String.format(Locale.ROOT, ", frame to frame (%d frames): a frame's turn past the ease %.3f° (limit %.1f, frame %d),"
-                    + " a jump off the feet %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
+                    + " a jump off the feet past the ease %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
                     JITTER_BLOCKS, moveAt);
         }
     }

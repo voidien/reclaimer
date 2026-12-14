@@ -58,9 +58,9 @@ public final class HeldCamera {
     /**
      * {@link #eyeShift} as the camera draws it for the local player: when a frame lets the body go or takes it, the eyes ease round from
      * the old up to the new one with the camera's roll ({@link EyeSettle}) rather than jumping twice the eye height (known issue
-     * let-go-eye-jump). Only the camera eases; the body's eyes for raycasts, its box and the server's are where {@link #eyeShift} says.
+     * let-go-eye-jump). {@code cameraEyeHeight} is the camera's own, eased, eye height this frame. Only the camera eases; the body's eyes for raycasts, its box and the server's are where {@link #eyeShift} says.
      */
-    public static Vec3 drawnEyeShift(Player player, float partial, org.joml.Quaternionf camera) {
+    public static Vec3 drawnEyeShift(Player player, float partial, org.joml.Quaternionf camera, double cameraEyeHeight) {
         Vec3 shift = eyeShift(player, partial);
         if (player != Minecraft.getInstance().player || PhotoMode.active()) {
             EYES.reset();
@@ -69,7 +69,8 @@ public final class HeldCamera {
         long now = System.nanoTime();
         double seconds = lastEyeNanos == 0L ? 0.0 : (now - lastEyeNanos) / 1.0e9;
         lastEyeNanos = now;
-        double height = player.getEyeHeight();
+        // From the feet, as the camera puts them: vanilla's eye height, which eases after a change of pose, then the frame's shift.
+        double height = cameraEyeHeight;
         Vector3d target = new Vector3d(shift.x, shift.y + height, shift.z);
         boolean held = frame(player, Holds.of(player), partial) != null;
         Vector3d shown = EYES.shown(target, held, camera, CameraSettle.rollOffset(), seconds);

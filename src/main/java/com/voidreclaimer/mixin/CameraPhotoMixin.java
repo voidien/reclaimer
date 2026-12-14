@@ -31,6 +31,12 @@ abstract class CameraPhotoMixin {
     @Shadow
     private boolean detached;
 
+    @Shadow
+    private float eyeHeight;
+
+    @Shadow
+    private float eyeHeightOld;
+
     private Camera self() {
         return (Camera) (Object) this;
     }
@@ -45,7 +51,8 @@ abstract class CameraPhotoMixin {
         } else if (self().getEntity() instanceof Player player) {
             float frame = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame))
-                    .add(com.voidreclaimer.client.camera.HeldCamera.drawnEyeShift(player, frame, self().rotation())));
+                    .add(com.voidreclaimer.client.camera.HeldCamera.drawnEyeShift(player, frame, self().rotation(),
+                            net.minecraft.util.Mth.lerp(frame, eyeHeightOld, eyeHeight))));
             if (detached) {
                 return;
             }
