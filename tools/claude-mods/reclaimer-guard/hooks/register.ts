@@ -372,6 +372,25 @@ export function isPrimaryPath(path: string, primary: string): boolean {
 
 // A git command that changes the primary checkout's files, its HEAD or its branch. The way it is kept current is let through:
 // a fast-forward (`merge --ff-only`, `pull --ff-only`) and `checkout --detach origin/main`.
+// The path a `git worktree add` is given, from what follows `worktree`: its first word that is no option and no option's value
+// (`-b`, `-B` and `--reason` take one); '' when it has none, null when it is no `add`. Flags such as -q take no value, so
+// `add -q -b next /abs/path` is /abs/path, not `next` (n1213c-idea-guard-worktree-q).
+export function worktreeAddPath(rest: string): string | null {
+  const words = rest.trim().split(/\s+/).filter(word => word !== '')
+  if (words[0] !== 'add') return null
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i]
+    if (word === '--') return unquote(words[i + 1] ?? '')
+    if (word === '-b' || word === '-B' || word === '--reason') {
+      i++
+      continue
+    }
+    if (word.startsWith('-')) continue
+    return unquote(word)
+  }
+  return ''
+}
+
 export function changesPrimary(text: string): string | null {
   const git = gitParts(text)
   if (git === null) return null
@@ -385,10 +404,8 @@ export function changesPrimary(text: string): string | null {
     case 'stash':
       return /^\s+(list|show)\b/.test(rest) ? null : sub
     case 'worktree': {
-      const add = /^\s+add\s+(?:-\S+\s+(?:\S+\s+)?)*?([^-\s]\S*)/.exec(rest)
-      const path = unquote(add?.[1] ?? '')
-
-      return add !== null && !path.startsWith('/') && !path.startsWith('../') && !path.startsWith('~') && !path.startsWith('$') ? 'worktree add (inside it)' : null
+      const path = worktreeAddPath(rest)
+      return path !== null && !path.startsWith('/') && !path.startsWith('../') && !path.startsWith('~') && !path.startsWith('$') ? 'worktree add (inside it)' : null
     }
     case 'switch':
     case 'reset':
