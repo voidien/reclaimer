@@ -576,6 +576,73 @@ public final class CCRealComputerGameTests {
         });
     }
 
+    private static final int REBOOT_COMPUTER = 5_226_161;
+
+    /**
+     * A real computer's held thruster power ends with its boot (the review of cc-thruster-power, 2026-12-14): CC's reboot keeps the
+     * peripheral attached, so only the boot count tells the computer that started again from the one that set the power. The computer sets
+     * an Ion Thruster under a redstone block to 0, writes what it reads and reboots; started again, it sets nothing and reads the thruster
+     * back on redstone's full 15, held by no one, and
+     * {@code ComputerBoots} has counted the start, the stop and the start again (a tick of the server while the computer was detached may
+     * end the hold on its own, so the count is what shows CC tells us). A batch of its own, as the other real computers' tests have.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_reboot")
+    public static void aRealComputersThrusterPowerEndsWhenItReboots(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(539_000, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos thrusterAt = computerAt.east();
+            level.setBlock(thrusterAt, ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(thrusterAt.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            if (!(level.getBlockEntity(thrusterAt) instanceof com.voidreclaimer.ship.IonThrusterBlockEntity thruster)) {
+                helper.fail("the Ion Thruster has no block entity");
+                return;
+            }
+            long bootsBefore = com.voidreclaimer.compat.cc.ComputerBoots.of(REBOOT_COMPUTER);
+            WritableMount folder;
+            try {
+                folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REBOOT_COMPUTER, 1_000_000L);
+                forgetWhole(folder, "before.txt", "after.txt");
+                folder = startComputerWith(helper, level, computerAt, REBOOT_COMPUTER, WRITE_WHOLE + """
+                        local engine = peripheral.find("void_reclaimer:ion_thruster")
+                        assert(engine, "no void_reclaimer:ion_thruster peripheral")
+                        if not fs.exists("before.txt") then
+                          engine.setPower(0)
+                          writeWhole("before.txt", tostring(engine.getPower()))
+                          os.reboot()
+                        else
+                          writeWhole("after.txt", tostring(engine.getPower()))
+                        end
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.succeedWhen(() -> {
+                pace();
+                String before;
+                String after;
+                try {
+                    helper.assertTrue(written.exists("after.txt"), "the computer has not started again yet");
+                    before = read(written, "before.txt").strip();
+                    after = read(written, "after.txt").strip();
+                } catch (IOException e) {
+                    helper.fail("reading the computer's folder: " + e);
+                    return;
+                }
+                helper.assertTrue(Double.parseDouble(before) == 0.0, "setPower(0) under a redstone block read back " + before);
+                long boots = com.voidreclaimer.compat.cc.ComputerBoots.of(REBOOT_COMPUTER) - bootsBefore;
+                helper.assertTrue(boots >= 3, "a start, a stop and a start again counted " + boots + ": CC is not telling ComputerBoots");
+                helper.assertTrue(Double.parseDouble(after) == 15.0 && !thruster.computerHeld(),
+                        "after its reboot the computer's power 0 still holds the thruster: it reads " + after + ", held " + thruster.computerHeld());
+                for (BlockPos at : new BlockPos[] {computerAt, thrusterAt, thrusterAt.above()}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
     /**
      * The ROM's {@code dock}, run by a real computer aboard a real vessel (the owner's answer of 2026-11-14, n1113v): the test ship of
      * {@code AeronauticsGameTests.holdShip}, its pilot up, stands with its bow four blocks south of a station's powered Docking Clamp, the

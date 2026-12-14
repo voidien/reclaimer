@@ -15,7 +15,6 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
-import dan200.computercraft.api.peripheral.NotAttachedException;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
@@ -93,7 +92,7 @@ public final class HelmPeripheral implements GenericPeripheral {
                 throw new LuaException("bad argument #" + (i + 1) + " (number expected, got nan)");
             }
         }
-        helm.scriptInput(new Computer(computer), new PilotAxes(surge, sway, heave, roll, pitch, yaw));
+        helm.scriptInput(new AttachedComputer(computer), new PilotAxes(surge, sway, heave, roll, pitch, yaw));
     }
 
     /**
@@ -102,7 +101,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final void setDampener(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
-        helm.scriptDampener(new Computer(computer), on);
+        helm.scriptDampener(new AttachedComputer(computer), on);
     }
 
     /**
@@ -112,7 +111,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final void setRcsLock(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
-        helm.scriptRcsLock(new Computer(computer), on);
+        helm.scriptRcsLock(new AttachedComputer(computer), on);
     }
 
     /**
@@ -127,7 +126,7 @@ public final class HelmPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final boolean faceDirection(HelmBlockEntity helm, IComputerAccess computer, double x, double y, double z) throws LuaException {
         try {
-            return helm.scriptAutopilot(new Computer(computer), com.voidreclaimer.ship.Autopilot.FaceDirection.of(x, y, z));
+            return helm.scriptAutopilot(new AttachedComputer(computer), com.voidreclaimer.ship.Autopilot.FaceDirection.of(x, y, z));
         } catch (IllegalArgumentException e) {
             throw new LuaException(e.getMessage());
         }
@@ -140,7 +139,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final boolean faceVelocity(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.scriptAutopilot(new Computer(computer), new com.voidreclaimer.ship.Autopilot.FaceVelocity());
+        return helm.scriptAutopilot(new AttachedComputer(computer), new com.voidreclaimer.ship.Autopilot.FaceVelocity());
     }
 
     /**
@@ -170,7 +169,7 @@ public final class HelmPeripheral implements GenericPeripheral {
         } else {
             throw new LuaException("holdPosition takes no numbers (here) or three (x, y, z)");
         }
-        return helm.scriptAutopilot(new Computer(computer), command);
+        return helm.scriptAutopilot(new AttachedComputer(computer), command);
     }
 
     /**
@@ -183,7 +182,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final boolean matchVelocity(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.scriptMatchVelocity(new Computer(computer));
+        return helm.scriptMatchVelocity(new AttachedComputer(computer));
     }
 
     /**
@@ -200,7 +199,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final boolean approachDock(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.scriptApproachDock(new Computer(computer));
+        return helm.scriptApproachDock(new AttachedComputer(computer));
     }
 
     /** Where the Helm is in the world right now: {@code x}, {@code y}, {@code z}. The spot {@link #holdPosition} keeps. Nil in a ship's plot with the ship gone. */
@@ -318,7 +317,7 @@ public final class HelmPeripheral implements GenericPeripheral {
     /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
     @LuaFunction(mainThread = true)
     public final boolean clearAutopilot(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.clearAutopilot(new Computer(computer));
+        return helm.clearAutopilot(new AttachedComputer(computer));
     }
 
     /**
@@ -385,7 +384,7 @@ public final class HelmPeripheral implements GenericPeripheral {
     /** Lets go of the Helm: true if the calling computer was its script. The Helm is then empty (or parked, with its parking hold on). */
     @LuaFunction(mainThread = true)
     public final boolean clearInput(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.clearScript(new Computer(computer));
+        return helm.clearScript(new AttachedComputer(computer));
     }
 
     /** What the Helm's script last set: {@code surge}, {@code sway}, {@code heave}, {@code roll}, {@code pitch}, {@code yaw}, {@code dampener} and {@code rcsLock}; nil with no script. */
@@ -415,7 +414,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final boolean hasControl(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.scriptFlies(new Computer(computer));
+        return helm.scriptFlies(new AttachedComputer(computer));
     }
 
     /**
@@ -454,31 +453,6 @@ public final class HelmPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final boolean isHoldingAfterScriptLoss(HelmBlockEntity helm) {
         return helm.holdsAfterScriptLoss();
-    }
-
-    /**
-     * A script's computer as the Helm knows it: two calls from one attached computer are the same computer, and it is gone once CC
-     * says the peripheral is no longer attached to it.
-     */
-    private record Computer(IComputerAccess access) implements HelmBlockEntity.Computer {
-        @Override
-        public boolean attached() {
-            try {
-                access.getAttachmentName();
-                return true;
-            } catch (NotAttachedException e) {
-                return false;
-            }
-        }
-
-        @Override
-        public String describe() {
-            try {
-                return "computer " + access.getID() + " (its " + access.getAttachmentName() + ")";
-            } catch (NotAttachedException e) {
-                return "computer " + access.getID() + " (no longer attached)";
-            }
-        }
     }
 
     /** Whether the Helm is built into a ship. */
