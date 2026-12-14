@@ -110,7 +110,10 @@ public final class HudLinkGiftGameTests {
         helper.succeed();
     }
 
-    /** With no room the Link stays owed and the player is told; once a slot frees it comes within a second, once, and the player is told. */
+    /**
+     * With no room the Link stays owed and the player is told; a creative player with no room and a dead one get nothing and it stays owed;
+     * once a slot frees it comes within a second, once, and the player is told.
+     */
     @GameTest(template = "empty")
     public static void aFullInventoryKeepsTheLinkOwedUntilASlotFrees(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_655_000.5, 80, 0.5);
@@ -125,7 +128,16 @@ public final class HudLinkGiftGameTests {
             player.doTick();
         }
         helper.assertTrue(links(player) == 0 && HudLinkGifts.of(player).owed(), "the Link came with no slot free");
+        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        boolean creativeFull = HudLinkGifts.giveOwed(player);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        helper.assertTrue(!creativeFull && HudLinkGifts.of(player).owed(), "a creative player with no slot free was given the Link: " + HudLinkGifts.of(player));
         player.getInventory().items.set(openSlot(player), ItemStack.EMPTY);
+        player.setHealth(0);
+        boolean dead = HudLinkGifts.giveOwed(player);
+        player.setHealth(player.getMaxHealth());
+        helper.assertTrue(!dead && links(player) == 0 && HudLinkGifts.of(player).owed(),
+                "a dead player was given the Link (death empties the inventory): " + HudLinkGifts.of(player));
         for (int tick = 0; tick < 2 * 20; tick++) {
             player.doTick();
         }

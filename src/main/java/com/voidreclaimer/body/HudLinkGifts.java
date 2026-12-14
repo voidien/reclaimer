@@ -71,10 +71,16 @@ public final class HudLinkGifts {
         }
     }
 
-    /** Puts {@code player}'s owed Link in the inventory if a slot takes it, and says so. Whether it went in; false when none is owed. */
+    /**
+     * Puts {@code player}'s owed Link in the inventory if a slot is free, the player is alive and the mind is home, and says so. Whether it
+     * went in; false when none is owed.
+     */
     public static boolean giveOwed(ServerPlayer player) {
         HudLinkGift gift = of(player);
-        if (!gift.owed()) {
+        // Not to a dead player (death empties the inventory and the respawn does not copy it), not into a shell the mind is in, and only
+        // into a free slot (a creative player's add "takes" an item that does not fit): the Link stays owed until it can really be kept.
+        if (!gift.owed() || !player.isAlive() || player.getData(ModAttachments.LINK).link().isPresent()
+                || player.getInventory().getFreeSlot() < 0) {
             return false;
         }
         ItemStack link = new ItemStack(ModItems.HUD_LINK.get());
