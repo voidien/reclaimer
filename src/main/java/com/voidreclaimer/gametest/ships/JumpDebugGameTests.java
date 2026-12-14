@@ -54,47 +54,47 @@ public final class JumpDebugGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 444_000.5, 80, 0.5);
         try {
             ResourceKey<Level> space = player.level().dimension();
-            helper.assertTrue(JumpMarks.of(player).marks().isEmpty(), "a new player already had marks: " + JumpMarks.of(player));
+            helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(player).list().isEmpty(), "a new player already had marks: " + JumpMarks.of(player));
             helper.assertTrue(run(player, "jumpmarkat @s 100000000 5 -7 Far") == 1, "a mark at a far point was refused");
-            JumpPlaces.Mark far = JumpMarks.of(player).mark("Far").orElseThrow(() -> new IllegalStateException("the far mark is not there"));
+            com.voidreclaimer.marks.Waypoint far = com.voidreclaimer.marks.PlayerWaypoints.of(player).named("Far").orElseThrow(() -> new IllegalStateException("the far mark is not there"));
             helper.assertTrue(far.at().equals(new Vec3(100_000_000, 5, -7)) && far.dimension().equals(space),
                     "the far mark is at " + far.at() + " in " + far.dimension().location() + ", not exactly 100000000 5 -7 in the player's own dimension");
 
             helper.assertTrue(run(player, "jumpmarkat @s in gone_mod:hollow 1 2 3 Lost Hollow") == 1, "a mark in a dimension no mod has now was refused");
-            JumpPlaces.Mark lost = JumpMarks.of(player).mark("Lost Hollow").orElseThrow(() -> new IllegalStateException("the mark in the gone dimension is not there"));
+            com.voidreclaimer.marks.Waypoint lost = com.voidreclaimer.marks.PlayerWaypoints.of(player).named("Lost Hollow").orElseThrow(() -> new IllegalStateException("the mark in the gone dimension is not there"));
             helper.assertTrue(lost.dimension().equals(dimension("gone_mod", "hollow")) && lost.at().equals(new Vec3(1, 2, 3)),
                     "the mark in the gone dimension reads " + lost.dimension().location() + " " + lost.at());
 
             helper.assertTrue(run(player, "jumpmarkat @s ~ ~10 ~ in the dark") == 1 && run(player, "jumpmarkat @s in minecraft:the_nether 0.5 64 0.5 at the dock") == 1,
                     "a name that starts like the command's own words was refused");
-            Vec3 up = JumpMarks.of(player).mark("in the dark").orElseThrow(() -> new IllegalStateException("the mark named 'in the dark' is not there")).at();
+            Vec3 up = com.voidreclaimer.marks.PlayerWaypoints.of(player).named("in the dark").orElseThrow(() -> new IllegalStateException("the mark named 'in the dark' is not there")).at();
             helper.assertTrue(up.distanceTo(player.position().add(0, 10, 0)) < 1e-9, "~ ~10 ~ marked " + up + ", not ten above the one who typed at " + player.position());
-            helper.assertTrue(JumpMarks.of(player).mark("at the dock").orElseThrow().dimension().equals(Level.NETHER), "the nether mark is not in the nether");
+            helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(player).named("at the dock").orElseThrow().dimension().equals(Level.NETHER), "the nether mark is not in the nether");
 
-            helper.assertTrue(run(player, "jumpmark @s at home") == 1 && JumpMarks.of(player).mark("at home").orElseThrow().at().equals(JumpMarks.here(player)),
+            helper.assertTrue(run(player, "jumpmark @s at home") == 1 && com.voidreclaimer.marks.PlayerWaypoints.of(player).named("at home").orElseThrow().at().equals(JumpMarks.here(player)),
                     "the old jumpmark no longer takes a name that starts with 'at' (it marks where the player is)");
 
-            helper.assertTrue(run(player, "jumpmarkat @s 1 1 1 § ") == 0 && JumpMarks.of(player).marks().size() == 5,
-                    "a name with nothing left once clean was taken, or the list changed: " + JumpMarks.of(player).marks().size() + " marks");
+            helper.assertTrue(run(player, "jumpmarkat @s 1 1 1 § ") == 0 && com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == 5,
+                    "a name with nothing left once clean was taken, or the list changed: " + com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() + " marks");
 
             int most = Config.JUMP_MOST_MARKS.get();
-            int made = JumpMarks.of(player).marks().size();
+            int made = com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size();
             helper.assertTrue(made == 5 && most > made, "the test expects five marks so far and a limit above them, read " + made + " and " + most);
             for (int i = made; i < most; i++) {
                 helper.assertTrue(run(player, "jumpmarkat @s " + i + " 0 0 Mark " + i) == 1, "mark " + i + " of " + most + " was refused");
             }
-            helper.assertTrue(JumpMarks.of(player).marks().size() == most, "the list holds " + JumpMarks.of(player).marks().size() + ", not " + most);
-            helper.assertTrue(run(player, "jumpmarkat @s 9 9 9 One too many") == 0 && JumpMarks.of(player).mark("One too many").isEmpty()
-                    && JumpMarks.of(player).marks().size() == most, "a mark past the most was not refused");
-            helper.assertTrue(run(player, "jumpmarkat @s 7 7 7 far") == 1 && JumpMarks.of(player).mark("Far").orElseThrow().at().equals(new Vec3(7, 7, 7))
-                    && JumpMarks.of(player).marks().size() == most, "a name again did not move its mark at the full list");
+            helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == most, "the list holds " + com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() + ", not " + most);
+            helper.assertTrue(run(player, "jumpmarkat @s 9 9 9 One too many") == 0 && com.voidreclaimer.marks.PlayerWaypoints.of(player).named("One too many").isEmpty()
+                    && com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == most, "a mark past the most was not refused");
+            helper.assertTrue(run(player, "jumpmarkat @s 7 7 7 far") == 1 && com.voidreclaimer.marks.PlayerWaypoints.of(player).named("Far").orElseThrow().at().equals(new Vec3(7, 7, 7))
+                    && com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == most, "a name again did not move its mark at the full list");
             player.setData(ModAttachments.JUMP_PLACES, JumpMarks.of(player)
                     .withKnown(new JumpPlaces.Known(VoidReclaimer.id("station"), UUID.randomUUID(), space, "Dock", Vec3.ZERO)));
             helper.assertTrue(JumpMarks.of(player).known().size() == 1, "the made-up known place is not there");
             helper.assertTrue(run(player, "jumpplaces @s clear") == 1, "clear did not run");
-            helper.assertTrue(JumpMarks.of(player).marks().isEmpty() && JumpMarks.of(player).known().isEmpty(),
-                    "clear left " + JumpMarks.of(player).marks().size() + " marks and " + JumpMarks.of(player).known().size() + " known places");
-            helper.assertTrue(run(player, "jumpmarkat @s 1 1 1 Again") == 1 && JumpMarks.of(player).marks().size() == 1, "the list does not take a mark after a clear");
+            helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(player).list().isEmpty() && JumpMarks.of(player).known().isEmpty(),
+                    "clear left " + com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() + " marks and " + JumpMarks.of(player).known().size() + " known places");
+            helper.assertTrue(run(player, "jumpmarkat @s 1 1 1 Again") == 1 && com.voidreclaimer.marks.PlayerWaypoints.of(player).list().size() == 1, "the list does not take a mark after a clear");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

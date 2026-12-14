@@ -164,6 +164,7 @@ class EveryPayloadRoundTripsTest {
         s.put("AskJumpListPayload", () -> new AskJumpListPayload(Optional.of(AT)));
         s.put("ChooseJumpPayload", () -> new ChooseJumpPayload("Home rock", true));
         s.put("MarkJumpPayload", () -> new MarkJumpPayload("Ice field", true, Optional.of(THERE)));
+        s.put("WaypointPayload", () -> new WaypointPayload(WaypointPayload.Action.ADD_AT, "Ice field", "Rock", Optional.of(new net.minecraft.world.phys.Vec3(1.5, -2, 3e7)), 0x43D5EA, true));
         s.put("HopShellPayload", () -> new HopShellPayload(SHELL));
         s.put("RecoverShellPayload", () -> new RecoverShellPayload(Optional.of(AT), SHELL));
         s.put("LaunchStreakPayload", () -> new LaunchStreakPayload(THERE, true));

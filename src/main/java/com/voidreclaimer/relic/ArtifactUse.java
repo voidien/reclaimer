@@ -52,6 +52,11 @@ public final class ArtifactUse {
             return false;
         }
         menu.setCarried(ItemStack.EMPTY);
+        // A core broken down hands back the HUD Link it carried: only the core is broken down.
+        ItemStack link = com.voidreclaimer.body.HudLinks.takeOff(stack);
+        if (!link.isEmpty()) {
+            ItemHandlerHelper.giveItemToPlayer(player, link);
+        }
         ServerLevel level = player.serverLevel();
         DustCost refund = Salvage.refundFor(level.getRecipeManager(), stack.getItem(), Config.SALVAGE_REFUND.get().floatValue());
         if (!refund.isFree()) {

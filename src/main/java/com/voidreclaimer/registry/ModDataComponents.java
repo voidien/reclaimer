@@ -63,6 +63,13 @@ public final class ModDataComponents {
             builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
 
+    /**
+     * The HUD Link fitted in a core module, the Link's own stack ({@link com.voidreclaimer.api.body.HudLink}; {@code body.HudLinks} fits it, takes
+     * it off and moves it when the core is swapped). Its id is {@link com.voidreclaimer.api.body.HudLink#ID}.
+     */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.HudLink>> HUD_LINK = COMPONENTS.registerComponentType("hud_link",
+            builder -> builder.persistent(com.voidreclaimer.api.body.HudLink.CODEC).networkSynchronized(com.voidreclaimer.api.body.HudLink.STREAM_CODEC));
+
     /** A body section's condition, 1 (new) to 0 (worn out); absent means new. See {@code body.Wear}. */
     public static final Supplier<DataComponentType<Float>> CONDITION = COMPONENTS.registerComponentType("condition",
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));

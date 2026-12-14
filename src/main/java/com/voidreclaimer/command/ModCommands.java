@@ -302,8 +302,9 @@ public final class ModCommands {
     private static int jumpMark(CommandSourceStack source, ServerPlayer player, String name) {
         var mark = com.voidreclaimer.ship.jump.JumpMarks.mark(player, name);
         if (mark.isEmpty()) {
-            source.sendFailure(Component.literal(player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size()
-                    + " marks, the most (jump.mostMarks)"));
+            source.sendFailure(Component.literal(com.voidreclaimer.ship.jump.JumpPlaces.cleanName(name).isEmpty()
+                    ? "No name is left of \"" + name + "\" once it is clean"
+                    : player.getScoreboardName() + " has " + com.voidreclaimer.marks.PlayerWaypoints.of(player).size() + " waypoints, the most (jump.mostMarks)"));
             return 0;
         }
         var at = mark.get().at();
@@ -324,7 +325,7 @@ public final class ModCommands {
         if (mark.isEmpty()) {
             source.sendFailure(Component.literal(com.voidreclaimer.ship.jump.JumpPlaces.cleanName(name).isEmpty()
                     ? "No name is left of \"" + name + "\" once it is clean"
-                    : player.getScoreboardName() + " has " + com.voidreclaimer.ship.jump.JumpMarks.of(player).marks().size() + " marks, the most (jump.mostMarks)"));
+                    : player.getScoreboardName() + " has " + com.voidreclaimer.marks.PlayerWaypoints.of(player).size() + " waypoints, the most (jump.mostMarks)"));
             return 0;
         }
         String kept = mark.get().name();
@@ -334,11 +335,12 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code debug jumpplaces <player> clear}: empties the list the player sees; a mark that could not be read is left as saved. */
+    /** {@code debug jumpplaces <player> clear}: empties the list the player sees, waypoints and known places; a waypoint that could not be read is left as saved. */
     private static int jumpPlacesClear(CommandSourceStack source, ServerPlayer player) {
         var before = com.voidreclaimer.ship.jump.JumpMarks.clear(player);
-        source.sendSuccess(() -> Component.literal("Cleared " + player.getScoreboardName() + ": " + before.marks().size() + " marks, " + before.known().size()
-                + " known places" + (before.unreadMarks().isEmpty() ? "" : " (" + before.unreadMarks().size() + " marks that cannot be read are kept as saved)")), false);
+        source.sendSuccess(() -> Component.literal("Cleared " + player.getScoreboardName() + ": " + before.waypoints().size() + " waypoints, "
+                + before.places().known().size() + " known places" + (before.waypoints().unread().isEmpty() ? ""
+                : " (" + before.waypoints().unread().size() + " waypoints that cannot be read are kept as saved)")), false);
         return 1;
     }
 
@@ -388,8 +390,9 @@ public final class ModCommands {
 
     private static int jumpPlaces(CommandSourceStack source, ServerPlayer player) {
         var places = com.voidreclaimer.ship.jump.JumpMarks.of(player);
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + places.marks().size() + " marks, " + places.known().size() + " known places"), false);
-        for (var mark : places.marks()) {
+        var marks = com.voidreclaimer.marks.PlayerWaypoints.of(player).list();
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + marks.size() + " marks (their waypoints), " + places.known().size() + " known places"), false);
+        for (var mark : marks) {
             source.sendSuccess(() -> Component.literal("  mark " + mark.name() + ": " + jumpPlaceWhere(player, mark.dimension(), mark.at())), false);
         }
         for (var known : places.known()) {
@@ -1673,6 +1676,18 @@ public final class ModCommands {
                                         .executes(ctx -> jumpPlaces(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
                                         .then(Commands.literal("clear")
                                                 .executes(ctx -> jumpPlacesClear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                        .then(Commands.literal("waypoints")
+                                .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.command(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.command(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
+                                        .then(Commands.literal("add")
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.add(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                StringArgumentType.getString(ctx, "name")))))
+                                        .then(Commands.literal("remove")
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> com.voidreclaimer.debug.WaypointsReadout.remove(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                StringArgumentType.getString(ctx, "name")))))))
                         .then(Commands.literal("jumpgo")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("place", StringArgumentType.greedyString())
@@ -2458,6 +2473,18 @@ public final class ModCommands {
                                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "socket"),
                                                                         com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind"),
                                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("hudlink")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.literal("fit")
+                                                .executes(ctx -> fitHudLink(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HUD_LINK.get())))
+                                                .then(Commands.argument("link", net.minecraft.commands.arguments.item.ItemArgument.item(context))
+                                                        .executes(ctx -> fitHudLink(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "link").createItemStack(1, false)))))
+                                        .then(Commands.literal("remove")
+                                                .executes(ctx -> removeHudLink(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))
+                                        .then(Commands.literal("status")
+                                                .executes(ctx -> hudLinkStatus(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> getBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
@@ -2929,7 +2956,9 @@ public final class ModCommands {
                 named = true;
                 last = com.voidreclaimer.body.BodyRules.canInstallModule(view, mount, stack);
                 if (last == com.voidreclaimer.body.BodyRules.Check.OK) {
-                    Bodies.store(player, view.data().withModule(mount, stack));
+                    // A core fitted over one carrying a HUD Link takes the Link on, as a swap on the Body tab does.
+                    Bodies.store(player, com.voidreclaimer.body.HudLinks.keepOnSwap(view.data(), new com.voidreclaimer.body.BodyRules.Change(
+                            view.data().withModule(mount, stack), java.util.List.of(view.data().module(mount))), mount).body());
                     source.sendSuccess(() -> Component.literal(id + " fitted: " + mount), true);
                     return 1;
                 }
@@ -2940,6 +2969,38 @@ public final class ModCommands {
                 : "no " + module.kind().getSerializedName() + " mount " + index + " on " + socket;
         source.sendFailure(Component.literal(id + " did not fit: " + (!named || refused == com.voidreclaimer.body.BodyRules.Check.OK ? none : refused)));
         return 0;
+    }
+
+    /** {@code body hudlink <player> fit [link]}: fits a HUD Link made from nothing in the player's core, by {@code body.HudLinks}'s rules. */
+    private static int fitHudLink(CommandSourceStack source, ServerPlayer player, net.minecraft.world.item.ItemStack link) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(link.getItem());
+        var fit = com.voidreclaimer.body.HudLinks.fit(player, link);
+        if (fit != com.voidreclaimer.body.HudLinks.Fit.OK) {
+            source.sendFailure(Component.literal(id + " not fitted: " + fit));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(id + " fitted in " + player.getScoreboardName() + "'s core"), true);
+        return 1;
+    }
+
+    /** {@code body hudlink <player> remove}: takes the HUD Link off the player's core into the inventory. */
+    private static int removeHudLink(CommandSourceStack source, ServerPlayer player) {
+        var removed = com.voidreclaimer.body.HudLinks.remove(player);
+        if (removed.isEmpty()) {
+            source.sendFailure(Component.literal("No core of " + player.getScoreboardName() + "'s carries a HUD Link"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(removed.getItem())
+                + " taken off " + player.getScoreboardName() + "'s core into the inventory"), true);
+        return 1;
+    }
+
+    /** {@code body hudlink <player> status}: each core mount and whether its core carries a HUD Link, then whether the HUD counts one. */
+    private static int hudLinkStatus(CommandSourceStack source, ServerPlayer player) {
+        for (String line : com.voidreclaimer.body.HudLinks.statusLines(Bodies.data(player))) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return com.voidreclaimer.body.HudLinks.fitted(player) ? 1 : 0;
     }
 
     /** The module kinds fitted on a socket, for the command's suggestions. */

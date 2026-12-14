@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 74 | 60 | 0 | 12 | 2 | 0 |
+| Tools & modules | 75 | 61 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
@@ -101,7 +101,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (74)
+### Tools & modules (75)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -178,6 +178,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | swarm_uplink | `item/swarm_uplink.png` | 16x16 | no | placeholder | small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it | Placeholder: a recoloured Signal Mapper icon (swarm-hud-module, 2026-12-09). |
 | mag_boots | `item/mag_boots.png` | 16x16 | no | placeholder | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band |  |
 | cortex | `item/cortex.png` | 16x16 | no | placeholder | square computer chip: dark green board with a glowing pale-cyan core and pins on every side | The AI's own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade. |
+| hud_link | `item/hud_link.png` | 16x16 | no | placeholder | small square chip in a dark steel-blue frame with a glowing cyan core and a bright cyan visor bar along its top edge | Placeholder: a recoloured Cortex icon with a visor bar (hud-link-item, 2026-12-14). Fitted in the core, it completes the HUD. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
 ### Body sections (51)
@@ -426,10 +427,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | placeholder | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
 | rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | placeholder | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
 | rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | placeholder | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
-| crystal_silicate | `block/crystal_silicate.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes (the HUD's tan Silicate; crystal-tints, swapped with Metallic's, 2026-12-12) on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_silicate | `block/crystal_silicate.png` | 16x16 | no | placeholder | a small cluster of glowing pale grey-white crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | crystal_ice | `block/crystal_ice.png` | 16x16 | no | placeholder | a small cluster of glowing icy blue crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | placeholder | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
-| crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing pale grey-white crystal spikes (the HUD's white Metallic; crystal-tints, swapped with Silicate's, 2026-12-12) on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
 | chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
 | chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |

@@ -43,6 +43,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SOLAR_CORE_MK2.get());
                 output.accept(ModItems.SOLAR_CORE_MK3.get());
                 output.accept(ModItems.SOLAR_CORE_MK4.get());
+                output.accept(ModItems.HUD_LINK.get());
                 output.accept(ModItems.THRUSTER_MK1.get());
                 output.accept(ModItems.ION_DRIVE.get());
                 output.accept(ModItems.RCS_JETS.get());
