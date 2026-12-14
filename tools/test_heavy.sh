@@ -167,6 +167,11 @@ check "and the second one a run after it" 1 \
     "$(grep -cE "^      guess: starts about [0-9]{2}:[0-9]{2} \(in 2m$(printf %02d $((40 - held)))s\), runs about 1m00s" <<< "$out")"
 check "each guess line comes under its job's line" "lock guess 1 guess 2 guess" \
     "$(grep -oE '^(lock|        guess|      guess|  [0-9]\.)' <<< "$out" | tr -d ' .' | paste -sd' ')"
+# A hold past VR_HEAVY_LONG_HOLD seconds (15 minutes) says a small check can go through tools/light.sh (n1213c-idea-heavy-long-hold).
+check "a hold under 15 minutes says nothing of its length" 0 "$(grep -c 'long hold' <<< "$out")"
+out=$(VR_HEAVY_LONG_HOLD=1 VR_HEAVY_JOBLOG=$tmp/past.log bash "$heavy" --queue 2>&1)
+check "a hold past the limit names the light lane, under the holder's lines" 1 \
+    "$(grep -A1 '^        guess: ends' <<< "$out" | grep -cE '^        long hold: past 1s; .*tools/light\.sh ')"
 # With no past runs of the holder's kind, it says so, and a start behind it is only the earliest it can be.
 out=$(VR_HEAVY_JOBLOG=$tmp/past-echo.log bash "$heavy" --queue 2>&1)
 check "a holder with no past runs is said to have none" 1 "$(grep -cx "        guess: no past runs of 'touch', so no guess when it ends" <<< "$out")"

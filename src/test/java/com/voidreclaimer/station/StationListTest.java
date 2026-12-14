@@ -8,6 +8,7 @@ import com.mojang.serialization.JsonOps;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.phys.Vec3;
@@ -67,6 +68,7 @@ class StationListTest {
         old.add("id", UUIDUtil.CODEC.encodeStart(JsonOps.INSTANCE, A).getOrThrow());
         old.add("position", Vec3.CODEC.encodeStart(JsonOps.INSTANCE, Vec3.ZERO).getOrThrow());
         assertEquals(StationList.Shares.FULL, StationList.Entry.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow().shares());
+        assertEquals(Optional.empty(), StationList.Entry.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow().owner(), "an old station has no owner");
         StationList.Entry anchor = LIST.stations().get(1);
         assertEquals(anchor, StationList.Entry.CODEC.parse(JsonOps.INSTANCE, StationList.Entry.CODEC.encodeStart(JsonOps.INSTANCE, anchor).getOrThrow()).getOrThrow());
     }
@@ -86,5 +88,31 @@ class StationListTest {
         saved.get(1).getAsJsonObject().remove("id");
         StationList read = StationList.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
         assertEquals(List.of("Alpha", "Gamma"), read.stations().stream().map(StationList.Entry::name).toList(), "the stations around it stay listed");
+    }
+
+    private static final UUID ME = UUID.nameUUIDFromBytes("me".getBytes()), YOU = UUID.nameUUIDFromBytes("you".getBytes());
+    private static final StationList OWNED = new StationList(List.of(
+            new StationList.Entry("Mine", A, new Vec3(100, 0, 0), true, 2.0, StationList.Shares.FULL, Optional.of(ME)),
+            new StationList.Entry("Yours", B, new Vec3(110, 0, 0), true, 2.0, StationList.Shares.FULL, Optional.of(YOU)),
+            new StationList.Entry("Nobody's", C, new Vec3(120, 0, 0), false, 1.0, StationList.Shares.FULL)));
+
+    @Test
+    void eachPlayerIsMarkedOnlyTheirOwnStationsAndOnesWithNoOwner() {
+        assertEquals(List.of("Mine", "Nobody's"), names(OWNED.farthestFirstNearest(Vec3.ZERO, 24, 3, entry -> entry.shownTo(ME))));
+        assertEquals(List.of("Yours", "Nobody's"), names(OWNED.farthestFirstNearest(Vec3.ZERO, 24, 3, entry -> entry.shownTo(YOU))));
+        assertEquals(3, OWNED.farthestFirstNearest(Vec3.ZERO, 24, 3).size(), "the unfiltered list keeps every station");
+    }
+
+    @Test
+    void theOwnerRoundTripsThroughBothCodecs() {
+        ByteBuf buf = Unpooled.buffer();
+        StationList.STREAM_CODEC.encode(buf, OWNED);
+        assertEquals(OWNED, StationList.STREAM_CODEC.decode(buf), "the synced list carries each owner");
+        assertEquals(OWNED, StationList.CODEC.parse(JsonOps.INSTANCE, StationList.CODEC.encodeStart(JsonOps.INSTANCE, OWNED).getOrThrow()).getOrThrow(),
+                "the saved list keeps each owner");
+    }
+
+    private static List<String> names(List<StationList.Entry> entries) {
+        return entries.stream().map(StationList.Entry::name).toList();
     }
 }

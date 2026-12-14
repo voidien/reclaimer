@@ -9,6 +9,14 @@ import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
 import com.voidreclaimer.station.Stations;
 import java.util.ArrayList;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.CompoundTag;
+import java.util.Optional;
+import io.netty.buffer.Unpooled;
+import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -47,6 +55,41 @@ public final class StationCoreGameTests {
                     helper.assertTrue(gone, "a broken core is still listed");
                     helper.succeed();
                 });
+            });
+        });
+    }
+
+    /**
+     * A core placed by a player lists that player as its owner, and the entry keeps the owner through the stream codec the level's
+     * station list is synced with and the codec it is saved with; an entry saved before owners were kept loads with none (the marks of
+     * station-marks-own read it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPlacedCoreListsItsBuilder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(66_350, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer builder = TestPlayers.survivalInDeepSpace(helper, 66_350.5, 82, 3.5);
+            BlockState state = ModBlocks.STATION_CORE.get().defaultBlockState();
+            space.setBlock(pos, state, 3);
+            state.getBlock().setPlacedBy(space, pos, state, builder, new ItemStack(ModBlocks.STATION_CORE.get()));
+            ((StationCoreBlockEntity) space.getBlockEntity(pos)).setStationName("Builder's Rest");
+            helper.runAfterDelay(Stations.REFRESH_TICKS + 2, () -> {
+                StationList list = space.getData(ModAttachments.STATIONS);
+                StationList.Entry entry = list.stations().stream().filter(e -> e.name().equals("Builder's Rest")).findFirst().orElse(null);
+                helper.assertTrue(entry != null, "Builder's Rest is not listed: " + list);
+                helper.assertTrue(entry.owner().equals(Optional.of(builder.getUUID())), "listed without its builder: " + entry);
+                ByteBuf buf = Unpooled.buffer();
+                StationList.Entry.STREAM_CODEC.encode(buf, entry);
+                StationList.Entry synced = StationList.Entry.STREAM_CODEC.decode(buf);
+                helper.assertTrue(synced.equals(entry), "the synced entry lost something: " + synced);
+                Tag saved = StationList.Entry.CODEC.encodeStart(NbtOps.INSTANCE, entry).getOrThrow();
+                helper.assertTrue(StationList.Entry.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(entry), "the saved entry lost something: " + saved);
+                CompoundTag old = ((CompoundTag) saved).copy();
+                old.remove("owner");
+                helper.assertTrue(StationList.Entry.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().owner().isEmpty(), "an entry saved with no owner did not load as none");
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
             });
         });
     }
