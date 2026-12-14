@@ -8,7 +8,8 @@
     "key.void_reclaimer.fly_roll_right",
     "key.void_reclaimer.inventory",
     "key.void_reclaimer.fly_free_look",
-    "key.void_reclaimer.orbit_camera"
+    "key.void_reclaimer.orbit_camera",
+    "key.void_reclaimer.toggle_speed_limit"
   ],
   "order": 0,
   "recipes": "void_reclaimer:thruster_mk1",

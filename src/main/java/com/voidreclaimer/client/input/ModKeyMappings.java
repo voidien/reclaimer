@@ -151,6 +151,12 @@ public final class ModKeyMappings {
     /** No default key: choosing how the Helm steers is a setting, not something to press by accident in flight. */
     public static final KeyMapping TOGGLE_AIM_STEERING = new KeyMapping("key.void_reclaimer.toggle_aim_steering",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+    /**
+     * The speed limit near vessels ({@code flight/InteriorSpeedLimit}, n1213a-q-interior-speed), kept in the client config. No default key:
+     * every free letter is vanilla's or ours, and Ctrl+Z, the Helm's match speed, would toggle the dampener on Z with it in flight.
+     */
+    public static final KeyMapping TOGGLE_SPEED_LIMIT = new KeyMapping("key.void_reclaimer.toggle_speed_limit",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
     /** At the Helm: its parking hold, which holds the vessel still while nobody sits in it (P by default). */
     public static final KeyMapping TOGGLE_PARKING_HOLD = new KeyMapping("key.void_reclaimer.toggle_parking_hold",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
@@ -257,6 +263,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_MATCH_SPEED);
         event.register(TOGGLE_MAG_CLAMPS);
         event.register(TOGGLE_AIM_STEERING);
+        event.register(TOGGLE_SPEED_LIMIT);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);
         event.register(JUMP_LIST);
