@@ -115,6 +115,11 @@ class WritesThePage(unittest.TestCase):
         for part in ('id="start"', 'id="guide"', 'id="events"', 'id="programs"', 'id="reference"', 'id="index"', 'id="coverage"', 'id="q"'):
             self.assertIn(part, page)
         self.assertIn('getLastAutopilotEnd', page)
+        self.assertIn('name="viewport" content="width=device-width', page)
+        self.assertIn('<meta name="claude:search"', page)
+        self.assertEqual(page.count('<table'), page.count('<div class="scroll"><table'))
+        self.assertEqual(page.count('</table>'), page.count('</table></div>'))
+        self.assertIn('<table class="stack"><tr class="h"><th>Function</th>', page)
         inside = os.path.join(wiki.ROOT, 'docs', 'cc-wiki-test.html')
         self.addCleanup(lambda: os.path.exists(inside) and os.remove(inside))
         self.assertEqual(wiki.main(['--html', inside]), 2)
