@@ -448,6 +448,8 @@ public final class CamCheck {
             return 0;
         }
         List<Case> cases = new ArrayList<>();
+        // A sweep's body for each case picked, by CASE@BODY (n1213c-idea-sweep-filter); null for every body.
+        List<String> bodies = new ArrayList<>();
         boolean sweep = which.startsWith("sweep");
         if (sweep) {
             which = which.substring("sweep".length()).trim();
@@ -455,11 +457,23 @@ public final class CamCheck {
                 which = "all";
             }
         }
-        for (String name : which.split(",")) {
+        for (String entry : which.split(",")) {
+            int at = entry.indexOf('@');
+            String name = at < 0 ? entry : entry.substring(0, at);
+            String body = at < 0 ? null : entry.substring(at + 1);
+            if (body != null && (!sweep || !SWEEP_BODIES.contains(body))) {
+                source.sendFailure(Component.literal("CASE@BODY picks one body of a sweep (/vrclient camcheck sweep " + entry
+                        + "), with a body of " + String.join(", ", SWEEP_BODIES) + "."));
+                return 0;
+            }
             if ("all".equals(name)) {
-                cases.addAll(CASES.values());
+                for (Case c : CASES.values()) {
+                    cases.add(c);
+                    bodies.add(body);
+                }
             } else if (CASES.containsKey(name)) {
                 cases.add(CASES.get(name));
+                bodies.add(body);
             } else {
                 source.sendFailure(Component.literal("No camera check case " + name + "; /vrclient camcheck list names them."));
                 return 0;
@@ -470,8 +484,9 @@ public final class CamCheck {
         RESULTS.clear();
         if (sweep) {
             List<Case> swept = new ArrayList<>();
-            for (Case c : cases) {
-                for (String body : SWEEP_BODIES) {
+            for (int i = 0; i < cases.size(); i++) {
+                Case c = cases.get(i);
+                for (String body : bodies.get(i) == null ? SWEEP_BODIES : List.of(bodies.get(i))) {
                     for (boolean third : List.of(false, true)) {
                         if (c.name().equals("orbit") && !third) {
                             continue;
