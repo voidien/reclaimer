@@ -60,6 +60,18 @@ public final class Wrecks {
         // What a wreck keeps is an ordinary item: a new starter shell's part carried in a hold loses its mark too.
         ListTag contents = IssuedParts.withoutStarterShellMark(leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries),
                 registries);
+        if (leaveOut != null) {
+            // A carried part left out (an issued core) still hands its HUD Link to the wreck: only the part was issued.
+            ListTag carried = shell.items();
+            for (int i = 0; i < carried.size(); i++) {
+                if (carried.get(i) instanceof CompoundTag entry) {
+                    ItemStack stack = ItemStack.parseOptional(registries, entry);
+                    if (leaveOut.test(stack)) {
+                        keepLink(contents, stack, registries);
+                    }
+                }
+            }
+        }
         BodyData body = shell.getData(ModAttachments.BODY);
         // A body docked in the frame (and one docked in it) is in the wreck too.
         for (BodyData each : body.bodies()) {
@@ -125,6 +137,8 @@ public final class Wrecks {
                                  HolderLookup.Provider registries) {
         if (!lost || !IssuedParts.ofStarterShell(stack)) {
             add(contents, unmarked(stack), leaveOut, registries);
+        } else {
+            keepLink(contents, stack, registries);
         }
     }
 
@@ -141,6 +155,18 @@ public final class Wrecks {
     private static void add(ListTag contents, ItemStack stack, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, HolderLookup.Provider registries) {
         if (!stack.isEmpty() && (leaveOut == null || !leaveOut.test(stack))) {
             contents.add(stack.save(registries));
+        } else {
+            keepLink(contents, stack, registries);
+        }
+    }
+
+    /**
+     * The HUD Link a part left out of the wreck carries (an issued core, a new starter shell's, a flown drone body's own), into the wreck on
+     * its own: the part was issued and goes, the Link the player made does not ({@code body.HudLinks}).
+     */
+    private static void keepLink(ListTag contents, ItemStack left, HolderLookup.Provider registries) {
+        if (!left.isEmpty() && com.voidreclaimer.api.body.HudLink.carries(left)) {
+            contents.add(com.voidreclaimer.body.HudLinks.takeOff(left.copy()).save(registries));
         }
     }
 

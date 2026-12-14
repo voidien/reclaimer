@@ -299,7 +299,7 @@ public final class BaseSceneGameTests {
             JumpDrives.Pool before = JumpDrives.pool(space, vessel);
             Vec3 from = middle(vessel);
             Vec3 target = from.add(0, 0, JUMP);
-            pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Away", space.dimension(), target), 32).orElseThrow());
+            pilot.setData(ModAttachments.JUMP_PLACES, new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Away", space.dimension(), target)), java.util.List.of()));
             JumpRules.Facts facts = Jumps.facts(space, vessel, space.dimension(), target, false);
             JumpRefusal refused = Jumps.startFor(pilot, "away");
             helper.assertTrue(refused == null && Jumps.spooling(id) != null,

@@ -514,6 +514,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.forgot", "Forgot the mark %s");
         add("message.void_reclaimer.jump.no_mark", "You have no mark named %s");
         add("message.void_reclaimer.jump.mark_unnamed", "Name the mark first");
+        add("message.void_reclaimer.waypoint.added", "Waypoint %s saved");
+        add("message.void_reclaimer.waypoint.renamed", "Waypoint %s renamed to %s");
+        add("message.void_reclaimer.waypoint.recoloured", "Waypoint %s recoloured");
+        add("message.void_reclaimer.waypoint.shown", "Waypoint %s shows on the HUD");
+        add("message.void_reclaimer.waypoint.hidden", "Waypoint %s hidden from the HUD");
+        add("message.void_reclaimer.waypoint.removed", "Waypoint %s removed");
+        add("message.void_reclaimer.waypoint.none_named", "You have no waypoint named %s");
+        add("message.void_reclaimer.waypoint.unnamed", "Name the waypoint first");
+        add("message.void_reclaimer.waypoint.name_taken", "Another waypoint is already named %s");
+        add("message.void_reclaimer.waypoint.full", "No waypoint made: you have %s, the most. Remove one first");
+        add("message.void_reclaimer.waypoint.too_far", "No waypoint made: that point is too far away");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
@@ -2805,6 +2816,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
         add(ModItems.CORTEX.get(), "Cortex");
+        add(ModItems.HUD_LINK.get(), "HUD Link");
+        add("item.void_reclaimer.hud_link.tooltip", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
+        add("replicator.void_reclaimer.description.hud_link", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
+        add("tooltip.void_reclaimer.hud_link_fitted", "HUD Link fitted");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
         add(ModItems.GRAVIMETER.get(), "Gravimeter");
         add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");

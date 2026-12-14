@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-218 rows, with the 16 envelope colours as one and shells at the default price. 101 open in survival today.
+219 rows, with the 16 envelope colours as one and shells at the default price. 102 open in survival today.
 
 ## Replicator
 
@@ -39,6 +39,7 @@ Collect any cosmic dust
 | `core_mk1` | Core Mk I | parts | 11 / 2 / 0 / 5 | 45 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 0 / 5 | 1 |  |
 | `drone_hull` | Drone Hull | parts | 12 / 10 / 0 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 10 / 0 / 0 | 1 |  |
 | `drone_kit` | Drone Kit x7 | parts | 24 / 20 / 0 / 0 | 80 s | 8 #void_reclaimer:components/plate | 40 / 20 / 0 / 0 | 1 |  |
+| `hud_link` | HUD Link | parts | 8 / 4 / 0 / 4 | 30 s | 1 #void_reclaimer:components/circuit | 12 / 12 / 0 / 4 |  |  |
 | `sensor_dome` | Sensor Dome | parts | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 | 1 |  |
 | `storage_mk1` | Storage Pod Mk I | parts | 4 / 8 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 8 / 8 / 0 / 0 | 1 |  |
 | `tool_claw` | Tool Claw | parts | 3 / 3 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 5 / 3 / 0 / 0 | 1 |  |

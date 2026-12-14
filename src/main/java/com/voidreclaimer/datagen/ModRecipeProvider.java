@@ -249,6 +249,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         ResourceKey<ReplicatorCategory> parts = ReplicatorCategories.PARTS;
         replicator(output, "thruster_mk1", ModItems.THRUSTER_MK1.get(), 1, DustCost.of(10, 5, 0, 0), Take.none().plates(2), 30, parts, Milestones.AWAKENING);
         replicator(output, "core_mk1", ModItems.CORE_MK1.get(), 1, DustCost.of(15, 10, 0, 5), Take.none().circuits(1), 45, parts, Milestones.FIRST_DUST);
+        // The HUD Link, beside the core it is fitted in (the owner's answer of 2026-12-14, rows n1214f-hud-*): 8/4/0/4 and a circuit, 30 s, a
+        // placeholder price (n1214f-da-hud-price); alone in dust, the circuit's worth back on top, as the Dust Sensor's and the Core Mk I's.
+        replicator(output, "hud_link", ModItems.HUD_LINK.get(), 1, DustCost.of(12, 12, 0, 4), Take.none().circuits(1), 30, parts, Milestones.FIRST_DUST);
         replicator(output, "storage_mk1", ModItems.STORAGE_MK1.get(), 1, DustCost.of(8, 8, 0, 0), Take.none().plates(2), 30, parts, Milestones.FIRST_DUST);
         replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 10, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), Take.none().plates(1), 20, parts, Milestones.DIVERSIFIED);
