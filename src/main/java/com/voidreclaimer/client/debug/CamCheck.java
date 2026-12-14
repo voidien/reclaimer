@@ -531,7 +531,11 @@ public final class CamCheck {
                 // A body held in the world's frame takes its look at its first mouse turn (Holds.turnLook): a pixel's.
                 moveCursor(mc, 1.0, 0.0);
             }
-            if (jumpsOnly(r.c) && player.getBbHeight() > ROCK_ROOM) {
+            if (jumpsOnly(r.c) && r.c.thirdPerson()) {
+                // Vanilla pulls a third-person camera in front of any block behind it, at once: on a rock seven blocks across it is in
+                // front of the rock's blocks at every edge, which says nothing of the hold's own camera (the camera hunt's sweep).
+                finish(mc, null, "a third-person camera is pulled in by the rock's own blocks at every edge (vanilla's), so only first person checks the lap");
+            } else if (jumpsOnly(r.c) && player.getBbHeight() > ROCK_ROOM) {
                 finish(mc, null, String.format(Locale.ROOT, "a body %.1f blocks tall has no room to walk round a rock seven blocks across"
                         + " (room for %.1f)", player.getBbHeight(), ROCK_ROOM));
             } else if (r.c.name().startsWith("ring") && player.getBbHeight() > RING_ROOM) {
