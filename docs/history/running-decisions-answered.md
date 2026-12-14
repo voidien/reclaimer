@@ -2,6 +2,30 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 21 answers
+
+- `n1213b-idea-testplayers-clienttick` A test helper that plays a test player's client for one tick: **Later (recommended)** Left for later.
+- `n1213a-idea-holdack` `/vrclient holdack <ticks>`: hold this client's teleport ack: **Later (recommended)** Left for later.
+- `n1213a-idea-server-guest-gravity` Stop the server running vanilla gravity on a guest whose client flies it: **Later (recommended)** Left for later.
+- `n1212c-q-dampener-pick-no-jump` Picking a dampener frame never changes your speed on the spot: **Keep: the dampener brakes to the new frame at its normal rate (recommended)** Kept as built.
+- `n1212c-q-dampener-pick-range` The dampener key's reach: a new config number, 64, with the automatic pick staying 48: **Keep: the key reaches 64, the automatic pick 48 (recommended)** Kept as built.
+- `n1213a-q-coast-no-relief` While a carried guest's frame coasts after a rejoin, should the stuck relief wait and a teleport keep the frame's speed?: **Yes, as built (recommended)** Kept as built.
+- `n1213a-q-chair-guest-on-base` Should a pilot left in the Helm's chair at the wake be carried onto the chair's base?: **Onto the chair's base (recommended)** Kept as built.
+- `n1213a-q-interior-speed-names` The speed limit's config ids and key name: **Keep these (recommended)** Kept as built.
+- `n1213a-q-interior-speed-brake` How hard should the speed limit brake a body coming in fast?: **The dampener's rate (recommended)** Kept as built.
+- `n1213a-q-interior-speed-margin` How far out should the speed limit start braking?: **My stopping distance, box to box (recommended)** Kept as built.
+- `n1213a-q-interior-speed-which` Should the speed limit near vessels cover every vessel and station around you?: **Any vessel or station around me (recommended)** Kept as built.
+- `n1213a-q-interior-speed-rocks` Should the speed limit near vessels hold inside a rock's bounds?: **Leave rocks out (recommended)** Kept as built.
+- `n1212c-da-dampener-pick-rock-word` The dampener readout says "ROCK" for a rock frame, and the key skips rocks: **Keep (recommended)** Kept as built.
+- `n1212c-da-dampener-pick-sable-count` A deliberate dampener pick outlasts Sable's sticky count of the deck just left: **Keep (recommended)** Kept as built.
+- `n1212c-da-dampener-pick-aim` "Aimed at" means the look meets a vessel's bounding box: **Keep (recommended)** Kept as built.
+- `n1212c-da-dampener-pick-readout` The dampener readout names its frame in place of "Dampener ON": **Keep (recommended)** Kept as built.
+- `n1212c-da-dampener-pick-no-vessel` Deep space's dampener frame reads "NO VESSEL", not "SPACE": **Keep (recommended)** Kept as built.
+- `n1213a-da-camcheck-held` camcheck's held-frame cases: **Keep (recommended)** Kept as built.
+- `n1213a-da-interior-speed-words` The speed limit's HUD word and texts: **Keep (recommended)** Kept as built.
+- `n1213a-da-rejoin-coast-jump` A carried guest's coast falls with the hull's middle, named as a place in the world: **Keep (recommended)** Kept as built.
+- `n1213a-da-camcheck` The camera check tool: `/vrclient camcheck` and `tools/client-test/camcheck.sh`: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-13: 7 answers
 
 - `n1213a-q-interior-speed` A speed limit for a body near a vessel or station?: **Automatic inside a vessel's or station's bounds, 4 b/s relative to it; a key turns it off** Built: interior-speed-limit (3852e91ab), narrowed to the vessel or station last touched: rows n1213a-q-interior-speed-which and four more.
