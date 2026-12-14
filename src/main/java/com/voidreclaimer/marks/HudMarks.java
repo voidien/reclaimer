@@ -20,30 +20,34 @@ import net.minecraft.world.phys.Vec3;
  * A player's "show on HUD" pins (the Control Panel, `docs/design/ui.md`): the blocks they asked to see marked on the HUD, at most
  * {@link #MOST_PINS} that can be read (the owner's answer {@code n1203g-cp2-pin-17}: a 17th is refused, saying at most 16 show). Saved
  * with the player, kept on death and synced to them alone (the {@code hud_marks} attachment). Saved as a compound with named fields,
- * {@code pins} the one so far, so Info/GPS's own marks can join it later as a field of their own with no migration; a save with no
- * {@code pins} reads as none.
+ * {@code pins} and {@code waypoints} (the player's own marks, Info/GPS's and the Jump Drive's: {@link Waypoints}, 2026-12-14); a save
+ * with neither field reads as none.
  *
  * <p>A pin that can't be read, such as one a later version wrote in a form this one does not know, is kept as saved ({@link #unread}) and
  * written back after the rest (extensibility rule 9). It shows nothing, is never sent to the client and does not count against the cap,
  * so a player whose old pins can't be read can still pin 16. A pin in a gone mod's dimension reads (a dimension is a bare key), and
  * stays.
  */
-public record HudMarks(List<Pin> pins, List<Tag> unread) {
+public record HudMarks(List<Pin> pins, List<Tag> unread, Waypoints waypoints) {
     /** The most pins that show; one more is refused (the owner's answer {@code n1203g-cp2-pin-17}). */
     public static final int MOST_PINS = 16;
-    public static final HudMarks NONE = new HudMarks(List.of(), List.of());
+    public static final HudMarks NONE = new HudMarks(List.of(), List.of(), Waypoints.NONE);
 
     public static final Codec<HudMarks> CODEC = RecordCodecBuilder.create(marks -> marks.group(
             ModCodecs.keepingUnread(Pin.CODEC, "A HUD pin").lenientOptionalFieldOf("pins", ModCodecs.Kept.none())
-                    .forGetter(m -> new ModCodecs.Kept<>(m.pins, m.unread))
-    ).apply(marks, kept -> new HudMarks(kept.read(), kept.unread())));
+                    .forGetter(m -> new ModCodecs.Kept<>(m.pins, m.unread)),
+            ModCodecs.keepingUnread(Waypoint.CODEC, "A waypoint").lenientOptionalFieldOf("waypoints", ModCodecs.Kept.none())
+                    .forGetter(m -> m.waypoints.kept())
+    ).apply(marks, (kept, waypoints) -> new HudMarks(kept.read(), kept.unread(), Waypoints.of(waypoints))));
 
     /**
      * To the owner's client: the pins that can be read, the first {@link #MOST_PINS} of them (those that show); never the unread ones. A
      * list grown past the cap by pins that came back with their mod sends its first 16, so the packet stays bounded both ways.
      */
-    public static final StreamCodec<ByteBuf, HudMarks> STREAM_CODEC = Pin.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PINS))
-            .map(pins -> new HudMarks(pins, List.of()), marks -> marks.pins.subList(0, Math.min(MOST_PINS, marks.pins.size())));
+    public static final StreamCodec<ByteBuf, HudMarks> STREAM_CODEC = StreamCodec.composite(
+            Pin.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PINS)), marks -> marks.pins.subList(0, Math.min(MOST_PINS, marks.pins.size())),
+            Waypoints.STREAM_CODEC, HudMarks::waypoints,
+            (pins, waypoints) -> new HudMarks(pins, List.of(), waypoints));
 
     /**
      * One pinned block.
@@ -107,6 +111,16 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
         unread = unread.stream().map(Tag::copy).toList();
     }
 
+    /** These marks with {@code next} as the pins; the unread pins and the waypoints stay. */
+    public HudMarks withPins(List<Pin> next) {
+        return new HudMarks(next, unread, waypoints);
+    }
+
+    /** These marks with {@code next} as the waypoints; the pins stay. */
+    public HudMarks withWaypoints(Waypoints next) {
+        return new HudMarks(pins, unread, next);
+    }
+
     /** Whether {@link #with} would refuse a new block: {@link #MOST_PINS} show already. */
     public boolean full() {
         return pins.size() >= MOST_PINS;
@@ -133,14 +147,14 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
                     return Optional.of(this);
                 }
                 next.set(i, pin);
-                return Optional.of(new HudMarks(next, unread));
+                return Optional.of(withPins(next));
             }
         }
         if (full()) {
             return Optional.empty();
         }
         next.add(pin);
-        return Optional.of(new HudMarks(next, unread));
+        return Optional.of(withPins(next));
     }
 
     /**
@@ -151,6 +165,6 @@ public record HudMarks(List<Pin> pins, List<Tag> unread) {
         if (!has(pin)) {
             return this;
         }
-        return new HudMarks(pins.stream().filter(kept -> !kept.sameBlock(pin)).toList(), unread);
+        return withPins(pins.stream().filter(kept -> !kept.sameBlock(pin)).toList());
     }
 }

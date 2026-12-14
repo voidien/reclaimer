@@ -600,7 +600,7 @@ A vessel's store of Forge Energy: charged from any side, it feeds everything it 
 | `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
 
 ## Jump Drive (`JumpDrivePeripheral`)
-A ship block that charges with Forge Energy for a jump (jump drive PR 3), and starts its vessel's jump (PR 4b). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. A computer jumps to the places the drive's **owner** knows (the player who placed it, while they are online: their marks, then the places they have been near): a drive placed by a machine, or one whose owner is away, knows none.
+A ship block that charges with Forge Energy for a jump (jump drive PR 3), and starts its vessel's jump (PR 4b). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. A computer jumps to the places the drive's **owner** knows (the player who placed it, while they are online: their marks, which are their waypoints, then the places they have been near): a drive placed by a machine, or one whose owner is away, knows none.
 
 | Function | Returns |
 |---|---|

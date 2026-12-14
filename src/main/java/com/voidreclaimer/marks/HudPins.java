@@ -143,7 +143,7 @@ public final class HudPins {
             }
         }
         if (changed) {
-            player.setData(ModAttachments.HUD_MARKS, new HudMarks(next, marks.unread()));
+            player.setData(ModAttachments.HUD_MARKS, marks.withPins(next));
         }
         return places;
     }

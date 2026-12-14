@@ -47,13 +47,20 @@ public final class HudMarksGameTests {
     static final GlobalPos GONE_PLACE = GlobalPos.of(
             ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("gone_mod", "elsewhere")), new BlockPos(4, 70, -9));
 
-    /** Two pins with every field, one in deep space and one in a gone mod's dimension. */
+    /**
+     * Two pins with every field, one in deep space and one in a gone mod's dimension, and two waypoints: one with every field set, in a gone
+     * mod's dimension with a gone mod's source, and one as "Mark here" makes it.
+     */
     static HudMarks twoPins(GameTestHelper helper, BlockPos near) {
         HudMarks.Pin here = new HudMarks.Pin(GlobalPos.of(TestPlayers.deepSpace(helper).dimension(), near), Optional.of(new UUID(0x4D, 1)),
                 Optional.of(Vec3.atCenterOf(near)), Optional.of(ResourceLocation.withDefaultNamespace("chest")));
         HudMarks.Pin gone = new HudMarks.Pin(GONE_PLACE, Optional.empty(), Optional.empty(),
                 Optional.of(ResourceLocation.fromNamespaceAndPath("gone_mod", "machine")));
-        return HudMarks.NONE.with(here).flatMap(marks -> marks.with(gone)).orElseThrow();
+        com.voidreclaimer.marks.Waypoint shown = new com.voidreclaimer.marks.Waypoint("Gone hollow", GONE_PLACE.dimension(), new Vec3(1.25, -2, 3e7),
+                0xABCDEF, true, ResourceLocation.fromNamespaceAndPath("gone_mod", "beacon"));
+        com.voidreclaimer.marks.Waypoint plain = com.voidreclaimer.marks.Waypoint.mark("Home", TestPlayers.deepSpace(helper).dimension(), Vec3.atCenterOf(near));
+        return HudMarks.NONE.with(here).flatMap(marks -> marks.with(gone)).orElseThrow()
+                .withWaypoints(new com.voidreclaimer.marks.Waypoints(List.of(shown, plain), List.of()));
     }
 
     /** The pins a player is told of last, from the attachment syncs recorded, or null when none was sent. */
@@ -163,7 +170,7 @@ public final class HudMarksGameTests {
             pins.add(new HudMarks.Pin(GlobalPos.of(player.serverLevel().dimension(), far), Optional.of(new UUID(0x17, i)),
                     Optional.of(Vec3.atCenterOf(far)), Optional.of(ResourceLocation.withDefaultNamespace("chest"))));
         }
-        player.setData(ModAttachments.HUD_MARKS, new HudMarks(pins, List.of()));
+        player.setData(ModAttachments.HUD_MARKS, new HudMarks(pins, List.of(), com.voidreclaimer.marks.Waypoints.NONE));
         List<PinPlacesPayload.Place> places = HudPins.resolve(player);
         String encoded;
         try {
@@ -199,7 +206,7 @@ public final class HudMarksGameTests {
             UUID id = BlockIdentity.idOf(level.getBlockEntity(chest)).orElseThrow();
             GlobalPos place = GlobalPos.of(level.dimension(), stale);
             player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(new HudMarks.Pin(place, Optional.of(id), Optional.of(Vec3.atCenterOf(stale)),
-                    Optional.of(ResourceLocation.withDefaultNamespace("chest")))), List.of()));
+                    Optional.of(ResourceLocation.withDefaultNamespace("chest")))), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
             PinPlaces.offer(player, List.of(new PinPlacesPayload.Place(place, Vec3.atCenterOf(chest))));
             HudPins.resolve(player);
             List<HudMarks.Pin> after = player.getData(ModAttachments.HUD_MARKS).pins();

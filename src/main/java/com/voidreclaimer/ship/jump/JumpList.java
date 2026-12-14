@@ -3,6 +3,8 @@ package com.voidreclaimer.ship.jump;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.core.BackupCores;
+import com.voidreclaimer.marks.PlayerWaypoints;
+import com.voidreclaimer.marks.Waypoint;
 import com.voidreclaimer.ship.Ships;
 import io.netty.buffer.ByteBuf;
 import com.voidreclaimer.network.JumpListPayload;
@@ -23,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Every place a player can jump to, in the order their list shows them (jump drive PR 5; the Jump Drive page, "a list with distance,
- * cost and safety"): their marks, the places they have been near, then their own Backup Cores, which are always known. A pilot's jump and
+ * cost and safety"): their marks (their own waypoints, since 2026-12-14; never a computer's), the places they have been near, then their own Backup Cores, which are always known. A pilot's jump and
  * a computer's at its owner's drive find a place here by name, ignoring case, the first of that name in this order.
  */
 public final class JumpList {
@@ -69,7 +71,7 @@ public final class JumpList {
     public static List<Place> placesOf(ServerPlayer player) {
         List<Place> out = new ArrayList<>();
         JumpPlaces places = JumpMarks.of(player);
-        for (JumpPlaces.Mark mark : places.marks()) {
+        for (Waypoint mark : PlayerWaypoints.of(player).jumpMarks()) {
             out.add(new Place(mark.name(), MARK, mark.dimension(), mark.at()));
         }
         for (JumpPlaces.Known known : places.known()) {

@@ -86,7 +86,7 @@ class HudMarksTest {
         assertFalse(marks.has(new HudMarks.Pin(at(1), Optional.of(new UUID(15, 16)), Optional.empty(), Optional.empty())),
                 "another id at a pinned place is another block");
         assertTrue(marks.has(HudMarks.Pin.at(at(1))), "a pin known by its place alone matches by place");
-        HudMarks withUnread = new HudMarks(marks.pins(), List.of(new CompoundTag()));
+        HudMarks withUnread = new HudMarks(marks.pins(), List.of(new CompoundTag()), com.voidreclaimer.marks.Waypoints.NONE);
         assertEquals(1, withUnread.without(setDown).unread().size(), "the unread pins stay");
     }
 
@@ -110,7 +110,7 @@ class HudMarksTest {
         assertTrue(again.has(HudMarks.Pin.at(at(7))));
         assertEquals(odd, again.unread().get(0), "as it was saved");
 
-        HudMarks unreadOnly = new HudMarks(List.of(), List.of(odd, odd));
+        HudMarks unreadOnly = new HudMarks(List.of(), List.of(odd, odd), com.voidreclaimer.marks.Waypoints.NONE);
         for (int x = 0; x < HudMarks.MOST_PINS; x++) {
             unreadOnly = pinned(unreadOnly, HudMarks.Pin.at(at(x)));
         }
@@ -142,7 +142,7 @@ class HudMarksTest {
         HudMarks marks = pinned(HudMarks.NONE,
                 new HudMarks.Pin(at(1), Optional.of(new UUID(9, 9)), Optional.of(new Vec3(1.25, -3, 7)), Optional.of(ResourceLocation.withDefaultNamespace("chest"))));
         marks = pinned(marks, HudMarks.Pin.at(at(2)));
-        HudMarks withUnread = new HudMarks(marks.pins(), List.of(new CompoundTag()));
+        HudMarks withUnread = new HudMarks(marks.pins(), List.of(new CompoundTag()), com.voidreclaimer.marks.Waypoints.NONE);
         ByteBuf buffer = Unpooled.buffer();
         HudMarks.STREAM_CODEC.encode(buffer, withUnread);
         assertEquals(marks, HudMarks.STREAM_CODEC.decode(buffer), "the pins that show, and no unread ones");
@@ -152,7 +152,7 @@ class HudMarksTest {
             many.add(HudMarks.Pin.at(at(x)));
         }
         ByteBuf big = Unpooled.buffer();
-        HudMarks.STREAM_CODEC.encode(big, new HudMarks(many, List.of()));
+        HudMarks.STREAM_CODEC.encode(big, new HudMarks(many, List.of(), com.voidreclaimer.marks.Waypoints.NONE));
         assertEquals(many.subList(0, HudMarks.MOST_PINS), HudMarks.STREAM_CODEC.decode(big).pins(),
                 "a list grown past the cap sends the first 16");
     }

@@ -65,6 +65,12 @@ public final class HudPinsGameTests {
         }
     }
 
+    /** Waypoints a pinning player has, which no pin, unpin or resolve may touch. */
+    private static final com.voidreclaimer.marks.Waypoints WAYPOINTS = new com.voidreclaimer.marks.Waypoints(List.of(
+            com.voidreclaimer.marks.Waypoint.mark("Home", ModDimensions.DEEP_SPACE, new Vec3(1, 2, 3)),
+            new com.voidreclaimer.marks.Waypoint("Rock", ModDimensions.DEEP_SPACE, new Vec3(-4, 5, 6), 0x123456, true, com.voidreclaimer.marks.Waypoint.PLAYER)),
+            List.of());
+
     private static String key(Component refusal) {
         return refusal == null ? "nothing (done)"
                 : refusal.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : refusal.getString();
@@ -97,7 +103,7 @@ public final class HudPinsGameTests {
             ResourceLocation launcher = BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get());
             try {
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
-                player.setData(ModAttachments.HUD_MARKS, HudMarks.NONE);
+                player.setData(ModAttachments.HUD_MARKS, HudMarks.NONE.withWaypoints(WAYPOINTS));
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(RELAY));
                 Component unlisted = HudPins.toggle(player, place, launcher, true);
                 helper.assertTrue("message.void_reclaimer.control.not_listed".equals(key(unlisted)), "a launcher on no list said " + key(unlisted));
@@ -126,7 +132,7 @@ public final class HudPinsGameTests {
                 for (int i = 0; i < HudMarks.MOST_PINS; i++) {
                     others.add(HudMarks.Pin.at(GlobalPos.of(level.dimension(), pos.offset(0, 0, -1000 - i))));
                 }
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(others, List.of()));
+                player.setData(ModAttachments.HUD_MARKS, marks(player).withPins(others));
                 Component full = HudPins.toggle(player, place, launcher, true);
                 helper.assertTrue(HudPins.FULL.equals(key(full)), "a 17th pin said " + key(full));
                 helper.assertTrue(full.getContents() instanceof TranslatableContents words && words.getArgs().length == 1
@@ -135,7 +141,7 @@ public final class HudPinsGameTests {
 
                 List<HudMarks.Pin> fifteenAndIt = new ArrayList<>(others.subList(0, HudMarks.MOST_PINS - 1));
                 fifteenAndIt.add(new HudMarks.Pin(place, id, Optional.empty(), Optional.empty()));
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(fifteenAndIt, List.of()));
+                player.setData(ModAttachments.HUD_MARKS, marks(player).withPins(fifteenAndIt));
                 Component again = HudPins.toggle(player, place, launcher, true);
                 helper.assertTrue(again == null, "a pinned block pinned again at the cap was refused: " + key(again));
                 helper.assertTrue(marks(player).pins().get(HudMarks.MOST_PINS - 1).equals(pin), "pinned again, it reads " + marks(player));
@@ -145,6 +151,7 @@ public final class HudPinsGameTests {
                 helper.assertTrue(unpinned == null, "an unpin out of reach was refused: " + key(unpinned));
                 helper.assertFalse(marks(player).has(pin), "the unpin left " + marks(player));
                 helper.assertTrue(marks(player).pins().size() == HudMarks.MOST_PINS - 1, "the unpin took others: " + marks(player));
+                helper.assertTrue(marks(player).waypoints().equals(WAYPOINTS), "a pin, an unpin or a refusal changed the waypoints: " + marks(player).waypoints());
                 helper.succeed();
             } finally {
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(RELAY));
@@ -180,7 +187,7 @@ public final class HudPinsGameTests {
                 farPin = new HudMarks.Pin(GlobalPos.of(level.dimension(), far), farPin.id(), Optional.of(Vec3.atCenterOf(far)), farPin.kind());
                 HudMarks.Pin barrelPin = new HudMarks.Pin(GlobalPos.of(level.dimension(), barrel), Optional.empty(), Optional.empty(),
                         Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.BARREL)));
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(chestPin, farPin, barrelPin), List.of()));
+                player.setData(ModAttachments.HUD_MARKS, HudMarks.NONE.withWaypoints(WAYPOINTS).withPins(List.of(chestPin, farPin, barrelPin)));
 
                 HudPins.resolve(player);
                 HudMarks.Pin kept = pinOf(level, chest, id);
@@ -191,12 +198,13 @@ public final class HudPinsGameTests {
                 helper.assertTrue(marks(player).pins().get(2).id().isPresent(), "the barrel pinned by place took no id: " + marks(player).pins());
 
                 level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(kept, farPin, barrelPin), List.of()));
+                player.setData(ModAttachments.HUD_MARKS, marks(player).withPins(List.of(kept, farPin, barrelPin)));
                 level.setBlock(barrel, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(barrel, Blocks.FURNACE.defaultBlockState(), 3);
                 HudPins.resolve(player);
                 helper.assertTrue(marks(player).pins().equals(List.of(farPin)),
                         "with the chest broken and the barrel a furnace, the pins read " + marks(player).pins());
+                helper.assertTrue(marks(player).waypoints().equals(WAYPOINTS), "a resolve that changed the pins changed the waypoints: " + marks(player).waypoints());
                 helper.succeed();
             } finally {
                 level.removeBlock(chest, false);
@@ -225,7 +233,7 @@ public final class HudPinsGameTests {
             space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
             UUID id = BlockIdentity.idOf(space.getBlockEntity(chest)).orElseThrow();
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 2, z + 20.5);
-            player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pinOf(space, chest, id)), List.of()));
+            player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pinOf(space, chest, id)), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Pin Hull");
             helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
@@ -288,7 +296,7 @@ public final class HudPinsGameTests {
                 HudMarks.Pin pin = new HudMarks.Pin(GlobalPos.of(space.dimension(), plot), Optional.of(id),
                         Optional.of(Ships.worldCentre(space, plot)), Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.CHEST)));
                 HudMarks.Pin byPlace = HudMarks.Pin.at(GlobalPos.of(space.dimension(), plot));
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin), List.of()));
+                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
                 HudPins.resolve(player);
                 helper.assertTrue(marks(player).pins().size() == 1 && marks(player).pins().get(0).place().pos().equals(plot),
                         "the chest aboard lost its pin: " + marks(player).pins());
@@ -296,7 +304,7 @@ public final class HudPinsGameTests {
                 removed = true;
                 // In the same tick: another test's new ship could take the freed plot a few ticks later.
                 helper.assertTrue(Ships.lingering(space, plot) && Ships.removedPlot(space, plot), "the removed deck's plot is not removed at " + plot);
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin, byPlace), List.of()));
+                player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin, byPlace), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
                 HudPins.resolve(player);
                 helper.assertTrue(marks(player).pins().isEmpty(), "pins in a removed ship's lingering plot were kept: " + marks(player).pins());
                 helper.succeed();
@@ -342,7 +350,7 @@ public final class HudPinsGameTests {
                 helper.assertTrue(Ships.lingering(space, plot) && !Ships.removedPlot(space, plot),
                         "the unloaded deck's plot reads lingering " + Ships.lingering(space, plot) + ", removed " + Ships.removedPlot(space, plot));
                 List<HudMarks.Pin> both = List.of(pin, byPlace);
-                player.setData(ModAttachments.HUD_MARKS, new HudMarks(both, List.of()));
+                player.setData(ModAttachments.HUD_MARKS, new HudMarks(both, List.of(), com.voidreclaimer.marks.Waypoints.NONE));
                 HudPins.resolve(player);
                 helper.assertTrue(marks(player).pins().equals(both), "pins aboard an unloaded ship changed: " + marks(player).pins());
                 helper.succeed();
