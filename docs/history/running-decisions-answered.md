@@ -2,6 +2,19 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 10 answers
+
+- `n1214h-idea-heavy-known-issues` <code>tools/heavy.sh --checks</code> runs the known-issues list check in its first step: **Build it** Built: tools/heavy.sh --checks refuses a stale known-issues list before a ticket (heavy-ki-check, ea7df9ebd).
+- `n1214h-idea-gift-debug` <code>debug body hudlink &lt;player&gt; gift reset|owe</code>: set the free Link's flag by hand: **Later (recommended)** Filed as Later.
+- `n1215d-da-old-debug` <code>body hudlink &lt;player&gt; status</code> gains a first line with the flag.: **Keep (recommended)** Kept (175b7b33c).
+- `n1215d-da-old-words` The two chat lines (gray): "Your HUD now waits for a HUD Link in your core. One is in your inventory: fit it in the Body tab." and "... One waits for a free...: **Keep (recommended)** Kept (175b7b33c).
+- `n1215d-da-old-owed-kept` An owed Link is given even if the player makes one or the gate is switched off before a slot frees.: **Keep (recommended)** Kept (175b7b33c).
+- `n1215d-da-old-owns` Owning a Link means one on any core of the body (working, idle, docked) or in the inventory (loose or on a core item, any slot) or on the cursor; stores...: **Keep (recommended)** Kept (175b7b33c).
+- `n1215d-da-old-shell` A player whose mind is in a remote shell at the login is left for a later login.: **Keep (recommended)** Kept (175b7b33c).
+- `n1215d-da-old-gate-off` With <code>hud.needsLink</code> off the player is not looked at (the flag stays unset), so turning the gate on later gives old players their Link at the next login; a...: **Keep as built (recommended)** Kept as built (175b7b33c).
+- `n1215d-da-old-full` With a full inventory the Link stays owed in the flag, looked for once a second and at every login, and comes the moment a slot is free; never dropped.: **Keep as built (recommended)** Kept as built (175b7b33c).
+- `n1215d-da-old-shape` Saved data: a new per-player attachment <code>void_reclaimer:hud_link_gift</code> <code>{looked, owed}</code>, kept on death, not synced, rather than a field in another attachment.: **Keep as built (recommended)** Kept as built (175b7b33c).
+
 ## Moved 2026-12-14: 108 answers
 
 - `n1214f-da-hud-client-gate` The client draws program panels while the local synced body's core carries a Link (<code>HudLinks.fitted</code>), as the server also checks; <code>hud-gate</code> landed first,...: **Keep (recommended)** Answered 2026-12-14 as recommended; built as is.
