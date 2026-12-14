@@ -77,6 +77,10 @@ class ChecksAGuide(unittest.TestCase):
     def check(self, text):
         return wiki.check_guide(M, text)
 
+    def test_the_ships_guide_names_only_what_exists(self):
+        self.assertEqual(self.check(wiki.read(wiki.GUIDE)), [], 'docs/cc/ships-guide.md names a function or event the code has not')
+        self.assertGreater(len(re.findall(r'```lua', wiki.read(wiki.GUIDE))), 8, 'the guide lost its code blocks, so the check checks little')
+
     def test_a_right_guide_passes(self):
         self.assertEqual(self.check('Call `getAutopilot()`, then wait for `vr_autopilot_done`.\n\n```lua\n'
                                     'local helm = peripheral.find("void_reclaimer:helm")\nhelm.listen()\nprint(helm.getLastAutopilotEnd())\n'
