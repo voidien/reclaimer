@@ -3,6 +3,8 @@
 
   python3 tools/mod_wiki.py               the counts: entries, with a picture, with a recipe, hidden, per section
   python3 tools/mod_wiki.py --check       fail when a block or item in the lang has no entry and no line in docs/wiki/hidden.txt,
+                                          when a required or optional mod in neoforge.mods.toml has no entry in docs/wiki/mods.md
+                                          (or mods.md names one that is not there, or says required for an optional one),
                                           when a section has no intro in docs/wiki/ or its intro is still a "Placeholder:" line,
                                           when a hidden.txt line gives no reason, when an entry shows no way to get it and has no line
                                           in docs/wiki/sources.txt or hidden.txt, or when sources.txt names an id with no entry
@@ -43,9 +45,12 @@ SHIP_WORDS = ('hull', 'helm', 'dock', 'hatch', 'door', 'viewport', 'station', 'v
               'railgun', 'relay', 'anchor', 'jump_drive', 'plating', 'cargo', 'lamp', 'light_strip', 'gyro', 'portal', 'launch', 'probe')
 TEXTURE_KEYS = ('layer0', 'front', 'face', 'all', 'side', 'panel', 'end', 'pane', 'cross', 'top', 'particle')
 STATIONS = {'crafting_shaped': 'Crafting table', 'crafting_shapeless': 'Crafting table', 'stonecutting': 'Stonecutter', 'fabricating': 'Fabricator'}
-# A section intro that still starts with this is unwritten; --check refuses it, except in the sections not written yet.
+# A section intro that still starts with this is unwritten; --check refuses it.
 PLACEHOLDER = 'Placeholder:'
-NOT_YET = ('mods.md',)  # mod-wiki-mods writes it
+# The mod list: the generated neoforge.mods.toml is this template with the versions filled in, so its modIds and types are read here,
+# where they are literal and always current. Minecraft and NeoForge are the game itself, not other mods.
+MODS_TOML = os.path.join(ROOT, 'src/main/templates/META-INF/neoforge.mods.toml')
+PLATFORM = ('minecraft', 'neoforge')
 LOOT = {'asteroid': 'asteroid ice-cave caches', 'black_hole': 'black holes', 'relic': 'wrecks', 'tribute': 'tributes'}
 
 
@@ -83,6 +88,73 @@ def load_sources(path=None):
                     what, _, text = line.strip().partition(' ')
                     rows[what.removeprefix(NS + ':')] = text.strip()
     return rows
+
+
+def mod_dependencies(path=None):
+    """The other mods in neoforge.mods.toml's dependencies: modId -> 'required' or 'optional' (Minecraft and NeoForge left out)."""
+    with open(path or MODS_TOML) as file:
+        text = file.read()
+    out = {}
+    for block in re.split(r'^\[\[dependencies\.', text, flags=re.M)[1:]:
+        mod = re.search(r'^\s*modId\s*=\s*"([^"]+)"', block, re.M)
+        kind = re.search(r'^\s*type\s*=\s*"([^"]+)"', block, re.M)
+        if mod and kind and mod.group(1) not in PLATFORM and kind.group(1) in ('required', 'optional'):
+            out[mod.group(1)] = kind.group(1)
+    return dict(sorted(out.items()))
+
+
+def load_mods(path=None):
+    """docs/wiki/mods.md: the intro, then one '## Display name' a mod with 'id:', 'needed:' and an optional 'link:' line, then its
+    text. Returns (intro markdown, [dict(name, id, needed, link, text)])."""
+    path = path or os.path.join(WIKI, 'mods.md')
+    if not os.path.exists(path):
+        return '', []
+    with open(path) as file:
+        chunks = re.split(r'^## ', file.read(), flags=re.M)
+    mods = []
+    for chunk in chunks[1:]:
+        name, _, rest = chunk.partition('\n')
+        mod, text = dict(name=name.strip(), id=None, needed=None, link=None), []
+        for line in rest.splitlines():
+            field = re.match(r'(id|needed|link):\s*(\S+)\s*$', line)
+            if field and not text:
+                mod[field.group(1)] = field.group(2)
+            elif line.strip():
+                text.append(line.strip())
+        mods.append(dict(mod, text=' '.join(text)))
+    return chunks[0], mods
+
+
+def mods_html(mods):
+    out = []
+    for mod in mods:
+        page = (f'<p>Its own page: <a href="{html.escape(mod["link"])}">{html.escape(mod["link"])}</a></p>' if mod['link']
+                else '<p class="muted">No link: search for it by name on CurseForge or Modrinth.</p>')
+        out.append(f'<section class="s e" id="mod-{html.escape(mod["id"] or "")}"><h3>{html.escape(mod["name"])} '
+                   f'<span class="muted">{html.escape(mod["needed"] or "")}</span></h3><p>{html.escape(mod["text"])}</p>{page}</section>')
+    return ''.join(out)
+
+
+def check_mods(deps, mods):
+    """The other mods: each dependency in neoforge.mods.toml has one entry in docs/wiki/mods.md, saying required or optional as the
+    toml does, and mods.md names no mod outside it."""
+    problems, named = [], {}
+    for mod in mods:
+        if not mod['id'] or not mod['needed'] or not mod['text']:
+            problems.append(f'docs/wiki/mods.md: "{mod["name"]}" needs an "id:" line, a "needed:" line and a line on what it is for')
+            continue
+        if mod['id'] in named:
+            problems.append(f'docs/wiki/mods.md: {mod["id"]} has two entries')
+        named[mod['id']] = mod
+        if mod['id'] not in deps:
+            problems.append(f'docs/wiki/mods.md: {mod["id"]} is not a required or optional dependency in neoforge.mods.toml')
+        elif mod['needed'] != deps[mod['id']]:
+            problems.append(f'docs/wiki/mods.md: {mod["id"]} says {mod["needed"]}, neoforge.mods.toml says {deps[mod["id"]]}')
+        if mod['link'] and not mod['link'].startswith(('https://', 'http://')):
+            problems.append(f'docs/wiki/mods.md: {mod["id"]}\'s link is not a web address')
+    problems += [f'{kind} mod {mod_id} in neoforge.mods.toml has no entry in docs/wiki/mods.md' for mod_id, kind in deps.items()
+                 if mod_id not in named]
+    return problems
 
 
 def is_hidden(key, hidden):
@@ -245,7 +317,7 @@ def model(lang=None, hidden=None, sources=None):
                                 ms=sorted({r['ms'] for r in made if r['ms']}, key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
                                 used=sorted(used.get(item_id, ())), section=section_of(item_id, kind, made, lang.get(key + '.tooltip'), facts),
                                 pic=picture(item_id))
-    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources)
+    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows, sources=sources, deps=mod_dependencies())
 
 
 def link(item, ids, lang):
@@ -303,6 +375,9 @@ def intro(name, wiki=None):
     path = os.path.join(wiki or WIKI, name)
     if not os.path.exists(path):
         return ''
+    if name == 'mods.md':
+        text, mods = load_mods(path)
+        return cc_wiki.markdown(re.sub(r'^# .*\n', '', text), 'in-') + mods_html(mods)
     with open(path) as file:
         return cc_wiki.markdown(re.sub(r'^# .*\n', '', file.read()), 'in-')
 
@@ -368,7 +443,7 @@ def check(m, wiki=None):
                  if not os.path.exists(os.path.join(wiki, name))]
     for _sid, title, name in SECTIONS:
         path = os.path.join(wiki, name)
-        if name not in NOT_YET and os.path.exists(path):
+        if os.path.exists(path):
             with open(path) as file:
                 if any(line.startswith(PLACEHOLDER) for line in file):
                     problems.append(f'section "{title}": docs/wiki/{name} is still a placeholder: write its intro')
@@ -376,6 +451,7 @@ def check(m, wiki=None):
     problems += [f'{e["kind"]} {NS}:{e["id"]} shows no way to get it: add a line to docs/wiki/sources.txt (or hidden.txt)'
                  for e in m['entries'].values() if not e['made'] and not e['other'] and not e['hidden']]
     problems += [f'docs/wiki/sources.txt: {NS}:{item_id} has no entry' for item_id in m.get('sources', {}) if item_id not in m['entries']]
+    problems += check_mods(m.get('deps', {}), load_mods(os.path.join(wiki, 'mods.md'))[1])
     return problems
 
 

@@ -140,8 +140,6 @@ class Check(unittest.TestCase):
             shutil.copytree(wiki.WIKI, tmp, dirs_exist_ok=True)
             with open(os.path.join(tmp, 'hud.md'), 'w') as f:
                 f.write('Placeholder: the HUD (written later).\n')
-            with open(os.path.join(tmp, 'mods.md'), 'w') as f:
-                f.write('Placeholder: the other mods (written in mod-wiki-mods).\n')
             problems = wiki.check(M, tmp)
         self.assertEqual(problems, ['section "The HUD and waypoints": docs/wiki/hud.md is still a placeholder: write its intro'])
 
@@ -149,9 +147,8 @@ class Check(unittest.TestCase):
         for _sid, _title, name in wiki.SECTIONS:
             with open(os.path.join(wiki.WIKI, name)) as f:
                 text = f.read()
-            if name not in wiki.NOT_YET:
-                self.assertNotIn(wiki.PLACEHOLDER, text, name)
-                self.assertGreaterEqual(len(text.split()), 60, name)
+            self.assertNotIn(wiki.PLACEHOLDER, text, name)
+            self.assertGreaterEqual(len(text.split()), 60, name)
 
     def test_a_sources_line_is_how_to_get_it(self):
         e = M['entries']['crystal_ice']
@@ -182,6 +179,66 @@ class Check(unittest.TestCase):
     def test_command_line(self):
         out = subprocess.run([sys.executable, os.path.join(HERE, 'mod_wiki.py'), '--check'], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+
+class OtherMods(unittest.TestCase):
+    MODS = wiki.load_mods()[1]
+
+    def test_the_dependencies_come_from_the_mods_toml(self):
+        deps = wiki.mod_dependencies()
+        self.assertEqual(deps['create'], 'required')
+        self.assertEqual(deps['jei'], 'optional')
+        self.assertNotIn('minecraft', deps)
+        self.assertNotIn('neoforge', deps)
+        self.assertEqual(M['deps'], deps)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'mods.toml')
+            with open(path, 'w') as f:
+                f.write('[[dependencies.${mod_id}]]\nmodId = "a"\ntype = "required"\n[[dependencies.${mod_id}]]\nmodId="b" #x\n'
+                        'type="optional"\n[[dependencies.${mod_id}]]\nmodId = "c"\ntype = "incompatible"\n')
+            self.assertEqual(wiki.mod_dependencies(path), {'a': 'required', 'b': 'optional'})
+
+    def test_one_entry_per_mod_on_the_page(self):
+        self.assertEqual(sorted(m['id'] for m in self.MODS), sorted(M['deps']))
+        self.assertTrue(all(m['text'] for m in self.MODS))
+        page = wiki.intro('mods.md')
+        for mod in self.MODS:
+            self.assertIn(f'id="mod-{mod["id"]}"', page)
+        self.assertIn('Its own page: <a href="https://tweaked.cc">https://tweaked.cc</a>', page)
+        self.assertNotIn('id: create', page)
+
+    def test_an_entry_with_no_link_says_so(self):
+        page = wiki.mods_html([dict(name='A Mod', id='a', needed='required', link=None, text='For things.')])
+        self.assertIn('No link', page)
+        self.assertNotIn('href', page)
+
+    def test_a_dependency_with_no_entry_fails(self):
+        self.assertEqual(wiki.check(dict(M, deps=dict(M['deps'], new_mod='optional'))),
+                         ['optional mod new_mod in neoforge.mods.toml has no entry in docs/wiki/mods.md'])
+
+    def test_an_entry_for_a_mod_not_in_the_toml_fails(self):
+        deps = {k: v for k, v in M['deps'].items() if k != 'jade'}
+        self.assertEqual(wiki.check(dict(M, deps=deps)),
+                         ['docs/wiki/mods.md: jade is not a required or optional dependency in neoforge.mods.toml'])
+
+    def test_required_or_optional_must_match_the_toml(self):
+        self.assertEqual(wiki.check(dict(M, deps=dict(M['deps'], jade='required'))),
+                         ['docs/wiki/mods.md: jade says optional, neoforge.mods.toml says required'])
+
+    def test_mods_file_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'mods.md')
+            with open(path, 'w') as f:
+                f.write('# The other mods\n\nIntro.\n\n## A Mod\nid: a\nneeded: required\nlink: https://a.example\nFor things.\n'
+                        'More.\n\n## B Mod\nid: b\nneeded: optional\nFor b.\nneeded: everything\n\n## Bad\nid: c\n')
+            text, mods = wiki.load_mods(path)
+        self.assertIn('Intro.', text)
+        self.assertEqual(mods[0], dict(name='A Mod', id='a', needed='required', link='https://a.example', text='For things. More.'))
+        self.assertEqual((mods[1]['needed'], mods[1]['text']), ('optional', 'For b. needed: everything'), 'after the text, text')
+        self.assertIsNone(mods[1]['link'])
+        problems = wiki.check_mods({'a': 'required', 'b': 'optional', 'c': 'required'}, mods)
+        self.assertEqual(problems, ['docs/wiki/mods.md: "Bad" needs an "id:" line, a "needed:" line and a line on what it is for',
+                                    'required mod c in neoforge.mods.toml has no entry in docs/wiki/mods.md'])
 
 
 if __name__ == '__main__':
