@@ -537,6 +537,12 @@ public final class AeronauticsGameTests {
      * all eight sides and roofed four blocks over the keel, so a Mech getting up has no room on the base and none beside the chair.
      */
     private static void helmShip(GameTestHelper helper, BlockPos pos, boolean nook, java.util.function.Consumer<List<String>> then) {
+        helmShip(helper, pos, nook, log -> {}, then);
+    }
+
+    /** {@link #helmShip}, with {@code more} setting blocks of its own on the hull (and adding to the log) before it is assembled. */
+    private static void helmShip(GameTestHelper helper, BlockPos pos, boolean nook, java.util.function.Consumer<List<String>> more,
+                                 java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -548,6 +554,7 @@ public final class AeronauticsGameTests {
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
             List<String> log = new ArrayList<>();
             helmHull(server, space, pos, log);
+            more.accept(log);
             if (nook) {
                 log.addAll(command(server, space, pos, "fill " + (x - 1) + " " + (y + 1) + " " + (z - 1) + " " + (x + 1) + " " + (y + 3) + " " + (z + 1)
                         + " minecraft:stone keep"));
@@ -789,6 +796,130 @@ public final class AeronauticsGameTests {
                                     helper.succeed();
                                 }
                             });
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * A computer turns the ship with a Reaction Wheel Gyroscope (n1214e-q-thr-which): {@code setTurn(0, 1, 0)} on one of two gyroscopes
+     * spins the ship left about its up with nobody at the Helm, and the other stays still. Then a script at the Helm yaws right: the Helm
+     * turns the other gyroscope its way and leaves the computer's alone, until the computer lets go; then the Helm turns both.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aComputersGyroscopeTurnsTheShipAndTheHelmUsesTheOther(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(402_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var lua = new com.voidreclaimer.compat.cc.ThrusterPeripheral();
+        var pilot = new CCPeripheralGameTests.TestComputer("back");
+        var engineer = new CCPeripheralGameTests.TestComputer("front");
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        helmShip(helper, pos, false, log -> {
+            log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 1) + " void_reclaimer:reaction_wheel_gyroscope"));
+            log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 1) + " void_reclaimer:reaction_wheel_gyroscope"));
+        }, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var ship = shipNamed(space, pos);
+                var gyroscopes = com.voidreclaimer.ship.Ships.gyroscopesOf(space, ship);
+                helper.assertTrue(gyroscopes.size() == 2, "the ship has " + gyroscopes.size() + " gyroscopes, not 2: " + log);
+                var held = gyroscopes.get(0);
+                var other = gyroscopes.get(1);
+                for (var gyroscope : gyroscopes) {
+                    gyroscope.energy().receiveEnergy(com.voidreclaimer.Config.GYRO_FE_BUFFER.get(), false);
+                }
+                try {
+                    lua.setTurn(held, engineer, 0, 1, 0);
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    helper.fail("setTurn refused: " + e.getMessage());
+                }
+                helper.runAfterDelay(10, () -> {
+                    // The ship's spin in its own frame: Sable reports the world's.
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                    org.joml.Vector3d spin = body == null ? new org.joml.Vector3d() : body.getAngularVelocity(new org.joml.Vector3d());
+                    new org.joml.Quaterniond(com.voidreclaimer.ship.Ships.orientation(ship)).conjugate().transform(spin);
+                    double spun = spin.y;
+                    double heldAlone = held.turning().y();
+                    double otherAlone = other.turnNow();
+                    var helm = helmOf(helper, space, pos);
+                    scriptInput(helper, helm, pilot, 0, 0, 0, 0, 0, -1);
+                    helper.runAfterDelay(3, () -> {
+                        double heldUnderHelm = held.turning().y();
+                        double otherUnderHelm = other.turning().y();
+                        boolean let = lua.release(held, engineer);
+                        helper.runAfterDelay(3, () -> {
+                            double heldAfter = held.turning().y();
+                            removeShip(server, space, pos);
+                            if (heldAlone <= 0.0 || otherAlone != 0.0 || spun <= 0.0) {
+                                helper.fail("setTurn(0, 1, 0) with nobody at the Helm: its turn " + heldAlone + ", the other's " + otherAlone
+                                        + ", the ship's spin about up " + spun);
+                            } else if (heldUnderHelm <= 0.0) {
+                                helper.fail("the Helm turned the computer's gyroscope: its turn about up " + heldUnderHelm);
+                            } else if (otherUnderHelm >= 0.0) {
+                                helper.fail("the Helm does not yaw right with the other gyroscope: its turn about up " + otherUnderHelm);
+                            } else if (!let || heldAfter >= 0.0) {
+                                helper.fail("let go (" + let + "), the Helm does not turn it: its turn about up " + heldAfter);
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * A thruster a computer has set is the computer's (n1214e-q-thr-helm): a script flies the ship ahead at full, a second computer sets
+     * the stern engine's power to 5, and the Helm leaves it there, commanding it nothing and counting on it for no push (its acceleration
+     * drops, and its readout flies one thruster fewer), until the computer lets go; then the Helm flies it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHelmLeavesAComputersThrusterAlone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(399_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var thrusters = new com.voidreclaimer.compat.cc.ThrusterPeripheral();
+        var pilot = new CCPeripheralGameTests.TestComputer("back");
+        var engineer = new CCPeripheralGameTests.TestComputer("front");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                var engine = sternEngine(helper, space, pos);
+                scriptInput(helper, helm, pilot, 1, 0, 0, 0, 0, 0);
+                helper.runAfterDelay(3, () -> {
+                    double flown = engine.throttle();
+                    double before = helm.acceleration();
+                    int counted = helm.readout().thrusters();
+                    try {
+                        thrusters.setPower(engine, engineer, 5);
+                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                        helper.fail("setPower refused: " + e.getMessage());
+                    }
+                    helper.runAfterDelay(3, () -> {
+                        double held = engine.throttle();
+                        double heldAcceleration = helm.acceleration();
+                        int heldCounted = helm.readout().thrusters();
+                        boolean let = thrusters.release(engine, engineer);
+                        helper.runAfterDelay(3, () -> {
+                            double back = engine.throttle();
+                            removeShip(server, space, pos);
+                            if (flown < 0.85 || before <= 0.0) {
+                                helper.fail("the script does not fly the engine: throttle " + flown + ", acceleration " + before);
+                            } else if (Math.abs(held - 5.0 / 15.0) > 1e-9) {
+                                helper.fail("the Helm commanded the engine a computer holds: throttle " + held);
+                            } else if (heldAcceleration >= before || heldCounted != counted - 1) {
+                                helper.fail("the Helm counts on the engine a computer holds: acceleration " + heldAcceleration + ", before " + before
+                                        + "; it flies " + heldCounted + " thrusters, before " + counted);
+                            } else if (!let || back < 0.85) {
+                                helper.fail("let go (" + let + "), the Helm does not fly the engine again: throttle " + back);
+                            } else {
+                                helper.succeed();
+                            }
                         });
                     });
                 });

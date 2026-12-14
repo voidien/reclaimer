@@ -18,7 +18,7 @@ import org.joml.Vector3dc;
 
 /**
  * A Reaction Wheel Gyroscope: it turns the ship it is built into with no thrust and no thought for where it sits, for Forge Energy, when a
- * Helm asks. It is the one way to turn a ship that off-centre thrust doesn't give. It changes the ship's spin by a set rate, which it pays for
+ * Helm or a computer ({@code setTurn}) asks. It is the one way to turn a ship that off-centre thrust doesn't give. It changes the ship's spin by a set rate, which it pays for
  * in torque out of the ship's own inertia, and it keeps enough energy back to stop what it started. The server tick decides the turn; the
  * physics tick only reads it, as a thruster's does.
  */
@@ -33,6 +33,11 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
     /** How fast it is changing the ship's spin now, radians per second squared, in the ship's frame. */
     private volatile Vector3dc turning = STILL;
     private long commandedAt = Long.MIN_VALUE;
+    /**
+     * A computer's turn ({@code setTurn}): pitch, yaw and roll as the Helm's axes, each -1 to 1, which it carries out in its own tick while
+     * that computer holds it, and a Helm leaves it out (the owner's answers {@code n1214e-q-thr-which}); not saved.
+     */
+    private final ComputerHold<Vector3dc> computer = new ComputerHold<>();
     /** On a client, how fast it turns the ship as the server said, degrees per second squared: a Helm's order is the server's alone. */
     private double turnSeen;
     /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
@@ -48,6 +53,11 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
 
     public int storedEnergy() {
         return stored;
+    }
+
+    /** How it is changing the ship's spin now, radians per second squared about each of the ship's axes. */
+    public Vector3dc turning() {
+        return turning;
     }
 
     /** How fast it is changing the ship's spin now, degrees per second squared. */
@@ -99,8 +109,39 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
         return along < 0.0 ? new Vector3d(spin).mul(along / spin.lengthSquared()) : new Vector3d();
     }
 
-    /** Only to stop when no Helm is asking any more: the work is done in {@link #command}. */
+    /**
+     * {@code by} orders a turn, held until it lets go ({@link #releaseComputer}) or goes ({@link ComputerHold}): {@code pitch} nose up,
+     * {@code yaw} turn left and {@code roll} roll right, each -1 to 1, as a Helm's axes are, in the frame of a Helm facing the ship's own
+     * north (the gyroscope has no facing). The Helm steers with the other gyroscopes.
+     */
+    public void setComputerTurn(HelmBlockEntity.Computer by, double pitch, double yaw, double roll) {
+        computer.set(by, GyroscopeMath.shipTurn(pitch, yaw, roll));
+    }
+
+    /** {@code by} lets go of the turn, if it holds it; whether it did. */
+    public boolean releaseComputer(HelmBlockEntity.Computer by) {
+        return computer.release(by);
+    }
+
+    /** Whether a computer holds it ({@code setTurn}): a Helm then leaves it out. */
+    public boolean computerHeld() {
+        return computer.isHeld();
+    }
+
+    /**
+     * Stops when no Helm is asking any more: a Helm's order is carried out in {@link #command}. A computer's is carried out here, through the
+     * same {@link #command}, so its energy, the {@code gyroscopeTurn} switch, the rate and the reserve to stop are a Helm's; only this
+     * wheel's own energy counts toward that reserve.
+     */
     public static void serverTick(Level level, BlockPos pos, BlockState state, GyroscopeBlockEntity gyro) {
+        Vector3dc held = gyro.computer.held();
+        if (held != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+            ServerSubLevel ship = Ships.shipAt(server, pos);
+            if (ship != null && ship.getMassTracker() != null) {
+                double mass = ship.getMassTracker().getMass();
+                gyro.command(held, gyro.maxTurn(mass), HelmBlockEntity.motionInShipFrame(ship)[1], gyro.stored);
+            }
+        }
         if (level.getGameTime() - gyro.commandedAt > 1) {
             gyro.turning = STILL;
         }

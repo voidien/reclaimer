@@ -29,6 +29,8 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     /** A Helm's throttle, or -1 when redstone decides; it holds for the game tick it was set in and the next, whatever the tick order. */
     private double commanded = -1;
     private long commandedAt = Long.MIN_VALUE;
+    /** A computer's throttle ({@code setPower}), which beats a Helm and redstone while that computer holds it; not saved. */
+    private final ComputerHold<Double> computer = new ComputerHold<>();
     /** The game tick it last fired in, and the energy that took: a Helm's command later in that tick fires it again. */
     private long firedAt = Long.MIN_VALUE;
     private int lastEnergy;
@@ -80,12 +82,34 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         return force;
     }
 
-    /** The throttle, 0 to 1: a Helm's command this tick, else redstone. */
+    /** The throttle, 0 to 1: a computer's while one holds it, else a Helm's command this tick, else redstone. */
     public double throttle() {
+        Double held = computer.held();
+        if (held != null) {
+            return held;
+        }
         if (commanded >= 0 && level != null && level.getGameTime() - commandedAt <= 1) {
             return commanded;
         }
         return level == null ? 0.0 : ThrusterMath.throttle(level.getBestNeighborSignal(worldPosition));
+    }
+
+    /**
+     * {@code by} sets the throttle, 0 to 1, and holds it from redstone and a Helm until it lets go ({@link #releaseComputer}) or goes
+     * ({@link ComputerHold}). The same throttle redstone or a Helm gives, through the same firing: nothing a player could not do.
+     */
+    public void setComputerThrottle(HelmBlockEntity.Computer by, double throttle) {
+        computer.set(by, Math.max(0.0, Math.min(1.0, throttle)));
+    }
+
+    /** {@code by} lets go of the throttle, if it holds it; whether it did. */
+    public boolean releaseComputer(HelmBlockEntity.Computer by) {
+        return computer.release(by);
+    }
+
+    @Override
+    public boolean computerHeld() {
+        return computer.isHeld();
     }
 
     @Override

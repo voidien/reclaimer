@@ -100,7 +100,7 @@ public final class JumpGoGameTests {
                     ServerPlayer pilot = seatedAt(helper, space, deck);
                     Vec3 start = middle(deck);
                     Vec3 target = start.add(0, 0, 900);
-                    pilot.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Far", space.dimension(), target), 32).orElseThrow());
+                    pilot.setData(ModAttachments.JUMP_PLACES, new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Far", space.dimension(), target)), java.util.List.of()));
                     ItemEntity item = loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), deck.world(deck.local(1.0, 0.3, -1.0)));
                     item.setNeverPickUp();
                     Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
@@ -261,7 +261,7 @@ public final class JumpGoGameTests {
                 ServerPlayer pilot = seatedAt(helper, space, deck);
                 Vec3 start = middle(deck);
                 pilot.setData(ModAttachments.JUMP_PLACES,
-                        JumpPlaces.EMPTY.withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 10)), 32).orElseThrow());
+                        new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Near", space.dimension(), start.add(0, 0, 10))), java.util.List.of()));
                 Pig pig = loose(space, EntityType.PIG.create(space), deck.world(deck.local(0.5, 0.05, 1.0)));
                 pig.setNoAi(true);
                 helper.runAfterDelay(20, () -> {
@@ -317,9 +317,7 @@ public final class JumpGoGameTests {
                 JumpDriveBlockEntity drive = driveOn(space, deck);
                 Vec3 start = middle(deck);
                 ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, start.x + 30, start.y, start.z);
-                JumpPlaces places = JumpPlaces.EMPTY
-                        .withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 600)), 32).orElseThrow()
-                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow();
+                JumpPlaces places = new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Near", space.dimension(), start.add(0, 0, 600)), com.voidreclaimer.marks.Waypoint.mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000))), java.util.List.of());
                 pilot.setData(ModAttachments.JUMP_PLACES, places);
                 try {
                     helper.assertTrue(Jumps.startFor(pilot, "Near") == JumpRefusal.NOT_SEATED, "a pilot at no Helm was not refused");
@@ -464,9 +462,7 @@ public final class JumpGoGameTests {
                 charge(space, drive, Config.JUMP_BUFFER.get());
                 Vec3 start = middle(deck);
                 ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, start.x + 30, start.y, start.z);
-                owner.setData(ModAttachments.JUMP_PLACES, JumpPlaces.EMPTY
-                        .withMark(new JumpPlaces.Mark("Far", space.dimension(), start.add(0, 0, 700)), 32).orElseThrow()
-                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow());
+                owner.setData(ModAttachments.JUMP_PLACES, new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Far", space.dimension(), start.add(0, 0, 700)), com.voidreclaimer.marks.Waypoint.mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000))), java.util.List.of()));
                 var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
                 var computer = new CCPeripheralGameTests.TestComputer("top");
                 try {
@@ -537,9 +533,7 @@ public final class JumpGoGameTests {
                 ServerPlayer pilot = seatedAt(helper, space, deck);
                 ServerPlayer away = TestPlayers.survivalInDeepSpace(helper, LIST.getX() + 40.5, LIST.getY(), LIST.getZ() + 0.5);
                 Vec3 start = middle(deck);
-                JumpPlaces places = JumpPlaces.EMPTY
-                        .withMark(new JumpPlaces.Mark("Near", space.dimension(), start.add(0, 0, 600)), 32).orElseThrow()
-                        .withMark(new JumpPlaces.Mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000)), 32).orElseThrow();
+                JumpPlaces places = new JumpPlaces(java.util.List.of(), java.util.List.of(com.voidreclaimer.marks.Waypoint.mark("Near", space.dimension(), start.add(0, 0, 600)), com.voidreclaimer.marks.Waypoint.mark("Beyond", space.dimension(), start.add(0, 0, 100_000_000))), java.util.List.of());
                 pilot.setData(ModAttachments.JUMP_PLACES, places);
                 away.setData(ModAttachments.JUMP_PLACES, places);
                 try {
@@ -567,14 +561,14 @@ public final class JumpGoGameTests {
                             com.voidreclaimer.network.JumpListPayload.TYPE);
                     try {
                         com.voidreclaimer.ship.jump.JumpList.mark(pilot, "  Here ", false, null);
-                        helper.assertTrue(JumpMarks.of(pilot).mark("Here").isPresent() && sent.size() == 1
+                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isPresent() && sent.size() == 1
                                 && ((com.voidreclaimer.network.JumpListPayload) sent.get(0)).rows().stream()
                                         .anyMatch(row -> row.name().equals("Here") && row.distance() < 0.01 && row.kind().equals("mark")),
                                 "a mark made from the list is not there at the vessel's middle, or the list was not sent again: " + sent);
                         com.voidreclaimer.ship.jump.JumpList.mark(pilot, "here", true, null);
-                        helper.assertTrue(JumpMarks.of(pilot).mark("Here").isEmpty() && sent.size() == 2
+                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isEmpty() && sent.size() == 2
                                 && ((com.voidreclaimer.network.JumpListPayload) sent.get(1)).rows().stream().noneMatch(row -> row.name().equals("Here")),
-                                "the mark forgotten from the list is still there: " + JumpMarks.of(pilot).marks());
+                                "the mark forgotten from the list is still there: " + com.voidreclaimer.marks.PlayerWaypoints.of(pilot).list());
                     } finally {
                         TestPlayers.stopRecording(pilot);
                     }

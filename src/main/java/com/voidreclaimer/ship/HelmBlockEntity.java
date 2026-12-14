@@ -447,7 +447,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * Whether a Helm aboard {@code ship} holds it with its parking hold ({@link #parkingHolds}), with no Docking Clamp holding the vessel
      * (read from the clamp's saved list, {@link #holdingClamp}) and a thruster of ours aboard that can push now ({@link ThrusterLike#maxForce}
      * above 0: an ion thruster with energy, a chemical one with fuel and spin), as an Anchor holds only with energy stored: a hold with
-     * nothing to push with holds nothing. Create Propulsion's thrusters are not counted (their force is learned in flight, not read).
+     * nothing to push with holds nothing. One a computer holds is not counted (the Helm does not fly it), nor are Create Propulsion's
+     * thrusters (their force is learned in flight, not read).
      * An orbit catch-up leaves such a vessel where it woke, as a Station Anchor's (the owner's yes to n1212c-idea-parked-helm-holds-catchup),
      * and {@code debug orbit} names it.
      */
@@ -457,7 +458,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         for (BlockEntity entity : Ships.entitiesOf(level, ship)) {
             if (entity instanceof HelmBlockEntity helm && helm.parkingHolds()) {
                 parkedHelms.add(helm);
-            } else if (entity instanceof ThrusterLike thruster && thruster.maxForce() > 0.0) {
+            } else if (entity instanceof ThrusterLike thruster && !thruster.computerHeld() && thruster.maxForce() > 0.0) {
                 canPush = true;
             }
         }
@@ -1090,7 +1091,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         // One walk through the ship's block entities finds its thrusters and gyroscopes together: it was three, each by place.
         Ships.Parts parts = Ships.partsOf(server, ship);
-        List<ThrusterLike> thrusters = new ArrayList<>(parts.thrusters());
+        List<ThrusterLike> thrusters = flown(parts.thrusters());
         // Create Propulsion's thrusters fly with ours: taken from redstone while the Helm flies, given back when it stops.
         if (PropulsionThrusters.take(server, parts.propulsion(), pos, helm.facing(), helm.propulsion, thrusters)) {
             helm.setChanged();
@@ -1224,7 +1225,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // holds keep the force. A key always wins on its axis.
         // The gyroscopes the walk above found, unless a listener told of a command's end has been at the ship since: then they are
         // looked for again here, where they always were.
-        List<GyroscopeBlockEntity> gyroscopes = toldOfEnd ? Ships.gyroscopesOf(server, ship) : parts.gyroscopes();
+        // A gyroscope a computer holds (setTurn) is the computer's: the Helm steers with the others (n1214e-q-thr-which).
+        List<GyroscopeBlockEntity> gyroscopes = new ArrayList<>(toldOfEnd ? Ships.gyroscopesOf(server, ship) : parts.gyroscopes());
+        gyroscopes.removeIf(GyroscopeBlockEntity::computerHeld);
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
         Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing, levelTo);
@@ -1478,11 +1481,25 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return 0.0;
         }
         List<ThrustAllocator.Thruster> model = new ArrayList<>();
-        for (ThrusterLike t : Ships.thrustersOf(server, ship)) {
+        for (ThrusterLike t : flown(Ships.thrustersOf(server, ship))) {
             model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
                     Ships.unit(t.pushDirection()), t.maxForce()));
         }
         return acceleration(ThrustAllocator.strongestPush(model, frame(ship)), ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass());
+    }
+
+    /**
+     * The thrusters of ours a Helm flies with, from {@code aboard}: all but those a computer holds ({@link ThrusterLike#computerHeld}), which
+     * are the computer's (the owner's answer {@code n1214e-q-thr-helm}): the Helm never commands them, nor counts on them to push or turn.
+     */
+    static List<ThrusterLike> flown(List<ThrusterLike> aboard) {
+        List<ThrusterLike> out = new ArrayList<>(aboard.size());
+        for (ThrusterLike thruster : aboard) {
+            if (!thruster.computerHeld()) {
+                out.add(thruster);
+            }
+        }
+        return out;
     }
 
     /** A push of {@code force} over a ship of {@code mass}, in blocks a second squared; 0 when the mass is not known. */

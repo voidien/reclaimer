@@ -1438,7 +1438,7 @@ public final class Config {
                 .defineInRange("chargeRate", 200L, 1L, 1_000_000_000L);
         JUMP_BUFFER = BUILDER.comment("Forge Energy one Jump Drive holds. The drives on one vessel pool what they hold.")
                 .defineInRange("buffer", 2_000_000L, 1L, 1_000_000_000_000L);
-        JUMP_MOST_MARKS = BUILDER.comment("Places one player may mark and name to jump to. A new mark past the last is refused; marking a name again moves it.")
+        JUMP_MOST_MARKS = BUILDER.comment("Waypoints one player may keep, each also a place their jump drives can jump to. A new one past the last is refused; marking a name again moves it.")
                 .defineInRange("mostMarks", 32, 0, 1_000);
         JUMP_KNOWN_REACH = BUILDER.comment("How near, in blocks, a body of yours (you, or a shell of yours) must come to a station or a Relay for your jump drives to know it as a place.")
                 .defineInRange("knownReach", 64.0, 0.0, 100_000.0);

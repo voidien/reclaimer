@@ -650,6 +650,165 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A computer scales an Airship Propeller's push (n1214e-q-thr-which): with no computer it pushes fully, as Aeronautics' code gives it;
+     * {@code setPower(5)} gives a third of that in {@code getThrust}, the number Sable's physics tick pushes with (its
+     * {@code getScaledThrust} is it times the air's pressure); {@code release()} or the computer going gives the full push back. Out of range is clamped,
+     * a power and a gyroscope's turn alike, and only not a number is refused (the owner's answer of 2026-12-14).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputerScalesAPropellersPush(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(64_200, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ThrusterPeripheral lua = new ThrusterPeripheral();
+            var propeller = place(level, pos, ModBlocks.AIRSHIP_PROPELLER.get(), com.voidreclaimer.ship.AirshipPropellerBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Airship Propeller", "setPower", "setPowerNormalized", "getPower", "release", "getThrust");
+            BlockPos wheel = pos.east(3);
+            var gyroscope = place(level, wheel, ModBlocks.GYROSCOPE.get(), com.voidreclaimer.ship.GyroscopeBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, wheel), "Reaction Wheel Gyroscope", "setTurn", "release");
+            TestComputer first = new TestComputer("left");
+            TestComputer second = new TestComputer("right");
+            propeller.rotationSpeed = 8.0f;
+            double plain = propeller.getConfigThrust() * Math.abs(8.0f * 3.3333333f);
+            double full = propeller.getThrust();
+            helper.assertTrue(lua.getPower(propeller) == 15.0 && plain > 0.0 && Math.abs(Math.abs(full) - plain) < 1e-6 * plain,
+                    "with no computer: power " + lua.getPower(propeller) + ", thrust " + full + " against Aeronautics' " + plain);
+            try {
+                lua.setPower(propeller, first, 5);
+            } catch (LuaException e) {
+                helper.fail("setPower refused: " + e.getMessage());
+            }
+            helper.assertTrue(lua.getPower(propeller) == 5.0 && Math.abs(propeller.getThrust() - full / 3.0) < 1e-9 * Math.abs(full),
+                    "setPower 5: power " + lua.getPower(propeller) + ", thrust " + propeller.getThrust() + " of " + full);
+            helper.assertTrue(lua.release(propeller, first) && lua.getPower(propeller) == 15.0 && propeller.getThrust() == full,
+                    "released: power " + lua.getPower(propeller) + ", thrust " + propeller.getThrust());
+            try {
+                lua.setPowerNormalized(propeller, second, 0.0);
+            } catch (LuaException e) {
+                helper.fail("setPowerNormalized refused: " + e.getMessage());
+            }
+            helper.assertTrue(propeller.getThrust() == 0.0 && !lua.release(propeller, first), "power 0 pushes " + propeller.getThrust());
+            second.attached = false;
+            helper.assertTrue(lua.getPower(propeller) == 15.0 && propeller.getThrust() == full,
+                    "its computer went: power " + lua.getPower(propeller) + ", thrust " + propeller.getThrust());
+            TestComputer third = new TestComputer("top");
+            for (LuaCall call : List.<LuaCall>of(() -> lua.setPowerNormalized(propeller, third, Double.NaN), () -> lua.setTurn(gyroscope, third, Double.NaN, 0, 0))) {
+                helper.assertTrue(refusal(call) != null, "an argument that is not a number was taken");
+            }
+            helper.assertTrue(lua.getPower(propeller) == 15.0 && !propeller.computerHeld() && !gyroscope.computerHeld(), "a refused call held it");
+            helper.assertTrue(refusal(() -> lua.setPower(propeller, third, 4_294_967_301L)) == null && lua.getPower(propeller) == 15.0 && propeller.computerHeld(),
+                    "setPower(4294967301) is not clamped to 15 and held: power " + lua.getPower(propeller) + ", held " + propeller.computerHeld());
+            helper.assertTrue(refusal(() -> lua.setPowerNormalized(propeller, third, -0.5)) == null && lua.getPower(propeller) == 0.0,
+                    "setPowerNormalized(-0.5) is not clamped to 0: power " + lua.getPower(propeller));
+            helper.assertTrue(refusal(() -> lua.setTurn(gyroscope, third, 0, 1.5, 0)) == null && gyroscope.computerHeld(), "setTurn(0, 1.5, 0) is not clamped but refused");
+            helper.assertTrue(lua.release(propeller, third) && lua.release(gyroscope, third), "the clamped calls did not hold");
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(wheel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer sets a thruster's power with Create Propulsion's names (n1214e-q-thr-names) and holds it from redstone until it lets go
+     * or goes (n1214e-q-thr-redstone): an Ion Thruster under a redstone block fires at what the computer set, through its own firing, so
+     * the push is that share of full; the last computer to set it holds it, and only its release or its going gives it back to
+     * redstone (n1214e-da-thr-two-computers). A power out of range is clamped as Propulsion's is, a huge one never wrapping round to a
+     * small one (the owner's answer of 2026-12-14), and only not a number is refused. A computer that reboots
+     * lets go, though CC keeps it attached through the reboot (its boot count, {@code ComputerBoots}, moves). With no energy or
+     * fuel a set power pushes nothing (control follows player rules); the Chemical Thruster, and so the Bio Engine, takes it too.
+     */
+    /** The stand-in computer that reboots in {@link #aComputersPowerBeatsRedstoneUntilItLetsGo}: an id no real computer of the tests has. */
+    private static final int REBOOTED_STAND_IN = 5_226_162;
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputersPowerBeatsRedstoneUntilItLetsGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(64_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ThrusterPeripheral lua = new ThrusterPeripheral();
+            BlockPos dryPos = pos.east(3);
+            BlockPos chemicalPos = pos.east(6);
+            IonThrusterBlockEntity thruster = place(level, pos, ModBlocks.ION_THRUSTER.get(), IonThrusterBlockEntity.class);
+            var dry = place(level, dryPos, ModBlocks.RCS_THRUSTER.get(), com.voidreclaimer.ship.RcsThrusterBlockEntity.class);
+            ChemicalThrusterBlockEntity chemical = place(level, chemicalPos, ModBlocks.CHEMICAL_THRUSTER.get(), ChemicalThrusterBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Ion Thruster", "setPower", "setPowerNormalized", "getPower", "release");
+            requireMethods(helper, Lookup.of(level, chemicalPos), "Chemical Thruster", "setPower", "setPowerNormalized", "getPower", "release");
+            thruster.energy().receiveEnergy(com.voidreclaimer.Config.ION_FE_BUFFER.get(), false);
+            level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            TestComputer first = new TestComputer("left");
+            TestComputer second = new TestComputer("right");
+            TestComputer third = new TestComputer("top");
+            double[] full = new double[1];
+            helper.startSequence().thenIdle(2).thenExecute(() -> {
+                full[0] = thruster.force();
+                helper.assertTrue(lua.getPower(thruster) == 15.0 && full[0] > 0.0, "under a redstone block: power " + lua.getPower(thruster) + ", force " + full[0]);
+                try {
+                    lua.setPower(thruster, first, 5);
+                    lua.setPower(dry, first, 15);
+                    lua.setPower(chemical, first, 15);
+                } catch (LuaException e) {
+                    helper.fail("setPower refused: " + e.getMessage());
+                }
+            }).thenIdle(2).thenExecute(() -> {
+                double share = thruster.force() / full[0];
+                helper.assertTrue(lua.getPower(thruster) == 5.0 && Math.abs(share - 5.0 / 15.0) < 0.01,
+                        "a computer's power 5 under a redstone block: power " + lua.getPower(thruster) + ", push " + share + " of full");
+                helper.assertTrue(lua.getPower(dry) == 15.0 && dry.force() == 0.0, "with no energy a computer's power pushes: " + dry.force());
+                helper.assertTrue(lua.getThrottle(chemical) == 1.0 && lua.getPower(chemical) == 15.0 && chemical.force() == 0.0,
+                        "a Chemical Thruster with no fuel set to 15: throttle " + lua.getThrottle(chemical) + ", force " + chemical.force());
+                try {
+                    lua.setPowerNormalized(thruster, second, 0.5);
+                } catch (LuaException e) {
+                    helper.fail("setPowerNormalized refused: " + e.getMessage());
+                }
+                helper.assertTrue(lua.getPower(thruster) == 7.5, "the last computer to set it does not hold it: power " + lua.getPower(thruster));
+                helper.assertTrue(!lua.release(thruster, first) && lua.getPower(thruster) == 7.5,
+                        "the computer that lost it let it go: power " + lua.getPower(thruster));
+                first.attached = false;
+                helper.assertTrue(lua.getPower(thruster) == 7.5, "the computer that lost it went and took it along: power " + lua.getPower(thruster));
+                helper.assertTrue(lua.release(thruster, second) && lua.getPower(thruster) == 15.0,
+                        "released, it does not follow redstone: power " + lua.getPower(thruster));
+                try {
+                    lua.setPower(thruster, third, 0);
+                } catch (LuaException e) {
+                    helper.fail("setPower 0 refused: " + e.getMessage());
+                }
+                helper.assertTrue(lua.getPower(thruster) == 0.0, "setPower 0 under a redstone block: power " + lua.getPower(thruster));
+                third.attached = false;
+                helper.assertTrue(lua.getPower(thruster) == 15.0, "its computer went and it does not follow redstone: power " + lua.getPower(thruster));
+                TestComputer fourth = new TestComputer("bottom");
+                helper.assertTrue(refusal(() -> lua.setPowerNormalized(thruster, fourth, Double.NaN)) != null, "a power that is not a number was taken");
+                helper.assertTrue(lua.getPower(thruster) == 15.0 && !thruster.computerHeld(), "a refused power held it: power " + lua.getPower(thruster));
+                record Clamped(String asked, LuaCall call, double power) {}
+                for (Clamped clamped : List.of(new Clamped("setPower(20)", () -> lua.setPower(thruster, fourth, 20), 15.0),
+                        new Clamped("setPower(-3)", () -> lua.setPower(thruster, fourth, -3), 0.0),
+                        new Clamped("setPower(4294967301)", () -> lua.setPower(thruster, fourth, 4_294_967_301L), 15.0),
+                        new Clamped("setPowerNormalized(1.5)", () -> lua.setPowerNormalized(thruster, fourth, 1.5), 15.0),
+                        new Clamped("setPowerNormalized(-0.5)", () -> lua.setPowerNormalized(thruster, fourth, -0.5), 0.0))) {
+                    helper.assertTrue(refusal(clamped.call()) == null && thruster.computerHeld() && lua.getPower(thruster) == clamped.power(),
+                            clamped.asked() + " is not clamped to " + clamped.power() + " as Propulsion's is: power " + lua.getPower(thruster));
+                }
+                helper.assertTrue(lua.release(thruster, fourth) && lua.getPower(thruster) == 15.0, "released, it does not follow redstone: power " + lua.getPower(thruster));
+                TestComputer rebooted = new TestComputer("front", REBOOTED_STAND_IN);
+                try {
+                    lua.setPower(thruster, rebooted, 3);
+                } catch (LuaException e) {
+                    helper.fail("setPower 3 refused: " + e.getMessage());
+                }
+                helper.assertTrue(lua.getPower(thruster) == 3.0, "setPower 3 under a redstone block: power " + lua.getPower(thruster));
+                com.voidreclaimer.compat.cc.ComputerBoots.bump(REBOOTED_STAND_IN);
+                com.voidreclaimer.compat.cc.ComputerBoots.bump(REBOOTED_STAND_IN);
+                helper.assertTrue(rebooted.attached && lua.getPower(thruster) == 15.0 && !thruster.computerHeld(),
+                        "a computer that rebooted, attached all along, still holds it: power " + lua.getPower(thruster));
+            }).thenExecute(() -> {
+                for (BlockPos spot : List.of(pos, pos.above(), dryPos, chemicalPos)) {
+                    level.setBlock(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+            }).thenSucceed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theUplinkSeatIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_000, 80, 0);
