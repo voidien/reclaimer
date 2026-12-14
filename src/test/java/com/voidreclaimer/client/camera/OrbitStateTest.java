@@ -30,6 +30,26 @@ class OrbitStateTest {
     }
 
     @Test
+    void theEaseBacksLastTickIsDrawnBetweenItsAnglesNotSnappedHome() {
+        OrbitState state = new OrbitState();
+        state.tick(true, 100, 0);
+        float before = state.yaw(1f);
+        // Let go: it eases home each tick, the last small step snapped to none.
+        int ticks = 0;
+        while (state.yaw(1f) != 0f) {
+            before = state.yaw(1f);
+            state.tick(false, 0, 0);
+            assertTrue(++ticks < 200, "the ease never ended");
+        }
+        assertTrue(before != 0f, "the ease had a last step to take");
+        // On that last tick the camera goes from the last offset to none across the tick, so it is still offset now.
+        assertTrue(state.offset(), "the ease's last tick was not drawn: the camera snapped home at its start");
+        assertEquals(before / 2f, state.yaw(0.5f), 1e-6f);
+        state.tick(false, 0, 0);
+        assertFalse(state.offset(), "home at last, nothing left to draw");
+    }
+
+    @Test
     void thePlayersSensitivityScalesTheTurnAndInvertSwapsUpAndDown() {
         OrbitState fast = new OrbitState();
         fast.tick(true, 100, 40, 2.0, false);
