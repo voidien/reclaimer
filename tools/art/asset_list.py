@@ -141,6 +141,8 @@ item(G, 'swarm_uplink', 'small brass dish antenna on a steel stalk, turned up to
 item(G, 'mag_boots', 'one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band')
 item(G, 'cortex', 'square computer chip: dark green board with a glowing pale-cyan core and pins on every side',
      'The AI\'s own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade.')
+item(G, 'hud_link', 'small square chip in a dark steel-blue frame with a glowing cyan core and a bright cyan visor bar along its top edge',
+     'Placeholder: a recoloured Cortex icon with a visor bar (hud-link-item, 2026-12-14). Fitted in the core, it completes the HUD.')
 item(G, 'survey_probe', 'dark round probe face with a violet-white ring round a black centre, brass corner bolts',
      'A probe payload that marks the black holes near where it lands.')
 
