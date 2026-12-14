@@ -1,0 +1,5 @@
+# Reclaimer's Handbook: what stays out (tools/mod_wiki.py). One lang key prefix or item id a line, then "# why".
+# A hidden block or item keeps its name and picture only. The full list comes in mod-wiki-spoilers.
+log.  # the AI's log is story
+relic_signal.  # relic signals are story
+codex.  # the codex is story
