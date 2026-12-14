@@ -185,7 +185,7 @@ class EveryPayloadRoundTripsTest {
                 List.of(new GravitySync.Far(SHIP, new Vec3(1.5e7 + 0.25, 90.0, -40.75), 0.1, -0.2, 0.3, 0.927, new Vec3(8.5, 64.5, 2.5),
                         new Vec3(1.0, 2.0, 3.0)))));
         s.put("ShipSpinsPayload", () -> new ShipSpinsPayload(List.of(new SpinSync.Spin(SHIP, new Vec3(0.01, -0.02, 0.03), new Vec3(5.5, 6.5, 7.5)))));
-        s.put("AddSpeedPayload", () -> new AddSpeedPayload(0.5, -1.25, 2.0, java.util.Optional.of(new AddSpeedPayload.Frame(new java.util.UUID(7L, 9L), new net.minecraft.world.phys.Vec3(736_600.25, -651.5, 9_000.125)))));
+        s.put("AddSpeedPayload", () -> new AddSpeedPayload(0.5, -1.25, 2.0, java.util.Optional.of(new AddSpeedPayload.Frame(new java.util.UUID(7L, 9L), new net.minecraft.world.phys.Vec3(736_600.25, -651.5, 9_000.125), new net.minecraft.world.phys.Vec3(0.5, -0.125, 0.75)))));
         s.put("DebugStillPayload", () -> new DebugStillPayload(true));
         s.put("DebugLookPayload", () -> new DebugLookPayload(-1.5, 2.5, -3.5, true));
         s.put("HeldMovePayload", () -> new HeldMovePayload(SHIP, Direction.SOUTH, new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.02, -0.04, 0.06),

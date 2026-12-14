@@ -539,15 +539,25 @@ public final class ShipCatchUp {
         // now. (A jump in the wait that carried them moved them past Holds.MOST_MOVE, which disarms them: they are no crew by then.)
         Vec3 by = to.subtract(from);
         Quaterniondc turnNow = new Quaterniond(ship.logicalPose().orientation());
+        // A pilot whose seat went with the unload was left at the seat's spot, inside the Helm's chair: they are set where a pilot getting
+        // up is, on its base, as their client's copy of the moving hull would shove them out of it, zeroing their speed with the deck on an
+        // axis, and the tide flung them off it (rejoin-drift-cause, the third cause).
         java.util.Map<ServerPlayer, Vec3> placeAtWake = new java.util.HashMap<>();
+        java.util.Map<ServerPlayer, Vec3> placeKept = new java.util.HashMap<>();
+        Vec3 rotationPoint = new Vec3(ship.logicalPose().rotationPoint().x(), ship.logicalPose().rotationPoint().y(), ship.logicalPose().rotationPoint().z());
         for (ServerPlayer guest : crew) {
-            placeAtWake.put(guest, ShipKinematics.inHull(guest.position(), woke.wokeAt(), woke.wokeTurn()));
+            Vec3 place = ShipKinematics.inHull(guest.position(), woke.wokeAt(), woke.wokeTurn());
+            placeAtWake.put(guest, place);
+            // Only a rider is carried to its kept place: a guest still seated goes with the seat, and is never set off the chair.
+            Vec3 feet = place.add(rotationPoint);
+            Vec3 clear = riders.contains(guest) ? com.voidreclaimer.ship.HelmSeat.offChair(level, feet, guest) : feet;
+            placeKept.put(guest, clear == feet ? place : clear.subtract(rotationPoint));
         }
         Jumps.carry(riders, rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
-                ? ShipKinematics.keptPlaceBy(guest.position(), woke.wokeAt(), woke.wokeTurn(), to, turnNow) : by,
+                ? ShipKinematics.atHull(placeKept.get(guest), to, turnNow).subtract(guest.position()) : by,
                 rider -> rider instanceof ServerPlayer guest && crew.contains(guest)
                 ? guestKick(end.velocity(), guest.getData(ModAttachments.FLIGHT_TRACKER).motion()) : change,
-                rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? new com.voidreclaimer.network.AddSpeedPayload.Frame(id, to) : null, () -> {
+                rider -> rider instanceof ServerPlayer guest && crew.contains(guest) ? new com.voidreclaimer.network.AddSpeedPayload.Frame(id, to, end.velocity().scale(1 / 20.0)) : null, () -> {
             GForceMeter.carried(level, carry);
             RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(turnNow));
             ShipCrash.forget(id);
@@ -559,14 +569,18 @@ public final class ShipCatchUp {
         for (ServerPlayer guest : crew) {
             if (riders.contains(guest)) {
                 com.voidreclaimer.flight.ShipFrame.carried(guest, id, end.velocity().scale(1 / 20.0), to);
+                // And the place the server waits for their client to confirm moves with the hull, so vanilla's resend of the carry's
+                // teleport lands on it, not where the hull was at the carry (rejoin-resend-place).
+                CarriedResend.carried(guest, level, id, ShipKinematics.inHull(guest.position(), to, turnNow));
             }
             // Their place in the hull's own coordinates as it woke and after the carry, so a play test's log alone shows whether they kept
             // it on a turning deck (catchup-log-hull-place); not carried, it shows how far the hull went from them.
             Vec3 then = placeAtWake.get(guest);
             Vec3 after = ShipKinematics.inHull(guest.position(), to, turnNow);
-            VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) was {}: at {} in its hull as it woke, {} after the carry, {} blocks apart",
+            VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) was {}: at {} in its hull as it woke, {} after the carry, {} blocks apart{}",
                     guest.getGameProfile().getName(), ship.getName(), id, riders.contains(guest) ? "carried" : "not carried",
-                    shortly(then), shortly(after), String.format(java.util.Locale.ROOT, "%.2f", then.distanceTo(after)));
+                    shortly(then), shortly(after), String.format(java.util.Locale.ROOT, "%.2f", then.distanceTo(after)),
+                    placeKept.get(guest) == then ? "" : ", set off the Helm's chair they were left in");
         }
         ShipSpeed.set(ship, end.velocity());
     }

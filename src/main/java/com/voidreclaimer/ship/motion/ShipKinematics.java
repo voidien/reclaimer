@@ -63,6 +63,13 @@ public final class ShipKinematics {
         return new Vec3(offset.x, offset.y, offset.z);
     }
 
+    /** Where {@code local}, a place in the hull's own coordinates ({@link #inHull}), is in the world, the ship's middle at {@code middle} turned by {@code turn}. */
+    public static Vec3 atHull(Vec3 local, Vec3 middle, Quaterniondc turn) {
+        Vector3d offset = new Vector3d(local.x, local.y, local.z);
+        turn.transform(offset);
+        return new Vec3(middle.x + offset.x, middle.y + offset.y, middle.z + offset.z);
+    }
+
     /**
      * The smallest step Sable's physics can make at {@code at}, in blocks: it keeps a ship's place in single precision, in the world's
      * coordinates, so the step is that of a float at the largest of them. Measured (`shipPrecisionBench`): about 0.03 blocks 315,000

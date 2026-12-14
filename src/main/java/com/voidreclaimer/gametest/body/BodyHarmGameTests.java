@@ -149,6 +149,37 @@ public class BodyHarmGameTests {
     }
 
     /**
+     * A guest carried back aboard by an orbit catch-up is left alone by relief while their frame coasts: their place is their client's,
+     * which the server's own move in its tick can take into the deck, and relief moved such a guest into the Helm's chair on their client,
+     * which shoved them out at rest and the tide flung them off the deck (rejoin-drift-cause). Once the coast is over, relief looks again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aGuestStuckWhileTheirCarriedFrameCoastsIsLeftAloneByRelief(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_900, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(!level.noCollision(player) && player.isInWall(), "the body starts inside stone");
+                com.voidreclaimer.flight.ShipFrame.carried(player, java.util.UUID.randomUUID(), new Vec3(0.6, 0, -0.4));
+                Vec3 at = player.position();
+                BodyHarm.relieve(player);
+                helper.assertTrue(player.position().equals(at), "relief moved a guest whose carried frame still coasts: to " + player.position());
+                com.voidreclaimer.flight.ShipFrame.changedDimension(player);
+                BodyHarm.relieve(player);
+                helper.assertTrue(level.noCollision(player), "once the coast is over relief moves the body as ever: it is at " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
      * A Colossus (scale 5, nine blocks tall) stuck in a block put on it is moved out by its vanilla box, as a Mech is: only a body flown on
      * its own boxes (a Ship, a Shuttle, a Titan) is left to the flight rules ({@code BodyHarm.isBig}, 228fa3314). The known issue said it had no test.
      */

@@ -26,19 +26,39 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record AddSpeedPayload(double x, double y, double z, Optional<Frame> frame) implements CustomPacketPayload {
     public static final Type<AddSpeedPayload> TYPE = new Type<>(VoidReclaimer.id("add_speed"));
 
-    /** The vessel whose frame the player keeps, and where its middle was at the carry, in the world. */
-    public record Frame(UUID vessel, Vec3 middle) {
+    /** Three doubles, to the last bit. */
+    private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
+            ByteBufCodecs.DOUBLE, v -> v.x, ByteBufCodecs.DOUBLE, v -> v.y, ByteBufCodecs.DOUBLE, v -> v.z, Vec3::new);
+
+    /**
+     * The vessel whose frame the player keeps, where its middle was at the carry, in the world, and the hull's speed then, blocks a tick: the
+     * client's coast starts from it, not from the body's own speed once the kick is added, which carries whatever the client had that the
+     * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat).
+     */
+    public record Frame(UUID vessel, Vec3 middle, Vec3 hull) {
         public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Frame::vessel,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().x,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().y,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().z,
-                (vessel, x, y, z) -> new Frame(vessel, new Vec3(x, y, z)));
+                VEC3, Frame::hull,
+                (vessel, x, y, z, hull) -> new Frame(vessel, new Vec3(x, y, z), hull));
 
         /** The middle, or null where it is not a finite place (the coast then falls by the pull where the body is). */
         @javax.annotation.Nullable
         public Vec3 finiteMiddle() {
-            return Double.isFinite(middle.x) && Double.isFinite(middle.y) && Double.isFinite(middle.z) ? middle : null;
+            return finite(middle);
+        }
+
+        /** The hull's speed, or null where it is not a finite speed (the coast then starts from the body's own). */
+        @javax.annotation.Nullable
+        public Vec3 finiteHull() {
+            return finite(hull);
+        }
+
+        @javax.annotation.Nullable
+        private static Vec3 finite(Vec3 v) {
+            return Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z) ? v : null;
         }
     }
 

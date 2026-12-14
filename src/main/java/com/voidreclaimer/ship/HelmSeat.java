@@ -228,6 +228,29 @@ public class HelmSeat extends Entity {
         return new Vec3(helm.getX() + 0.5, helm.getY() + 1.0, helm.getZ() + 0.5);
     }
 
+    /**
+     * Where {@code body}, its feet at {@code feet} in the Helm's own coordinates (a ship's plot), stands clear of a Helm's chair: where a
+     * pilot getting up from that Helm is set ({@link #dismountSpot}) when its box is inside the chair's base, else {@code feet} as it is. A
+     * pilot back from a logout whose vessel was not loaded yet loses their seat with it and is left at the seat's own spot, inside the base;
+     * the orbit catch-up carries them so, and on their client the moving copy of the hull shoves them out of it, zeroing their speed with the
+     * deck on an axis, 12 b/s, and the tide flings them off the deck before the dampener wins it back (rejoin-drift-cause, the third cause).
+     */
+    public static Vec3 offChair(Level level, Vec3 feet, LivingEntity body) {
+        net.minecraft.world.phys.AABB box = net.minecraft.world.entity.EntityDimensions.scalable(body.getBbWidth(), body.getBbHeight())
+                .makeBoundingBox(feet).deflate(1.0e-3);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            var state = level.getBlockState(pos);
+            if (state.getBlock() instanceof HelmBlock) {
+                for (net.minecraft.world.phys.AABB part : state.getCollisionShape(level, pos).toAabbs()) {
+                    if (part.move(pos).intersects(box)) {
+                        return dismountSpot(level, pos.immutable(), body);
+                    }
+                }
+            }
+        }
+        return feet;
+    }
+
     /** Whether {@code passenger}'s box, its feet at {@code feet}, is clear of blocks (touching them is clear). */
     private static boolean fits(Level level, LivingEntity passenger, Vec3 feet) {
         net.minecraft.world.phys.AABB box = net.minecraft.world.entity.EntityDimensions.scalable(passenger.getBbWidth(), passenger.getBbHeight()).makeBoundingBox(feet);

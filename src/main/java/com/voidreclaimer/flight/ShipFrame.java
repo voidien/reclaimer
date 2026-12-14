@@ -63,6 +63,14 @@ public final class ShipFrame {
      * sets outright every 20 server ticks, so a client a few ticks ahead of a slow host would see its clock go back past the carry.
      */
     private int coastLeft;
+    /**
+     * How far the body is moved this tick on top of its own speed while the frame coasts, blocks: the coast's speed times the server's
+     * ticks past one that the coast moved on to keep pace with this client's copy of the hull ({@link #paceTo}), so the body keeps pace with its copy of the
+     * hull. Zero on the server and wherever the copies moved one tick (rejoin-drift-cause).
+     */
+    private Vec3 coastCarry = Vec3.ZERO;
+    /** The server's ticks the coast moved on this tick ({@link #pace}): 1 when it does not coast. */
+    private double coastPace = 1.0;
     /** The vessel the coast is for: a steer in the coast keeps it coasting while that vessel is still the frame (see {@link #coasts}). */
     @Nullable
     private UUID coasting;
@@ -73,6 +81,19 @@ public final class ShipFrame {
      * 27 b/s, which flung the guest off the deck (rejoin-dampener-frame); the server's history of the move reads wrong for its 20-tick window.
      */
     public static final int SETTLE_TICKS = 60;
+
+    /**
+     * The most server ticks a client's coast moves on in one tick: 12, more than half a second's. A client that stalls (0.42 s in the LAN
+     * look of rejoin-drift-cause, just after the kick) sees its copy of the hull come back 9 ticks on in two of its ticks, and a coast that
+     * does not catch that up stays behind for good. The carry is a move, not a speed, so it flings nothing.
+     */
+    public static final double MOST_PACE = 12.0;
+
+    /**
+     * How far off the coast's path, blocks, this client's copy of the hull's middle may be for the coast to keep pace with it: past that it
+     * is a copy not yet moved from before the carry (37 blocks off in the look's first tick), and the coast goes on a tick a tick.
+     */
+    public static final double PACE_OFF_PATH = 2.0;
 
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Pre event) {
@@ -85,6 +106,7 @@ public final class ShipFrame {
         Player player = event.getEntity();
         if (!player.level().isClientSide || player.isLocalPlayer()) {
             tick(player);
+            com.voidreclaimer.debug.CarriedTrace.serverTick(player, speed(player), coastLeft(player));
         }
     }
 
@@ -96,6 +118,8 @@ public final class ShipFrame {
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
         UUID aboardId = aboard == null ? null : aboard.getUniqueId();
         frame.coastFall = null;
+        frame.coastCarry = Vec3.ZERO;
+        frame.coastPace = 1.0;
         // Sable tracking the body to the vessel it coasts for, inside the coast, counts for nothing until the coast is over: the frame would
         // read that vessel's poses (a client's copy still gliding from the carry) or the server's history across the jump (carried-frame-tracked-early).
         // A Helm seat or a hold aboard still counts at once, as before.
@@ -111,12 +135,20 @@ public final class ShipFrame {
             // The hull's speed at the carry, falling as the body would: a body coasting with the hull under the same pull keeps with it.
             // A steer in the coast keeps it: the client's copy of the vessel still glides from the carry, and its poses read hundreds of b/s.
             // The pull is taken at the hull's middle as it coasts, which the hull falls by (rejoin-coast-jump).
-            Vec3 fall = frame.coastLeft < SETTLE_TICKS ? frame.coastPull(player) : Vec3.ZERO;
-            frame.coast = frame.coast.add(fall);
-            if (frame.coastMiddle != null) {
-                frame.coastMiddle = frame.coastMiddle.add(frame.coast);
-            }
-            frame.coastFall = fall;
+            // On a client it moves on by as many of the server's ticks as takes its middle to this client's copy of the hull's, not a tick a
+            // tick: the copy moves on at the pace the server's ticks come in, slower when the server is slow and in a jump after a stall. The
+            // body is carried by the difference, so it keeps its place on that copy. Only the copy's place is read, not its speed, which
+            // reads hundreds of b/s while it glides from the carry (rejoin-drift-cause).
+            SubLevel copy = level.isClientSide() ? frame.held(level) : null;
+            double pace = level.isClientSide() ? pace(paceTo(frame.coast, frame.coastMiddle,
+                    copy == null ? null : new Vec3(copy.logicalPose().position().x(), copy.logicalPose().position().y(),
+                            copy.logicalPose().position().z()))) : 1.0;
+            CoastStep step = coastStep(frame.coast, frame.coastMiddle, frame.coastPull(player), frame.coastLeft == SETTLE_TICKS, pace);
+            frame.coast = step.coast();
+            frame.coastMiddle = step.middle();
+            frame.coastFall = step.fall();
+            frame.coastCarry = step.carry();
+            frame.coastPace = pace;
             frame.coastLeft = nextCoast(frame.coastLeft);
             frame.speed = frame.coast;
             return;
@@ -150,9 +182,100 @@ public final class ShipFrame {
             }
             frame.coastLeft = 0;
             frame.coastFall = null;
+            frame.coastCarry = Vec3.ZERO;
+            frame.coastPace = 1.0;
             frame.ship = null;
             frame.speed = Vec3.ZERO;
         }
+    }
+
+    /**
+     * How many server ticks take a coast whose speed is {@code coast} and whose middle is {@code middle} to {@code copy}, this client's copy
+     * of the hull's middle: its way along the coast's path over the coast's speed. 1, a tick, for no middle or no copy, for a coast at rest,
+     * and for a copy more than {@link #PACE_OFF_PATH} off that path. Pure.
+     */
+    static double paceTo(Vec3 coast, @Nullable Vec3 middle, @Nullable Vec3 copy) {
+        double speed = coast.length();
+        if (middle == null || copy == null || speed < 1.0e-6) {
+            return 1.0;
+        }
+        Vec3 way = copy.subtract(middle);
+        double along = way.dot(coast) / speed;
+        return way.subtract(coast.scale(along / speed)).length() > PACE_OFF_PATH ? 1.0 : along / speed;
+    }
+
+    /** The server's ticks a coast moves on in a tick when {@code raw}: within 0 and {@link #MOST_PACE}, 1 for not a number: pure. */
+    static double pace(double raw) {
+        return Double.isFinite(raw) ? Math.max(0.0, Math.min(MOST_PACE, raw)) : 1.0;
+    }
+
+    /**
+     * One tick of a coast that moves on by {@code pace} of the server's ticks: the hull's speed falls by the pull at its middle for each,
+     * {@code pullPerServerTick}, and its middle moves on by that speed for each; {@code carry}, the body's move on top of its own speed
+     * (the coast's), takes it as far as the middle went. The {@code first} tick is the carry's own, whose speed is the hull's after it: it
+     * falls by the ticks past that one only, none on the server. Pure.
+     */
+    static CoastStep coastStep(Vec3 coast, @Nullable Vec3 middle, Vec3 pullPerServerTick, boolean first, double pace) {
+        Vec3 fall = pullPerServerTick.scale(first ? Math.max(0.0, pace - 1.0) : pace);
+        Vec3 next = coast.add(fall);
+        return new CoastStep(next, middle == null ? null : middle.add(next.scale(pace)), fall, next.scale(pace - 1.0));
+    }
+
+    /** {@link #coastStep}'s answer: the coast's speed and middle after the tick, what it fell by, and the body's carry, blocks (a tick). */
+    record CoastStep(Vec3 coast, @Nullable Vec3 middle, Vec3 fall, Vec3 carry) {}
+
+    /** The server's ticks {@code player}'s coast moved on this tick: the tide on the body is taken at that pace too. 1 when it does not coast. */
+    public static double coastPace(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).coastPace;
+    }
+
+    /**
+     * The dampener's hold share for a pull taken at {@code pace} server ticks a tick: {@code share} times the pace, so the hold is judged on
+     * the paced pull over its pace, a tick's pull; the share itself for a pace not above 0, whose pull is next to none. Pure.
+     */
+    public static double holdShareAtPace(double share, double pace) {
+        return pace > 0.0 ? share * pace : share;
+    }
+
+    /** How far {@code player}'s body is carried this tick on top of its own speed while its frame coasts ({@link #coastCarry}): zero for none. */
+    public static Vec3 coastCarry(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).coastCarry;
+    }
+
+    /**
+     * The server moved {@code player}, this client's own body (a teleport), on the axes not in {@code relative}: vanilla zeroes the speed
+     * on those, but a body in a carried frame (a catch-up's carry, its coast or after) is at rest only at the frame's speed, the hull's,
+     * 12 to 16 b/s round the innermost deck. So it keeps the frame's speed there, when the teleport leaves it in the frame: within
+     * {@code flight.shipFrameRange} of the coast's middle while the frame coasts, of the vessel's box after ({@link #frameOff}). In the LAN look a teleport in the coast (vanilla's resend of
+     * one the client had not answered yet, 20 ticks after the carry; a relief) left the guest at rest in the world, and the dampener took
+     * 25 ticks to win the hull's speed back, by when the tide flung the guest off the deck (rejoin-drift-cause, the fourth cause).
+     */
+    public static void serverMoved(Player player, boolean relativeX, boolean relativeY, boolean relativeZ) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        if (frame.carried == null && !settling(frame.coastLeft)) {
+            return;
+        }
+        // Only a teleport that leaves the body in the frame keeps its speed: one away from it (an admin /tp, a debug scene's, chorus fruit)
+        // would land a guest who does not steer at the hull's 12 to 16 b/s wherever it went (rejoin-drift-cause review).
+        Vec3 middle = settling(frame.coastLeft) ? frame.coastMiddle : null;
+        SubLevel vessel = middle == null ? frame.held(player.level()) : null;
+        double off = frameOff(middle, vessel == null ? Double.POSITIVE_INFINITY : distance(vessel.boundingBox(), player.position()), player.position());
+        if (off <= Config.SHIP_FRAME_RANGE.get()) {
+            player.setDeltaMovement(keptInFrame(player.getDeltaMovement(), frame.speed, relativeX, relativeY, relativeZ));
+        }
+    }
+
+    /**
+     * How far {@code at}, where a teleport left the body, is from its carried frame: from the coast's {@code middle} while the frame coasts
+     * (null after it, or for not known), else {@code fromVessel}, from the vessel's box (infinite for no vessel on this side). Pure.
+     */
+    static double frameOff(@Nullable Vec3 middle, double fromVessel, Vec3 at) {
+        return middle != null ? middle.distanceTo(at) : fromVessel;
+    }
+
+    /** {@code speed} after a teleport in a frame going {@code frame}: the frame's on each axis the teleport set outright, its own on a relative one. Pure. */
+    static Vec3 keptInFrame(Vec3 speed, Vec3 frame, boolean relativeX, boolean relativeY, boolean relativeZ) {
+        return new Vec3(relativeX ? speed.x : frame.x, relativeY ? speed.y : frame.y, relativeZ ? speed.z : frame.z);
     }
 
     /** Whether the frame coasts this tick: its coast has {@code left} ticks to go and the frame is still the vessel it is for: pure. */
@@ -240,6 +363,7 @@ public final class ShipFrame {
         frame.coasting = vessel;
         frame.coast = hullPerTick;
         frame.speed = hullPerTick;
+        com.voidreclaimer.debug.CarriedTrace.carried(player);
     }
 
     /**
@@ -261,6 +385,11 @@ public final class ShipFrame {
         }
         return com.voidreclaimer.api.CarriedEntities.isCarried(player) ? Vec3.ZERO
                 : com.voidreclaimer.blackhole.BlackHoleGravity.perTickAt(player.level(), coastMiddle);
+    }
+
+    /** Ticks {@code player}'s carried frame still coasts: 0 for none ({@link #SETTLE_TICKS}). */
+    public static int coastLeft(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).coastLeft;
     }
 
     /** The vessel {@code player} was carried with and keeps the frame of until they first steer, or null: for tests and {@code debug flight}. */
