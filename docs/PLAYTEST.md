@@ -146,6 +146,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] Two players aboard one ship: one at the Helm, one standing on the deck. Does the one on the deck stay put while the ship moves, on both screens?
 - [ ] Remote control: each player links only their own shells and drones.
 - [ ] Stations and helper drones of two players near each other.
+- [ ] Station marks: each player is marked only the stations whose Station Core or Anchor they placed (one with no recorded builder, placed by a machine, shows to everyone). `/void_reclaimer debug stations` and the CC Station Core still list every station.
 - [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
 - [ ] The server's config reaches everyone: a player's log says `[config] flying on the server's void_reclaimer-common.toml` on joining, and `[config] back on this game's own` on leaving.
 - [ ] Flying around inside the ship or station you last touched (where no Gravity Generator's field holds you: held, you walk, and the limit leaves you alone): thrust stops at 4 b/s from it ("Speed limit 4.0 b/s" shows above the speed), and a body coming in faster is braked. Gentle enough, or too slow? The "Speed Limit Near Vessels" key (unbound: bind it in Controls) switches it off for you alone; the server's `flight.interiorSpeedLimit` sets the speed (0 turns it off for everyone).
@@ -154,7 +155,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 
 Don't log out aboard a vessel that someone else will fly on without you: when you come back you are left floating where you logged out, not on it (`docs/known-issues/login-aboard-moved-vessel.md`). Step off first, or log out while it stays put.
 
-Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound; the station marks show every player's stations.
+Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound.
 
 ## 9e. Sharing the play-test pack
 - **The mod:** `./gradlew build` makes `build/libs/void_reclaimer-0.1.0.jar`.

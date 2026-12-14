@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.SectionPos;
@@ -106,7 +107,7 @@ public final class Stations {
                 continue;
             }
             entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null, core.replicatorSpeed(),
-                    StationList.Shares.of(core)));
+                    StationList.Shares.of(core), Optional.ofNullable(core.owner())));
             seen.add(core.id());
         }
         StationList before = level.getData(ModAttachments.STATIONS);
