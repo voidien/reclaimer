@@ -59,6 +59,10 @@ jobs:
       - name: Build and unit tests
         run: ./gradlew build --stacktrace
 
+      # The Handbook's tool (tools/mod_wiki.py) packs its pictures into one sprite sheet with the Python Imaging Library.
+      - name: Python Imaging Library for the tool tests
+        run: sudo apt-get update -q && sudo apt-get install -y -q python3-pil
+
       - name: Tool tests (offline, fake Retro Diffusion server)
         run: |
           python3 tools/art/test_rd_generate.py
