@@ -212,6 +212,8 @@ public final class CamCheckMath {
         private int frames;
         private double turnExcess;
         private double moveMax;
+        private int turnAt = -1;
+        private int moveAt = -1;
 
         public Jumps(double easeRate) {
             this.easeRate = easeRate;
@@ -224,12 +226,20 @@ public final class CamCheckMath {
             Vec3 offset = pos.subtract(feet);
             if (lastForward != null) {
                 double turned = Math.max(degreesBetween(lastForward, f), degreesBetween(lastUp, u));
-                turnExcess = Math.max(turnExcess, turned - easeRate * Math.min(seconds, 0.1));
+                double excess = turned - easeRate * Math.min(seconds, 0.1);
+                if (excess > turnExcess) {
+                    turnExcess = excess;
+                    turnAt = frames;
+                }
                 // The last offset in the last camera's axes, laid on this camera's: what a camera turning about the body would give.
                 Vec3 lastRight = lastForward.cross(lastUp);
                 Vec3 right = f.cross(u);
                 Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
-                moveMax = Math.max(moveMax, offset.subtract(carried).length());
+                double moved = offset.subtract(carried).length();
+                if (moved > moveMax) {
+                    moveMax = moved;
+                    moveAt = frames;
+                }
             }
             frames++;
             lastForward = f;
@@ -256,8 +266,9 @@ public final class CamCheckMath {
         }
 
         public String words() {
-            return String.format(Locale.ROOT, ", across the let-go and the hold again (%d frames): a frame's turn past the ease %.3f° (limit %.1f),"
-                    + " a jump off the feet %.3f b (limit %.2f)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, moveMax, JITTER_BLOCKS);
+            return String.format(Locale.ROOT, ", frame to frame (%d frames): a frame's turn past the ease %.3f° (limit %.1f, frame %d),"
+                    + " a jump off the feet %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
+                    JITTER_BLOCKS, moveAt);
         }
     }
 
