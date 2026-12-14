@@ -583,7 +583,7 @@ public final class Config {
 
         BUILDER.comment("Thruster flight. Handling (mass, thrust, top speed) comes from the body's parts.").push("flight");
         THRUST_ENERGY_COST = BUILDER.comment("Energy per second while any thruster fires.").defineInRange("thrustEnergyCost", 2.0, 0.0, 1000.0);
-        BRAKE_ENERGY_COST = BUILDER.comment("Energy per second while the dampener is braking.").defineInRange("brakeEnergyCost", 1.0, 0.0, 1000.0);
+        BRAKE_ENERGY_COST = BUILDER.comment("Energy per second while the dampener, or the speed limit near vessels, is braking.").defineInRange("brakeEnergyCost", 1.0, 0.0, 1000.0);
         SPEED_CHECK_TOLERANCE = BUILDER
                 .comment("Server speed check: movement over one second may exceed top speed by this factor before it is corrected.")
                 .defineInRange("speedCheckTolerance", 1.5, 1.0, 10.0);

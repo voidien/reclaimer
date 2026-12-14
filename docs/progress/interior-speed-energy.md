@@ -1,0 +1,13 @@
+## Flight: the speed limit near vessels charges its braking like the dampener's brake (2026-12-14, `interior-speed-energy`)
+The owner's answer to `n1213a-q-interior-speed-energy` ("Charge like the dampener's brake"; the default built was free). While the limit brakes a body down to it inside a vessel's bounds, the server charges `flight.brakeEnergyCost` a second, as for the dampener's brake, once a tick where both brake, and on top of thrust while thrust is held. Riding at or under the limit costs nothing beyond the thrust; trim and thrust costs are unchanged.
+
+- The server hears whether a player wants the limit with its thruster input: `FlightInput` carries a `speedLimit` flag beside the key bits, the client sets it from its config each tick (`ClientFlightController`), and the change of the flag sends the input again. Not saved. **Network protocol 10** (`ModPayloads.PROTOCOL_VERSION`, `docs/PLAYTEST.md`).
+- `InteriorSpeedLimit.braking(player, input, speed, stats)`: the flag, a limit above 0, thrust to brake with, inside the vessel's bounds (`around`), and the speed the server measures from the vessel more than `BRAKING_SLACK` (0.001 blocks a tick) over the limit. `ServerFlightHandler.chargeEnergy` (now public, for the test) adds one brake cost when it or the dampener's `isBraking` holds.
+- Config comment of `brakeEnergyCost` names the limit too; `docs/design/world-and-dust.md` and `docs/PLAYTEST.md` 9 say it costs energy.
+- Tests: `InteriorSpeedGameTests.limitBrakingChargesLikeTheDampenersBrake` (limit alone, limit and dampener at once, while thrusting, riding at the limit, the limit not wanted, outside the bounds). Fault-checked: the limit's charge dropped, charged twice with the dampener, the wanted flag, the speed check and the bounds each ignored.
+- Not seen in a client: the only player text changed is the config tooltip of `brakeEnergyCost` and the play-test sheet; the charge is server-side and tested.
+
+## Decisions pending (for the owner)
+- (n1213c-da-limit-brake-while-thrusting) Thrust held while the limit brakes a faster body down costs thrust and the brake together, as the body is braking; the dampener's brake is charged only with no thrust held, because it does not brake then.
+- (n1213c-da-limit-braking-slack) The server charges the limit's braking only above the limit by 0.001 blocks a tick (as the dampener's `isBraking` threshold), judged by the speed it measures from the vessel, so a body riding at the limit is not charged by rounding.
+- (n1213c-da-limit-wanted-on-input) Whether a player wants the limit rides on the thruster input payload (a flag, not saved; protocol 10) rather than a saved flight setting: the key stays a client-config switch as built, and an old save loads as before.

@@ -11,11 +11,13 @@ import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.FlightReport;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.InteriorSpeedLimit;
+import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -129,5 +131,62 @@ public final class InteriorSpeedGameTests {
             deck.remove(space);
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * The limit braking a body down to it costs energy as the dampener's brake (the owner's answer of 2026-12-13,
+     * n1213a-q-interior-speed-energy): once a tick where both brake, on top of thrust while thrust is held, and nothing at the limit, for a
+     * player whose client does not want it, or outside the vessel's bounds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void limitBrakingChargesLikeTheDampenersBrake(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(1_214_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, space, at, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> charged(helper, at, deck, space));
+        });
+    }
+
+    private static void charged(GameTestHelper helper, BlockPos at, HeldDecks.Deck deck, ServerLevel space) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+        try {
+            ShipFrame.carried(player, deck.ship().getUniqueId(), new Vec3(0.3, 0.0, 0.0));
+            helper.assertTrue(InteriorSpeedLimit.around(player) == deck.ship(), "the body is not inside the deck's bounds: " + ShipFrame.readout(player));
+            double use = Bodies.stats(player).energyUse();
+            double brake = Config.BRAKE_ENERGY_COST.get() / FlightStats.TICKS_PER_SECOND * use;
+            double thrust = Config.THRUST_ENERGY_COST.get() / FlightStats.TICKS_PER_SECOND * use;
+            double limit = InteriorSpeedLimit.limitPerTick();
+            double fast = 0.5;
+            FlightInput still = FlightInput.NONE.withSpeedLimit(true);
+            FlightInput pushing = FORWARD.withSpeedLimit(true);
+
+            expect(helper, player, false, still, fast, brake, "braked by the limit alone, dampener off");
+            expect(helper, player, true, still, fast, brake, "braked by the limit and the dampener at once");
+            expect(helper, player, false, pushing, fast, thrust + brake, "thrusting while the limit brakes");
+            expect(helper, player, false, still, limit, 0.0, "riding at the limit, dampener off");
+            expect(helper, player, false, pushing, limit, thrust, "thrusting at the limit");
+            expect(helper, player, false, FlightInput.NONE, fast, 0.0, "fast, with the limit not wanted, dampener off");
+            expect(helper, player, false, FORWARD, fast, thrust, "thrusting fast, with the limit not wanted");
+
+            player.setPos(at.getX() + 8.5, at.getY() + 1.0, at.getZ() + 0.5);
+            expect(helper, player, false, still, fast, 0.0, "fast outside the deck's bounds, dampener off");
+            helper.succeed();
+        } finally {
+            putTheLimitBack(space);
+            deck.remove(space);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** One tick's charge at {@code speed} blocks a tick from the frame, against what it should be. */
+    private static void expect(GameTestHelper helper, ServerPlayer player, boolean dampener, FlightInput input, double speed, double cost,
+                               String what) {
+        player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withDampener(dampener));
+        player.setData(ModAttachments.FLIGHT_INPUT, input);
+        player.setData(ModAttachments.ENERGY, new EnergyData(50f, player.getData(ModAttachments.ENERGY).capacity(), false));
+        ServerFlightHandler.chargeEnergy(player, speed);
+        double spent = 50.0 - player.getData(ModAttachments.ENERGY).energy();
+        helper.assertTrue(Math.abs(spent - cost) < 1e-4, String.format(Locale.ROOT, "%s: a tick cost %.5f energy, not %.5f", what, spent, cost));
     }
 }
