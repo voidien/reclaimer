@@ -7,6 +7,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.client.camera.FirstPersonCockpit;
 import com.voidreclaimer.client.camera.OrbitCamera;
+import com.voidreclaimer.client.camera.RollSettle;
 import com.voidreclaimer.client.camera.ShipCamera;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.client.input.ClientFlightRoll;
@@ -207,6 +208,14 @@ public final class CamCheck {
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // The moments a frame takes the body and lets it go (camcheck-board-leave): held on a deck rolled 15°, let go, then held again.
+        add(Case.aboard("board-leave", "held standing on scene ship's deck, the deck rolled 15° and stopped, then let go adrift and held"
+                + " again: the camera eases, never jumps", Seat.HELD,
+                List.of(Phase.cursor(30, 0, 0), Phase.cursor(30, 0, 0).send(VR + "debug shipspin 30 0 0"),
+                        Phase.cursor(30, 0, 0).send(VR + "debug shipspin 0 0 0"), Phase.cursor(50, 0, 0).send(VR + "debug hold @s release"),
+                        Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
@@ -229,6 +238,11 @@ public final class CamCheck {
     private static String ringStart() {
         Vec3 at = Vec3.atCenterOf(TestScenes.origin(TestScenes.Scene.RING)).add(0.0, 0.0, 30.0);
         return String.format(Locale.ROOT, "tp @s %.1f %.1f %.1f", at.x, at.y, at.z);
+    }
+
+    /** Whether a case lets its body go and takes it again on purpose: its frames are checked for jumps all through. */
+    private static boolean letsGo(Case c) {
+        return c.name().startsWith("board-leave");
     }
 
     private static void add(Case c) {
@@ -286,6 +300,9 @@ public final class CamCheck {
         Quaterniond hullTurn;
         Vec3 hullPoint;
         final CamCheckMath.HullGap hull = new CamCheckMath.HullGap();
+        /** The frame-to-frame jumps over the whole case, held or not: in a case that lets the body go and takes it again. */
+        final CamCheckMath.Jumps jumps = new CamCheckMath.Jumps(RollSettle.DEGREES_PER_SECOND);
+        long jumpFrame;
 
         Run(Case c) {
             this.c = c;
@@ -637,6 +654,11 @@ public final class CamCheck {
             Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);
             frame = new CamCheckMath.Frame(vessel[0], vessel[1], expectedPos, forward, up, at);
         } else if (r.c.riding()) {
+            if (letsGo(r.c)) {
+                long drawn = System.nanoTime();
+                r.jumps.add(forward, up, at, player.getPosition(partial), r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
+                r.jumpFrame = drawn;
+            }
             frame = rideFrame(r, mc, player, partial, forward, up, at);
             if (frame == null) {
                 return;
@@ -922,12 +944,12 @@ public final class CamCheck {
         if (mc.player != null) {
             r.c.after().forEach(mc.player.connection::sendCommand);
         }
-        boolean passed = abort == null && skip == null && r.tally.pass() && r.rolls.pass() && r.hull.pass();
+        boolean passed = abort == null && skip == null && r.tally.pass() && r.rolls.pass() && r.hull.pass() && (!letsGo(r.c) || r.jumps.pass());
         String line = skip != null ? r.c.name() + ": SKIP, " + skip
                 : abort != null ? r.c.name() + ": ABORTED, " + abort
                 : r.tally.summary(r.c.name()).replace(r.tally.pass() ? ": PASS," : ": WARN,", passed ? ": PASS," : ": WARN,")
                         + (r.c.aboard() ? r.rolls.words() : "") + (r.ride != null ? CamCheckMath.frameWords(r.ride.turned) : "")
-                        + (r.c.aboard() ? r.hull.words() : "")
+                        + (r.c.aboard() ? r.hull.words() : "") + (letsGo(r.c) ? r.jumps.words() : "")
                         + (r.c.aboard() && r.farthest > 0.0 ? String.format(Locale.ROOT, ", third-person distance %.2f-%.2f b (the pull-in by blocks, not checked)",
                                 r.nearest, r.farthest) : "");
         if (!r.notes.isEmpty()) {
