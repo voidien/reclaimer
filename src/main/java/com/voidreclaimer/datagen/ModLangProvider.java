@@ -328,6 +328,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.slots", "Chest: %1$s slots");
         add("screen.void_reclaimer.station_core.slots", "Chest: %1$s slots");
         add("screen.void_reclaimer.station_core.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
+        add("screen.void_reclaimer.station_share.title", "Shared with");
+        add("screen.void_reclaimer.station_share.hint", "Ticked players see this station's marker");
+        add("screen.void_reclaimer.station_share.none", "No one else is online");
+        add("screen.void_reclaimer.station_share.offline", "%s (offline)");
         add("screen.void_reclaimer.station_anchor.reserve", "Reserve");
         add("screen.void_reclaimer.station_anchor.reserve_amount", "%1$s / %2$s FE");
         add("screen.void_reclaimer.station_anchor.hold_on", "Hold: on");

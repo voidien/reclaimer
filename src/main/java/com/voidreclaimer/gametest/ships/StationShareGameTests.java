@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.StationSharePayload;
+import com.voidreclaimer.network.StationSharesPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
@@ -129,6 +130,48 @@ public final class StationShareGameTests {
                 helper.assertTrue(readout.stream().anyMatch(line -> line.startsWith("  Nobody's Rest: ") && line.contains(", marked to everyone (no builder), chest ")),
                         "debug stations should say every player is marked it: " + readout);
                 helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The screen's panel is told who is on the list, by name, when the builder opens it and again when the list changes; a player who
+     * may not edit it is told nothing but that, and sees no panel.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theScreenIsToldTheList(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(66_350, 80, 1_200);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer builder = TestPlayers.survivalInDeepSpace(helper, 66_350.5, 82, 1_203.5);
+            ServerPlayer friend = TestPlayers.joinAs(helper, UUID.nameUUIDFromBytes("vr_share_told".getBytes()), "vr_share_told");
+            friend.teleportTo(space, 66_351.5, 82, 1_203.5, 0f, 0f);
+            friend.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            BlockState state = ModBlocks.STATION_ANCHOR.get().defaultBlockState();
+            space.setBlock(pos, state, 3);
+            state.getBlock().setPlacedBy(space, pos, state, builder, new ItemStack(ModBlocks.STATION_ANCHOR.get()));
+            var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) space.getBlockEntity(pos);
+            List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> toBuilder = TestPlayers.record(builder, StationSharesPayload.TYPE);
+            List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> toFriend = TestPlayers.record(friend, StationSharesPayload.TYPE);
+            builder.openMenu(anchor);
+            friend.openMenu(anchor);
+            helper.runAfterDelay(2, () -> {
+                anchor.share(friend.getUUID(), true);
+                helper.runAfterDelay(2, () -> {
+                    builder.closeContainer();
+                    friend.closeContainer();
+                    List.of(builder, friend).forEach(TestPlayers::remove);
+                    space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    List<StationSharesPayload> builderGot = toBuilder.stream().map(StationSharesPayload.class::cast).toList();
+                    List<StationSharesPayload> friendGot = toFriend.stream().map(StationSharesPayload.class::cast).toList();
+                    helper.assertTrue(builderGot.size() == 2 && builderGot.get(0).mayEdit() && builderGot.get(0).shared().isEmpty()
+                            && builderGot.get(0).builder().equals(java.util.Optional.of(builder.getUUID()))
+                            && builderGot.get(1).shared().equals(List.of(new StationSharesPayload.Named(friend.getUUID(), "vr_share_told"))),
+                            "the builder should be told an empty list on opening, then the friend by name: " + builderGot);
+                    helper.assertTrue(friendGot.size() == 1 && !friendGot.get(0).mayEdit() && friendGot.get(0).shared().isEmpty(),
+                            "a player who may not edit the list should be told only that, once: " + friendGot);
+                    helper.succeed();
+                });
             });
         });
     }

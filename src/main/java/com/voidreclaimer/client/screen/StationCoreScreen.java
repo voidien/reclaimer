@@ -32,11 +32,13 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
 
     private Button previous;
     private Button next;
+    private final SharePanel share;
 
     public StationCoreScreen(StationCoreMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
+        share = new SharePanel(menu);
     }
 
     @Override
@@ -68,6 +70,9 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
         previous.active = canTurn(spectator, menu.page(), menu.pages(), false);
         next.active = canTurn(spectator, menu.page(), menu.pages(), true);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (share.shown()) {
+            share.render(graphics, font, leftPos, topPos, imageHeight, margin(), mouseX, mouseY);
+        }
         renderTooltip(graphics, mouseX, mouseY);
         int x = mouseX - leftPos;
         int y = mouseY - topPos;
@@ -97,6 +102,34 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
     @Override
     public net.minecraft.client.renderer.Rect2i frameArea() {
         return Kit.area(leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
+    @Override
+    public java.util.List<net.minecraft.client.renderer.Rect2i> frameAreas() {
+        return share.shown() ? java.util.List.of(frameArea(), share.area(leftPos, topPos, imageHeight, margin())) : java.util.List.of(frameArea());
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && share.shown() && share.click(mouseX, mouseY, leftPos, topPos, imageHeight, margin())) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (share.shown() && share.scroll(mouseX, mouseY, scrollY, leftPos, topPos, imageHeight, margin())) {
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    /** A click on the share panel is not a click outside the screen, which would drop the carried stack. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return super.hasClickedOutside(mouseX, mouseY, left, top, button)
+                && !(share.shown() && share.area(leftPos, topPos, imageHeight, margin()).contains((int) mouseX, (int) mouseY));
     }
 
     @Override

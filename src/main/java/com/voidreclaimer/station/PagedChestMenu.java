@@ -75,6 +75,14 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
     private final FarMenus.Check far;
     /** On the server, the page this player is on. */
     private int page;
+    /** Who has the menu open. */
+    private final net.minecraft.world.entity.player.Player viewer;
+    /** On the server, the station's shared list as last sent to the viewer; null before the first. */
+    @javax.annotation.Nullable
+    private com.voidreclaimer.network.StationSharesPayload sentShares;
+    /** On the client, the station's shared list as last told; empty, and no panel, until then. */
+    private com.voidreclaimer.network.StationSharesPayload shares = new com.voidreclaimer.network.StationSharesPayload(BlockPos.ZERO, false,
+            java.util.Optional.empty(), java.util.List.of());
 
     /**
      * @param host        on the server, whose chest it is; null on the client, where the slots and numbers arrive from the server
@@ -87,6 +95,7 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
         super(type, id);
         this.pos = pos;
         this.host = host;
+        this.viewer = inventory.player;
         this.far = far;
         this.data = host == null ? new SimpleContainerData(dataCount) : new ContainerData() {
             @Override
@@ -176,6 +185,37 @@ public abstract class PagedChestMenu extends AbstractContainerMenu implements co
     public void broadcastChanges() {
         settlePage();
         super.broadcastChanges();
+        sendShares();
+    }
+
+    /**
+     * On the server, tells the viewer of a station's heart who its marker is shared with, when the screen opens and when the list, or
+     * whether they may edit it, changes ({@link com.voidreclaimer.station.StationShares}): names only to its builder or an operator.
+     */
+    private void sendShares() {
+        if (!(host instanceof com.voidreclaimer.station.StationHeart heart) || !(viewer instanceof net.minecraft.server.level.ServerPlayer player)) {
+            return;
+        }
+        boolean mayEdit = com.voidreclaimer.station.StationShares.mayEdit(player, heart.owner());
+        java.util.List<java.util.UUID> ids = mayEdit ? heart.sharedWith() : java.util.List.of();
+        if (sentShares != null && sentShares.mayEdit() == mayEdit && sentShares.builder().equals(java.util.Optional.ofNullable(heart.owner()))
+                && sentShares.shared().stream().map(com.voidreclaimer.network.StationSharesPayload.Named::id).toList()
+                        .equals(ids.size() > com.voidreclaimer.network.StationSharesPayload.MOST ? ids.subList(0, com.voidreclaimer.network.StationSharesPayload.MOST) : ids)) {
+            return;
+        }
+        sentShares = new com.voidreclaimer.network.StationSharesPayload(pos, mayEdit, java.util.Optional.ofNullable(heart.owner()), ids.stream()
+                .map(id -> new com.voidreclaimer.network.StationSharesPayload.Named(id, com.voidreclaimer.station.StationShares.name(player.server, id))).toList());
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, sentShares);
+    }
+
+    /** On the client, who the station's marker is shared with, as the server last told: see {@link #sendShares}. */
+    public com.voidreclaimer.network.StationSharesPayload shares() {
+        return shares;
+    }
+
+    /** On the client, from the server. */
+    public void setShares(com.voidreclaimer.network.StationSharesPayload shares) {
+        this.shares = shares;
     }
 
     public int pages() {
