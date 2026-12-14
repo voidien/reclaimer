@@ -372,6 +372,8 @@ class EveryPayloadRoundTripsTest {
                 new ItemStack(Items.GOLD_NUGGET, 9), 5));
         s.put("FabricatorPatternPayload", () -> new FabricatorPatternPayload(AT, 4, new ItemStack(Items.REDSTONE, 2)));
         s.put("StationSharePayload", () -> new StationSharePayload(AT, java.util.UUID.nameUUIDFromBytes("friend".getBytes()), true));
+        s.put("StationSharesPayload", () -> new StationSharesPayload(AT, true, java.util.Optional.of(java.util.UUID.nameUUIDFromBytes("builder".getBytes())),
+                List.of(new StationSharesPayload.Named(java.util.UUID.nameUUIDFromBytes("friend".getBytes()), "Friend"))));
         s.put("GhostsPayload", () -> new GhostsPayload(SHIP, List.of(AT, THERE), List.of(Blocks.STONE.defaultBlockState(), Blocks.GLASS.defaultBlockState())));
         s.put("OreProspectorPayload", () -> new OreProspectorPayload(List.of(new OreProspector.Mark(AT, Blocks.IRON_ORE),
                 new OreProspector.Mark(THERE, Blocks.COPPER_ORE))));
