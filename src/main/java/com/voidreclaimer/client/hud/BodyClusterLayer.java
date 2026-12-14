@@ -49,7 +49,9 @@ public final class BodyClusterLayer {
         List<HudPiece> pieces = PIECES.get(player, room, () -> {
             List<HudPiece> out = new ArrayList<>(8);
             FlightHudLayer.pieces(player, room, out);
-            ModuleHudLayer.piece(player, room, out);
+            if (HudGate.shows(HudGate.TOOL_LINE)) {
+                ModuleHudLayer.piece(player, room, out);
+            }
             HudPiece meter = HiddenLayers.hides(DustMeterLayer.ID) ? null : DustMeterLayer.piece(mc, player, room);
             if (meter != null) {
                 out.add(meter);

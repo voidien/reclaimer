@@ -2725,6 +2725,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.hud_settings.toggle", "Show or hide: %s");
         add("screen.void_reclaimer.hud_settings.by_mode", "Mode hides");
         add("screen.void_reclaimer.hud_settings.by_mode.tip", "The HUD mode hides this. Press %s to change the mode, or this button to hide it in every mode.");
+        add("screen.void_reclaimer.hud_settings.locked", "Locked");
+        add("screen.void_reclaimer.hud_settings.locked.tip", "Needs a HUD Link: fit one in your body's core to show this.");
+        add("screen.void_reclaimer.hud_settings.part.tip", "Show or hide: %s. Some of its lines need a HUD Link.");
         add("screen.void_reclaimer.hud_settings.mode", "HUD mode");
         add("screen.void_reclaimer.hud_settings.marks", "World marks");
         add("screen.void_reclaimer.hud_settings.marks.tip", "Names, pins only, or off. Press %s in the game to step it too.");

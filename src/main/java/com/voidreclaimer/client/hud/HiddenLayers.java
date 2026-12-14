@@ -71,11 +71,11 @@ public final class HiddenLayers {
     static final ResourceLocation GOGGLE_INFO = ResourceLocation.fromNamespaceAndPath("create", "goggle_info");
 
     /**
-     * Whether {@code hud.hiddenLayers} names {@code id}, or the HUD mode or the world marks' step ({@link HudModes}) hides it: a piece drawn
-     * inside another layer (the dust meter in the body's cluster) asks.
+     * Whether {@code hud.hiddenLayers} names {@code id}, the HUD mode or the world marks' step ({@link HudModes}) hides it, or it waits for
+     * the HUD Link ({@link HudGate#waits}): a piece drawn inside another layer (the dust meter in the body's cluster) asks.
      */
     public static boolean hides(ResourceLocation id) {
-        return hidden().contains(id) || HudModes.current().hides(id) || HudModes.worldMarks().hides(id);
+        return hidden().contains(id) || HudGate.waits(id) || HudModes.current().hides(id) || HudModes.worldMarks().hides(id);
     }
 
     /**
