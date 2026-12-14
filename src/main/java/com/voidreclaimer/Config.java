@@ -170,6 +170,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue PULSE_RANGE;
     public static final ModConfigSpec.DoubleValue HUM_RANGE;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
+    public static final ModConfigSpec.BooleanValue HUD_NEEDS_LINK;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_SCAN;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_CHECK_TICKS;
@@ -936,6 +937,11 @@ public final class Config {
                 .defineInRange("vesselSensorRayRange", 128, 1, 8192);
         VESSEL_SENSOR_FE_PER_RAY = BUILDER.comment("Forge Energy a Vessel Sensor takes for each rangefinder ray; without it the ray is refused. 0: rays are free.")
                 .defineInRange("vesselSensorFePerRay", 20, 0, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The HUD (docs/design/ui.md, \"HUD Link\"). Sent to the server's players with the rest of this file, so each player's HUD obeys the server's value.").push("hud");
+        HUD_NEEDS_LINK = BUILDER.comment("Whether the HUD waits for a HUD Link fitted in the body's core. Until one is, it shows only health, energy, the dust meter, the hints, the danger warnings and each fitted sensor's own display. false: the whole HUD shows from the start.")
+                .define("needsLink", true);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");

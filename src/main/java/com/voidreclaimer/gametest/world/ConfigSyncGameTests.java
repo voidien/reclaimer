@@ -47,6 +47,28 @@ public final class ConfigSyncGameTests {
         });
     }
 
+    /**
+     * The HUD Link's switch {@code hud.needsLink} (client/hud/HudGate) rides in the config sent to players, with the value the server runs on,
+     * so a player's HUD obeys the server's switch and not its own file's (docs/design/ui.md, "HUD Link").
+     */
+    @GameTest(template = "empty")
+    public static void theHudLinkSwitchIsSentWithTheServersConfig(GameTestHelper helper) {
+        byte[] live = ConfigSync.serverBytes();
+        if (live == null) {
+            helper.fail("the server has no config to send");
+            return;
+        }
+        com.electronwill.nightconfig.core.CommentedConfig sent = com.electronwill.nightconfig.toml.TomlFormat.instance().createParser()
+                .parse(new String(live, java.nio.charset.StandardCharsets.UTF_8));
+        Object value = sent.get(List.of("hud", "needsLink"));
+        if (!(value instanceof Boolean flag) || flag != com.voidreclaimer.Config.HUD_NEEDS_LINK.get()) {
+            helper.fail("the config sent to players says hud.needsLink = " + value + ", not the server's "
+                    + com.voidreclaimer.Config.HUD_NEEDS_LINK.get());
+            return;
+        }
+        helper.succeed();
+    }
+
     /** Null if exactly one config was sent, holding the values the server runs on; else what was wrong. */
     private static String sentTheLiveValues(List<CustomPacketPayload> got, String when) {
         if (got.size() != 1) {

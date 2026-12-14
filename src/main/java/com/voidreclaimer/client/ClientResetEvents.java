@@ -52,6 +52,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(BackdropCheck.command()));
         // /vrclient vanillakit: which vanilla container screens kit 3 restyled, and why the others were left alone (VanillaKitCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(VanillaKitCheck.command()));
+        // /vrclient hudgate: whether the HUD waits for the HUD Link, the server's hud.needsLink, and what waits (HudGateCheck).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HudGateCheck.command()));
         // /vrclient standins: the fitted modules that draw the stand-in box, the art having no model for them yet (StandInCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(StandInCheck.command()));
         // /vrclient inputs: the keys and look of the last seconds (ControlHistoryClient).

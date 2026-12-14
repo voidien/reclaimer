@@ -44,8 +44,13 @@ public final class RightOfHotbarLayer {
         int room = scale.clusterRoom(HudScale.rightGap(guiWidth));
         List<HudPiece> pieces = PIECES.get(player, room, () -> {
             List<HudPiece> out = new ArrayList<>(16);
-            PilotHudLayer.pieces(mc, room, out);
-            GravityHudLine.piece(player, room, out);
+            // The pilot's rows and the gravity felt wait for the HUD Link (HudGate); the ring-stop warning and the orbit camera's line do not.
+            if (HudGate.shows(HudGate.PILOT_ROWS)) {
+                PilotHudLayer.pieces(mc, room, out);
+            }
+            if (HudGate.shows(HudGate.GRAVITY_ROW)) {
+                GravityHudLine.piece(player, room, out);
+            }
             RingStopHudLine.piece(player, room, out);
             OrbitHudLine.piece(room, out);
             return out;
