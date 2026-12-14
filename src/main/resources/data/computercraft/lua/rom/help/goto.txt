@@ -1,0 +1,9 @@
+goto flies your vessel to a spot in the world with the Helm's own autopilot, and says when it is there.
+
+Run it on a computer aboard the vessel, beside the Helm or joined to it by a wired modem, with nobody at the Helm. Give the spot as three numbers, x y z, as the Helm reads its own place ("vr here" shows it).
+
+While it flies, goto shows how far the vessel has to go and how fast it moves. The Helm flies no faster than its thrusters can stop from, and a way the vessel has no thrusters both ways is held still, not flown. Within half a block of the spot and slower than a tenth of a block a second, goto says it is there and ends; the Helm holds the spot a few seconds more, then does what it does when a script goes silent. Hold Ctrl+T to stop on the way: the Helm then stops the drift and holds the vessel.
+
+ex:
+"goto 100 80 -250" flies the vessel to x 100, y 80, z -250.
+"vr goto 100 80 -250" does the same.

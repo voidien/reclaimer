@@ -80,6 +80,8 @@ class ShippedProgramsTest {
         inTheRom("mine");
         inTheRom("status");
         inTheRom("here");
+        inTheRom("goto");
+        inTheRom("intercept");
         inTheRom("vr");
     }
 
@@ -87,7 +89,7 @@ class ShippedProgramsTest {
     @Test
     void everyCommandVrNamesIsAProgramInTheRomWithItsOwnHelp() throws IOException {
         Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
-        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status", "here")), "vr's table of commands was not found, or lost one: " + commands);
+        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status", "here", "goto", "intercept")), "vr's table of commands was not found, or lost one: " + commands);
         for (String command : commands) {
             inTheRom(command);
         }
@@ -262,5 +264,44 @@ class ShippedProgramsTest {
         Set<String> missing = new TreeSet<>(read);
         missing.removeAll(has);
         assertTrue(missing.isEmpty(), "vessels.lua reads keys a contact does not have: " + missing + " (a contact has " + has + ")");
+    }
+
+    /**
+     * {@code goto} and {@code intercept} (n1214w-idea-vr-goto-intercept) find the Helm and the Vessel Sensor by their real types, call only what
+     * each offers, read only the keys a contact, a ray's hit and the Helm's tables have, and hear the autopilot's end by its real name.
+     */
+    @Test
+    void gotoAndInterceptCallOnlyWhatTheHelmAndTheSensorOfferAndReadOnlyKeysTheyHave() throws IOException {
+        Set<String> helmOffers = offered(CC + "HelmPeripheral.java");
+        String helm = read(CC + "HelmPeripheral.java");
+        assertTrue(read(CC + "CCEventBridge.java").contains("AUTOPILOT_DONE = \"vr_autopilot_done\""), "the bridge's event name");
+        for (String name : new String[] {"goto", "intercept"}) {
+            String code = read(ROM + "programs/" + name + ".lua").replaceAll("(?m)^\\s*--.*$", "");
+            assertTrue(code.contains("peripheral.find(\"void_reclaimer:helm\")"), name + " finds the Helm by type");
+            assertTrue(code.contains("event == \"vr_autopilot_done\""), name + " hears the autopilot's end by its name");
+            Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)\\("), code);
+            assertTrue(called.size() >= 10, "the pattern still finds " + name + "'s calls to the Helm: " + called);
+            Set<String> missing = new TreeSet<>(called);
+            missing.removeAll(helmOffers);
+            assertTrue(missing.isEmpty(), name + ".lua calls functions the Helm lacks: " + missing);
+            for (String key : readFrom(code, "over")) {
+                assertTrue(helm.contains("\"" + key + "\""), name + " reads " + key + " of getLastAutopilotEnd(), which the Helm does not put there");
+            }
+        }
+        String intercept = read(ROM + "programs/intercept.lua").replaceAll("(?m)^\\s*--.*$", "");
+        assertTrue(intercept.contains("peripheral.find(\"void_reclaimer:vessel_sensor\")"), "intercept finds the Vessel Sensor by type");
+        Set<String> sensorCalled = all(Pattern.compile("\\bsensor\\.(\\w+)"), intercept);
+        assertEquals(Set.of("scan", "range"), sensorCalled, "what intercept asks of the sensor");
+        assertTrue(offered(CC + "VesselSensorPeripheral.java").containsAll(sensorCalled), "the Vessel Sensor offers scan and range");
+        checkKeys(intercept, "contact", 5, keys(CC + "VesselReadings.java"));
+        String sensor = read(CC + "VesselSensorPeripheral.java");
+        for (String key : readFrom(intercept, "hit")) {
+            assertTrue(sensor.contains("out.put(\"" + key + "\""), "intercept reads " + key + " of a ray's hit, which range() does not put there");
+        }
+        Set<String> autopilot = readFrom(intercept, "now");
+        assertTrue(autopilot.containsAll(Set.of("reached", "vessel")), "the pattern finds intercept's keys of getAutopilot(): " + autopilot);
+        for (String key : autopilot) {
+            assertTrue(helm.contains("out.put(\"" + key + "\""), "intercept reads " + key + " of getAutopilot(), which the Helm does not put there");
+        }
     }
 }

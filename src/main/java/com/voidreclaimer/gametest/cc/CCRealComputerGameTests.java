@@ -117,6 +117,8 @@ public final class CCRealComputerGameTests {
     private static final int DISPATCH_COMPUTER = 5_226_022;
     private static final int DISPATCH_KNOCK_COMPUTER = 5_226_023;
     private static final int ROLL_CALL_TWO_COMPUTER = 5_226_026;
+    private static final int GOTO_COMPUTER = 5_226_040;
+    private static final int INTERCEPT_COMPUTER = 5_226_041;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -949,6 +951,186 @@ public final class CCRealComputerGameTests {
                         helper.assertTrue(lines.get(0).equals("Keeping pace with the nearest vessel, looking every 1 second. Hold Ctrl+T to stop."), "the first line: " + lines);
                         helper.assertTrue(said.contains("Keeping pace with " + leadName + "."), "the script did not name its lead: " + lines);
                         helper.assertTrue(said.contains("Lost " + leadName + ": it is out of range or gone."), "the script did not say it lost the lead: " + lines);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** The Helm aboard a test vessel, let off its park so a script flies it. */
+    private static BlockPos unparkedHelm(GameTestHelper helper, ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        BlockPos helmAt = null;
+        for (BlockPos block : Ships.blocksOf(space, ship)) {
+            if (space.getBlockEntity(block) instanceof HelmBlockEntity helm) {
+                helmAt = block.immutable();
+                helm.setParked(false);
+            }
+        }
+        helper.assertTrue(helmAt != null, "no Helm aboard");
+        return helmAt;
+    }
+
+    private static void removeShips(ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel... ships) {
+        for (var ship : ships) {
+            if (!ship.isRemoved()) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
+    }
+
+    /**
+     * The ROM's {@code goto} (n1214w-idea-vr-goto-intercept), run as {@code vr goto x y z} by a real computer beside the Helm of
+     * {@code AeronauticsGameTests.holdHull}'s vessel (ion engines fore and aft, RCS jets, charged, nobody at the Helm): the spot is five
+     * blocks north of where the Helm is. The program says it is there, and the Helm the real {@code getPosition()} reads is within half a
+     * block of the spot. Paced to real time with a batch of its own, as the formation test is: the hold flies by game time while the
+     * computer runs in real time.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_goto")
+    public static void aRealComputerFliesItsVesselToASpotWithVrGotoAndSaysItIsThere(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos pos = new BlockPos(701_000, 200, 3_000);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel did not assemble");
+            ship.setName("vr_test_" + pos.getX());
+            BlockPos helmAt = unparkedHelm(helper, space, ship);
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(helmAt);
+            Vec3 from = helm.worldSpot();
+            helper.assertTrue(from != null, "the Helm reads no place in the world");
+            Vec3 spot = from.add(0, 0, -5);
+            String command = String.format(java.util.Locale.ROOT, "vr goto %.2f %.2f %.2f", spot.x, spot.y, spot.z);
+            BlockPos computerAt = helmAt.north();
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, space, computerAt, GOTO_COMPUTER, command);
+            } catch (IOException e) {
+                removeShips(space, ship);
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "out.txt"), "goto has not said it is there");
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        Vec3 at;
+                        try {
+                            lines = printed(helper, folder);
+                            at = helm.worldSpot();
+                        } finally {
+                            removeShips(space, ship);
+                            space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.assertTrue(lines.get(0).startsWith("Flying to ") && lines.get(0).endsWith(". Hold Ctrl+T to stop."), "the first line: " + lines);
+                        helper.assertTrue(lines.contains("There: within half a block of the spot."), "goto did not say it is there: " + lines);
+                        helper.assertTrue(at != null && at.distanceTo(spot) < 0.5, "the Helm is at " + at + ", not within half a block of " + spot + " (it started at " + from + ")");
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * The ROM's {@code intercept} (n1214w-idea-vr-goto-intercept), run as {@code vr intercept} by a real computer aboard
+     * {@code AeronauticsGameTests.holdHull}'s vessel, beside its Helm and a charged Vessel Sensor built in ahead of it. A second vessel, named,
+     * waits ten blocks east and is sent north at a block a second. The program scans, casts its ray, turns the nose east (the Helm's
+     * {@code faceDirection}, read as reached) and says it keeps pace with that vessel, whose speed the follower's comes to; the lead is then
+     * removed and the program says it is out of range or gone. Paced to real time with a batch of its own, as the formation test is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_intercept")
+    public static void aRealComputerTurnsTowardTheNearestVesselAndKeepsPaceWithVrIntercept(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos pos = new BlockPos(702_000, 200, 3_000);
+        BlockPos leadAt = pos.east(10);
+        String leadName = "vr_test_" + pos.getX() + "_lead";
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
+            // The sensor stands on the keel two blocks ahead of the Helm, so it is beside the computer set just ahead of the Helm.
+            space.setBlock(pos.above().north(2), ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the follower did not assemble");
+            ship.setName("vr_test_" + pos.getX());
+            space.setBlock(leadAt, Blocks.STONE.defaultBlockState(), 3);
+            var leadBlocks = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(leadAt, space, 100, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel lead = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, leadAt, leadBlocks.blocks(), leadBlocks.boundingBox());
+            helper.assertTrue(lead != null, "the lead did not assemble");
+            lead.setName(leadName);
+            BlockPos helmAt = unparkedHelm(helper, space, ship);
+            BlockPos sensorAt = helmAt.north(2);
+            helper.assertTrue(space.getBlockState(sensorAt).is(ModBlocks.VESSEL_SENSOR.get()), "the Vessel Sensor is not two blocks ahead of the Helm aboard");
+            helper.assertTrue(CCVesselSensorGameTests.charge(space, sensorAt), "the Vessel Sensor takes no Forge Energy");
+            BlockPos computerAt = helmAt.north();
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, space, computerAt, INTERCEPT_COMPUTER,
+                        WRITE_WHOLE + "fs.open('up.txt', 'w').close()\n" + """
+                        local asks = 0
+                        function vrDump()
+                          asks = asks + 1
+                          if asks % 10 == 0 then
+                            local lines = {}
+                            for y = 1, 40 do lines[y] = term.current().getLine(y) end
+                            writeWhole("win.txt", table.concat(lines, "\\n") .. "\\n")
+                          end
+                          return false
+                        end
+                        """ + startupUntil("vr intercept", "vrDump()"));
+            } catch (IOException e) {
+                removeShips(space, ship, lead);
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            String[] lastSpeeds = {"none read"};
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "up.txt"), "the computer has not started the program yet");
+                    })
+                    .thenExecute(() -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(lead)
+                            .addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -1.0), new org.joml.Vector3d()))
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        String window = "";
+                        try {
+                            window = has(folder, "win.txt") ? read(folder, "win.txt") : "";
+                        } catch (IOException e) {
+                            helper.fail("reading the window: " + e);
+                        }
+                        helper.assertTrue(!has(folder, "out.txt"), "intercept ended before it kept pace: " + window.lines().filter(line -> !line.isBlank()).toList());
+                        helper.assertTrue(window.contains("Facing " + leadName + ". Keeping pace with " + leadName + "."),
+                                "intercept has not said it faces the lead and keeps pace with it: " + window.lines().filter(line -> !line.isBlank()).toList());
+                        // The lead flies out of the loaded chunks in under a minute: a follower that never kept pace is said so, not as a removed body.
+                        helper.assertTrue(!lead.isRemoved(), "the lead left the loaded chunks before the follower kept pace with it; last: " + lastSpeeds[0]);
+                        var mine = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+                        var theirs = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(lead).getLinearVelocity(new org.joml.Vector3d());
+                        lastSpeeds[0] = "the follower's speed " + mine + ", the lead's " + theirs;
+                        helper.assertTrue(mine.distance(theirs) < 0.5, "the follower's speed " + mine + " is not the lead's " + theirs + " yet");
+                    })
+                    .thenExecute(() -> {
+                        // The nose (north on the built ship) now points east, at where the lead was when the sensor saw it.
+                        org.joml.Vector3d nose = new Quaterniond(ship.logicalPose().orientation()).transform(new org.joml.Vector3d(0, 0, -1));
+                        helper.assertTrue(nose.x > 0.9, "the nose did not turn east toward the lead: " + nose);
+                        removeShips(space, lead);
+                    })
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "out.txt"), "intercept has not said it lost the lead");
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        try {
+                            lines = printed(helper, folder);
+                        } finally {
+                            removeShips(space, ship, lead);
+                            space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.assertTrue(lines.get(0).equals("Turning toward " + leadName + ". Hold Ctrl+T to stop."), "the first line: " + lines);
+                        helper.assertTrue(lines.contains("It is out of range now, or gone."), "intercept did not say it lost the lead: " + lines);
                         helper.succeed();
                     });
         });

@@ -1,0 +1,9 @@
+intercept turns your vessel toward the nearest vessel a Vessel Sensor aboard sees, then keeps pace with it, with the Helm's own autopilot.
+
+Run it on a computer aboard the vessel, beside the Helm and the sensor or joined to them by a wired modem, with nobody at the Helm. The sensor needs power: a scan and one ray to the other vessel. If a rock or another vessel is in the way of that ray, intercept says so and does not turn.
+
+Once the nose points at the other vessel, the Helm keeps pace with the nearest vessel in range, which is the same one unless another came nearer. intercept goes on until that vessel is out of range or gone, and says so. Hold Ctrl+T to stop: the Helm then stops the drift and holds the vessel.
+
+ex:
+"intercept" turns toward the nearest vessel and keeps pace with it.
+"vr intercept" does the same.
