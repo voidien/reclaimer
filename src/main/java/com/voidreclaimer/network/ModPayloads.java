@@ -6,7 +6,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
     /** Bumped whenever a codec changes (the owner's cp-protocol call), so a client on an older jar is refused at login. */
-    private static final String PROTOCOL_VERSION = "8";
+    private static final String PROTOCOL_VERSION = "9";
 
     private ModPayloads() {}
 
@@ -33,6 +33,7 @@ public final class ModPayloads {
         registrar.playToServer(PilotInputPayload.TYPE, PilotInputPayload.STREAM_CODEC, PilotInputPayload::handle);
         registrar.playToServer(PilotMousePayload.TYPE, PilotMousePayload.STREAM_CODEC, PilotMousePayload::handle);
         registrar.playToServer(ToggleFlightSettingPayload.TYPE, ToggleFlightSettingPayload.STREAM_CODEC, ToggleFlightSettingPayload::handle);
+        registrar.playToServer(PickDampenerFramePayload.TYPE, PickDampenerFramePayload.STREAM_CODEC, PickDampenerFramePayload::handle);
         registrar.playToServer(SensorPulsePayload.TYPE, SensorPulsePayload.STREAM_CODEC, SensorPulsePayload::handle);
         registrar.playToServer(ReplicatorActionPayload.TYPE, ReplicatorActionPayload.STREAM_CODEC, ReplicatorActionPayload::handle);
         registrar.playToServer(DesignsSeenPayload.TYPE, DesignsSeenPayload.STREAM_CODEC, DesignsSeenPayload::handle);
@@ -75,6 +76,7 @@ public final class ModPayloads {
         registrar.playToClient(GravityFieldsPayload.TYPE, GravityFieldsPayload.STREAM_CODEC, GravityFieldsPayload::handle);
         registrar.playToClient(ShipSpinsPayload.TYPE, ShipSpinsPayload.STREAM_CODEC, ShipSpinsPayload::handle);
         registrar.playToClient(AddSpeedPayload.TYPE, AddSpeedPayload.STREAM_CODEC, AddSpeedPayload::handle);
+        registrar.playToClient(DampenerFrameVerdictPayload.TYPE, DampenerFrameVerdictPayload.STREAM_CODEC, DampenerFrameVerdictPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToClient(DebugLookPayload.TYPE, DebugLookPayload.STREAM_CODEC, DebugLookPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
