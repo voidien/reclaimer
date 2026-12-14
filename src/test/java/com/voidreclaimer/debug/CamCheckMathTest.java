@@ -2,10 +2,12 @@ package com.voidreclaimer.debug;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.flight.FlightAttitude;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
 import org.junit.jupiter.api.Test;
 
 /** The sums of {@code /vrclient camcheck} ({@link CamCheckMath}): the expected view, the errors and the verdict. */
@@ -217,5 +219,76 @@ class CamCheckMathTest {
                 + " jitter 0.500° 0.000 b (limits 1.0/0.05), roll shown 0.500 of the vessel's (limits 0.95-1.05), trailing 3 frames (limit 1)";
         assertEquals("helm/drone/1p/x1         WARN     12.000°   0.500°  0.500    3", CamCheckMath.tableRow(helm));
         assertEquals("turn                     ABORTED        -        -      -    -", CamCheckMath.tableRow("turn: ABORTED, no player"));
+    }
+
+    @Test
+    void aFramesOwnDirectionTurnsWithItAndBack() {
+        // A quarter turn about the world's up (counter-clockwise seen from above) takes the frame's south to its east.
+        Quaterniond quarter = new Quaterniond().rotateY(Math.toRadians(90.0));
+        Vec3 east = CamCheckMath.turned(quarter, SOUTH);
+        assertEquals(1.0, east.x, 1e-9);
+        assertEquals(0.0, east.z, 1e-9);
+        Vec3 back = CamCheckMath.unturned(quarter, east);
+        assertEquals(1.0, back.z, 1e-9);
+        assertEquals(0.0, back.x, 1e-9);
+    }
+
+    @Test
+    void anUpIsLaidSquareToTheForward() {
+        Vec3 up = CamCheckMath.squareUp(new Vec3(0, 1, 1), SOUTH);
+        assertEquals(0.0, up.dot(SOUTH), 1e-9);
+        assertEquals(1.0, up.y, 1e-9);
+        assertNull(CamCheckMath.squareUp(new Vec3(0, 0, 2), SOUTH));
+    }
+
+    @Test
+    void theTurnBetweenTwoOrientationsIsItsAngle() {
+        Quaterniond still = new Quaterniond();
+        Quaterniond turned = new Quaterniond().rotateX(Math.toRadians(30.0)).rotateY(Math.toRadians(0.0));
+        assertEquals(0.0, CamCheckMath.turnDegrees(still, still), 1e-6);
+        assertEquals(30.0, CamCheckMath.turnDegrees(still, turned), 1e-6);
+        // q and -q are one orientation.
+        Quaterniond negated = new Quaterniond(-turned.x, -turned.y, -turned.z, -turned.w);
+        assertEquals(0.0, CamCheckMath.turnDegrees(turned, negated), 1e-6);
+        assertEquals(170.0, CamCheckMath.turnDegrees(still, new Quaterniond().rotateZ(Math.toRadians(170.0))), 1e-6);
+    }
+
+    @Test
+    void theHullGapPassesOnlyWithinBothLimits() {
+        CamCheckMath.HullGap none = new CamCheckMath.HullGap();
+        assertTrue(none.pass());
+        assertTrue(none.words().contains("not read"));
+        CamCheckMath.HullGap close = new CamCheckMath.HullGap();
+        close.add(0.05, 0.005);
+        close.add(0.01, 0.001);
+        assertTrue(close.pass());
+        assertTrue(close.words().contains("max 0.050° 0.0050 b over 2 frames"), close.words());
+        CamCheckMath.HullGap turned = new CamCheckMath.HullGap();
+        turned.add(0.2, 0.0);
+        assertFalse(turned.pass());
+        CamCheckMath.HullGap moved = new CamCheckMath.HullGap();
+        moved.add(0.0, 0.02);
+        assertFalse(moved.pass());
+    }
+
+    @Test
+    void aFrameThatHardlyTurnedIsSaid() {
+        assertTrue(CamCheckMath.frameWords(4.9).contains("hardly"));
+        assertFalse(CamCheckMath.frameWords(5.0).contains("hardly"));
+        assertTrue(CamCheckMath.frameWords(75.25).contains("frame turned up to 75.3°"), CamCheckMath.frameWords(75.25));
+    }
+
+    @Test
+    void theEndTableKeepsASkippedCase() {
+        String row = CamCheckMath.tableRow("ring/titan/1p/x1: SKIP, held with no look in its frame");
+        // A row of the table, its number columns empty, not the line itself.
+        assertTrue(row.matches("ring/titan/1p/x1 +SKIP +- +- +- +-"), row);
+    }
+
+    @Test
+    void aCamerasDistanceIsReadAlongTheViewOnly() {
+        Vec3 eye = new Vec3(0, 0, 0);
+        // 4 blocks behind a south-facing view and 0.5 off to the side: the distance is 4, the side is left for the position check.
+        assertEquals(4.0, CamCheckMath.drawnDistance(eye, new Vec3(0, 0, 2), new Vec3(0.5, 0, -4)), 1e-9);
     }
 }

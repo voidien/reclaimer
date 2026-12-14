@@ -3,6 +3,8 @@ package com.voidreclaimer.debug;
 import com.voidreclaimer.flight.FlightAttitude;
 import java.util.Locale;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 
 /**
  * The sums behind {@code /vrclient camcheck} ({@code client/debug/CamCheck}): the view a scripted cursor and roll keys should give, the
@@ -305,8 +307,85 @@ public final class CamCheckMath {
         return d;
     }
 
+    /** How far behind {@code eye} a camera at {@code at} stands along the view {@code forward}: its distance, whatever is off the line. */
+    public static double drawnDistance(Vec3 eye, Vec3 forward, Vec3 at) {
+        return eye.subtract(at).dot(forward.normalize());
+    }
+
+    /** A direction turned by an orientation: a frame's own (ship coordinates) direction as the world sees it. */
+    public static Vec3 turned(Quaterniondc orientation, Vec3 local) {
+        Vector3d v = orientation.transform(new Vector3d(local.x, local.y, local.z));
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** {@link #turned} the other way: a world direction in a frame's own coordinates. */
+    public static Vec3 unturned(Quaterniondc orientation, Vec3 world) {
+        Vector3d v = orientation.transformInverse(new Vector3d(world.x, world.y, world.z));
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** {@code up} laid square to {@code forward} and made a unit vector, so it can be a view's top; null when it lies along the forward. */
+    public static Vec3 squareUp(Vec3 up, Vec3 forward) {
+        Vec3 f = forward.normalize();
+        Vec3 u = up.subtract(f.scale(up.dot(f)));
+        return u.lengthSqr() < 1.0e-6 ? null : u.normalize();
+    }
+
+    /** The angle, degrees, of the turn from one orientation to another: 0 when they are the same, 180 at most. */
+    public static double turnDegrees(Quaterniondc a, Quaterniondc b) {
+        double dot = Math.abs(a.x() * b.x() + a.y() * b.y() + a.z() * b.z() + a.w() * b.w())
+                / Math.sqrt(a.lengthSquared() * b.lengthSquared());
+        return Math.toDegrees(2.0 * Math.acos(Math.min(1.0, dot)));
+    }
+
+    /** The most a frame-riding case's frame turned from where it started, degrees, under which its line says the frame hardly turned. */
+    public static final double FRAME_TURN_MIN = 5.0;
+    /** The largest gap, degrees, between the hull as Sable draws it and {@code renderPose}, for a PASS. */
+    public static final double HULL_DEGREES = 0.1;
+    /** The largest gap, blocks, between a point of the hull as Sable draws it and as {@code renderPose} places it, for a PASS. */
+    public static final double HULL_BLOCKS = 0.01;
+
+    /**
+     * The hull as Sable draws it (its render data's transformation, read after the solid blocks are drawn) against {@code renderPose}
+     * as the camera check read it that frame: the largest turn and distance between the two, and how many frames were read.
+     */
+    public static final class HullGap {
+        private int frames;
+        private double degrees;
+        private double blocks;
+
+        public void add(double degreesOff, double blocksOff) {
+            frames++;
+            degrees = Math.max(degrees, degreesOff);
+            blocks = Math.max(blocks, blocksOff);
+        }
+
+        public int frames() {
+            return frames;
+        }
+
+        public boolean pass() {
+            return frames == 0 || degrees <= HULL_DEGREES && blocks <= HULL_BLOCKS;
+        }
+
+        /** The words added to the case's line. */
+        public String words() {
+            if (frames == 0) {
+                return ", hull as drawn not read (no render data)";
+            }
+            return String.format(Locale.ROOT, ", hull vs renderPose max %.3f° %.4f b over %d frames (limits %.1f/%.2f)", degrees, blocks,
+                    frames, HULL_DEGREES, HULL_BLOCKS);
+        }
+    }
+
+    /** The words a frame-riding case's line gets for how far its frame turned: a frame that hardly turned tested little. */
+    public static String frameWords(double turned) {
+        return String.format(Locale.ROOT, ", frame turned up to %.1f°%s", turned,
+                turned < FRAME_TURN_MIN ? " (hardly: the spin never took?)" : "");
+    }
+
     private static final java.util.regex.Pattern ROW = java.util.regex.Pattern.compile(
-            "^(\\S+): (PASS|WARN|ABORTED)(?:.*?angle max ([0-9.]+)°)?(?:.*?jitter ([0-9.]+)°)?(?:.*?roll shown ([0-9.]+))?(?:.*?trailing (\\d+) frames)?");
+            "^(\\S+): (PASS|WARN|ABORTED|SKIP)(?:.*?angle max ([0-9.]+)°)?(?:.*?jitter ([0-9.]+)°)?(?:.*?roll shown ([0-9.]+))?(?:.*?trailing (\\d+) frames)?");
 
     /** A case's line ({@link Tally#summary}, with a Helm's roll words) as one row of the end table: name, verdict and the numbers. */
     public static String tableRow(String line) {

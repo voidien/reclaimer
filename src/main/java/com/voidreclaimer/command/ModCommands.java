@@ -688,6 +688,47 @@ public final class ModCommands {
         return 0;
     }
 
+    /**
+     * Sits a player in the nearest free Create seat on any loaded ship of its level, a passenger's and not a Helm's (the camera check's
+     * {@code seated} case, camcheck-held, whose vessel may have drifted off since an earlier run): moved to it, then seated as a click
+     * on it seats one.
+     */
+    private static int sitSeat(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        net.minecraft.core.BlockPos best = null;
+        net.minecraft.world.phys.Vec3 bestAt = null;
+        for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
+                // Every block of the ship, not only its block entities: a Create seat has none.
+                for (net.minecraft.core.BlockPos pos : com.voidreclaimer.station.StationAssembly.blocksOf(level, server)) {
+                    if (level.getBlockState(pos).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock
+                            && !com.simibubi.create.content.contraptions.actors.seat.SeatBlock.isSeatOccupied(level, pos)) {
+                        net.minecraft.world.phys.Vec3 at = server.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos));
+                        if (bestAt == null || at.distanceToSqr(player.position()) < bestAt.distanceToSqr(player.position())) {
+                            best = pos.immutable();
+                            bestAt = at;
+                        }
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            source.sendFailure(Component.literal("No free seat on a loaded ship in " + player.getScoreboardName() + "'s level"));
+            return 0;
+        }
+        player.stopRiding();
+        player.teleportTo(bestAt.x, bestAt.y + 0.5, bestAt.z);
+        com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(level, best, player);
+        boolean seated = player.isPassenger();
+        net.minecraft.core.BlockPos where = best;
+        if (seated) {
+            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is in the seat at " + where.toShortString() + " (in its ship's plot)"), false);
+        } else {
+            source.sendFailure(Component.literal("The seat at " + where.toShortString() + " did not take " + player.getScoreboardName()));
+        }
+        return seated ? 1 : 0;
+    }
+
     private static int shield(CommandSourceStack source, Boolean up) {
         var earth = source.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
         if (earth == null) {
@@ -1553,6 +1594,8 @@ public final class ModCommands {
                                         .executes(ctx -> prospect(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("sit")
                                 .executes(ctx -> sit(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.literal("seat")
+                                        .executes(ctx -> sitSeat(ctx.getSource(), ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> sit(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspeed")

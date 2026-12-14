@@ -13,6 +13,7 @@ import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.mixin.MouseHandlerInvoker;
@@ -21,7 +22,13 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.client.camera.HeldCamera;
+import com.voidreclaimer.space.hold.FrameLook;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.ryanhcode.sable.sublevel.render.SubLevelRenderData;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -53,7 +60,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Matrix4f;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
+import org.joml.Vector3f;
 
 /**
  * {@code /vrclient camcheck <case>[,<case>...]|all|list} (the owner's ask of 2026-12-13): drives the local player for a few seconds with a scripted
@@ -77,26 +89,40 @@ public final class CamCheck {
      * nothing.
      */
     record Phase(int ticks, double yawRate, double pitchRate, int roll, boolean forward, boolean left, boolean up, boolean freeLook,
-            boolean thrusters, boolean noPush) {
+            boolean thrusters, boolean noPush, String command) {
         static Phase cursor(int ticks, double yawRate, double pitchRate) {
-            return new Phase(ticks, yawRate, pitchRate, 0, false, false, false, false, true, false);
+            return new Phase(ticks, yawRate, pitchRate, 0, false, false, false, false, true, false, null);
         }
 
         Phase roll(int axis) {
-            return new Phase(ticks, yawRate, pitchRate, axis, forward, left, up, freeLook, thrusters, noPush);
+            return new Phase(ticks, yawRate, pitchRate, axis, forward, left, up, freeLook, thrusters, noPush, command);
         }
 
         Phase keys(boolean f, boolean l, boolean u) {
-            return new Phase(ticks, yawRate, pitchRate, roll, f, l, u, freeLook, thrusters, noPush);
+            return new Phase(ticks, yawRate, pitchRate, roll, f, l, u, freeLook, thrusters, noPush, command);
         }
 
         Phase swing() {
-            return new Phase(ticks, yawRate, pitchRate, roll, forward, left, up, true, thrusters, noPush);
+            return new Phase(ticks, yawRate, pitchRate, roll, forward, left, up, true, thrusters, noPush, command);
         }
 
         Phase adrift() {
-            return new Phase(ticks, yawRate, pitchRate, roll, forward, left, up, freeLook, false, true);
+            return new Phase(ticks, yawRate, pitchRate, roll, forward, left, up, freeLook, false, true, command);
         }
+
+        /** This phase with a server command sent as it starts (a ship's spin, {@code debug shipspin}). */
+        Phase send(String serverCommand) {
+            return new Phase(ticks, yawRate, pitchRate, roll, forward, left, up, freeLook, thrusters, noPush, serverCommand);
+        }
+    }
+
+    /**
+     * How a case's body is placed: free on thrusters, seated at a Helm, held standing in a ship's frame, or seated in a passenger seat
+     * (a Create seat) on a ship. The last two ride a frame: the camera is checked against the view kept still in the frame as Sable draws
+     * it ({@code renderPose}), turned only by the cursor.
+     */
+    enum Seat {
+        FREE, HELM, HELD, PASSENGER
     }
 
     /**
@@ -104,10 +130,29 @@ public final class CamCheck {
      * after its server {@code commands} (the player is op in the test client), sent {@link #COMMAND_GAP} ticks apart; {@code body} a
      * body preset sent first (a sweep's), or null for the body the player has. {@code rate} scales the cursor's turns.
      */
-    record Case(String name, String what, boolean thirdPerson, List<Phase> phases, boolean helm, List<String> commands, String body,
-            double rate) {
+    record Case(String name, String what, boolean thirdPerson, List<Phase> phases, Seat seat, List<String> commands, String body,
+            double rate, int gap, List<String> retry, List<String> after) {
         Case(String name, String what, boolean thirdPerson, List<Phase> phases) {
-            this(name, what, thirdPerson, phases, false, List.of(), null, 1.0);
+            this(name, what, thirdPerson, phases, Seat.FREE, List.of(), null, 1.0, COMMAND_GAP, List.of(), List.of());
+        }
+
+        /** A case aboard a ship: {@code commands} sent {@code gap} ticks apart, then {@code retry} until the body is placed, {@code after} at the end. */
+        static Case aboard(String name, String what, Seat seat, List<Phase> phases, List<String> commands, int gap, List<String> retry,
+                List<String> after) {
+            return new Case(name, what, false, phases, seat, commands, null, 1.0, gap, retry, after);
+        }
+
+        boolean helm() {
+            return seat == Seat.HELM;
+        }
+
+        /** Held in a ship's frame or in its passenger seat: the camera is checked against the frame as drawn. */
+        boolean riding() {
+            return seat == Seat.HELD || seat == Seat.PASSENGER;
+        }
+
+        boolean aboard() {
+            return seat != Seat.FREE;
         }
 
         /** This case for a sweep: with {@code body}, in first or third person, the cursor {@code rate} times as fast. */
@@ -116,14 +161,23 @@ public final class CamCheck {
             sent.add("void_reclaimer body preset @s " + body);
             sent.addAll(commands);
             String label = String.format(Locale.ROOT, "%s/%s/%s/x%s", name, body, third ? "3p" : "1p", rate == 1.0 ? "1" : String.valueOf(rate));
-            return new Case(label, what, third || name.equals("orbit"), phases, helm, sent, body, rate);
+            return new Case(label, what, third || name.equals("orbit"), phases, seat, sent, body, rate, gap, retry, after);
         }
     }
 
     /** Ticks between a case's server commands: a scene is built and its ship settled before the next. */
     private static final int COMMAND_GAP = 60;
-    /** Ticks a case seated at a Helm may take to get going: the scene built, the seat taken. */
-    private static final int HELM_SETUP_TICKS = 400;
+    /** Ticks a case aboard a ship may take, after its last command, to get going: the scene built, the seat taken or the body held. */
+    private static final int ABOARD_SETUP_TICKS = 600;
+    /** Ticks between the commands of one round of a case's retry. */
+    private static final int RETRY_STEP = 5;
+    /** Ticks a body must be placed (seated, or held and standing) on end before its case starts. */
+    private static final int PLACED_TICKS = 20;
+    /** Ticks a body held by a case's retry may fall before it is let go and the retry sent again. */
+    private static final int FALL_TICKS = 30;
+    /** The most a body may stand, blocks, to fit in the ring scene: its floor is three blocks across between its kerbs' planes. */
+    private static final double RING_ROOM = 2.5;
+    private static final String VR = "void_reclaimer ";
     /** A sweep's bodies, perspectives and cursor rates. */
     private static final List<String> SWEEP_BODIES = List.of("drone", "titan");
     private static final List<Double> SWEEP_RATES = List.of(0.5, 1.0, 2.0);
@@ -144,9 +198,37 @@ public final class CamCheck {
         add(new Case("orbit", "third person: the cursor turns the body, then Free Look swings the camera round it, then thrust", true, List.of(
                 Phase.cursor(40, 40, 0), Phase.cursor(40, 60, 15).swing(), Phase.cursor(40, 0, 0).swing().keys(true, false, false),
                 Phase.cursor(30, 0, 0))));
-        add(new Case("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", false, List.of(
-                Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
-                true, List.of("void_reclaimer scene ship", "void_reclaimer debug sit"), null, 1.0));
+        add(Case.aboard("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", Seat.HELM,
+                List.of(Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
+                List.of(VR + "scene ship", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
+        // The held-frame cases (camcheck-held): the frame turns under the body, which should see it still, turning only by the cursor.
+        add(Case.aboard("ship-spin", "held standing on scene ship's deck while the ship yaws, then rolls, then both with the cursor turning",
+                Seat.HELD, List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspin 0 30 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 25 0 0"),
+                        Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
+                List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
+                // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
+                // spot, not from where the scene puts the player: one already there is not moved again.
+                List.of(VR + "scene ring", ringStart()), 100, List.of(), List.of(VR + "debug hold @s release")));
+        add(Case.aboard("orbit-hole", "held standing on a deck orbiting the nearest real black hole (scene orbit hole aboard 64 stand), the cursor turning, then the deck rolled",
+                Seat.HELD, List.of(Phase.cursor(50, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 20 0 0"),
+                        Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
+                // Left standing on the deck at the end, in its orbit: let go there, the hole's pull would take the body.
+                List.of(VR + "scene orbit hole aboard 64 stand"), COMMAND_GAP, List.of(), List.of(VR + "debug shipspin 0 0 0")));
+        add(Case.aboard("seated", "seated in scene base's vessel's passenger seat (not the Helm) while the vessel yaws, then rolls",
+                Seat.PASSENGER, List.of(Phase.cursor(60, 0, 0).send(VR + "debug shipspin 0 25 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 20 0 0"),
+                        Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
+                List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
+                // Stopped still before leaving, so the next run finds the vessel within the seat's reach.
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
+    }
+
+    /** The command that puts the body in the ring scene's plane, 30 blocks south of its axis. */
+    private static String ringStart() {
+        Vec3 at = Vec3.atCenterOf(TestScenes.origin(TestScenes.Scene.RING)).add(0.0, 0.0, 30.0);
+        return String.format(Locale.ROOT, "tp @s %.1f %.1f %.1f", at.x, at.y, at.z);
     }
 
     private static void add(Case c) {
@@ -188,6 +270,22 @@ public final class CamCheck {
         /** A big body's craft mouse turn caps the view: the camera is checked against the body's own view, not the cursor's turn. */
         boolean crafted;
         boolean cockpitNoted;
+        /** Ticks on end the body has been placed aboard (seated, or held and standing). */
+        int placed;
+        /** Ticks on end the body has been held with no look in its frame (a parked big body). */
+        int lookless;
+        /** Ticks on end the body has been held and not standing (falling to the deck, or past it). */
+        int falling;
+        /** The nearest and farthest a third-person camera aboard stood behind the eyes. */
+        double nearest = Double.MAX_VALUE;
+        double farthest;
+        /** A frame-riding case's frame, once its first frame is drawn. */
+        Ride ride;
+        /** The ship whose hull is read as Sable draws it, and where {@code renderPose} put it this frame at {@code AFTER_SKY}. */
+        ClientSubLevel hullShip;
+        Quaterniond hullTurn;
+        Vec3 hullPoint;
+        final CamCheckMath.HullGap hull = new CamCheckMath.HullGap();
 
         Run(Case c) {
             this.c = c;
@@ -196,6 +294,22 @@ public final class CamCheck {
         Phase phase() {
             return c.phases().get(Math.min(phase, c.phases().size() - 1));
         }
+    }
+
+    /**
+     * The frame a held or seated body rides, as it stood at the case's first frame: the view and eyes in the frame's own coordinates,
+     * which should stay put as the frame turns, the cursor's turns aside.
+     */
+    private static final class Ride {
+        ClientSubLevel ship;
+        Quaterniond start;
+        double turned;
+        Vec3 localEye;
+        /** Held: the basis and look the body's look is measured in. */
+        FrameLook.Basis basis;
+        FrameLook.Angles look;
+        /** Seated: the view's forward in the frame. */
+        Vec3 localForward;
     }
 
     private CamCheck() {}
@@ -306,20 +420,48 @@ public final class CamCheck {
     private static void setup(Minecraft mc, LocalPlayer player, Run r) {
         release(mc);
         if (r.sent < r.c.commands().size()) {
-            if (r.ticks >= 1 + r.sent * COMMAND_GAP) {
+            if (r.ticks >= 1 + r.sent * r.c.gap()) {
                 player.connection.sendCommand(r.c.commands().get(r.sent++));
             }
             return;
         }
-        if (r.c.helm()) {
-            if (ClientPilotController.seat(player) != null && r.ticks >= r.sent * COMMAND_GAP + 20) {
+        if (r.c.aboard()) {
+            int since = r.ticks - r.sent * r.c.gap();
+            if (r.c.seat() == Seat.HELD && !ThrusterFlight.switchedOff(player) && !r.thrustersOffSent) {
+                // A held body with its thrusters on flies in the world: off, it walks in its frame (Holds.walksInFrame).
+                PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
+                r.thrustersOffSent = true;
+                r.toggled = true;
+            }
+            Hold hold = Holds.of(player);
+            r.lookless = hold != null && hold.look == null ? r.lookless + 1 : 0;
+            r.falling = hold != null && !hold.grounded ? r.falling + 1 : 0;
+            if (r.falling > FALL_TICKS && !r.c.retry().isEmpty()) {
+                // Held where no deck lies under it (a dismount beside the ship): it would fall through the frame for good. Let go, try again.
+                player.connection.sendCommand(VR + "debug hold @s release");
+                r.falling = 0;
+            }
+            r.placed = placed(r.c.seat(), player) ? r.placed + 1 : 0;
+            if (r.c.name().startsWith("ring") && player.getBbHeight() > RING_ROOM) {
+                finish(mc, null, String.format(Locale.ROOT, "a body %.1f blocks tall has no room in the ring, which is 3 blocks deep (room for %.1f)",
+                        player.getBbHeight(), RING_ROOM));
+            } else if (r.lookless > 2 * PLACED_TICKS) {
+                finish(mc, null, "held with no look in its frame (a parked big body, or a flyer): its view is the world's by design");
+            } else if (r.placed >= PLACED_TICKS && since >= 0) {
                 r.stage = 1;
                 r.ticks = 0;
-            } else if (r.ticks > HELM_SETUP_TICKS) {
-                finish(mc, "never seated at a Helm (the scene or debug sit failed?)");
-            } else if (ClientPilotController.seat(player) == null && (r.ticks - r.sent * COMMAND_GAP) % COMMAND_GAP == 0) {
-                // A scene is built once the chunks round it load, seconds on: the last command (the sit) again until it takes.
-                player.connection.sendCommand(r.c.commands().get(r.c.commands().size() - 1));
+            } else if (since > ABOARD_SETUP_TICKS) {
+                finish(mc, switch (r.c.seat()) {
+                    case HELM -> "never seated at a Helm (the scene or debug sit failed?)";
+                    case PASSENGER -> "never seated in a passenger seat (the scene or debug sit seat failed?)";
+                    default -> "never held standing in a frame (the scene, the hold or the spin's pull failed?)";
+                });
+            } else if (since >= 0 && unplaced(r.c.seat(), player)) {
+                // A scene is built once the chunks round it load, seconds on: the retry again until it takes, a round each gap.
+                int step = since % r.c.gap();
+                if (step % RETRY_STEP == 0 && step / RETRY_STEP < r.c.retry().size()) {
+                    player.connection.sendCommand(r.c.retry().get(step / RETRY_STEP));
+                }
             }
             return;
         }
@@ -340,11 +482,26 @@ public final class CamCheck {
         }
     }
 
+    /** Whether the body is where a case aboard wants it: at a Helm, held and standing, or in a seat that is not a Helm's. */
+    private static boolean placed(Seat seat, LocalPlayer player) {
+        return switch (seat) {
+            case HELM -> ClientPilotController.seat(player) != null;
+            case HELD -> Holds.of(player) instanceof Hold hold && hold.grounded && hold.look != null && !player.isPassenger();
+            case PASSENGER -> player.isPassenger() && !(player.getVehicle() instanceof HelmSeat);
+            case FREE -> true;
+        };
+    }
+
+    /** Whether nothing has placed the body yet, so the retry is sent: a body held but still falling to the deck is left to land. */
+    private static boolean unplaced(Seat seat, LocalPlayer player) {
+        return seat == Seat.HELD ? Holds.of(player) == null : !placed(seat, player);
+    }
+
     /** Level, still and unrolled, the cursor's first move used up, for a few ticks. */
     private static void warm(Minecraft mc, LocalPlayer player, Run r) {
         release(mc);
-        if (r.c.helm()) {
-            // The vessel's own attitude is the reference at a Helm: nothing to level or settle.
+        if (r.c.aboard()) {
+            // The vessel's own attitude is the reference aboard: nothing to level or settle.
             r.settled = true;
         } else {
             player.setXRot(0f);
@@ -385,7 +542,10 @@ public final class CamCheck {
     private static void drive(Minecraft mc, LocalPlayer player, Run r) {
         Phase p = r.phase();
         if (r.phaseTick == 0) {
-            if (!r.c.helm() && p.thrusters() == ThrusterFlight.switchedOff(player)) {
+            if (p.command() != null) {
+                player.connection.sendCommand(p.command());
+            }
+            if (!r.c.aboard() && p.thrusters() == ThrusterFlight.switchedOff(player)) {
                 PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
                 r.toggled = !r.toggled;
             }
@@ -440,11 +600,15 @@ public final class CamCheck {
         Run r = run;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (r != null && r.stage == 2 && event.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+            readHull(r, event.getCamera());
+            return;
+        }
         if (r == null || r.stage == 0 || player == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
             return;
         }
         Camera camera = event.getCamera();
-        if (r.stage == 1 && !r.c.helm()) {
+        if (r.stage == 1 && !r.c.aboard()) {
             FlightAttitude.Basis body = new FlightAttitude(player.getYRot(), player.getXRot(), player.getData(ModAttachments.FLIGHT_ROLL))
                     .basis();
             r.settled = CamCheckMath.degreesBetween(body.up(), new Vec3(camera.getUpVector())) < 0.1
@@ -466,14 +630,19 @@ public final class CamCheck {
             if (vessel == null) {
                 return;
             }
+            noteHull(r, helmShip(mc, player), partial);
             Vec3 eye = player.getEyePosition(partial).add(ShipCamera.seatGap(player, partial));
-            if (r.c.thirdPerson() && r.distance < 0.0) {
-                r.distance = at.distanceTo(eye);
-            }
             vesselRoll = CamCheckMath.angles(vessel[0], vessel[1]).roll();
             r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
-            Vec3 expectedPos = r.c.thirdPerson() ? CamCheckMath.behind(eye, vessel[0], r.distance) : cockpit(r, player, eye, at);
+            Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);
             frame = new CamCheckMath.Frame(vessel[0], vessel[1], expectedPos, forward, up, at);
+        } else if (r.c.riding()) {
+            frame = rideFrame(r, mc, player, partial, forward, up, at);
+            if (frame == null) {
+                return;
+            }
+            vesselRoll = CamCheckMath.angles(frame.expectedForward(), frame.expectedUp()).roll();
+            r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
         } else {
             frame = freeFrame(r, p, player, partial, forward, up, at);
         }
@@ -502,6 +671,150 @@ public final class CamCheck {
             r.pendingPitch += pitch;
         }
     }
+
+    /** The ship of the Helm the player sits at, or null. */
+    private static ClientSubLevel helmShip(Minecraft mc, LocalPlayer player) {
+        HelmSeat seat = ClientPilotController.seat(player);
+        return seat != null && mc.level != null && Ships.shipAt(mc.level, seat.helmPos()) instanceof ClientSubLevel ship ? ship : null;
+    }
+
+    /** The ship whose frame the player rides: the one holding it, or the one its seat stands in (a seat's entity is in the ship's plot). */
+    private static ClientSubLevel rideShip(Minecraft mc, LocalPlayer player, Seat seat) {
+        if (mc.level == null) {
+            return null;
+        }
+        if (seat == Seat.HELD) {
+            Hold hold = Holds.of(player);
+            return hold != null && !Holds.isWorld(hold.ship) && Holds.ship(mc.level, hold.ship) instanceof ClientSubLevel ship ? ship : null;
+        }
+        return player.getVehicle() != null && Ships.shipAt(mc.level, player.getVehicle().blockPosition()) instanceof ClientSubLevel ship ? ship : null;
+    }
+
+    /** A point of the hull, in the ship's plot, off its turning point, so both its turn and its place show in the hull's gap. */
+    private static final Vec3 HULL_POINT = new Vec3(2.0, 1.0, 3.0);
+
+    /** Keeps where {@code renderPose} put the hull this frame (at {@code AFTER_SKY}, where the camera is read), for {@link #readHull}. */
+    private static void noteHull(Run r, ClientSubLevel ship, float partial) {
+        if (ship == null) {
+            return;
+        }
+        Pose3dc pose = ship.renderPose(partial);
+        Vector3dc turning = pose.rotationPoint();
+        r.hullShip = ship;
+        r.hullTurn = new Quaterniond(pose.orientation());
+        r.hullPoint = pose.transformPosition(new Vec3(turning.x(), turning.y(), turning.z()).add(HULL_POINT));
+    }
+
+    /**
+     * The hull as Sable draws it, read after the solid blocks are drawn: its render data's transformation (Sable's public
+     * {@code SubLevelRenderData.getTransformation}, about the camera, with its chunk offset, which takes the turning point off), against
+     * where {@code renderPose} put it at the frame's start.
+     */
+    private static void readHull(Run r, Camera camera) {
+        ClientSubLevel ship = r.hullShip;
+        if (ship == null || r.hullTurn == null) {
+            return;
+        }
+        Quaterniond turn = r.hullTurn;
+        r.hullTurn = null;
+        SubLevelRenderData data = ship.getRenderData();
+        if (data == null) {
+            return;
+        }
+        Vec3 cam = camera.getPosition();
+        Matrix4f m = data.getTransformation(cam.x, cam.y, cam.z);
+        Vector3d offset = data.getChunkOffset();
+        Pose3dc pose = ship.renderPose();
+        Vector3dc turning = pose.rotationPoint();
+        Vector3f point = m.transformPosition(new Vector3f((float) (turning.x() + HULL_POINT.x + offset.x), (float) (turning.y() + HULL_POINT.y + offset.y),
+                (float) (turning.z() + HULL_POINT.z + offset.z)));
+        Vec3 drawn = new Vec3(point.x + cam.x, point.y + cam.y, point.z + cam.z);
+        Quaterniond drawnTurn = new Quaterniond(m.getNormalizedRotation(new Quaternionf()));
+        r.hull.add(CamCheckMath.turnDegrees(turn, drawnTurn), drawn.distanceTo(r.hullPoint));
+    }
+
+    /**
+     * The view a held or seated body's camera should have: the view and eyes it had at the case's first frame, kept still in the frame
+     * and turned with the frame as it is drawn ({@code renderPose}), the cursor's yaw added about the frame's up for a held body. Null
+     * when the body is no longer held or seated, or its ship isn't here.
+     */
+    private static CamCheckMath.Frame rideFrame(Run r, Minecraft mc, LocalPlayer player, float partial, Vec3 forward, Vec3 up, Vec3 at) {
+        ClientSubLevel ship = rideShip(mc, player, r.c.seat());
+        Hold hold = Holds.of(player);
+        if (ship == null || r.c.seat() == Seat.HELD && (hold == null || hold.look == null) || r.ride != null && ship != r.ride.ship) {
+            if (r.ride != null && !r.notes.contains(LET_GO)) {
+                r.notes.add(LET_GO);
+            }
+            return null;
+        }
+        Pose3dc pose = ship.renderPose(partial);
+        Quaterniond turn = new Quaterniond(pose.orientation());
+        noteHull(r, ship, partial);
+        Ride ride = r.ride;
+        if (ride == null) {
+            ride = new Ride();
+            ride.ship = ship;
+            ride.start = turn;
+            Vec3 eye;
+            if (r.c.seat() == Seat.HELD) {
+                ride.basis = Holds.drawnBasis(player, hold, partial);
+                ride.look = Holds.drawnLook(player, hold, partial);
+                // Where the camera puts the eyes: vanilla's (the body's place and eye height, not getEyePosition, which a hold
+                // already shifts by the logical pose) moved along the frame's up as drawn (CameraPhotoMixin, HeldCamera.eyeShift).
+                eye = player.getPosition(partial).add(0.0, player.getEyeHeight(), 0.0).add(HeldCamera.eyeShift(player, partial));
+            } else {
+                ride.localForward = CamCheckMath.unturned(turn, player.getViewVector(partial));
+                eye = player.getEyePosition(partial);
+            }
+            ride.localEye = pose.transformPositionInverse(eye);
+            r.ride = ride;
+            r.pendingYaw = 0.0;
+            r.pendingPitch = 0.0;
+            if (!ClientConfig.SHIP_VIEW_ROLL.get()) {
+                r.notes.add("camera.shipViewRoll is off: the view is meant to stay upright");
+            }
+        }
+        if (r.pendingYaw != 0.0 || r.pendingPitch != 0.0) {
+            // The last frame's cursor move turned the held look as this frame began, about the frame's up (FrameLook.turn).
+            if (ride.look != null) {
+                ride.look = FrameLook.turn(ride.look, r.pendingYaw, r.pendingPitch);
+            }
+            r.pendingYaw = 0.0;
+            r.pendingPitch = 0.0;
+        }
+        ride.turned = Math.max(ride.turned, CamCheckMath.turnDegrees(ride.start, turn));
+        Vec3 localForward;
+        Vec3 localUp;
+        if (ride.look != null) {
+            localForward = FrameLook.look(ride.basis, ride.look.yaw(), ride.look.pitch());
+            localUp = FrameLook.viewUp(ride.basis, ride.look.yaw(), ride.look.pitch());
+        } else {
+            localForward = ride.localForward;
+            localUp = new Vec3(0.0, 1.0, 0.0);
+        }
+        Vec3 expectedForward = CamCheckMath.turned(turn, localForward).normalize();
+        Vec3 expectedUp = CamCheckMath.squareUp(CamCheckMath.turned(turn, localUp), expectedForward);
+        if (expectedUp == null) {
+            return null;
+        }
+        Vec3 eye = pose.transformPosition(ride.localEye);
+        Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, expectedForward, at) : cockpit(r, player, eye, at);
+        return new CamCheckMath.Frame(expectedForward, expectedUp, expectedPos, forward, up, at);
+    }
+
+    /**
+     * Where a third-person camera aboard should stand: behind the eyes along the expected view, as far back as it is drawn. Aboard, the
+     * blocks of the deck behind the body pull vanilla's camera in by turns (its clip against blocks, by design), so only the camera's
+     * place off the line of sight is checked; the distances seen go in the line.
+     */
+    private static Vec3 behindAboard(Run r, Vec3 eye, Vec3 forward, Vec3 at) {
+        double distance = CamCheckMath.drawnDistance(eye, forward, at);
+        r.nearest = Math.min(r.nearest, distance);
+        r.farthest = Math.max(r.farthest, distance);
+        return CamCheckMath.behind(eye, forward, distance);
+    }
+
+    private static final String LET_GO = "the body was let go or left its seat during the case: those frames are not checked";
 
     /**
      * The view a pilot's camera should have, from the vessel as it is drawn this frame: its forward (the Helm's nose when the mouse
@@ -533,7 +846,8 @@ public final class CamCheck {
         if (r.pendingYaw != 0.0 || r.pendingPitch != 0.0) {
             // The last frame's cursor move was turned into a turn as this frame began: the body's, unless Free Look took it then.
             if (!p.freeLook() || !OrbitCamera.orbiting()) {
-                r.expected.turn(r.pendingYaw, r.pendingPitch, p.thrusters(), ClientConfig.FREE_FLIGHT_TURN.get());
+                // About the body's own axes whenever the game turns it so (ClientFlightRoll.turn): on thrusters, and adrift with them off.
+                r.expected.turn(r.pendingYaw, r.pendingPitch, ThrusterFlight.keepsAttitude(player), ClientConfig.FREE_FLIGHT_TURN.get());
             }
             r.pendingYaw = 0.0;
             r.pendingPitch = 0.0;
@@ -581,6 +895,11 @@ public final class CamCheck {
 
     /** Ends the running case: keys, perspective and thruster switch put back, the CSV closed, its line said. */
     private static void finish(Minecraft mc, String abort) {
+        finish(mc, abort, null);
+    }
+
+    /** {@link #finish(Minecraft, String)}, or with {@code skip} a case that cannot test what it is for, said as SKIP, not WARN. */
+    private static void finish(Minecraft mc, String abort, String skip) {
         Run r = run;
         run = null;
         release(mc);
@@ -600,25 +919,31 @@ public final class CamCheck {
                 r.notes.add("CSV not closed: " + e.getMessage());
             }
         }
-        if (r.c.helm() && mc.player != null) {
-            mc.player.connection.sendCommand("ride @s dismount");
+        if (mc.player != null) {
+            r.c.after().forEach(mc.player.connection::sendCommand);
         }
-        boolean passed = abort == null && r.tally.pass() && r.rolls.pass();
-        String line = abort != null ? r.c.name() + ": ABORTED, " + abort
+        boolean passed = abort == null && skip == null && r.tally.pass() && r.rolls.pass() && r.hull.pass();
+        String line = skip != null ? r.c.name() + ": SKIP, " + skip
+                : abort != null ? r.c.name() + ": ABORTED, " + abort
                 : r.tally.summary(r.c.name()).replace(r.tally.pass() ? ": PASS," : ": WARN,", passed ? ": PASS," : ": WARN,")
-                        + (r.c.helm() ? r.rolls.words() : "");
+                        + (r.c.aboard() ? r.rolls.words() : "") + (r.ride != null ? CamCheckMath.frameWords(r.ride.turned) : "")
+                        + (r.c.aboard() ? r.hull.words() : "")
+                        + (r.c.aboard() && r.farthest > 0.0 ? String.format(Locale.ROOT, ", third-person distance %.2f-%.2f b (the pull-in by blocks, not checked)",
+                                r.nearest, r.farthest) : "");
         if (!r.notes.isEmpty()) {
             line += " [" + String.join("; ", r.notes) + "]";
         }
         RESULTS.add(line);
-        say(mc, line, passed ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        say(mc, line, passed || skip != null ? ChatFormatting.GREEN : ChatFormatting.GOLD);
         if (QUEUE.isEmpty()) {
             long passes = RESULTS.stream().filter(s -> s.contains(": PASS")).count();
             if (RESULTS.size() > 1) {
                 say(mc, "table (case: verdict, angle max, jitter, roll shown, trailing):", ChatFormatting.AQUA);
                 RESULTS.forEach(s -> say(mc, "  " + CamCheckMath.tableRow(s), ChatFormatting.AQUA));
             }
-            say(mc, "done: " + passes + " PASS of " + RESULTS.size() + ", CSVs in " + folder, ChatFormatting.AQUA);
+            long skips = RESULTS.stream().filter(s -> s.contains(": SKIP")).count();
+            say(mc, "done: " + passes + " PASS of " + RESULTS.size() + (skips > 0 ? " (" + skips + " skipped)" : "") + ", CSVs in " + folder,
+                    ChatFormatting.AQUA);
         }
     }
 
