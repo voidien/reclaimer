@@ -18,8 +18,10 @@ import net.minecraft.world.phys.Vec3;
  * {@link #MARGIN}, its thrust takes it no faster than {@code flight.interiorSpeedLimit} from that vessel where the body is, and a body
  * arriving faster is braked down to it at the dampener's rate ({@link SpeedLimit#held}). A loose or drifting rock is no vessel here.
  * <p>Only the flight step is held ({@link ThrusterFlight#step}): pushes, jumps and the vessel's own motion go on unlimited until the next
- * step brakes them. It costs no energy beyond the thrust, as the dampener's trim does: the server never hears of it. Each player switches it
- * with a key, kept in the client config ({@link #wanted}); no saved data and no network: the client holds back its own thrust.
+ * step brakes them. Each player switches it with a key, kept in the client config ({@link #wanted}); the client holds back its own thrust,
+ * and tells the server whether it wants the limit with its thruster input ({@link FlightInput#speedLimit}). Braking a body down to the limit
+ * costs energy as the dampener's brake does (the owner's answer of 2026-12-13, n1213a-q-interior-speed-energy; {@link #braking}), charged
+ * on the server once a tick where both brake; riding at or under the limit costs nothing beyond the thrust. No saved data.
  */
 public final class InteriorSpeedLimit {
     private InteriorSpeedLimit() {}
@@ -73,6 +75,20 @@ public final class InteriorSpeedLimit {
             HELD.put(player, player.tickCount);
         }
         return SpeedLimit.held(before, after, frame, limit, stats.brakeDeceleration());
+    }
+
+    /** How much faster than the limit, in blocks a tick, the server must see a body go before it charges the limit's braking. */
+    public static final double BRAKING_SLACK = 1.0E-3;
+
+    /**
+     * Whether the limit is braking {@code player} this tick, for the energy it costs ({@code ServerFlightHandler}, at the dampener's brake's
+     * rate): its client wants the limit ({@code input}), the config sets one, the body has thrust to brake with, it is inside a vessel's
+     * bounds ({@link #around}) and it goes faster from that vessel than the limit ({@code speed}, blocks a tick, as the server measured it).
+     * Power is the caller's to check. Side: server.
+     */
+    public static boolean braking(Player player, FlightInput input, double speed, FlightStats stats) {
+        double limit = limitPerTick();
+        return input.speedLimit() && limit > 0.0 && stats.acceleration() > 0.0 && speed > limit + BRAKING_SLACK && around(player) != null;
     }
 
     /** Whether the limit held {@code player} within the last {@link #SHOWN_TICKS} ticks, for the HUD's word. */

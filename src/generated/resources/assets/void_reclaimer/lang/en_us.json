@@ -3292,7 +3292,7 @@
   "void_reclaimer.configuration.boundary": "Boundary",
   "void_reclaimer.configuration.boundary.tooltip": "Soft push-back near the top and bottom of deep space.",
   "void_reclaimer.configuration.brakeEnergyCost": "Brake energy cost",
-  "void_reclaimer.configuration.brakeEnergyCost.tooltip": "Energy per second while the dampener is braking.\nDefault: 1.0",
+  "void_reclaimer.configuration.brakeEnergyCost.tooltip": "Energy per second while the dampener, or the speed limit near vessels, is braking.\nDefault: 1.0",
   "void_reclaimer.configuration.breaksBlocks": "Breaks blocks",
   "void_reclaimer.configuration.breaksBlocks.tooltip": "Whether a big body breaks the blocks it hits, the weak ones first.",
   "void_reclaimer.configuration.buffer": "Buffer",

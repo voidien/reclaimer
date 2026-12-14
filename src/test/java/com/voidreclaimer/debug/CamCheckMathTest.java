@@ -333,4 +333,19 @@ class CamCheckMathTest {
         // 4 blocks behind a south-facing view and 0.5 off to the side: the distance is 4, the side is left for the position check.
         assertEquals(4.0, CamCheckMath.drawnDistance(eye, new Vec3(0, 0, 2), new Vec3(0.5, 0, -4)), 1e-9);
     }
+
+    @Test
+    void anAbortSaysWhatItWaitedForAndWhatItSaw() {
+        CamCheckMath.SetupWatch watch = new CamCheckMath.SetupWatch();
+        assertTrue(watch.words("held standing").contains("no tick of the wait was watched"), watch.words("held standing"));
+        // Held 3 ticks, standing 2 of them, a look in 1; a tick standing but not held counts for nothing; seated once.
+        watch.tick(true, true, true, false, "a");
+        watch.tick(true, true, false, false, "b");
+        watch.tick(true, false, false, false, "c");
+        watch.tick(false, true, true, false, "d");
+        watch.tick(false, false, false, true, "the last");
+        assertEquals(5, watch.ticks());
+        assertEquals("; waited 5 ticks for held standing: held 3 of them (standing 2, with a look 1), seated 1; last seen: the last",
+                watch.words("held standing"));
+    }
 }
