@@ -74,6 +74,30 @@ public final class ShipFrame {
     /** The vessel the coast is for: a steer in the coast keeps it coasting while that vessel is still the frame (see {@link #coasts}). */
     @Nullable
     private UUID coasting;
+    /**
+     * The vessel the body's key picked as the dampener's frame ({@link DampenerPick}, Ctrl+Z), held while within {@code flight.dampenerPickRange}
+     * rather than {@code flight.shipFrameRange}: null for none. Boarding a vessel lets it go, that vessel then being the ship last on.
+     */
+    @Nullable
+    private UUID picked;
+    /**
+     * While a frame picked with the key settles: the speed the frame is taken to go at, blocks a tick, which starts at the speed of the
+     * frame before the pick and goes toward the new frame's at the body's brake rate, so a pick never changes the body's speed in the world
+     * on its tick and the dampener brings it to the new frame's speed as it brakes to rest (n1212c-q-dampener-pick-no-jump).
+     */
+    private Vec3 eased = Vec3.ZERO;
+    private boolean easing;
+    /**
+     * Whether a pick with the key is in force, of a vessel or of deep space, until the body next boards a vessel. Sable's count of the
+     * vessel it counted the body on at the pick ({@link #sableAtPick}) is not boarding: that count goes on after a body leaves a deck.
+     */
+    private boolean keyed;
+    /** The vessel Sable counted the body on when the key was pressed, while it still does: null once Sable counts it on nothing. */
+    @Nullable
+    private UUID sableAtPick;
+
+    /** The least a picked frame settles by, blocks a tick each tick, for a body whose brake is weak or none: it settles in the end. */
+    static final double LEAST_EASE = 0.005;
 
     /**
      * For this many ticks after a carry, a carried frame coasts rather than read the vessel's poses: a client's copy of a vessel moved in
@@ -114,7 +138,7 @@ public final class ShipFrame {
     public static void tick(Player player) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         Level level = player.level();
-        SubLevel aboard = aboard(player);
+        SubLevel aboard = aboard(player, frame);
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
         UUID aboardId = aboard == null ? null : aboard.getUniqueId();
         frame.coastFall = null;
@@ -128,6 +152,14 @@ public final class ShipFrame {
         if (frame.carried != null && carriedAfter(tracked, frame.carried, steering) == null) {
             frame.endCarried(level, tracked ? "Sable tracks the body to a ship"
                     : "the first steer; the vessel stays the ship last on, until the range rule ends it");
+        }
+        if (tracked) {
+            // Boarding picks the vessel by itself, as before the key: a pick, or deep space picked, lasts until then.
+            frame.picked = null;
+            frame.keyed = false;
+            frame.sableAtPick = null;
+            // Aboard, the body is on the vessel: the frame is its speed at once, as boarding always was.
+            frame.easing = false;
         }
         frame.coastLeft = coastAfterAboard(frame.coastLeft, tracked);
         SubLevel ship = aboard != null ? aboard : frame.held(level);
@@ -153,7 +185,8 @@ public final class ShipFrame {
             frame.speed = frame.coast;
             return;
         }
-        if (ship != null && aboard == null && distance(ship.boundingBox(), player.position()) > Config.SHIP_FRAME_RANGE.get()) {
+        if (ship != null && aboard == null && distance(ship.boundingBox(), player.position())
+                > range(ship.getUniqueId().equals(frame.picked), Config.SHIP_FRAME_RANGE.get(), Config.DAMPENER_PICK_RANGE.get())) {
             if (frame.carried != null) {
                 frame.endCarried(level, String.format(java.util.Locale.ROOT, "out of range, %.1f blocks off", distance(ship.boundingBox(), player.position())));
             }
@@ -166,7 +199,103 @@ public final class ShipFrame {
             return;
         }
         frame.ship = ship == null ? null : ship.getUniqueId();
-        frame.speed = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
+        if (frame.picked != null && !frame.picked.equals(frame.ship)) {
+            // The picked vessel went (out of reach, or gone) before its frame settled: the settling ends with it, and the server's speed
+            // check keeps the speed it carried as a lost frame's drift (FlightTracker.carry), as for any frame lost.
+            frame.picked = null;
+            frame.easing = false;
+        }
+        Vec3 real = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
+        if (frame.easing) {
+            frame.eased = approach(frame.eased, real, Math.max(LEAST_EASE, Handling.of(player).brakeDeceleration()));
+            frame.easing = !frame.eased.equals(real);
+            frame.speed = frame.eased;
+        } else {
+            frame.speed = real;
+        }
+    }
+
+    /** {@code from} moved toward {@code to} by no more than {@code most}, or {@code to} itself once within it. Pure. */
+    static Vec3 approach(Vec3 from, Vec3 to, double most) {
+        Vec3 left = to.subtract(from);
+        double length = left.length();
+        return length <= most ? to : from.add(left.scale(most / length));
+    }
+
+    /**
+     * Whether a pick of {@code vessel} keeps the coast a catch-up's carry started ({@link #coasts}): it names the vessel coasted with,
+     * while the coast still runs, so the frame does not change. Pure.
+     */
+    static boolean keepsCoast(@Nullable UUID vessel, @Nullable UUID coasting, int left) {
+        return vessel != null && vessel.equals(coasting) && settling(left);
+    }
+
+    /**
+     * Whether the body flies in a frame this tick for the server's speed check: a vessel's, or one still settling after a pick (deep space
+     * picked from a vessel's frame settles from the vessel's speed to rest).
+     */
+    public static boolean framed(Player player) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        // A vessel this side has: a carried one not loaded yet is no frame, its drift kept, as before the key.
+        return frame.held(player.level()) != null || frame.easing;
+    }
+
+    /**
+     * The speed a picked frame settles from: the frame the body flies in now, as this side has it. On the server that is what its speed
+     * check carries ({@link FlightTracker#lastCarry}): out of a frame, the drift kept from the last one, which can be the speed of a frame
+     * the server dropped at the range's edge while its client still flies in it.
+     */
+    private static Vec3 settleFrom(Player player, ShipFrame frame) {
+        if (player.level().isClientSide() || frame.easing || frame.held(player.level()) != null) {
+            return frame.speed;
+        }
+        return player.getData(ModAttachments.FLIGHT_TRACKER).lastCarry();
+    }
+
+    /** Sable's count at the pick, kept after this tick's count {@code raw}: forgotten once Sable counts the body on nothing. Pure. */
+    @Nullable
+    static UUID sableAfter(@Nullable UUID raw, @Nullable UUID atPick) {
+        return raw == null ? null : atPick;
+    }
+
+    /** Whether Sable's count {@code raw} is the one it had at the pick ({@code atPick}), still going on, and so not boarding. Pure. */
+    static boolean stale(@Nullable UUID raw, @Nullable UUID atPick) {
+        return raw != null && raw.equals(atPick);
+    }
+
+    /** How far off a frame's vessel may be before the frame goes: the key's reach for a picked vessel, else the frame's own range. Pure. */
+    static double range(boolean picked, double frameRange, double pickRange) {
+        return picked ? pickRange : frameRange;
+    }
+
+    /**
+     * Makes {@code vessel} the dampener's frame, or deep space's for null until the body next boards a vessel ({@link DampenerPick}, which
+     * checks the vessel first). Ends a catch-up's carried frame and its coast (the player chose a frame of their own), but for a pick of the
+     * vessel coasted with ({@link #keepsCoast}). The new frame settles from the old one's speed ({@link #approach}), never in one tick.
+     */
+    static void pick(Player player, @Nullable UUID vessel) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        boolean keep = keepsCoast(vessel, frame.coasting, frame.coastLeft);
+        if (frame.carried != null) {
+            frame.endCarried(player.level(), vessel == null ? "deep space picked with the key" : "a vessel picked with the key");
+        }
+        if (!keep) {
+            frame.coastLeft = 0;
+            // Settle from the speed of the frame before, the one the body flies in now (n1212c-q-dampener-pick-no-jump).
+            frame.eased = settleFrom(player, frame);
+            frame.easing = true;
+        }
+        SubLevel counted = Aboard.trackedBy.apply(player);
+        frame.keyed = true;
+        frame.sableAtPick = counted == null ? null : counted.getUniqueId();
+        frame.picked = vessel;
+        frame.ship = vessel;
+    }
+
+    /** The vessel picked with the key and still held, or null: for tests and {@code debug flight}. */
+    @Nullable
+    public static UUID picked(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).picked;
     }
 
     /**
@@ -184,6 +313,16 @@ public final class ShipFrame {
             frame.coastFall = null;
             frame.coastCarry = Vec3.ZERO;
             frame.coastPace = 1.0;
+            frame.ship = null;
+            frame.speed = Vec3.ZERO;
+        }
+        // A pick with the key ends too, and a frame still settling: the client starts in the new world with none, so a server still
+        // carrying the settling speed would pull the body back along its old heading.
+        if (frame.keyed || frame.easing) {
+            frame.keyed = false;
+            frame.easing = false;
+            frame.picked = null;
+            frame.sableAtPick = null;
             frame.ship = null;
             frame.speed = Vec3.ZERO;
         }
@@ -421,7 +560,10 @@ public final class ShipFrame {
         SubLevel tracked = Aboard.trackedBy.apply(player);
         return describe(ship == null ? null : String.valueOf(ship.getName()), ship == null ? 0.0 : distance(ship.boundingBox(), player.position()),
                 frame.speed.length() * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND, tracked == null ? null : String.valueOf(tracked.getName()))
-                + (frame.carried == null ? frame.carriedEnd : "; kept from a catch-up's carry until the first steer, then while in range");
+                + (frame.carried == null ? frame.carriedEnd : "; kept from a catch-up's carry until the first steer, then while in range")
+                + (frame.picked == null ? (frame.keyed ? "; deep space picked with the key, until the body boards a vessel" : "")
+                        : "; picked with the key, kept while within " + Config.DAMPENER_PICK_RANGE.get() + " blocks")
+                + (frame.easing ? String.format(java.util.Locale.ROOT, "; settling from the frame before, at %.1f b/s now", frame.eased.length() * 20.0) : "");
     }
 
     /** The wording of {@link #readout}: pure. */
@@ -438,10 +580,26 @@ public final class ShipFrame {
         return found == null || found.isRemoved() ? null : found;
     }
 
-    /** The ship the body is on right now: the shared rule, {@link Aboard#shipOf}. */
+    /**
+     * The ship the body is on right now: the shared rule, {@link Aboard#shipOf}, but while a pick with the key is in force, Sable's count
+     * of the vessel it counted the body on at the pick is not boarding ({@link #stale}): it goes on after a body leaves a deck, and would
+     * undo the pick the tick after. Held or seated always is; so is Sable counting another vessel, or the same one after a gap.
+     */
     @Nullable
-    private static SubLevel aboard(Player player) {
-        return Aboard.shipOf(player);
+    private static SubLevel aboard(Player player, ShipFrame frame) {
+        SubLevel firm = Aboard.heldOrSeated(player);
+        if (firm != null || !frame.keyed) {
+            return firm != null ? firm : Aboard.trackedNear(player);
+        }
+        SubLevel raw = Aboard.trackedBy.apply(player);
+        UUID counted = raw == null ? null : raw.getUniqueId();
+        frame.sableAtPick = sableAfter(counted, frame.sableAtPick);
+        return stale(counted, frame.sableAtPick) ? null : Aboard.trackedNear(player);
+    }
+
+    /** How far {@code point} is from {@code ship}'s box: for tests. */
+    public static double distanceTo(SubLevel ship, Vec3 point) {
+        return distance(ship.boundingBox(), point);
     }
 
     /** How far {@code point} is from {@code box}: 0 inside it ({@link Aboard#distance}). */

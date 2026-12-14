@@ -129,6 +129,8 @@ class EveryPayloadRoundTripsTest {
         s.put("PilotInputPayload", () -> new PilotInputPayload(new PilotInput((short) 0b1010_0110_0101)));
         s.put("PilotMousePayload", () -> new PilotMousePayload(0.375f, -1.5f));
         s.put("ToggleFlightSettingPayload", () -> new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.RCS_LOCK));
+        s.put("DampenerFrameVerdictPayload", () -> new DampenerFrameVerdictPayload(true, java.util.Optional.of(new java.util.UUID(7L, 0x0fed_cba9_8765_4321L))));
+        s.put("PickDampenerFramePayload", () -> new PickDampenerFramePayload(java.util.Optional.of(new java.util.UUID(0x1234_5678_9abc_def0L, 42L))));
         s.put("SensorPulsePayload", SensorPulsePayload::new);
         s.put("ReplicatorActionPayload", () -> new ReplicatorActionPayload(ReplicatorActionPayload.Action.MOVE, Optional.of(RECIPE), 2, 5, 11));
         s.put("DesignsSeenPayload", () -> new DesignsSeenPayload(List.of(RECIPE, VoidReclaimer.id("mechanical_drill"))));
