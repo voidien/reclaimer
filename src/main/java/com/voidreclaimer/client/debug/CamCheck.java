@@ -222,7 +222,9 @@ public final class CamCheck {
         add(Case.aboard("asteroid-lap", "walking a lap round a rock seven blocks across in a point field, held in the world's frame: the"
                 + " camera never hitches at an edge (known issue L226)", Seat.HELD,
                 List.of(Phase.cursor(20, 0, 0), Phase.cursor(240, 0, 0).keys(true, false, false), Phase.cursor(20, 0, 0)),
-                rockCommands(), 40, List.of(), List.of(VR + "debug hold @s release")));
+                // Let go well above the rock, out of its field, so the next case is in open space (a third-person camera by the rock is pulled in).
+                rockCommands(), 40, List.of(), List.of(VR + "debug hold @s release",
+                        String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5", ROCK_X, ROCK_Y + 40, ROCK_Z))));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
@@ -712,14 +714,13 @@ public final class CamCheck {
                 if (hold != null && (r.faces.isEmpty() || r.faces.get(r.faces.size() - 1) != hold.up)) {
                     r.faces.add(hold.up);
                 }
-                return;
             }
-            frame = rideFrame(r, mc, player, partial, forward, up, at);
+            frame = jumpsOnly(r.c) ? null : rideFrame(r, mc, player, partial, forward, up, at);
             if (letsGo(r.c) && r.notes.contains(LET_GO)) {
                 // Let go once: the body drifts off its spot and lands again, so its spot in the frame is no longer expected; jumps only.
                 frame = null;
             }
-            if (frame == null && !letsGo(r.c)) {
+            if (frame == null && !letsGo(r.c) && !jumpsOnly(r.c)) {
                 return;
             }
             if (frame == null) {
