@@ -109,7 +109,11 @@ public final class ServerFlightHandler {
         ShipFrame.changedDimension(event.getEntity());
     }
 
-    private static void chargeEnergy(ServerPlayer player, double speed) {
+    /**
+     * Charges a tick's flight energy for a body going {@code speed} blocks a tick from its frame: thrust, the hover share, and the brake
+     * (the dampener's, or the speed limit near vessels', once). Public for the GameTests ({@code InteriorSpeedGameTests}).
+     */
+    public static void chargeEnergy(ServerPlayer player, double speed) {
         if (Energy.isExempt(player) || !Energy.canPowerSystems(player)) {
             return;
         }
@@ -126,9 +130,11 @@ public final class ServerFlightHandler {
             if (hover > 0.0) {
                 com.voidreclaimer.body.Wear.onThrustTick(player);
             }
-            if (ThrusterFlight.isBraking(player, input, speed)) {
-                perTick += Config.BRAKE_ENERGY_COST.get() / FlightStats.TICKS_PER_SECOND;
-            }
+        }
+        // The dampener's brake, or the speed limit near vessels braking a body down to it (thrust or no), costs the same, once a tick.
+        if (ThrusterFlight.isBraking(player, input, speed)
+                || InteriorSpeedLimit.braking(player, input, speed, Handling.of(player))) {
+            perTick += Config.BRAKE_ENERGY_COST.get() / FlightStats.TICKS_PER_SECOND;
         }
         if (perTick <= 0.0) {
             return;

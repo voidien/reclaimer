@@ -89,7 +89,9 @@ public final class ClientFlightController {
         boolean engaged = ThrusterFlight.engagedNext(player, input.jumping);
         shiftThrust = shiftThrust.next(input.shiftKeyDown, input.shiftKeyDown && shiftKeyBindingDown());
         setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, shiftThrust.down())
-                .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown()));
+                .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown())
+                // The server charges the limit's braking as the dampener's brake, so it hears whether this player wants it.
+                .withSpeedLimit(com.voidreclaimer.flight.InteriorSpeedLimit.wanted.test(player)));
 
         input.forwardImpulse = 0f;
         input.leftImpulse = 0f;
@@ -244,8 +246,9 @@ public final class ClientFlightController {
     }
 
     /**
-     * The Speed Limit Near Vessels key: switches the limit in the client config, which keeps it, and says so on the action bar. Client only:
-     * the limit holds back this client's own thrust ({@code flight/InteriorSpeedLimit}), so nothing goes to the server.
+     * The Speed Limit Near Vessels key: switches the limit in the client config, which keeps it, and says so on the action bar. The limit
+     * holds back this client's own thrust ({@code flight/InteriorSpeedLimit}); the server hears the switch with the next thruster input
+     * ({@link FlightInput#speedLimit}), to charge the limit's braking.
      */
     private static void toggleSpeedLimit(LocalPlayer player) {
         boolean on = !com.voidreclaimer.ClientConfig.SPEED_LIMIT_NEAR_VESSELS.get();
