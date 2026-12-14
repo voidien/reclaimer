@@ -3,9 +3,9 @@
     tools/client-test/mp.sh check-pick [--lag MS] [--speed BPS] [--presses N] [--keep]
 
 It starts the lag proxy (mp.sh lag MS), the dedicated server and the usual test client (Dev) through it, builds `scene orbit aboard 30`
-round Dev (held on the 30-block deck), sets that deck going at BPS blocks a second (debug shipspeed, straight up), lets Dev go (`debug
-thrusters on`, as X on foot) and backs it away looking down at the deck. At three spots, near the frame's range edge (48 blocks), within
-the dampener key's reach (about 56) and past it aimed away (deep space), it presses the dampener key (Ctrl+Z) N times, and reads `debug
+round Dev (held on the 30-block deck), keeps that deck on its orbit (or sets it going at BPS blocks a second straight up, debug shipspeed), lets Dev go (`debug
+thrusters on`, as X on foot) and backs it away looking down at the deck. At three spots, just past the frame's range edge (48 blocks),
+2 s of S further out and past 64 aimed away (deep space), it presses the dampener key (Ctrl+Z) N times, and reads `debug
 speedcheck Dev` before each press and 3 s after it, with `debug flight`'s frame line. It prints each press's pull backs (vanilla's and the
 mod's own speed check), a PASS or WARN line (WARN on any pull back within 3 s of a press, or a press that could not be read) and a screenshot
 per press (build/client-shots/pick-*.png). It stops all it started unless --keep.
@@ -29,10 +29,11 @@ ROOT, MP, QUICK = check_held.ROOT, check_held.MP, check_held.QUICK
 PLAYER = 'Dev'
 # How long after a press its pull backs are read: the key's frame change reaches the server within a lagged round trip.
 WINDOW_S = 3.0
-# Where the presses are made, as in pick_lan.py: the server drops the frame at 48 blocks while the lagging client may still hold it; the
-# key reaches about 56; past 64 there is no vessel to pick.
+# Where the presses are made, after pick_lan.py: the server drops the frame at 48 blocks while the lagging client may still hold it; then a
+# little further out (pick_lan.py's 56, the key's reach on dampener-frame-pick, is timed here: no readout gives the distance to a vessel once
+# its frame has dropped); past 64 there is no vessel to pick.
 SPOTS = (('just past 48, aimed at the deck', 48.0, 'edge'),
-         ('at about 56, aimed at the deck', 56.0, 'reach'),
+         ('2 s of S past the edge, aimed at the deck', 2.0, 'further'),
          ('past 64, aimed away (deep space)', 64.0, 'away'))
 # ShipFrame.describe: "no ship's frame; Sable counts ..." (a framed line ends "... as on no ship" too, so the whole phrase).
 NO_FRAME = "no ship's frame"
@@ -85,10 +86,16 @@ def quick(*args):
 
 def back_to(target, step):
     """Hold S in STEP-second bursts until the frame's vessel is TARGET blocks off, or the frame is gone; the distance then (None: gone)."""
+    last = None
     for _ in range(60):
         d = distance(flight())
-        if d is None or d >= target:
+        if d is None:
+            print('  no frame (%s), short of %g blocks' % ('it dropped %.1f blocks off' % last if last is not None else 'none to back off from', target), flush=True)
+            return None
+        if d >= target:
+            print('  %.1f blocks off' % d, flush=True)
             return d
+        last = d
         quick('key', 's', str(step))
         time.sleep(0.6)
     return distance(flight())
@@ -116,7 +123,7 @@ def press(n, label):
 def build_parser():
     parser = argparse.ArgumentParser(prog='mp.sh check-pick', description=__doc__.split('\n')[0])
     parser.add_argument('--lag', type=int, default=150, help='ms each way (mp.sh lag), default 150')
-    parser.add_argument('--speed', type=float, default=20.0, help='the deck\'s speed in b/s, straight up (debug shipspeed), default 20')
+    parser.add_argument('--speed', type=float, default=0.0, help='also set the deck going at BPS straight up (debug shipspeed); 0, the default, keeps its orbit, so a let-go body backs off it at its own pace')
     parser.add_argument('--presses', type=int, default=2, help='presses of the dampener key at each of the 3 spots, default 2')
     parser.add_argument('--keep', action='store_true', help='leave the server, client and lag running')
     return parser
@@ -160,8 +167,10 @@ def main(argv=None):
                         break
                     quick('key', 's', '0.2')
                     time.sleep(0.5)
-            elif kind == 'reach':
-                back_to(target, 0.4)
+            elif kind == 'further':
+                # No readout gives the distance to a vessel once its frame has dropped, so this spot is timed, not measured.
+                quick('key', 's', str(target))
+                time.sleep(0.5)
             else:
                 for _ in range(40):
                     if NO_FRAME in frame_line(flight()):
