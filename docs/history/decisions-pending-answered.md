@@ -7,6 +7,19 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-14: 8 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1215d-da-old-shape) Saved data: a new per-player attachment `void_reclaimer:hud_link_gift` `{looked, owed}`, kept on death, not synced, rather than a field in another attachment. Why: no existing attachment is about the HUD Link or a one-time grant, and a separate one is removed cleanly if the gift goes; missing reads as not looked at, so every old save loads. Safest reversible default for a saved-data question. Keep or Undo it.
+- (n1215d-da-old-full) With a full inventory the Link stays owed in the flag, looked for once a second and at every login, and comes the moment a slot is free; never dropped. Why: a dropped item drifts off in zero-G, and owed loses nothing. Safest reversible default for a gameplay rule. Keep or Undo it.
+- (n1215d-da-old-gate-off) With `hud.needsLink` off the player is not looked at (the flag stays unset), so turning the gate on later gives old players their Link at the next login; a player who reached First Dust in a world with the gate off gets one too. Why: off means nothing needs a Link, and leaving the flag unset keeps the gift for when something does; setting it would lose it for good. Departs from the task's "set the flag and give nothing". Keep or Undo it.
+- (n1215d-da-old-shell) A player whose mind is in a remote shell at the login is left for a later login. Why: their own body, which may carry a Link, is saved elsewhere then, so whether they own one can't be read. Keep or Undo it.
+- (n1215d-da-old-owns) Owning a Link means one on any core of the body (working, idle, docked) or in the inventory (loose or on a core item, any slot) or on the cursor; stores elsewhere are not looked through (known issue `hud-link-gift-stored-links`). Why: cheap at login, and a spare Link once is harmless. Keep or Undo it.
+- (n1215d-da-old-owed-kept) An owed Link is given even if the player makes one or the gate is switched off before a slot frees. Why: owed is owed; one spare is harmless and the rule stays simple. Keep or Undo it.
+- (n1215d-da-old-words) The two chat lines (gray): "Your HUD now waits for a HUD Link in your core. One is in your inventory: fit it in the Body tab." and "... One waits for a free inventory slot.", in chat rather than the action bar. Why: says why the HUD changed and where to fit it; the action bar is easily missed at a login. Keep or Undo it.
+- (n1215d-da-old-debug) `body hudlink <player> status` gains a first line with the flag. Why: a read-only line in an existing debug command, no new command. Keep or Undo it.
+
 ## Moved 2026-12-14: 109 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
