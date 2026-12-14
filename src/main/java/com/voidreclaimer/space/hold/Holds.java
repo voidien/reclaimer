@@ -2049,7 +2049,7 @@ public final class Holds {
         }
         long start = System.nanoTime();
         hold.boxUpBefore = boxUp(hold);
-        hold.boxUpTick = entity.level().getGameTime();
+        hold.boxUpTick = entity.tickCount;
         if (entity.level().isClientSide()) {
             // The rule that keeps it up to date runs on the server; the client's own player hears from it only when its frame changes.
             refreshUp(entity, hold);
@@ -2303,7 +2303,7 @@ public final class Holds {
     /** The up a held body's box stands along as it is drawn {@code partial} of the way through this tick ({@link FrameLook#between}). */
     public static Vec3 drawnUp(Entity entity, Hold hold, float partial) {
         // Only a body whose own tick ran this tick (travel) has an up to come from: any other is drawn at its up now.
-        return FrameLook.between(hold.boxUpTick == entity.level().getGameTime() ? hold.boxUpBefore : null, boxUp(hold), partial);
+        return FrameLook.between(hold.boxUpTick == entity.tickCount ? hold.boxUpBefore : null, boxUp(hold), partial);
     }
 
     /** {@link #lookBasis} as it is drawn {@code partial} of the way through this tick: leaning to {@link #drawnUp}. */
@@ -2348,6 +2348,9 @@ public final class Holds {
         }
         // A crossing's word not yet taken (CrewLook) goes over with it: it is the ship's orientation, whatever the face.
         to.lookFrom = from.look == null ? from.lookFrom : null;
+        // The up it stood along as this tick began goes over too, so the frames of the tick it crosses an edge in are drawn from there.
+        to.boxUpBefore = from.boxUpBefore;
+        to.boxUpTick = from.boxUpTick;
         if (from.look == null) {
             return;
         }

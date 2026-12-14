@@ -7,6 +7,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.client.camera.FirstPersonCockpit;
 import com.voidreclaimer.client.camera.OrbitCamera;
+import com.voidreclaimer.client.camera.RollSettle;
 import com.voidreclaimer.client.camera.ShipCamera;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.client.input.ClientFlightRoll;
@@ -51,6 +52,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -198,6 +200,9 @@ public final class CamCheck {
         add(new Case("orbit", "third person: the cursor turns the body, then Free Look swings the camera round it, then thrust", true, List.of(
                 Phase.cursor(40, 40, 0), Phase.cursor(40, 60, 15).swing(), Phase.cursor(40, 0, 0).swing().keys(true, false, false),
                 Phase.cursor(30, 0, 0))));
+        add(new Case("freelook-rolled", "rolled on thrusters, then Free Look swings the view sideways and up: along the screen's own axes,"
+                + " not the world's (known issue L18), then let go and eased back", false, List.of(
+                Phase.cursor(30, 0, 0).roll(1), Phase.cursor(40, 60, 0).swing(), Phase.cursor(40, 0, -30).swing(), Phase.cursor(40, 0, 0))));
         add(Case.aboard("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", Seat.HELM,
                 List.of(Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
                 List.of(VR + "scene ship", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
@@ -207,6 +212,40 @@ public final class CamCheck {
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
                 List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // The moments a frame takes the body and lets it go (camcheck-board-leave): held on a deck rolled 15°, let go, then held again.
+        add(Case.aboard("board-leave", "held standing on scene ship's deck, the deck rolled 15° and stopped, then let go adrift and held"
+                + " again: the camera eases, never jumps", Seat.HELD,
+                List.of(Phase.cursor(30, 0, 0), Phase.cursor(30, 0, 0).send(VR + "debug shipspin 30 0 0"),
+                        Phase.cursor(30, 0, 0).send(VR + "debug shipspin 0 0 0"), Phase.cursor(50, 0, 0).send(VR + "debug hold @s release"),
+                        Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
+        add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
+                + " cursor turning, then up and across, then stopped", Seat.HELD,
+                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
+                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 25 15 -20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // No cursor turn while seated: a seated view's turn is the seat's (vanilla's passenger turn), which the check does not follow,
+        // as in seated.
+        // Each move is matched by one back, so the vessel ends where it started: `scene base` keeps a vessel it finds, so one left 150
+        // blocks off had every later seated case find no seat (the camera hunt's sweep, 2026-12-13).
+        add(Case.aboard("moving-seat", "seated in scene base's vessel's passenger seat while the vessel moves fast without turning, out"
+                + " and back, then stopped", Seat.PASSENGER,
+                List.of(Phase.cursor(45, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(45, 0, 0).send(VR + "debug shipspeed 0 0 -20"),
+                        Phase.cursor(40, 0, 0).send(VR + "debug shipspeed -25 15 0"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 25 -15 0"),
+                        Phase.cursor(30, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
+        // A lap round a rock in its own point field, held in the world's frame (camcheck-asteroid-lap, known issue L226): the client's
+        // keepLook across each edge. No expected view is known on the curve, so every frame is checked for jumps, and the edges crossed.
+        add(Case.aboard("asteroid-lap", "walking a lap round a rock seven blocks across in a point field, held in the world's frame: the"
+                + " camera never hitches at an edge (known issue L226)", Seat.HELD,
+                List.of(Phase.cursor(20, 0, 0), Phase.cursor(240, 0, 0).keys(true, false, false), Phase.cursor(20, 0, 0)),
+                // Let go well above the rock, out of its field, so the next case is in open space (a third-person camera by the rock is pulled in).
+                rockCommands(), 40, List.of(), List.of(VR + "debug hold @s release",
+                        rockLeave())));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
@@ -229,6 +268,47 @@ public final class CamCheck {
     private static String ringStart() {
         Vec3 at = Vec3.atCenterOf(TestScenes.origin(TestScenes.Scene.RING)).add(0.0, 0.0, 30.0);
         return String.format(Locale.ROOT, "tp @s %.1f %.1f %.1f", at.x, at.y, at.z);
+    }
+
+    /** The asteroid-lap rock's middle: far from every scene, so nothing else is near it. */
+    private static final int ROCK_X = 26000;
+    private static final int ROCK_Y = 200;
+    private static final int ROCK_Z = 26000;
+    /** The most a body may stand, blocks, to walk a lap round the rock, seven blocks across. */
+    private static final double ROCK_ROOM = 2.5;
+
+    /**
+     * The asteroid-lap's setup: there first (so its chunks load), the space round it cleared, a stone cube seven blocks across, a Gravity
+     * Generator pulling to itself at its heart on an endless FE source, then the body on top looking east, as the lap GameTest has it
+     * ({@code HeldWorldGameTests.aPlayerWalkingRoundAnAsteroidKeepsItsLook}).
+     */
+    private static List<String> rockCommands() {
+        int x = ROCK_X;
+        int y = ROCK_Y;
+        int z = ROCK_Z;
+        return List.of(
+                String.format(Locale.ROOT, "tp @s %d.5 %d.2 %d.5 -90 0", x, y + 10, z),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 8, y - 8, z - 8, x + 8, y + 8, z + 8),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, y - 3, z - 3, x + 3, y + 3, z + 3),
+                String.format(Locale.ROOT, "setblock %d %d %d createaddition:creative_energy", x, y - 1, z),
+                String.format(Locale.ROOT, "setblock %d %d %d void_reclaimer:gravity_generator[facing=up]{mode:\"point\",radius:10,energy:100000,on:1b}",
+                        x, y, z),
+                String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5 -90 0", x, y + 4, z));
+    }
+
+    /** The asteroid-lap's last command: 40 blocks over the rock, out of its field. */
+    private static String rockLeave() {
+        return String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5", ROCK_X, ROCK_Y + 40, ROCK_Z);
+    }
+
+    /** Whether a case lets its body go and takes it again on purpose: its frames are checked for jumps all through. */
+    private static boolean letsGo(Case c) {
+        return c.name().startsWith("board-leave");
+    }
+
+    /** Whether a case has no expected view to check against, only jumps (a lap round a rock, where the view turns over each edge). */
+    private static boolean jumpsOnly(Case c) {
+        return c.name().startsWith("asteroid-lap");
     }
 
     private static void add(Case c) {
@@ -286,6 +366,11 @@ public final class CamCheck {
         Quaterniond hullTurn;
         Vec3 hullPoint;
         final CamCheckMath.HullGap hull = new CamCheckMath.HullGap();
+        /** The frame-to-frame jumps over the whole case, held or not: in a case that lets the body go and takes it again. */
+        final CamCheckMath.Jumps jumps = new CamCheckMath.Jumps(RollSettle.DEGREES_PER_SECOND);
+        long jumpFrame;
+        /** The faces of the frame the body stood on, in turn (a lap's edges). */
+        final List<Direction> faces = new ArrayList<>();
 
         Run(Case c) {
             this.c = c;
@@ -442,7 +527,18 @@ public final class CamCheck {
                 r.falling = 0;
             }
             r.placed = placed(r.c.seat(), player) ? r.placed + 1 : 0;
-            if (r.c.name().startsWith("ring") && player.getBbHeight() > RING_ROOM) {
+            if (jumpsOnly(r.c) && hold != null && hold.look == null) {
+                // A body held in the world's frame takes its look at its first mouse turn (Holds.turnLook): a pixel's.
+                moveCursor(mc, 1.0, 0.0);
+            }
+            if (jumpsOnly(r.c) && r.c.thirdPerson()) {
+                // Vanilla pulls a third-person camera in front of any block behind it, at once: on a rock seven blocks across it is in
+                // front of the rock's blocks at every edge, which says nothing of the hold's own camera (the camera hunt's sweep).
+                finish(mc, null, "a third-person camera is pulled in by the rock's own blocks at every edge (vanilla's), so only first person checks the lap");
+            } else if (jumpsOnly(r.c) && player.getBbHeight() > ROCK_ROOM) {
+                finish(mc, null, String.format(Locale.ROOT, "a body %.1f blocks tall has no room to walk round a rock seven blocks across"
+                        + " (room for %.1f)", player.getBbHeight(), ROCK_ROOM));
+            } else if (r.c.name().startsWith("ring") && player.getBbHeight() > RING_ROOM) {
                 finish(mc, null, String.format(Locale.ROOT, "a body %.1f blocks tall has no room in the ring, which is 3 blocks deep (room for %.1f)",
                         player.getBbHeight(), RING_ROOM));
             } else if (r.lookless > 2 * PLACED_TICKS) {
@@ -625,6 +721,7 @@ public final class CamCheck {
         Vec3 at = camera.getPosition();
         double vesselRoll = Double.NaN;
         CamCheckMath.Frame frame;
+        boolean tallied = true;
         if (r.c.helm()) {
             Vec3[] vessel = vesselAxes(mc, player, partial, forward);
             if (vessel == null) {
@@ -637,17 +734,40 @@ public final class CamCheck {
             Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);
             frame = new CamCheckMath.Frame(vessel[0], vessel[1], expectedPos, forward, up, at);
         } else if (r.c.riding()) {
-            frame = rideFrame(r, mc, player, partial, forward, up, at);
-            if (frame == null) {
+            if (letsGo(r.c) || jumpsOnly(r.c)) {
+                long drawn = System.nanoTime();
+                r.jumps.add(forward, up, at, player.getPosition(partial), r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
+                r.jumpFrame = drawn;
+            }
+            if (jumpsOnly(r.c)) {
+                Hold hold = Holds.of(player);
+                if (hold != null && (r.faces.isEmpty() || r.faces.get(r.faces.size() - 1) != hold.up)) {
+                    r.faces.add(hold.up);
+                }
+            }
+            frame = jumpsOnly(r.c) ? null : rideFrame(r, mc, player, partial, forward, up, at);
+            if (letsGo(r.c) && r.notes.contains(LET_GO)) {
+                // Let go once: the body drifts off its spot and lands again, so its spot in the frame is no longer expected; jumps only.
+                frame = null;
+            }
+            if (frame == null && !letsGo(r.c) && !jumpsOnly(r.c)) {
                 return;
             }
-            vesselRoll = CamCheckMath.angles(frame.expectedForward(), frame.expectedUp()).roll();
-            r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
+            if (frame == null) {
+                // Written to the CSV as drawn (no error), for where the jumps came; not added up.
+                frame = new CamCheckMath.Frame(forward, up, at, forward, up, at);
+                tallied = false;
+            } else {
+                vesselRoll = CamCheckMath.angles(frame.expectedForward(), frame.expectedUp()).roll();
+                r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
+            }
         } else {
             frame = freeFrame(r, p, player, partial, forward, up, at);
         }
-        r.tally.add(frame, r.jumpOk);
-        r.jumpOk = false;
+        if (tallied) {
+            r.tally.add(frame, r.jumpOk);
+            r.jumpOk = false;
+        }
         long now = System.nanoTime();
         if (r.csv != null) {
             try {
@@ -922,12 +1042,16 @@ public final class CamCheck {
         if (mc.player != null) {
             r.c.after().forEach(mc.player.connection::sendCommand);
         }
-        boolean passed = abort == null && skip == null && r.tally.pass() && r.rolls.pass() && r.hull.pass();
+        boolean lapped = r.faces.size() >= 3;
+        boolean passed = abort == null && skip == null && (jumpsOnly(r.c) ? r.jumps.pass() && lapped
+                : r.tally.pass() && r.rolls.pass() && r.hull.pass() && (!letsGo(r.c) || r.jumps.pass()));
         String line = skip != null ? r.c.name() + ": SKIP, " + skip
                 : abort != null ? r.c.name() + ": ABORTED, " + abort
+                : jumpsOnly(r.c) ? r.c.name() + ": " + (passed ? "PASS" : "WARN") + ", faces walked " + r.faces
+                        + (lapped ? "" : " (fewer than three: it never went over two edges)") + r.jumps.words()
                 : r.tally.summary(r.c.name()).replace(r.tally.pass() ? ": PASS," : ": WARN,", passed ? ": PASS," : ": WARN,")
                         + (r.c.aboard() ? r.rolls.words() : "") + (r.ride != null ? CamCheckMath.frameWords(r.ride.turned) : "")
-                        + (r.c.aboard() ? r.hull.words() : "")
+                        + (r.c.aboard() ? r.hull.words() : "") + (letsGo(r.c) ? r.jumps.words() : "")
                         + (r.c.aboard() && r.farthest > 0.0 ? String.format(Locale.ROOT, ", third-person distance %.2f-%.2f b (the pull-in by blocks, not checked)",
                                 r.nearest, r.farthest) : "");
         if (!r.notes.isEmpty()) {

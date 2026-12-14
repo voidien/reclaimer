@@ -53,17 +53,17 @@ public final class CamCheckMath {
     }
 
     /**
-     * The camera's view with the orbit camera's offsets on the body's {@code view} ({@code client/camera/OrbitCamera}, pitch stopped at
-     * ±90): a rolled body's camera rolls so the body's own up is the top of the screen ({@code client/camera/FlightCamera}), an unrolled
-     * one's not at all.
+     * The camera's view with the orbit camera's offsets (Free Look's swing) on the body's {@code view} ({@code client/camera/OrbitCamera}):
+     * an unrolled body's added to its yaw and pitch, pitch stopped at ±90; a rolled body's about its own axes as the screen shows them,
+     * the yaw offset about its up and the pitch offset about its right ({@link FlightAttitude#turn}), so a sideways cursor swings the view
+     * along the screen's sideways line whatever the roll (known issue L18), with the body's up rolled only by the pitch offset at the
+     * screen's top ({@code client/camera/FlightCamera}).
      */
     public static FlightAttitude orbitView(FlightAttitude view, float yawOffset, float pitchOffset) {
-        float yaw = view.yaw() + yawOffset;
-        float pitch = Math.max(-90f, Math.min(90f, view.pitch() + pitchOffset));
         if (view.roll() == 0f) {
-            return FlightAttitude.level(yaw, pitch);
+            return FlightAttitude.level(view.yaw() + yawOffset, Math.max(-90f, Math.min(90f, view.pitch() + pitchOffset)));
         }
-        return new FlightAttitude(yaw, pitch, FlightAttitude.rollToward(yaw, pitch, view.basis().up(), 0f));
+        return view.turn(yawOffset, pitchOffset);
     }
 
     /** Where a third-person camera should stand: {@code distance} back from {@code eye} along {@code forward}. */
@@ -195,6 +195,80 @@ public final class CamCheckMath {
                             + " jitter %.3f° %.3f b (limits %.1f/%.2f)%s",
                     name, pass() ? "PASS" : "WARN", frames, angleMax, angleMean(), ANGLE_MAX, ANGLE_MEAN, positionMax, POSITION_MAX,
                     jitterDegrees, jitterBlocks, JITTER_DEGREES, JITTER_BLOCKS, pushed);
+        }
+    }
+
+    /**
+     * The drawn camera's jumps from one frame to the next, across the moments a frame takes the body and lets it go (camcheck-board-leave),
+     * where no expected view is known: the camera may ease its roll there ({@code client/camera/CameraSettle}), at most {@code easeRate}
+     * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it, not
+     * jump. Each frame: its forward, up and place, and the body's feet as drawn.
+     */
+    public static final class Jumps {
+        private final double easeRate;
+        private Vec3 lastForward;
+        private Vec3 lastUp;
+        private Vec3 lastOffset;
+        private int frames;
+        private double turnExcess;
+        private double moveMax;
+        private int turnAt = -1;
+        private int moveAt = -1;
+
+        public Jumps(double easeRate) {
+            this.easeRate = easeRate;
+        }
+
+        /** Adds a frame drawn {@code seconds} after the last. */
+        public void add(Vec3 forward, Vec3 up, Vec3 pos, Vec3 feet, double seconds) {
+            Vec3 f = forward.normalize();
+            Vec3 u = up.normalize();
+            Vec3 offset = pos.subtract(feet);
+            if (lastForward != null) {
+                double turned = Math.max(degreesBetween(lastForward, f), degreesBetween(lastUp, u));
+                double excess = turned - easeRate * Math.min(seconds, 0.1);
+                if (excess > turnExcess) {
+                    turnExcess = excess;
+                    turnAt = frames;
+                }
+                // The last offset in the last camera's axes, laid on this camera's: what a camera turning about the body would give.
+                Vec3 lastRight = lastForward.cross(lastUp);
+                Vec3 right = f.cross(u);
+                Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
+                double moved = offset.subtract(carried).length();
+                if (moved > moveMax) {
+                    moveMax = moved;
+                    moveAt = frames;
+                }
+            }
+            frames++;
+            lastForward = f;
+            lastUp = u;
+            lastOffset = offset;
+        }
+
+        public int frames() {
+            return frames;
+        }
+
+        /** The most a frame turned past the ease's rate, degrees (never below 0 once two frames are in). */
+        public double turnExcess() {
+            return turnExcess;
+        }
+
+        /** The most the camera's place off the feet moved in a frame beyond the turn, blocks. */
+        public double moveMax() {
+            return moveMax;
+        }
+
+        public boolean pass() {
+            return frames > 1 && turnExcess <= JITTER_DEGREES && moveMax <= JITTER_BLOCKS;
+        }
+
+        public String words() {
+            return String.format(Locale.ROOT, ", frame to frame (%d frames): a frame's turn past the ease %.3f° (limit %.1f, frame %d),"
+                    + " a jump off the feet %.3f b (limit %.2f, frame %d)", frames, Math.max(0.0, turnExcess), JITTER_DEGREES, turnAt, moveMax,
+                    JITTER_BLOCKS, moveAt);
         }
     }
 
