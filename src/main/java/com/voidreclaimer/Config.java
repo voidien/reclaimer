@@ -532,6 +532,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue JUMP_FAR_CHUNKS;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_REACH;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_MARGIN;
+    public static final ModConfigSpec.IntValue CC_HUD_LINES;
+    public static final ModConfigSpec.IntValue CC_HUD_GAUGES;
+    public static final ModConfigSpec.IntValue CC_HUD_RATE;
+    public static final ModConfigSpec.IntValue CC_HUD_WAYPOINTS;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1452,6 +1456,17 @@ public final class Config {
                 .defineInRange("clearReach", 256.0, 0.0, 4_096.0);
         JUMP_CLEAR_MARGIN = BUILDER.comment("Blocks of open space a jumping vessel needs round its hull where it arrives, clear of blocks and of other vessels.")
                 .defineInRange("clearMargin", 8.0, 0.0, 256.0);
+        BUILDER.pop();
+
+        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API). Checked on the server.").push("cc");
+        CC_HUD_LINES = BUILDER.comment("Text lines all of one player's computers may show on the HUD together.")
+                .defineInRange("hudLines", 16, 0, 64);
+        CC_HUD_GAUGES = BUILDER.comment("Gauges all of one player's computers may show on the HUD together.")
+                .defineInRange("hudGauges", 8, 0, 32);
+        CC_HUD_RATE = BUILDER.comment("Changes to the HUD one computer may make a second; a change past it is refused.")
+                .defineInRange("hudRate", 10, 1, 100);
+        CC_HUD_WAYPOINTS = BUILDER.comment("Waypoints all of one player's computers may keep together. They count toward jump.mostMarks too.")
+                .defineInRange("hudWaypoints", 16, 0, 1_000);
         BUILDER.pop();
     }
 

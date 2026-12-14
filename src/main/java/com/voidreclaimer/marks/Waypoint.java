@@ -26,7 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * @param at        the point, in the world
  * @param colour    its colour on the HUD and in the list, as 0xRRGGBB
  * @param shown     whether the HUD shows it
- * @param source    who made it: {@link #PLAYER}, or later a computer's kind; kept as saved for a source no mod knows now
+ * @param source    who made it: {@link #PLAYER}, or a computer's program, {@code void_reclaimer:computer/<id>} ({@code ProgramHud}); kept as
+ *                  saved for a source no mod knows now
  */
 public record Waypoint(String name, ResourceKey<Level> dimension, Vec3 at, int colour, boolean shown, ResourceLocation source) {
     /** The longest name a waypoint keeps, in characters: an anvil's. */
@@ -89,10 +90,15 @@ public record Waypoint(String name, ResourceKey<Level> dimension, Vec3 at, int c
      * most {@link #LONGEST_NAME} characters. Empty for a name with nothing left, which a waypoint refuses.
      */
     public static String cleanName(String raw) {
+        return clean(raw, LONGEST_NAME);
+    }
+
+    /** Plain text as {@link #cleanName} keeps a name, at most {@code longest} characters: a program's HUD lines too ({@code ProgramPanel}). */
+    public static String clean(String raw, int longest) {
         StringBuilder out = new StringBuilder();
         raw.replaceAll("§.?", "").codePoints().filter(c -> !Character.isISOControl(c)).forEach(out::appendCodePoint);
         String stripped = out.toString().strip();
-        return stripped.codePointCount(0, stripped.length()) <= LONGEST_NAME ? stripped
-                : stripped.substring(0, stripped.offsetByCodePoints(0, LONGEST_NAME)).strip();
+        return stripped.codePointCount(0, stripped.length()) <= longest ? stripped
+                : stripped.substring(0, stripped.offsetByCodePoints(0, longest)).strip();
     }
 }

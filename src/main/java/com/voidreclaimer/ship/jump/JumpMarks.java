@@ -30,7 +30,7 @@ public final class JumpMarks {
 
     /**
      * Marks where {@code player} is as {@code name} (kept clean, {@link JumpPlaces#cleanName}): a waypoint of that name moves here,
-     * keeping its colour and whether the HUD shows it. Empty when the player already has {@code jump.mostMarks} other waypoints, or the
+     * keeping its colour and whether the HUD shows it, and becomes the player's own (one a program made is theirs from then on, a jump place). Empty when the player already has {@code jump.mostMarks} other waypoints, or the
      * name is empty once clean, and nothing changes.
      */
     public static Optional<Waypoint> mark(ServerPlayer player, String name) {
@@ -42,7 +42,7 @@ public final class JumpMarks {
      * {@link #mark}, and a dimension no level has now is kept as named, as a mark saved with a mod's dimension is when the mod is gone.
      */
     public static Optional<Waypoint> markAt(ServerPlayer player, String name, ResourceKey<Level> dimension, Vec3 at) {
-        Waypoint mark = PlayerWaypoints.of(player).named(name).map(old -> old.at(dimension, at).named(name)).orElseGet(() -> Waypoint.mark(name, dimension, at));
+        Waypoint mark = PlayerWaypoints.of(player).named(name).map(old -> new Waypoint(name, dimension, at, old.colour(), old.shown(), Waypoint.PLAYER)).orElseGet(() -> Waypoint.mark(name, dimension, at));
         return PlayerWaypoints.put(player, mark).done() ? Optional.of(mark) : Optional.empty();
     }
 
