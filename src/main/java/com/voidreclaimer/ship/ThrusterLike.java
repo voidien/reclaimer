@@ -21,4 +21,12 @@ public interface ThrusterLike {
      * sits; a thruster that is not told anything falls back to redstone.
      */
     void setCommandedThrottle(double throttle);
+
+    /**
+     * Whether a computer has set its power ({@code setPower}) and holds it: then it is the computer's, and a Helm flies the ship with the
+     * other thrusters, leaving it out of its sums (the owner's answer {@code n1214e-q-thr-helm}).
+     */
+    default boolean computerHeld() {
+        return false;
+    }
 }

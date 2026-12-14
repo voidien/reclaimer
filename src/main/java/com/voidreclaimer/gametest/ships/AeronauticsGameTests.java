@@ -797,6 +797,61 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * A thruster a computer has set is the computer's (n1214e-q-thr-helm): a script flies the ship ahead at full, a second computer sets
+     * the stern engine's power to 5, and the Helm leaves it there, commanding it nothing and counting on it for no push (its acceleration
+     * drops, and its readout flies one thruster fewer), until the computer lets go; then the Helm flies it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHelmLeavesAComputersThrusterAlone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(399_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var thrusters = new com.voidreclaimer.compat.cc.ThrusterPeripheral();
+        var pilot = new CCPeripheralGameTests.TestComputer("back");
+        var engineer = new CCPeripheralGameTests.TestComputer("front");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                var engine = sternEngine(helper, space, pos);
+                scriptInput(helper, helm, pilot, 1, 0, 0, 0, 0, 0);
+                helper.runAfterDelay(3, () -> {
+                    double flown = engine.throttle();
+                    double before = helm.acceleration();
+                    int counted = helm.readout().thrusters();
+                    try {
+                        thrusters.setPower(engine, engineer, 5);
+                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                        helper.fail("setPower refused: " + e.getMessage());
+                    }
+                    helper.runAfterDelay(3, () -> {
+                        double held = engine.throttle();
+                        double heldAcceleration = helm.acceleration();
+                        int heldCounted = helm.readout().thrusters();
+                        boolean let = thrusters.release(engine, engineer);
+                        helper.runAfterDelay(3, () -> {
+                            double back = engine.throttle();
+                            removeShip(server, space, pos);
+                            if (flown < 0.85 || before <= 0.0) {
+                                helper.fail("the script does not fly the engine: throttle " + flown + ", acceleration " + before);
+                            } else if (Math.abs(held - 5.0 / 15.0) > 1e-9) {
+                                helper.fail("the Helm commanded the engine a computer holds: throttle " + held);
+                            } else if (heldAcceleration >= before || heldCounted != counted - 1) {
+                                helper.fail("the Helm counts on the engine a computer holds: acceleration " + heldAcceleration + ", before " + before
+                                        + "; it flies " + heldCounted + " thrusters, before " + counted);
+                            } else if (!let || back < 0.85) {
+                                helper.fail("let go (" + let + "), the Helm does not fly the engine again: throttle " + back);
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
      * CC item 2, PR B: the player wins. A pilot taking the seat flies the ship, and the script's axes are not kept, neither what it had
      * set nor what it sets while the pilot sits, so the ship does not lurch when the pilot gets up; the script is the Helm's again
      * then, and flies once it sets its input anew.

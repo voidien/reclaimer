@@ -99,6 +99,7 @@ public final class CCCompat {
             for (var source : all()) {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);
             }
+            dan200.computercraft.api.ComputerCraftAPI.registerAPIFactory(ComputerBootWatch.factory());
             VoidReclaimer.LOGGER.info("CC: Tweaked found: registered {} peripheral sources", all().size());
         }
     }
