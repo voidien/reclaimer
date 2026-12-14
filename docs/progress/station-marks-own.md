@@ -5,6 +5,7 @@ The owner's "Build it" on `n1213a-idea-station-marks-own`. Each entry of the lev
 - Checked at the 12-13 stretch's end (2026-12-14): `tools/light.sh ./gradlew compileJava compileTestJava fastTest` passes on 72dca5791; the faults, the GameTests and `tools/verify.sh` are still to run, and the protocol goes to 11 (the pack holds 10), bumped then.
 - Not seen in a client: the marks are filtered by a one-line predicate the unit test covers; seeing it needs two players (`docs/PLAYTEST.md` 9d now has a check for it).
 - Left: a heart placed by a machine (a Create Deployer) records the machine's fake player if it has one, and so shows to no one; no sharing of marks between players yet.
+- Review (main session, 2026-12-14, no must-fix): only the HUD marks are filtered, not the station lists in screens, drone charging or the CC peripheral, so this is no full ownership split; `aPlacedCoreListsItsBuilder` covers the Core only (an Anchor that stopped recording its placer fails no test). Still to do before landing: a two-player look (`mp.sh`: each player sees only their own station's mark and an unowned one), written as `Client look:`.
 
 ## Decisions pending (for the owner)
 - (n1213c-q-station-marks-unowned) A station whose heart has no recorded builder (one placed by a machine, or by a command) shows its mark to everyone. Undo: show it to no one.
