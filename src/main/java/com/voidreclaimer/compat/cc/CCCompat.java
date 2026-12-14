@@ -94,6 +94,7 @@ public final class CCCompat {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(CCEventBridge.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(VesselSensorWatch.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(RelayModems.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(ComputerPlacers.class);
             dan200.computercraft.api.ForgeComputerCraftAPI.registerGenericCapability(ControlSettingsPeripheral.CAPABILITY);
             for (var source : all()) {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);

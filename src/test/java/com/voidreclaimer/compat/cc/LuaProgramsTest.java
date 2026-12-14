@@ -382,6 +382,176 @@ class LuaProgramsTest {
         assertTrue(dock("__helm.approachDock = function() return false end").out().get(1).startsWith("ERR: The Helm did not take the command"));
     }
 
+    /**
+     * Notes what a program told a stand-in in its output as {@code call: <what>} lines, which {@link #calls} reads and {@link #said} leaves
+     * out: the Helm's {@code listen} and {@code clearAutopilot} are noted so too.
+     */
+    private static final String CALLS = """
+            function call(text) __out[#__out + 1] = "call: " .. text end
+            __helm.listen = function() call("listen") end
+            __helm.clearAutopilot = function() call("clearAutopilot") end
+            """;
+
+    private static List<String> calls(LuaRun.Result result) {
+        return result.out().stream().filter(line -> line.startsWith("call: ")).map(line -> line.substring(6)).toList();
+    }
+
+    private static List<String> said(LuaRun.Result result) {
+        return result.out().stream().filter(line -> !line.startsWith("call: ")).toList();
+    }
+
+    /**
+     * The Helm of a vessel {@code goto} flies (n1214w-idea-vr-goto-intercept): it reads where it is and how fast from {@code __at} and
+     * {@code __speed}, which a test's events move on, and its hold has number 9.
+     */
+    private static final String GOTO_HELM = CALLS + """
+            __at = { x = 0, y = 80, z = 0 }
+            __speed = 2
+            __helm.holdPosition = function(x, y, z) call(string.format("holdPosition %s %s %s", x, y, z)); return true end
+            __helm.getAutopilot = function() return { command = "holdPosition", serial = 9, x = 10, y = 80, z = 0 } end
+            __helm.getLastAutopilotEnd = function() return nil end
+            __helm.getPosition = function() return __at end
+            __helm.getVelocity = function() return { speed = __speed } end
+            """;
+
+    private static LuaRun.Result goTo(String setup, String... args) throws IOException {
+        return run(EVENTS + GOTO_HELM + setup, "goto", args);
+    }
+
+    @Test
+    void gotoHoldsTheSpotAndSaysItIsThereWithinHalfABlockAndUnderATenthOfABlockASecond() throws IOException {
+        // Each timer moves the vessel on: 4 blocks out, then 0.4 out but still moving at 0.3, then 0.4 out at 0.05, which is there.
+        LuaRun.Result result = goTo("""
+                local steps = { { 6, 2 }, { 9.6, 0.3 }, { 9.6, 0.05 } }
+                __events = { { "timer", 1 }, { "timer", 1 }, { "timer", 1 } }
+                __helm.getPosition = function()
+                  local step = table.remove(steps, 1)
+                  __at = { x = step[1], y = 80, z = 0 }
+                  __speed = step[2]
+                  return __at
+                end
+                """, "10", "80", "0");
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Flying to 10 80 0. Hold Ctrl+T to stop.",
+                "term: 4.0 blocks to go, at 2.0 blocks a second",
+                "term: 0.4 blocks to go, at 0.3 blocks a second",
+                "",
+                "There: within half a block of the spot.",
+                "In a few seconds the Helm holds the vessel still, until a pilot sits or a script flies it."), said(result));
+        assertTrue(calls(result).contains("holdPosition 10 80 0"), "the spot goes to the Helm as typed: " + result);
+    }
+
+    @Test
+    void gotoSaysHowItsHoldEndedFromTheEventOrTheHelmAndStopsOnCtrlT() throws IOException {
+        LuaRun.Result pilot = goTo("""
+                __events = { { "vr_autopilot_done", "top", "holdPosition", "pilot", 9, false } }
+                """, "10", "80", "0");
+        assertNull(pilot.error());
+        assertEquals(List.of("Flying to 10 80 0. Hold Ctrl+T to stop.", "", "A pilot took the Helm."), said(pilot));
+        LuaRun.Result lost = goTo("""
+                __helm.getLastAutopilotEnd = function() return { serial = 9, command = "holdPosition", reason = "replaced", byScript = false } end
+                __events = { { "timer", 1 } }
+                """, "10", "80", "0");
+        assertEquals("Another command, or another computer, took the Helm.", said(lost).get(2));
+        LuaRun.Result older = goTo("""
+                __events = { { "vr_autopilot_done", "top", "holdPosition", "replaced", 8, true }, { "terminate" } }
+                __helm.getOnScriptLoss = function() return "coast" end
+                """, "10", "80", "0");
+        assertNull(older.error());
+        assertEquals(List.of("Flying to 10 80 0. Hold Ctrl+T to stop.", "", "Stopped.", "In a few seconds the Helm lets go and the vessel coasts."), said(older),
+                "an older command's end is not this one's, and Ctrl+T clears the hold");
+        assertTrue(calls(older).contains("clearAutopilot"));
+    }
+
+    @Test
+    void gotoPrintsAPlainUsageLineAndRefusesBeforeItFlies() throws IOException {
+        String usage = "Usage: goto <x> <y> <z>";
+        assertEquals(List.of(usage), said(goTo("")));
+        assertEquals(List.of(usage), said(goTo("", "1", "2")));
+        assertEquals(List.of(usage), said(goTo("", "1", "two", "3")));
+        assertEquals(List.of(usage), said(goTo("", "1", "2", "3", "4")));
+        assertTrue(said(run("", "goto", "1", "2", "3")).get(0).startsWith("ERR: No Helm found."));
+        assertEquals(List.of("ERR: This Helm is not built into a ship."), said(goTo("__helm.isOnShip = function() return false end", "1", "2", "3")));
+        assertEquals(List.of("ERR: A Docking Clamp holds the vessel. Undock it first."), said(goTo("__helm.isDocked = function() return true end", "1", "2", "3")));
+        assertEquals(List.of("ERR: Ada sits at the Helm: a pilot flies, not this computer."), said(goTo("__helm.getPilot = function() return 'Ada' end", "1", "2", "3")));
+        assertTrue(said(goTo("__helm.holdPosition = function() return false end", "1", "2", "3")).get(1).startsWith("ERR: The Helm did not take the command"));
+    }
+
+    /**
+     * A Vessel Sensor that sees the vessel Lead 12 blocks east, and a Helm that turns to it (its facing command, number 4, is reached at the
+     * second look) and then keeps pace with it (number 5).
+     */
+    private static final String INTERCEPT = CALLS + """
+            __sensor = {
+              scan = function() return { { id = "u1", name = "Lead", x = 12, y = 0, z = 0, distance = 12 }, { id = "u2", name = "Far", x = 0, y = 0, z = 90, distance = 90 } } end,
+              range = function(dx, dy, dz, reach) call(string.format("range %s %s %s %s", dx, dy, dz, reach)); return { distance = 10.5, x = 0, y = 0, z = 0, block = "minecraft:stone", vessel = "Lead" } end,
+            }
+            __devices["void_reclaimer:vessel_sensor"] = __sensor
+            __command = nil
+            __looks = 0
+            __helm.faceDirection = function(x, y, z) call(string.format("faceDirection %s %s %s", x, y, z)); __command = "face"; return true end
+            __helm.matchVelocity = function() call("matchVelocity"); __command = "match"; return true end
+            __helm.getAutopilot = function()
+              if __command == "face" then
+                __looks = __looks + 1
+                return { command = "faceDirection", serial = 4, reached = __looks > 2 }
+              elseif __command == "match" then
+                return { command = "matchVelocity", serial = 5, vessel = "Lead" }
+              end
+            end
+            __helm.getLastAutopilotEnd = function() return nil end
+            __helm.getVelocity = function() return { speed = 1.5 } end
+            """;
+
+    private static LuaRun.Result intercept(String setup, String... args) throws IOException {
+        return run(EVENTS + INTERCEPT + setup, "intercept", args);
+    }
+
+    @Test
+    void interceptTurnsTowardTheNearestVesselThenKeepsPaceUntilItIsLost() throws IOException {
+        LuaRun.Result result = intercept("""
+                __events = { { "timer", 1 }, { "timer", 1 }, { "vr_autopilot_done", "top", "faceDirection", "replaced", 4, true }, { "timer", 1 },
+                  { "vr_autopilot_done", "top", "matchVelocity", "out_of_range", 5, false } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Turning toward Lead. Hold Ctrl+T to stop.",
+                "term: Turning toward Lead",
+                "",
+                "Facing Lead. Keeping pace with Lead.",
+                "term: Keeping pace at 1.5 blocks a second",
+                "",
+                "It is out of range now, or gone.",
+                "In a few seconds the Helm holds the vessel still, until a pilot sits or a script flies it."), said(result));
+        assertEquals(List.of("range 12 0 0 12", "listen", "faceDirection 12 0 0", "matchVelocity"),
+                calls(result).stream().filter(c -> c.startsWith("range") || c.equals("listen") || c.startsWith("faceDirection") || c.equals("matchVelocity")).toList(),
+                "one ray to the nearest contact, then the turn toward it, then the match");
+    }
+
+    @Test
+    void interceptRefusesWhenNothingIsInReachSomethingIsInTheWayOrTheSensorHasNoPower() throws IOException {
+        assertEquals(List.of("Usage: intercept"), said(intercept("", "Lead")));
+        assertEquals(List.of("No vessel in reach of the Vessel Sensor."), said(intercept("__sensor.scan = function() return {} end")));
+        assertEquals(List.of("ERR: Something is in the way of Lead: void_reclaimer:asteroid_rock, 6 blocks out."),
+                said(intercept("__sensor.range = function() return { distance = 6.2, x = 0, y = 0, z = 0, block = 'void_reclaimer:asteroid_rock' } end")));
+        assertEquals(List.of("ERR: intercept: Out of power: a scan takes 200 FE, 50 stored"),
+                said(intercept("__sensor.scan = function() error('Out of power: a scan takes 200 FE, 50 stored') end")));
+        assertTrue(said(intercept("__devices['void_reclaimer:vessel_sensor'] = nil")).get(0).startsWith("ERR: No Vessel Sensor found."));
+        assertEquals(List.of("ERR: Ada sits at the Helm: a pilot flies, not this computer."), said(intercept("__helm.getPilot = function() return 'Ada' end")));
+    }
+
+    @Test
+    void interceptStopsOnCtrlTWhileItTurns() throws IOException {
+        LuaRun.Result result = intercept("""
+                __events = { { "timer", 1 }, { "terminate" } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("Turning toward Lead. Hold Ctrl+T to stop.", "term: Turning toward Lead", "", "Stopped.",
+                "In a few seconds the Helm holds the vessel still, until a pilot sits or a script flies it."), said(result));
+        assertTrue(calls(result).contains("clearAutopilot") && !calls(result).contains("matchVelocity"));
+    }
+
     /** CC's {@code shell.execute}, which a test cannot have without the shell: each call is noted as {@code RAN}, the path and the arguments. */
     private static final String SHELL = """
             shell = { execute = function(path, ...) print("RAN", path, ...) return true end }
@@ -389,12 +559,14 @@ class LuaProgramsTest {
 
     private static final List<String> VR_LIST = List.of(
             "vr <command>: Void Reclaimer's programs",
-            "  survey [word]  ore near a scanner or prospector",
-            "  vessels        vessels near a Vessel Sensor",
-            "  dock           fly in to a free Docking Clamp",
-            "  mine [word]    a turtle digs the nearest ore",
-            "  status         the Cortex's readings of the body",
-            "  here           where the Helm or Cortex says this computer stands",
+            "  survey [word]    ore near a scanner or prospector",
+            "  vessels          vessels near a Vessel Sensor",
+            "  dock             fly in to a free Docking Clamp",
+            "  mine [word]      a turtle digs the nearest ore",
+            "  status           the Cortex's readings of the body",
+            "  here             where the Helm or Cortex says this computer stands",
+            "  goto <x> <y> <z> fly to a spot and stop",
+            "  intercept        pace the nearest vessel",
             "\"help <command>\" tells more.");
 
     @Test
@@ -416,6 +588,8 @@ class LuaProgramsTest {
         assertEquals(List.of("RAN\t/rom/programs/mine.lua\tiron\t20\tnorth"), run(SHELL, "vr", "mine", "iron", "20", "north").out());
         assertEquals(List.of("RAN\t/rom/programs/status.lua"), run(SHELL, "vr", "status").out());
         assertEquals(List.of("RAN\t/rom/programs/here.lua"), run(SHELL, "vr", "here").out());
+        assertEquals(List.of("RAN\t/rom/programs/goto.lua\t10\t-2.5\t30"), run(SHELL, "vr", "goto", "10", "-2.5", "30").out());
+        assertEquals(List.of("RAN\t/rom/programs/intercept.lua"), run(SHELL, "vr", "intercept").out());
     }
 
     @Test
@@ -2875,12 +3049,14 @@ class LuaProgramsTest {
     @Test
     void vrCompletesItsCommandsAndWhatIsLeftToTypeOfEach() throws IOException {
         assertEquals(List.of(
-                "[survey |vessels |dock |mine |status |here |help ]",
+                "[survey |vessels |dock |mine |status |here |goto |intercept |help ]",
                 "[urvey |tatus ]",
                 "[ine ]",
                 "[re |lp ]",
                 "[ ]",
-                "[]"), completions("""
+                "[]",
+                "[oto ]",
+                "[ntercept ]"), completions("""
                 local vr = "rom/programs/vr.lua"
                 ask(vr, 1, "", "vr")
                 ask(vr, 1, "s", "vr")
@@ -2888,6 +3064,8 @@ class LuaProgramsTest {
                 ask(vr, 1, "he", "vr")
                 ask(vr, 1, "status", "vr")
                 ask(vr, 1, "x", "vr")
+                ask(vr, 1, "g", "vr")
+                ask(vr, 1, "i", "vr")
                 """), "each word that starts with what is typed, the rest of it and a space; a word typed whole gives the space; nothing matches nothing");
     }
 
