@@ -272,6 +272,13 @@ end
 
 ## Three complete programs
 
+The first two are bundled in CC's ROM now (the owner's "Build it", n1214w-idea-vr-goto-intercept): run `vr goto <x> <y> <z>` or
+`vr intercept` on any computer aboard, and `help goto` or `help intercept` for what they do. The bundled copies, in `/rom/programs/`, add
+what a shipped program needs around the bones below: a plain usage line, a plain word for each missing block, one status line, Ctrl+T to stop
+and how each command ended. `intercept` waits for each command's end in one loop that reads `os.pullEventRaw` and a one-second timer (as
+`dock` does) in place of `parallel.waitForAny`, and the bundled `goto` leaves the Helm's `setOnScriptLoss` as it was set. The third, alarm,
+stays here.
+
 **1. goto: fly to a spot and hold it.** `holdPosition(x, y, z)` never ends by itself, so the program watches the distance and stops
 watching once the ship is there; the Helm goes on holding the spot until the script is lost, then parks (`setOnScriptLoss`).
 

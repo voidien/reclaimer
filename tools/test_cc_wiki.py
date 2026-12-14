@@ -61,7 +61,7 @@ class ReadsTheCode(unittest.TestCase):
         self.assertTrue(any(s.startswith('Helm') for s in done['told_at']), done['told_at'])
 
     def test_used_by_follows_the_variable(self):
-        self.assertEqual(M['lua'][('void_reclaimer:helm', 'getLastAutopilotEnd')], ['programs/dock.lua'])
+        self.assertEqual(M['lua'][('void_reclaimer:helm', 'getLastAutopilotEnd')], ['programs/dock.lua', 'programs/goto.lua', 'programs/intercept.lua'])
         self.assertIn('programs/vessels.lua', M['lua'][('void_reclaimer:vessel_sensor', 'scan')], 'pcall(sensor.scan) is a call')
         self.assertNotIn(('void_reclaimer:vessel_sensor', 'getPosition'), M['lua'], "here's helm.getPosition() is the Helm's, not the sensor's")
 
