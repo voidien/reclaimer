@@ -340,7 +340,7 @@ What a player can do at the anchor by hand.
 `share` and `unshare` on a Station Core or Station Anchor work only from a computer its builder placed, or one an operator placed (permission level 2 by the server's operator list, read when the computer calls, so an operator's computer works while the operator is offline and stops once they are no longer one; the owner's answers `n1214e-q-cc-share-who` and `n1214e-q-cc-placer-kinds`). `sharedWith()` and `getBuilder()` work from any computer. Who counts as a computer's placer:
 
 - a Computer or Advanced Computer (or a Command Computer): the player who placed its block by hand. A machine (a Deployer, any fake player) placing it records nobody. A computer placed before this rule came in (2026-12-14) counts as nobody until it is broken and placed again.
-- a Turtle: whoever CC: Tweaked itself recorded as placing it.
+- a Turtle: whoever CC: Tweaked itself recorded as placing it, but only when that player placed it by hand. A turtle a machine placed (a Deployer, another turtle, any fake player) is nobody's, even though CC records the machine's player as its owner, until a player places it by hand again. Moving keeps it as it was.
 - a Pocket Computer: the player holding it.
 - several running computers with one id (a copy): someone only when all of them have the same placer.
 
