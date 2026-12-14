@@ -30,6 +30,8 @@ abstract class GameTestBatchChunkMixin {
         com.voidreclaimer.gametest.WaitSpots.batchStarts();
         if (GameTestFilter.releasesChunks()) {
             for (ServerLevel each : level.getServer().getAllLevels()) {
+                // The batch before's catch-up landings stand a while on tickets of their own (catchup-batch-tickets).
+                com.voidreclaimer.ship.motion.ShipCatchUp.letGoOfHolds(each);
                 for (long chunk : new LongArrayList(each.getForcedChunks())) {
                     each.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
                 }

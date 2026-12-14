@@ -470,7 +470,33 @@ public final class ShipCatchUp {
         int x0 = Mth.floor(area.minX) >> 4, x1 = Mth.floor(area.maxX) >> 4, z0 = Mth.floor(area.minZ) >> 4, z1 = Mth.floor(area.maxZ) >> 4;
         ChunkPos middle = new ChunkPos((x0 + x1) >> 1, (z0 + z1) >> 1);
         int out = Math.max(Math.max(middle.x - x0, x1 - middle.x), Math.max(middle.z - z0, z1 - middle.z)) + 1;
-        level.getChunkSource().addRegionTicket(type, middle, Math.min(out, MOST_CHUNKS), middle);
+        int radius = Math.min(out, MOST_CHUNKS);
+        level.getChunkSource().addRegionTicket(type, middle, radius, middle);
+        // Written down until it lapses, so a GameTest batch can let go of the batch before's (letGoOfHolds).
+        long now = level.getGameTime();
+        Map<Held, Long> held = HELD.computeIfAbsent(level, l -> new java.util.LinkedHashMap<>());
+        held.values().removeIf(until -> until < now);
+        held.put(new Held(type, middle, radius), now + type.timeout());
+    }
+
+    /** A region ticket {@link #hold} added: its type, its middle (also its value) and how far out it reaches. */
+    private record Held(TicketType<ChunkPos> type, ChunkPos middle, int radius) {}
+
+    /** Each level's tickets {@link #hold} added that may still stand, with the game time each lapses. Server thread only. */
+    private static final Map<ServerLevel, Map<Held, Long>> HELD = new WeakHashMap<>();
+
+    /**
+     * Takes away every ticket {@link #hold} added in {@code level} that still stands. Test infrastructure only
+     * ({@code GameTestBatchChunkMixin}, as a batch starts): a landing a test waits on to load was found loaded already by the batch
+     * before's landing ticket, which stands {@link #LANDING}'s 100 ticks, and the catch-up never waited (catchup-batch-tickets).
+     */
+    public static void letGoOfHolds(ServerLevel level) {
+        Map<Held, Long> held = HELD.remove(level);
+        if (held != null) {
+            for (Held one : held.keySet()) {
+                level.getChunkSource().removeRegionTicket(one.type(), one.middle(), one.radius(), one.middle());
+            }
+        }
     }
 
     /**
