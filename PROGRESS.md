@@ -298,16 +298,8 @@ Each is a row on the Running page (`n1117w-*`), with the plan built on the first
 - `n1209n-da-pins-tests-folder` (tools and tests, decided alone): `HudMarksGameTests` is in `gametest/control/`, as the GameTest placement rule wants, and the restart pair in `gametest/control/RestartGameTests`.
 - (Decided alone: test aid.) The GameTest server runs with no derelicts (`derelictShare` 0), as it does with drifting rocks.
 - (n1212c-da-speedcheck-drift) Built under the standing yes (read-only debug): `debug speedcheck` names what carries the body now and counts the windows let go off a drift. Closes: n1212c-idea-speedcheck-frame.
-- (n1213c-da-camcheck-replay) The cursor is recorded per frame and replayed by time (each move once, at the first replay frame past its time), the keys per tick; a seat other than a Helm's is replayed free on thrusters, and the recording stops itself at 5 minutes.
-- (n1213c-q-let-go-eyes) Built the recommended ease: a let-go or a hold eases the camera's eyes between the frame's up and the world's with the view's roll ease (180°/s, about a second from upside down), client only; the crosshair's ray and the box move at once.
-- (n1213c-d-jumps-ease-allowance) Decided alone (a test tool): the camcheck frame-to-frame check allows the eyes' swing at the roll ease's rate, by the larger of the camera's distance and the eye height.
-- (n1213c-da-carried-trace-switch) `/vrclient carriedtrace on` switches only the client's lines on (the server's still need `-D`), and the summary lives in the client command, not in the server's `debug flight`.
 - (n1212c-da-dampener-pick-verdict) The client takes a picked frame only from the server's verdict (`DampenerFrameVerdictPayload`); a refusal is silent (no action bar line), the readout still naming the frame it has (undo: an action bar line on a refusal).
 - (n1212c-da-dampener-pick-rocks) The key never picks a loose rock (a towed rock or a piece broken off one), by the names `RockJoints.isRock` reads; the automatic pick is unchanged (undo: rocks pickable, named in the readout).
-- (n1213c-da-freelook-rolled-axes) A rolled flyer's Free Look and orbit camera swing about the body's own up and right as the screen shows them, not the world's up, whatever `camera.freeFlightTurn` says: the camera's roll can only agree with that swing. Unrolled views and the front view are as before.
-- (n1213c-da-limit-brake-while-thrusting) Thrust held while the limit brakes a faster body down costs thrust and the brake together, as the body is braking; the dampener's brake is charged only with no thrust held, because it does not brake then.
-- (n1213c-da-limit-braking-slack) The server charges the limit's braking only above the limit by 0.001 blocks a tick (as the dampener's `isBraking` threshold), judged by the speed it measures from the vessel, so a body riding at the limit is not charged by rounding.
-- (n1213c-da-limit-wanted-on-input) Whether a player wants the limit rides on the thruster input payload (a flag, not saved; protocol 10) rather than a saved flight setting: the key stays a client-config switch as built, and an old save loads as before.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
