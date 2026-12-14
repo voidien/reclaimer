@@ -39,7 +39,9 @@ public final class BlackHoleHudLine {
     private BlackHoleHudLine() {}
 
     static void piece(Player player, int room, List<HudPiece> out) {
-        if (!ModDimensions.isDeepSpace(player.level()) || player instanceof LocalPlayer local && ClientPilotController.isPiloting(local)) {
+        // At a Helm the pilot's rows say it for the vessel, unless they wait for the HUD Link (HudGate): the body's row then warns instead.
+        if (!ModDimensions.isDeepSpace(player.level())
+                || player instanceof LocalPlayer local && ClientPilotController.isPiloting(local) && HudGate.shows(HudGate.PILOT_ROWS)) {
             return;
         }
         BlackHoleNearPayload hole = ClientBlackHole.get();

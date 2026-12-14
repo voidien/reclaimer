@@ -62,6 +62,25 @@ public final class HudKeepOut {
         CLAIMS.put(id, new KeepOut.Claim(rect(graphics, x1, y1, x2, y2), Util.getMillis(), true));
     }
 
+    /** The top pieces' claims: the corners' and the top centre's, which the program panels start under. */
+    private static final java.util.Set<String> TOP_PIECES = java.util.Set.of("signal_bars", "signal_map", "swarm_status", "top_centre", "pinned_objective");
+
+    /**
+     * How far down the top pieces that reach right of {@code x} end, in GUI pixels, their pad included: 0 for none. From what they claimed
+     * lately, so a piece drawn later in the frame counts from the frame before ({@link ProgramPanelsLayer}).
+     */
+    static int topPiecesBottom(int x) {
+        long now = Util.getMillis();
+        int bottom = 0;
+        for (Map.Entry<String, KeepOut.Claim> claim : CLAIMS.entrySet()) {
+            int[] rect = claim.getValue().rect();
+            if (TOP_PIECES.contains(claim.getKey()) && now - claim.getValue().at() <= FRESH_MS && rect[2] > x) {
+                bottom = Math.max(bottom, rect[3]);
+            }
+        }
+        return bottom;
+    }
+
     static List<int[]> rects() {
         return KeepOut.fresh(CLAIMS.values(), Util.getMillis(), FRESH_MS, false);
     }

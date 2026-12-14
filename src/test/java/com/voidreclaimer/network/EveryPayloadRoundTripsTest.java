@@ -182,6 +182,9 @@ class EveryPayloadRoundTripsTest {
                 Optional.of(new GravimeterPayload.Vessel(new com.voidreclaimer.space.OrbitPlot.Hole(new Vec3(1.5e6 + 0.5, 64.25, -2e6 - 0.75), 4.5e6, 48.0, 960.0),
                         new Vec3(1.5e6 + 300.125, 70.5, -2e6 + 12.25), new Vec3(-1.5, 0.25, 96.125)))));
         s.put("SwarmStatusPayload", () -> new SwarmStatusPayload(Optional.of(new SwarmStatusPayload.Status(5_000_000_000L, 3, 75, 0))));
+        s.put("HudPanelsPayload", () -> new HudPanelsPayload(List.of(new com.voidreclaimer.marks.ProgramPanel(12, "Reactor",
+                List.of(new com.voidreclaimer.marks.ProgramPanel.Line(1, "Fuel 82%", 0x55FF55), new com.voidreclaimer.marks.ProgramPanel.Line(3, "Online", -1)),
+                List.of(new com.voidreclaimer.marks.ProgramPanel.Gauge(2, "Heat", 0.3f, -1))))));
         s.put("GravityFieldsPayload", () -> new GravityFieldsPayload(
                 List.of(new GravitySync.Sent(GravityMode.PLANE, Optional.of(SHIP), new Vec3(1.5e7 + 0.5, 64.5, 2.5), Direction.WEST, 41.2, -0.04,
                         Optional.of(new Vec3(3.5, 4.5, 5.5)))),

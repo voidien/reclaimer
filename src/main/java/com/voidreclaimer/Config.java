@@ -170,6 +170,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue PULSE_RANGE;
     public static final ModConfigSpec.DoubleValue HUM_RANGE;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
+    public static final ModConfigSpec.BooleanValue HUD_NEEDS_LINK;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_SCAN;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_CHECK_TICKS;
@@ -531,6 +532,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue JUMP_FAR_CHUNKS;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_REACH;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_MARGIN;
+    public static final ModConfigSpec.IntValue CC_HUD_LINES;
+    public static final ModConfigSpec.IntValue CC_HUD_GAUGES;
+    public static final ModConfigSpec.IntValue CC_HUD_RATE;
+    public static final ModConfigSpec.IntValue CC_HUD_WAYPOINTS;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -932,6 +937,11 @@ public final class Config {
                 .defineInRange("vesselSensorRayRange", 128, 1, 8192);
         VESSEL_SENSOR_FE_PER_RAY = BUILDER.comment("Forge Energy a Vessel Sensor takes for each rangefinder ray; without it the ray is refused. 0: rays are free.")
                 .defineInRange("vesselSensorFePerRay", 20, 0, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The HUD (docs/design/ui.md, \"HUD Link\"). Sent to the server's players with the rest of this file, so each player's HUD obeys the server's value.").push("hud");
+        HUD_NEEDS_LINK = BUILDER.comment("Whether the HUD waits for a HUD Link fitted in the body's core. Until one is, it shows only health, energy, the dust meter, the hints, the danger warnings and each fitted sensor's own display. false: the whole HUD shows from the start.")
+                .define("needsLink", true);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
@@ -1446,6 +1456,17 @@ public final class Config {
                 .defineInRange("clearReach", 256.0, 0.0, 4_096.0);
         JUMP_CLEAR_MARGIN = BUILDER.comment("Blocks of open space a jumping vessel needs round its hull where it arrives, clear of blocks and of other vessels.")
                 .defineInRange("clearMargin", 8.0, 0.0, 256.0);
+        BUILDER.pop();
+
+        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API). Checked on the server.").push("cc");
+        CC_HUD_LINES = BUILDER.comment("Text lines all of one player's computers may show on the HUD together.")
+                .defineInRange("hudLines", 16, 0, 64);
+        CC_HUD_GAUGES = BUILDER.comment("Gauges all of one player's computers may show on the HUD together.")
+                .defineInRange("hudGauges", 8, 0, 32);
+        CC_HUD_RATE = BUILDER.comment("Changes to the HUD one computer may make a second; a change past it is refused.")
+                .defineInRange("hudRate", 10, 1, 100);
+        CC_HUD_WAYPOINTS = BUILDER.comment("Waypoints all of one player's computers may keep together. They count toward jump.mostMarks too.")
+                .defineInRange("hudWaypoints", 16, 0, 1_000);
         BUILDER.pop();
     }
 
