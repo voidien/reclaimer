@@ -1509,9 +1509,16 @@ public final class CCPeripheralGameTests {
         public final String name;
         public final List<Object[]> events = new java.util.ArrayList<>();
         public boolean attached = true;
+        private final int id;
 
         public TestComputer(String name) {
+            this(name, 0);
+        }
+
+        /** One that answers to the id {@code id}, as the running computer of that id would ({@code compat/cc/ComputerPlacers}). */
+        public TestComputer(String name, int id) {
             this.name = name;
+            this.id = id;
         }
 
         @Override
@@ -1552,7 +1559,7 @@ public final class CCPeripheralGameTests {
 
         @Override
         public int getID() {
-            return 0;
+            return id;
         }
 
         @Override
@@ -2189,7 +2196,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize",
-                    "sharedWith", "share", "unshare");
+                    "getBuilder", "sharedWith", "share", "unshare");
             lua.setName(core, "Relay Nine");
             helper.assertTrue("Relay Nine".equals(lua.getName(core)) && !lua.isAssembled(core) && lua.getFilledSlots(core) == 0, "a fresh core reads wrongly");
             core.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
@@ -2215,7 +2222,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview",
-                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize", "sharedWith", "share", "unshare");
+                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize", "getBuilder", "sharedWith", "share", "unshare");
             anchor.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(anchor) == 500 && lua.getEnergyCapacity(anchor) == com.voidreclaimer.Config.ANCHOR_FE_BUFFER.get()
                     && lua.getEnergyUse(anchor) == com.voidreclaimer.Config.ANCHOR_FE_UPKEEP.get(), "the reserve reads " + lua.getEnergy(anchor) + " of " + lua.getEnergyCapacity(anchor) + ", use " + lua.getEnergyUse(anchor));
@@ -2251,19 +2258,25 @@ public final class CCPeripheralGameTests {
             var anchorLua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var core = place(level, corePos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
             var anchor = place(level, anchorPos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
+            // A computer the builder placed (CCComputerPlacerGameTests places them by hand and tries other placers).
+            BlockPos computerPos = corePos.east(2);
+            var placed = place(level, computerPos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("computercraft", "computer_normal")), BlockEntity.class);
+            placed.setData(com.voidreclaimer.registry.ModAttachments.COMPUTER_PLACER, builder);
+            TestComputer computer = new TestComputer("computer", CCComputerPlacerGameTests.start(placed));
             String found;
             try {
-                String noBuilder = refusal(() -> coreLua.share(core, "vr_cc_share"));
+                String noBuilder = refusal(() -> coreLua.share(core, computer, "vr_cc_share"));
                 core.setOwner(builder);
                 anchor.setOwner(builder);
-                boolean coreShared = coreLua.share(core, "VR_CC_SHARE") && !coreLua.share(core, "vr_cc_share")
+                boolean coreShared = coreLua.share(core, computer, "VR_CC_SHARE") && !coreLua.share(core, computer, "vr_cc_share")
                         && coreLua.sharedWith(core).equals(java.util.List.of("vr_cc_share")) && core.sharedWith().equals(java.util.List.of(friend.getUUID()));
-                String unknown = refusal(() -> coreLua.share(core, "vr_cc_never_seen"));
-                String offline = refusal(() -> coreLua.unshare(core, "vr_cc_never_seen"));
-                boolean coreUnshared = coreLua.unshare(core, "vr_cc_share") && !coreLua.unshare(core, "vr_cc_share") && coreLua.sharedWith(core).isEmpty();
-                boolean anchorShared = anchorLua.share(anchor, "vr_cc_share") && anchorLua.sharedWith(anchor).equals(java.util.List.of("vr_cc_share"))
-                        && anchorLua.unshare(anchor, "vr_cc_share") && anchor.sharedWith().isEmpty();
-                coreLua.share(core, "vr_cc_share");
+                String unknown = refusal(() -> coreLua.share(core, computer, "vr_cc_never_seen"));
+                String offline = refusal(() -> coreLua.unshare(core, computer, "vr_cc_never_seen"));
+                boolean coreUnshared = coreLua.unshare(core, computer, "vr_cc_share") && !coreLua.unshare(core, computer, "vr_cc_share") && coreLua.sharedWith(core).isEmpty();
+                boolean anchorShared = anchorLua.share(anchor, computer, "vr_cc_share") && anchorLua.sharedWith(anchor).equals(java.util.List.of("vr_cc_share"))
+                        && anchorLua.unshare(anchor, computer, "vr_cc_share") && anchor.sharedWith().isEmpty();
+                coreLua.share(core, computer, "vr_cc_share");
                 core.setOwner(builder);
                 boolean sameBuilderKeeps = core.sharedWith().size() == 1;
                 core.setOwner(java.util.UUID.nameUUIDFromBytes("vr_cc_share_other".getBytes()));
@@ -2282,6 +2295,7 @@ public final class CCPeripheralGameTests {
             TestPlayers.remove(friend);
             level.setBlock(corePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(anchorPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(computerPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.assertTrue(found == null, found);
             helper.succeed();
         });

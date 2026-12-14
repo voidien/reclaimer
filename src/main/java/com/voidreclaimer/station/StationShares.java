@@ -73,6 +73,19 @@ public final class StationShares {
     }
 
     /**
+     * Whether a computer placed by {@code placer} may change the list of a station built by {@code owner} (the owner's answer
+     * {@code n1214e-q-cc-share-who}): one its builder placed, or an operator (permission level 2, by the server's operator list, so online or
+     * not). One placed by nobody known never may, and a station with no builder has no list.
+     */
+    public static boolean mayEditFrom(MinecraftServer server, Optional<UUID> placer, @Nullable UUID owner) {
+        if (owner == null || placer.isEmpty()) {
+            return false;
+        }
+        UUID player = placer.get();
+        return owner.equals(player) || server.getProfilePermissions(new com.mojang.authlib.GameProfile(player, name(server, player))) >= 2;
+    }
+
+    /**
      * A player's name: online, else as the server's profile cache last saw them (read by id, which never asks the network), else their
      * id.
      */
