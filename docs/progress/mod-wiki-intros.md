@@ -6,7 +6,8 @@
 
 ## Known issues
 - Until `mod-wiki-spoilers` hides them, the relic entries show their names with "Found in wrecks.", and the Progression section still lists the late milestones' names and hints from the lang (Earthfall and the rest); the intros themselves name none of it.
-- The Ashen Slag and Spire Column lines are neutral ("Found beyond the Atmospheric Portal.", "Appears when a late-game structure assembles"); PR 4 may hide those entries whole.
+- The Ashen Slag and Spire Column lines are neutral ("Found beyond the Atmospheric Portal.", "Appears when a late-game structure assembles"); PR 4 may hide those entries whole. Both in `docs/known-issues/wiki-late-game-shown.md` (added by `docs-1214g`).
+- Tests: `tools/test_mod_wiki.py` (6 new, 21 in all; 9 of 9 faults caught).
 
 ## Decisions pending (for the owner)
 - (n1215b-da-wiki-placeholder) A section intro counts as unwritten while any line starts with `Placeholder:` (the marker PR 1 wrote); `mods.md` is exempt until `mod-wiki-mods` writes it (`NOT_YET` in `tools/mod_wiki.py`). Keep or Undo it.
