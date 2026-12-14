@@ -4,8 +4,11 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/** Which thruster keys are held, packed into a bit set. */
-public record FlightInput(byte bits) {
+/**
+ * Which thruster keys are held, packed into a bit set, and whether the player wants the speed limit near vessels ({@link InteriorSpeedLimit}):
+ * the server charges that limit's braking ({@code ServerFlightHandler}) only for a body whose client says it wants it. Not saved.
+ */
+public record FlightInput(byte bits, boolean speedLimit) {
     private static final int FORWARD = 1;
     private static final int BACK = 1 << 1;
     private static final int LEFT = 1 << 2;
@@ -19,7 +22,12 @@ public record FlightInput(byte bits) {
 
     public static final FlightInput NONE = new FlightInput((byte) 0);
     public static final StreamCodec<ByteBuf, FlightInput> STREAM_CODEC =
-            ByteBufCodecs.BYTE.map(FlightInput::new, FlightInput::bits);
+            StreamCodec.composite(ByteBufCodecs.BYTE, FlightInput::bits, ByteBufCodecs.BOOL, FlightInput::speedLimit, FlightInput::new);
+
+    /** Keys only, with the speed limit not wanted. */
+    public FlightInput(byte bits) {
+        this(bits, false);
+    }
 
     public static FlightInput of(boolean forward, boolean back, boolean left, boolean right, boolean up, boolean down) {
         int bits = (forward ? FORWARD : 0) | (back ? BACK : 0) | (left ? LEFT : 0)
@@ -54,7 +62,7 @@ public record FlightInput(byte bits) {
     }
 
     public FlightInput withEngaged(boolean value) {
-        return new FlightInput((byte) (value ? bits | ENGAGED : bits & ~ENGAGED));
+        return new FlightInput((byte) (value ? bits | ENGAGED : bits & ~ENGAGED), speedLimit);
     }
 
     public boolean boost() {
@@ -62,7 +70,12 @@ public record FlightInput(byte bits) {
     }
 
     public FlightInput withBoost(boolean value) {
-        return new FlightInput((byte) (value ? bits | BOOST : bits & ~BOOST));
+        return new FlightInput((byte) (value ? bits | BOOST : bits & ~BOOST), speedLimit);
+    }
+
+    /** These keys, with the speed limit near vessels wanted or not ({@link InteriorSpeedLimit}). */
+    public FlightInput withSpeedLimit(boolean value) {
+        return new FlightInput(bits, value);
     }
 
     /** -1, 0 or 1 along the view direction. */
