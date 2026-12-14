@@ -7,6 +7,31 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-14: 20 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1213a-da-camcheck) The camera check tool's cases, thresholds and where it reads the drawn camera, decided alone (a debug tool).
+- (n1213a-da-camcheck-held) The held-frame cases' setups and checks, decided alone (a debug tool): the view kept still in the frame from the first frame, SKIP for a body with no look in its frame or too tall for the ring, a third-person camera aboard checked off the line of sight only (the pull-in by the deck's blocks is vanilla's), the hull gap limits 0.1° and 0.01 b, and `debug sit seat` searching every loaded ship.
+- (n1213a-q-interior-speed) Built, narrowed: the limit holds only inside the vessel or station the body last touched (the dampener's frame, within `flight.shipFrameRange`), not every vessel or station; a ship flown back to from afar, or one docked beside the station last touched, is not limited until touched. The question is row `n1213a-q-interior-speed-which`; default taken: as built.
+- (n1213a-q-interior-speed-which) Should the limit cover any vessel or station around the body, not only the one last touched? Default taken: only the one last touched (as built).
+- (n1213a-q-interior-speed-margin) How far out it starts braking: built 2 blocks past the box, measured from the middle of the body's box (a top-speed body still meets the hull at about 6 b/s; a Ship, Colossus or Titan body's middle is 2.7 to 7.2 blocks off when its feet touch). Default taken: as built; recommended: the body's own stopping distance, box to box.
+- (n1213a-q-interior-speed-brake) How hard it brakes a body coming in fast: built at the dampener's own rate (`FlightStats.brakeDeceleration`). Default taken: as built.
+- (n1213a-q-interior-speed-energy) Its braking is free, like the dampener's trim, even with the dampener off (the dampener's own brake charges `brakeEnergyCost`). Default taken: free.
+- (n1213a-q-interior-speed-names) The config ids `flight.interiorSpeedLimit` (server, 4.0, 0 turns it off) and `flightAids.speedLimitNearVessels` (client, on), and the key "Speed Limit Near Vessels", unbound by default (every free letter is taken). Default taken: as built.
+- (n1213a-q-interior-speed-rocks) Default taken: rocks left out (`drifting_rock`, `towed_rock`, `rock_fragment` are not vessels here).
+- (n1213a-da-interior-speed-words) The HUD word "Speed limit 4.0 b/s" ("LIMIT 4.0") and the texts naming "the vessel or station I last touched", decided alone.
+- (n1213a-da-rejoin-coast-jump) The kick names the hull's middle in the world at the carry (three doubles), not its offset from the guest; the client's coast starts from it at the kick's arrival, as the guest's own place, set by the carry's teleport, does. The coast's first tick adds no fall, as before.
+- (n1212c-q-dampener-pick-range) The key's reach is a new config number `flight.dampenerPickRange`, default 64 (0 to 64, as far as a body keeps track of vessels), and a picked vessel stays the frame while the body is within it; the automatic pick (`flight.shipFrameRange`) stays 48. Recommended: "Keep: the key reaches 64, the automatic pick 48"; alternative: "Both reach 64".
+- (n1212c-da-dampener-pick-no-vessel) Deep space's frame reads "DAMPENER: NO VESSEL", not the proposal's "DAMPENER: SPACE": `BoundKeysInTextTest` refuses a bare "SPACE" in text as a key name, and "no vessel" also fits Earth, where the frame is the world (undo: an exception in that test for this line and "SPACE").
+- (n1212c-da-dampener-pick-readout) While the dampener is on, the body's readout reads "DAMPENER: <VESSEL NAME>" / "DAMPENER: VESSEL" / "DAMPENER: NO VESSEL" in place of "Dampener ON", short form "DMP ON" unchanged; the Helm's pilot row is unchanged and there is no action bar line (undo: keep "Dampener ON" and add the frame as its own row).
+- (n1212c-q-dampener-pick-no-jump) A new frame never changes the body's world speed on the tick it is picked: it settles from the old frame's speed to the new one's at the body's brake rate, so the dampener brings the body to the frame's speed as it brakes to rest (the review's should; before, a pick swung the speed in one tick, past `gforce.instantLimit`). Recommended: "Keep: settle at the brake rate"; alternative: "An eased blend over a fixed time".
+- (n1212c-da-dampener-pick-aim) "Aimed at" is the look's ray meeting a vessel's Sable bounding box within the reach (the nearest one), not its blocks: a ray through a hollow ring's middle picks the ring (undo: a block raycast into each vessel).
+- (n1212c-da-dampener-pick-sable-count) A pick with the key wins over Sable's lingering count of the body on a deck it left: that count is boarding again only once Sable counts another vessel, or the same one after a gap; held or seated always is (undo: Sable's count always boards, and Ctrl+Z at nothing by a deck just left does nothing until Sable lets go).
+- (n1212c-da-dampener-pick-rock-word) A loose rock framing the body on its own reads "DAMPENER: ROCK", not its id ("VOID_RECLAIMER:TOWED_ROCK") (undo: "DAMPENER: VESSEL" for it).
+- (n1213a-q-chair-guest-on-base) Question for the owner: should a pilot left in the Helm's chair by a lost seat at the wake be carried onto the chair's base (built, the default taken: the spot a pilot getting up is set) or seated again? Recommended: onto the base, as built.
+- (n1213a-q-coast-no-relief) Question for the owner: while a carried guest's frame coasts (3 s after a catch-up's carry), should the stuck relief wait and a server teleport inside the frame keep the frame's speed (built, the default taken; a teleport out of the frame leaves the speed as vanilla does)? Recommended: yes, as built.
+
 ## Moved 2026-12-13: 34 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
