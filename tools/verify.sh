@@ -101,6 +101,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held|client-test/mp\.sh|test_check_held)'; then
     run check-held python3 tools/test_check_held.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_pick|client-test/check_held\.py|client-test/mp\.sh|test_check_pick)'; then
+    run check-pick python3 tools/test_check_pick.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(owed_looks|test_owed_looks)'; then
     run owed-looks python3 tools/test_owed_looks.py
 fi
