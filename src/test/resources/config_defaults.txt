@@ -170,6 +170,7 @@ fabricator.stockTicks=20
 fabricator.storageLinks=true
 fabricator.storageSlots=2048
 flight.brakeEnergyCost=1.0
+flight.dampenerPickRange=64.0
 flight.hoverWeightFactor=0.12
 flight.interiorSpeedLimit=4.0
 flight.rockOrbitEaseSeconds=0.75

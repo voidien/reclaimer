@@ -179,6 +179,22 @@ public final class FlightHudLayer {
      * nothing while the thrusters are off (the warning band says why, {@link #bandPieces}). A line wider than {@code room} shows its short
      * form, or wraps.
      */
+    /**
+     * The frame the dampener's line names: deep space's or the world's ("NO VESSEL") without a vessel's frame, else the vessel's name in capitals, or a
+     * fallback word for a vessel with no name, and another for a loose rock (a towed one or a piece). Pure.
+     */
+    static Component frameWord(boolean vessel, @javax.annotation.Nullable String name) {
+        if (!vessel) {
+            return Component.translatable("hud.void_reclaimer.dampener_frame.space");
+        }
+        if (!com.voidreclaimer.flight.DampenerPick.pickable(name)) {
+            // A loose rock the body is framed by on its own (Sable counts it on one): a plain word, not the rock's id.
+            return Component.translatable("hud.void_reclaimer.dampener_frame.rock");
+        }
+        return name == null || name.isBlank() ? Component.translatable("hud.void_reclaimer.dampener_frame.vessel")
+                : Component.literal(name.toUpperCase(java.util.Locale.ROOT));
+    }
+
     static void pieces(Player player, int room, List<HudPiece> out) {
         if (!ThrusterFlight.isActive(player)) {
             return;
@@ -212,7 +228,9 @@ public final class FlightHudLayer {
                 color = COLOR_NORMAL;
             }
             case "dampener_on" -> {
-                status = Component.translatable("hud.void_reclaimer.dampener_on");
+                // The frame the dampener holds the body in: the vessel's (picked with Ctrl+Z or last boarded) or deep space's.
+                dev.ryanhcode.sable.sublevel.SubLevel frame = ShipFrame.ship(player);
+                status = Component.translatable("hud.void_reclaimer.dampener_frame", frameWord(frame != null, frame == null ? null : frame.getName()));
                 shortStatus = Component.translatable("hud.void_reclaimer.dampener_on.short");
                 color = COLOR_NORMAL;
             }
