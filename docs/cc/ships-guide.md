@@ -48,8 +48,8 @@ The blocks a ship script uses:
 |---|---|---|
 | Helm | `void_reclaimer:helm` | flying, autopilot, docking, where the ship is and how it moves, its events |
 | Chemical, Ion and RCS Thrusters, Bio Engine | `void_reclaimer:chemical_thruster`, `ion_thruster`, `rcs_thruster`, `bio_engine` | `setPower(0 to 15)`, `setPowerNormalized(0 to 1)`, `getPower()`, `release()` (Create Propulsion's names; a set power holds it from redstone and the Helm until `release()` or the computer goes or reboots; out of range is clamped as Propulsion's is), `getThrottle()`, `getForce()`, `isFiring()` |
-| Reaction Wheel Gyroscope | `void_reclaimer:reaction_wheel_gyroscope` | `getTurn()` and its energy |
-| Airship Propeller | `void_reclaimer:airship_propeller` | `isActive()`, `getThrust()`, `getAirflow()` |
+| Reaction Wheel Gyroscope | `void_reclaimer:reaction_wheel_gyroscope` | `setTurn(pitch, yaw, roll)` (each -1 to 1, as the Helm's axes; held from the Helm until `release()` or the computer goes or reboots; out of range is clamped), `getTurn()` and its energy |
+| Airship Propeller | `void_reclaimer:airship_propeller` | `setPower(0 to 15)`, `setPowerNormalized(0 to 1)` (its push from none to full while held, out of range clamped; full with no computer), `getPower()`, `release()`, `isActive()`, `getThrust()`, `getAirflow()` |
 | Hull Battery | `void_reclaimer:hull_battery` | `getEnergy()`, `getEnergyCapacity()`, `getTransferRate()` |
 | Jump Drive | `void_reclaimer:jump_drive` | jumps to the owner's places |
 | Vessel Sensor | `void_reclaimer:vessel_sensor` | other vessels in reach, the `range()` rangefinder |

@@ -15,7 +15,9 @@ import java.util.Map;
  * Lua functions of the ship thrusters (CC: Tweaked generic peripheral). A computer sets a Chemical, Ion or RCS Thruster's or a Bio
  * Engine's power with Create Propulsion's names ({@code setPower}, {@code setPowerNormalized}, {@code getPower}, the owner's answer
  * {@code n1214e-q-thr-names}), and holds it from redstone and a Helm until it calls {@code release()} or goes (turned off, broken or
- * unloaded: {@code ship/ComputerHold}). The power is the same throttle redstone gives, through the same firing, fuel and energy.
+ * unloaded: {@code ship/ComputerHold}). The power is the same throttle redstone gives, through the same firing, fuel and energy. A
+ * computer also orders a Reaction Wheel Gyroscope's turn ({@code setTurn}) and scales an Airship Propeller's push ({@code setPower}), each
+ * held from a Helm the same way (the owner's answers {@code n1214e-q-thr-which}).
  */
 public final class ThrusterPeripheral implements GenericPeripheral {
     @Override
@@ -96,6 +98,22 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         return gyroscope.energy().getMaxEnergyStored();
     }
 
+    /**
+     * Orders a turn, held until {@code release()} or the computer goes: {@code pitch} nose up, {@code yaw} turn left and {@code roll} roll
+     * right, each -1 to 1 as a Helm's axes, in the frame of a Helm facing the ship's north. A Helm steers with the other gyroscopes.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setTurn(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope, IComputerAccess computer, double pitch, double yaw, double roll)
+            throws LuaException {
+        gyroscope.setComputerTurn(new AttachedComputer(computer), axis("pitch", pitch), axis("yaw", yaw), axis("roll", roll));
+    }
+
+    /** Gives it back to a Helm, if this computer holds it; whether it did. */
+    @LuaFunction(mainThread = true)
+    public final boolean release(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope, IComputerAccess computer) {
+        return gyroscope.releaseComputer(new AttachedComputer(computer));
+    }
+
     // ---- Airship Propeller -------------------------------------------------------------------------------------------
 
     /** Whether it is turning fast enough to push. */
@@ -104,7 +122,7 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         return propeller.isActive();
     }
 
-    /** How hard it pushes at this speed in thin air's terms: what the pressure takes off it is Sable's. */
+    /** How hard it pushes at this speed in thin air's terms, by the share a computer allows: what the pressure takes off it is Sable's. */
     @LuaFunction(mainThread = true)
     public final double getThrust(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
         return propeller.getThrust();
@@ -114,6 +132,31 @@ public final class ThrusterPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final double getAirflow(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
         return propeller.getAirflow();
+    }
+
+    /** Scales its push, a whole 0 (none) to 15 (full), held until {@code release()}; with no computer it pushes fully. */
+    @LuaFunction(mainThread = true)
+    public final void setPower(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller, IComputerAccess computer, long power) throws LuaException {
+        propeller.setComputerShare(new AttachedComputer(computer), throttleOf(power));
+    }
+
+    /** Scales its push as a share, 0 to 1, held as {@code setPower} does. */
+    @LuaFunction(mainThread = true)
+    public final void setPowerNormalized(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller, IComputerAccess computer, double power)
+            throws LuaException {
+        propeller.setComputerShare(new AttachedComputer(computer), share(power));
+    }
+
+    /** The share of its push it gives now, 0 to 15: a computer's, else 15. */
+    @LuaFunction(mainThread = true)
+    public final double getPower(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
+        return propeller.share() * ThrusterMath.MAX_SIGNAL;
+    }
+
+    /** Lets it push fully again, if this computer holds it; whether it did. */
+    @LuaFunction(mainThread = true)
+    public final boolean release(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller, IComputerAccess computer) {
+        return propeller.releaseComputer(new AttachedComputer(computer));
     }
 
     // ---- Chemical Thruster ------------------------------------------------------------------------------------------
@@ -176,6 +219,14 @@ public final class ThrusterPeripheral implements GenericPeripheral {
      */
     static double throttleOf(long power) {
         return ThrusterMath.throttle((int) Math.max(0L, Math.min(ThrusterMath.MAX_SIGNAL, power)));
+    }
+
+    /** A {@code setTurn} axis, clamped to -1 to 1 as the powers are (the owner's answer of 2026-12-14); not a number is an error. */
+    static double axis(String name, double value) throws LuaException {
+        if (Double.isNaN(value)) {
+            throw new LuaException(name + " must be a number from -1 to 1, got NaN");
+        }
+        return Math.max(-1.0, Math.min(1.0, value));
     }
 
     /**
