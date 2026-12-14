@@ -485,6 +485,16 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /**
+     * The free HUD Link for a world from before it ({@link com.voidreclaimer.body.HudLinkGifts}): whether the first login since has looked
+     * at the player, and whether a Link is owed for want of room. Saved, kept on death. Server only.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.HudLinkGift>> HUD_LINK_GIFT = ATTACHMENT_TYPES.register("hud_link_gift",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.HudLinkGift.NOT_LOOKED)
+                    .serialize(com.voidreclaimer.body.HudLinkGift.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** The machines whose screens this player may open from afar (`link/FarScreens`). Saved, kept on death. Server only. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.FarScreens>> FAR_SCREENS = ATTACHMENT_TYPES.register("far_screens",
             () -> AttachmentType.builder(() -> com.voidreclaimer.link.FarScreens.NONE)

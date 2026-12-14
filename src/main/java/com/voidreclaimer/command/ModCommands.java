@@ -2995,8 +2995,10 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code body hudlink <player> status}: each core mount and whether its core carries a HUD Link, then whether the HUD counts one. */
+    /** {@code body hudlink <player> status}: the old-world gift's state ({@code body.HudLinkGifts}), each core mount and whether its core carries a HUD Link, then whether the HUD counts one. */
     private static int hudLinkStatus(CommandSourceStack source, ServerPlayer player) {
+        var gift = com.voidreclaimer.body.HudLinkGifts.of(player);
+        source.sendSuccess(() -> Component.literal("Old-world Link: looked at " + (gift.looked() ? "yes" : "no") + ", owed " + (gift.owed() ? "yes" : "no")), false);
         for (String line : com.voidreclaimer.body.HudLinks.statusLines(Bodies.data(player))) {
             source.sendSuccess(() -> Component.literal(line), false);
         }
