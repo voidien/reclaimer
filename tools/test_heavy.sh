@@ -642,6 +642,13 @@ check "a failing verify fails --checks with its status" "3|gradlew compileTestJa
 check "--checks refuses a faults file it cannot read" 2 "$(cd "$tmp/co" && bash "$heavy" --checks "$tmp/no-such-faults" >/dev/null 2>&1; echo $?)"
 check "--checks refuses outside a checkout's top" 2 "$(cd "$tmp" && bash "$heavy" --checks >/dev/null 2>&1; echo $?)"
 check "and takes no ticket when it refuses" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+# A stale known-issues list is refused before a ticket (n1214h-idea-heavy-known-issues); a fresh one goes on to the steps.
+printf 'import os, sys\nsys.exit(int(os.environ.get("VR_TEST_KI_EXIT", "0")) if sys.argv[1:] == ["--check"] else 9)\n' > "$tmp/co/tools/known_issues.py"
+: > "$tmp/co-order"
+check "--checks refuses a stale known-issues list" 2 "$(cd "$tmp/co" && VR_TEST_KI_EXIT=1 bash "$heavy" --checks >/dev/null 2>&1; echo $?)"
+check "and runs no step and takes no ticket" "0|0" "$(wc -l < "$tmp/co-order")|$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+(cd "$tmp/co" && bash "$heavy" --checks > /dev/null 2>&1); status=$?
+check "a list in step goes on to the steps" "0|gradlew compileTestJava fastTest -q|verify" "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
