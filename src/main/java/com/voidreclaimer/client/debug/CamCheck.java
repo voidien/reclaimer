@@ -224,7 +224,7 @@ public final class CamCheck {
                 List.of(Phase.cursor(20, 0, 0), Phase.cursor(240, 0, 0).keys(true, false, false), Phase.cursor(20, 0, 0)),
                 // Let go well above the rock, out of its field, so the next case is in open space (a third-person camera by the rock is pulled in).
                 rockCommands(), 40, List.of(), List.of(VR + "debug hold @s release",
-                        String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5", ROCK_X, ROCK_Y + 40, ROCK_Z))));
+                        rockLeave())));
         add(Case.aboard("ring", "held by spin on the floor of scene ring as it turns (52°/s), still, then the cursor turning", Seat.HELD,
                 List.of(Phase.cursor(60, 0, 0), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 0)),
                 // Into the ring's plane 30 blocks south of its axis: with thrusters off its spin takes the body to the rim. By the scene's own
@@ -273,6 +273,11 @@ public final class CamCheck {
                 String.format(Locale.ROOT, "setblock %d %d %d void_reclaimer:gravity_generator[facing=up]{mode:\"point\",radius:10,energy:100000,on:1b}",
                         x, y, z),
                 String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5 -90 0", x, y + 4, z));
+    }
+
+    /** The asteroid-lap's last command: 40 blocks over the rock, out of its field. */
+    private static String rockLeave() {
+        return String.format(Locale.ROOT, "tp @s %d.5 %d.0 %d.5", ROCK_X, ROCK_Y + 40, ROCK_Z);
     }
 
     /** Whether a case lets its body go and takes it again on purpose: its frames are checked for jumps all through. */
