@@ -84,6 +84,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(cc_wiki|test_cc_wiki)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/'; then
     run cc-wiki python3 tools/test_cc_wiki.py
 fi
+# Reclaimer's Handbook reads the lang, the recipes, the order of play, its intros and the models, so a change to any of them runs its tests (and --check).
+if [ "${1:-}" = "all" ] || touches '^tools/(mod_wiki|test_mod_wiki|progression|cc_wiki)\.py|^docs/wiki/|^docs/progression\.md|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json|^src/(main|generated)/resources/assets/void_reclaimer/models/|^src/generated/resources/data/void_reclaimer/(recipe|loot_table)/'; then
+    run mod-wiki python3 tools/test_mod_wiki.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
     run integration-report python3 tools/test_integration_report.py
 fi

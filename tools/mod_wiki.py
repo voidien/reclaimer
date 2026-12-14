@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""mod_wiki.py: Reclaimer's Handbook, the players' wiki, read from the repo (docs/wiki/README.md is the plan).
+
+  python3 tools/mod_wiki.py               the counts: entries, with a picture, with a recipe, hidden, per section
+  python3 tools/mod_wiki.py --check       fail when a block or item in the lang has no entry and no line in docs/wiki/hidden.txt,
+                                          when a section has no intro in docs/wiki/, or when a hidden.txt line gives no reason
+  python3 tools/mod_wiki.py --html OUT    one self-contained HTML page (pictures inlined), outside the repo or under build/
+
+Every block and item in the lang file gets an entry: its picture, its name, its tooltip, how to get it, the milestone that opens it
+and what it is used in. The recipes come from tools/progression.py's model. Everything is sorted, so the same repo gives the same page.
+"""
+import argparse
+import base64
+import glob
+import html
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cc_wiki  # noqa: E402
+import progression as prog  # noqa: E402
+
+ROOT = prog.ROOT
+DATA = prog.DATA
+NS = 'void_reclaimer'
+WIKI = os.path.join(ROOT, 'docs/wiki')
+ASSETS = ('src/main/resources/assets', 'src/generated/resources/assets')
+CC_WIKI_URL = 'https://claude.ai/artifact/Kh4UXunmr61ANo7dHSibZS'
+TITLE = "Reclaimer's Handbook"
+# The sections in the order of play: id, title, intro file in docs/wiki/.
+SECTIONS = [('start', 'Getting started', 'start.md'), ('progression', 'Progression', 'progression.md'),
+            ('body', 'Body and parts', 'body.md'), ('replicator', 'Replicator and tools', 'replicator.md'),
+            ('machines', 'Machines and materials', 'machines.md'), ('ships', 'Ships and stations', 'ships.md'),
+            ('hud', 'The HUD and waypoints', 'hud.md'), ('computers', 'Computers', 'computers.md'),
+            ('mods', 'The other mods', 'mods.md'), ('index', 'Index A-Z', 'index.md')]
+SHIP_WORDS = ('hull', 'helm', 'dock', 'hatch', 'door', 'viewport', 'station', 'vessel', 'thruster', 'clamp', 'deck_grating', 'airship',
+              'railgun', 'relay', 'anchor', 'jump_drive', 'plating', 'cargo', 'lamp', 'light_strip', 'gyro', 'portal', 'launch', 'probe')
+TEXTURE_KEYS = ('layer0', 'front', 'face', 'all', 'side', 'panel', 'end', 'pane', 'cross', 'top', 'particle')
+STATIONS = {'crafting_shaped': 'Crafting table', 'crafting_shapeless': 'Crafting table', 'stonecutting': 'Stonecutter', 'fabricating': 'Fabricator'}
+LOOT = {'asteroid': 'asteroid ice-cave caches', 'black_hole': 'black holes', 'relic': 'wrecks', 'tribute': 'tributes'}
+
+
+def lang_ids(lang):
+    """Every block and item of ours in the lang: id -> 'item' or 'block'."""
+    out = {}
+    for key in lang:
+        parts = key.split('.')
+        if len(parts) == 3 and parts[0] in ('item', 'block') and parts[1] == NS:
+            out[parts[2]] = parts[0]
+    return dict(sorted(out.items()))
+
+
+def load_hidden(path=None):
+    """docs/wiki/hidden.txt: one lang key prefix or id a line, then '# why'. Returns [(what, why)]."""
+    path = path or os.path.join(WIKI, 'hidden.txt')
+    rows = []
+    if os.path.exists(path):
+        with open(path) as file:
+            for line in file:
+                if line.strip() and not line.lstrip().startswith('#'):
+                    what, _, why = line.partition('#')
+                    rows.append((what.strip(), why.strip()))
+    return rows
+
+
+def is_hidden(key, hidden):
+    """A lang key is hidden when a hidden.txt line is a prefix of it, or names the id it belongs to."""
+    parts = key.split('.')
+    return any(key.startswith(what) or (len(parts) >= 3 and parts[1] == NS and parts[2] == what) for what, _ in hidden)
+
+
+def tags():
+    """Item tags of every namespace in the generated data, one level deep: '#ns:path' -> [ids]."""
+    out = defaultdict(list)
+    for path in sorted(glob.glob(os.path.join(ROOT, 'src/generated/resources/data/*/tags/item/**/*.json'), recursive=True)):
+        rel = os.path.relpath(path, os.path.join(ROOT, 'src/generated/resources/data')).split(os.sep)
+        name = '#' + rel[0] + ':' + '/'.join(rel[3:])[:-5]
+        with open(path) as file:
+            for value in json.load(file).get('values', []):
+                value = value.get('id') if isinstance(value, dict) else value
+                if value and not value.startswith('#'):
+                    out[name].append(value)
+    return out
+
+
+def recipes(lang):
+    """Every recipe that makes or takes one of ours: dict(id, how, inp, out, count, ms, price, sec, heat). Create and the custom
+    machines come from progression.machine_rows, the Replicator's price and milestone from progression.replicator_rows."""
+    rows = [dict(id=r['id'], how=r['m'], inp=r['inp'], out=r['out'], count=1, ms=None, price=None, sec=None, heat=r['heat'])
+            for r in prog.machine_rows()]
+    priced = {r['id']: r for r in prog.replicator_rows(lang)}
+    for folder in ('replicator', 'fabricator', 'hull'):
+        for path in sorted(glob.glob(os.path.join(DATA, 'recipe', folder, '*.json'))):
+            with open(path) as file:
+                recipe = json.load(file)
+            if any(c.get('key') == 'shellPrices' and c.get('value') != 'parts' for c in recipe.get('neoforge:conditions') or []):
+                continue
+            recipe_id, kind = os.path.basename(path)[:-5], recipe['type'].split(':')[1]
+            inputs = []
+            for field in ('inputs', 'ingredients', 'ingredient', 'key'):
+                prog.walk(recipe.get(field), inputs)
+            results = recipe.get('results') or [recipe['result']]
+            row = dict(id=recipe_id, how='Replicator' if folder == 'replicator' else STATIONS.get(kind, prog.title(kind)),
+                       inp=list(dict.fromkeys(inputs)), out=[r['id'] for r in results], count=results[0].get('count', 1),
+                       ms=recipe['milestone'].split(':')[1] if 'milestone' in recipe else None, price=None, sec=None, heat=None)
+            if folder == 'replicator' and recipe_id in priced:
+                row.update(price=priced[recipe_id]['cost'], sec=priced[recipe_id]['sec'], cat=priced[recipe_id]['cat'])
+            elif 'cost' in recipe:
+                row.update(price=[int(recipe['cost'].get(NS + ':' + kind, 0)) for kind in prog.DUST], sec=recipe.get('ticks', 0) // 20)
+            rows.append(row)
+    return rows
+
+
+def loot_sources():
+    """Where each of our items drops, from the loot tables that are not a block's own: id -> sorted places."""
+    out = defaultdict(set)
+    for path in glob.glob(os.path.join(DATA, 'loot_table', '**', '*.json'), recursive=True):
+        folder = os.path.relpath(path, os.path.join(DATA, 'loot_table')).split(os.sep)[0]
+        if folder == 'blocks':
+            continue
+        with open(path) as file:
+            for item in re.findall(r'"name":\s*"' + NS + r':([a-z0-9_]+)"', file.read()):
+                out[item].add(LOOT.get(folder, prog.title(folder)))
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def texture_path(model_ref, seen=None):
+    """A model reference such as 'void_reclaimer:block/hull_plating' -> the PNG its item or block shows, or None."""
+    seen = seen if seen is not None else set()
+    if ':' not in model_ref or model_ref in seen:
+        return None
+    seen.add(model_ref)
+    namespace, path = model_ref.split(':', 1)
+    model = None
+    for base in ASSETS:
+        candidate = os.path.join(ROOT, base, namespace, 'models', path + '.json')
+        if os.path.exists(candidate):
+            with open(candidate) as file:
+                model = json.load(file)
+            break
+    if model is None:
+        return None
+    textures = model.get('textures', {})
+    for key in TEXTURE_KEYS:
+        ref = textures.get(key)
+        while ref and ref.startswith('#'):
+            ref = textures.get(ref[1:])
+        if ref:
+            ref = ref if ':' in ref else 'minecraft:' + ref
+            tns, tpath = ref.split(':', 1)
+            for base in ASSETS:
+                png = os.path.join(ROOT, base, tns, 'textures', tpath + '.png')
+                if os.path.exists(png):
+                    return png
+    parent = model.get('parent')
+    return texture_path(parent, seen) if parent and parent.startswith(NS + ':') else None
+
+
+def picture(item_id):
+    """The entry's picture as a data URI (the page stays one file), or None: the item model's layer0, or its block model's face."""
+    png = texture_path(f'{NS}:item/{item_id}')
+    if not png:
+        return None
+    with open(png, 'rb') as file:
+        return 'data:image/png;base64,' + base64.b64encode(file.read()).decode()
+
+
+def section_of(item_id, kind, made, desc, facts):
+    """Where an entry goes: the HUD, then body parts (the Replicator's parts and modules tabs, the part facts, shells), computers
+    (a tooltip naming CC: Tweaked), ships (id words), the Replicator's other work; the rest is a machine or a material."""
+    cats = {r.get('cat') for r in made if r['how'] == 'Replicator'}
+    if 'hud' in item_id:
+        return 'hud'
+    if cats & {'parts', 'modules'} or item_id in facts or item_id.endswith('_shell') or item_id == 'body_blueprint':
+        return 'body'
+    if 'CC: Tweaked' in (desc or '') or (desc or '').startswith('For computers'):
+        return 'computers'
+    if any(word in item_id for word in SHIP_WORDS):
+        return 'ships'
+    if cats & {'tools', 'materials'} or (cats and kind == 'item'):
+        return 'replicator'
+    return 'machines'
+
+
+def model(lang=None, hidden=None):
+    lang = lang or prog.load_lang()
+    hidden = load_hidden() if hidden is None else hidden
+    rows, drops, tagged, facts = recipes(lang), loot_sources(), tags(), prog.part_facts()
+    ids = lang_ids(lang)
+    used = defaultdict(set)
+    for row in rows:
+        for item in row['inp']:
+            for member in tagged.get(item, [item]):
+                if member.startswith(NS + ':'):
+                    used[member.split(':')[1]].update(o.replace('fluid:', '') for o in row['out'])
+    fluids = defaultdict(list)
+    for row in rows:
+        for out in row['out']:
+            if out.startswith('fluid:' + NS + ':'):
+                fluids[out.split(':')[2]].append(row)
+    entries = {}
+    for item_id, kind in ids.items():
+        key = f'{kind}.{NS}.{item_id}'
+        secret = is_hidden(key, hidden)
+        made = [r for r in rows if NS + ':' + item_id in r['out']]
+        desc = None if secret else lang.get(key + '.tooltip')
+        other = []
+        if item_id.endswith('_bucket') and item_id[:-7] in fluids:
+            made += fluids[item_id[:-7]]
+            other.append(f'Fill a bucket with {html.escape(prog.name_of(lang, NS + ":" + item_id[:-7]))}.')
+        if item_id.startswith('incomplete_'):
+            other.append(f'The half-made item in the Sequenced Assembly of {link(NS + ":" + item_id[11:], ids, lang)}.')
+        if item_id in drops:
+            other.append('Found in ' + ', '.join(drops[item_id]) + '.')
+        if item_id.startswith(('asteroid_', 'rich_asteroid_')):
+            other.append('Found on asteroids; mine it with a drill.')
+        if item_id.startswith('wreck_'):
+            other.append('Found in wrecks.')
+        entries[item_id] = dict(id=item_id, kind=kind, name=lang[key], desc=desc, hidden=secret, made=made, other=other,
+                                ms=sorted({r['ms'] for r in made if r['ms']}, key=lambda m: prog.ORDER.index(m) if m in prog.ORDER else 99),
+                                used=sorted(used.get(item_id, ())), section=section_of(item_id, kind, made, lang.get(key + '.tooltip'), facts),
+                                pic=picture(item_id))
+    return dict(lang=lang, entries=entries, ids=ids, hidden=hidden, rows=rows)
+
+
+def link(item, ids, lang):
+    item = item.replace('fluid:', '')
+    name = html.escape(prog.name_of(lang, item))
+    if item.startswith(NS + ':') and item.split(':')[1] in ids:
+        return f'<a href="#e-{item.split(":")[1]}">{name}</a>'
+    return name
+
+
+def milestone_title(lang, milestone):
+    return lang.get(f'milestone.{NS}.{milestone}') or prog.milestone_name(milestone)
+
+
+def milestone_link(m, milestone):
+    return f'<a href="#ms-{milestone}">{html.escape(milestone_title(m["lang"], milestone))}</a>'
+
+
+def price(row):
+    dust = ', '.join(f'{n} {kind.title()}' for n, kind in zip(row['price'] or [], prog.DUST) if n)
+    return (dust + ' dust' if dust else '') + (f', {row["sec"]} s' if row['sec'] else '')
+
+
+def source(m, row):
+    takes = ', '.join(link(i, m['ids'], m['lang']) for i in row['inp'])
+    parts = [f'<b>{html.escape(row["how"])}</b>']
+    if row['count'] and row['count'] > 1:
+        parts.append(f'makes {row["count"]}')
+    if takes:
+        parts.append('from ' + takes)
+    if row['price']:
+        parts.append(price(row))
+    if row['heat']:
+        parts.append(html.escape(row['heat']))
+    return '; '.join(parts)
+
+
+def entry_html(m, e):
+    pic = f'<img src="{e["pic"]}" alt="" width="32" height="32">' if e['pic'] else '<span class="nopic"></span>'
+    out = [f'<section class="s e" id="e-{e["id"]}"><h3>{pic}{html.escape(e["name"])} <span class="muted">{e["kind"]}</span></h3>']
+    if e['hidden']:
+        return out[0] + '</section>'
+    if e['desc']:
+        out.append(f'<p>{html.escape(e["desc"])}</p>')
+    got = [source(m, r) for r in e['made']] + e['other']
+    out.append('<p><b>How to get it:</b> ' + ('</p><p class="ind">'.join(got) if got else 'no recipe makes it.') + '</p>')
+    if e['ms']:
+        out.append('<p><b>Opens at:</b> ' + ', '.join(milestone_link(m, ms) for ms in e['ms']) + '</p>')
+    if e['used']:
+        out.append('<p><b>Used in:</b> ' + ', '.join(link(i, m['ids'], m['lang']) for i in e['used']) + '</p>')
+    return ''.join(out) + '</section>'
+
+
+def intro(name, wiki=None):
+    path = os.path.join(wiki or WIKI, name)
+    if not os.path.exists(path):
+        return ''
+    with open(path) as file:
+        return cc_wiki.markdown(re.sub(r'^# .*\n', '', file.read()), 'in-')
+
+
+def progression_html(m):
+    opens = defaultdict(list)
+    for e in m['entries'].values():
+        for ms in e['ms']:
+            opens[ms].append(e)
+    out = []
+    for step, ms in enumerate(prog.ORDER, 1):
+        hint_key = f'milestone.{NS}.{ms}.hint'
+        hint = '' if is_hidden(hint_key, m['hidden']) else m['lang'].get(hint_key, '')
+        names = ', '.join(f'<a href="#e-{e["id"]}">{html.escape(e["name"])}</a>' for e in sorted(opens[ms], key=lambda e: e['name']))
+        out.append(f'<section class="s" id="ms-{ms}"><h3>{step}. {html.escape(milestone_title(m["lang"], ms))}'
+                   f'{"" if ms in prog.REACHABLE else " <span class=muted>(not yet in survival)</span>"}</h3>'
+                   + (f'<p>{html.escape(hint)}</p>' if hint else '') + (f'<p><b>Opens:</b> {names}</p>' if names else '') + '</section>')
+    return ''.join(out)
+
+
+STYLE = cc_wiki.STYLE + """
+.e h3 img,.e h3 .nopic{width:32px;height:32px;image-rendering:pixelated;object-fit:cover;object-position:top;vertical-align:middle;margin-right:8px;display:inline-block}
+.e p{margin:4px 0}.e p.ind{margin-left:1.5em}.az{columns:3 220px}.az li{break-inside:avoid}
+"""
+SEARCH = ("Reclaimer's Handbook: a searchable players' wiki for the Void Reclaimer Minecraft mod: every block and item with its picture, "
+          'how to get it, the milestone that opens it and what it is used in, section by section in the order of play. '
+          "A dark contents menu beside plain documentation, like a mod's wiki.")
+
+
+def html_page(m, wiki=None):
+    nav, parts = [], []
+    by_section = defaultdict(list)
+    for e in sorted(m['entries'].values(), key=lambda e: e['name'].lower()):
+        by_section[e['section']].append(e)
+    for sid, title, intro_file in SECTIONS:
+        body = intro(intro_file, wiki)
+        if sid == 'progression':
+            body += progression_html(m)
+        elif sid == 'computers':
+            body += f'<p>Every computer function is in the <a href="{CC_WIKI_URL}">CC: Tweaked wiki</a>.</p>'
+        elif sid == 'index':
+            body += '<ul class="az">' + ''.join(f'<li class="s"><a href="#e-{e["id"]}">{html.escape(e["name"])}</a></li>'
+                                                for e in sorted(m['entries'].values(), key=lambda e: e['name'].lower())) + '</ul>'
+        body += ''.join(entry_html(m, e) for e in by_section.get(sid, []))
+        nav.append(f'<a href="#{sid}">{html.escape(title)}</a>')
+        parts.append(f'<h2 id="{sid}">{html.escape(title)}</h2>\n{body}')
+    return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">' f'<title>{html.escape(TITLE, quote=False)}</title>'
+            f'<meta name="claude:search" content="{html.escape(SEARCH)}">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<style>{STYLE}</style></head><body><nav><div class="bar"><b>{html.escape(TITLE, quote=False)}</b>'
+            '<input id="q" placeholder="Search" type="search" aria-label="Search">'
+            '<button id="menu" type="button" aria-expanded="false" aria-controls="links">Contents</button></div><div id="links">'
+            + '\n'.join(nav) + f'</div></nav><main><h1>{html.escape(TITLE, quote=False)}</h1>' + cc_wiki.wrap_tables('\n'.join(parts)) +
+            f'</main><script>{cc_wiki.SCRIPT}</script></body></html>\n')
+
+
+def check(m, wiki=None):
+    """What is wrong, as lines: an id with no entry and no hidden line, a section with no intro, a hidden line with no reason."""
+    wiki = wiki or WIKI
+    problems = [f'{kind} {NS}:{item_id} has no entry and no line in docs/wiki/hidden.txt'
+                for item_id, kind in m['ids'].items() if item_id not in m['entries'] and not any(w == item_id for w, _ in m['hidden'])]
+    problems += [f'section "{title}" has no intro: write docs/wiki/{name}' for _sid, title, name in SECTIONS
+                 if not os.path.exists(os.path.join(wiki, name))]
+    problems += [f'docs/wiki/hidden.txt: "{what}" gives no reason (add "# why")' for what, why in m['hidden'] if not why]
+    return problems
+
+
+def counts(m):
+    entries = list(m['entries'].values())
+    out = {'entries': len(entries), 'items': sum(e['kind'] == 'item' for e in entries), 'blocks': sum(e['kind'] == 'block' for e in entries),
+           'with a picture': sum(bool(e['pic']) for e in entries), 'with a recipe': sum(bool(e['made']) for e in entries),
+           'with no way to get it shown': sum(not e['made'] and not e['other'] for e in entries), 'hidden': sum(e['hidden'] for e in entries)}
+    for sid, title, _ in SECTIONS:
+        n = sum(e['section'] == sid for e in entries)
+        if n:
+            out[title] = n
+    return out
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--check', action='store_true')
+    parser.add_argument('--html', metavar='OUT')
+    args = parser.parse_args(argv)
+    m = model()
+    if args.check:
+        problems = check(m)
+        for p in problems:
+            print(p)
+        if problems:
+            return 1
+        print(f'docs/wiki: {len(m["entries"])} entries, every section has an intro')
+    if args.html:
+        if not cc_wiki.kept_out(args.html):
+            print(f'{args.html} is in the repo and not ignored: write the page outside it, or under build/', file=sys.stderr)
+            return 2
+        os.makedirs(os.path.dirname(os.path.abspath(args.html)), exist_ok=True)
+        text = html_page(m)
+        with open(args.html, 'w', encoding='utf-8') as f:
+            f.write(text)
+        print(f'wrote {args.html} ({len(text.encode()) // 1024} KB)')
+    if not args.check and not args.html:
+        print('\n'.join(f'{k}: {v}' for k, v in counts(m).items()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
