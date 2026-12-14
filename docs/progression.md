@@ -41,6 +41,8 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 
 Create recipes have no milestone of their own: having the machines is the gate.
 
+**The HUD Link (the owner, 2026-12-14, rows `n1214f-hud-*`; planned, `docs/design/ui.md`, "HUD Link"):** opens at step 2, First Dust, beside the Core Mk I, in the Replicator (8 Metallic, 4 Silicate, 4 Carbon and a circuit, 30 s; a placeholder price). Until a core carries one, the HUD shows only health, energy, the dust meter, the hints, the boot effect and the danger warnings, and the fitted sensors' own markers; waypoints and the rest wait for it. A player already past First Dust in a world made before it gets one free, once; the config switch `hud.needsLink` (on) turns the gate off.
+
 ## Gates that aren't recipes
 | Gate | Rule |
 |---|---|
