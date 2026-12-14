@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.cc;
 import com.mojang.serialization.JsonOps;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
+import com.voidreclaimer.compat.cc.ComputerBoots;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.marks.HudMarks;
@@ -15,6 +16,7 @@ import com.voidreclaimer.marks.Waypoints;
 import com.voidreclaimer.network.HudPanelsPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.jump.JumpMarks;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
@@ -380,6 +382,36 @@ public final class CCHudLinkGameTests {
                         helper.assertTrue(!after.done() && ProgramHud.NO_LINK.equals(after.why()), "a draw with the Link out gave " + after);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * A draw that reaches the server thread after its computer stopped (its boot taken when the program called) is refused and leaves no
+     * panel; the player's own mark on a name a program's waypoint has makes that waypoint the player's, a jump place the program cannot touch.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDrawFromBeforeAStopLeavesNoPanelAndAPlayersMarkTakesAProgramsName(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_257_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MinecraftServer server = level.getServer();
+            ServerPlayer player = linked(helper, at);
+            ProgramHud.Caller before = placed(helper, player, level, at.south(2), 1_257_001, "Before");
+            ComputerBoots.bump(1_257_001);
+            ProgramHud.Result late = ProgramHud.setLine(server, before, 1, "from before the stop", ProgramPanel.NO_COLOUR);
+            boolean noPanel = ProgramHud.panels(player.getUUID()).isEmpty();
+            ProgramHud.Caller now = new ProgramHud.Caller(1_257_001, "Now", level.dimension());
+            String added = ProgramHud.addWaypoint(server, now, "Depot", Vec3.ZERO, 0xFF8000).why();
+            boolean marked = JumpMarks.mark(player, "Depot").isPresent();
+            Waypoint depot = PlayerWaypoints.of(player).named("Depot").orElse(null);
+            String removed = ProgramHud.removeWaypoint(server, now, "Depot").why();
+            boolean jumpPlace = PlayerWaypoints.of(player).jumpMarks().stream().anyMatch(mark -> mark.name().equals("Depot"));
+            helper.assertTrue(!late.done() && ProgramHud.STOPPED.equals(late.why()), "a draw from before the stop gave " + late);
+            helper.assertTrue(noPanel, "a draw from before the stop left a panel: " + ProgramHud.panels(player.getUUID()));
+            helper.assertTrue(added == null && marked, "the program's waypoint gave " + added + ", the player's mark " + marked);
+            helper.assertTrue(depot != null && depot.source().equals(Waypoint.PLAYER), "the player's mark over the program's name is " + depot);
+            helper.assertTrue(ProgramHud.NOT_YOURS.equals(removed) && jumpPlace, "the program then removing it gave " + removed + ", a jump place " + jumpPlace);
+            helper.succeed();
         });
     }
 }

@@ -11,6 +11,7 @@ import dan200.computercraft.api.lua.IComputerSystem;
 import dan200.computercraft.api.lua.ILuaAPI;
 import dan200.computercraft.api.lua.ILuaAPIFactory;
 import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import java.util.ArrayList;
@@ -62,6 +63,15 @@ final class HudApi implements ILuaAPI {
         return server;
     }
 
+    /** A change a program asked for, run on the server thread; its caller (and boot) was taken on the computer's thread when it called. */
+    private interface Change {
+        ProgramHud.Result run() throws LuaException;
+    }
+
+    private static MethodResult onServer(ILuaContext context, Change change) throws LuaException {
+        return context.executeMainThreadTask(() -> result(change.run()).getResult());
+    }
+
     private static MethodResult result(ProgramHud.Result result) {
         return result.done() ? MethodResult.of(true) : MethodResult.of(false, result.why());
     }
@@ -74,16 +84,18 @@ final class HudApi implements ILuaAPI {
     }
 
     /** {@code setLine(n, text[, colour])}: line {@code n} of this computer's panel; {@code nil} text takes it away. */
-    @LuaFunction(mainThread = true)
-    public final MethodResult setLine(IArguments args) throws LuaException {
+    @LuaFunction
+    public final MethodResult setLine(ILuaContext context, IArguments args) throws LuaException {
         int index = args.getInt(0);
         String text = args.get(1) == null ? null : args.getString(1);
-        return result(ProgramHud.setLine(server(), caller(), index, text, colour(args, 2)));
+        int colour = colour(args, 2);
+        ProgramHud.Caller caller = caller();
+        return onServer(context, () -> ProgramHud.setLine(server(), caller, index, text, colour));
     }
 
     /** {@code setLines({ ... }[, colour])}: every line of this computer's panel at once, numbered from 1; {@code {}} takes them away. */
-    @LuaFunction(mainThread = true)
-    public final MethodResult setLines(IArguments args) throws LuaException {
+    @LuaFunction
+    public final MethodResult setLines(ILuaContext context, IArguments args) throws LuaException {
         Map<?, ?> table = args.getTable(0);
         List<String> texts = new ArrayList<>();
         for (int i = 1; table.containsKey((double) i); i++) {
@@ -92,19 +104,23 @@ final class HudApi implements ILuaAPI {
             }
             texts.add(text);
         }
-        return result(ProgramHud.setLines(server(), caller(), texts, colour(args, 1)));
+        int colour = colour(args, 1);
+        ProgramHud.Caller caller = caller();
+        return onServer(context, () -> ProgramHud.setLines(server(), caller, texts, colour));
     }
 
     /** {@code setGauge(n, label, value[, colour])}: gauge {@code n}, its value from 0 to 1 (held to that range); {@code nil} label takes it away. */
-    @LuaFunction(mainThread = true)
-    public final MethodResult setGauge(IArguments args) throws LuaException {
+    @LuaFunction
+    public final MethodResult setGauge(ILuaContext context, IArguments args) throws LuaException {
         int index = args.getInt(0);
+        ProgramHud.Caller caller = caller();
         if (args.get(1) == null) {
-            return result(ProgramHud.setGauge(server(), caller(), index, null, 0, ProgramPanel.NO_COLOUR));
+            return onServer(context, () -> ProgramHud.setGauge(server(), caller, index, null, 0, ProgramPanel.NO_COLOUR));
         }
         String label = args.getString(1);
         double value = args.getFiniteDouble(2);
-        return result(ProgramHud.setGauge(server(), caller(), index, label, value, colour(args, 3)));
+        int colour = colour(args, 3);
+        return onServer(context, () -> ProgramHud.setGauge(server(), caller, index, label, value, colour));
     }
 
     /** Takes this computer's whole panel off the HUD. */

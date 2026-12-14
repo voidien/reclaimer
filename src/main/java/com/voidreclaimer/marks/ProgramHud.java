@@ -59,6 +59,8 @@ public final class ProgramHud {
     public static final String NO_LINK = "no_link";
     /** Past {@code cc.hudRate} changes in the last second. */
     public static final String TOO_FAST = "too_fast";
+    /** A draw that reached the server after its computer stopped or rebooted (no program ever reads it: that program is gone). */
+    public static final String STOPPED = "stopped";
     /** Waypoint refusals, as a program reads them. */
     public static final String NAME_TAKEN = "name_taken";
     public static final String UNNAMED = "unnamed";
@@ -80,8 +82,15 @@ public final class ProgramHud {
      * @param id        its id
      * @param label     its label, or null or blank for none
      * @param dimension where it is: where its waypoints go
+     * @param boot      its boot count ({@link ComputerBoots}) when the program called, read on the computer's own thread: a draw that reaches
+     *                  the server thread after the computer stopped or rebooted is refused, so it cannot leave a panel behind
      */
-    public record Caller(int id, @Nullable String label, ResourceKey<Level> dimension) {
+    public record Caller(int id, @Nullable String label, ResourceKey<Level> dimension, long boot) {
+        /** A computer calling now, its boot read here. */
+        public Caller(int id, @Nullable String label, ResourceKey<Level> dimension) {
+            this(id, label, dimension, ComputerBoots.of(id));
+        }
+
         String title() {
             return label == null ? "" : label;
         }
@@ -175,6 +184,9 @@ public final class ProgramHud {
     }
 
     private static Result draw(MinecraftServer server, Caller caller, Draw draw) {
+        if (!ComputerBoots.sameBoot(caller.id(), caller.boot())) {
+            return Result.of(STOPPED);
+        }
         Read<ServerPlayer> reach = reach(server, caller.id());
         if (reach.value() == null) {
             return Result.of(reach.why());
@@ -188,7 +200,7 @@ public final class ProgramHud {
             panels = new ProgramPanels();
             PANELS.put(player, panels);
         }
-        String refusal = draw.apply(panels, ComputerBoots.of(caller.id()));
+        String refusal = draw.apply(panels, caller.boot());
         changed(player, panels);
         return Result.of(refusal);
     }
