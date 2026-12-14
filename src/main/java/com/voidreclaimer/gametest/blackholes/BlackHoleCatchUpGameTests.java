@@ -909,7 +909,8 @@ public final class BlackHoleCatchUpGameTests {
      * A guest flying in a deck's frame just off it as they log out (hovering with thrusters on, let go by its Gravity Generator's field),
      * whose deck stays loaded and flies on, turning, while they are away (the host aboard, a lit Relay), comes back at their place on it as
      * it is posed at the login, looking the way they looked in it, with the hull's speed at that spot sent to add and its frame kept, and
-     * their line ends (rejoin-hull-place, known issue rejoin-hovering-guest-left).
+     * their line ends (rejoin-hull-place, known issue rejoin-hovering-guest-left). Only once their client has confirmed where it is: a
+     * client still loading confirms nothing, and the login's teleport sent again 20 ticks on would zero the speed sent (bh5-kick-resend).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = GUEST)
     public static void aGuestHoveringInALoadedDecksFrameComesBackToTheirPlaceOnIt(GameTestHelper helper) {
@@ -990,26 +991,61 @@ public final class BlackHoleCatchUpGameTests {
                     try {
                         kicks[0] = TestPlayers.record(id[0], AddSpeedPayload.TYPE);
                         back[0] = TestPlayers.joinAs(helper, id[0], name);
+                        // A client still loading the world: the login's teleport is not confirmed yet.
+                        ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) back[0].connection)
+                                .void_reclaimer$setAwaitingPosition(back[0].position());
                         helper.assertTrue(CrewAway.of(server, id[0]).isEmpty() && !CrewAway.armed(id[0]),
                                 "the guest's line did not end at the rejoin: " + CrewAway.of(server, id[0]) + ", armed " + CrewAway.armed(id[0]));
                         if (gone) {
                             helper.assertTrue(back[0].position().distanceTo(left[0]) < 0.01,
                                     "the guest whose deck is gone did not come back where they logged out: " + back[0].position() + ", left at " + left[0]);
                             helper.assertTrue(kicks[0].isEmpty(), "the guest whose deck is gone was sent " + kicks[0].size() + " added speeds");
+                            helper.assertFalse(com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]),
+                                    "the guest whose deck is gone waits to be put back on it");
+                        }
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                .thenIdle(gone ? 1 : 30)
+                .thenExecute(() -> {
+                    if (gone) {
+                        return;
+                    }
+                    try {
+                        // Past the 20 ticks after which the server sends an unconfirmed teleport again: still waiting, still where they logged out.
+                        helper.assertTrue(kicks[0].isEmpty() && com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]),
+                                "the guest was put back on the deck before their client confirmed where it is: " + kicks[0].size()
+                                        + " added speeds, waiting " + com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]));
+                        helper.assertTrue(back[0].position().distanceTo(left[0]) < 0.01,
+                                "the unconfirmed guest moved from where they logged out: " + back[0].position() + ", left at " + left[0]);
+                        TestPlayers.acceptTeleports(back[0]);
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(gone || !kicks[0].isEmpty(), "the confirmed guest is not put back on the deck yet"))
+                .thenExecute(() -> {
+                    try {
+                        if (gone) {
                             return;
                         }
                         var pose = flight.deck.ship().logicalPose();
                         Vec3 place = pose.transformPosition(plot[0]);
+                        Vec3 hull = com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, flight.deck.ship().getUniqueId(), place).scale(1 / 20.0);
                         helper.assertTrue(place.distanceTo(left[0]) > 4, "the deck moved its guest's place only " + place.distanceTo(left[0]) + " blocks");
-                        helper.assertTrue(back[0].position().distanceTo(place) < 0.01, String.format(Locale.ROOT,
-                                "the guest is %.2f blocks from their place on the deck as it is now, %.2f from where they logged out",
-                                back[0].position().distanceTo(place), back[0].position().distanceTo(left[0])));
+                        // Put at the place as posed at the put, which the deck may have carried on a tick since.
+                        helper.assertTrue(back[0].position().distanceTo(place) < 1.5 * hull.length() + 0.01, String.format(Locale.ROOT,
+                                "the guest is %.2f blocks from their place on the deck as it is now (%.2f a tick), %.2f from where they logged out",
+                                back[0].position().distanceTo(place), hull.length(), back[0].position().distanceTo(left[0])));
                         Vec3 look = com.voidreclaimer.ship.motion.ShipKinematics.lookAtHull(lookInHull[0], pose.orientation());
-                        helper.assertTrue(back[0].getLookAngle().distanceTo(look) < 0.01,
+                        helper.assertTrue(back[0].getLookAngle().distanceTo(look) < 0.05,
                                 "the guest does not look the way they looked in the turned deck: " + back[0].getLookAngle() + ", not " + look);
                         helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        helper.assertFalse(com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]), "the guest put back still waits");
                         AddSpeedPayload kick = (AddSpeedPayload) kicks[0].get(0);
-                        Vec3 hull = com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, flight.deck.ship().getUniqueId(), place).scale(1 / 20.0);
                         helper.assertTrue(kick.speed().distanceTo(hull) < 0.1 * hull.length() + 0.005, String.format(Locale.ROOT,
                                 "the guest's client was sent %s blocks a tick to add, not the deck's speed there %s", kick.speed(), hull));
                         helper.assertTrue(kick.frame().filter(frame -> frame.vessel().equals(flight.deck.ship().getUniqueId())).isPresent(),

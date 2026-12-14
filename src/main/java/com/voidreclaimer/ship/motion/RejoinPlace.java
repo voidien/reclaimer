@@ -11,12 +11,19 @@ import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaterniond;
 
@@ -31,7 +38,12 @@ import org.joml.Quaterniond;
  * one body: a relative teleport (the client keeps its speed), the speed of the hull at that spot less the body's own sent to add, with the
  * hull's frame ({@code ShipFrame.carried}) for their dampener, and the place the server waits for their client to confirm kept on the hull
  * ({@link CarriedResend}), so a resend lands on it.
+ *
+ * <p>Not at the login itself: a client still loading the world confirms no teleport until it is through, and 20 ticks on the server
+ * sends the login's teleport again, absolute, which zeroes the speed sent before it (bh5-kick-resend). So the guest waits ({@link #later})
+ * until their client has confirmed where it is, at most {@code ship.catchUpWaitTicks}, as the orbit catch-up waits for its armed crew.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class RejoinPlace {
     /**
      * Where a body was in its vessel as it logged out: {@code plot}, its feet in the vessel's own coordinates, and {@code look}, the way it
@@ -44,6 +56,55 @@ public final class RejoinPlace {
     }
 
     private RejoinPlace() {}
+
+    /** A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, and the tick they came. */
+    private record Waiting(UUID vessel, Place place, int since) {}
+
+    /* Side: server, on its thread only (the login event and the server's tick). */
+    private static final Map<UUID, Waiting> WAITING = new HashMap<>();
+
+    /**
+     * Puts {@code player}, just logged in, at {@code place} on the vessel {@code vessel} once their client has confirmed where it is, or once
+     * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
+     */
+    public static void later(ServerPlayer player, UUID vessel, Place place) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount()));
+    }
+
+    /** Whether {@code player} waits to be put back at their place on a vessel ({@link #later}). */
+    public static boolean waiting(UUID player) {
+        return WAITING.containsKey(player);
+    }
+
+    @SubscribeEvent
+    static void afterServerTick(ServerTickEvent.Post event) {
+        if (WAITING.isEmpty()) {
+            return;
+        }
+        net.minecraft.server.MinecraftServer server = event.getServer();
+        for (Iterator<Map.Entry<UUID, Waiting>> it = WAITING.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Waiting> entry = it.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            Waiting waiting = entry.getValue();
+            if (player == null || !(Holds.ship(player.level(), waiting.vessel()) instanceof ServerSubLevel ship)) {
+                it.remove();
+                continue;
+            }
+            boolean unconfirmed = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection)
+                    .void_reclaimer$awaitingPosition() != null;
+            if (unconfirmed && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+                continue;
+            }
+            it.remove();
+            put(player, ship, waiting.place());
+        }
+    }
+
+    /** Forgets every waiting guest as the server stops. */
+    @SubscribeEvent
+    static void serverStopped(ServerStoppedEvent event) {
+        WAITING.clear();
+    }
 
     /**
      * {@code player}'s place in {@code vessel} as they log out aboard it, or empty for one another rule carries back: seated (riding

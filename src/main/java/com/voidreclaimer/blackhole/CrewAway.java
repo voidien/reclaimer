@@ -536,7 +536,8 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             // their place on it, as it is now (rejoin-hull-place); a held or seated one is carried by their hold or seat.
             if (line.get().place().isPresent() && player.level().dimension().equals(line.get().level())
                     && Holds.ship(player.level(), line.get().vessel()) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
-                RejoinPlace.put(player, ship, line.get().place().get());
+                // Once their client confirms where it is, as the catch-up waits for its armed crew (bh5-kick-resend).
+                RejoinPlace.later(player, ship.getUniqueId(), line.get().place().get());
             }
         } else {
             ARMED.put(player.getUUID(), new Armed(server.getTickCount(), player.level().dimension(), player.position()));
