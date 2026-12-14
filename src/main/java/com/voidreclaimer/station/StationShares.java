@@ -40,10 +40,13 @@ public final class StationShares {
         return players.remove(player);
     }
 
-    /** Reads the list from a heart's saved data; none saved is an empty list. */
+    /** Reads the list from a heart's saved data; none saved is an empty list, and an entry that is no player id is skipped alone. */
     public void load(CompoundTag tag) {
         players.clear();
         for (Tag entry : tag.getList(TAG, Tag.TAG_INT_ARRAY)) {
+            if (!(entry instanceof net.minecraft.nbt.IntArrayTag ints) || ints.size() != 4) {
+                continue;
+            }
             UUID player = NbtUtils.loadUUID(entry);
             if (!players.contains(player)) {
                 players.add(player);
@@ -69,7 +72,10 @@ public final class StationShares {
         return owner != null && !player.isSpectator() && (owner.equals(player.getUUID()) || player.hasPermissions(2));
     }
 
-    /** A player's name: online, else as the server last saw them, else their id. */
+    /**
+     * A player's name: online, else as the server's profile cache last saw them (read by id, which never asks the network), else their
+     * id.
+     */
     public static String name(MinecraftServer server, UUID player) {
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online != null) {
@@ -80,13 +86,20 @@ public final class StationShares {
                 .orElse(player.toString());
     }
 
-    /** The player called {@code name} (case ignored): online, else one the server has seen. Empty for a name it has never seen. */
-    public static Optional<UUID> find(MinecraftServer server, String name) {
+    /**
+     * The player called {@code name} (case ignored) among those online and those already on {@code listed}, for a computer. Never by
+     * the profile cache's name lookup: on a miss that asks Mojang's servers on the server thread, and offline it makes up a player.
+     */
+    public static Optional<UUID> find(MinecraftServer server, String name, List<UUID> listed) {
         ServerPlayer online = server.getPlayerList().getPlayerByName(name);
         if (online != null) {
             return Optional.of(online.getUUID());
         }
-        var cache = server.getProfileCache();
-        return Optional.ofNullable(cache).flatMap(profiles -> profiles.get(name)).map(com.mojang.authlib.GameProfile::getId);
+        return listed.stream().filter(player -> name(server, player).equalsIgnoreCase(name)).findFirst();
+    }
+
+    /** Whether {@code player} may be put on a list: only a player online now, so a list holds only real players and stays short. */
+    public static boolean mayAdd(MinecraftServer server, UUID player) {
+        return server.getPlayerList().getPlayer(player) != null;
     }
 }

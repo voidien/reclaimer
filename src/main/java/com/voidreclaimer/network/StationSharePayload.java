@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Client to server: puts a player on the list of those shown a station's HUD marker ({@code on}) or takes them off, from the "Shared
  * with" panel of a Station Core's or Station Anchor's screen ({@link StationShares}). It acts only for the station's builder or an
- * operator, not a spectator, whose open menu is that very station's.
+ * operator, not a spectator, whose open menu is that very station's; a player is added only while online (the panel offers no other).
  */
 public record StationSharePayload(BlockPos pos, UUID player, boolean on) implements CustomPacketPayload {
     public static final Type<StationSharePayload> TYPE = new Type<>(VoidReclaimer.id("station_share"));
@@ -42,7 +42,7 @@ public record StationSharePayload(BlockPos pos, UUID player, boolean on) impleme
     public boolean apply(ServerPlayer player) {
         if (!(player.containerMenu instanceof PagedChestMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)
                 || !(menu.host() instanceof StationHeart heart) || !StationShares.mayEdit(player, heart.owner())
-                || !heart.share(this.player, on)) {
+                || on && !StationShares.mayAdd(player.server, this.player) || !heart.share(this.player, on)) {
             return false;
         }
         // Every player's markers follow at the station list's next refresh, within a second (Stations.REFRESH_TICKS).

@@ -79,7 +79,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
 
     @Override
     public boolean share(UUID player, boolean on) {
-        if (owner == null || player.equals(owner) || !shares.set(player, on)) {
+        if (owner == null || on && player.equals(owner) || !shares.set(player, on)) {
             return false;
         }
         setChanged();
@@ -87,6 +87,10 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     }
 
     public void setOwner(@Nullable UUID owner) {
+        // A new builder starts with no list: a copy of another player's station is not shared with that player's friends.
+        if (!java.util.Objects.equals(owner, this.owner)) {
+            shares.load(new net.minecraft.nbt.CompoundTag());
+        }
         this.owner = owner;
         setChanged();
     }

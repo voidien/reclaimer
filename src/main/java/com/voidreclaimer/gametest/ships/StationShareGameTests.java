@@ -85,6 +85,16 @@ public final class StationShareGameTests {
                 builder.closeContainer();
                 helper.runAfterDelay(Stations.REFRESH_TICKS + 2, () -> {
                     StationList.Entry after = entry(space);
+                    // An operator who did not build it may edit the list too.
+                    space.getServer().getPlayerList().op(stranger.getGameProfile());
+                    stranger.openMenu(core);
+                    boolean opShared = new StationSharePayload(pos, friend.getUUID(), true).apply(stranger) && core.sharedWith().equals(List.of(friend.getUUID()));
+                    stranger.closeContainer();
+                    space.getServer().getPlayerList().deop(stranger.getGameProfile());
+                    UUID gone = UUID.nameUUIDFromBytes("vr_share_never_joined".getBytes());
+                    builder.openMenu(core);
+                    boolean offlineRefused = !new StationSharePayload(pos, gone, true).apply(builder) && !core.sharedWith().contains(gone);
+                    builder.closeContainer();
                     end.run();
                     helper.assertTrue(strangerRefused, "a player who did not build it changed the list: " + core.sharedWith());
                     helper.assertTrue(spectatorRefused, "the builder as a spectator changed the list: " + core.sharedWith());
@@ -96,6 +106,8 @@ public final class StationShareGameTests {
                     helper.assertTrue(named, "debug stations should name the builder and the friend: " + readout);
                     helper.assertTrue(unshared && after != null && !after.shownTo(friend.getUUID()) && after.shared().isEmpty(),
                             "taken off the list, the friend is still marked it: " + after);
+                    helper.assertTrue(opShared, "an operator could not share the station: " + core.sharedWith());
+                    helper.assertTrue(offlineRefused, "a player not online was put on the list: " + core.sharedWith());
                     helper.succeed();
                 });
             });
