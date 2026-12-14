@@ -580,6 +580,14 @@ class MainTest(unittest.TestCase):
         self.assertIn("- (n2-other) Another, which names (n1-hint) further on.\n", text)
         self.assertIn("struck 1 built line(s) in docs/approved-ideas.md: n1-hint", said.getvalue())
 
+    def test_the_fold_strikes_an_approved_line_that_starts_with_the_bare_id(self):
+        text, struck = strike("- n1-bare: a debug command.\n- `n2-tick` (idea): a flag.\n- n3-other names n1-bare further on.\n- n1-barely: not it.\n",
+                              [("n1-bare", "2026-12-13", "a"), ("n2-tick", "2026-12-13", "b")])
+        self.assertEqual(["n1-bare", "n2-tick"], struck)
+        self.assertIn("- ~~n1-bare: a debug command.~~ **Built (2026-12-13, `a`).**\n", text)
+        self.assertIn("- ~~`n2-tick` (idea): a flag.~~ **Built (2026-12-13, `b`).**\n", text)
+        self.assertIn("- n3-other names n1-bare further on.\n- n1-barely: not it.\n", text)
+
     def test_a_fold_that_closes_no_approved_line_leaves_the_list_as_it_was(self):
         approved = self.root / "docs" / "approved-ideas.md"
         approved.write_text(APPROVED)

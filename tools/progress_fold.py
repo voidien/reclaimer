@@ -89,7 +89,7 @@ Every note's ideas are added before any Closes line is read, so a note may close
 brings, whichever folds first by name, or its own (the owner, 2026-11-23, n1123c-fold-ideas-before-closes).
 
 The same Closes ids strike the approved list: an open line of docs/approved-ideas.md whose leading bracket carries the id, as
-"- (n1123l-bucket-no-room) ..." or "- (i113, i150) ...", becomes "- ~~(id) ...~~ **Built (<date>, `<slug>`).**", with the date
+"- (n1123l-bucket-no-room) ..." or "- (i113, i150) ...", or that starts with the bare id, as "- n1205f-idea-x: ..." or "- `n1130c-x` ...", becomes "- ~~(id) ...~~ **Built (<date>, `<slug>`).**", with the date
 from the note's heading ("## ... (2026-11-23, slug)", else today's) and the note's file name less ".md". A line already struck
 stays, an id with no line there is nothing to say (most ids close an idea, not an approved line), and the fold prints what it
 struck (the owner, 2026-11-23, n1123n-fold-strikes-approved: twelve built lines had still read as work to do).
@@ -343,12 +343,13 @@ def note_date(text):
 
 
 def strike(approved, built):
-    """Strikes in the approved list's text each open line whose leading bracket carries an id of built, a list of (id, date,
+    """Strikes in the approved list's text each open line whose leading bracket carries an id of built (or that starts with the bare id), a list of (id, date,
     slug): returns (the new text, the ids struck). A line already struck, or one that only names the id further on, stays."""
     lines = approved.splitlines()
     struck = []
     for ident, date, slug in built:
-        lead = re.compile(r"- \((?:[^()]*,\s*)?" + re.escape(ident) + r"(?:\s*,[^()]*)?\)")
+        # "- (id) ...", "- (a, id) ...", or the bare "- id: ..." and "- `id` ..." of ideas moved word for word (wrap-1213a-late).
+        lead = re.compile(r"- (?:\((?:[^()]*,\s*)?" + re.escape(ident) + r"(?:\s*,[^()]*)?\)|`?" + re.escape(ident) + r"`?(?=[\s:]))")
         for at, line in enumerate(lines):
             if lead.match(line):
                 lines[at] = f"- ~~{line[2:].rstrip()}~~ **Built ({date}, `{slug}`).**"
