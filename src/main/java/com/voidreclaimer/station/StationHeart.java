@@ -23,6 +23,12 @@ public interface StationHeart {
     /** The station's name as shown in lists and on the HUD. */
     String stationName();
 
+    /** The player who placed this heart; null for an older one or one a machine placed. Only they see its HUD marker. */
+    @Nullable
+    default UUID owner() {
+        return null;
+    }
+
     /** Most blocks this heart assembles into one station. */
     int maxBlocks();
 
