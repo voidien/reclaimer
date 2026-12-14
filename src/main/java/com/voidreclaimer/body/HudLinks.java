@@ -68,10 +68,89 @@ public final class HudLinks {
         return given;
     }
 
+    // ---- the Body tab's socket ------------------------------------------------------------------------------
+
+    /**
+     * The Body tab's socket: fits one HUD Link from the player's inventory slot {@code slot} in the core, or tells the player why not in the
+     * action bar and changes nothing. A spectator, a slot out of the inventory's range or an empty slot changes nothing either. Gives back
+     * whether it went in.
+     */
+    public static boolean fitFromInventory(ServerPlayer player, int slot) {
+        if (player.isSpectator()) {
+            tell(player, SPECTATOR);
+            return false;
+        }
+        var items = player.getInventory().items;
+        if (slot < 0 || slot >= items.size() || items.get(slot).isEmpty()) {
+            return false;
+        }
+        Fit fit = fit(player, items.get(slot));
+        if (fit != Fit.OK) {
+            tell(player, messageKey(fit));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The Body tab's [Remove]: takes the HUD Link off the core into the inventory, or refuses when no slot can take it (it is never dropped,
+     * so a full inventory loses nothing and makes nothing). A spectator changes nothing. Gives back whether it came off.
+     */
+    public static boolean removeToInventory(ServerPlayer player) {
+        if (player.isSpectator()) {
+            tell(player, SPECTATOR);
+            return false;
+        }
+        Optional<HudLink> link = carried(Bodies.data(player));
+        if (link.isEmpty()) {
+            return false;
+        }
+        var inventory = player.getInventory();
+        if (inventory.getSlotWithRemainingSpace(link.get().stack()) < 0 && inventory.getFreeSlot() < 0) {
+            tell(player, NO_ROOM);
+            return false;
+        }
+        return !remove(player).isEmpty();
+    }
+
+    /** What a player is told when a HUD Link can't be fitted for {@code fit}; null for {@link Fit#OK}. */
+    @Nullable
+    public static String messageKey(Fit fit) {
+        return fit == Fit.OK ? null : "message.void_reclaimer.hud_link." + fit.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Said to a spectator who tries the socket. */
+    public static final String SPECTATOR = "message.void_reclaimer.hud_link.spectator";
+    /** Said when the inventory has no slot for a Link taken out. */
+    public static final String NO_ROOM = "message.void_reclaimer.hud_link.no_room";
+
+    private static void tell(ServerPlayer player, String key) {
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(key).withStyle(net.minecraft.ChatFormatting.GRAY), true);
+    }
+
+    /**
+     * The core mount the Body tab shows the HUD Link socket on: the body's own core that carries the Link, else the core one would go on
+     * ({@link #withLink}). Null with no core, or with a body docked in the frame (the tab shows the frame, and the Link goes on the docked
+     * body's core).
+     */
+    @Nullable
+    public static BodyData.Mount socket(BodyData body) {
+        if (body.docked() != null) {
+            return null;
+        }
+        List<BodyData.Mount> cores = cores(body);
+        for (BodyData.Mount mount : cores) {
+            if (HudLink.carries(body.module(mount))) {
+                return mount;
+            }
+        }
+        return cores.isEmpty() ? null : cores.getFirst();
+    }
+
     // ---- pure, on the body ----------------------------------------------------------------------------------
 
     /** Whether {@code link} could be fitted in {@code body} now. */
-    static Fit canFit(BodyData body, ItemStack link) {
+    public static Fit canFit(BodyData body, ItemStack link) {
         if (!HudLink.isLink(link)) {
             return Fit.NOT_A_LINK;
         }

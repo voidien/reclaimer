@@ -240,6 +240,128 @@ public final class HudLinkGameTests {
         });
     }
 
+    /**
+     * The Body tab's socket ({@code BodyActionPayload.fitHudLink}, {@link HudLinks#fitFromInventory}): a Link from an inventory slot goes on
+     * the core the socket stands on and one leaves the slot; every refusal (not a Link, already one, no core, a drone body, a spectator, a slot
+     * that is empty or out of range) changes nothing and says why.
+     */
+    @GameTest(template = "empty")
+    public static void theSocketFitsALinkFromTheInventoryAndRefusesWithoutAChange(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_247_000.5, 80, 0.5);
+        var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        try {
+            Bodies.store(player, Bodies.starter());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(3, new ItemStack(ModItems.HUD_LINK.get(), 2));
+            helper.assertTrue(HULL_CORE.equals(HudLinks.socket(Bodies.data(player))), "the socket stands on " + HudLinks.socket(Bodies.data(player)));
+
+            helper.assertTrue(HudLinks.fitFromInventory(player, 3), "the fit from slot 3 was refused: " + keys(said));
+            helper.assertTrue(HudLink.carries(Bodies.data(player).module(HULL_CORE)), "the core does not carry the Link");
+            helper.assertTrue(player.getInventory().getItem(3).getCount() == 1, "slot 3 holds " + player.getInventory().getItem(3));
+            helper.assertTrue(links(player) == 2, "after the fit there are " + links(player) + " Links");
+
+            // Already one: the second stays where it is.
+            helper.assertFalse(HudLinks.fitFromInventory(player, 3), "a second Link went in");
+            helper.assertTrue(player.getInventory().getItem(3).getCount() == 1 && links(player) == 2, "a refused second Link changed the count");
+            helper.assertTrue(keys(said).getLast().equals("message.void_reclaimer.hud_link.already"), "said " + keys(said));
+
+            // Not a Link, an empty slot, a slot out of range.
+            HudLinks.removeToInventory(player);
+            player.getInventory().setItem(4, new ItemStack(ModItems.DUST_SENSOR.get()));
+            helper.assertFalse(HudLinks.fitFromInventory(player, 4), "a Dust Sensor went in as a Link");
+            helper.assertTrue(player.getInventory().getItem(4).getCount() == 1, "the Dust Sensor was taken");
+            helper.assertTrue(keys(said).getLast().equals("message.void_reclaimer.hud_link.not_a_link"), "said " + keys(said));
+            for (int slot : new int[] {5, -1, player.getInventory().items.size()}) {
+                helper.assertFalse(HudLinks.fitFromInventory(player, slot), "slot " + slot + " fitted a Link");
+            }
+            helper.assertFalse(HudLinks.fitted(player), "a refused fit left a Link on the core");
+            helper.assertTrue(links(player) == 2, "after the refusals there are " + links(player) + " Links");
+
+            // No core.
+            Bodies.store(player, Bodies.starter().withModule(HULL_CORE, ItemStack.EMPTY));
+            int at = TestPlayers.slotOf(player.getInventory(), ModItems.HUD_LINK.get());
+            helper.assertFalse(HudLinks.fitFromInventory(player, at), "a body with no core took a Link");
+            helper.assertTrue(keys(said).getLast().equals("message.void_reclaimer.hud_link.no_core"), "said " + keys(said));
+
+            // A flown drone body's own core.
+            BodyData drone = Bodies.starter();
+            drone = drone.withSection(drone.coreSocket(), com.voidreclaimer.body.IssuedParts.issue(drone.section(drone.coreSocket()).copy(),
+                    com.voidreclaimer.body.IssuedParts.DRONE_BODY));
+            Bodies.store(player, drone);
+            helper.assertFalse(HudLinks.fitFromInventory(player, at), "a drone body's core took a Link");
+            helper.assertTrue(keys(said).getLast().equals("message.void_reclaimer.hud_link.drone_body"), "said " + keys(said));
+
+            // A spectator.
+            Bodies.store(player, Bodies.starter());
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            helper.assertFalse(HudLinks.fitFromInventory(player, at), "a spectator fitted a Link");
+            helper.assertTrue(keys(said).getLast().equals(HudLinks.SPECTATOR), "said " + keys(said));
+            helper.assertFalse(HudLinks.fitted(player), "a refused fit left a Link on the core");
+            helper.assertTrue(player.getInventory().getItem(at).getCount() == 2 && links(player) == 2, "the refusals changed the Links: " + links(player));
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * The socket's [Remove] ({@link HudLinks#removeToInventory}) gives the Link back into the inventory; with no slot free it stays on the core
+     * and nothing is dropped or made; a spectator can't take it out.
+     */
+    @GameTest(template = "empty")
+    public static void theSocketsRemoveGivesTheLinkBackAndNeverDupesIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_248_000.5, 80, 0.5);
+        var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        try {
+            Bodies.store(player, Bodies.starter());
+            player.getInventory().clearContent();
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.OK, "the fit was refused");
+
+            // A full inventory: the Link stays on the core.
+            var items = player.getInventory().items;
+            for (int i = 0; i < items.size(); i++) {
+                items.set(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            }
+            helper.assertFalse(HudLinks.removeToInventory(player), "the Link came off into a full inventory");
+            helper.assertTrue(HudLinks.fitted(player), "the Link left the core with no slot to go to");
+            helper.assertTrue(links(player) == 1, "with a full inventory there are " + links(player) + " Links");
+            helper.assertTrue(keys(said).getLast().equals(HudLinks.NO_ROOM), "said " + keys(said));
+            var dropped = player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(8),
+                    item -> item.getItem().is(ModItems.HUD_LINK.get()));
+            helper.assertTrue(dropped.isEmpty(), "a Link was dropped: " + dropped);
+
+            // A spectator.
+            items.set(0, ItemStack.EMPTY);
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            helper.assertFalse(HudLinks.removeToInventory(player), "a spectator took the Link out");
+            helper.assertTrue(HudLinks.fitted(player) && items.get(0).isEmpty(), "a spectator's removal changed something");
+            helper.assertTrue(keys(said).getLast().equals(HudLinks.SPECTATOR), "said " + keys(said));
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+
+            // A free slot: it comes back, once.
+            helper.assertTrue(HudLinks.removeToInventory(player), "the Link did not come off");
+            helper.assertFalse(HudLink.carries(Bodies.data(player).module(HULL_CORE)), "the core still carries the Link");
+            helper.assertTrue(items.get(0).is(ModItems.HUD_LINK.get()) && items.get(0).getCount() == 1, "slot 0 holds " + items.get(0));
+            helper.assertTrue(links(player) == 1, "after the removal there are " + links(player) + " Links");
+            helper.assertFalse(HudLinks.removeToInventory(player), "a second removal gave something back");
+            helper.assertTrue(links(player) == 1, "after a second removal there are " + links(player) + " Links");
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The lang keys of the system lines (the action bar's among them) a test player was sent, oldest first. */
+    private static List<String> keys(List<net.minecraft.network.protocol.Packet<?>> said) {
+        return said.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getContents())
+                .map(contents -> contents instanceof net.minecraft.network.chat.contents.TranslatableContents key ? key.getKey() : contents.toString())
+                .toList();
+    }
+
     /** A core broken down for dust hands back the Link it carried, so only the core is lost. */
     @GameTest(template = "empty")
     public static void aCoreBrokenDownGivesItsLinkBack(GameTestHelper helper) {
