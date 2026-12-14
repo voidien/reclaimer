@@ -2816,6 +2816,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
         add(ModItems.CORTEX.get(), "Cortex");
+        add(ModItems.HUD_LINK.get(), "HUD Link");
+        add("item.void_reclaimer.hud_link.tooltip", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
+        add("replicator.void_reclaimer.description.hud_link", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
+        add("tooltip.void_reclaimer.hud_link_fitted", "HUD Link fitted");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
         add(ModItems.GRAVIMETER.get(), "Gravimeter");
         add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");
