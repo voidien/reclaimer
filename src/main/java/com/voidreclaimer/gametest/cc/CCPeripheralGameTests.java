@@ -2188,7 +2188,8 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize");
+            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize",
+                    "sharedWith", "share", "unshare");
             lua.setName(core, "Relay Nine");
             helper.assertTrue("Relay Nine".equals(lua.getName(core)) && !lua.isAssembled(core) && lua.getFilledSlots(core) == 0, "a fresh core reads wrongly");
             core.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
@@ -2214,7 +2215,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview",
-                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize");
+                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize", "sharedWith", "share", "unshare");
             anchor.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(anchor) == 500 && lua.getEnergyCapacity(anchor) == com.voidreclaimer.Config.ANCHOR_FE_BUFFER.get()
                     && lua.getEnergyUse(anchor) == com.voidreclaimer.Config.ANCHOR_FE_UPKEEP.get(), "the reserve reads " + lua.getEnergy(anchor) + " of " + lua.getEnergyCapacity(anchor) + ", use " + lua.getEnergyUse(anchor));
@@ -2229,6 +2230,59 @@ public final class CCPeripheralGameTests {
             helper.assertTrue("nothing".equals(lua.assemble(anchor)), "assembling a lone anchor: " + lua.assemble(anchor));
             helper.assertTrue("not_assembled".equals(lua.disassemble(anchor)), "disassembling an anchor in the world: " + lua.disassemble(anchor));
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer at a station edits its shared-marker list by name, as the builder does at its screen: a Core's and an Anchor's alike.
+     * Sharing twice, or unsharing one not on it, changes nothing; a name never seen on the server and a station with no builder are
+     * errors.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputerSharesAStationsMarker(GameTestHelper helper) {
+        BlockPos corePos = new BlockPos(60_700, 80, 400);
+        BlockPos anchorPos = new BlockPos(60_700, 80, 410);
+        TestAreas.inLoadedArea(helper, corePos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer friend = TestPlayers.joinAs(helper, java.util.UUID.nameUUIDFromBytes("vr_cc_share".getBytes()), "vr_cc_share");
+            java.util.UUID builder = java.util.UUID.nameUUIDFromBytes("vr_cc_share_builder".getBytes());
+            var coreLua = new com.voidreclaimer.compat.cc.StationPeripheral();
+            var anchorLua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
+            var core = place(level, corePos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
+            var anchor = place(level, anchorPos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
+            String found;
+            try {
+                String noBuilder = refusal(() -> coreLua.share(core, "vr_cc_share"));
+                core.setOwner(builder);
+                anchor.setOwner(builder);
+                boolean coreShared = coreLua.share(core, "VR_CC_SHARE") && !coreLua.share(core, "vr_cc_share")
+                        && coreLua.sharedWith(core).equals(java.util.List.of("vr_cc_share")) && core.sharedWith().equals(java.util.List.of(friend.getUUID()));
+                String unknown = refusal(() -> coreLua.share(core, "vr_cc_never_seen"));
+                String offline = refusal(() -> coreLua.unshare(core, "vr_cc_never_seen"));
+                boolean coreUnshared = coreLua.unshare(core, "vr_cc_share") && !coreLua.unshare(core, "vr_cc_share") && coreLua.sharedWith(core).isEmpty();
+                boolean anchorShared = anchorLua.share(anchor, "vr_cc_share") && anchorLua.sharedWith(anchor).equals(java.util.List.of("vr_cc_share"))
+                        && anchorLua.unshare(anchor, "vr_cc_share") && anchor.sharedWith().isEmpty();
+                coreLua.share(core, "vr_cc_share");
+                core.setOwner(builder);
+                boolean sameBuilderKeeps = core.sharedWith().size() == 1;
+                core.setOwner(java.util.UUID.nameUUIDFromBytes("vr_cc_share_other".getBytes()));
+                boolean newBuilderClears = core.sharedWith().isEmpty();
+                found = noBuilder == null ? "a station with no builder took a share"
+                        : !coreShared ? "the Core's list by CC: " + coreLua.sharedWith(core)
+                        : unknown == null ? "a player not online was shared"
+                        : offline == null ? "unsharing a name on no list raised no error"
+                        : !coreUnshared ? "unsharing on the Core: " + coreLua.sharedWith(core)
+                        : !anchorShared ? "the Anchor's list by CC: " + anchorLua.sharedWith(anchor)
+                        : !sameBuilderKeeps ? "setting the same builder again lost the list"
+                        : !newBuilderClears ? "a new builder kept the old builder's list: " + core.sharedWith() : null;
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                found = "refused: " + e.getMessage();
+            }
+            TestPlayers.remove(friend);
+            level.setBlock(corePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(anchorPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(found == null, found);
             helper.succeed();
         });
     }

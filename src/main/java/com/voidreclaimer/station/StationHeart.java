@@ -23,10 +23,23 @@ public interface StationHeart {
     /** The station's name as shown in lists and on the HUD. */
     String stationName();
 
-    /** The player who placed this heart; null for an older one or one a machine placed. Only they see its HUD marker. */
+    /** The player who placed this heart; null for an older one or one a machine placed. Only they, and the players they shared it with, see its HUD marker. */
     @Nullable
     default UUID owner() {
         return null;
+    }
+
+    /** The players its owner shared its HUD marker with ({@link StationShares}); none for a heart with no owner. */
+    default java.util.List<UUID> sharedWith() {
+        return java.util.List.of();
+    }
+
+    /**
+     * Puts {@code player} on the list of players shown its HUD marker ({@code on}) or takes them off. A heart with no owner has no list
+     * and refuses. Returns whether the list changed. Who may ask is checked by the caller ({@link StationShares#mayEdit}).
+     */
+    default boolean share(UUID player, boolean on) {
+        return false;
     }
 
     /** Most blocks this heart assembles into one station. */

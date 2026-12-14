@@ -47,6 +47,8 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     private UUID id = UUID.randomUUID();
     @Nullable
     private UUID owner;
+    /** The players the owner shared the station's HUD marker with. */
+    private final StationShares shares = new StationShares();
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
     private final StationGoggles goggles = new StationGoggles();
@@ -70,7 +72,25 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return owner;
     }
 
+    @Override
+    public java.util.List<UUID> sharedWith() {
+        return owner == null ? java.util.List.of() : shares.players();
+    }
+
+    @Override
+    public boolean share(UUID player, boolean on) {
+        if (owner == null || on && player.equals(owner) || !shares.set(player, on)) {
+            return false;
+        }
+        setChanged();
+        return true;
+    }
+
     public void setOwner(@Nullable UUID owner) {
+        // A new builder starts with no list: a copy of another player's station is not shared with that player's friends.
+        if (!java.util.Objects.equals(owner, this.owner)) {
+            shares.load(new net.minecraft.nbt.CompoundTag());
+        }
         this.owner = owner;
         setChanged();
     }
@@ -342,6 +362,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
             id = tag.getUUID("id");
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        shares.load(tag);
         stationName = tag.getString("station_name");
         goggles.load(tag);
     }
@@ -368,6 +389,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
+        shares.save(tag);
         tag.putString("station_name", stationName);
         // The container's own name is never used (getName): saving it too would keep a second, stale name.
         tag.remove("CustomName");

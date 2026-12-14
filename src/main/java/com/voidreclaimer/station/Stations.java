@@ -107,7 +107,7 @@ public final class Stations {
                 continue;
             }
             entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null, core.replicatorSpeed(),
-                    StationList.Shares.of(core), Optional.ofNullable(core.owner())));
+                    StationList.Shares.of(core), Optional.ofNullable(core.owner()), core.sharedWith()));
             seen.add(core.id());
         }
         StationList before = level.getData(ModAttachments.STATIONS);

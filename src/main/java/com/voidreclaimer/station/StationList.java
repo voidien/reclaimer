@@ -28,10 +28,11 @@ public record StationList(List<Entry> stations) {
      * One station: {@code assembled} is false for a heart still sitting in the world as plain blocks;
      * {@code replicatorSpeed} is its heart's Replicator progress per tick nearby (1 = no bonus); {@code shares} how much of a
      * Station Core's other perks it gives; {@code owner} the player who placed its heart, none for an older heart or one a machine
-     * placed. A station's HUD marker shows only to its owner, and to everyone with none ({@link #shownTo}).
+     * placed; {@code shared} the players its owner shared its HUD marker with ({@link StationShares}). A station's HUD marker shows only
+     * to its owner and the players it is shared with, and to everyone with no owner ({@link #shownTo}).
      */
     public record Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares,
-                        Optional<UUID> owner) {
+                        Optional<UUID> owner, List<UUID> shared) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("name").forGetter(Entry::name),
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Entry::id),
@@ -39,7 +40,8 @@ public record StationList(List<Entry> stations) {
                 Codec.BOOL.optionalFieldOf("assembled", false).forGetter(Entry::assembled),
                 Codec.DOUBLE.optionalFieldOf("replicator_speed", 1.0).forGetter(Entry::replicatorSpeed),
                 Shares.CODEC.optionalFieldOf("shares", Shares.FULL).forGetter(Entry::shares),
-                UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Entry::owner)
+                UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Entry::owner),
+                ModCodecs.eachOnItsOwn(UUIDUtil.CODEC, "a player a station's marker is shared with").optionalFieldOf("shared", List.of()).forGetter(Entry::shared)
         ).apply(instance, Entry::new));
         private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, v -> v.x, ByteBufCodecs.DOUBLE, v -> v.y, ByteBufCodecs.DOUBLE, v -> v.z, Vec3::new);
@@ -52,29 +54,46 @@ public record StationList(List<Entry> stations) {
                 Shares.STREAM_CODEC, Entry::shares,
                 Entry::new);
         private static final StreamCodec<ByteBuf, Optional<UUID>> OWNER = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+        private static final StreamCodec<ByteBuf, List<UUID>> SHARED = UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list());
         public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.of(
                 (buf, entry) -> {
                     UNOWNED.encode(buf, entry);
                     OWNER.encode(buf, entry.owner());
+                    SHARED.encode(buf, entry.shared());
                 },
-                buf -> UNOWNED.decode(buf).withOwner(OWNER.decode(buf)));
+                buf -> UNOWNED.decode(buf).withOwner(OWNER.decode(buf)).withShared(SHARED.decode(buf)));
+
+        public Entry {
+            shared = List.copyOf(shared);
+        }
 
         /** A station with no recorded owner. */
         public Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares) {
             this(name, id, position, assembled, replicatorSpeed, shares, Optional.empty());
         }
 
+        /** A station with {@code owner} as its owner, shared with no one. */
+        public Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares, Optional<UUID> owner) {
+            this(name, id, position, assembled, replicatorSpeed, shares, owner, List.of());
+        }
+
         /** This station with {@code owner} as its owner. */
         public Entry withOwner(Optional<UUID> owner) {
-            return new Entry(name, id, position, assembled, replicatorSpeed, shares, owner);
+            return new Entry(name, id, position, assembled, replicatorSpeed, shares, owner, shared);
+        }
+
+        /** This station shared with {@code shared}. */
+        public Entry withShared(List<UUID> shared) {
+            return new Entry(name, id, position, assembled, replicatorSpeed, shares, owner, shared);
         }
 
         /**
-         * Whether the player {@code viewer} is shown this station's HUD marker: its owner is, and everyone is shown one with no owner
-         * (an older heart, or one a machine placed). In singleplayer every station placed is the player's own.
+         * Whether the player {@code viewer} is shown this station's HUD marker: its owner is, and so is every player its owner shared it
+         * with, and everyone is shown one with no owner (an older heart, or one a machine placed). In singleplayer every station placed is
+         * the player's own.
          */
         public boolean shownTo(UUID viewer) {
-            return owner.isEmpty() || owner.get().equals(viewer);
+            return owner.isEmpty() || owner.get().equals(viewer) || shared.contains(viewer);
         }
     }
 

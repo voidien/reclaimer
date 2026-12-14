@@ -88,6 +88,7 @@ public final class StationCoreGameTests {
                 CompoundTag old = ((CompoundTag) saved).copy();
                 old.remove("owner");
                 helper.assertTrue(StationList.Entry.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().owner().isEmpty(), "an entry saved with no owner did not load as none");
+                TestPlayers.remove(builder);
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 helper.succeed();
             });
