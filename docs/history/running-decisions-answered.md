@@ -2,6 +2,16 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-13: 7 answers
+
+- `n1213a-q-interior-speed` A speed limit for a body near a vessel or station?: **Automatic inside a vessel's or station's bounds, 4 b/s relative to it; a key turns it off** Built: interior-speed-limit (3852e91ab), narrowed to the vessel or station last touched: rows n1213a-q-interior-speed-which and four more.
+- `n1213a-q-crash-wears-first` Should a crash wear a body's sections before its health?: **On** Built: crash-softer (042d6e150).
+- `n1213a-q-crash-top-share` How much should a head-on hit at top speed take?: **Half (0.5)** Built: crash-softer (042d6e150).
+- `n1213a-q-crash-harm-start` From what speed should a hit harm a body?: **From 5 b/s** Built: crash-softer (042d6e150).
+- `n1213a-da-scene-base-gravity` The base scene's Gravity Generators run on an endless energy source: **Keep** Kept as built (b140fec3a).
+- `n1213a-da-scene-base-mech-doors` The base scene's doors are 2 wide and 3 tall, so a Mech walks through: **Keep** Kept as built (044fc0ffc).
+- `n1213a-idea-known-issue-reachable` A known issue found by a test says whether a player can reach it: **Build it** Built: known-issue-reachable (d0f6c8635).
+
 ## Moved 2026-12-13: 12 answers
 
 - `n1213a-idea-heavy-batch-verify` `tools/heavy.sh --batch` can end with a verify: **Build it (note: "Build rn")** Built at once as tools/heavy.sh --checks (heavy-checks).

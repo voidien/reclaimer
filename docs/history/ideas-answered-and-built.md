@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-13: 1 idea(s)
+
+### Built
+
+- (n1212c-idea-jumps-wait-while-behind) **A Jump Drive waits while its vessel is still catching up.** A vessel that jumps during an orbit catch-up's short wait leaves an arriving guest behind (the jump disarms them; `docs/known-issues/catch-up-jump-leaves-guest.md`). One check, a jump refusing or waiting while `ShipCatchUp.isBehind`, closes that last way. (the `carried-frame-turn` review)
+  - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-jumps-wait-while-behind`): A Jump Drive waits while its vessel is still catching up: **Build it** A go: being built in solo 12-13a (jumps-wait-while-behind).; built: named in 7b30185d8 Merge jumps-wait-while-behind: Ships: jumps-wait-while-behind
+
 ## Moved 2026-12-12: 1 idea(s)
 
 ### Built
