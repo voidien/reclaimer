@@ -95,6 +95,13 @@ class CortexReadingsTest {
     }
 
     @Test
+    void theBodyReadingSaysWhetherACoreCarriesAHudLink() {
+        assertEquals(Boolean.TRUE, CortexReadings.body(stats(5f, 8f, null), null, true).get("hudLink"));
+        assertEquals(Boolean.FALSE, CortexReadings.body(stats(5f, 8f, null), null, false).get("hudLink"));
+        assertEquals(Boolean.FALSE, CortexReadings.body(stats(5f, 8f, null)).get("hudLink"), "with no Link the key is there, false");
+    }
+
+    @Test
     void aBodyOverItsMassBudgetSaysSo() {
         assertTrue((Boolean) CortexReadings.body(stats(9f, 8f, new FlightStats(9.0, 0.01, 0.01, 0.1))).get("overloaded"));
         assertFalse((Boolean) CortexReadings.body(stats(8f, 8f, new FlightStats(8.0, 0.01, 0.01, 0.1))).get("overloaded"));

@@ -9,6 +9,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import net.minecraft.world.item.ItemStack;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.body.Modules;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
@@ -42,7 +43,7 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
 
     public enum Action {
         INSTALL_SECTION, REMOVE_SECTION, INSTALL_MODULE, REMOVE_MODULE, SELECT_TOOL, COSMETICS, USE_TOOL, REPAIR,
-        BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE;
+        BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE, FIT_HUD_LINK, REMOVE_HUD_LINK;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -117,6 +118,16 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
         return new BodyActionPayload(action, "", ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false, null);
     }
 
+    /** Fits the HUD Link in inventory slot {@code inventorySlot} in the core (the Body tab's socket, {@link HudLinks#fitFromInventory}). */
+    public static BodyActionPayload fitHudLink(int inventorySlot) {
+        return new BodyActionPayload(Action.FIT_HUD_LINK, "", ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false, null);
+    }
+
+    /** Takes the HUD Link off the core into the inventory ({@link HudLinks#removeToInventory}). */
+    public static BodyActionPayload removeHudLink() {
+        return new BodyActionPayload(Action.REMOVE_HUD_LINK, "", ModuleKind.CORE, 0, 0, Cosmetics.DEFAULT, false, null);
+    }
+
     /** Uses the active tool; {@code aim} is the block face the client aimed at, or null. */
     public static BodyActionPayload useTool(boolean sneak, @Nullable BlockHitResult aim) {
         return new BodyActionPayload(Action.USE_TOOL, "", ModuleKind.TOOL, 0, 0, Cosmetics.DEFAULT, sneak, aim);
@@ -168,6 +179,8 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
             case USE_TOOL -> Modules.use(player, payload.sneak(), payload.aim());
             case REPAIR -> Bodies.repair(player, payload.socket());
             case BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE -> applyBlueprint(player, payload);
+            case FIT_HUD_LINK -> HudLinks.fitFromInventory(player, payload.inventorySlot());
+            case REMOVE_HUD_LINK -> HudLinks.removeToInventory(player);
         }
     }
 }

@@ -465,8 +465,10 @@ public final class ModAttachments {
                     .build());
 
     /**
-     * Per-player "show on HUD" pins, the Control Panel's ({@code marks/HudMarks}): at most 16 that show, a pin that can't be read kept as
-     * saved. Persisted, kept on death, synced to the owner (the pins that show, never the unread ones).
+     * Per-player HUD marks ({@code marks/HudMarks}): the Control Panel's "show on HUD" pins, at most 16 that show, and the player's
+     * waypoints ({@code marks/Waypoints}, the Jump Drive's marks among them since 2026-12-14), at most {@code jump.mostMarks}; an entry that
+     * can't be read kept as saved. Persisted, kept on death, synced to the owner alone (the pins that show and the waypoints that can be
+     * read, never the unread ones).
      */
     public static final Supplier<AttachmentType<com.voidreclaimer.marks.HudMarks>> HUD_MARKS = ATTACHMENT_TYPES.register("hud_marks",
             () -> AttachmentType.builder(() -> com.voidreclaimer.marks.HudMarks.NONE)
@@ -577,8 +579,9 @@ public final class ModAttachments {
                     .build());
 
     /**
-     * The places a player's jump drives may jump to (jump drive PR 2b, {@code ship/jump/JumpMarks}): the player's named marks and the
-     * places a body of theirs has been near. Saved, and kept on death. Server only for now: the list screen will send it.
+     * The places a player's jump drives know by themselves (jump drive PR 2b, {@code ship/jump/JumpPlaces}): the places a body of theirs
+     * has been near. The player's own marks are their waypoints ({@link #HUD_MARKS}) since 2026-12-14; a save from before keeps its marks
+     * here only until they join the waypoints at the next login. Saved, and kept on death. Server only: the jump list is sent on its own.
      */
     public static final Supplier<AttachmentType<com.voidreclaimer.ship.jump.JumpPlaces>> JUMP_PLACES = ATTACHMENT_TYPES.register("jump_places",
             () -> AttachmentType.builder(() -> com.voidreclaimer.ship.jump.JumpPlaces.EMPTY)

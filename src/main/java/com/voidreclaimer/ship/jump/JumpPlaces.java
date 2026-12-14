@@ -2,11 +2,11 @@ package com.voidreclaimer.ship.jump;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.marks.Waypoint;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
@@ -17,30 +17,23 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The places a player's jump drives may jump to (the Jump Drive page, row {@code n1119l-jump-places}): the marks the player named, and
- * the places a body of theirs has been to. Saved on the player and kept on death. Pure.
+ * The places a player's jump drives know by themselves (the Jump Drive page, row {@code n1119l-jump-places}): the places a body of theirs
+ * has been to. Saved on the player and kept on death. Pure.
  *
- * @param marks the player's own marks, in the order made, each name once
- * @param known the places a body of theirs has been near, each kind and id once, in the order first found
+ * <p>The player's own marks left this list for their waypoints on 2026-12-14 (the owner's answer: one list, a jump mark is a waypoint
+ * you can also jump to; {@link com.voidreclaimer.marks.Waypoints}). A save from before still holds them under {@code marks}: they are
+ * read here as waypoints ({@link #oldMarks}, one that can't be read kept as saved in {@link #unreadOldMarks}) and moved to the waypoints
+ * once, the first time the server reads the player's waypoints ({@link com.voidreclaimer.marks.PlayerWaypoints#of}); until then they are
+ * written back as they were, so none is lost.
+ *
+ * @param known          the places a body of theirs has been near, each kind and id once, in the order first found
+ * @param oldMarks       marks from a save before the waypoints, waiting to join them; empty once they have
+ * @param unreadOldMarks such marks that could not be read, kept as saved, to join the waypoints' unread ones
  */
-public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMarks) {
-    public static final JumpPlaces EMPTY = new JumpPlaces(List.of(), List.of());
-    /** The longest name a place keeps, in characters: an anvil's. */
-    public static final int LONGEST_NAME = 50;
-
-    /** A point the player marked and named: "Mark here". */
-    public record Mark(String name, ResourceKey<Level> dimension, Vec3 at) {
-        public static final Codec<Mark> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.STRING.fieldOf("name").forGetter(Mark::name),
-                ResourceKey.codec(Registries.DIMENSION).fieldOf("dimension").forGetter(Mark::dimension),
-                Vec3.CODEC.fieldOf("at").forGetter(Mark::at)
-        ).apply(instance, Mark::new));
-
-        /** The name is kept clean ({@link #cleanName}): a long one saved before is cut, never lost. */
-        public Mark {
-            name = cleanName(name);
-        }
-    }
+public record JumpPlaces(List<Known> known, List<Waypoint> oldMarks, List<Tag> unreadOldMarks) {
+    public static final JumpPlaces EMPTY = new JumpPlaces(List.of(), List.of(), List.of());
+    /** The longest name a place keeps, in characters: a waypoint's. */
+    public static final int LONGEST_NAME = Waypoint.LONGEST_NAME;
 
     /**
      * A place that made itself known when a body of the player's came near it.
@@ -71,85 +64,45 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
     }
 
     /**
-     * Saved: the marks a row at a time, one that can't be read kept as saved and written back (the player named it by hand: extensibility
-     * rule 9); the known places a row at a time, one that can't be read dropped, as a body coming near makes it known again.
+     * Saved: the known places a row at a time, one that can't be read dropped, as a body coming near makes it known again; and the old
+     * marks, until they join the waypoints, a row at a time, one that can't be read kept as saved (the player named it by hand:
+     * extensibility rule 9). Once they have joined, {@code marks} is written empty.
      */
     public static final Codec<JumpPlaces> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ModCodecs.keepingUnread(Mark.CODEC, "A jump mark").lenientOptionalFieldOf("marks", new ModCodecs.Kept<>(List.of(), List.of()))
-                    .forGetter(places -> new ModCodecs.Kept<>(places.marks, places.unreadMarks)),
+            ModCodecs.keepingUnread(Waypoint.CODEC, "A jump mark").lenientOptionalFieldOf("marks", ModCodecs.Kept.none())
+                    .forGetter(places -> new ModCodecs.Kept<>(places.oldMarks, places.unreadOldMarks)),
             ModCodecs.eachOnItsOwn(Known.CODEC, "a known jump place").lenientOptionalFieldOf("known", List.of()).forGetter(JumpPlaces::known)
-    ).apply(instance, (marks, known) -> new JumpPlaces(marks.read(), known, marks.unread())));
+    ).apply(instance, (marks, known) -> new JumpPlaces(known, marks.read(), marks.unread())));
 
-    /**
-     * @param marks       the points the player marked and named
-     * @param known       the places that made themselves known
-     * @param unreadMarks marks that could not be read, kept as saved
-     */
     public JumpPlaces {
-        marks = List.copyOf(marks);
         known = List.copyOf(known);
-        unreadMarks = unreadMarks.stream().map(Tag::copy).toList();
+        oldMarks = List.copyOf(oldMarks);
+        unreadOldMarks = unreadOldMarks.stream().map(Tag::copy).toList();
     }
 
-    public JumpPlaces(List<Mark> marks, List<Known> known) {
-        this(marks, known, List.of());
+    /** Known places and no old marks: a list made since the waypoints. */
+    public JumpPlaces(List<Known> known) {
+        this(known, List.of(), List.of());
     }
 
-    /**
-     * A place's name as kept: no formatting codes (a section sign and the character after it), no control characters, no spaces at either
-     * end, at most {@link #LONGEST_NAME} characters.
-     * Empty for a name with nothing left, which a mark refuses.
-     */
+    /** Whether marks from a save before the waypoints are still waiting to join them. */
+    public boolean hasOldMarks() {
+        return !oldMarks.isEmpty() || !unreadOldMarks.isEmpty();
+    }
+
+    /** These places with the old marks gone, once they have joined the waypoints. */
+    public JumpPlaces withoutOldMarks() {
+        return hasOldMarks() ? new JumpPlaces(known) : this;
+    }
+
+    /** A place's name as kept ({@link Waypoint#cleanName}); empty for a name with nothing left. */
     public static String cleanName(String raw) {
-        StringBuilder out = new StringBuilder();
-        raw.replaceAll("\u00a7.?", "").codePoints().filter(c -> !Character.isISOControl(c)).forEach(out::appendCodePoint);
-        String stripped = out.toString().strip();
-        return stripped.codePointCount(0, stripped.length()) <= LONGEST_NAME ? stripped
-                : stripped.substring(0, stripped.offsetByCodePoints(0, LONGEST_NAME)).strip();
+        return Waypoint.cleanName(raw);
     }
 
-    /** The mark named {@code name}, ignoring case. */
-    public Optional<Mark> mark(String name) {
-        return marks.stream().filter(mark -> mark.name().equalsIgnoreCase(name)).findFirst();
-    }
-
-    /**
-     * With {@code mark} added, or put in place of the one with its name; empty when that would be more than {@code most} marks, so a
-     * new mark past the last is refused, never one dropped for it. Empty too for a mark whose name is empty once clean.
-     */
-    public Optional<JumpPlaces> withMark(Mark mark, int most) {
-        if (mark.name().isEmpty()) {
-            return Optional.empty();
-        }
-        List<Mark> next = new ArrayList<>(marks);
-        int at = indexOf(mark.name());
-        if (at >= 0) {
-            next.set(at, mark);
-        } else if (next.size() >= most) {
-            return Optional.empty();
-        } else {
-            next.add(mark);
-        }
-        return Optional.of(new JumpPlaces(next, known, unreadMarks));
-    }
-
-    /**
-     * With no marks and no known places, which is what the player's list shows empty. The marks that could not be read stay, as saved
-     * (extensibility rule 9): the player never sees them, and a clear that threw them away would lose a mark a later version can read.
-     */
+    /** With no known places; the old marks, if any still wait, stay to join the waypoints. */
     public JumpPlaces cleared() {
-        return new JumpPlaces(List.of(), List.of(), unreadMarks);
-    }
-
-    /** Without the mark named {@code name}; the same when there is none. */
-    public JumpPlaces withoutMark(String name) {
-        int at = indexOf(name);
-        if (at < 0) {
-            return this;
-        }
-        List<Mark> next = new ArrayList<>(marks);
-        next.remove(at);
-        return new JumpPlaces(next, known, unreadMarks);
+        return new JumpPlaces(List.of(), oldMarks, unreadOldMarks);
     }
 
     /** With {@code place} known: a new one goes last, one known already takes its new name and place where it was. */
@@ -161,11 +114,11 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
                     return this;
                 }
                 next.set(i, place);
-                return new JumpPlaces(marks, next, unreadMarks);
+                return new JumpPlaces(next, oldMarks, unreadOldMarks);
             }
         }
         next.add(place);
-        return new JumpPlaces(marks, next, unreadMarks);
+        return new JumpPlaces(next, oldMarks, unreadOldMarks);
     }
 
     /**
@@ -183,14 +136,5 @@ public record JumpPlaces(List<Mark> marks, List<Known> known, List<Tag> unreadMa
             next = next.withKnown(place);
         }
         return next;
-    }
-
-    private int indexOf(String name) {
-        for (int i = 0; i < marks.size(); i++) {
-            if (marks.get(i).name().equalsIgnoreCase(name)) {
-                return i;
-            }
-        }
-        return -1;
     }
 }

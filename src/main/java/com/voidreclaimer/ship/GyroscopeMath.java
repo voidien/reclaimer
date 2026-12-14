@@ -35,4 +35,17 @@ public final class GyroscopeMath {
         }
         return stored >= Math.abs(spin) / turn * TICKS_PER_SECOND * fePerTick * RESERVE_MARGIN;
     }
+
+    /**
+     * A computer's turn ({@code setTurn}) as the axis it turns about in the ship's frame, each part -1 to 1: {@code pitch} nose up, {@code yaw}
+     * turn left and {@code roll} roll right, by the Helm's rule ({@link ThrustAllocator}: roll right about forward, nose up about right, turn
+     * left about up), for a Helm facing the ship's own north: forward -z, right +x, up +y. A part outside -1 to 1 is held to it.
+     */
+    public static org.joml.Vector3d shipTurn(double pitch, double yaw, double roll) {
+        return new org.joml.Vector3d(clampAxis(pitch), clampAxis(yaw), -clampAxis(roll));
+    }
+
+    private static double clampAxis(double axis) {
+        return Math.max(-1.0, Math.min(1.0, axis));
+    }
 }

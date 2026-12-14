@@ -158,19 +158,28 @@ The Tether Anchor and the portal frame have no block entity, so they are attache
 functions are the same to a computer.
 
 ## Ship thrusters (`ThrusterPeripheral`)
-Read-only. A computer sets the throttle the way a player does: with redstone (`redstone.setAnalogOutput(side, 0 to 15)`).
+A computer sets a Chemical, Ion or RCS Thruster's or a Bio Engine's power with Create Propulsion's names (the owner's answers of 2026-12-14, `n1214e-q-thr-*`), or with redstone as a player does (`redstone.setAnalogOutput(side, 0 to 15)`). **A set power holds the thruster:** redstone is not read and a Helm flies the ship with the other thrusters, leaving this one out (it neither commands it nor counts on it), until the computer calls `release()` or goes (turned off, rebooted, broken, unloaded or cut off); then it follows redstone again. The last computer to set it holds it, and only that computer's `release()` or going ends the hold. It holds as long as the computer is on, and is not saved: after a restart the thruster follows redstone. The power is the same throttle redstone gives, through the same firing: it burns the same fuel or energy, and with none it pushes nothing. **A power out of range is clamped, as Propulsion's is** (the owner's answer of 2026-12-14): `setPower(20)` runs at 15, `setPower(-3)` at 0, and a huge number at 15 (it never wraps round to a small one); `setPowerNormalized(1.5)` runs at full and below 0 at 0. Only a power that is not a number is an error. (A reboot ends a hold too: each computer carries a nameless API of ours, `ComputerBootWatch`, that counts its starts and stops; its one function, `boots()`, is there only because CC warns of an API with none, and no script can reach it.)
 
 | Block | Function | Returns |
 |---|---|---|
-| Chemical Thruster | `getThrottle()` | the redstone throttle, 0 to 1 |
+| Chemical Thruster | `setPower(power)` | sets its power, a whole 0 to 15 like redstone (a fraction is dropped, as for Propulsion's); out of range is clamped to 0 or 15 |
+| | `setPowerNormalized(share)` | sets its power as a share, 0 to 1, kept exactly; out of range is clamped to 0 or 1, not a number is an error |
+| | `getPower()` | the power it runs at now, 0 to 15: the computer's, else a Helm's, else redstone's |
+| | `release()` | gives it back to redstone; true when this computer held it |
+| | `getThrottle()` | the throttle it runs at, 0 to 1: the computer's, else a Helm's, else redstone's |
 | | `getForce()` | the force it pushes with right now |
 | | `isFiring()` | whether it is pushing |
 | | `getSpeed()` | shaft speed in RPM |
 | | `getTanks()` | its fuel tank: `{ { name, amount, capacity } }` in mB |
-| Ion Thruster, RCS Thruster | `getThrottle()`, `getForce()`, `isFiring()` | as above |
+| Ion Thruster, RCS Thruster | `setPower(power)`, `setPowerNormalized(share)`, `getPower()`, `release()`, `getThrottle()`, `getForce()`, `isFiring()` | as above |
 | Reaction Wheel Gyroscope | `getTurn()`, `getEnergy()`, `getEnergyCapacity()` | how fast it is changing the ship's spin now, degrees per second squared, and its Forge Energy |
+| | `setTurn(pitch, yaw, roll)` | orders a turn, each -1 to 1 as a Helm's axes (nose up, turn left, roll right) in the frame of a Helm facing the ship's own north; out of range is clamped to -1 or 1, not a number is an error. It holds until `release()` or the computer goes (or reboots), through the same rules as a Helm's order (its energy, the `gyroscopeTurn` switch, the rate, the reserve to stop, here on its own energy); a Helm steers with the other gyroscopes. No redstone |
+| | `release()` | gives it back to a Helm; true when this computer held it |
 | Bio Engine | the same functions as a Chemical Thruster | it is one, with its own fuels, and it only fires on ruined Earth |
-| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure |
+| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure (`getThrust()` by a computer's share) |
+| | `setPower(power)`, `setPowerNormalized(share)` | scales its push from none to full while the computer holds it (a whole 0 to 15, or 0 to 1; out of range is clamped, as the thrusters' is); with no computer it pushes fully, as always. No redstone |
+| | `getPower()` | the share it pushes with now, 0 to 15 (15 with no computer) |
+| | `release()` | gives the full push back; true when this computer held it |
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
@@ -600,7 +609,7 @@ A vessel's store of Forge Energy: charged from any side, it feeds everything it 
 | `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
 
 ## Jump Drive (`JumpDrivePeripheral`)
-A ship block that charges with Forge Energy for a jump (jump drive PR 3), and starts its vessel's jump (PR 4b). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. A computer jumps to the places the drive's **owner** knows (the player who placed it, while they are online: their marks, then the places they have been near): a drive placed by a machine, or one whose owner is away, knows none.
+A ship block that charges with Forge Energy for a jump (jump drive PR 3), and starts its vessel's jump (PR 4b). It takes power from any side and gives none back. The drives aboard one vessel pool their charge; a drive on no vessel is a pool of one. A computer jumps to the places the drive's **owner** knows (the player who placed it, while they are online: their marks, which are their waypoints, then the places they have been near): a drive placed by a machine, or one whose owner is away, knows none.
 
 | Function | Returns |
 |---|---|
@@ -1150,7 +1159,7 @@ entity type's id.
 | `getDust()` | `{ kinds, total, capacity }`: `kinds` maps each kind's id to how much the body holds (0 for a kind it holds none of; a kind an addon took away is kept), `capacity` is the most one kind holds |
 | `getPosition()` | `{ x, y, z }`: where the body is in the world; on a vessel, the vessel's place in the world. `nil` in a vessel's plot with no vessel loaded there |
 | `getCloud()` | the Sky Sensor's cloud table for the body's place: `{ inside, kind, density }` (`kind` only when inside) |
-| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration, docked }` (`docked`, the size class of the body docked in it as its core, only while one is): `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
+| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration, docked, hudLink }` (`docked`, the size class of the body docked in it as its core, only while one is; `hudLink`, whether a working core carries a HUD Link, either core of a Titan, the docked body's in a frame): `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
 | `getWeather()` | the Sky Sensor's weather table for the dimension the body is in: `{ state, id, strength, secondsLeft }` (`state` is `"calm"`, `"warning"` or `"active"`; a calm sky has only `strength = 0` and `secondsLeft = 0`; `secondsLeft` counts to the start while it warns, to the end once it is here) |
 | `getParts()` | what is fitted to the body, by item id: `{ coreSocket, sections, modules, activeTool }`: `sections` maps each socket's id to its section's item id, `modules` is a list of `{ socket, kind, index, item }` (an empty mount is left out; sorted by socket, then kind, then index), `activeTool` is the index of the tool module in use. Which parts there are, not what they do |
 | `getGravity()` | the gravity on the body, as `space/GravityAt` adds it up (fields and spins capped together at normal gravity, a black hole and Mag Boots on top): `{ x, y, z, value, sources }`, `x`, `y`, `z` along the world's axes and `value` its length, in shares of normal gravity; `sources` a list of `{ kind, from, x, y, z, value }`, one for each source that pulls there, `kind` one of `"field"` (a Gravity Generator's or an addon's), `"asteroid"` (a big asteroid's own), `"spin"` (a spinning vessel's), `"black_hole"` and `"boots"` (the body's Mag Boots while they hold it), `from` the id of the vessel it comes from (`""` for none). All 0 and an empty list where nothing pulls |

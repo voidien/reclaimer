@@ -36,9 +36,9 @@ public final class CCListenersReadoutGameTests {
             gone.attached = false;
             List<String> lines = ListeningComputers.debugLines(space, heard);
             helper.assertTrue(lines.get(0).startsWith("3 computers listen to 615000, 80, 0"), "the head line: " + lines);
-            helper.assertTrue(lines.contains("  computer #0, attached as right") && lines.contains("  computer #0, attached as vr_helm_0"),
+            helper.assertTrue(lines.contains("  computer #-1, attached as right") && lines.contains("  computer #-1, attached as vr_helm_0"),
                     "the computers beside and on a wired modem are not named by what they are attached as: " + lines);
-            helper.assertTrue(lines.contains("  computer #0: cut off, dropped at the next event"), "the cut-off computer is not told so: " + lines);
+            helper.assertTrue(lines.contains("  computer #-1: cut off, dropped at the next event"), "the cut-off computer is not told so: " + lines);
             helper.assertTrue(lines.contains("0 events kept for the first computer to listen here"), "an event is kept where computers listen: " + lines);
             helper.assertTrue(ListeningComputers.count(space, heard) == 3, "the readout dropped a computer: " + ListeningComputers.count(space, heard));
 

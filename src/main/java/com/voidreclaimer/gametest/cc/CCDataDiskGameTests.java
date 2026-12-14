@@ -73,7 +73,7 @@ public final class CCDataDiskGameTests {
 
         @Override
         public int getID() {
-            return 0;
+            return CCPeripheralGameTests.TestComputer.STAND_IN_ID;
         }
 
         @Override

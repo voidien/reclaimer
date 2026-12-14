@@ -136,6 +136,8 @@ public final class ModTags {
     public static final TagKey<Item> RELIC_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/relic_scanner"));
     /** Installed in a sensor slot, these items work as a Gravimeter: they read the nearest black hole. */
     public static final TagKey<Item> GRAVIMETER_MODULES = ItemTags.create(VoidReclaimer.id("modules/gravimeter"));
+    /** What may be fitted in a core as its HUD Link ({@link com.voidreclaimer.api.body.HudLink#TAG}). */
+    public static final TagKey<Item> HUD_LINKS = com.voidreclaimer.api.body.HudLink.TAG;
     /** Installed in a sensor slot, these items work as a Swarm Uplink: the Dyson swarm and the next flare on the HUD. */
     public static final TagKey<Item> SWARM_UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("modules/swarm_uplink"));
     /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
