@@ -6,6 +6,7 @@
 #   tools/heavy.sh tools/client-test/camcheck.sh            # every case
 #   tools/heavy.sh tools/client-test/camcheck.sh turn,roll  # those cases
 #   tools/heavy.sh tools/client-test/camcheck.sh sweep helm # a case over Drone and Titan, first and third person, three cursor rates
+#   tools/heavy.sh tools/client-test/camcheck.sh sweep ship-spin@titan # one case's sweep on one body (drone or titan): about 5 minutes
 #
 # CAMCHECK_WAIT is the seconds it waits for the run (240, a sweep 2400).
 # Exit 0 when every case said PASS, 1 when one said WARN or ABORTED, 2 when the run never finished.
