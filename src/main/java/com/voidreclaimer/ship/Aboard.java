@@ -28,6 +28,13 @@ public final class Aboard {
     /** The ship {@code player} is on or seated at, or null. */
     @Nullable
     public static SubLevel shipOf(Player player) {
+        SubLevel firm = heldOrSeated(player);
+        return firm != null ? firm : trackedNear(player);
+    }
+
+    /** The ship {@code player} is held in or seated at, or null: the part of {@link #shipOf} that never sticks after the body leaves. */
+    @Nullable
+    public static SubLevel heldOrSeated(Player player) {
         SubLevel holding = holding(player);
         if (holding != null) {
             return holding;
@@ -35,6 +42,15 @@ public final class Aboard {
         if (player.getVehicle() instanceof HelmSeat seat) {
             return Ships.shipAt(player.level(), seat.helmPos());
         }
+        return null;
+    }
+
+    /**
+     * The ship Sable counts {@code player} as on, within the frame's range, or null: the part of {@link #shipOf} that Sable's own count
+     * decides, which goes on after the body leaves a deck.
+     */
+    @Nullable
+    public static SubLevel trackedNear(Player player) {
         // The ship Sable counts the body as on is taken only within the frame's range. Sable went on counting a body as on a rock that had
         // brushed it, hundreds of blocks later, and the client then flew in that rock's frame: with the rock tumbling once a minute the
         // frame went 6 b/s sixty blocks away, so thrust one way crawled and the other way doubled (replay finding 69, 2026-11-26).
