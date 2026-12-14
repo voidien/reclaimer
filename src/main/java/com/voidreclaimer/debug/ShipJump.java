@@ -49,6 +49,17 @@ public final class ShipJump {
         return new Result(from, to, before, speed(handle));
     }
 
+    /**
+     * {@code debug shiplevel}: puts {@code ship} back as it was built, unturned, where it is, and stops it: the camera check's held cases
+     * leave the scene ship turned by their spins, and a Titan never stood on a deck left 137° over (camera-harness, 2026-12-14).
+     */
+    public static void level(ServerSubLevel ship) {
+        ShipSpeed.spin(ship, Vec3.ZERO);
+        ShipSpeed.set(ship, Vec3.ZERO);
+        Vector3dc at = ship.logicalPose().position();
+        RigidBodyHandle.of(ship).teleport(new Vector3d(at.x(), at.y(), at.z()), new Quaterniond());
+    }
+
     /** Moves {@code ship} by {@code by} from where it is. */
     public static Result jumpBy(ServerSubLevel ship, Vec3 by) {
         Vector3dc at = ship.logicalPose().position();

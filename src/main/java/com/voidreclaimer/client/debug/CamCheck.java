@@ -13,6 +13,7 @@ import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.client.input.ClientFlightRoll;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.CamCheckMath;
+import com.voidreclaimer.debug.CamCheckRecording;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.flight.FlightAttitude;
@@ -28,6 +29,7 @@ import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.render.SubLevelRenderData;
 import java.io.BufferedWriter;
@@ -47,6 +49,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
@@ -205,12 +208,12 @@ public final class CamCheck {
                 Phase.cursor(30, 0, 0).roll(1), Phase.cursor(40, 60, 0).swing(), Phase.cursor(40, 0, -30).swing(), Phase.cursor(40, 0, 0))));
         add(Case.aboard("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", Seat.HELM,
                 List.of(Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
-                List.of(VR + "scene ship", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
+                List.of(VR + "scene ship", VR + "debug shiplevel", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
         // The held-frame cases (camcheck-held): the frame turns under the body, which should see it still, turning only by the cursor.
         add(Case.aboard("ship-spin", "held standing on scene ship's deck while the ship yaws, then rolls, then both with the cursor turning",
                 Seat.HELD, List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspin 0 30 0"), Phase.cursor(60, 0, 0).send(VR + "debug shipspin 25 0 0"),
                         Phase.cursor(40, 30, 0).send(VR + "debug shipspin 0 20 20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspin 0 0 0")),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // The moments a frame takes the body and lets it go (camcheck-board-leave): held on a deck rolled 15°, let go, then held again.
         add(Case.aboard("board-leave", "held standing on scene ship's deck, the deck rolled 15° and stopped, then let go adrift and held"
@@ -218,14 +221,14 @@ public final class CamCheck {
                 List.of(Phase.cursor(30, 0, 0), Phase.cursor(30, 0, 0).send(VR + "debug shipspin 30 0 0"),
                         Phase.cursor(30, 0, 0).send(VR + "debug shipspin 0 0 0"), Phase.cursor(50, 0, 0).send(VR + "debug hold @s release"),
                         Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
         add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
                 + " cursor turning, then up and across, then stopped", Seat.HELD,
                 List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
                         Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 25 15 -20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
-                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
         // No cursor turn while seated: a seated view's turn is the seat's (vanilla's passenger turn), which the check does not follow,
         // as in seated.
@@ -316,6 +319,8 @@ public final class CamCheck {
     }
 
     private static final Deque<Case> QUEUE = new ArrayDeque<>();
+    /** The recordings of queued replay cases. */
+    private static final Map<Case, CamCheckRecording> REPLAYS = new java.util.IdentityHashMap<>();
     private static final List<String> RESULTS = new ArrayList<>();
     private static Path folder;
     private static Run run;
@@ -356,6 +361,8 @@ public final class CamCheck {
         int lookless;
         /** Ticks on end the body has been held and not standing (falling to the deck, or past it). */
         int falling;
+        /** What the wait to be placed aboard saw, for an ABORTED line. */
+        final CamCheckMath.SetupWatch watch = new CamCheckMath.SetupWatch();
         /** The nearest and farthest a third-person camera aboard stood behind the eyes. */
         double nearest = Double.MAX_VALUE;
         double farthest;
@@ -371,6 +378,11 @@ public final class CamCheck {
         long jumpFrame;
         /** The faces of the frame the body stood on, in turn (a lap's edges). */
         final List<Direction> faces = new ArrayList<>();
+
+        /** A replayed recording ({@code camcheck replay}): its cursor moves played by time, its keys by tick; null for a scripted case. */
+        CamCheckRecording replay;
+        /** The recording's time the cursor has been played to, ms. */
+        double replayMs;
 
         Run(Case c) {
             this.c = c;
@@ -409,16 +421,30 @@ public final class CamCheck {
         List<String> names = new ArrayList<>(CASES.keySet());
         names.add("all");
         names.add("list");
+        names.add("record start");
+        names.add("record stop");
+        names.add("replay");
+        CamCheckRecorder.names().forEach(n -> names.add("replay " + n));
         return names;
     }
 
     private static int start(CommandSourceStack source, String which) {
+        if (which.equals("record") || which.startsWith("record ")) {
+            return CamCheckRecorder.command(source, which.substring("record".length()).trim(), run != null || !QUEUE.isEmpty());
+        }
+        if (which.startsWith("replay")) {
+            return replay(source, which.substring("replay".length()).trim());
+        }
         if ("list".equals(which)) {
             CASES.values().forEach(c -> source.sendSuccess(() -> Component.literal(c.name() + ": " + c.what()), false));
             return CASES.size();
         }
         if (run != null || !QUEUE.isEmpty()) {
             source.sendFailure(Component.literal("A camera check is already running."));
+            return 0;
+        }
+        if (CamCheckRecorder.recording()) {
+            source.sendFailure(Component.literal("A camcheck recording is running: /vrclient camcheck record stop first."));
             return 0;
         }
         List<Case> cases = new ArrayList<>();
@@ -475,11 +501,23 @@ public final class CamCheck {
     private static void tickStart(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (player != null && mc.screen instanceof DeathScreen && (run != null || !QUEUE.isEmpty())) {
+            // A case that kills the body (the ring's rim in survival) would stall the rest behind the death screen: the case says so,
+            // the body comes back as the screen's button brings it, and the next case's own setup puts it where it needs to be.
+            if (run != null) {
+                finish(mc, "the body died during the case (" + (run.stage == 0 ? "in its setup" : "after its setup") + "): respawned, and the"
+                        + " run goes on");
+            }
+            player.respawn();
+            mc.setScreen(null);
+            return;
+        }
         if (run == null) {
             if (QUEUE.isEmpty() || player == null || mc.screen != null) {
                 return;
             }
             run = new Run(QUEUE.poll());
+            run.replay = REPLAYS.remove(run.c);
             run.before = mc.options.getCameraType();
             mc.options.setCameraType(run.c.thirdPerson() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
         }
@@ -527,6 +565,9 @@ public final class CamCheck {
                 r.falling = 0;
             }
             r.placed = placed(r.c.seat(), player) ? r.placed + 1 : 0;
+            if (since >= 0) {
+                r.watch.tick(hold != null, hold != null && hold.grounded, hold != null && hold.look != null, player.isPassenger(), seen(mc, player));
+            }
             if (jumpsOnly(r.c) && hold != null && hold.look == null) {
                 // A body held in the world's frame takes its look at its first mouse turn (Holds.turnLook): a pixel's.
                 moveCursor(mc, 1.0, 0.0);
@@ -548,9 +589,11 @@ public final class CamCheck {
                 r.ticks = 0;
             } else if (since > ABOARD_SETUP_TICKS) {
                 finish(mc, switch (r.c.seat()) {
-                    case HELM -> "never seated at a Helm (the scene or debug sit failed?)";
-                    case PASSENGER -> "never seated in a passenger seat (the scene or debug sit seat failed?)";
-                    default -> "never held standing in a frame (the scene, the hold or the spin's pull failed?)";
+                    case HELM -> "never seated at a Helm (the scene or debug sit failed?)" + r.watch.words("a seat at a Helm");
+                    case PASSENGER -> "never seated in a passenger seat (the scene or debug sit seat failed?)"
+                            + r.watch.words("a passenger seat, not a Helm's");
+                    default -> "never held standing in a frame (the scene, the hold or the spin's pull failed?)"
+                            + r.watch.words("held, standing, with a look, not riding");
                 });
             } else if (since >= 0 && unplaced(r.c.seat(), player)) {
                 // A scene is built once the chunks round it load, seconds on: the retry again until it takes, a round each gap.
@@ -586,6 +629,45 @@ public final class CamCheck {
             case PASSENGER -> player.isPassenger() && !(player.getVehicle() instanceof HelmSeat);
             case FREE -> true;
         };
+    }
+
+    /**
+     * Where the body was, as an aborted case's line says it: its height, place and thrusters, what holds it (the frame's up and whether
+     * that frame is a ship or the world), what it rides, and the nearest ship this client knows, how far off and how far its up is tilted.
+     */
+    private static String seen(Minecraft mc, LocalPlayer player) {
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "a body %.1f b tall at (%.1f, %.1f, %.1f), thrusters %s",
+                player.getBbHeight(), player.getX(), player.getY(), player.getZ(), ThrusterFlight.switchedOff(player) ? "off" : "on"));
+        Hold hold = Holds.of(player);
+        b.append(hold == null ? ", not held"
+                : String.format(Locale.ROOT, ", held by %s, up %s, %s, %s", Holds.isWorld(hold.ship) ? "the world" : "a ship", hold.up,
+                        hold.grounded ? "standing" : "not standing", hold.look != null ? "a look" : "no look"));
+        if (player.getVehicle() != null) {
+            b.append(", riding ").append(player.getVehicle().getClass().getSimpleName());
+        }
+        if (mc.level != null) {
+            ClientSubLevel nearest = null;
+            double best = Double.MAX_VALUE;
+            var ships = SubLevelContainer.getContainer(mc.level);
+            if (ships != null) {
+                for (var ship : ships.getAllSubLevels()) {
+                    var at = ship.logicalPose().position();
+                    double d = player.position().distanceTo(new Vec3(at.x(), at.y(), at.z()));
+                    if (ship instanceof ClientSubLevel client && d < best) {
+                        best = d;
+                        nearest = client;
+                    }
+                }
+            }
+            if (nearest == null) {
+                b.append(", no ship known");
+            } else {
+                Vector3d up = nearest.logicalPose().orientation().transform(new Vector3d(0, 1, 0));
+                b.append(String.format(Locale.ROOT, ", nearest ship %.1f b off, its up %.0f° off the world's", best,
+                        Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, up.y))))));
+            }
+        }
+        return b.toString();
     }
 
     /** Whether nothing has placed the body yet, so the retry is sent: a body held but still falling to the deck is left to land. */
@@ -650,6 +732,13 @@ public final class CamCheck {
         mc.options.keyUp.setDown(p.forward());
         mc.options.keyLeft.setDown(p.left());
         mc.options.keyJump.setDown(p.up());
+        if (r.replay != null) {
+            // The keys no scripted case presses: back, right and down, as recorded.
+            int keys = r.replay.keysAt(r.phase);
+            mc.options.keyDown.setDown((keys & CamCheckRecording.BACK) != 0);
+            mc.options.keyRight.setDown((keys & CamCheckRecording.RIGHT) != 0);
+            mc.options.keyShift.setDown((keys & CamCheckRecording.DOWN) != 0);
+        }
         ModKeyMappings.FLY_ROLL_RIGHT.setDown(!r.c.helm() && p.roll() > 0);
         ModKeyMappings.FLY_ROLL_LEFT.setDown(!r.c.helm() && p.roll() < 0);
         ModKeyMappings.ROLL_RIGHT.setDown(r.c.helm() && p.roll() > 0);
@@ -665,6 +754,7 @@ public final class CamCheck {
     }
 
     private static void tickEnd(ClientTickEvent.Post event) {
+        CamCheckRecorder.tick();
         Run r = run;
         LocalPlayer player = Minecraft.getInstance().player;
         if (r == null || r.stage != 2 || player == null) {
@@ -693,6 +783,9 @@ public final class CamCheck {
     }
 
     private static void renderStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            CamCheckRecorder.frame();
+        }
         Run r = run;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -736,7 +829,8 @@ public final class CamCheck {
         } else if (r.c.riding()) {
             if (letsGo(r.c) || jumpsOnly(r.c)) {
                 long drawn = System.nanoTime();
-                r.jumps.add(forward, up, at, player.getPosition(partial), r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
+                r.jumps.add(forward, up, at, player.getPosition(partial), player.getEyeHeight(),
+                        r.jumpFrame == 0L ? 0.0 : (drawn - r.jumpFrame) / 1.0e9);
                 r.jumpFrame = drawn;
             }
             if (jumpsOnly(r.c)) {
@@ -784,6 +878,15 @@ public final class CamCheck {
         r.lastFrame = now;
         double yaw = p.yawRate() * r.c.rate() * dt;
         double pitch = p.pitchRate() * r.c.rate() * dt;
+        if (r.replay != null) {
+            // The recorded cursor moves up to this moment of the recording, as the player's mouse made them.
+            double ms = (now - r.startNanos) / 1.0e6;
+            double[] px = r.replay.cursorBetween(r.replayMs, ms);
+            r.replayMs = ms;
+            double perPixel = CamCheckMath.degreesPerPixel(mc.options.sensitivity().get());
+            yaw = px[0] * perPixel;
+            pitch = px[1] * perPixel * (mc.options.invertYMouse().get() ? -1.0 : 1.0);
+        }
         if (yaw != 0.0 || pitch != 0.0) {
             double perPixel = CamCheckMath.degreesPerPixel(mc.options.sensitivity().get());
             moveCursor(mc, yaw / perPixel, pitch / perPixel * (mc.options.invertYMouse().get() ? -1.0 : 1.0));
@@ -1000,6 +1103,64 @@ public final class CamCheck {
         return at;
     }
 
+    /**
+     * {@code /vrclient camcheck replay FILE} (camcheck-replay): a recording of the player's own mouse and keys
+     * ({@link CamCheckRecorder}) played back as a case, a phase a tick, through the same frame checks: at a Helm when it was made at one
+     * (seated by {@code scene ship} and {@code debug sit} as {@code helm} is, unless the player sits at a Helm already), else free on
+     * thrusters.
+     */
+    private static int replay(CommandSourceStack source, String file) {
+        if (run != null || !QUEUE.isEmpty() || CamCheckRecorder.recording()) {
+            source.sendFailure(Component.literal("A camera check or recording is already running."));
+            return 0;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (file.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("Recordings (in " + CamCheckRecorder.folder() + "): "
+                    + (CamCheckRecorder.names().isEmpty() ? "none" : String.join(", ", CamCheckRecorder.names()))), false);
+            return 0;
+        }
+        CamCheckRecording rec;
+        try {
+            rec = CamCheckRecording.read(Files.readString(CamCheckRecorder.resolve(file)));
+        } catch (IOException | IllegalArgumentException e) {
+            source.sendFailure(Component.literal("Cannot replay " + file + ": " + e.getMessage()));
+            return 0;
+        }
+        if (rec.ticks() == 0) {
+            source.sendFailure(Component.literal("The recording " + file + " is empty."));
+            return 0;
+        }
+        List<Phase> phases = new ArrayList<>();
+        for (int t = 0; t < rec.ticks(); t++) {
+            int k = rec.keysAt(t);
+            int roll = (k & CamCheckRecording.ROLL_RIGHT) != 0 ? 1 : (k & CamCheckRecording.ROLL_LEFT) != 0 ? -1 : 0;
+            phases.add(new Phase(1, 0.0, 0.0, roll, (k & CamCheckRecording.FORWARD) != 0, (k & CamCheckRecording.LEFT) != 0,
+                    (k & CamCheckRecording.UP) != 0, (k & CamCheckRecording.FREE_LOOK) != 0, (k & CamCheckRecording.THRUSTERS) != 0, false, null));
+        }
+        String name = "replay-" + file.replaceAll("[^A-Za-z0-9._-]", "_");
+        String what = "a recording of the player's own mouse and keys, played back";
+        Case c;
+        if (rec.helm) {
+            boolean seated = mc.player != null && ClientPilotController.seat(mc.player) != null;
+            Case helm = CASES.get("helm");
+            c = seated ? new Case(name, what, rec.third, phases, Seat.HELM, List.of(), null, 1.0, COMMAND_GAP, List.of(), List.of())
+                    : new Case(name, what, rec.third, phases, Seat.HELM, helm.commands(), null, 1.0, helm.gap(), helm.retry(), helm.after());
+        } else {
+            c = new Case(name, what, rec.third, phases);
+        }
+        folder = mc.gameDirectory.toPath().resolve("void_reclaimer").resolve("camcheck").resolve(LocalDateTime.now().format(FOLDER));
+        RESULTS.clear();
+        REPLAYS.put(c, rec);
+        QUEUE.add(c);
+        double sens = mc.options.sensitivity().get();
+        String note = Math.abs(sens - rec.sensitivity) > 1e-6 ? String.format(Locale.ROOT,
+                " (recorded at sensitivity %.3f, now %.3f: the same pixels turn the view %s)", rec.sensitivity, sens, sens > rec.sensitivity ? "further" : "less") : "";
+        source.sendSuccess(() -> Component.literal("Camera check: replaying " + file + ", " + rec.ticks() + " ticks" + (rec.helm ? " at a Helm" : "")
+                + note + "; hands off the mouse and keys; CSV in " + folder), false);
+        return 1;
+    }
+
     /** Moves the cursor by pixels as GLFW's callback does; vanilla turns the player by it on the next frame. */
     private static void moveCursor(Minecraft mc, double dx, double dy) {
         ((MouseHandlerInvoker) mc.mouseHandler).void_reclaimer$onMove(mc.getWindow().getWindow(), mc.mouseHandler.xpos() + dx,
@@ -1007,7 +1168,8 @@ public final class CamCheck {
     }
 
     private static void release(Minecraft mc) {
-        for (KeyMapping key : List.of(mc.options.keyUp, mc.options.keyLeft, mc.options.keyJump, ModKeyMappings.FLY_ROLL_RIGHT,
+        for (KeyMapping key : List.of(mc.options.keyUp, mc.options.keyLeft, mc.options.keyJump, mc.options.keyDown, mc.options.keyRight,
+                mc.options.keyShift, ModKeyMappings.FLY_ROLL_RIGHT,
                 ModKeyMappings.FLY_ROLL_LEFT, ModKeyMappings.FLY_FREE_LOOK, ModKeyMappings.ROLL_RIGHT, ModKeyMappings.ROLL_LEFT)) {
             key.setDown(false);
         }
