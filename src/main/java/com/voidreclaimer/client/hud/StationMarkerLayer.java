@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Edge-pinned markers for the nearest stations of this level, name and distance, like the death marker, drawn by {@link MarkLayer}. Stations within
- * {@value #ARRIVED} blocks are not marked (you are there). Drawn through {@link GuiGraphics} only.
+ * {@value #ARRIVED} blocks are not marked (you are there), nor another player's stations ({@link StationList.Entry#shownTo}). Drawn through {@link GuiGraphics} only.
  */
 public final class StationMarkerLayer implements MarkSource {
     static final double ARRIVED = 24.0;
@@ -31,7 +31,7 @@ public final class StationMarkerLayer implements MarkSource {
     @Override
     public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
         StationList stations = mc.level.getData(ModAttachments.STATIONS);
-        return MarkLayer.nearestFirst(stations.farthestFirstNearest(eyes, ARRIVED, MOST), eyes, MOST, StationList.Entry::position,
+        return MarkLayer.nearestFirst(stations.farthestFirstNearest(eyes, ARRIVED, MOST, entry -> entry.shownTo(player.getUUID())), eyes, MOST, StationList.Entry::position,
                 MarkerShape.STATION, station -> COLOR,
                 (station, distance) -> Component.translatable("hud.void_reclaimer.station_marker", station.name(), distance), font::width);
     }
