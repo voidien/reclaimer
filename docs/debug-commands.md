@@ -49,7 +49,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Play on a dedicated server, with a second player | `tools/client-test/mp.sh` | Scripts |
 | Check that a player let go from a fast deck under lag is not pulled back, in one command | `tools/client-test/mp.sh check-held [--lag MS] [--letgos N]` | Scripts |
 | Count how often check-held pulls back either player, over N runs, with each run's recordings kept | `tools/client-test/mp.sh check-held-loop N [--out DIR]` | Scripts |
-| Check that the dampener key (Ctrl+Z) near a moving deck's frame edge, under lag, brings no pull back, in one command | `tools/client-test/mp.sh check-pick [--lag MS] [--presses N]` | Scripts |
+| Check that the dampener key (Ctrl+Z) near a moving deck's frame edge, under lag, brings no pull back, in one command | `tools/client-test/mp.sh check-pick [--lag MS] [--speed BPS] [--presses N] [--keep]` | Scripts |
 | Play a LAN game (Open to LAN) with a second player, as testers host one | `tools/client-test/mp.sh` (its lan, then second start), `tools/client-test/mp.sh check-held [--lag MS] [--letgos N]` (with --lan) | Scripts |
 | See a screen, the HUD or an action-bar line | `quick.sh shot NAME`, `quick.sh crop NAME WxH+X+Y [OUT]`, `quick.sh hud NAME [STATE] [chat]` | In the running game |
 | A photo of a body with its facts | `quick.sh photo NAME [distance]`, `vrphoto at <x> <y> <z> <yaw> <pitch> [fov]` | In the running game, Client commands |
