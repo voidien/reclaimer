@@ -12,6 +12,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import javax.annotation.Nullable;
 
 /**
  * Orbit camera: in third person, press the orbit key (O by default) and move the mouse to look around your body, scroll to zoom;
@@ -43,6 +45,9 @@ public final class OrbitCamera {
     private static double lastX;
     private static double lastY;
     private static boolean haveLast;
+    /** This frame's swung view's own up, for {@link FlightCamera}'s roll, or null when no rolled swing was put on the camera. */
+    @Nullable
+    private static Vec3 swungUp;
 
     private OrbitCamera() {}
 
@@ -126,6 +131,7 @@ public final class OrbitCamera {
     }
 
     private static void cameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        swungUp = null;
         if (STATE.offset()) {
             float partial = (float) event.getPartialTick();
             float roll = rolledView(partial);
@@ -136,6 +142,7 @@ public final class OrbitCamera {
                 FlightAttitude swung = new FlightAttitude(event.getYaw(), event.getPitch(), roll).turn(yawOffset(partial), pitchOffset(partial));
                 event.setYaw(swung.yaw());
                 event.setPitch(swung.pitch());
+                swungUp = swung.basis().up();
                 return;
             }
             event.setYaw(event.getYaw() + yawOffset(partial));
@@ -155,6 +162,15 @@ public final class OrbitCamera {
             return 0f;
         }
         return ClientFlightRoll.roll(player, partial);
+    }
+
+    /**
+     * The up of the view a rolled flyer's Free Look or orbit swing turned this frame's camera to, or null with none. Not the body's up:
+     * swung a quarter turn up, the look lies along the body's up and its roll would be lost (camcheck freelook-rolled at double speed).
+     */
+    @Nullable
+    static Vec3 swungUp() {
+        return swungUp;
     }
 
     /** While orbiting the mouse must not turn the body. */
