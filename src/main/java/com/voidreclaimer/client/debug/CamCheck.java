@@ -200,6 +200,9 @@ public final class CamCheck {
         add(new Case("orbit", "third person: the cursor turns the body, then Free Look swings the camera round it, then thrust", true, List.of(
                 Phase.cursor(40, 40, 0), Phase.cursor(40, 60, 15).swing(), Phase.cursor(40, 0, 0).swing().keys(true, false, false),
                 Phase.cursor(30, 0, 0))));
+        add(new Case("freelook-rolled", "rolled on thrusters, then Free Look swings the view sideways and up: along the screen's own axes,"
+                + " not the world's (known issue L18), then let go and eased back", false, List.of(
+                Phase.cursor(30, 0, 0).roll(1), Phase.cursor(40, 60, 0).swing(), Phase.cursor(40, 0, -30).swing(), Phase.cursor(40, 0, 0))));
         add(Case.aboard("helm", "seated at scene ship's Helm: roll the vessel with the roll keys, the cursor turning while rolled", Seat.HELM,
                 List.of(Phase.cursor(40, 0, 0).roll(1), Phase.cursor(40, 30, 0), Phase.cursor(40, 0, 20).roll(-1), Phase.cursor(30, 0, 0)),
                 List.of(VR + "scene ship", VR + "debug sit"), COMMAND_GAP, List.of(VR + "debug sit"), List.of("ride @s dismount")));
@@ -217,6 +220,21 @@ public final class CamCheck {
                         Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
                 List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
+        add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
+                + " cursor turning, then up and across, then stopped", Seat.HELD,
+                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 30, 0),
+                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 25 15 -20"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene ship"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
+        // No cursor turn while seated: a seated view's turn is the seat's (vanilla's passenger turn), which the check does not follow,
+        // as in seated.
+        add(Case.aboard("moving-seat", "seated in scene base's vessel's passenger seat while the vessel moves fast without turning, then"
+                + " stopped", Seat.PASSENGER,
+                List.of(Phase.cursor(50, 0, 0).send(VR + "debug shipspeed 0 0 20"), Phase.cursor(40, 0, 0),
+                        Phase.cursor(50, 0, 0).send(VR + "debug shipspeed -25 15 0"), Phase.cursor(40, 0, 0).send(VR + "debug shipspeed 0 0 0")),
+                List.of(VR + "scene base", VR + "debug dock off", VR + "debug sit seat"), 100, List.of(VR + "debug sit seat"),
+                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", "ride @s dismount")));
         // A lap round a rock in its own point field, held in the world's frame (camcheck-asteroid-lap, known issue L226): the client's
         // keepLook across each edge. No expected view is known on the curve, so every frame is checked for jumps, and the edges crossed.
         add(Case.aboard("asteroid-lap", "walking a lap round a rock seven blocks across in a point field, held in the world's frame: the"

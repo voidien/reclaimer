@@ -72,6 +72,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ROCK_ORBIT_EASE_SECONDS;
     public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
     public static final ModConfigSpec.DoubleValue INTERIOR_SPEED_LIMIT;
+    public static final ModConfigSpec.DoubleValue DAMPENER_PICK_RANGE;
     public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
@@ -611,6 +612,10 @@ public final class Config {
                         + "from that vessel, in blocks a second, and a body arriving faster is braked down to it at the dampener's rate. Pushes, jumps and "
                         + "the vessel's own motion are not held back. Each player can turn it off with a key. 0 turns it off for everyone.")
                 .defineInRange("interiorSpeedLimit", 4.0, 0.0, 100.0);
+        DAMPENER_PICK_RANGE = BUILDER
+                .comment("How far off a vessel may be, in blocks, for the body's dampener frame key (away from a Helm) to pick it as the frame, "
+                        + "and how close the body must stay for a picked vessel to stay the frame. No more than 64, as far as a body keeps track of vessels.")
+                .defineInRange("dampenerPickRange", 64.0, 0.0, 64.0);
         FLIGHT_ROLL_RATE = BUILDER
                 .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns, "
                         + "so its Gyro Stabilisers speed its roll up to this. (Was rollRate, 90, until 2026-11-11.)")

@@ -106,6 +106,23 @@ class CamCheckMathTest {
     }
 
     @Test
+    void aRolledFreeLookSwingsAlongTheScreensOwnAxes() {
+        // Rolled a quarter turn right: the screen's sideways line is the world's vertical. A sideways swing turns the view about the
+        // body's up, toward the body's right (straight down here), not about the world's up (known issue L18).
+        FlightAttitude rolled = new FlightAttitude(0f, 0f, 90f);
+        FlightAttitude.Basis body = rolled.basis();
+        FlightAttitude.Basis swung = CamCheckMath.orbitView(rolled, 30f, 0f).basis();
+        Vec3 wanted = body.forward().scale(Math.cos(Math.toRadians(30))).add(body.right().scale(Math.sin(Math.toRadians(30))));
+        assertEquals(0.0, CamCheckMath.degreesBetween(wanted, swung.forward()), 1e-3);
+        assertEquals(0.0, CamCheckMath.degreesBetween(body.up(), swung.up()), 1e-3);
+        // An up-down swing turns it about the body's right: toward the body's up, which stays in the screen's plane.
+        FlightAttitude.Basis tipped = CamCheckMath.orbitView(rolled, 0f, -20f).basis();
+        Vec3 up = body.forward().scale(Math.cos(Math.toRadians(20))).add(body.up().scale(Math.sin(Math.toRadians(20))));
+        assertEquals(0.0, CamCheckMath.degreesBetween(up, tipped.forward()), 1e-3);
+        assertEquals(0.0, CamCheckMath.degreesBetween(body.right(), tipped.right()), 1e-3);
+    }
+
+    @Test
     void aThirdPersonCameraStandsBehindTheEyes() {
         Vec3 at = CamCheckMath.behind(new Vec3(1, 2, 3), new Vec3(0, 0, 2), 4.0);
         assertEquals(new Vec3(1, 2, -1), at);

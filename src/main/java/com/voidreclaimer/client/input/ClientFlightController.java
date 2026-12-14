@@ -217,6 +217,12 @@ public final class ClientFlightController {
         while (ModKeyMappings.TOGGLE_MATCH_SPEED.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.MATCH_SPEED));
         }
+        while (ModKeyMappings.PICK_DAMPENER_FRAME.consumeClick()) {
+            // Named to the server, which rules by its own copy; the frame is taken here only from its verdict (DampenerFrameVerdictPayload).
+            dev.ryanhcode.sable.sublevel.SubLevel aimed = com.voidreclaimer.flight.DampenerPick.aimed(mc.player);
+            java.util.UUID vessel = aimed == null ? null : aimed.getUniqueId();
+            PacketDistributor.sendToServer(new com.voidreclaimer.network.PickDampenerFramePayload(java.util.Optional.ofNullable(vessel)));
+        }
         while (ModKeyMappings.TOGGLE_MAG_CLAMPS.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.MAG_CLAMPS));
         }

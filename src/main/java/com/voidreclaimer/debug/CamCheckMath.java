@@ -53,17 +53,17 @@ public final class CamCheckMath {
     }
 
     /**
-     * The camera's view with the orbit camera's offsets on the body's {@code view} ({@code client/camera/OrbitCamera}, pitch stopped at
-     * ±90): a rolled body's camera rolls so the body's own up is the top of the screen ({@code client/camera/FlightCamera}), an unrolled
-     * one's not at all.
+     * The camera's view with the orbit camera's offsets (Free Look's swing) on the body's {@code view} ({@code client/camera/OrbitCamera}):
+     * an unrolled body's added to its yaw and pitch, pitch stopped at ±90; a rolled body's about its own axes as the screen shows them,
+     * the yaw offset about its up and the pitch offset about its right ({@link FlightAttitude#turn}), so a sideways cursor swings the view
+     * along the screen's sideways line whatever the roll (known issue L18), with the body's up rolled only by the pitch offset at the
+     * screen's top ({@code client/camera/FlightCamera}).
      */
     public static FlightAttitude orbitView(FlightAttitude view, float yawOffset, float pitchOffset) {
-        float yaw = view.yaw() + yawOffset;
-        float pitch = Math.max(-90f, Math.min(90f, view.pitch() + pitchOffset));
         if (view.roll() == 0f) {
-            return FlightAttitude.level(yaw, pitch);
+            return FlightAttitude.level(view.yaw() + yawOffset, Math.max(-90f, Math.min(90f, view.pitch() + pitchOffset)));
         }
-        return new FlightAttitude(yaw, pitch, FlightAttitude.rollToward(yaw, pitch, view.basis().up(), 0f));
+        return view.turn(yawOffset, pitchOffset);
     }
 
     /** Where a third-person camera should stand: {@code distance} back from {@code eye} along {@code forward}. */
