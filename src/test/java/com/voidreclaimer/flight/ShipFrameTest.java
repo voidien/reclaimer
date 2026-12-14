@@ -149,4 +149,119 @@ class ShipFrameTest {
         assertFalse(ShipFrame.coasts(ShipFrame.coastAfterAboard(left, backOnDeck), DECK, DECK), "no stale coast resumes on the carry's old speed");
         assertEquals(17, ShipFrame.coastAfterAboard(17, false), "not counted aboard: the coast keeps its ticks");
     }
+
+    /** The black hole's pull at {@code at} for one server tick, round a hole at the origin: the innermost deck's, 9.1 b/s² at 28 blocks. */
+    private static Vec3 innermostPull(Vec3 at) {
+        double d = at.length();
+        return at.scale(-INNERMOST_PULL * 28.0 * 28.0 / (d * d * d));
+    }
+
+    private static final double INNERMOST_PULL = 9.1 / 400.0;
+
+    @Test
+    void aCoastOnASlowServerKeepsPaceWithTheHullAndTheBodyWithIt() {
+        // The LAN look of rejoin-drift-cause: after the catch-up the server ran 12 ticks to the client's 18, and a coast counted in the
+        // client's ticks ran 6 of the hull's ticks ahead of it round the innermost deck, 4.8 blocks, and turned its speed 2.5 b/s off.
+        Vec3 middle = new Vec3(28.0, 0.0, 0.0);
+        Vec3 hull = new Vec3(0.0, 0.0, Math.sqrt(INNERMOST_PULL * 28.0));
+        Vec3 serverMiddle = middle;
+        Vec3 serverHull = hull;
+        for (int tick = 0; tick < 12; tick++) {
+            serverHull = serverHull.add(innermostPull(serverMiddle));
+            serverMiddle = serverMiddle.add(serverHull);
+        }
+        Vec3 coast = hull;
+        Vec3 coastMiddle = middle;
+        Vec3 body = middle.add(0.0, 0.5, 0.0);
+        for (int tick = 0; tick < 18; tick++) {
+            ShipFrame.CoastStep step = ShipFrame.coastStep(coast, coastMiddle, innermostPull(coastMiddle), false, 12.0 / 18.0);
+            coast = step.coast();
+            coastMiddle = step.middle();
+            // A dampened body goes at the frame's speed, and is carried by the server's ticks past one on top.
+            body = body.add(coast).add(step.carry());
+        }
+        assertTrue(coastMiddle.distanceTo(serverMiddle) < 0.1, "the coast's middle is where the hull is: " + coastMiddle + " vs " + serverMiddle);
+        assertTrue(coast.distanceTo(serverHull) * 20.0 < 0.1, "at the hull's speed: " + coast + " vs " + serverHull);
+        assertTrue(body.subtract(coastMiddle).distanceTo(new Vec3(0.0, 0.5, 0.0)) < 1.0e-9, "and the body keeps its place on it: " + body.subtract(coastMiddle));
+    }
+
+    @Test
+    void aCoastAtTheServersOwnPaceIsCarriedNothing() {
+        ShipFrame.CoastStep step = ShipFrame.coastStep(new Vec3(0.5, 0, 0), new Vec3(28, 0, 0), new Vec3(-0.02, 0, 0), false, 1.0);
+        assertEquals(new Vec3(0.48, 0, 0), step.coast());
+        assertEquals(new Vec3(28.48, 0, 0), step.middle());
+        assertEquals(Vec3.ZERO, step.carry());
+        assertEquals(null, ShipFrame.coastStep(new Vec3(0.5, 0, 0), null, Vec3.ZERO, false, 1.0).middle(), "no middle named, none kept");
+    }
+
+    @Test
+    void aStallJustAfterTheKickIsCaughtUpWhole() {
+        // The LAN look's second try: the client stalled 0.42 s just after the kick, and its copy of the hull came back 9 server ticks on in
+        // two of its ticks. A coast that caught up only part of that stayed 5 ticks behind for good, its speed 2.2 b/s off the hull's.
+        Vec3 middle = new Vec3(28.0, 0.0, 0.0);
+        Vec3 hull = new Vec3(0.0, 0.0, Math.sqrt(INNERMOST_PULL * 28.0));
+        Vec3 serverMiddle = middle.add(hull);
+        Vec3 serverHull = hull;
+        for (int tick = 0; tick < 9; tick++) {
+            serverHull = serverHull.add(innermostPull(serverMiddle));
+            serverMiddle = serverMiddle.add(serverHull);
+        }
+        // The kick's own tick, its copy then 4 server ticks on, and the next, 5 more.
+        ShipFrame.CoastStep first = ShipFrame.coastStep(hull, middle, innermostPull(middle), true, 5.0);
+        ShipFrame.CoastStep second = ShipFrame.coastStep(first.coast(), first.middle(), innermostPull(first.middle()), false, 5.0);
+        assertTrue(second.coast().distanceTo(serverHull) * 20.0 < 0.3, "at the hull's speed 9 ticks on: " + second.coast().scale(20) + " vs " + serverHull.scale(20));
+        assertTrue(second.middle().distanceTo(serverMiddle) < 0.5, "and where it is: " + second.middle() + " vs " + serverMiddle);
+        assertEquals(hull, ShipFrame.coastStep(hull, middle, innermostPull(middle), true, 1.0).coast(), "the carry's own tick on the server: its speed as carried");
+    }
+
+    @Test
+    void aClientsCoastKeepsPaceWithItsCopyOfTheHull() {
+        Vec3 coast = new Vec3(0.0, 0.0, -0.78);
+        Vec3 middle = new Vec3(28.0, 0.0, 0.0);
+        assertEquals(1.0, ShipFrame.paceTo(coast, middle, middle.add(coast)), 1.0e-9, "a copy a tick on: a tick");
+        assertEquals(7.0, ShipFrame.paceTo(coast, middle, middle.add(coast.scale(7)).add(0.4, 0, 0)), 1.0e-9,
+                "a copy 7 ticks on round the deck's curve, back from a stall: 7");
+        assertEquals(0.0, ShipFrame.paceTo(coast, middle, middle), 1.0e-9, "a copy that did not move on: none");
+        assertEquals(1.0, ShipFrame.paceTo(coast, middle, middle.add(-24.0, 0.5, 28.9)), "a copy still where it was before the carry: a tick");
+        assertEquals(1.0, ShipFrame.paceTo(coast, middle, null), "no copy loaded: a tick");
+        assertEquals(1.0, ShipFrame.paceTo(coast, null, middle), "a carry that named no middle: a tick");
+        assertEquals(1.0, ShipFrame.paceTo(Vec3.ZERO, middle, middle.add(3, 0, 0)), "a coast at rest: a tick");
+    }
+
+    @Test
+    void theCoastsPaceIsWithinNothingAndItsMost() {
+        assertEquals(1.0, ShipFrame.pace(Double.NaN), "not a number: the side's own tick");
+        assertEquals(1.0, ShipFrame.pace(Double.POSITIVE_INFINITY));
+        assertEquals(0.0, ShipFrame.pace(-0.5), "a copy set back: the coast waits");
+        assertEquals(8.4, ShipFrame.pace(8.4), "a stall of 0.42 s caught up in one tick: all of it");
+        assertEquals(ShipFrame.MOST_PACE, ShipFrame.pace(500.0), "and at most this many");
+        assertEquals(0.75, ShipFrame.pace(0.75));
+    }
+
+    @Test
+    void aTeleportInACarriedFrameLeavesTheBodyAtTheFramesSpeed() {
+        Vec3 speed = new Vec3(0.2, -0.1, -0.3);
+        Vec3 frame = new Vec3(0.66, 0.0, -0.45);
+        assertEquals(frame, ShipFrame.keptInFrame(speed, frame, false, false, false),
+                "a teleport set outright (vanilla zeroes the speed): the hull's speed, at rest in the frame");
+        assertEquals(new Vec3(0.2, 0.0, -0.45), ShipFrame.keptInFrame(speed, frame, true, false, false), "a relative axis keeps the body's own");
+        assertEquals(speed, ShipFrame.keptInFrame(speed, frame, true, true, true), "a relative move keeps it all, as the carry's own");
+    }
+
+    @Test
+    void aTeleportIsInTheFrameByTheCoastsMiddleThenByTheVessel() {
+        Vec3 middle = new Vec3(100.0, 64.0, 0.0);
+        assertEquals(30.0, ShipFrame.frameOff(middle, Double.POSITIVE_INFINITY, new Vec3(130.0, 64.0, 0.0)), 1.0e-9,
+                "while it coasts the frame is the coast's middle, whatever the vessel's copy reads");
+        assertEquals(7.5, ShipFrame.frameOff(null, 7.5, new Vec3(500.0, 64.0, 0.0)), 1.0e-9, "after the coast it is the vessel's box");
+        assertTrue(ShipFrame.frameOff(null, Double.POSITIVE_INFINITY, Vec3.ZERO) > 1.0e9, "no vessel on this side: out of every frame");
+    }
+
+    @Test
+    void theDampenersHoldIsJudgedOnATicksPull() {
+        assertEquals(0.3, ShipFrame.holdShareAtPace(0.3, 1.0), 1.0e-12, "a tick a tick: the share as it is");
+        assertEquals(1.2, ShipFrame.holdShareAtPace(0.3, 4.0), 1.0e-12, "four ticks' pull is held as one tick's");
+        assertEquals(0.15, ShipFrame.holdShareAtPace(0.3, 0.5), 1.0e-12, "half a tick's pull: half the share");
+        assertEquals(0.3, ShipFrame.holdShareAtPace(0.3, 0.0), 1.0e-12, "no pace, next to no pull: the share as it is");
+    }
 }

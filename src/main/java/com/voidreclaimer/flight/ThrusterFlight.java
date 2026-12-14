@@ -249,6 +249,7 @@ public final class ThrusterFlight {
 
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
+        com.voidreclaimer.debug.CarriedTrace.travelStart(player);
         MOVED.remove(player);
         OutsidePush.entering(player, player.getDeltaMovement());
         takeShipSpeed(player);
@@ -256,6 +257,16 @@ public final class ThrusterFlight {
         Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
         if (push.lengthSqr() > 0.0) {
             player.move(MoverType.SELF, push);
+        }
+        // A coasting carried frame keeps the body with this client's copy of the hull, which moves on at the server's pace: the move by the
+        // server's ticks past one, a move and not a speed (ShipFrame.coastCarry; rejoin-drift-cause).
+        // Its speed is put back after: vanilla's move zeroes an axis that hits a block, and a paced move against the hull's motion (a pace
+        // under 1) would zero a resting body's speed on the trailing side, as the Helm's base did in the coast (rejoin-drift-cause review).
+        Vec3 paced = ShipFrame.coastCarry(player);
+        if (paced.lengthSqr() > 0.0) {
+            Vec3 speed = player.getDeltaMovement();
+            player.move(MoverType.SELF, paced);
+            player.setDeltaMovement(speed);
         }
         Vec3 carried = player.getDeltaMovement();
         Vec3 wanted = step(player, carried, player.getData(ModAttachments.FLIGHT_INPUT));
@@ -281,6 +292,7 @@ public final class ThrusterFlight {
         player.calculateEntityAnimation(true);
         calmWalkBob(player);
         OutsidePush.leaving(player, player.getDeltaMovement());
+        com.voidreclaimer.debug.CarriedTrace.travelEnd(player);
     }
 
     /**
@@ -330,7 +342,11 @@ public final class ThrusterFlight {
         // off (frame-tidal-hold). A carried frame's coast is a frame too, its vessel loaded on this side or not (rejoin-coast-jump).
         boolean framed = ShipFrame.ship(player) != null || ShipFrame.coastFall(player) != null;
         Vec3 falls = framed ? shipPull(player) : Vec3.ZERO;
-        Vec3 pull = BlackHoleGravity.perTick(player).subtract(falls);
+        // A coast that moves on at the server's pace takes the body's own pull at that pace too, so the tide is the hull's (rejoin-drift-cause).
+        double pace = ShipFrame.coastPace(player);
+        Vec3 pull = BlackHoleGravity.perTick(player).scale(pace).subtract(falls);
+        // The hold is judged on a tick's pull, the paced pull over its pace: the share of thrust scales with it (rejoin-drift-cause review).
+        double holdShare = ShipFrame.holdShareAtPace(Config.BLACK_HOLE_DAMPENER_HOLD.get(), pace);
         boolean powered = Energy.canPowerSystems(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame.subtract(falls)),
@@ -344,10 +360,14 @@ public final class ThrusterFlight {
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
                 FlightPhysics.sideShare(input),
                 pull,
-                Config.BLACK_HOLE_DAMPENER_HOLD.get(),
+                holdShare,
                 framed ? 0.0 : BlackHoleGravity.escape(player)).add(frame);
         // Inside a vessel's bounds thrust stops at the speed limit near vessels, measured from the vessel (n1213a-q-interior-speed).
         next = InteriorSpeedLimit.apply(player, velocity, next, stats, powered);
+        if (com.voidreclaimer.debug.CarriedTrace.running(player)) {
+            com.voidreclaimer.debug.CarriedTrace.step(player, frame, falls, pull, FlightPhysics.holdsAgainst(pull, stats, powered,
+                    player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(), holdShare), velocity, next, ShipFrame.coastLeft(player));
+        }
         // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
         double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);

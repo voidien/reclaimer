@@ -549,6 +549,92 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * A carried guest whose client never confirms the carry's teleport is sent it again by vanilla 20 ticks on, as an absolute teleport to
+     * the place the server waits for; that place follows the hull, so the resend lands on the guest's place on it, not where the hull was at
+     * the carry (rejoin-resend-place: in rejoin-drift-cause's run 4 the resend set the guest about 15 blocks behind it). Test players confirm
+     * nothing unless a test clears the wait, so the resend comes as it would to a slow client.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void aResendOfACarriedGuestsTeleportLandsOnTheirPlaceOnTheHull(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(0, -1, 1).normalize(), 14);
+        ServerLevel space = flight.space;
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3[] local = new Vec3[1];
+        List<?>[] sent = new List<?>[1];
+        long[] carriedAt = new long[1];
+        int[] sentByCarry = new int[1];
+        ClientboundPlayerPositionPacket[] resend = new ClientboundPlayerPositionPacket[1];
+        long[] resentAt = new long[1];
+        double r = 14 * flight.hole.edge();
+        long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                // The speed withCircle gives it is Sable's only after a step: woken at once, it would be planned from rest, a fall.
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    guest[0] = armedGuest(helper, flight);
+                    local[0] = inFrame(flight.deck, guest[0].position());
+                    sent[0] = TestPlayers.recordPackets(guest[0], ClientboundPlayerPositionPacket.class);
+                    wake(helper, flight, halfLap, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get().moved().isPresent(),
+                            "the deck stayed: " + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get().why());
+                    helper.assertTrue(TestPlayers.pulledBack(guest[0]), "the carry left the server waiting for no confirmation: nothing to resend");
+                    carriedAt[0] = space.getGameTime();
+                    sentByCarry[0] = sent[0].size();
+                })
+                // The guest's client never confirms, though it sends its moves, from its place on the hull: vanilla answers the first
+                // move 21 of its connection's ticks after the carry by sending the teleport again, absolute. The server does not tick a
+                // test player's connection, so the test does, at the tick's end as the server would.
+                .thenWaitUntil(() -> {
+                    if (resend[0] == null) {
+                        guest[0].connection.tick();
+                        com.voidreclaimer.api.ship.ShipSample now = com.voidreclaimer.ship.motion.ShipHistory.latest(flight.deck.ship());
+                        Vec3 onHull = com.voidreclaimer.ship.motion.ShipKinematics.atHull(local[0], now.position(), now.orientation());
+                        guest[0].connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(
+                                onHull.x, onHull.y, onHull.z, false));
+                        for (Object packet : sent[0].subList(sentByCarry[0], sent[0].size())) {
+                            if (resend[0] == null && packet instanceof ClientboundPlayerPositionPacket position && position.getRelativeArguments().isEmpty()) {
+                                resend[0] = position;
+                                resentAt[0] = space.getGameTime();
+                            }
+                        }
+                    }
+                    helper.assertTrue(resend[0] != null, "the carry's teleport was never sent again (" + (sent[0].size() - sentByCarry[0])
+                            + " position packets since the carry, " + sentByCarry[0] + " before; the server "
+                            + (TestPlayers.pulledBack(guest[0]) ? "still waits" : "waits no more") + ")");
+                })
+                .thenExecute(() -> {
+                    try {
+                        UUID id = flight.deck.ship().getUniqueId();
+                        Vec3 at = new Vec3(resend[0].getX(), resend[0].getY(), resend[0].getZ());
+                        // The hull's pose the resend was made from: this tick's, or one or two before at most.
+                        double off = Double.MAX_VALUE;
+                        for (int ago = 0; ago <= 2; ago++) {
+                            com.voidreclaimer.api.ship.ShipSample then = com.voidreclaimer.ship.motion.ShipHistory.ago(space, id, ago);
+                            off = Math.min(off, at.distanceTo(com.voidreclaimer.ship.motion.ShipKinematics.atHull(local[0], then.position(), then.orientation())));
+                        }
+                        double flown = com.voidreclaimer.ship.motion.ShipHistory.ago(space, id, (int) (resentAt[0] - carriedAt[0])).position()
+                                .distanceTo(com.voidreclaimer.ship.motion.ShipHistory.latest(flight.deck.ship()).position());
+                        helper.assertTrue(flown > 4, String.format(Locale.ROOT, "the deck flew only %.1f blocks from the carry to the resend, too little to tell", flown));
+                        helper.assertTrue(off < 1.5, String.format(Locale.ROOT,
+                                "the resend of the carry's teleport set the guest %.1f blocks from their place on the hull (it flew %.1f blocks since the carry)",
+                                off, flown));
+                    } finally {
+                        TestPlayers.stopRecording(guest[0]);
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(space.getServer(), guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A vessel a catch-up has behind does not jump while it waits for its armed guest's client: a start then (here a computer's, which asks
      * the same rules as a pilot's) is refused as catching up and spools nothing, and the list's look says the same, so the guest stays armed
      * and is carried with the catch-up as it ends. A jump in the wait would have carried them past a hold's most move, which disarms them,
@@ -930,6 +1016,75 @@ public final class BlackHoleCatchUpGameTests {
                                         + com.voidreclaimer.flight.ShipFrame.readout(guest[0]));
                     } finally {
                         TestPlayers.stopRecording(guest[0]);
+                        TestPlayers.remove(guest[0]);
+                        CrewAway.take(server, guest[0].getUUID());
+                        flight.end();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A pilot back from a logout whose seat went with the unload is left at the seat's spot, inside the Helm's chair: an ON catch-up sets them
+     * where a pilot getting up is, on the chair's base, clear of it ({@code HelmSeat.offChair}). Carried inside it, their client's copy of the
+     * moving hull shoved them out, zeroing their speed with the deck on an axis, and the tide flung them 14 blocks off the deck
+     * (rejoin-drift-cause, the third cause: the LAN look's trace read the body in the Helm for the coast's first five ticks).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = ON)
+    public static void anArmedGuestLeftInTheHelmsChairIsCaughtUpOnItsBase(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-2, 0, 3).normalize(), 14, false, (level, top) -> {
+            level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+            if (level.getBlockEntity(top) instanceof com.voidreclaimer.ship.HelmBlockEntity entity) {
+                entity.setParked(false);
+            }
+        });
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[1];
+        helper.onEachTick(() -> {
+            if (guest[0] != null && flight.deck != null && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isEmpty()) {
+                guest[0].setDeltaMovement(Vec3.ZERO);
+                CrewAway.arm(guest[0]);
+                TestPlayers.acceptTeleports(guest[0]);
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    // The seat's spot: the chair's bottom middle, the deck's top, as the look's guest came back (0.0, 0.5, 0.0) in the hull.
+                    Vec3 seat = flight.deck.local(0, 0, 0);
+                    helper.assertTrue(space.getBlockState(BlockPos.containing(seat.add(0, 0.5, 0))).is(ModBlocks.HELM.get()),
+                            "no Helm on the deck's middle in its plot");
+                    Vec3 at = flight.deck.world(seat);
+                    guest[0] = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                    guest[0].setDeltaMovement(Vec3.ZERO);
+                    CrewAway.write(server, guest[0].getUUID(), CrewAway.Aboard.at(space.dimension(), flight.deck.ship().getUniqueId(), Optional.empty(), 0));
+                    CrewAway.arm(guest[0]);
+                    TestPlayers.acceptTeleports(guest[0]);
+                    Vec3 plot = flight.deck.ship().logicalPose().transformPositionInverse(guest[0].position());
+                    helper.assertTrue(com.voidreclaimer.ship.HelmSeat.offChair(space, plot, guest[0]) != plot,
+                            "the guest is not in the Helm's chair before the catch-up, so this test reads nothing: " + plot);
+                    wake(helper, flight, 3 * AWAY, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    try {
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        Vec3 plot = flight.deck.ship().logicalPose().transformPositionInverse(guest[0].position());
+                        Vec3 base = com.voidreclaimer.ship.HelmSeat.dismountSpot(space, BlockPos.containing(flight.deck.local(0, 0.5, 0)), guest[0]);
+                        helper.assertTrue(com.voidreclaimer.ship.HelmSeat.offChair(space, plot, guest[0]) == plot, String.format(Locale.ROOT,
+                                "the carried guest is still in the Helm's chair, at %s in the deck's plot (its base's top at %s)", plot, base));
+                        // On the base's top to a hair; across the deck within Sable's single-precision place this far out (a block's
+                        // step at 14 million), as the other carried guests' tests allow.
+                        double across = Math.hypot(plot.x - base.x, plot.z - base.z);
+                        helper.assertTrue(Math.abs(plot.y - base.y) < 0.05 && across < 1.0, String.format(Locale.ROOT,
+                                "the carried guest is %.2f blocks above and %.2f across from where a pilot getting up stands, on the chair's base:"
+                                        + " at %s, not %s", plot.y - base.y, across, plot, base));
+                    } finally {
                         TestPlayers.remove(guest[0]);
                         CrewAway.take(server, guest[0].getUUID());
                         flight.end();

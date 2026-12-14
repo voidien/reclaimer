@@ -113,7 +113,7 @@ public final class BodyHarm {
     /**
      * Moves a body that is stuck in blocks to the nearest spot where it fits, holds no liquid and that it can leave ({@link #spot}); where there is
      * none it stays, unharmed. Only when suffocation is harmless to bodies (the tag still says so), the body is not creative, spectating, seated,
-     * carried or held in a ship's frame, and it really is stuck ({@link #stuck}). A spot it is moved to is clear of the world's blocks and vessels'.
+     * carried, held in a ship's frame or carried back aboard by a catch-up whose coast still runs, and it really is stuck ({@link #stuck}). A spot it is moved to is clear of the world's blocks and vessels'.
      */
     public static void relieve(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -149,6 +149,11 @@ public final class BodyHarm {
         }
         if (CarriedEntities.isCarried(player)) {
             return "carried";
+        }
+        if (com.voidreclaimer.flight.ShipFrame.coastLeft(player) > 0) {
+            // Its place is its client's, flying with the hull, which the server's own move this tick can take into the deck: relief moved
+            // such a guest into the Helm's chair on their client, which shoved them out at rest and the tide flung them (rejoin-drift-cause).
+            return "carried back aboard by a catch-up, its frame still coasting";
         }
         return isBig(player) ? "a big body, which the flight rules send back to where it was clear" : null;
     }

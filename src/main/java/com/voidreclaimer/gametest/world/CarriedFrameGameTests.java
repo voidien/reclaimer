@@ -288,4 +288,33 @@ public final class CarriedFrameGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A server teleport keeps a carried guest at the frame's speed only when it leaves them in the frame (`ShipFrame.serverMoved`): within
+     * {@code flight.shipFrameRange} of the coast's middle while it coasts. One away from it (an admin /tp, a debug scene's, chorus fruit)
+     * leaves the speed as vanilla does, or a guest who does not steer lands at the hull's 12 to 16 b/s (rejoin-drift-cause review).
+     */
+    @GameTest(template = "empty")
+    public static void aTeleportKeepsTheFramesSpeedOnlyInTheFrame(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 734_300.5, 80.0, 0.5);
+        try {
+            Vec3 middle = player.position();
+            Vec3 hull = new Vec3(0.6, 0.0, -0.4);
+            ShipFrame.carried(player, java.util.UUID.randomUUID(), hull, middle);
+            double range = Config.SHIP_FRAME_RANGE.get();
+            player.setPos(middle.add(range - 2.0, 0.0, 0.0));
+            player.setDeltaMovement(Vec3.ZERO);
+            ShipFrame.serverMoved(player, false, false, false);
+            helper.assertTrue(player.getDeltaMovement().equals(hull),
+                    "a teleport in the coasting frame left the guest at " + player.getDeltaMovement() + ", not the hull's " + hull);
+            player.setPos(middle.add(range + 150.0, 0.0, 0.0));
+            player.setDeltaMovement(Vec3.ZERO);
+            ShipFrame.serverMoved(player, false, false, false);
+            helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0,
+                    "a teleport out of the frame kept the hull's speed: " + player.getDeltaMovement());
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
 }
