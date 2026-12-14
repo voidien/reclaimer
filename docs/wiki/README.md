@@ -42,3 +42,8 @@ One line per lang key prefix or id left out, each with why. About 274 keys are s
 3. `mod-wiki-mods`: `docs/wiki/mods.md` and the "other mods" section from the generated mod list.
 4. `mod-wiki-spoilers`: `hidden.txt` filled, and the check that no hidden text leaks (a test seeds a story key and expects the refusal).
 5. Publish the page; add it to the stretch-end rebuild in `HANDOFF.md`.
+
+## Publish (mod-wiki-publish, 2026-12-15)
+- `python3 tools/mod_wiki.py --check`, then `python3 tools/mod_wiki.py --html OUT` (outside the repo, or under `build/`) writes the page: one self-contained file, every picture in one sprite sheet inlined once, so it holds a single data URI and can be looked over before it is shared outside the owner's organization (the play testers).
+- Reclaimer's Handbook: https://claude.ai/artifact/DpGg8ZWx4ytengyTSwuLEp (artifact `67c747ed-32cf-4f88-83d2-ee3cd5a3fe6d`). The CC wiki beside it: `python3 tools/cc_wiki.py --html OUT`, https://claude.ai/artifact/Kh4UXunmr61ANo7dHSibZS.
+- **At a stretch's end**, when game text, recipes, models, the mod list or `docs/wiki/` changed since the last publish, rebuild both pages and publish each over its own artifact (an update, never a new page).
