@@ -204,6 +204,42 @@ public final class CamCheckMath {
      * degrees a second, but should never turn faster than that in a frame, and its place off the body's feet should only turn with it, not
      * jump. Each frame: its forward, up and place, and the body's feet as drawn.
      */
+    /**
+     * What a case aboard saw while it waited for its body to be placed (held and standing with a look, or seated), so an ABORTED line
+     * says what it waited for and what it saw instead, with no dig through the log (camera-harness).
+     */
+    public static final class SetupWatch {
+        private int ticks;
+        private int held;
+        private int standing;
+        private int looked;
+        private int seated;
+        private String last = "nothing";
+
+        /** One tick of the wait: what held the body, and {@code seen}, the client's own words for where it was. */
+        public void tick(boolean isHeld, boolean isStanding, boolean hasLook, boolean isSeated, String seen) {
+            ticks++;
+            held += isHeld ? 1 : 0;
+            standing += isHeld && isStanding ? 1 : 0;
+            looked += isHeld && hasLook ? 1 : 0;
+            seated += isSeated ? 1 : 0;
+            last = seen;
+        }
+
+        public int ticks() {
+            return ticks;
+        }
+
+        /** The words an ABORTED line gets after its reason: {@code waitedFor} the state the case needed. */
+        public String words(String waitedFor) {
+            if (ticks == 0) {
+                return "; waited for " + waitedFor + ", but no tick of the wait was watched";
+            }
+            return String.format(Locale.ROOT, "; waited %d ticks for %s: held %d of them (standing %d, with a look %d), seated %d;"
+                    + " last seen: %s", ticks, waitedFor, held, standing, looked, seated, last);
+        }
+    }
+
     public static final class Jumps {
         private final double easeRate;
         private Vec3 lastForward;
