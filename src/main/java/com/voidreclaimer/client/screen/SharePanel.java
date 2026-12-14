@@ -29,7 +29,11 @@ public final class SharePanel {
     static final int GAP = 4;
     static final int TEXT_X = 6;
     static final int TITLE_Y = 5;
-    static final int ROWS_TOP = 30;
+    /** The hint's lines, under the title: at most this many. */
+    static final int HINT_LINES = 3;
+    static final int HINT_Y = TITLE_Y + 11;
+    /** The first row, under the hint's last line. */
+    static final int ROWS_TOP = HINT_Y + HINT_LINES * 9 + 3;
     static final int ROW = 12;
     static final int BOX = 8;
     static final String KEY = "screen.void_reclaimer.station_share.";
@@ -102,8 +106,8 @@ public final class SharePanel {
         Kit.panel(graphics, x, topPos, WIDTH, height, margin);
         graphics.drawString(font, Component.translatable(KEY + "title"), x + TEXT_X, topPos + TITLE_Y, Kit.ACCENT, false);
         List<net.minecraft.util.FormattedCharSequence> hint = font.split(Component.translatable(KEY + "hint"), WIDTH - 2 * TEXT_X);
-        for (int line = 0; line < Math.min(2, hint.size()); line++) {
-            graphics.drawString(font, hint.get(line), x + TEXT_X, topPos + TITLE_Y + 11 + line * 9, Kit.DIM, false);
+        for (int line = 0; line < Math.min(HINT_LINES, hint.size()); line++) {
+            graphics.drawString(font, hint.get(line), x + TEXT_X, topPos + HINT_Y + line * 9, Kit.DIM, false);
         }
         List<Row> rows = rows(Minecraft.getInstance());
         int visible = visible(height);
