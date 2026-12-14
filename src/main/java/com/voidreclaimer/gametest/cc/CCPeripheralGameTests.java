@@ -1670,8 +1670,16 @@ public final class CCPeripheralGameTests {
         public boolean attached = true;
         private final int id;
 
+        /**
+         * The id a stand-in answers to unless a test gives it one: -1, which CC never gives a computer that runs (it numbers them from 0 as
+         * they first turn on). A computer's holds end when the boot count of its id moves ({@code compat/cc/ComputerBoots}), so a stand-in
+         * on 0 lost its Helm script whenever a real computer that CC had numbered 0 in a fresh world started or stopped in the same batch
+         * (a red main on ab9169a4c, helm-script-boots-red).
+         */
+        public static final int STAND_IN_ID = -1;
+
         public TestComputer(String name) {
-            this(name, 0);
+            this(name, STAND_IN_ID);
         }
 
         /** One that answers to the id {@code id}, as the running computer of that id would ({@code compat/cc/ComputerPlacers}). */
@@ -2672,7 +2680,7 @@ public final class CCPeripheralGameTests {
                 lua.setInput(helm, computer, 0.5, 0, 0, 0, 0, -0.25);
                 lua.faceDirection(helm, computer, 0, 0, -1);
                 String flown = String.join("\n", AeronauticsGameTests.command(server, level, pos, at));
-                helper.assertTrue(flown.contains("A computer's script, on no vessel") && flown.contains("Script: computer 0 (its back)")
+                helper.assertTrue(flown.contains("A computer's script, on no vessel") && flown.contains("Script: computer -1 (its back)")
                                 && flown.contains("command faceDirection") && flown.contains("surge 0.50") && flown.contains("yaw -0.25")
                                 && flown.matches("(?s).*Dead man's switch: \\d+ of \\d+ ticks left.*"),
                         "a Helm a computer flies reads: " + flown);

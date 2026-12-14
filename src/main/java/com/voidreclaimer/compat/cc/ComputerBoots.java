@@ -10,7 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * calls and counts the computer gone once it has moved. Bumped by {@link ComputerBootWatch}, a per-computer API, whose {@code startup} and
  * {@code shutdown} CC calls on the computer's own thread; read on the server thread. Kept for the run, not saved, like the holds it
  * guards. Two computers given the same id (a copied one) share a count, and so a reboot of either lets the other's holds go: the safe
- * way. A test's stand-in computer, id 0 in the GameTests, never starts, and no real test computer has id 0.
+ * way. A GameTest's stand-in computer answers to id -1
+ * ({@code CCPeripheralGameTests.TestComputer.STAND_IN_ID}), which CC gives no computer that runs: on 0 it shared the count of the first
+ * computer CC numbered in a fresh world, whose start ended the stand-in's Helm script (a red main on ab9169a4c).
  */
 public final class ComputerBoots {
     private static final Map<Integer, Long> BOOTS = new ConcurrentHashMap<>();
