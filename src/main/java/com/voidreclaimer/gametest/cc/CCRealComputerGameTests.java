@@ -122,6 +122,7 @@ public final class CCRealComputerGameTests {
     private static final int ASSIST_COMPUTER = 5_226_042;
     private static final int ASSIST_RUN_COMPUTER = 5_226_043;
     private static final int ASSIST_MONITOR_COMPUTER = 5_226_044;
+    private static final int ASSIST_VOICE_COMPUTER = 5_226_045;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -377,6 +378,42 @@ public final class CCRealComputerGameTests {
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> no key set. Run \"assist key\" to set one.", "help true true true",
                         "name unit " + ASSIST_COMPUTER, "index true")), "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * {@code assist voice} on a real computer: CC's own {@code settings} keep the voice the player picks, a voice it does not know is
+     * refused and leaves it as it was, and the module builds a request with the chat voice from it. No key is needed, as nothing is sent.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerKeepsTheAssistVoiceThePlayerPicks(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(528_000, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ASSIST_VOICE_COMPUTER, wrapped("""
+                        shell.run("assist", "voice")
+                        shell.run("assist", "voice", "chat")
+                        shell.run("assist", "voice", "pirate")
+                        local assist = require "vr.assist"
+                        local body = assist.body({}, assist.MODELS.haiku, "unit", nil, settings.get("assist.voice"))
+                        local persona = body.system[#body.system].text
+                        print("saved " .. tostring(settings.get("assist.voice")) .. " " .. tostring(persona:find("relaxed and friendly", 1, true) ~= nil))
+                        settings.unset("assist.voice")
+                        settings.save()
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("> voice: log", "> voice: chat", "> no voice \"pirate\". Choose log or chat.", "saved chat true")),
+                        "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });

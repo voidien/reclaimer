@@ -1,4 +1,4 @@
-assist talks with this computer's maintenance daemon: a language model that helps write and fix Lua programs for this computer and the Void Reclaimer blocks on it. It answers in short log lines, as the computer's label (or "unit" and its id), and works from the same reference as "help vr/index".
+assist talks with this computer's maintenance daemon: a language model that helps write and fix Lua programs for this computer and the Void Reclaimer blocks on it. It answers in short log lines (or relaxed sentences: "assist voice chat"), as the computer's label (or "unit" and its id), and works from the same reference as "help vr/index".
 
 It needs the computer's HTTP API and your own Anthropic API key. Each message sends what you type, the computer's name and that reference to api.anthropic.com, billed to your key; the first time, assist says so and asks before it sends anything. The key stays in this computer's settings, where anyone who can use the computer, and the server's admins, can read it. The conversation is kept on this computer, in /.assist, until "assist new".
 
@@ -11,3 +11,4 @@ ex:
 "assist new" forgets the conversation, then talks.
 "assist key" sets your key; an empty one removes it.
 "assist model sonnet" uses the larger model; "assist model haiku" goes back to the cheaper one.
+"assist voice chat" has the daemon talk in relaxed sentences; "assist voice log" goes back to short log lines, the default.
