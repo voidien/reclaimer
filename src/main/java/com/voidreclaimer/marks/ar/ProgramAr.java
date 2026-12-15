@@ -9,19 +9,25 @@ import com.voidreclaimer.marks.ProgramRate;
 import com.voidreclaimer.marks.display.DisplayChange;
 import com.voidreclaimer.network.DisplayScenePayload;
 import com.voidreclaimer.network.PlayerCache;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * What computers draw in the world for their players through the HUD Link Mk II, the {@code world} display (docs/design/ui.md, "Display
@@ -77,8 +83,47 @@ public final class ProgramAr {
      */
     public static ProgramHud.Result setGroup(MinecraftServer server, ProgramHud.Caller caller, String name, @Nullable ArGroup.Options options,
             String why, Supplier<String> ownVessel) {
-        return draw(server, caller, (player, scene) ->
-                ArEdits.setGroup(scene, caller.id(), name, options, why, ownVessel, ArLimits.current(), change -> send(player, change)));
+        return setGroup(server, caller, name, options, ArRebind.Keep.NONE, why, ownVessel);
+    }
+
+    /**
+     * {@link #setGroup(MinecraftServer, ProgramHud.Caller, String, ArGroup.Options, String, Supplier)}, keeping what {@code keep} keeps
+     * across a frame change ({@link ArEdits#setGroup(ArScene, int, String, ArGroup.Options, ArRebind.Keep, String, Supplier,
+     * ArRebind.Frames, ArLimits, Consumer)}), from where the player's body, head and the vessels are now ({@link #frames}).
+     */
+    public static ProgramHud.Result setGroup(MinecraftServer server, ProgramHud.Caller caller, String name, @Nullable ArGroup.Options options,
+            ArRebind.Keep keep, String why, Supplier<String> ownVessel) {
+        return draw(server, caller, (player, scene) -> ArEdits.setGroup(scene, caller.id(), name, options, keep, why, ownVessel, frames(player),
+                ArLimits.current(), change -> send(player, change)));
+    }
+
+    /**
+     * Each frame's pose now for {@code player}, as the renderer draws them ({@link ArRebind}): the feet and the body's yaw, the eyes and the
+     * look, a vessel's block coordinates through its pose in the player's level (null for a vessel not there, or an id that is no UUID).
+     */
+    public static ArRebind.Frames frames(ServerPlayer player) {
+        return group -> switch (group.frame()) {
+            case WORLD -> ArRebind.Pose.WORLD;
+            case PLAYER -> group.anchor() == ArGroup.Anchor.HEAD
+                    ? ArRebind.head(player.getX(), player.getEyeY(), player.getZ(), player.getYRot(), player.getXRot())
+                    : ArRebind.body(player.getX(), player.getY(), player.getZ(), player.yBodyRot);
+            case VESSEL -> vesselPose(player.serverLevel(), group.vessel());
+        };
+    }
+
+    private static @Nullable ArRebind.Pose vesselPose(ServerLevel level, @Nullable String id) {
+        UUID uuid;
+        try {
+            uuid = id == null ? null : UUID.fromString(id);
+        } catch (IllegalArgumentException notOne) {
+            return null;
+        }
+        SubLevelContainer container = uuid == null ? null : SubLevelContainer.getContainer(level);
+        if (container == null || !(container.getSubLevel(uuid) instanceof ServerSubLevel ship) || ship.isRemoved()) {
+            return null;
+        }
+        Vector3d origin = ship.logicalPose().transformPosition(new Vector3d());
+        return new ArRebind.Pose(origin, new Quaterniond(ship.logicalPose().orientation()));
     }
 
     /** {@link #setGroup} with options that were read. */
