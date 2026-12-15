@@ -26,13 +26,16 @@ import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +58,7 @@ public final class CCDisplayGameTests {
     private static final int REAL = 1_258_001;
     private static final int REAL_NO_MK2 = 1_259_001;
     private static final int REAL_PANEL = 1_264_001;
+    private static final int REAL_MONITOR = 1_266_001;
     private static final int REAL_HUD = 1_271_001;
     private static final int REAL_NO_LINK = 1_272_001;
     private static final int REAL_HUD_RATE = 1_273_001;
@@ -615,5 +619,95 @@ public final class CCDisplayGameTests {
         CCComputerPlacerGameTests.setId(block, id);
         helper.assertTrue(CCComputerPlacerGameTests.start(block) == id, "the placed computer did not take the id " + id);
         return new ProgramHud.Caller(id, "", level.dimension());
+    }
+
+    /**
+     * A real computer with CC's own Advanced Monitor beside it, and no player (a monitor is public, so it needs none): the ROM's autorun
+     * file has added the monitor to {@code display.list()} by its peripheral name, and its handle says what it draws. A private layer is
+     * refused; a public one takes a rect and text, which the monitor's own terminal holds, cell by cell, as CC keeps it; a circle is
+     * {@code unsupported}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerDrawsOnTheMonitorBesideItThroughTheRomsAdapter(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_266_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Block monitor = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "monitor_advanced"));
+            helper.assertTrue(monitor != Blocks.AIR, "CC's Advanced Monitor block is not registered");
+            level.setBlock(at.east(), monitor.defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                WritableMount own = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REAL_MONITOR, 1_000_000L);
+                CCRealComputerGameTests.forgetWhole(own, "drawn.txt");
+                folder = CCRealComputerGameTests.startComputerWith(helper, level, at, REAL_MONITOR, CCRealComputerGameTests.WRITE_WHOLE + NOTE + """
+                        repeat sleep(0.05) until peripheral.find("monitor")
+                        local name = peripheral.getName(peripheral.find("monitor"))
+                        note(table.concat(display.list(), ",") == name)
+                        local screen = display.get(name)
+                        note(screen.getType())
+                        local caps = screen.getCapabilities()
+                        note(caps.dimensions, table.concat(caps.kinds, ","), table.concat(caps.frames, ","), table.concat(caps.units, ","), #caps.events, caps.public)
+                        local size = screen.getSize()
+                        note(size.width, size.height)
+                        note(screen.setLayer("hello"))
+                        note(screen.setLayer("hello", { public = true }))
+                        note(screen.put("hello", "ground", { kind = "rect", w = 7, h = 5, colour = "blue" }))
+                        note(screen.put("hello", "word", { kind = "text", x = 2, y = 2, text = "VR", colour = "yellow" }))
+                        note(screen.put("hello", "ring", { kind = "circle" }))
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        helper.assertTrue(said.equals(String.join("\n", "true", "computercraft:monitor", "2 text,rect,line,gauge cells cells,0..1 0 true",
+                                        "7 5", "false private", "true", "true", "true", "false unsupported")),
+                                "the program's calls said:\n" + said);
+                        List<String> rows = monitorRows(helper, level.getBlockEntity(at.east()));
+                        helper.assertTrue(rows.equals(List.of(
+                                        "       |0000000|bbbbbbb",
+                                        " VR    |0440000|bbbbbbb",
+                                        "       |0000000|bbbbbbb",
+                                        "       |0000000|bbbbbbb",
+                                        "       |0000000|bbbbbbb")),
+                                "the monitor's terminal holds, as text|text colours|backgrounds:\n" + String.join("\n", rows));
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * Each row of a real monitor's terminal as {@code text|text colours|backgrounds}, blit's letters, read by name from CC's own classes
+     * ({@code MonitorBlockEntity.getCachedServerMonitor().getTerminal()}): CC gives a program no way to read a monitor back, and its API
+     * jar does not hold these classes, so a change of their names fails here, saying so.
+     */
+    private static List<String> monitorRows(GameTestHelper helper, BlockEntity monitor) {
+        try {
+            Object server = monitor.getClass().getMethod("getCachedServerMonitor").invoke(monitor);
+            helper.assertTrue(server != null, "the monitor has no server monitor");
+            Object terminal = server.getClass().getMethod("getTerminal").invoke(server);
+            helper.assertTrue(terminal != null, "the monitor has no terminal");
+            int height = (int) terminal.getClass().getMethod("getHeight").invoke(terminal);
+            List<String> rows = new java.util.ArrayList<>();
+            for (int y = 0; y < height; y++) {
+                rows.add(terminal.getClass().getMethod("getLine", int.class).invoke(terminal, y) + "|"
+                        + terminal.getClass().getMethod("getTextColourLine", int.class).invoke(terminal, y) + "|"
+                        + terminal.getClass().getMethod("getBackgroundColourLine", int.class).invoke(terminal, y));
+            }
+            return rows;
+        } catch (ReflectiveOperationException e) {
+            helper.fail("CC's monitor can no longer be read by name (its classes changed): " + e);
+            return List.of();
+        }
     }
 }

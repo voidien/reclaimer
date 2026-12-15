@@ -1159,11 +1159,11 @@ if not ok then print("HUD: " .. why) end
 ```
 
 ## The `display` API (`DisplayApi`)
-Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named **layers** of named **objects**, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two displays, each seen only by the player the computer counts as (as for `hud`: its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, the one `hud` draws, while their core carries any HUD Link (see "The `hud` display" below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
+Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named **layers** of named **objects**, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two private displays, each seen only by the player the computer counts as (as for `hud`: its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, the one `hud` draws, while their core carries any HUD Link (see "The `hud` display" below). Every monitor attached to the computer is a display too, a public one ("Monitors", below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
 
 | Function | Returns |
 |---|---|
-| `display.list()` | the names of the displays this computer can reach now, as a list: `{ "world", "hud" }` with a Mk II, `{ "hud" }` with a Mk I, `{}` without a Link |
+| `display.list()` | the names of the displays this computer can reach now, as a list: `{ "world", "hud" }` with a Mk II, `{ "hud" }` with a Mk I, `{}` without a Link, then each attached monitor by its peripheral name (`{ "hud", "right", "monitor_3" }`; "Monitors", below) |
 | `display.get(name)` | a handle on the display, or `nil` and `"no_display"` when this computer reaches none by that name; for `"world"` or `"hud"` out of reach, a third value says why: `"no_player"`, `"player_offline"`, `"no_mk2"` (the world) or `"no_link"` (the HUD) |
 
 A handle keeps working once got: if the display can no longer be reached (the Mk II left the core), each change says why. Every handle has the same core:
@@ -1242,6 +1242,36 @@ h.put("reactor", "state", { kind = "text", row = 1, text = "Reactor online" })
 h.put("reactor", "cargo", { kind = "text", row = 2, text = "Cargo 3/8" })
 h.put("reactor", "fuel", { kind = "gauge", slot = 1, label = "Fuel", value = 0.82, colour = "lime" })
 h.addWaypoint("Depot", 120, 64, -340, "orange")
+```
+
+### Monitors
+CC: Tweaked's own Monitors and Advanced Monitors are displays too: `display.list()` names each one attached to the computer (beside it or on a wired network) by its peripheral name, after the displays above, and `display.get(name)` gives a handle with the same core. A file in the ROM's autorun (`/rom/autorun/void_reclaimer_display.lua`, with the module `vr.display`) adds them as the computer starts: it keeps each monitor's scene in Lua and draws it with the monitor's own `blit` after each change, sending only the rows the change altered (every row when the monitor's size changed and after `clear()`). `term`, `peripheral.wrap` and the monitor's own calls are left as they are, so a program that never calls `display` draws as it always has; one that does finds the monitor's cursor and colours where it left them, but its own text under the scene is drawn over at the next change. A monitor is public (anyone near sees it), so **a layer must be made public** to reach one.
+
+| Function | Returns |
+|---|---|
+| `getType()` | `"computercraft:monitor"` |
+| `getCapabilities()` | `dimensions = 2`, `kinds = { "text", "rect", "line", "gauge" }`, `frames = { "cells" }`, `units = { "cells", "0..1" }`, `events = {}`, `public = true` |
+| `getSize()` | `{ width, height }` in cells now (after the monitor's own `setTextScale`), or `nil` once it is gone |
+| `getLimits()` | `{ objects = 256, layers = 64 }`, for each computer's scene on each monitor; no rate |
+| `setLayer(name, options)` | as above, with `public = true` needed to make a layer (`false, "private"` without it, and for `public = false` on one made public); `frame` (`"cells"` only), `units` (`"cells"`, the default, or `"0..1"`), `x, y` (the layer's offset, in its units), `shown` |
+
+Places in `"cells"` count from `1, 1` at the top left, as `term.setCursorPos` does, and are cut down to whole cells; in `"0..1"` a place is the share of the monitor's width or height (`1` is the last cell) and a size the share of its cells, at least one. A place left out is the top left corner; sizes are 1. Places and sizes are at most 1,024 either way, and what falls off the monitor is not drawn.
+- `text`: `text` (1 to 64 characters) from `x, y`, in `colour` (white), on `background` (left out: the cell keeps what is under it).
+- `rect`: `x, y, w, h`, filled with `colour` (white), or only its edge with `fill = false`.
+- `line`: from `x, y` to `x2, y2`, the cells it crosses in `colour` (white).
+- `gauge`: a bar one cell tall from `x, y`, `w` long, filled by `value` (0 to 1, held to that range) in `colour` (lime) over `background` (gray), with `label` written over it in `textColour` (white).
+- Colours are CC's sixteen: a number from `colours` (`colours.red`), its name or the dye's (`"lightBlue"`, `"light_blue"`, `"grey"`), and any other `0xRRGGBB` or `"#RRGGBB"` is drawn as the nearest colour of the monitor's palette. Unlike on `hud` and `world`, a number from `colours` is CC's colour here (`colours.red`, 16384, is red, where they read it as `0x004000`), and `"lightBlue"` and `"grey"` are names only here. A `circle`, `marker` or any 3D kind is `"unsupported"`.
+
+Layers stack in the order they were made, objects in the order they were put (one put in place of another keeps its place); the ground is black. The refusals are the core's words (`"unsupported"`, `"bad_layer"`, `"bad_object"`, `"unnamed"`, `"bad_name"`, `"no_such_layer"`, `"no_such_object"`, `"full"`, `"too_many_layers"`), with `"private"` and `"detached"`: a change to a monitor no longer attached, or to one that goes away or re-forms while it is drawn, is refused and its scene is forgotten. A computer's scenes last until it stops or reboots; the monitor keeps the last picture drawn. Two computers drawing on one monitor each draw their own scene over the other's.
+
+```lua
+-- A status board on the monitor beside this computer
+local name = peripheral.getName(peripheral.find("monitor"))
+local board = display.get(name)
+board.setLayer("status", { public = true })
+board.put("status", "frame", { kind = "rect", w = 18, h = 5, colour = "blue", fill = false })
+board.put("status", "title", { kind = "text", x = 3, y = 2, text = "Dust tank", colour = "yellow" })
+board.put("status", "dust", { kind = "gauge", x = 3, y = 4, w = 14, value = 0.72, label = "72%" })
 ```
 
 ## Blocks with no peripheral
