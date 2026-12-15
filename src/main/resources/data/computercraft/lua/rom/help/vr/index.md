@@ -526,7 +526,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getWhyNot() -> string or nil: What stopped it at the last pass, as a name (`"not_formed"`,...
 - isFormed() -> boolean: Whether its 3 x 3 x 3 casing is formed
 
-## hud-api: The `hud` API
+## hud-api: The hud API
 - addWaypoint(...) -> values: `addWaypoint(name, x, y, z[, colour])`
 - clear() -> values: Takes this computer's whole panel off the HUD
 - getLimits() -> table: The limits

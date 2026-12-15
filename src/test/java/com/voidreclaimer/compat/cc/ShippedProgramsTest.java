@@ -304,4 +304,24 @@ class ShippedProgramsTest {
             assertTrue(helm.contains("out.put(\"" + key + "\""), "intercept reads " + key + " of getAutopilot(), which the Helm does not put there");
         }
     }
+
+    /** assist's own usage lines, one a command, each on one line of a computer's 51 columns (a pocket's 26 wrap anyway). */
+    @Test
+    void assistsUsageLinesFitAComputersScreen() throws IOException {
+        Set<String> lines = all(Pattern.compile("print\\(\"(assist [^\"]*)\"\\)"), read(ROM + "programs/assist.lua"));
+        assertTrue(lines.size() >= 6, "the pattern still finds the usage lines: " + lines);
+        for (String line : lines) {
+            assertTrue(line.length() <= 51, "\"" + line + "\" is " + line.length() + " characters: a computer's screen is 51 wide, so it wraps");
+        }
+    }
+
+    /** vr's list prints each command as "  %-16s %s": 19 columns before what it does, so that is 32 at most on a computer's 51. */
+    @Test
+    void vrsListFitsAComputersScreen() throws IOException {
+        Set<String> whats = all(Pattern.compile("what = \"([^\"]*)\""), read(ROM + "programs/vr.lua"));
+        assertTrue(whats.size() >= 9, "the pattern still finds the commands: " + whats);
+        for (String what : whats) {
+            assertTrue(19 + what.length() <= 51, "vr's line for \"" + what + "\" is " + (19 + what.length()) + " characters: a computer's screen is 51 wide, so it wraps");
+        }
+    }
 }

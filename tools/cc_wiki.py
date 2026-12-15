@@ -746,7 +746,8 @@ def rom_text(body):
             line = '- ' + cells[0] + ': ' + '; '.join(c for c in cells[1:] if c)
         line = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', line).replace('**', '')
         line = HISTORY.sub('', line)  # a note of when and whose answer: nothing a script needs
-        out.append(line.replace('### ', '## '))
+        line = line.replace('### ', '## ')
+        out.append(line.replace('`', '') if line.startswith('#') else line)  # CC's help draws a heading's `code` twice
     return '\n'.join(out).strip() + '\n'
 
 
@@ -763,7 +764,7 @@ def rom_pages(m, hidden=None):
     shown = {topic for topic, _, _ in kept}
     pages = {}
     for topic, name, body in kept:
-        pages[topic + '.md'] = f'# {name}\n\n' + rom_text(body)
+        pages[topic + '.md'] = f'# {name.replace("`", "")}\n\n' + rom_text(body)
     intro, _, rest = m['page'].partition('\n## Events\n')
     pages['events.md'] = '# Events\n\n' + rom_text(rest.split('\n## ', 1)[0])
     index = ['# Void Reclaimer: CC functions', '',
@@ -783,7 +784,7 @@ def rom_pages(m, hidden=None):
                 events[t].append(e['name'])
     for topic, name, _ in kept:
         types = sorted({t for x in by_topic.get(topic, []) for t in x['types']})
-        index.append(f'## {topic}: {name}' + (f' ({", ".join(types)})' if types else ''))
+        index.append(f'## {topic}: {name.replace("`", "")}' + (f' ({", ".join(types)})' if types else ''))
         seen = set()
         for x in sorted(by_topic.get(topic, []), key=lambda x: x['name']):
             line = f'- {signature(x)}: {summary(x["doc"])}' if summary(x['doc']) else f'- {signature(x)}'

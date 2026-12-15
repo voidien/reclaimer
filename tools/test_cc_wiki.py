@@ -200,6 +200,12 @@ class RomPages(unittest.TestCase):
         text = wiki.rom_text('| Function | Returns |\n|---|---|\n| `f(a)` | the [thing](x.md) **now** |')
         self.assertEqual('- `f(a)`: the thing now\n', text)
 
+    def test_no_heading_in_the_rom_has_code(self):
+        # CC's help draws a heading's `code` span twice ("The `hud` APIhud API"), so headings go plain
+        self.assertEqual('## The dock program\n', wiki.rom_text('### The `dock` program'))
+        hits = [(name, line) for name, text in self.PAGES.items() for line in text.split('\n') if line.startswith('#') and '`' in line]
+        self.assertEqual([], hits)
+
     def test_check_fails_on_a_stale_page(self):
         real = wiki.rom_stale
         wiki.rom_stale = lambda m, root=wiki.ROOT: ['helm.md']
