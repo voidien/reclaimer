@@ -118,6 +118,42 @@ class AssistProgramTest {
                 end
                 settings.set("assist.key", "sk-test-key")
                 settings.set("assist.told", true)
+                -- What the tools see: the blocks in __attached (name to its types), and folders made of __files' paths.
+                __attached = {}
+                peripheral.getNames = function() local out = {} for name in pairs(__attached) do out[#out + 1] = name end return out end
+                peripheral.getType = function(name) return table.unpack(__attached[name]) end
+                local function clean(path) return ((path:gsub("^/+", "")):gsub("/+$", "")) end
+                fs.combine = function(a, b) return clean(clean(a) .. "/" .. clean(b)) end
+                fs.getName = function(path) return clean(path):match("([^/]*)$") end
+                fs.isReadOnly = function(path) return clean(path):sub(1, 3) == "rom" end
+                local open = fs.open
+                fs.open = function(path, mode) return open(clean(path), mode) end
+                local exists = fs.exists
+                fs.exists = function(path) return exists(clean(path)) end
+                fs.delete = function(path) __files[clean(path)] = nil end
+                fs.isDir = function(path)
+                  path = clean(path)
+                  if path == "" then return true end
+                  for name in pairs(__files) do if clean(name):sub(1, #path + 1) == path .. "/" then return true end end
+                  return false
+                end
+                fs.list = function(path)
+                  path = clean(path)
+                  local seen, out = {}, {}
+                  for name in pairs(__files) do
+                    name = clean(name)
+                    local rest = path == "" and name or (name:sub(1, #path + 1) == path .. "/" and name:sub(#path + 2))
+                    local first = rest and rest:match("^[^/]+")
+                    if first and not seen[first] then seen[first] = true out[#out + 1] = first end
+                  end
+                  table.sort(out)
+                  return out
+                end
+                -- A reply that calls one tool.
+                function toolReply(id, name, input)
+                  return '{"content":[{"type":"tool_use","id":"' .. id .. '","name":"' .. name .. '","input":' .. input
+                    .. '}],"stop_reason":"tool_use","usage":{"input_tokens":10,"output_tokens":5}}'
+                end
                 """.formatted(longString(ccLua("modules/main/cc/expect.lua")), longString(ccLua("modules/main/cc/strings.lua")),
                 longString(ccLua("apis/textutils.lua")), longString(rom("modules/main/vr/assist.lua")));
     }
@@ -142,7 +178,7 @@ class AssistProgramTest {
     @Test
     void oneMessageSendsTheReferenceCachedThePersonaTheMessageAndLowEffortAndShowsTheReply() throws IOException {
         LuaRun.Result result = assist("""
-                __files["/rom/help/vr/index.md"] = "INDEX TEXT"
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
                 __typed = { "hello", "exit" }
                 answer(200, %s)
                 """.formatted(longString(REPLY)), """
@@ -172,7 +208,7 @@ class AssistProgramTest {
                 __typed = { "hello", "exit" }
                 answer(200, %s)
                 """.formatted(longString(REPLY)), """
-                local saved = textutils.unserialiseJSON(__files["/.assist/session.json"]).messages
+                local saved = textutils.unserialiseJSON(__files[".assist/session.json"]).messages
                 print("saved", #saved, saved[2].role, saved[2].content[1].type, saved[2].content[1].signature, saved[2].content[1].thinking == "")
                 __typed = { "again", "exit" }
                 answer(200, %s)
@@ -192,7 +228,7 @@ class AssistProgramTest {
                 __typed = { "hello", "exit" }
                 answer(200, %s)
                 """.formatted(longString(REPLY)), """
-                local saved = textutils.unserialiseJSON(__files["/.assist/session.json"]).messages
+                local saved = textutils.unserialiseJSON(__files[".assist/session.json"]).messages
                 print(#saved, saved[1].content, saved[2].role, saved[2].content[1].signature)
                 """);
         assertNull(result.error());
@@ -286,7 +322,7 @@ class AssistProgramTest {
     @Test
     void theRealReferenceIsSentAndAnUnlabelledComputerIsAUnit() throws IOException {
         LuaRun.Result result = assist("""
-                __files["/rom/help/vr/index.md"] = %s
+                __files["rom/help/vr/index.md"] = %s
                 os.getComputerLabel = function() return nil end
                 __typed = { "hello", "exit" }
                 answer(200, %s)
@@ -349,7 +385,7 @@ class AssistProgramTest {
     @Test
     void newForgetsTheConversationThenTalks() throws IOException {
         LuaRun.Result result = assist("""
-                __files["/.assist/session.json"] = '{"messages":[{"role":"user","content":"old"}]}'
+                __files[".assist/session.json"] = '{"messages":[{"role":"user","content":"old"}]}'
                 __typed = { "exit" }
                 """, "print(tostring(__files[\"/.assist/session.json\"]))", "new");
         assertNull(result.error());
@@ -373,4 +409,159 @@ class AssistProgramTest {
         assertTrue(persona.contains("You know nothing of the world's story."));
         assertTrue(persona.contains("at most 12 lines"));
     }
+
+    /** Runs {@code assist.use} on a tool call given as JSON, with a player who answers {@code yes}, and prints the result's text and whether it is an error. */
+    private static LuaRun.Result use(String setup, String call, boolean yes) throws IOException {
+        return use(setup, call, yes, "");
+    }
+
+    /** The same, then the Lua {@code after}. */
+    private static LuaRun.Result use(String setup, String call, boolean yes, String after) throws IOException {
+        return LuaRun.run(prelude(), "use.lua", setup + """
+                local assist = require "vr.assist"
+                local result = assist.use(textutils.unserialiseJSON(%s), function(question) print("ASK " .. question) return %s end)
+                print(result.tool_use_id, result.content, tostring(result.is_error))
+                """.formatted(longString(call), yes) + after);
+    }
+
+    private static String last(LuaRun.Result result) {
+        assertNull(result.error());
+        return result.out().get(result.out().size() - 1);
+    }
+
+    @Test
+    void aToolCallIsRunShownAndAnsweredAndTheTurnIsKeptOnceItEnds() throws IOException {
+        LuaRun.Result result = assist("""
+                __attached = { back = { "void_reclaimer:helm" }, top = { "modem", "peripheral_hub" } }
+                __typed = { "what is attached?", "exit" }
+                answer(200, toolReply("t1", "list_peripherals", "{}"))
+                answer(200, '{"content":[{"type":"text","text":"> Helm on back."}],"stop_reason":"end_turn","usage":{"input_tokens":30,"cache_read_input_tokens":9000,"output_tokens":6}}')
+                """, """
+                local m = __sent.messages
+                print(#m, m[2].role, m[2].content[1].type, m[3].role, m[3].content[1].type, m[3].content[1].tool_use_id, m[3].content[1].content)
+                local saved = textutils.unserialiseJSON(__files[".assist/session.json"]).messages
+                print("saved", #saved, saved[4].content[1].text)
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(HEADER, HINT, "", "> list_peripherals", "", "> Helm on back.", "tokens: 40 in, 9000 cached, 11 out",
+                "3\tassistant\ttool_use\tuser\ttool_result\tt1\tback: void_reclaimer:helm\ntop: modem, peripheral_hub", "saved\t4\t> Helm on back."),
+                result.out());
+    }
+
+    @Test
+    void everyToolIsOfferedAndTheOneWithNoArgumentsHasAnEmptyObject() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local names = {}
+                for _, tool in ipairs(__sent.tools) do names[#names + 1] = tool.name .. ":" .. tool.input_schema.type end
+                print(table.concat(names, " "), __request.body:find('"properties":{}', 1, true) ~= nil)
+                """);
+        assertEquals("list_peripherals:object read_docs:object list_files:object read_file:object write_file:object check:object\ttrue", last(result));
+    }
+
+    @Test
+    void aFailedRequestInTheMiddleOfATurnDropsTheTurnWhole() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, toolReply("t1", "list_peripherals", "{}"))
+                answer(529, '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
+                """, "print(tostring(__files[\".assist/session.json\"]))");
+        assertEquals("nil", last(result));
+        assertTrue(result.out().contains("> the service is busy (529). Try again shortly."), result.out().toString());
+    }
+
+    @Test
+    void afterEightToolRoundsTheTurnIsKeptAndTheNextMessageJoinsItsResults() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "loop", "go on", "exit" }
+                for i = 1, 8 do answer(200, toolReply("t" .. i, "list_peripherals", "{}")) end
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local m = __sent.messages
+                local lastUser = m[#m]
+                print(#m, lastUser.role, lastUser.content[1].type, lastUser.content[1].tool_use_id, lastUser.content[2].type, lastUser.content[2].text)
+                """);
+        assertTrue(result.out().contains("> 8 tool rounds in one turn. Say \"go on\" to let it carry on."), result.out().toString());
+        assertEquals("17\tuser\ttool_result\tt8\ttext\tgo on", last(result), "1 asked, 8 calls and 8 results, the last results with the new words");
+    }
+
+    @Test
+    void writeFileWritesANewFileWithoutAskingAndSaysHowLong() throws IOException {
+        LuaRun.Result result = use("", "{\"type\":\"tool_use\",\"id\":\"w1\",\"name\":\"write_file\",\"input\":{\"path\":\"dock2.lua\",\"content\":\"a = 1\\nprint(a)\\n\"}}", true);
+        assertEquals(List.of("w1\twrote dock2.lua (2 lines)\tnil"), result.out());
+        assertEquals("a = 1\nprint(a)\n", LuaRun.run(prelude(), "w.lua", """
+                local assist = require "vr.assist"
+                assist.use({ type = "tool_use", id = "w", name = "write_file", input = { path = "dock2.lua", content = "a = 1\\nprint(a)\\n" } }, function() return false end)
+                print(__files["dock2.lua"])
+                """).out().get(0));
+    }
+
+    @Test
+    void writeFileAsksBeforeItReplacesAFileOrWritesAStartupFileAndANoLeavesItAlone() throws IOException {
+        String replace = "{\"id\":\"w2\",\"name\":\"write_file\",\"input\":{\"path\":\"go.lua\",\"content\":\"new\"}}";
+        LuaRun.Result no = use("__files[\"go.lua\"] = \"old\"\n", replace, false, "print(__files[\"go.lua\"])");
+        assertNull(no.error());
+        assertEquals(List.of("ASK Let the daemon replace go.lua (1 lines)? (y/n) ", "w2\tthe player said no\ttrue", "old"), no.out());
+        LuaRun.Result yes = use("__files[\"go.lua\"] = \"old\"\n", replace, true, "print(__files[\"go.lua\"])");
+        assertNull(yes.error());
+        assertEquals(List.of("w2\twrote go.lua (1 lines)\tnil", "new"), yes.out().subList(1, 3));
+        LuaRun.Result startup = use("", "{\"id\":\"w3\",\"name\":\"write_file\",\"input\":{\"path\":\"startup.lua\",\"content\":\"x\"}}", false);
+        assertEquals(List.of("ASK Let the daemon write startup.lua, which runs when the computer starts (1 lines)? (y/n) ", "w3\tthe player said no\ttrue"), startup.out());
+    }
+
+    @Test
+    void theSettingsAndTheConversationAreOutOfTheToolsReach() throws IOException {
+        String setup = "__files[\".settings\"] = \"key\" __files[\".assist/session.json\"] = \"{}\" __files[\"go.lua\"] = \"x\"\n";
+        assertEquals("r\t/.settings is private\ttrue", last(use(setup, "{\"id\":\"r\",\"name\":\"read_file\",\"input\":{\"path\":\"/.settings\"}}", true)));
+        assertEquals("r\t.assist/session.json is private\ttrue", last(use(setup, "{\"id\":\"r\",\"name\":\"read_file\",\"input\":{\"path\":\".assist/session.json\"}}", true)));
+        assertEquals("w\t/.assist/x is private\ttrue", last(use(setup, "{\"id\":\"w\",\"name\":\"write_file\",\"input\":{\"path\":\"/.assist/x\",\"content\":\"y\"}}", true)));
+        assertEquals("c\tno file .settings\ttrue", last(use(setup, "{\"id\":\"c\",\"name\":\"check\",\"input\":{\"path\":\".settings\"}}", true)));
+        assertEquals("l\tgo.lua\tnil", last(use(setup, "{\"id\":\"l\",\"name\":\"list_files\",\"input\":{\"path\":\"\"}}", true)));
+        assertEquals("l\tno folder .assist\ttrue", last(use(setup, "{\"id\":\"l\",\"name\":\"list_files\",\"input\":{\"path\":\".assist\"}}", true)));
+    }
+
+    @Test
+    void checkCompilesWithoutRunningAndNamesTheLineOfAnError() throws IOException {
+        String setup = "__files[\"good.lua\"] = \"error('ran')\" __files[\"bad.lua\"] = \"x = 1\\nif then\"\n";
+        assertEquals("c\tok: good.lua compiles\tnil", last(use(setup, "{\"id\":\"c\",\"name\":\"check\",\"input\":{\"path\":\"good.lua\"}}", true)));
+        String bad = last(use(setup, "{\"id\":\"c\",\"name\":\"check\",\"input\":{\"path\":\"bad.lua\"}}", true));
+        assertTrue(bad.startsWith("c\tbad.lua:2:") && bad.endsWith("\ttrue"), bad);
+    }
+
+    @Test
+    void readDocsReadsOnePageOfTheReferenceByItsTopicAndNoOtherPath() throws IOException {
+        String setup = "__files[\"rom/help/vr/helm.md\"] = \"# Helm\"\n";
+        assertEquals("d\t# Helm\tnil", last(use(setup, "{\"id\":\"d\",\"name\":\"read_docs\",\"input\":{\"topic\":\"helm\"}}", true)));
+        assertEquals("d\tno page nope; the index names each topic\ttrue", last(use(setup, "{\"id\":\"d\",\"name\":\"read_docs\",\"input\":{\"topic\":\"nope\"}}", true)));
+        assertEquals("d\tno topic ../../.settings; the index names each topic\ttrue",
+                last(use(setup, "{\"id\":\"d\",\"name\":\"read_docs\",\"input\":{\"topic\":\"../../.settings\"}}", true)));
+    }
+
+    @Test
+    void readFileCutsALongFileAndSaysWhere() throws IOException {
+        LuaRun.Result result = LuaRun.run(prelude(), "r.lua", """
+                __files["big.lua"] = string.rep("x", 12005)
+                local assist = require "vr.assist"
+                local result = assist.use({ id = "r", name = "read_file", input = { path = "big.lua" } }, function() return true end)
+                print(#result.content:match("^x*"), result.content:match("[^x]*$"))
+                """);
+        assertEquals("12000\t\n(cut at 12000 of 12005 characters)", last(result));
+    }
+
+    @Test
+    void anUnknownToolIsAnErrorTheModelReads() throws IOException {
+        assertEquals("u\tno tool run_program\ttrue", last(use("", "{\"id\":\"u\",\"name\":\"run_program\",\"input\":{}}", true)));
+    }
+
+    @Test
+    void aRequestPast100KTokensSaysItCostsMore() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, '{"content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"cache_read_input_tokens":120000,"output_tokens":3}}')
+                """, "");
+        assertEquals("> over 100K tokens a request: dearer. \"assist new\" starts over.", last(result));
+    }
+
 }

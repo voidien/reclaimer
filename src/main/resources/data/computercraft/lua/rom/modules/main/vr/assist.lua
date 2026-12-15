@@ -43,21 +43,27 @@ function assist.persona(name)
     "Length: at most 12 lines unless you are showing code. The screen is 51 characters wide, so keep lines short.",
     "Plain ASCII only: no Markdown headings, bold, lists with symbols or tables, no emoji, no curly quotes. Put code in ```lua fences.",
     'Facts: the reference above lists every Void Reclaimer function on its blocks. Use only functions you find there or in CC: Tweaked\'s own API. If you are not sure a function exists, say so and point to "help vr/<topic>". Never invent a function, a block or a number.',
-    'You cannot see this computer\'s files or what is attached to it. When it matters, ask the player to run "peripherals" or "ls" and paste what it prints.',
+    "Tools: list_peripherals shows what is attached; call it before writing code for a block. read_docs reads a block's page of the reference before you use its functions. list_files and read_file read this computer's files. write_file saves a program; the player is asked before a file is replaced. check compiles a file: run it after each write_file and fix what it reports.",
+    "You cannot run programs. Tell the player the command to type.",
     "Before you give a program that moves a ship or changes a block, say in one line what it will do.",
     "You know nothing of the world's story. If asked, say it is outside your logs.",
   }, "\n")
 end
 
---- The reference the daemon works from: "help vr/index", read from the ROM. Nil if this computer has none.
-function assist.index(path)
-  local file = fs.open(path or assist.INDEX, "r")
+-- The text of a file, or nil.
+local function slurp(path)
+  local file = fs.open(path, "r")
   if not file then
     return nil
   end
   local text = file.readAll()
   file.close()
   return text
+end
+
+--- The reference the daemon works from: "help vr/index", read from the ROM. Nil if this computer has none.
+function assist.index()
+  return slurp(assist.INDEX)
 end
 
 --- The request: the reference first and cached, the persona after it, the conversation, and low effort (a chat, not a long task). No
@@ -77,6 +83,7 @@ function assist.body(messages, model, name, index)
     max_tokens = assist.MAX_TOKENS,
     system = system,
     messages = messages,
+    tools = assist.TOOLS,
     output_config = { effort = "low" },
     cache_control = { type = "ephemeral" },
   }
@@ -182,6 +189,11 @@ function assist.usage(usage)
   return string.format("tokens: %d in, %d cached, %d out", sent, usage.cache_read_input_tokens or 0, usage.output_tokens or 0)
 end
 
+--- Whether a request was long enough to be billed at the dearer rate, which starts past 100K tokens sent.
+function assist.long(usage)
+  return (usage.input_tokens or 0) + (usage.cache_creation_input_tokens or 0) + (usage.cache_read_input_tokens or 0) > 100000
+end
+
 -- Characters the screen has no glyph for, as the nearest it has.
 local NEAREST = {
   [0x2018] = "'", [0x2019] = "'", [0x201C] = '"', [0x201D] = '"', [0x2013] = "-", [0x2014] = "-",
@@ -250,6 +262,205 @@ function assist.save(messages, path)
   local file = fs.open(path, "w")
   file.write(textutils.serializeJSON({ messages = messages }, { unicode_strings = true }))
   file.close()
+end
+
+-- The tools the daemon may call, each with what it is for. A path is on this computer; the settings (which hold the key) and the
+-- conversation's own folder are never read or written.
+local function object(properties, required)
+  return { type = "object", properties = properties, required = required }
+end
+-- A new table each time: CC's JSON writer refuses a table met twice in one request.
+local function path()
+  return { type = "string", description = "A path on this computer, such as startup.lua or programs/dock.lua." }
+end
+assist.TOOLS = {
+  { name = "list_peripherals", description = "The blocks attached to this computer: each side or modem name, and its peripheral types.",
+    input_schema = { type = "object", properties = {} } },
+  { name = "read_docs", description = 'One page of the Void Reclaimer reference, by its topic in the index (such as "helm"): every function of a block with its arguments and what it returns.',
+    input_schema = object({ topic = { type = "string", description = "The topic, as the index names it." } }, { "topic" }) },
+  { name = "list_files", description = "The files and folders in a folder of this computer (folders end in /).",
+    input_schema = object({ path = { type = "string", description = 'The folder; "" or / for the top.' } }, { "path" }) },
+  { name = "read_file", description = "The text of a file on this computer.", input_schema = object({ path = path() }, { "path" }) },
+  { name = "write_file", description = "Saves text as a file on this computer. The player is asked first if the file is there already, or is a startup file.",
+    input_schema = object({ path = path(), content = { type = "string", description = "The whole file." } }, { "path", "content" }) },
+  { name = "check", description = "Compiles a Lua file on this computer without running it: ok, or the first error with its line.",
+    input_schema = object({ path = path() }, { "path" }) },
+}
+
+-- The longest file read_file hands back whole.
+assist.READ_LIMIT = 12000
+-- Tool rounds in one turn before the daemon must answer.
+assist.ROUNDS = 8
+
+-- A path the tools may not touch: the settings (the key) and the conversation.
+local function private(path)
+  local name = fs.combine and fs.combine(path, "") or path:gsub("^/+", "")
+  return name == ".settings" or name == ".assist" or name:sub(1, 8) == ".assist/"
+end
+
+local function lines_in(text)
+  local _, count = text:gsub("\n", "")
+  return count + ((text ~= "" and text:sub(-1) ~= "\n") and 1 or 0)
+end
+
+local run = {}
+
+function run.list_peripherals()
+  local names = peripheral.getNames()
+  if #names == 0 then
+    return "nothing attached"
+  end
+  table.sort(names)
+  local out = {}
+  for _, name in ipairs(names) do
+    out[#out + 1] = name .. ": " .. table.concat({ peripheral.getType(name) }, ", ")
+  end
+  return table.concat(out, "\n")
+end
+
+function run.read_docs(input)
+  local topic = tostring(input.topic or "")
+  if not topic:match("^[%w%-]+$") then
+    return nil, "no topic " .. topic .. "; the index names each topic"
+  end
+  local page = slurp("/rom/help/vr/" .. topic .. ".md")
+  if not page then
+    return nil, "no page " .. topic .. "; the index names each topic"
+  end
+  return page
+end
+
+function run.list_files(input)
+  local path = tostring(input.path or "")
+  if private(path) or not fs.isDir(path == "" and "/" or path) then
+    return nil, "no folder " .. path
+  end
+  local out = {}
+  for _, name in ipairs(fs.list(path)) do
+    local full = fs.combine(path, name)
+    if not private(full) then
+      out[#out + 1] = name .. (fs.isDir(full) and "/" or "")
+    end
+  end
+  return #out == 0 and "empty" or table.concat(out, "\n")
+end
+
+function run.read_file(input)
+  local path = tostring(input.path or "")
+  if private(path) then
+    return nil, path .. " is private"
+  end
+  local text = slurp(path)
+  if not text then
+    return nil, "no file " .. path
+  end
+  if #text > assist.READ_LIMIT then
+    return text:sub(1, assist.READ_LIMIT) .. string.format("\n(cut at %d of %d characters)", assist.READ_LIMIT, #text)
+  end
+  return text
+end
+
+function run.write_file(input, ask)
+  local path, content = tostring(input.path or ""), input.content
+  if type(content) ~= "string" then
+    return nil, "no content"
+  end
+  if private(path) then
+    return nil, path .. " is private"
+  end
+  if fs.isReadOnly and fs.isReadOnly(path) then
+    return nil, path .. " is read-only"
+  end
+  local name = fs.getName and fs.getName(path) or path
+  local there = fs.exists(path)
+  if there or name == "startup" or name == "startup.lua" then
+    local what = there and "replace " .. path or "write " .. path .. ", which runs when the computer starts"
+    if not ask(string.format("Let the daemon %s (%d lines)? (y/n) ", what, lines_in(content))) then
+      return nil, "the player said no"
+    end
+  end
+  local file = fs.open(path, "w")
+  if not file then
+    return nil, "cannot write " .. path
+  end
+  file.write(content)
+  file.close()
+  return string.format("wrote %s (%d lines)", path, lines_in(content))
+end
+
+function run.check(input)
+  local path = tostring(input.path or "")
+  local text = not private(path) and slurp(path)
+  if not text then
+    return nil, "no file " .. path
+  end
+  local ok, err = load(text, "@" .. path)
+  if ok then
+    return "ok: " .. path .. " compiles"
+  end
+  return nil, tostring(err)
+end
+
+--- Runs one tool the daemon called: the tool_result block to send back. ask(question) asks the player and is true for a yes.
+function assist.use(block, ask)
+  local tool = run[block.name]
+  local ok, text, err
+  if tool then
+    ok, text, err = pcall(tool, type(block.input) == "table" and block.input or {}, ask)
+    if not ok then
+      text, err = nil, tostring(text)
+    end
+  else
+    err = "no tool " .. tostring(block.name)
+  end
+  local result = { type = "tool_result", tool_use_id = block.id, content = text or err }
+  if not text then
+    result.is_error = true
+  end
+  return result
+end
+
+--- One log line for a tool call, so the player sees what the daemon does.
+function assist.called(block)
+  local input = type(block.input) == "table" and block.input or {}
+  local what = input.path or input.topic
+  return "> " .. tostring(block.name) .. (what and what ~= "" and " " .. tostring(what) or "")
+end
+
+--- The tool calls in a reply, in order.
+function assist.calls(content)
+  local out = {}
+  for _, block in ipairs(content or {}) do
+    if block.type == "tool_use" then
+      out[#out + 1] = block
+    end
+  end
+  return out
+end
+
+--- A turn's new message: a user message, or, after a turn cut short in its tool results, a text block added to that last message, as
+--- two user messages in a row are refused.
+function assist.ask(messages, text)
+  local last = messages[#messages]
+  if last and last.role == "user" and type(last.content) == "table" then
+    local content = {}
+    for i, block in ipairs(last.content) do
+      content[i] = block
+    end
+    content[#content + 1] = { type = "text", text = text }
+    local out = {}
+    for i = 1, #messages - 1 do
+      out[i] = messages[i]
+    end
+    out[#out + 1] = { role = "user", content = content }
+    return out
+  end
+  local out = {}
+  for i, message in ipairs(messages) do
+    out[i] = message
+  end
+  out[#out + 1] = { role = "user", content = text }
+  return out
 end
 
 return assist

@@ -109,31 +109,33 @@ while true do
   end
   if line:match("%S") then
     typed[#typed + 1] = line
-    local asked = { role = "user", content = assist.typed(line) }
-    local sending = {}
-    for i, message in ipairs(messages) do
-      sending[i] = message
-    end
-    sending[#sending + 1] = asked
-
-    colour(colours.lightGrey)
-    write("[" .. name .. "] ")
-    local spin, turn = { "|", "/", "-", "\\" }, 0
-    local x, y = term.getCursorPos()
-    local code, text = assist.send(assist.body(sending, model, name, index), key, url, function()
-      turn = turn % #spin + 1
+    local sending = assist.ask(messages, assist.typed(line))
+    local total, last = {}, {}
+    for round = 1, assist.ROUNDS do
+      colour(colours.lightGrey)
+      write("[" .. name .. "] ")
+      local spin, turn = { "|", "/", "-", "\\" }, 0
+      local x, y = term.getCursorPos()
+      local code, text = assist.send(assist.body(sending, model, name, index), key, url, function()
+        turn = turn % #spin + 1
+        term.setCursorPos(x, y)
+        write(spin[turn])
+      end)
       term.setCursorPos(x, y)
-      write(spin[turn])
-    end)
-    term.setCursorPos(x, y)
-    write(" ")
-    print()
+      write(" ")
+      print()
 
-    local answer = assist.answer(code, text)
-    if answer.error then
-      colour(colours.red)
-      print(answer.error)
-    else
+      local answer = assist.answer(code, text)
+      if answer.error then
+        -- The turn is dropped whole: a conversation kept with a tool call and no result would be refused next time.
+        colour(colours.red)
+        print(answer.error)
+        break
+      end
+      last = answer.usage
+      for _, count in ipairs({ "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens" }) do
+        total[count] = (total[count] or 0) + (last[count] or 0)
+      end
       for _, shown in ipairs(assist.lines(answer.text)) do
         colour(shown.code and colours.lightBlue or colours.white)
         print(shown.text)
@@ -141,15 +143,43 @@ while true do
       colour(colours.lightGrey)
       if answer.stop == "refusal" then
         print("> request declined.")
-      else
-        if answer.stop == "max_tokens" then
-          print("> reply cut short.")
-        end
-        messages = sending
-        messages[#messages + 1] = { role = "assistant", content = answer.content }
-        assist.save(messages)
+        break
       end
-      print(assist.usage(answer.usage))
+      if answer.stop == "max_tokens" then
+        print("> reply cut short.")
+      end
+      sending[#sending + 1] = { role = "assistant", content = answer.content }
+      local results = {}
+      for _, call in ipairs(assist.calls(answer.content)) do
+        colour(colours.lightGrey)
+        print(assist.called(call))
+        results[#results + 1] = assist.use(call, function(question)
+          colour(colours.yellow)
+          write(question)
+          colour(colours.white)
+          local yes = read()
+          return yes == "y" or yes == "yes"
+        end)
+      end
+      if #results > 0 then
+        sending[#sending + 1] = { role = "user", content = results }
+      end
+      if #results == 0 or round == assist.ROUNDS then
+        messages = sending
+        assist.save(messages)
+        colour(colours.lightGrey)
+        if #results > 0 then
+          print(string.format('> %d tool rounds in one turn. Say "go on" to let it carry on.', assist.ROUNDS))
+        end
+        break
+      end
+    end
+    colour(colours.lightGrey)
+    if next(total) then
+      print(assist.usage(total))
+    end
+    if assist.long(last) then
+      print('> over 100K tokens a request: dearer. "assist new" starts over.')
     end
   end
 end
