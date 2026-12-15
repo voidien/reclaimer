@@ -123,6 +123,7 @@ public final class CCRealComputerGameTests {
     private static final int ASSIST_RUN_COMPUTER = 5_226_043;
     private static final int ASSIST_MONITOR_COMPUTER = 5_226_044;
     private static final int ASSIST_VOICE_COMPUTER = 5_226_045;
+    private static final int ASSIST_BUDGET_COMPUTER = 5_226_046;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -414,6 +415,42 @@ public final class CCRealComputerGameTests {
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> voice: log", "> voice: chat", "> no voice \"pirate\". Choose log or chat.", "saved chat true")),
                         "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * {@code assist budget} on a real computer: CC's own {@code settings} keep the cap as a number of tokens, the count of what the
+     * conversation used is read from the session file the module saves, a cap it cannot read is refused, and {@code off} removes it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerKeepsTheAssistBudgetAndItsCount(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(528_200, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ASSIST_BUDGET_COMPUTER, wrapped("""
+                        local assist = require "vr.assist"
+                        assist.save({}, nil, 12345)
+                        shell.run("assist", "budget", "1.5m")
+                        print("kept " .. tostring(settings.get("assist.budget")))
+                        shell.run("assist", "budget", "lots")
+                        shell.run("assist", "budget", "off")
+                        print("kept " .. tostring(settings.get("assist.budget")))
+                        fs.delete(assist.SESSION)
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("> budget: 1.5m tokens a conversation. 12.3k used.", "kept 1500000",
+                        "> no budget \"lots\". Give tokens, such as 300k or 1.5m, or off.", "> budget: off. 12.3k tokens used in this conversation.",
+                        "kept nil")), "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
