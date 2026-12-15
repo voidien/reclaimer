@@ -75,6 +75,7 @@ public final class WarmRuns {
             "com.voidreclaimer.compat.cc.VesselSensorWatch",
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.marks.ProgramHud",
+            "com.voidreclaimer.marks.ar.ProgramAr",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.OrbitBurn",

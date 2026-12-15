@@ -53,6 +53,10 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.control.GridJoin> GRID_JOINS =
             new RegistryBuilder<>(VoidReclaimerRegistries.GRID_JOIN).create();
 
+    /** Not synced: the server keeps what programs draw and sends each change. */
+    public static final Registry<com.voidreclaimer.api.display.DisplayTarget> DISPLAY_TARGETS =
+            new RegistryBuilder<>(VoidReclaimerRegistries.DISPLAY_TARGET).create();
+
     private ModRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -70,6 +74,7 @@ public final class ModRegistries {
         com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
         com.voidreclaimer.control.ControlSettings.SETTINGS.register(modBus);
         com.voidreclaimer.control.GridJoins.JOINS.register(modBus);
+        com.voidreclaimer.marks.display.DisplayTargets.TARGETS.register(modBus);
     }
 
     private static void onNewRegistries(NewRegistryEvent event) {
@@ -83,6 +88,7 @@ public final class ModRegistries {
         event.register(HINT_CONDITIONS);
         event.register(CONTROL_SETTINGS);
         event.register(GRID_JOINS);
+        event.register(DISPLAY_TARGETS);
     }
 
     private static void onNewDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {

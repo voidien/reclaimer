@@ -1,0 +1,66 @@
+package com.voidreclaimer.api.display;
+
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+
+/**
+ * A kind of display a program on a CC: Tweaked computer can draw on through the {@code display} global (docs/design/ui.md, "Display scene
+ * API"; docs/CC_PERIPHERALS.md, "The display API"), registered in {@code void_reclaimer:display_target} (a code registry, not synced): the
+ * built-in {@code void_reclaimer:world}, the placer's view of the world through a HUD Link Mk II, and whatever an addon adds (a screen, a
+ * sign). A program never names the kind: {@code display.list()} gives the names of the displays a computer can reach, {@code display.get}
+ * a handle, and the handle's {@code getCapabilities()} says what it draws.
+ *
+ * <p>Every display keeps a scene of named <b>layers</b> of named <b>objects</b>: {@code setLayer} makes or changes a layer (its frame,
+ * place, turn, scale, whether it is shown) and moves every object in it at once; {@code put} adds or replaces an object, {@code remove}
+ * and {@code removeLayer} take them away, and {@code clear} takes everything the computer drew on this display away. An object keeps its
+ * {@code layer, id} through every change. Each target keeps its own limits and rate (no shared pool), its own lifetime (what a computer
+ * drew goes when it stops, at the latest), and sends its own changes to whoever sees it.
+ *
+ * <p><b>Threads.</b> {@link #names}, {@link #size} and every {@link Edit#apply} run on the server thread. The edit methods themselves run
+ * on the computer's thread: read the program's table there (it is the target's own copy) and touch no world; hand back an {@link Edit}
+ * that does the change. Before an edit method is called, the global has refused {@code unsupported} for an object {@code kind} or layer
+ * {@code frame} given as text that is not in {@link #capabilities()}.
+ *
+ * <p><b>Answers.</b> An edit gives null when done, or the word a program reads after {@code false}: the reach's ({@code no_player},
+ * {@code player_offline}, the target's own such as {@code no_mk2}), {@code stopped}, {@code too_fast}, a limit's, a name's or a table's.
+ */
+public interface DisplayTarget {
+    /** What it draws. The same every time it is asked. */
+    DisplayCapabilities capabilities();
+
+    /** The names of the displays of this kind {@code computer} can reach now, in the order {@code display.list()} gives them; server thread. */
+    List<String> names(DisplayComputer computer);
+
+    /** The display {@code name}'s size as a program reads it, or null where it has none (the world); server thread. */
+    @Nullable Map<String, Object> size(DisplayComputer computer, String name);
+
+    /** Its limits as a program reads them, by name (the counts a computer may draw, its rate a second). */
+    Map<String, Object> limits();
+
+    /** Makes the layer {@code layer} or changes the fields {@code options} gives (null: none); fields left out keep their values. */
+    Edit setLayer(DisplayComputer computer, String name, String layer, @Nullable Map<?, ?> options);
+
+    /** Adds {@code object} to the layer {@code layer} as {@code id}, or in place of the one of that id. */
+    Edit put(DisplayComputer computer, String name, String layer, String id, Map<?, ?> object);
+
+    /** Takes the object {@code id} out of the layer {@code layer}. */
+    Edit remove(DisplayComputer computer, String name, String layer, String id);
+
+    /** Takes the layer {@code layer} away with its objects. */
+    Edit removeLayer(DisplayComputer computer, String name, String layer);
+
+    /** Takes everything {@code computer} drew on the display {@code name} away. */
+    Edit clear(DisplayComputer computer, String name);
+
+    /** One change, made on the server thread: null when done, or why not. */
+    @FunctionalInterface
+    interface Edit {
+        @Nullable String apply();
+
+        /** An edit refused before it reached the server's state. */
+        static Edit refused(String why) {
+            return () -> why;
+        }
+    }
+}

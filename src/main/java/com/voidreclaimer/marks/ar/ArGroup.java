@@ -12,24 +12,26 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * A group of AR shapes (docs/design/ui.md, "HUD Link Mk II and AR"; the {@code ar-model} PR): one frame, place, turn and scale for every
- * shape in it, so one {@code ar.setGroup} call moves them all. The shapes lie in the group's own frame: turned by yaw, then pitch, then
+ * shape in it, so one {@code setLayer} call moves them all. The shapes lie in the group's own frame: turned by yaw, then pitch, then
  * roll, scaled, then moved to its place. Pure; never saved.
  *
  * @param frame  what its place is in
  * @param anchor in the player's frame, what it follows; kept, and unused, in the others
  * @param vessel in a vessel's frame, the vessel's id as the Vessel Sensor gives it, or null for the computer's own (looked up by the
- *               {@code ar} API, {@code no_vessel} when there is none)
+ *               {@code world} display, {@code no_vessel} when there is none)
  * @param x      its place: world coordinates, an offset from the player, or in the vessel's blocks
  * @param yaw    degrees about its frame's up
  * @param pitch  degrees, nose up
  * @param roll   degrees
  * @param scale  how big its shapes are drawn, above 0 and at most {@link ArShape#LARGEST}; 1 by default
+ * @param shown  whether it is drawn: a hidden group keeps its place and shapes, and a program shows it again with one call; true by
+ *               default (the {@code display-core} PR)
  * @param shapes its shapes by name, in the order first added: a replaced shape keeps its place
  */
 public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, double x, double y, double z, double yaw, double pitch,
-        double roll, double scale, Map<String, ArShape> shapes) {
+        double roll, double scale, boolean shown, Map<String, ArShape> shapes) {
     /** A new group's: in the world, at its middle, unturned, at scale 1, with no shapes. */
-    public static final ArGroup NEW = new ArGroup(Frame.WORLD, Anchor.BODY, null, 0, 0, 0, 0, 0, 0, 1, Map.of());
+    public static final ArGroup NEW = new ArGroup(Frame.WORLD, Anchor.BODY, null, 0, 0, 0, 0, 0, 0, 1, true, Map.of());
     /** The longest vessel id, in characters: a vessel's id is a UUID, 36. */
     public static final int LONGEST_VESSEL = 64;
 
@@ -78,59 +80,64 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
     }
 
     /**
-     * What an {@code ar.setGroup} call changes: each field null where the program left it out, which keeps the group's own. Built from
+     * What an {@code setLayer} call changes: each field null where the program left it out, which keeps the group's own. Built from
      * {@link #NONE} with the {@code with} methods.
      *
      * @param vessel the vessel's id, or {@link #OWN_VESSEL} to go back to the computer's own; null keeps the group's
      */
     public record Options(@Nullable Frame frame, @Nullable Anchor anchor, @Nullable String vessel, @Nullable Double x, @Nullable Double y,
-            @Nullable Double z, @Nullable Double yaw, @Nullable Double pitch, @Nullable Double roll, @Nullable Double scale) {
-        public static final Options NONE = new Options(null, null, null, null, null, null, null, null, null, null);
+            @Nullable Double z, @Nullable Double yaw, @Nullable Double pitch, @Nullable Double roll, @Nullable Double scale,
+            @Nullable Boolean shown) {
+        public static final Options NONE = new Options(null, null, null, null, null, null, null, null, null, null, null);
         /** The vessel option that means the computer's own vessel. */
         public static final String OWN_VESSEL = "";
 
         public Options withFrame(Frame value) {
-            return new Options(value, anchor, vessel, x, y, z, yaw, pitch, roll, scale);
+            return new Options(value, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown);
         }
 
         public Options withAnchor(Anchor value) {
-            return new Options(frame, value, vessel, x, y, z, yaw, pitch, roll, scale);
+            return new Options(frame, value, vessel, x, y, z, yaw, pitch, roll, scale, shown);
         }
 
         public Options withVessel(String value) {
-            return new Options(frame, anchor, value, x, y, z, yaw, pitch, roll, scale);
+            return new Options(frame, anchor, value, x, y, z, yaw, pitch, roll, scale, shown);
         }
 
         public Options withPlace(double newX, double newY, double newZ) {
-            return new Options(frame, anchor, vessel, newX, newY, newZ, yaw, pitch, roll, scale);
+            return new Options(frame, anchor, vessel, newX, newY, newZ, yaw, pitch, roll, scale, shown);
         }
 
         public Options withX(double value) {
-            return new Options(frame, anchor, vessel, value, y, z, yaw, pitch, roll, scale);
+            return new Options(frame, anchor, vessel, value, y, z, yaw, pitch, roll, scale, shown);
         }
 
         public Options withY(double value) {
-            return new Options(frame, anchor, vessel, x, value, z, yaw, pitch, roll, scale);
+            return new Options(frame, anchor, vessel, x, value, z, yaw, pitch, roll, scale, shown);
         }
 
         public Options withZ(double value) {
-            return new Options(frame, anchor, vessel, x, y, value, yaw, pitch, roll, scale);
+            return new Options(frame, anchor, vessel, x, y, value, yaw, pitch, roll, scale, shown);
         }
 
         public Options withYaw(double value) {
-            return new Options(frame, anchor, vessel, x, y, z, value, pitch, roll, scale);
+            return new Options(frame, anchor, vessel, x, y, z, value, pitch, roll, scale, shown);
         }
 
         public Options withPitch(double value) {
-            return new Options(frame, anchor, vessel, x, y, z, yaw, value, roll, scale);
+            return new Options(frame, anchor, vessel, x, y, z, yaw, value, roll, scale, shown);
         }
 
         public Options withRoll(double value) {
-            return new Options(frame, anchor, vessel, x, y, z, yaw, pitch, value, scale);
+            return new Options(frame, anchor, vessel, x, y, z, yaw, pitch, value, scale, shown);
         }
 
         public Options withScale(double value) {
-            return new Options(frame, anchor, vessel, x, y, z, yaw, pitch, roll, value);
+            return new Options(frame, anchor, vessel, x, y, z, yaw, pitch, roll, value, shown);
+        }
+
+        public Options withShown(boolean value) {
+            return new Options(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, value);
         }
     }
 
@@ -143,10 +150,10 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
         String nextVessel = options.vessel() == null ? vessel : options.vessel().equals(Options.OWN_VESSEL) ? null : options.vessel();
         return new ArGroup(or(options.frame(), frame), or(options.anchor(), anchor), nextVessel, or(options.x(), x), or(options.y(), y),
                 or(options.z(), z), or(options.yaw(), yaw), or(options.pitch(), pitch), or(options.roll(), roll), or(options.scale(), scale),
-                shapes);
+                or(options.shown(), shown), shapes);
     }
 
-    /** Whether the {@code ar} API takes it ({@link ArScene#BAD_GROUP} if not): its place near, its turns finite, its scale a size. */
+    /** Whether the {@code world} display takes it ({@link ArScene#BAD_GROUP} if not): its place near, its turns finite, its scale a size. */
     public boolean valid() {
         return ArShape.near(x) && ArShape.near(y) && ArShape.near(z) && Double.isFinite(yaw) && Double.isFinite(pitch) && Double.isFinite(roll)
                 && ArShape.sized(scale) && (vessel == null || (!vessel.isEmpty() && vessel.length() <= LONGEST_VESSEL));
@@ -156,14 +163,14 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
     public ArGroup with(String name, ArShape shape) {
         Map<String, ArShape> next = new LinkedHashMap<>(shapes);
         next.put(name, shape);
-        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, next);
+        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown, next);
     }
 
     /** Without the shape {@code name}. */
     public ArGroup without(String name) {
         Map<String, ArShape> next = new LinkedHashMap<>(shapes);
         next.remove(name);
-        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, next);
+        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown, next);
     }
 
     /** What its shapes count toward {@code cc.arTriangles}. */
@@ -191,6 +198,7 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
         for (double value : new double[] {group.x, group.y, group.z, group.yaw, group.pitch, group.roll, group.scale}) {
             buf.writeDouble(value);
         }
+        buf.writeBoolean(group.shown);
         int count = Math.min(group.shapes.size(), ArLimits.MOST_SHAPES);
         ByteBufCodecs.VAR_INT.encode(buf, count);
         group.shapes.entrySet().stream().limit(count).forEach(entry -> {
@@ -210,6 +218,7 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
         double pitch = buf.readDouble();
         double roll = buf.readDouble();
         double scale = buf.readDouble();
+        boolean shown = buf.readBoolean();
         int count = ByteBufCodecs.VAR_INT.decode(buf);
         if (count < 0 || count > ArLimits.MOST_SHAPES) {
             throw new DecoderException("an AR group of " + count + " shapes");
@@ -218,7 +227,7 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
         for (int i = 0; i < count; i++) {
             shapes.put(NAME.decode(buf), ArShape.STREAM_CODEC.decode(buf));
         }
-        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shapes);
+        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown, shapes);
     }
 
     private static int ordinal(ByteBuf buf, int count) {

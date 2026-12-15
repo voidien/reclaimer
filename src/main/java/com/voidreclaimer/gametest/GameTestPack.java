@@ -112,6 +112,73 @@ public final class GameTestPack {
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "barrel_join"));
     public static final Map<net.minecraft.core.BlockPos, java.util.List<net.minecraft.core.BlockPos>> BARREL_JOINS = new ConcurrentHashMap<>();
 
+    /**
+     * A kind of display an addon might register ({@code void_reclaimer:display_target}): a 2D panel of text in cells, public, reached by the
+     * name {@code "panel"} from the computers whose ids a test put in {@link #PANEL_COMPUTERS} (no other computer sees it), writing each edit
+     * it is asked for to {@link #PANEL_EDITS} and taking every one.
+     */
+    public static final ResourceKey<com.voidreclaimer.api.display.DisplayTarget> PANEL = ResourceKey.create(VoidReclaimerRegistries.DISPLAY_TARGET,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "panel"));
+    public static final java.util.Set<Integer> PANEL_COMPUTERS = ConcurrentHashMap.newKeySet();
+    public static final java.util.List<String> PANEL_EDITS = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+    private static final class PanelTarget implements com.voidreclaimer.api.display.DisplayTarget {
+        private static final com.voidreclaimer.api.display.DisplayCapabilities CAPABILITIES = new com.voidreclaimer.api.display.DisplayCapabilities(2,
+                java.util.List.of("text"), java.util.List.of("cells"), java.util.List.of("cells"), java.util.List.of(), true);
+
+        private static Edit noted(String edit) {
+            return () -> {
+                PANEL_EDITS.add(edit);
+                return null;
+            };
+        }
+
+        @Override
+        public com.voidreclaimer.api.display.DisplayCapabilities capabilities() {
+            return CAPABILITIES;
+        }
+
+        @Override
+        public java.util.List<String> names(com.voidreclaimer.api.display.DisplayComputer computer) {
+            return PANEL_COMPUTERS.contains(computer.id()) ? java.util.List.of("panel") : java.util.List.of();
+        }
+
+        @Override
+        public Map<String, Object> size(com.voidreclaimer.api.display.DisplayComputer computer, String name) {
+            return Map.of("width", 20, "height", 4);
+        }
+
+        @Override
+        public Map<String, Object> limits() {
+            return Map.of("objects", 4);
+        }
+
+        @Override
+        public Edit setLayer(com.voidreclaimer.api.display.DisplayComputer computer, String name, String layer, Map<?, ?> options) {
+            return noted("setLayer " + layer + " " + (options == null ? null : options.get("frame")));
+        }
+
+        @Override
+        public Edit put(com.voidreclaimer.api.display.DisplayComputer computer, String name, String layer, String id, Map<?, ?> object) {
+            return noted("put " + layer + " " + id + " " + object.get("kind"));
+        }
+
+        @Override
+        public Edit remove(com.voidreclaimer.api.display.DisplayComputer computer, String name, String layer, String id) {
+            return noted("remove " + layer + " " + id);
+        }
+
+        @Override
+        public Edit removeLayer(com.voidreclaimer.api.display.DisplayComputer computer, String name, String layer) {
+            return noted("removeLayer " + layer);
+        }
+
+        @Override
+        public Edit clear(com.voidreclaimer.api.display.DisplayComputer computer, String name) {
+            return noted("clear");
+        }
+    }
+
     private GameTestPack() {}
 
     @SubscribeEvent
@@ -183,6 +250,7 @@ public final class GameTestPack {
             event.register(VoidReclaimerRegistries.GRID_JOIN, helper -> helper.register(BARREL_JOIN, com.voidreclaimer.api.control.GridJoin.of(
                     net.minecraft.world.level.block.entity.BarrelBlockEntity.class,
                     barrel -> BARREL_JOINS.getOrDefault(barrel.getBlockPos(), java.util.List.of()))));
+            event.register(VoidReclaimerRegistries.DISPLAY_TARGET, helper -> helper.register(PANEL, new PanelTarget()));
             event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
                     projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }
