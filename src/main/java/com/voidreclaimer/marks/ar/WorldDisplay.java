@@ -39,6 +39,12 @@ public final class WorldDisplay implements DisplayTarget {
         return ProgramAr.reach(computer.server(), computer.id()).value() != null ? List.of(NAME) : List.of();
     }
 
+    /** {@code no_player}, {@code player_offline} or {@code no_mk2} for the name {@code "world"} while it is out of reach. */
+    @Override
+    public @Nullable String unreached(DisplayComputer computer, String name) {
+        return NAME.equals(name) ? ProgramAr.reach(computer.server(), computer.id()).why() : null;
+    }
+
     /** None: the world has no edge a program draws within ({@code cc.arDistance} is how far from the player a shape is drawn). */
     @Override
     public @Nullable Map<String, Object> size(DisplayComputer computer, String name) {

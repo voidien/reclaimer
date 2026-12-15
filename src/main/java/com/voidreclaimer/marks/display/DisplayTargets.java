@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
+import com.voidreclaimer.marks.HudDisplay;
 import com.voidreclaimer.marks.ar.WorldDisplay;
 import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
@@ -27,6 +28,8 @@ public final class DisplayTargets {
 
     /** The {@code world} display ({@link Displays#WORLD_ID}). */
     public static final DeferredHolder<DisplayTarget, DisplayTarget> WORLD = TARGETS.register(Displays.WORLD_ID.getPath(), WorldDisplay::new);
+    /** The {@code hud} display ({@link Displays#HUD_ID}), after the world in {@code display.list()}. */
+    public static final DeferredHolder<DisplayTarget, DisplayTarget> HUD = TARGETS.register(Displays.HUD_ID.getPath(), HudDisplay::new);
 
     /** The targets that threw, each logged once. */
     private static final Set<ResourceLocation> BROKEN = ConcurrentHashMap.newKeySet();
@@ -74,6 +77,23 @@ public final class DisplayTargets {
     /** {@code display.list()}: the names of {@link #reached}. */
     public static List<String> names(DisplayComputer computer) {
         return reached(computer).stream().map(Found::name).toList();
+    }
+
+    /**
+     * Why {@code computer} reaches no display by {@code name}: the first target's word that gives one ({@link DisplayTarget#unreached}), or
+     * null. A target that throws gives none. Server thread.
+     */
+    public static @Nullable String unreached(DisplayComputer computer, String name) {
+        for (Map.Entry<ResourceLocation, DisplayTarget> entry : all()) {
+            List<String> why = Displays.listed(() -> {
+                String word = entry.getValue().unreached(computer, name);
+                return word == null ? List.of() : List.of(word);
+            });
+            if (why != null && !why.isEmpty()) {
+                return why.getFirst();
+            }
+        }
+        return null;
     }
 
     /** {@code display.get(name)}: the display {@code computer} reaches by {@code name}, or null. */

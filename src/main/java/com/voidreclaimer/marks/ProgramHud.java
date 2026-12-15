@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.compat.cc.ComputerBoots;
+import com.voidreclaimer.marks.ar.ArScene;
 import com.voidreclaimer.network.HudPanelsPayload;
 import com.voidreclaimer.network.PlayerCache;
 import java.util.ArrayList;
@@ -177,6 +178,59 @@ public final class ProgramHud {
             changed(reach.value().getUUID(), panels);
         }
         return Result.DONE;
+    }
+
+    // The "hud" display (marks/HudDisplay, the display-hud2d PR): layers of lines and gauges on the same panel, each change counted toward
+    // cc.hudRate with hud's, a refusal read from the program's table too (as the world display counts its own).
+
+    /** The most layers one computer's {@code "hud"} scene keeps: one for each line and gauge it could show. */
+    public static int mostLayers() {
+        return Config.CC_HUD_LINES.get() + Config.CC_HUD_GAUGES.get();
+    }
+
+    /** Makes or shows or hides the computer's layer {@code layer} ({@code shown} null: as it is), or {@code refusal} when its options were bad. */
+    public static Result setLayer(MinecraftServer server, Caller caller, String layer, @Nullable Boolean shown, @Nullable String refusal) {
+        return draw(server, caller, (panels, boot) -> {
+            String why = refusal != null ? refusal : named(layer);
+            return why != null ? why
+                    : panels.setLayer(caller.id(), boot, caller.title(), layer, shown, mostLayers(), Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+        });
+    }
+
+    /** Puts the object {@code spec} (null: {@code refusal}, its table was bad) in the layer {@code layer} as {@code id}, placed by the limits now. */
+    public static Result put(MinecraftServer server, Caller caller, String layer, String id, @Nullable HudTables.Spec spec, @Nullable String refusal) {
+        return draw(server, caller, (panels, boot) -> {
+            if (spec == null) {
+                return refusal;
+            }
+            String badName = named(id);
+            if (badName != null) {
+                return badName;
+            }
+            HudTables.Read<HudScene.Item> placed = spec.place(Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+            return placed.value() == null ? placed.why()
+                    : panels.putObject(caller.id(), boot, caller.title(), layer, id, placed.value(), Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+        });
+    }
+
+    /** Takes the object {@code id} out of the computer's layer {@code layer}. */
+    public static Result remove(MinecraftServer server, Caller caller, String layer, String id) {
+        return draw(server, caller, (panels, boot) -> panels.removeObject(caller.id(), boot, caller.title(), layer, id));
+    }
+
+    /** Takes the computer's layer {@code layer} away with its objects. */
+    public static Result removeLayer(MinecraftServer server, Caller caller, String layer) {
+        return draw(server, caller, (panels, boot) -> panels.removeLayer(caller.id(), boot, caller.title(), layer));
+    }
+
+    /** The computer's {@code "hud"} scene on {@code player}'s HUD now, or null when it has none: for tests and debug tools. */
+    public static @Nullable HudScene scene(UUID player, int computer) {
+        ProgramPanels panels = PANELS.get(player);
+        return panels == null ? null : panels.scene(computer);
+    }
+
+    private static @Nullable String named(String name) {
+        return ArScene.badName(name);
     }
 
     private interface Draw {

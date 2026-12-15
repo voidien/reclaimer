@@ -38,6 +38,23 @@ public interface DisplayTarget {
     /** Its limits as a program reads them, by name (the counts a computer may draw, its rate a second). */
     Map<String, Object> limits();
 
+    /**
+     * Its limits as {@code computer} reads them on the display {@code name}: {@link #limits()}, and what a display that counts its use adds
+     * (the {@code "hud"} display: how much of its rows, gauges and waypoints the player's computers use now). Server thread.
+     */
+    default Map<String, Object> limits(DisplayComputer computer, String name) {
+        return limits();
+    }
+
+    /**
+     * Why {@code computer} reaches no display of this kind by {@code name} now, a word a program reads as {@code display.get}'s third value
+     * after {@code nil, "no_display"} (the built-in ones: {@code no_player}, {@code player_offline}, {@code no_link}, {@code no_mk2}); null
+     * when this kind has no display by that name. Server thread.
+     */
+    default @Nullable String unreached(DisplayComputer computer, String name) {
+        return null;
+    }
+
     /** Makes the layer {@code layer} or changes the fields {@code options} gives (null: none); fields left out keep their values. */
     Edit setLayer(DisplayComputer computer, String name, String layer, @Nullable Map<?, ?> options);
 

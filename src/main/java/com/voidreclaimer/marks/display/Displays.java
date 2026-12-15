@@ -16,6 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class Displays {
     /** The {@code world} display's {@code display_target} id: the placer's view of the world through a HUD Link Mk II. */
     public static final ResourceLocation WORLD_ID = VoidReclaimer.id("world");
+    /** The {@code hud} display's {@code display_target} id: the computer's panel on its placer's HUD, through any HUD Link. */
+    public static final ResourceLocation HUD_ID = VoidReclaimer.id("hud");
     /** A kind of object or a frame the display does not draw: refused, never drawn as something else. */
     public static final String UNSUPPORTED = "unsupported";
     /** {@code display.get} of a name this computer reaches no display by. */

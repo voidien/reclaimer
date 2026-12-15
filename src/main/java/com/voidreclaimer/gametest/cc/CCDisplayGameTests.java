@@ -5,7 +5,11 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.marks.HudScene;
+import com.voidreclaimer.marks.PlayerWaypoints;
 import com.voidreclaimer.marks.ProgramHud;
+import com.voidreclaimer.marks.ProgramPanel;
+import com.voidreclaimer.marks.Waypoint;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.marks.ar.ArScene;
@@ -30,6 +34,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -47,6 +52,9 @@ public final class CCDisplayGameTests {
     private static final int REAL = 1_258_001;
     private static final int REAL_NO_MK2 = 1_259_001;
     private static final int REAL_PANEL = 1_264_001;
+    private static final int REAL_HUD = 1_271_001;
+    private static final int REAL_NO_LINK = 1_272_001;
+    private static final int REAL_HUD_RATE = 1_273_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -146,7 +154,7 @@ public final class CCDisplayGameTests {
                     .thenExecute(() -> {
                         List<String> said = read(helper, written, "drawn.txt").lines().toList();
                         ArLimits limits = ArLimits.current();
-                        List<String> expected = List.of("world", "void_reclaimer:world",
+                        List<String> expected = List.of("world,hud", "void_reclaimer:world",
                                 "3 box,sphere,cylinder,line,arrow,text,mesh,block,item world,body,head,vessel blocks 0 false", "nil",
                                 limits.shapes() + " " + limits.triangles() + " " + limits.groups() + " " + limits.rate() + " " + limits.distance(),
                                 "true", "true", "false unsupported", "false unsupported");
@@ -201,7 +209,7 @@ public final class CCDisplayGameTests {
             try {
                 folder = realComputer(helper, level, at, REAL_NO_MK2, player, NOTE + """
                         note(hud.isLinked())
-                        note(#display.list())
+                        note(table.concat(display.list(), ","))
                         note(display.get("world"))
                         writeWhole("drawn.txt", table.concat(said, "\\n"))
                         """);
@@ -217,7 +225,7 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        helper.assertTrue(said.equals("true\n0\nnil no_display"), "the program's calls said:\n" + said);
+                        helper.assertTrue(said.equals("true\nhud\nnil no_display no_mk2"), "the program's calls said:\n" + said);
                         helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty() && sent.isEmpty(),
                                 "a computer with no Mk II drew: " + ProgramAr.computers(player.getUUID()) + ", sent " + changes(sent));
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
@@ -244,7 +252,9 @@ public final class CCDisplayGameTests {
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_PANEL, player, NOTE + """
-                        note(table.concat(display.list(), ","))
+                        local names = display.list()
+                        table.sort(names)
+                        note(table.concat(names, ","))
                         local panel = display.get("panel")
                         said[#said + 1] = panel.getType()
                         local caps = panel.getCapabilities()
@@ -273,12 +283,192 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        helper.assertTrue(said.equals(String.join("\n", "panel", GameTestPack.PANEL.location().toString(), "2 text cells true",
-                                        "20x4 4", "true", "true", "false unsupported", "false unsupported", "true", "true", "true", "nil no_display")),
+                        helper.assertTrue(said.equals(String.join("\n", "hud,panel", GameTestPack.PANEL.location().toString(), "2 text cells true",
+                                        "20x4 4", "true", "true", "false unsupported", "false unsupported", "true", "true", "true",
+                                        "nil no_display no_mk2")),
                                 "the program's calls said:\n" + said);
                         helper.assertTrue(GameTestPack.PANEL_EDITS.equals(List.of("setLayer l cells", "put l a text", "remove l a", "removeLayer l", "clear")),
                                 "the addon's display was asked " + GameTestPack.PANEL_EDITS);
                         GameTestPack.PANEL_COMPUTERS.remove(REAL_PANEL);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * The {@code "hud"} display (the {@code display-hud2d} PR): a real computer its player placed, the player's core carrying a HUD Link
+     * Mk I, reaches {@code "hud"} (and no world), reads what it is, and draws a line at a row, a gauge at a slot and a line at {@code y = 1}
+     * (the last row) on the same panel {@code hud} draws, a {@code hud.setLine} beside them; a {@code box} is {@code unsupported} and a row
+     * another object holds {@code taken}. A hidden layer's line is kept in the scene and not drawn. Then, past the rate's second, a
+     * waypoint made through the handle is the player's, by the computer, and hidden through it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerDrawsLinesAndGaugesOnTheHudDisplayBesideHud(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_271_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_HUD, player, NOTE + """
+                        os.setComputerLabel("Reactor")
+                        note(table.concat(display.list(), ","))
+                        local h = display.get("hud")
+                        note(h.getType())
+                        local caps = h.getCapabilities()
+                        note(caps.dimensions, table.concat(caps.kinds, ","), table.concat(caps.frames, ","), table.concat(caps.units, ","),
+                          #caps.events, caps.public)
+                        local size = h.getSize()
+                        note(size.rows, size.gauges)
+                        local lim = h.getLimits()
+                        note(lim.rows, lim.gauges, lim.layers, lim.rate, lim.waypoints, lim.mostWaypoints)
+                        note(h.setLayer("main"))
+                        note(h.put("main", "status", { kind = "text", row = 1, text = "Reactor online" }))
+                        note(h.put("main", "fuel", { kind = "gauge", slot = 1, label = "Fuel", value = 0.82, colour = "lime" }))
+                        note(h.put("main", "last", { kind = "text", y = 1, text = "Bottom" }))
+                        note(h.put("main", "frame", { kind = "box" }))
+                        note(h.put("main", "again", { kind = "text", row = 1 }))
+                        note(hud.setLine(2, "from hud"))
+                        note(h.getLimits().rowsUsed)
+                        note(h.setLayer("hidden", { shown = false }))
+                        note(h.put("hidden", "secret", { kind = "text", row = 5, text = "secret" }))
+                        sleep(1.1)
+                        note(h.addWaypoint("Depot", 10, 80, -20, "orange"))
+                        note(h.removeWaypoint("Nowhere"))
+                        local wps = h.getWaypoints()
+                        note(#wps, wps[1].name, wps[1].mine)
+                        note(h.showWaypoint("Depot", false))
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        String expected = String.join("\n", "hud", "void_reclaimer:hud", "2 text,gauge panel rows 0 false", "16 8",
+                                "16 8 24 10 16 " + PlayerWaypoints.most(), "true", "true", "true", "true", "false unsupported", "false taken",
+                                "true", "3", "true", "true", "true", "false no_such_waypoint", "1 Depot true", "true");
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        ProgramPanel panel = ProgramHud.panels(player.getUUID()).stream().filter(p -> p.computer() == REAL_HUD).findFirst().orElse(null);
+                        helper.assertTrue(panel != null && panel.title().equals("Reactor")
+                                        && panel.lines().stream().map(line -> line.index() + " " + line.text()).toList()
+                                                .equals(List.of("1 Reactor online", "2 from hud", "16 Bottom"))
+                                        && panel.gauges().size() == 1 && panel.gauges().getFirst().label().equals("Fuel")
+                                        && Math.abs(panel.gauges().getFirst().value() - 0.82f) < 1e-6
+                                        && panel.gauges().getFirst().colour() == net.minecraft.world.item.DyeColor.LIME.getTextColor(),
+                                "the player's panel is " + panel);
+                        HudScene scene = ProgramHud.scene(player.getUUID(), REAL_HUD);
+                        HudScene.Layer hidden = scene == null ? null : scene.layer("hidden");
+                        helper.assertTrue(hidden != null && !hidden.shown() && hidden.objects().get("secret") instanceof HudScene.Text text
+                                        && text.line().text().equals("secret") && text.index() == 5,
+                                "the hidden layer is " + (hidden == null ? null : hidden.objects()));
+                        Waypoint depot = PlayerWaypoints.of(player).named("Depot").orElse(null);
+                        helper.assertTrue(depot != null && depot.source().equals(ProgramHud.source(REAL_HUD)) && !depot.shown()
+                                        && depot.at().equals(new Vec3(10, 80, -20)),
+                                "the handle's waypoint is " + depot);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * The {@code "hud"} display's rate is {@code hud}'s (the rule {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} state):
+     * {@code cc.hudRate} changes a second, shared with {@code hud}'s calls; {@code clear()} and an {@code unsupported} kind are not counted.
+     * So after a clear, a {@code setLayer}, an unsupported {@code put}, then 5 {@code hud.setLine}s and 4 {@code put}s are the 10, and
+     * the next {@code put} is {@code too_fast}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void theHudDisplaysRateIsSharedWithHudAndCountsNoClearOrUnsupportedKind(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_273_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_HUD_RATE, player, NOTE + """
+                        local h = display.get("hud")
+                        note(h.getLimits().rate)
+                        note(h.clear())
+                        note(h.setLayer("rate"))
+                        note(h.put("rate", "frame", { kind = "box" }))
+                        -- The other 10 at once (CC runs the queued calls in order, a tick or two), so the second never runs out in a slow run.
+                        local got, calls = {}, {}
+                        local function say(ok, why) return why and (tostring(ok) .. " " .. why) or tostring(ok) end
+                        for i = 1, 5 do calls[#calls + 1] = function() got[i] = say(hud.setLine(i, "line " .. i)) end end
+                        for i = 1, 5 do
+                          calls[#calls + 1] = function() got[5 + i] = say(h.put("rate", "r" .. i, { kind = "text", row = 9 + i, text = "r" .. i })) end
+                        end
+                        parallel.waitForAll(table.unpack(calls))
+                        for i = 1, 10 do note(got[i]) end
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        String expected = String.join("\n", "10", "true", "true", "false unsupported", "true", "true", "true", "true", "true",
+                                "true", "true", "true", "true", "false too_fast");
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * With no HUD Link the {@code "hud"} display is out of reach: {@code display.list()} is empty and {@code display.get("hud")} gives
+     * {@code nil, "no_display"} with why, as {@code hud.isLinked()} says it ({@code no_link}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerWithoutALinkReachesNoHudAndIsToldWhy(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_272_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_NO_LINK, player, NOTE + """
+                        note(hud.isLinked())
+                        note(#display.list())
+                        note(display.get("hud"))
+                        note(display.get("nothing"))
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        helper.assertTrue(said.equals("false no_link\n0\nnil no_display no_link\nnil no_display"),
+                                "the program's calls said:\n" + said);
+                        helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty(), "a computer with no Link drew");
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.remove(player);
                     })
