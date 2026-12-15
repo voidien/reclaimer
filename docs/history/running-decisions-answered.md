@@ -2,6 +2,40 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-15: 31 answers
+
+- `n1215j-da-arrender-hudgate` hudgate says whether AR is drawn: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-icon` Placeholder icon: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-no-dust-only` No dust-alone price: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-words` Mk II tooltip: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-socket-offer` Body tab offers the Mk II: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-swap-slot` Where the Mk I goes: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-swap-rule` Only an upgrade swaps: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-shape-frame` AR shape and group frame: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-ceilings` AR config ceilings: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-add-needs-group` AR add needs a group: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-colour` AR colour's extra bits: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-refusals` Two more AR refusals: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-bounds` AR shape bounds: **Keep (recommended)** Kept as built.
+- `n1215j-ar-mk2-recipe` Mk II placeholder recipe: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-kinds-fixed` AR kinds a fixed set: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-triangles` AR triangle weights: **Keep (recommended)** Kept as built.
+- `n1215j-da-help-width` Model line fits the screen: **Keep (recommended)** Kept as built.
+- `n1215j-da-prefix-caps` Caps on the cached prefix: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-stop` Budget stops between requests: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-per-conversation` Budget per conversation: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-counts-all` Budget counts every token: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-index` Index names the sheet: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-source` Cheat sheet written once: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-block` Cheat sheet's own block: **Keep (recommended)** Kept as built.
+- `n1215j-da-voice-unknown` Unknown voice refused: **Keep (recommended)** Kept as built.
+- `n1215j-da-voice-chat-text` The chat voice's wording: **Keep (recommended)** Kept as built.
+- `n1215j-da-monitor-start-blank` Monitor copy starts blank: **Keep (recommended)** Kept as built.
+- `n1215j-da-monitor-format` Monitor text after the screen: **Keep (recommended)** Kept as built.
+- `n1215l-mk2-core-take` When the Mk II job takes the fitted Mk I: **At queue time; the Mk II fitted back into the core when done (recommended)** Being built that way in mk2-recipe-core.
+- `n1215l-idea-mk2-recipe-core` Idea: the Mk II recipe and the fitted Mk I: **Build it: the recipe takes the fitted Mk I from the core** Being built: mk2-recipe-core (queue takes the fitted Mk I when the inventory has none; the Mk II is fitted back into that core when done; rows n1215l-mk2-core-*).
+- `n1215l-display-hud-retire` How hud is retired: **Remove it at once in its own PR, no wrapper (recommended)** Planned: display-hud-retire right after display-hud2d (docs/design/ui.md, "Display scene API").
+
 ## Moved 2026-12-14: 12 answers
 
 - `n1215a-ar-interact` Can you interact with a shape: **Looking and clicking** Goes into the HUD Link Mk II AR plan; nothing built yet: looking at a shape and clicking it each give the program an event naming it
