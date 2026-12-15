@@ -44,7 +44,7 @@ function assist.persona(name)
     "Plain ASCII only: no Markdown headings, bold, lists with symbols or tables, no emoji, no curly quotes. Put code in ```lua fences.",
     'Facts: the reference above lists every Void Reclaimer function on its blocks. Use only functions you find there or in CC: Tweaked\'s own API. If you are not sure a function exists, say so and point to "help vr/<topic>". Never invent a function, a block or a number.',
     "Tools: list_peripherals shows what is attached; call it before writing code for a block. read_docs reads a block's page of the reference before you use its functions. list_files and read_file read this computer's files. write_file saves a program; the player is asked before a file is replaced. check compiles a file: run it after each write_file and fix what it reports.",
-    "You cannot run programs. Tell the player the command to type.",
+    "run_program runs a command on this computer once the player says yes, and hands back what it printed. Say in one line what it will do first. Keep runs short: a program still going after the seconds you give is stopped, though what it told a block to do goes on.",
     "Before you give a program that moves a ship or changes a block, say in one line what it will do.",
     "You know nothing of the world's story. If asked, say it is outside your logs.",
   }, "\n")
@@ -285,10 +285,17 @@ assist.TOOLS = {
     input_schema = object({ path = path(), content = { type = "string", description = "The whole file." } }, { "path", "content" }) },
   { name = "check", description = "Compiles a Lua file on this computer without running it: ok, or the first error with its line.",
     input_schema = object({ path = path() }, { "path" }) },
+  { name = "run_program", description = "Runs a shell command on this computer once the player says yes, then gives what it printed and how it ended.",
+    input_schema = object({
+      command = { type = "string", description = "The command, as the player would type it, such as dock or goto 10 80 -5." },
+      seconds = { type = "integer", description = "How long it may run before it is stopped: 1 to 60; 10 if left out." },
+    }, { "command" }) },
 }
 
 -- The longest file read_file hands back whole.
 assist.READ_LIMIT = 12000
+-- How long run_program lets a command run, in seconds: its default and its most.
+assist.RUN_SECONDS, assist.RUN_MOST = 10, 60
 -- Tool rounds in one turn before the daemon must answer.
 assist.ROUNDS = 8
 
@@ -399,6 +406,67 @@ function run.check(input)
     return "ok: " .. path .. " compiles"
   end
   return nil, tostring(err)
+end
+
+-- What a window holds, without the blank lines above and below it or the spaces at the end of a line.
+local function shown(win)
+  local _, height = win.getSize()
+  local out = {}
+  for y = 1, height do
+    local line = win.getLine(y):gsub("%s+$", "")
+    if line ~= "" or #out > 0 then
+      out[#out + 1] = line
+    end
+  end
+  while #out > 0 and out[#out] == "" do
+    out[#out] = nil
+  end
+  return table.concat(out, "\n")
+end
+
+-- The calls that change what a screen shows, made on the hidden window too.
+local MIRRORED = { write = true, blit = true, clear = true, clearLine = true, scroll = true, setCursorPos = true }
+
+function run.run_program(input, ask)
+  local command = tostring(input.command or "")
+  if not command:match("%S") then
+    return nil, "no command"
+  end
+  local seconds = math.max(1, math.min(assist.RUN_MOST, math.floor(tonumber(input.seconds) or assist.RUN_SECONDS)))
+  if not ask(string.format("Let the daemon run: %s (up to %ds)? (y/n) ", command, seconds)) then
+    return nil, "the player said no"
+  end
+  -- The program draws on the screen as ever, and each call is made on a hidden window of the same size too, which starts blank: what
+  -- the program put on the screen is read back from it after.
+  local parent = term.current()
+  local width, height = parent.getSize()
+  local win = window.create(parent, 1, 1, width, height, false)
+  win.setCursorPos(parent.getCursorPos())
+  local both = {}
+  for name, call in pairs(parent) do
+    local copy = MIRRORED[name] and win[name]
+    if copy then
+      both[name] = function(...)
+        copy(...)
+        return call(...)
+      end
+    else
+      both[name] = call
+    end
+  end
+  local before = term.redirect(both)
+  local ended, ok = "stopped after " .. seconds .. "s", nil
+  parallel.waitForAny(function()
+    ok = shell.run(command)
+    ended = ok and "ended" or "ended with an error"
+  end, function()
+    local timer = os.startTimer(seconds)
+    repeat
+      local _, id = os.pullEventRaw("timer")
+    until id == timer
+  end)
+  term.redirect(before)
+  return string.format("%s: %s\n%s", command, ended, shown(win))
 end
 
 --- Runs one tool the daemon called: the tool_result block to send back. ask(question) asks the player and is true for a yes.

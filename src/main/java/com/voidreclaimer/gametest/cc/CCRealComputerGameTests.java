@@ -120,6 +120,7 @@ public final class CCRealComputerGameTests {
     private static final int GOTO_COMPUTER = 5_226_040;
     private static final int INTERCEPT_COMPUTER = 5_226_041;
     private static final int ASSIST_COMPUTER = 5_226_042;
+    private static final int ASSIST_RUN_COMPUTER = 5_226_043;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -375,6 +376,47 @@ public final class CCRealComputerGameTests {
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> no key set. Run \"assist key\" to set one.", "help true true true",
                         "name unit " + ASSIST_COMPUTER, "index true")), "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * The daemon's {@code run_program} on a real computer, with a yes: a program that prints a line runs on the screen and its line comes
+     * back, and one that sleeps longer than the seconds given is stopped and says so (CC has no {@code echo} or {@code sleep} program,
+     * so the test writes the two first). Real {@code shell.run}, {@code parallel}, {@code window}
+     * and terminal underneath, which the unit tests stand in for.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerRunsAProgramForTheDaemonAndReadsBackWhatItPrinted(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(527_600, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                WritableMount programs = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + ASSIST_RUN_COMPUTER, 1_000_000L);
+                write(programs, "hi.lua", "print(\"from the daemon\")\n");
+                write(programs, "wait.lua", "sleep(30)\n");
+                folder = startComputerWith(helper, level, computerAt, ASSIST_RUN_COMPUTER, wrapped("""
+                        local assist = require "vr.assist"
+                        local yes = function() return true end
+                        local echo = assist.use({ id = "a", name = "run_program", input = { command = "hi" } }, yes)
+                        local slow = assist.use({ id = "b", name = "run_program", input = { command = "wait", seconds = 1 } }, yes)
+                        term.clear()
+                        term.setCursorPos(1, 1)
+                        local function flat(text) return (text:gsub("\\n$", ""):gsub("\\n", " | ")) end
+                        print("echo " .. flat(echo.content))
+                        print("slow " .. flat(slow.content) .. " " .. tostring(slow.is_error))
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("echo hi: ended | from the daemon", "slow wait: stopped after 1s nil")),
+                        "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });

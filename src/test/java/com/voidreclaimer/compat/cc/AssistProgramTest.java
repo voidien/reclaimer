@@ -458,7 +458,7 @@ class AssistProgramTest {
                 for _, tool in ipairs(__sent.tools) do names[#names + 1] = tool.name .. ":" .. tool.input_schema.type end
                 print(table.concat(names, " "), __request.body:find('"properties":{}', 1, true) ~= nil)
                 """);
-        assertEquals("list_peripherals:object read_docs:object list_files:object read_file:object write_file:object check:object\ttrue", last(result));
+        assertEquals("list_peripherals:object read_docs:object list_files:object read_file:object write_file:object check:object run_program:object\ttrue", last(result));
     }
 
     @Test
@@ -552,7 +552,7 @@ class AssistProgramTest {
 
     @Test
     void anUnknownToolIsAnErrorTheModelReads() throws IOException {
-        assertEquals("u\tno tool run_program\ttrue", last(use("", "{\"id\":\"u\",\"name\":\"run_program\",\"input\":{}}", true)));
+        assertEquals("u\tno tool fly_ship\ttrue", last(use("", "{\"id\":\"u\",\"name\":\"fly_ship\",\"input\":{}}", true)));
     }
 
     @Test
@@ -562,6 +562,102 @@ class AssistProgramTest {
                 answer(200, '{"content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"cache_read_input_tokens":120000,"output_tokens":3}}')
                 """, "");
         assertEquals("> over 100K tokens a request: dearer. \"assist new\" starts over.", last(result));
+    }
+
+
+    /**
+     * A screen for run_program: {@code screen(w, h)} is a terminal that keeps its lines (the hidden window too), {@code term.current} and
+     * {@code term.redirect} switch between them, {@code parallel.waitForAny} runs its functions as coroutines until one ends, and
+     * {@code shell.run} writes "hello" and the command on the current terminal and returns {@code __runOk}, or never ends if {@code __runForever}.
+     */
+    private static final String SCREEN = """
+            function screen(w, h)
+              local lines, x, y = {}, 1, 1
+              local function blank() return string.rep(" ", w) end
+              for i = 1, h do lines[i] = blank() end
+              local t = {}
+              function t.getSize() return w, h end
+              function t.getCursorPos() return x, y end
+              function t.setCursorPos(nx, ny) x, y = nx, ny end
+              function t.write(text)
+                text = tostring(text)
+                if y >= 1 and y <= h then lines[y] = (lines[y]:sub(1, x - 1) .. text .. lines[y]:sub(x + #text)):sub(1, w) end
+                x = x + #text
+              end
+              function t.blit(text) t.write(text) end
+              function t.clearLine() lines[y] = blank() end
+              function t.clear() for i = 1, h do lines[i] = blank() end end
+              function t.scroll(n) for _ = 1, n do table.remove(lines, 1) lines[h] = blank() end end
+              function t.getLine(i) return lines[i] end
+              function t.isColour() return false end
+              function t.setTextColour() end
+              function t.setCursorBlink() end
+              return t
+            end
+            __screen = screen(30, 5)
+            __current = __screen
+            term.current = function() return __current end
+            term.redirect = function(target) local old = __current __current = target return old end
+            window = { create = function(_, _, _, w, h) return screen(w, h) end }
+            parallel = { waitForAny = function(...)
+              local running = {}
+              for i, f in ipairs({ ... }) do running[i] = coroutine.create(f) end
+              while true do
+                for _, co in ipairs(running) do
+                  local ok, err = coroutine.resume(co)
+                  if not ok then error(err, 0) end
+                  if coroutine.status(co) == "dead" then return end
+                end
+              end
+            end }
+            os.pullEventRaw = function() return "timer", __ticks end
+            __runOk = true
+            shell = { run = function(command)
+              __ran = command
+              if __runForever then while true do coroutine.yield() end end
+              local t = term.current()
+              t.write("hello " .. command)
+              local _, y = t.getCursorPos()
+              t.setCursorPos(1, y + 1)
+              return __runOk
+            end }
+            __screen.write("old chat")
+            __screen.setCursorPos(1, 2)
+            """;
+
+    private static String run(String input) {
+        return "{\"id\":\"p\",\"name\":\"run_program\",\"input\":" + input + "}";
+    }
+
+    @Test
+    void runProgramRunsOnTheScreenAfterAYesAndReadsBackWhatItPrinted() throws IOException {
+        LuaRun.Result result = use(SCREEN, run("{\"command\":\"dock\"}"), true, """
+                print(__screen.getLine(1), __screen.getLine(2), tostring(__current == __screen))
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("ASK Let the daemon run: dock (up to 10s)? (y/n) ", "p\tdock: ended\nhello dock\tnil",
+                "old chat                      \thello dock                    \ttrue"), result.out(),
+                "the player saw it on the screen, the model gets only what the program printed, and the screen is the terminal again");
+    }
+
+    @Test
+    void runProgramRunsNothingOnANo() throws IOException {
+        LuaRun.Result result = use(SCREEN, run("{\"command\":\"dock\"}"), false, "print(tostring(__ran))");
+        assertEquals(List.of("ASK Let the daemon run: dock (up to 10s)? (y/n) ", "p\tthe player said no\ttrue", "nil"), result.out());
+    }
+
+    @Test
+    void runProgramSaysHowItEnded() throws IOException {
+        assertEquals("p\tdock: ended with an error\nhello dock\tnil", last(use(SCREEN + "__runOk = false\n", run("{\"command\":\"dock\"}"), true)));
+        LuaRun.Result stopped = use(SCREEN + "__runForever = true\n", run("{\"command\":\"goto 1 2 3\",\"seconds\":3}"), true);
+        assertEquals(List.of("ASK Let the daemon run: goto 1 2 3 (up to 3s)? (y/n) ", "p\tgoto 1 2 3: stopped after 3s\n\tnil"), stopped.out());
+    }
+
+    @Test
+    void runProgramKeepsItsSecondsBetweenOneAndSixty() throws IOException {
+        assertEquals("ASK Let the daemon run: dock (up to 60s)? (y/n) ", use(SCREEN, run("{\"command\":\"dock\",\"seconds\":500}"), false).out().get(0));
+        assertEquals("ASK Let the daemon run: dock (up to 1s)? (y/n) ", use(SCREEN, run("{\"command\":\"dock\",\"seconds\":0}"), false).out().get(0));
+        assertEquals("p\tno command\ttrue", last(use(SCREEN, run("{\"command\":\" \"}"), true)));
     }
 
 }
