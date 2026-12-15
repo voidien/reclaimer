@@ -359,4 +359,14 @@ class ArSceneTest {
         System.out.println("AR scene bytes at the highest limits: " + sizes);
         sizes.forEach((what, bytes) -> assertTrue(bytes <= PACKET, what + " at the highest limits take " + bytes + " bytes, past " + PACKET));
     }
+
+    /**
+     * The refusal words a program reads say layer and object, as the calls do (the owner's answer on {@code n1215l-display-core-words},
+     * the {@code display-words} PR); {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} list them.
+     */
+    @Test
+    void theRefusalWordsSayLayerAndObject() {
+        assertEquals(List.of("no_such_layer", "too_many_layers", "bad_layer", "no_such_object", "bad_object"),
+                List.of(ArScene.NO_SUCH_GROUP, ArScene.TOO_MANY_GROUPS, ArScene.BAD_GROUP, ArScene.NO_SUCH_SHAPE, ArScene.BAD_SHAPE));
+    }
 }
