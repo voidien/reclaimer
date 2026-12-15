@@ -154,6 +154,18 @@ class RomPages(unittest.TestCase):
             open(os.path.join(folder, 'gone.md'), 'w').close()
             self.assertEqual(['helm.md', 'gone.md'], wiki.rom_stale(M, root))
 
+    def test_the_cc_sheet_is_a_page_and_stale_when_changed_or_missing(self):
+        self.assertEqual(wiki.read(wiki.CC_SHEET), self.PAGES['cc-api.md'])
+        self.assertIn('`help vr/cc-api`', self.PAGES['index.md'])
+        with tempfile.TemporaryDirectory() as root:
+            wiki.write_rom(M, root)
+            page = os.path.join(root, wiki.ROM_HELP, 'cc-api.md')
+            with open(page, 'a') as f:
+                f.write('more\n')
+            self.assertEqual(['cc-api.md'], wiki.rom_stale(M, root))
+            os.remove(page)
+            self.assertEqual(['cc-api.md'], wiki.rom_stale(M, root))
+
     def test_the_index_lists_every_function_of_a_shown_page(self):
         kept, topics = wiki.rom_sections(M, self.HIDDEN[0])
         shown = {t for t, _, _ in kept}
