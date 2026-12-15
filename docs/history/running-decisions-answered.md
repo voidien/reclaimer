@@ -2,6 +2,33 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 24 answers
+
+- `n1214j-da-run-capture` What the program left on the screen goes back to the model, not every line it printed.: **Keep (recommended)** Kept
+- `n1214j-da-run-seconds` A run gets 10 seconds unless the model asks for more, 60 at most, then is stopped.: **Keep (recommended)** Kept
+- `n1214j-da-tools-long` Past 100K tokens a request, the player is told it costs more; nothing is trimmed.: **Keep (recommended)** Kept
+- `n1214j-da-tools-limits` 8 tool rounds a turn, 12,000 characters a file read.: **Keep (recommended)** Kept
+- `n1214j-da-tools-private` The settings and the conversation's folder are out of the tools' reach.: **Keep (recommended)** Kept
+- `n1214j-da-tools-ask` <code>write_file</code> asks only before it replaces a file or writes a startup file.: **Keep (recommended)** Kept
+- `n1214j-da-assist-ascii` Replies are drawn in the screen's characters.: **Keep (recommended)** Kept
+- `n1214j-da-assist-session` The conversation is one file on the computer, kept whole until <code>assist new</code>; four settings.: **Keep (recommended)** Kept
+- `n1214j-da-assist-fallback` A Sonnet request asks the service to retry a declined request on another model.: **Keep (recommended)** Kept
+- `n1214j-da-assist-effort` Effort low on both models, and a line of token counts after each reply, with no prices.: **Keep (recommended)** Kept
+- `n1214j-da-assist-vr-list` <code>assist</code> is one of <code>vr</code>'s commands, and Tab completes its words.: **Keep (recommended)** Kept
+- `n1214j-da-assist-module` The assist logic is the module <code>vr.assist</code> in <code>rom/modules/main/vr/</code>.: **Keep (recommended)** Kept
+- `n1214j-da-rom-index` The index gives each function one line: its signature and its doc's first sentence, cut at 72 characters.: **Keep (recommended)** Kept
+- `n1214j-da-rom-history` A parenthesis that dates a change or names your answer is left out of the pages.: **Keep (recommended)** Kept
+- `n1214j-da-rom-story` The Handbook's spoiler list decides what stays out of the pages, sentence by sentence.: **Keep (recommended)** Kept
+- `n1214j-da-rom-folder` The reference pages are <code>.md</code> in <code>rom/help/vr/</code>.: **Keep (recommended)** Kept
+- `n1214i-da-heavy-ki-before-ticket` <code>tools/heavy.sh --checks</code> checks the known-issues list before it takes a ticket, not as the batch's first step.: **Keep (recommended)** Kept
+- `n1214j-hud-limits` The limits for pairing and broadcasts: **These numbers (recommended)** Goes into the HUD Link plan; nothing built yet
+- `n1214j-hud-channel-owner` Who may post on a channel: **The first computer to use a prefix owns it (recommended)** Goes into the HUD Link plan; nothing built yet
+- `n1214j-hud-broadcast-show` How public broadcasts show on the HUD: **No box ticked. Note: "I want a public panel that can potentially switch between public signals. The panel is toggleable and defaults to a ticket on the hud"** Goes into the HUD Link plan; nothing built yet: a toggleable public panel that can switch between public signals, shown by default as a ticker on the HUD
+- `n1214j-hud-pairing` Which computers may draw on your HUD: **Pairing by a code the computer shows (recommended)** Goes into the HUD Link plan; nothing built yet
+- `n1214j-hud-local-range` A computer's range with no Relay: **The seat's 1024 blocks. Note: "Adjustable"** Goes into the HUD Link plan; nothing built yet: 1024 blocks by default, adjustable
+- `n1214j-hud-out-of-range` What a panel does out of range: **Frozen and greyed, with NO SIGNAL (recommended). Note: "Toggable on/off if that's not already possible"** Goes into the HUD Link plan; nothing built yet: frozen and greyed with NO SIGNAL, and a toggle to turn it off
+- `n1214j-hud-range` How far a computer reaches your HUD: **Over the signal network: local range, then Relays (recommended); A plain radius per computer. Note: "Plain radius Like wifi roaming, as a toggle and for public channels"** Goes into the HUD Link plan; nothing built yet: the signal network, plus a plain radius (like wifi roaming) as a toggle and for public channels
+
 ## Moved 2026-12-14: 4 answers
 
 - `n1214j-assist-model` Which model assist uses: **Haiku, with a setting to pick Sonnet (recommended)** Built: claude-haiku-5-5 by default; assist model sonnet picks claude-sonnet-5-5
