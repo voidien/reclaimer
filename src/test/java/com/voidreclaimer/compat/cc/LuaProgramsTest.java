@@ -567,6 +567,7 @@ class LuaProgramsTest {
             "  here             where the Helm or Cortex says this computer stands",
             "  goto <x> <y> <z> fly to a spot and stop",
             "  intercept        pace the nearest vessel",
+            "  assist           talk with this computer's daemon",
             "\"help <command>\" tells more.");
 
     @Test
@@ -3037,8 +3038,8 @@ class LuaProgramsTest {
     }
 
     @Test
-    void theAutorunFileSetsTheCompletionOfVrAndMineAndNothingElse() throws IOException {
-        assertEquals(List.of("rom/programs/mine.lua rom/programs/vr.lua"), completions("""
+    void theAutorunFileSetsTheCompletionOfVrMineAndAssistAndNothingElse() throws IOException {
+        assertEquals(List.of("rom/programs/assist.lua rom/programs/mine.lua rom/programs/vr.lua"), completions("""
                 local paths = {}
                 for path in pairs(__completions) do paths[#paths + 1] = path end
                 table.sort(paths)
@@ -3049,7 +3050,7 @@ class LuaProgramsTest {
     @Test
     void vrCompletesItsCommandsAndWhatIsLeftToTypeOfEach() throws IOException {
         assertEquals(List.of(
-                "[survey |vessels |dock |mine |status |here |goto |intercept |help ]",
+                "[survey |vessels |dock |mine |status |here |goto |intercept |assist |help ]",
                 "[urvey |tatus ]",
                 "[ine ]",
                 "[re |lp ]",

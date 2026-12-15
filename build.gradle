@@ -424,6 +424,16 @@ tasks.withType(Test).configureEach {
     inputs.files(fileTree('tools') { exclude '**/__pycache__/**' }).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// AssistProgramTest runs CC: Tweaked's own textutils (its JSON reader and writer) from CC's jar, read where Gradle keeps it, so none of
+// CC's code is copied into ours.
+tasks.withType(Test).configureEach {
+    def ccJars = configurations.createJar
+    def ccName = "cc-tweaked-${project.minecraft_version}-forge"
+    doFirst {
+        systemProperty 'void_reclaimer.ccJar', ccJars.files.find { it.name.startsWith(ccName) }.absolutePath
+    }
+}
+
 tasks.register('fastTest', Test) {
     group = 'verification'
     useJUnitPlatform()
