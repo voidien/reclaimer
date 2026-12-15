@@ -1,0 +1,38 @@
+package com.voidreclaimer.client.render.ar;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderType;
+
+/**
+ * The render types of the AR shapes ({@link ArRenderer}): vanilla's own states, no texture and no shader of ours (Iris is unsupported),
+ * drawn after the translucent blocks so chunk rendering is untouched (Sodium). Coloured triangles, see-through by their alpha, back faces
+ * culled (each mesh is closed and wound outward, {@link ArMeshes}), writing no depth, so a see-through shape never hides what is drawn after
+ * it. Each type sets its states and puts them back as it draws.
+ */
+public final class ArRenderTypes extends RenderType {
+    /** A shape hidden behind blocks: the owner's default. */
+    public static final RenderType SHAPES = create("void_reclaimer_ar_shapes", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES,
+            65_536, false, false, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    /** A {@code through} shape: drawn over blocks, with no depth test. */
+    public static final RenderType THROUGH = create("void_reclaimer_ar_through", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.TRIANGLES, 65_536, false, false, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    private ArRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort, Runnable setup,
+                          Runnable clear) {
+        super(name, format, mode, size, crumbling, sort, setup, clear);
+    }
+}
