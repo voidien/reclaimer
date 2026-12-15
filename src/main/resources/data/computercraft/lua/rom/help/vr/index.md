@@ -538,4 +538,8 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setLines(...) -> values: `setLines({ 
 - showWaypoint(name: string, shown: boolean) -> values: Shows or hides a waypoint this computer made on the HUD
 
+## display-api: The display API
+- get(name: string) -> values: A handle on the display `name`, or `nil, "no_display"` when this...
+- list() -> list: The names of the displays this computer can reach now, as a list
+
 ## turtle-upgrades: Turtle upgrades

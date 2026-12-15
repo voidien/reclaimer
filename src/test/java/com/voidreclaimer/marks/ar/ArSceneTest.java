@@ -169,9 +169,9 @@ class ArSceneTest {
                 .withYaw(90).withPitch(10).withRoll(-5).withScale(2).withAnchor(ArGroup.Anchor.HEAD), LIMITS));
         assertNull(scene.setGroup("dock", ArGroup.Options.NONE.withY(7), LIMITS));
         ArGroup group = scene.groups().get("dock");
-        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, "ship-1", 1, 7, 3, 90, 10, -5, 2, Map.of("frame", box())), group);
+        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, "ship-1", 1, 7, 3, 90, 10, -5, 2, true, Map.of("frame", box())), group);
         assertNull(scene.setGroup("dock", ArGroup.Options.NONE.withVessel(ArGroup.Options.OWN_VESSEL), LIMITS));
-        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, null, 1, 7, 3, 90, 10, -5, 2, Map.of("frame", box())),
+        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, null, 1, 7, 3, 90, 10, -5, 2, true, Map.of("frame", box())),
                 scene.groups().get("dock"), "the computer's own vessel could not be asked for again, or the rest was not kept");
         assertEquals(ArGroup.NEW.update(ArGroup.Options.NONE), ArGroup.NEW);
         assertEquals(1, ArGroup.NEW.scale());

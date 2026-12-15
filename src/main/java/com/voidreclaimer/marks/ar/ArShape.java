@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * PR): its form, which says its kind and where it lies in its group's frame, and how it is drawn. Lua only describes; the client's renderer
  * draws (the {@code ar-render} PR). Never saved.
  *
- * <p>Any shape can be made; {@link #valid} says whether the {@code ar} API takes it ({@link ArScene#BAD_SHAPE} otherwise): every number
+ * <p>Any shape can be made; {@link #valid} says whether the {@code world} display takes it ({@link ArScene#BAD_SHAPE} otherwise): every number
  * finite, every place within {@link #FARTHEST} of the frame's middle on each axis, every size above 0 and at most {@link #LARGEST}, text of 1
  * to {@link #LONGEST_TEXT} characters as given, a mesh of whole triangles, ids of at most {@link #LONGEST_ID} characters, block state
  * properties as vanilla writes them, the alpha from 0 to 1: so every shape it takes fits its codec. A block or item id is kept as given,
@@ -101,7 +101,7 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
             return kind().triangles();
         }
 
-        /** Whether the {@code ar} API takes it. */
+        /** Whether the {@code world} display takes it. */
         boolean valid();
     }
 
@@ -267,7 +267,7 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
         return form.count();
     }
 
-    /** Whether the {@code ar} API takes it; {@link ArScene#BAD_SHAPE} if not. */
+    /** Whether the {@code world} display takes it; {@link ArScene#BAD_SHAPE} if not. */
     public boolean valid() {
         return form.valid() && alpha >= 0f && alpha <= 1f;
     }
