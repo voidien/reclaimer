@@ -12,3 +12,4 @@ ex:
 "assist key" sets your key; an empty one removes it.
 "assist model sonnet" uses the larger model; "assist model haiku" goes back to the cheaper one.
 "assist voice chat" has the daemon talk in relaxed sentences; "assist voice log" goes back to short log lines, the default.
+"assist budget 300k" stops sending once this conversation has used 300k tokens (every token billed: sent, cached and replied); "assist budget off" removes the cap, the default. "assist budget" shows it and what is used; "assist new" starts the count again.
