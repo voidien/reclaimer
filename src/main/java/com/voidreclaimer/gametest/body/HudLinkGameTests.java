@@ -36,7 +36,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The HUD Link (docs/design/ui.md, "HUD Link"): fitted, it rides on the core as a component and the body counts it; swapping the core moves
  * it, a Titan's either core counts, taking it off gives it back, a saved core keeps it, a core broken down hands it back, and its recipe opens
- * at First Dust.
+ * at First Dust. The HUD Link Mk II ("HUD Link Mk II and AR"): fitted over a Mk I it swaps and gives the Mk I back, the HUD counts it, it
+ * alone draws AR, and its recipe opens at Expansion and takes a Mk I.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -394,6 +395,223 @@ public final class HudLinkGameTests {
         helper.assertTrue(recipe.inputs().size() == 1 && recipe.inputs().getFirst().count() == 1
                 && recipe.inputs().getFirst().test(new ItemStack(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get())), "it takes " + recipe.inputs());
         helper.succeed();
+    }
+
+    /**
+     * The Body tab's socket fits a Mk II over a Mk I: the Mk II goes on the same core, the Mk I comes back into the slot the Mk II left, the
+     * HUD counts it and it draws AR, where the Mk I did not. Never the other way: a Mk I over a Mk II, or a second Mk II, is refused unchanged.
+     */
+    @GameTest(template = "empty")
+    public static void aMk2FittedOverAMk1SwapsAndGivesTheMk1Back(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_249_000.5, 80, 0.5);
+        try {
+            Bodies.store(player, Bodies.starter());
+            player.getInventory().clearContent();
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.OK, "the Mk I fit was refused");
+            helper.assertTrue(HudLinks.fitted(player) && !HudLinks.drawsAr(player), "a Mk I: fitted " + HudLinks.fitted(player) + ", AR " + HudLinks.drawsAr(player));
+
+            player.getInventory().setItem(5, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            helper.assertTrue(HudLinks.canFit(Bodies.data(player), player.getInventory().getItem(5)) == HudLinks.Fit.OK, "the socket does not offer the Mk II");
+            helper.assertTrue(HudLinks.fitFromInventory(player, 5), "the Mk II fit over the Mk I was refused");
+            ItemStack core = Bodies.data(player).module(HULL_CORE);
+            helper.assertTrue(core.get(ModDataComponents.HUD_LINK.get()).stack().is(ModItems.HUD_LINK_MK2.get()), "the core carries " + core.get(ModDataComponents.HUD_LINK.get()));
+            helper.assertTrue(HudLinks.fitted(player), "the HUD does not count the Mk II");
+            helper.assertTrue(HudLinks.drawsAr(player), "the Mk II does not draw AR");
+            helper.assertTrue(player.getInventory().getItem(5).is(ModItems.HUD_LINK.get()), "slot 5 holds " + player.getInventory().getItem(5));
+            helper.assertTrue(count(player, ModItems.HUD_LINK.get()) == 1 && count(player, ModItems.HUD_LINK_MK2.get()) == 1,
+                    "after the swap there are " + count(player, ModItems.HUD_LINK.get()) + " Mk I and " + count(player, ModItems.HUD_LINK_MK2.get()) + " Mk II");
+
+            // No way back down, and no second Mk II.
+            helper.assertFalse(HudLinks.fitFromInventory(player, 5), "a Mk I went on over the Mk II");
+            ItemStack another = new ItemStack(ModItems.HUD_LINK_MK2.get());
+            helper.assertTrue(HudLinks.fit(player, another) == HudLinks.Fit.ALREADY && another.getCount() == 1, "a second Mk II was taken");
+            helper.assertTrue(Bodies.data(player).module(HULL_CORE).get(ModDataComponents.HUD_LINK.get()).stack().is(ModItems.HUD_LINK_MK2.get()),
+                    "a refused fit changed the core's Link");
+            helper.assertTrue(count(player, ModItems.HUD_LINK.get()) == 1, "a refused Mk I left the inventory");
+
+            List<String> said = TestCommands.run(player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS),
+                    "void_reclaimer body hudlink @s status");
+            helper.assertTrue(said.stream().anyMatch(line -> line.startsWith("AR drawn") && line.endsWith("yes")), "status said " + said);
+
+            // Taken off, it draws no AR.
+            helper.assertTrue(HudLinks.removeToInventory(player), "the Mk II did not come off");
+            helper.assertFalse(HudLinks.drawsAr(player) || HudLinks.fitted(player), "a body with no Link still counts one");
+            helper.assertTrue(count(player, ModItems.HUD_LINK_MK2.get()) == 1, "after the removal there are " + count(player, ModItems.HUD_LINK_MK2.get()) + " Mk II");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * {@code replicator/hud_link_mk2}: one HUD Link Mk II (a Link that draws AR), at Expansion, for a HUD Link Mk I, two circuits and the
+     * Vessel Sensor's dust, 60 s, and no dust-alone price (it is made from the Mk I).
+     */
+    @GameTest(template = "empty")
+    public static void theMk2RecipeOpensAtExpansionAndTakesAMk1(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var holder = recipes.byKey(VoidReclaimer.id("replicator/hud_link_mk2")).orElse(null);
+        helper.assertTrue(holder != null && holder.value() instanceof ReplicatorRecipe, "no Replicator recipe replicator/hud_link_mk2");
+        ReplicatorRecipe recipe = (ReplicatorRecipe) holder.value();
+        ItemStack result = recipe.assemble(null, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModItems.HUD_LINK_MK2.get()) && result.getCount() == 1, "it gives " + result);
+        helper.assertTrue(HudLink.isLink(result) && HudLink.isArLink(result), "what it gives is not a HUD Link that draws AR");
+        helper.assertFalse(HudLink.isArLink(new ItemStack(ModItems.HUD_LINK.get())), "the Mk I is in #void_reclaimer:ar_links");
+        helper.assertTrue(recipe.milestone().equals(Milestones.EXPANSION), "it opens at " + recipe.milestone().location());
+        ReplicatorRecipe sensor = (ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/vessel_sensor")).orElseThrow().value();
+        helper.assertTrue(recipe.cost().equals(sensor.cost()), "it costs " + recipe.cost() + ", the Vessel Sensor " + sensor.cost());
+        helper.assertTrue(recipe.dustOnly().isEmpty(), "it has a dust-alone price " + recipe.dustOnly());
+        helper.assertTrue(recipe.ticks() == 1200, "it takes " + recipe.ticks() + " ticks");
+        ItemStack circuit = new ItemStack(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get());
+        ItemStack mk1 = new ItemStack(ModItems.HUD_LINK.get());
+        helper.assertTrue(recipe.inputs().size() == 2
+                && recipe.inputs().stream().anyMatch(input -> input.count() == 2 && input.ingredient().test(circuit))
+                && recipe.inputs().stream().anyMatch(input -> input.count() == 1 && input.ingredient().test(mk1)), "it takes " + recipe.inputs());
+        helper.succeed();
+    }
+
+    /**
+     * A Mk II fitted over a Mk I never drops the Mk I into space: from a slot of two, or from a locked (give-only) slot, with no other slot
+     * free, the socket refuses and says so, and the debug fit does the same; nothing changes and nothing is dropped. A lone Mk II in an open
+     * slot of a full inventory still swaps, the Mk I taking its slot.
+     */
+    @GameTest(template = "empty")
+    public static void aMk2SwapWithNoRoomForTheMk1IsRefusedAndDropsNothing(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_250_000.5, 80, 0.5);
+        var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        try {
+            Bodies.store(player, Bodies.starter());
+            player.getInventory().clearContent();
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.OK, "the Mk I fit was refused");
+            var items = player.getInventory().items;
+            for (int i = 0; i < items.size(); i++) {
+                items.set(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            }
+            items.set(3, new ItemStack(ModItems.HUD_LINK_MK2.get(), 2));
+            helper.assertFalse(HudLinks.fitFromInventory(player, 3), "a Mk II from a slot of two went on with no room for the Mk I");
+            helper.assertTrue(keys(said).getLast().equals(HudLinks.NO_ROOM), "said " + keys(said));
+            helper.assertTrue(items.get(3).getCount() == 2 && !HudLinks.drawsAr(player) && HudLinks.fitted(player), "a refused swap changed something");
+            ItemStack loose = new ItemStack(ModItems.HUD_LINK_MK2.get());
+            helper.assertTrue(HudLinks.fit(player, loose) == HudLinks.Fit.NO_ROOM && loose.getCount() == 1, "the debug fit swapped with no room");
+
+            // A locked slot is not freed for the Mk I.
+            int locked = items.size() - 1;
+            helper.assertTrue(com.voidreclaimer.body.InventoryLock.isLocked(player, locked), "slot " + locked + " is not locked for the starter body");
+            items.set(3, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            items.set(locked, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            helper.assertFalse(HudLinks.fitFromInventory(player, locked), "a Mk II from a locked slot went on with no room for the Mk I");
+            helper.assertTrue(items.get(locked).is(ModItems.HUD_LINK_MK2.get()) && !HudLinks.drawsAr(player), "a refused swap from a locked slot changed something");
+            var dropped = player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(8),
+                    item -> item.getItem().is(ModItems.HUD_LINK.get()) || item.getItem().is(ModItems.HUD_LINK_MK2.get()));
+            helper.assertTrue(dropped.isEmpty(), "a Link was dropped: " + dropped);
+
+            // A lone Mk II in an open slot: the Mk I takes its place.
+            items.set(locked, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            items.set(3, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            helper.assertTrue(HudLinks.fitFromInventory(player, 3), "a lone Mk II was refused: " + keys(said));
+            helper.assertTrue(HudLinks.drawsAr(player) && items.get(3).is(ModItems.HUD_LINK.get()), "slot 3 holds " + items.get(3));
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * The swap on a docked body and a Titan: with a Drone docked in a Mech, the Mk II goes on the Drone's core in place of its Mk I, the Mech
+     * frame stays whole and its idle core keeps its own Link; on a Titan it goes on whichever core carries the Mk I, the other left alone.
+     */
+    @GameTest(template = "empty")
+    public static void aMk2SwapsOnTheCoreThatRunsADockedBodyOrATitan(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_261_000.5, 80, 0.5);
+        try {
+            player.getInventory().clearContent();
+            BodyData drone = Bodies.preset(BuiltinBodies.DRONE);
+            BodyData mech = Bodies.preset(BuiltinBodies.MECH);
+            BodyData.Mount droneCore = coreOf(drone);
+            BodyData.Mount mechCore = coreOf(mech);
+            helper.assertTrue(droneCore != null && mechCore != null, "a preset has no core: Drone " + droneCore + ", Mech " + mechCore);
+            BodyData frame = mech.withModule(mechCore, carrying(mech.module(mechCore)));
+            Bodies.store(player, frame.withDocked(drone.withModule(droneCore, carrying(drone.module(droneCore)))));
+            helper.assertTrue(HudLinks.fitted(player) && !HudLinks.drawsAr(player), "the docked Mk I: fitted " + HudLinks.fitted(player) + ", AR " + HudLinks.drawsAr(player));
+
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.OK, "the Mk II fit was refused");
+            BodyData after = Bodies.data(player);
+            helper.assertTrue(after.docked() != null, "the Mech frame was lost: the body is " + after);
+            helper.assertTrue(after.withDocked(null).equals(frame), "the Mech frame changed: its idle core holds " + after.module(mechCore).getComponentsPatch());
+            HudLink onDrone = after.docked().module(droneCore).get(ModDataComponents.HUD_LINK.get());
+            helper.assertTrue(onDrone != null && onDrone.stack().is(ModItems.HUD_LINK_MK2.get()), "the Drone's core carries " + onDrone);
+            helper.assertTrue(HudLinks.drawsAr(player), "the docked Mk II does not draw AR");
+            helper.assertTrue(TestPlayers.slotOf(player.getInventory(), ModItems.HUD_LINK.get()) >= 0, "the Drone's Mk I did not come back");
+
+            for (BodyData.Mount carrier : new BodyData.Mount[] {NECK_CORE, SAUCER_CORE}) {
+                BodyData.Mount other = carrier.equals(NECK_CORE) ? SAUCER_CORE : NECK_CORE;
+                BodyData titan = Bodies.preset(BuiltinBodies.TITAN);
+                Bodies.store(player, titan.withModule(carrier, carrying(titan.module(carrier))));
+                helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.OK, "the Titan's Mk II fit was refused");
+                HudLink on = Bodies.data(player).module(carrier).get(ModDataComponents.HUD_LINK.get());
+                helper.assertTrue(on != null && on.stack().is(ModItems.HUD_LINK_MK2.get()), "the " + carrier.socket() + " core carries " + on);
+                helper.assertFalse(HudLink.carries(Bodies.data(player).module(other)), "the " + other.socket() + " core took a Link");
+            }
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * The extension points {@code #void_reclaimer:hud_links} and {@code #void_reclaimer:ar_links}: the GameTest pack puts an echo shard in
+     * both, so it fits over a Mk I as a Mk II does, gives the Mk I back and draws AR; a Mk II then is no upgrade on it.
+     */
+    @GameTest(template = "empty")
+    public static void aPacksArLinkSwapsOverAMk1AndDrawsAr(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_262_000.5, 80, 0.5);
+        try {
+            Bodies.store(player, Bodies.starter());
+            player.getInventory().clearContent();
+            ItemStack shard = new ItemStack(net.minecraft.world.item.Items.ECHO_SHARD);
+            helper.assertTrue(HudLink.isArLink(shard), "the test pack's echo shard is not a Link that draws AR");
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.OK, "the Mk I fit was refused");
+            helper.assertTrue(HudLinks.fit(player, shard) == HudLinks.Fit.OK && shard.isEmpty(), "the echo shard did not go on over the Mk I");
+            HudLink on = Bodies.data(player).module(HULL_CORE).get(ModDataComponents.HUD_LINK.get());
+            helper.assertTrue(on != null && on.stack().is(net.minecraft.world.item.Items.ECHO_SHARD), "the core carries " + on);
+            helper.assertTrue(HudLinks.drawsAr(player), "the echo shard does not draw AR");
+            helper.assertTrue(TestPlayers.slotOf(player.getInventory(), ModItems.HUD_LINK.get()) >= 0, "the Mk I did not come back");
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.ALREADY, "a Mk II went on over the echo shard");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** A mount of {@code body}'s own that holds a core, or null. */
+    @javax.annotation.Nullable
+    private static BodyData.Mount coreOf(BodyData body) {
+        return body.modules().entrySet().stream().filter(entry -> entry.getKey().kind() == ModuleKind.CORE && !entry.getValue().isEmpty())
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+    }
+
+    /** The {@code item}s the player has, loose in the inventory or as the Link a core carries (there or in the body). */
+    private static int count(ServerPlayer player, net.minecraft.world.item.Item item) {
+        int count = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+            HudLink link = stack.get(ModDataComponents.HUD_LINK.get());
+            if (link != null && link.stack().is(item)) {
+                count += stack.getCount();
+            }
+        }
+        for (BodyData body : Bodies.data(player).bodies()) {
+            for (ItemStack module : body.fittedModules()) {
+                HudLink link = module.get(ModDataComponents.HUD_LINK.get());
+                if (link != null && link.stack().is(item)) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     private static boolean fittedApiIdMatches() {

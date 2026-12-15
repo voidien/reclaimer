@@ -47,6 +47,15 @@ class HudLinkSocketWordsTest {
     }
 
     @Test
+    void theMk2SaysItDrawsArAndGivesTheLinkBack() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        String tooltip = lang.get("item.void_reclaimer.hud_link_mk2.tooltip").getAsString();
+        assertTrue(tooltip.contains("(AR)") && tooltip.contains("gives that one back"), "the Mk II's tooltip reads " + tooltip);
+        assertTrue(lang.get("body.void_reclaimer.hud_link.click_swap").getAsString().contains("comes back"),
+                "the socket's swap line reads " + lang.get("body.void_reclaimer.hud_link.click_swap"));
+    }
+
+    @Test
     void theEmptySocketSaysWhatALinkDoes() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         assertTrue(lang.get("body.void_reclaimer.hud_link.hint").getAsString().equals("Fit a HUD Link here: it completes your HUD."),

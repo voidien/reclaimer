@@ -16,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
  * The HUD Link fitted in a core module: the data component {@code void_reclaimer:hud_link} on the core's stack, holding the fitted Link's own
  * stack whole (a pack's or an addon's Link keeps its data), kept by the body's save and sent to the client with it. What may be fitted is the
  * item tag {@code #void_reclaimer:hud_links}, never one item. A body's HUD is complete while a working core carries one
- * ({@link #fitted}): either core of a Titan; in a frame with a smaller body docked as its core, the docked body's. Both sides.
+ * ({@link #fitted}): either core of a Titan; in a frame with a smaller body docked as its core, the docked body's. Both sides. A Link that is
+ * also in {@code #void_reclaimer:ar_links} (the HUD Link Mk II) draws AR as well ({@link #drawsAr}; docs/design/ui.md, "HUD Link Mk II and AR").
  */
 public final class HudLink {
     /** The data component's id. */
@@ -25,6 +26,8 @@ public final class HudLink {
     public static final ResourceKey<DataComponentType<?>> KEY = ResourceKey.create(Registries.DATA_COMPONENT_TYPE, ID);
     /** The items that may be fitted in a core as its HUD Link. */
     public static final TagKey<Item> TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "hud_links"));
+    /** The HUD Links that draw AR when fitted (the HUD Link Mk II); each is in {@link #TAG} too, or it can't be fitted. */
+    public static final TagKey<Item> AR_TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ar_links"));
 
     /** Saved as the fitted Link's stack, one item: an item or a component that can't be read fails the core's stack, which the body keeps as saved. */
     public static final Codec<HudLink> CODEC = ItemStack.SINGLE_ITEM_CODEC.xmap(HudLink::new, link -> link.stack);
@@ -55,6 +58,22 @@ public final class HudLink {
     public static boolean carries(ItemStack core) {
         DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(KEY);
         return type != null && core.has(type);
+    }
+
+    /** Whether {@code stack} is a HUD Link that draws AR ({@link #TAG} and {@link #AR_TAG}). */
+    public static boolean isArLink(ItemStack stack) {
+        return isLink(stack) && stack.is(AR_TAG);
+    }
+
+    /** Whether {@code core} carries a HUD Link that draws AR ({@link #AR_TAG}). */
+    public static boolean carriesAr(ItemStack core) {
+        DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(KEY);
+        return type != null && core.get(type) instanceof HudLink link && link.stack.is(AR_TAG);
+    }
+
+    /** Whether a working core of {@code body} carries a HUD Link that draws AR, as {@link #fitted} counts one. */
+    public static boolean drawsAr(BodyParts body) {
+        return body.hasInstalled(ModuleKind.CORE, HudLink::carriesAr);
     }
 
     /** Whether a working core of {@code body} carries a HUD Link ({@link BodyParts#hasInstalled}). */

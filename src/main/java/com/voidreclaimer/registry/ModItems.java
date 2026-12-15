@@ -42,6 +42,8 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.Item> CORTEX = ITEMS.<net.minecraft.world.item.Item>registerItem("cortex", DescribedItem::new);
     /** The HUD Link: fitted in a core, it completes the HUD (body.HudLinks; docs/design/ui.md, "HUD Link"). */
     public static final DeferredItem<net.minecraft.world.item.Item> HUD_LINK = ITEMS.<net.minecraft.world.item.Item>registerItem("hud_link", DescribedItem::new);
+    /** The HUD Link Mk II: a HUD Link that also draws AR (docs/design/ui.md, "HUD Link Mk II and AR"); fitted over a Mk I, it gives that one back. */
+    public static final DeferredItem<net.minecraft.world.item.Item> HUD_LINK_MK2 = ITEMS.<net.minecraft.world.item.Item>registerItem("hud_link_mk2", DescribedItem::new);
     public static final DeferredItem<ModuleItem> REPAIR_ARM = tool("repair_arm", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "repair_arm");
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
