@@ -431,6 +431,18 @@ class AssistProgramTest {
                 assist("", "print(settings.get(\"assist.model\"))", "model", "gpt").out());
     }
 
+    /**
+     * The reference and, for Haiku, the CC sheet go out cached on every request, so their size is a cost a player pays each time. Caps a
+     * third or so over today's (37,175 and 5,936 characters on 2026-12-15, about 9K and 1.5K tokens): a page that pushes past one is a
+     * choice to make on purpose, by raising the cap here and saying so in the PR's note, not something the bill shows first.
+     */
+    @Test
+    void theCachedPrefixStaysUnderItsCaps() throws IOException {
+        int index = rom("help/vr/index.md").length(), sheet = rom("help/vr/cc-api.md").length();
+        assertTrue(index <= 48_000, "help vr/index is " + index + " characters, over its 48,000 cap: trim it, or raise the cap on purpose");
+        assertTrue(sheet <= 8_000, "help vr/cc-api is " + sheet + " characters, over its 8,000 cap: trim it, or raise the cap on purpose");
+    }
+
     @Test
     void voiceShowsOrSetsTheVoiceAndRefusesAnyOther() throws IOException {
         assertEquals(List.of("> voice: log"), assist("", "", "voice").out());
