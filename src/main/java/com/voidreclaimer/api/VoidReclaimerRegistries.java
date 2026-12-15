@@ -86,6 +86,11 @@ public final class VoidReclaimerRegistries {
      * conveyors. Not synced: the server takes the grid's census.
      */
     public static final ResourceKey<Registry<com.voidreclaimer.api.control.GridJoin>> GRID_JOIN = key("grid_join");
+    /**
+     * Code registry: the kinds of display a CC program draws on through the {@code display} global ({@code api.display.DisplayTarget}), the
+     * built-in {@code world} first. Not synced: the server keeps each scene and sends its changes.
+     */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.display.DisplayTarget>> DISPLAY_TARGET = key("display_target");
     /** Code registry: the codecs of milestone criterion types, by the {@code type} name used in JSON. */
     public static final ResourceKey<Registry<MapCodec<? extends MilestoneCriterion>>> MILESTONE_CRITERION_TYPE =
             key("milestone_criterion_type");

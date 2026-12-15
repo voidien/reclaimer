@@ -38,7 +38,7 @@ src/main/java/com/voidreclaimer/
 ├── codex/                        The Codex's pages: the built-in ones and which a player has
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
 │                                 (event/ for every event; one subpackage per area: asteroid, blackhole, body, codex,
-│                                 component, control, dust, gravity, holo, hint, link, milestone, monolith, relic, replicator, ship,
+│                                 component, control, display, dust, gravity, holo, hint, link, milestone, monolith, relic, replicator, ship,
 │                                 station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStatsMath (the api's BodyStats added up), BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
@@ -73,10 +73,12 @@ src/main/java/com/voidreclaimer/
 │   ├── debug/                    client debug tools: the GUI readout, particle census, command files
 │   └── render/                   GeckoLib body/part/drone renderers, player model replacement
 │       ├── body/                 the body renderer, its looks and poses, bone probes
-│       └── holo/                 the Holo Projector's renderers
+│       ├── holo/                 the Holo Projector's renderers
+│       └── ar/                   what a HUD Link Mk II's programs draw in the world: ArClientScenes (the client's mirror)
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── marks/                        the player's HUD marks: HudMarks (the Control Panel's "show on HUD" pins; Info/GPS's points later)
-│   └── ar/                       the HUD Link Mk II's shapes in the world (ui.md, "HUD Link Mk II and AR"): ArShape, ArGroup, ArScene (one computer's, with its limits), ArLimits
+│   ├── ar/                       the HUD Link Mk II's shapes in the world (ui.md, "HUD Link Mk II and AR"): ArShape, ArGroup, ArScene (one computer's, with its limits), ArLimits; the `world` display's server side WorldDisplay (its `display_target`), ProgramAr (reach, lifetime, sending), ArEdits, ArTables (Lua tables in) and ArMirror (the client's copy)
+│   └── display/                  the display scene API every display shares (ui.md, "Display scene API"): DisplayTargets (the `display_target` registry, finding what a computer reaches), Displays (the shared words and rules), DisplayChange (what is sent)
 ├── control/                      the Control Panel's server side: Grids (which grid a player is on), GridCensus and GridRows (its rows), ControlReach (the gates every write from afar passes), BlockNames (every rename and name read, any block entity)
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
 │   ├── jump/                     the jump drive (ships-and-stations.md, "The jump drive"): JumpMath (range, cost), JumpPlaces and JumpMarks (a player's places, "Mark here")

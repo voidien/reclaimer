@@ -34,6 +34,7 @@ public final class FrameCost {
     static final long OFF = Long.MIN_VALUE;
 
     // Render stages (RenderLevelStageEvent), drawn in the world.
+    public static final String AR_STAGE = "render/ar/ArRenderer stage";
     public static final String BLACK_HOLE_FAR_STAGE = "render/BlackHoleFar stage";
     public static final String CLOUD_SCANNER_STAGE = "render/CloudScannerRenderer stage";
     public static final String DEBUG_BLACK_HOLE_STAGE = "render/DebugBlackHole stage";
@@ -266,7 +267,7 @@ public final class FrameCost {
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
-            BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            AR_STAGE, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,

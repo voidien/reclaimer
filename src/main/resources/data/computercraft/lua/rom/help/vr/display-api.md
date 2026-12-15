@@ -1,0 +1,80 @@
+# The display API
+
+Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named layers of named objects, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two displays, each seen only by the player the computer counts as (as for `hud`: its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, the one `hud` draws, while their core carries any HUD Link (see "The `hud` display" below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
+
+- `display.list()`: the names of the displays this computer can reach now, as a list: `{ "world", "hud" }` with a Mk II, `{ "hud" }` with a Mk I, `{}` without a Link
+- `display.get(name)`: a handle on the display, or `nil` and `"no_display"` when this computer reaches none by that name; for `"world"` or `"hud"` out of reach, a third value says why: `"no_player"`, `"player_offline"`, `"no_mk2"` (the world) or `"no_link"` (the HUD)
+
+A handle keeps working once got: if the display can no longer be reached (the Mk II left the core), each change says why. Every handle has the same core:
+
+- `getType()`: its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`
+- `getCapabilities()`: `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = {}` (none yet), `public = false`
+- `getSize()`: its size, or `nil` where it has none: the world's is `nil`, the HUD's `{ rows, gauges }`
+- `getLimits()`: the world's: `{ objects, triangles, layers, rate, distance }`; the HUD's below
+- `setLayer(name[, options])`: makes the layer, or changes the options given; options left out keep their values (a new layer: in the world, at 0, 0, 0, unturned, scale 1, shown). `frame`: `"world"` (`x, y, z` world coordinates), `"body"` (an offset from the player, turning with the body's yaw), `"head"` (an offset that turns with the look) or `"vessel"` (`vessel`, a vessel's `id` as the Vessel Sensor gives it, by default the vessel the computer is on; `vessel = false` goes back to that; `x, y, z` in the vessel's blocks). `yaw`, `pitch`, `roll` in degrees, `scale`, `shown` (`false` hides the layer and keeps it). `keepPlace`, `keepTurn`, `keepWorld` (booleans, false): when the call moves an existing layer to another frame (another word, `"body"` to `"head"`, another vessel), the layer stays where it is in the world (`keepPlace`), keeps how it is turned in the world (`keepTurn`) or both (`keepWorld`), worked out from where the player's body, head or the vessel is at that moment; a place or turn the call gives wins, field by field; with no frame change, or on a layer the call makes, a keep does nothing, and without one a frame change keeps the layer's numbers, read in the new frame. Its scale is kept. `false` and `"unsupported"` (a frame the display does not list), `"no_vessel"` (a vessel's frame on a computer on no vessel, or a keep whose old or new vessel is not in the player's world), `"too_many_layers"`, `"bad_layer"` (an option of the wrong type, a place past 30,000,000, a scale not above 0 or past 512), `"unnamed"`, `"bad_name"` (over 32 characters)
+- `put(layer, id, object)`: puts the object in the layer, or in place of the one of that id. `"unsupported"` (a `kind` the display does not list), `"no_such_layer"`, `"full"`, `"too_many_triangles"`, `"bad_object"`, `"unnamed"`, `"bad_name"`
+- `remove(layer, id)`: takes the object out of the layer; `"no_such_layer"`, `"no_such_object"`
+- `removeLayer(name)`: takes the layer away with its objects; `"no_such_layer"`
+- `clear()`: takes everything this computer drew on the display away
+
+Each change gives `true`, or `false` and why, as `hud`'s do; with no player the why is `"no_player"`, `"player_offline"`, or `"no_mk2"` for the world (a Mk I counts for the HUD, not the world) and `"no_link"` for the HUD, and `"unsupported"` comes first, before the display is asked. An object keeps its `layer, id` through every change. The world's objects go when the computer stops, reboots, unloads or breaks, when it stops counting as the player's, when the Mk II leaves the core and when the player leaves; never saved. A layer in the world's frame is drawn in whatever world the player is in. Each computer may keep 256 objects (`cc.arShapes`), 8,192 triangles (`cc.arTriangles`: a box, line or block counts 12, an arrow 24, a cylinder 64, a sphere 192, text or an item 2, a mesh its own) and 64 layers (`cc.arGroups`), and make 20 changes a second (`cc.arRate`, counted over the server's last 20 ticks, refused ones too but not `"unsupported"`; `clear()` is never counted). Objects farther than 512 blocks from the player are not drawn (`cc.arDistance`). An object already there can always change into one no bigger.
+
+A world object is a table: `kind` and its own fields, places in its layer's frame; a field left out takes its default (places 0, sizes 1).
+- `box`: centre `x, y, z`, `w, h, d`. `sphere`: `r`. `cylinder`: `r, h`, standing along its layer's up.
+- `line` and `arrow`: from `x, y, z` to `x2, y2, z2`, `width` (0.1); an arrow's head is at the far end.
+- `text`: `text` (1 to 64 characters, drawn plain), `size` (0.5 blocks tall), facing the viewer.
+- `mesh`: `triangles`, a list of nine numbers a triangle (its corners' `x, y, z`).
+- `block`: a ghost block, `id` (such as `"minecraft:oak_stairs"`) and `state` (`{ facing = "north", half = "top" }`). `item`: a ghost item, `id` and `size` (0.5).
+- Every kind: `colour` (`0xRRGGBB`, `"#RRGGBB"` or a dye name; white), `alpha` (0 to 1: 0.5 for a block or item, else 1), `through` (drawn through blocks; false: hidden behind them) and `interact` (false; its events come in a later update).
+
+Sizes, radii, widths, text and item sizes and a layer's scale are above 0 and at most 512; a field of the wrong type, no `kind`, an alpha outside 0 to 1 or text past 64 characters is `"bad_object"`, not cut.
+
+```lua
+-- A green box round the docking port of the ship this computer is on, with a label over it
+local world, why = display.get("world")
+if not world then print("No AR: " .. why) return end
+world.setLayer("port", { frame = "vessel", x = 4, y = 2, z = -6 })
+world.put("port", "frame", { kind = "box", w = 3, h = 3, d = 1, colour = "lime", alpha = 0.4 })
+local ok, why = world.put("port", "label", { kind = "text", y = 2.5, text = "Dock here" })
+if not ok then print("AR: " .. why) end
+-- Docked: the marker follows the body from here on, without a jump
+world.setLayer("port", { frame = "body", keepWorld = true })
+```
+
+## The hud display
+`display.get("hud")` draws on the computer's own panel on the HUD (the panel of "The `hud` API", `help vr/hud-api`): the same panel, so `hud` calls and `"hud"` calls from one computer edit the same lines and gauges while both exist, with `hud`'s limits, rate and lifetime, shared over all the player's computers and with `hud`'s calls. `getCapabilities()` is `dimensions = 2`, `kinds = { "text", "gauge" }`, `frames = { "panel" }`, `units = { "rows" }`, `events = {}`, `public = false`. `getSize()` is `{ rows, gauges }` (16 and 8: `cc.hudLines`, `cc.hudGauges`). `getLimits()` is `{ rows, gauges, layers, rate, waypoints, mostWaypoints }`, and while the computer can draw `rowsUsed`, `gaugesUsed` and `waypointsUsed` over all its player's computers; `layers` is one for each row and gauge (24).
+
+- `text`: a panel line: `text` (`""` left out; cut past 48 characters, as `hud` cuts), `colour` (the HUD's own left out), at `row` (1 to 16).
+- `gauge`: a bar: `label` (cut past 24), `value` (0 left out; held to 0 to 1), `colour`, at `slot` (1 to 8).
+- Either may give `y` from 0 to 1 down the display in place of its `row` or `slot`: 0 is the first, 1 the last, between them the nearest (`y = 0.5` is row 9 of 16). Neither: the first. Both: `"bad_object"`.
+- A row or slot past the display, or a `y` outside 0 to 1: `"no_such_line"` or `"no_such_gauge"`. A row (or slot) another object of this computer holds, in any layer, a hidden one too: `"taken"` (the earlier keeps it; `remove` it first). A new line or gauge past what the player's computers may show: `"too_many_lines"` or `"too_many_gauges"`. Every other kind is `"unsupported"`, never drawn as something else.
+- A layer's options are `frame` (`"panel"`, the only one) and `shown`: `setLayer(name, { shown = false })` takes its lines and gauges off the HUD and keeps them; `shown = true` puts them back, refused whole with `"too_many_lines"` or `"too_many_gauges"` if they no longer fit. `removeLayer` and `clear` take them away; `clear` takes the computer's whole panel, `hud`'s lines too, as `hud.clear()` does.
+- Each change counts toward `hud`'s 10 a second (`cc.hudRate`), refused ones too but not `"unsupported"`; `clear()` is never counted.
+
+Waypoints are the player's saved data, not scene objects: the HUD's handle has `addWaypoint`, `removeWaypoint`, `showWaypoint` and `getWaypoints` with `hud`'s own arguments, returns and refusal words.
+
+Every `hud` call and its `display` form (`h` is `display.get("hud")`; `hud` goes in a later update):
+
+- `hud.isLinked()`: `display.get("hud")`: a handle, or `nil, "no_display", why` (`"no_player"`, `"player_offline"`, `"no_link"`)
+- `hud.setLine(n, text[, colour])`: `h.put(layer, id, { kind = "text", row = n, text = text, colour = colour })` in a layer made with `h.setLayer(layer)`
+- `hud.setLine(n, nil)`: `h.remove(layer, id)`
+- `hud.setLines({ ... }[, colour])`: one `put` a line, or a layer of its own: `h.removeLayer(layer)`, `h.setLayer(layer)`, then the `put`s
+- `hud.setGauge(n, label, value[, colour])`: `h.put(layer, id, { kind = "gauge", slot = n, label = label, value = value, colour = colour })`
+- `hud.setGauge(n, nil)`: `h.remove(layer, id)`
+- `hud.clear()`: `h.clear()`
+- `hud.addWaypoint(name, x, y, z[, colour])`: `h.addWaypoint(name, x, y, z[, colour])`
+- `hud.removeWaypoint(name)`: `h.removeWaypoint(name)`
+- `hud.showWaypoint(name, shown)`: `h.showWaypoint(name, shown)`
+- `hud.getWaypoints()`: `h.getWaypoints()`
+- `hud.getLimits()`: `h.getLimits()`: `rows`, `rowsUsed` for `lines`, `linesUsed`; the rest by the same names, and `layers`
+
+```lua
+-- The fuel panel of the hud example, on the display API
+local h, no, why = display.get("hud")
+if not h then print("No HUD: " .. (why or no)) return end
+h.setLayer("reactor")
+h.put("reactor", "state", { kind = "text", row = 1, text = "Reactor online" })
+h.put("reactor", "cargo", { kind = "text", row = 2, text = "Cargo 3/8" })
+h.put("reactor", "fuel", { kind = "gauge", slot = 1, label = "Fuel", value = 0.82, colour = "lime" })
+h.addWaypoint("Depot", 120, 64, -340, "orange")
+```
