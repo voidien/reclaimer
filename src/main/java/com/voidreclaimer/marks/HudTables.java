@@ -10,8 +10,8 @@ import javax.annotation.Nullable;
  * a {@code text} object is a panel line ({@code text}, {@code colour}) at a {@code row}, a {@code gauge} a bar ({@code label},
  * {@code value} held to 0..1, {@code colour}) at a {@code slot}; either may give {@code y} from 0 to 1 down the display instead, read as the
  * nearest row or slot. A layer's options are {@code frame} ({@code "panel"}, the only one) and {@code shown}. Read on the computer's thread,
- * placed on the server's ({@link Spec#place}, which reads the limits then). A field of the wrong type is {@code bad_shape} or
- * {@code bad_group}; a field it does not know is let be. Pure.
+ * placed on the server's ({@link Spec#place}, which reads the limits then). A field of the wrong type is {@code bad_object} or
+ * {@code bad_layer}; a field it does not know is let be. Pure.
  */
 public final class HudTables {
     /** The kinds it draws, as a program writes them. */
@@ -76,7 +76,7 @@ public final class HudTables {
         }
     }
 
-    /** The object {@code table} describes, or {@code bad_shape}; its kind is already one the display lists, or not text. */
+    /** The object {@code table} describes, or {@code bad_object}; its kind is already one the display lists, or not text. */
     public static Read<Spec> object(Map<?, ?> table) {
         try {
             if (!(table.get("kind") instanceof String kind) || !(kind.equals(TEXT) || kind.equals(GAUGE))) {
@@ -120,7 +120,7 @@ public final class HudTables {
         }
     }
 
-    /** A layer's {@code shown} (null: left as it is), or {@code bad_group} for a field of the wrong type. */
+    /** A layer's {@code shown} (null: left as it is), or {@code bad_layer} for a field of the wrong type. */
     public static Read<Boolean> shown(@Nullable Map<?, ?> options) {
         if (options == null) {
             return new Read<>(null, null);

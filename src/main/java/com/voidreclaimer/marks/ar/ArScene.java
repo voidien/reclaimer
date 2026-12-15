@@ -21,11 +21,11 @@ public final class ArScene {
     /** Refusals, as a program reads them. */
     public static final String FULL = "full";
     public static final String TOO_MANY_TRIANGLES = "too_many_triangles";
-    public static final String TOO_MANY_GROUPS = "too_many_groups";
-    public static final String NO_SUCH_GROUP = "no_such_group";
-    public static final String NO_SUCH_SHAPE = "no_such_shape";
-    public static final String BAD_SHAPE = "bad_shape";
-    public static final String BAD_GROUP = "bad_group";
+    public static final String TOO_MANY_GROUPS = "too_many_layers";
+    public static final String NO_SUCH_GROUP = "no_such_layer";
+    public static final String NO_SUCH_SHAPE = "no_such_object";
+    public static final String BAD_SHAPE = "bad_object";
+    public static final String BAD_GROUP = "bad_layer";
     public static final String UNNAMED = "unnamed";
     public static final String BAD_NAME = "bad_name";
     /** The longest group or shape name, in characters. */
