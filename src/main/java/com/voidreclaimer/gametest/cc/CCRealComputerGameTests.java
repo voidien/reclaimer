@@ -119,6 +119,7 @@ public final class CCRealComputerGameTests {
     private static final int ROLL_CALL_TWO_COMPUTER = 5_226_026;
     private static final int GOTO_COMPUTER = 5_226_040;
     private static final int INTERCEPT_COMPUTER = 5_226_041;
+    private static final int ASSIST_COMPUTER = 5_226_042;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -340,6 +341,41 @@ public final class CCRealComputerGameTests {
                 level.setBlock(scannerAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(scannerAt.above(3), Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(scannerAt.north(5), Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * A real computer with no key runs {@code assist}: CC's shell finds it in our ROM, its {@code require "vr.assist"} finds our module (not the program itself, which a require looks beside first), and it
+     * says how to set a key and sends nothing. CC's {@code help} finds the program's page and the reference's pages in the folder
+     * {@code vr}, and the module reads the reference the daemon is sent from the ROM. An unlabelled computer is "unit" and its id.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerWithNoKeyRunsAssistAndFindsItsHelpAndTheReference(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(527_400, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ASSIST_COMPUTER, wrapped("""
+                        shell.run("assist")
+                        print("help " .. tostring(help.lookup("assist") ~= nil) .. " " .. tostring(help.lookup("vr/helm") ~= nil)
+                          .. " " .. tostring(help.lookup("vr/index") ~= nil))
+                        local assist = require "vr.assist"
+                        local index = assist.index()
+                        print("name " .. assist.name())
+                        print("index " .. tostring(index ~= nil and index:find("# Void Reclaimer: CC functions", 1, true) ~= nil))
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("> no key set. Run \"assist key\" to set one.", "help true true true",
+                        "name unit " + ASSIST_COMPUTER, "index true")), "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
     }

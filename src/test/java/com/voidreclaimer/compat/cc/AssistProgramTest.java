@@ -1,0 +1,376 @@
+package com.voidreclaimer.compat.cc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The assist program and its module, on CC's own Lua VM ({@link LuaRun}) with CC's real {@code textutils} (its JSON reader and writer, read
+ * from CC's jar) and a stand-in {@code http} that keeps the request it is handed and answers from a queue. Nothing reaches a network: these
+ * check what would be sent and how each answer is shown.
+ */
+class AssistProgramTest {
+    private static final Path ROOT = root();
+    private static final String ROM = "src/main/resources/data/computercraft/lua/rom/";
+
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
+
+    /** {@code text} as a Lua long string that keeps it byte for byte (the newline after the opening bracket is the one Lua drops). */
+    private static String longString(String text) {
+        String level = "=";
+        while (text.contains("]" + level + "]")) {
+            level += "=";
+        }
+        return "[" + level + "[\n" + text + "]" + level + "]";
+    }
+
+    /** A file of CC's own ROM, read from CC's jar (build.gradle names it in {@code void_reclaimer.ccJar}). */
+    private static String ccLua(String path) throws IOException {
+        String jar = System.getProperty("void_reclaimer.ccJar");
+        assertNotNull(jar, "build.gradle names CC's jar for the tests");
+        try (ZipFile zip = new ZipFile(jar)) {
+            ZipEntry entry = zip.getEntry("data/computercraft/lua/rom/" + path);
+            assertNotNull(entry, "CC's jar has " + path);
+            try (InputStream in = zip.getInputStream(entry)) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+    }
+
+    private static String rom(String path) throws IOException {
+        return Files.readString(ROOT.resolve(ROM + path));
+    }
+
+    /**
+     * CC's textutils (through the small require it loads its own modules with), settings that remember, typed lines from {@code __typed},
+     * events from {@code __events} (functions, one a call), an {@code http} that keeps the request in {@code __request} and its body, read
+     * back, in {@code __sent}, and {@code require "vr.assist"} loading the ROM's module.
+     */
+    private static String prelude() throws IOException {
+        return LuaRun.VESSEL + """
+                __rom = { ["cc.expect"] = %s, ["cc.strings"] = %s }
+                function dofile()
+                  local loaded, tiny = {}, nil
+                  tiny = function(name)
+                    if not loaded[name] then
+                      loaded[name] = assert(load(__rom[name], "@" .. name, "t", setmetatable({ require = tiny }, { __index = _G })))()
+                    end
+                    return loaded[name]
+                  end
+                  return tiny
+                end
+                local env = setmetatable({}, { __index = _G })
+                assert(load(%s, "@textutils", "t", env))()
+                textutils = env
+                local module = %s
+                function require(name) assert(name == "vr.assist", name) return assert(load(module, "@assist"))() end
+                __settings, __defaults = {}, {}
+                settings = {
+                  define = function(name, options) __defaults[name] = options.default end,
+                  get = function(name) local value = __settings[name] if value == nil then return __defaults[name] end return value end,
+                  set = function(name, value) __settings[name] = value end,
+                  unset = function(name) __settings[name] = nil end,
+                  save = function() end,
+                }
+                __typed, __written, __events, __ticks = {}, {}, {}, 0
+                function read() local line = table.remove(__typed, 1) if line == nil then error("no more input") end return line end
+                function write(text) __written[#__written + 1] = tostring(text) end
+                term = { isColour = function() return false end, getCursorPos = function() return 1, 1 end, setCursorPos = function() end,
+                  clearLine = function() end, setTextColour = function() end }
+                colours = { yellow = 1, white = 2, lightGrey = 3, red = 4, lightBlue = 5 }
+                os.getComputerLabel = function() return "Depot Runner" end
+                os.getComputerID = function() return 7 end
+                os.startTimer = function() __ticks = __ticks + 1 return __ticks end
+                os.pullEvent = function()
+                  local step = table.remove(__events, 1)
+                  if not step then error("no more events") end
+                  return step()
+                end
+                http = { request = function(request)
+                  __request = request
+                  __sent = textutils.unserialiseJSON(request.body)
+                  return true
+                end }
+                -- The service's answer to the request in hand: a status code and a body.
+                function answer(code, body)
+                  __events[#__events + 1] = function()
+                    local handle = { getResponseCode = function() return code end, readAll = function() return body end, close = function() end }
+                    if code == 200 then return "http_success", __request.url, handle end
+                    return "http_failure", __request.url, "HTTP " .. code, handle
+                  end
+                end
+                settings.set("assist.key", "sk-test-key")
+                settings.set("assist.told", true)
+                """.formatted(longString(ccLua("modules/main/cc/expect.lua")), longString(ccLua("modules/main/cc/strings.lua")),
+                longString(ccLua("apis/textutils.lua")), longString(rom("modules/main/vr/assist.lua")));
+    }
+
+    /** Runs the assist program with {@code args} after {@code setup}, then {@code after}, which can read what it left behind. */
+    private static LuaRun.Result assist(String setup, String after, String... args) throws IOException {
+        String program = "local program = assert(load(" + longString(rom("programs/assist.lua")) + ", \"@assist.lua\"))\n" + setup + "\nprogram(...)\n" + after;
+        return LuaRun.run(prelude(), "driver.lua", program, args);
+    }
+
+    private static final String REPLY = """
+            {"id":"msg_1","type":"message","role":"assistant","model":"claude-haiku-5-5",
+             "content":[{"type":"thinking","thinking":"","signature":"sig-1"},
+                        {"type":"text","text":"> TASK: hold heading.\\n```lua\\nprint(1)\\n```\\nDone \\u2014 ok\\n"}],
+             "stop_reason":"end_turn","stop_sequence":null,
+             "usage":{"input_tokens":50,"cache_creation_input_tokens":9000,"cache_read_input_tokens":0,"output_tokens":20}}
+            """;
+
+    private static final String HEADER = "[Depot Runner] daemon up. model haiku. 0 earlier messages.";
+    private static final String HINT = "> \"exit\" leaves. \"assist new\" forgets.";
+
+    @Test
+    void oneMessageSendsTheReferenceCachedThePersonaTheMessageAndLowEffortAndShowsTheReply() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["/rom/help/vr/index.md"] = "INDEX TEXT"
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local s = __sent
+                print("url", __request.url, __request.method, __request.timeout)
+                print("headers", __request.headers["x-api-key"], __request.headers["anthropic-version"], __request.headers["content-type"],
+                  tostring(__request.headers["anthropic-beta"]))
+                print("model", s.model, s.max_tokens, s.output_config.effort, s.cache_control.type, tostring(s.fallbacks))
+                print("sampling", tostring(s.temperature), tostring(s.top_p), tostring(s.top_k))
+                print("system", #s.system, s.system[1].text:find("INDEX TEXT", 1, true) ~= nil, s.system[1].cache_control.type,
+                  tostring(s.system[2].cache_control), s.system[2].text:find('named "Depot Runner"', 1, true) ~= nil)
+                print("messages", #s.messages, s.messages[1].role, s.messages[1].content)
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(HEADER, HINT, "", "> TASK: hold heading.", "print(1)", "Done - ok", "tokens: 9050 in, 0 cached, 20 out",
+                "url\thttps://api.anthropic.com/v1/messages\tPOST\t120",
+                "headers\tsk-test-key\t2026-10-21\tapplication/json\tnil",
+                "model\tclaude-haiku-5-5\t4096\tlow\tephemeral\tnil",
+                "sampling\tnil\tnil\tnil",
+                "system\t2\ttrue\tephemeral\tnil\ttrue",
+                "messages\t1\tuser\thello"), result.out());
+    }
+
+    @Test
+    void theReplyIsSavedWholeAndTheNextRunSendsItBackUnchangedBeforeTheNewMessage() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local saved = textutils.unserialiseJSON(__files["/.assist/session.json"]).messages
+                print("saved", #saved, saved[2].role, saved[2].content[1].type, saved[2].content[1].signature, saved[2].content[1].thinking == "")
+                __typed = { "again", "exit" }
+                answer(200, %s)
+                __out = {}
+                program()
+                local m = __sent.messages
+                print("sent", #m, m[1].content, m[2].content[1].signature, m[2].content[2].text:sub(1, 21), m[3].content)
+                """.formatted(longString(REPLY)));
+        assertNull(result.error());
+        assertTrue(result.out().contains("[Depot Runner] daemon up. model haiku. 2 earlier messages."), result.out().toString());
+        assertEquals("sent\t3\thello\tsig-1\t> TASK: hold heading.\tagain", result.out().get(result.out().size() - 1));
+    }
+
+    @Test
+    void savedFromTheFirstRunTheThinkingBlockKeepsItsSignature() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local saved = textutils.unserialiseJSON(__files["/.assist/session.json"]).messages
+                print(#saved, saved[1].content, saved[2].role, saved[2].content[1].signature)
+                """);
+        assertNull(result.error());
+        assertEquals("2\thello\tassistant\tsig-1", result.out().get(result.out().size() - 1));
+    }
+
+    @Test
+    void withNoKeyNothingIsSentAndThePlayerIsToldHowToSetOne() throws IOException {
+        LuaRun.Result result = assist("settings.unset(\"assist.key\")", "print(tostring(__request))");
+        assertNull(result.error());
+        assertEquals(List.of("> no key set. Run \"assist key\" to set one.", "nil"), result.out());
+    }
+
+    @Test
+    void withNoHttpApiItSaysSoAndSendsNothing() throws IOException {
+        LuaRun.Result result = assist("http = nil", "print(tostring(__request))");
+        assertNull(result.error());
+        assertEquals(List.of("ERR: > no HTTP API on this computer. The server's CC config turns it off.", "nil"), result.out());
+    }
+
+    @Test
+    void theFirstTimeItSaysWhatItSendsAndANoSendsNothing() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.told", false)
+                __typed = { "n" }
+                """, "print(tostring(__request), tostring(settings.get(\"assist.told\")))");
+        assertNull(result.error());
+        assertTrue(result.out().get(0).contains("what you type, this computer's name and the Void Reclaimer reference to https://api.anthropic.com/v1/messages"),
+                result.out().toString());
+        assertEquals(List.of("> nothing sent.", "nil\tfalse"), result.out().subList(2, 4));
+    }
+
+    @Test
+    void aYesIsRememberedAndTheMessageGoesOut() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.told", false)
+                __typed = { "y", "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), "print(__sent.messages[1].content, tostring(settings.get(\"assist.told\")))");
+        assertNull(result.error());
+        assertEquals("hello\ttrue", result.out().get(result.out().size() - 1));
+    }
+
+    @Test
+    void aRefusedKeySaysToSetItAgainAndKeepsNothing() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(401, '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}')
+                """, "print(tostring(__files[\"/.assist/session.json\"]))");
+        assertNull(result.error());
+        assertEquals(List.of(HEADER, HINT, "", "> key refused (401). Set it again: assist key", "nil"), result.out());
+    }
+
+    @Test
+    void eachErrorAnswerGetsItsOwnLine() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "a", "b", "c", "d", "exit" }
+                answer(429, '{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}')
+                answer(529, '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
+                answer(400, '{"type":"error","error":{"type":"invalid_request_error","message":"messages: bad turn"}}')
+                __events[#__events + 1] = function() return "http_failure", __request.url, "Could not connect" end
+                """, "");
+        assertNull(result.error());
+        assertEquals(List.of("> rate limited (429). Wait a minute, then try again.", "> the service is busy (529). Try again shortly.",
+                "> request refused (400): messages: bad turn",
+                "> no connection: Could not connect. The server's CC config may block HTTP or this address."),
+                result.out().stream().filter(line -> line.startsWith("> ") && !line.equals(HINT)).toList());
+    }
+
+    @Test
+    void aDeclinedRequestSaysSoAndIsNotKept() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                answer(200, '{"content":[],"stop_reason":"refusal","usage":{"input_tokens":5,"output_tokens":0}}')
+                """, "print(tostring(__files[\"/.assist/session.json\"]))");
+        assertNull(result.error());
+        assertEquals(List.of(HEADER, HINT, "", "> request declined.", "tokens: 5 in, 0 cached, 0 out", "nil"), result.out());
+    }
+
+    @Test
+    void sonnetSendsItsIdAndAsksTheServiceToRetryADeclinedRequestElsewhere() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.model", "sonnet")
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), "print(__sent.model, __sent.fallbacks, __request.headers[\"anthropic-beta\"])");
+        assertNull(result.error());
+        assertEquals("claude-sonnet-5-5\tdefault\tserver-side-fallback-2026-07-01", result.out().get(result.out().size() - 1));
+    }
+
+    @Test
+    void theRealReferenceIsSentAndAnUnlabelledComputerIsAUnit() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["/rom/help/vr/index.md"] = %s
+                os.getComputerLabel = function() return nil end
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(rom("help/vr/index.md")), longString(REPLY)), """
+                print(__sent.system[1].text:find("# Void Reclaimer: CC functions", 1, true) ~= nil, __sent.system[2].text:find('named "unit 7"', 1, true) ~= nil)
+                """);
+        assertNull(result.error());
+        assertEquals("[unit 7] daemon up. model haiku. 0 earlier messages.", result.out().get(0));
+        assertEquals("true\ttrue", result.out().get(result.out().size() - 1));
+    }
+
+    @Test
+    void theWaitIgnoresOtherAddressesAndSpinsOnItsTimer() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "hello", "exit" }
+                __events[#__events + 1] = function() return "http_success", "https://elsewhere.example/", {} end
+                __events[#__events + 1] = function() return "timer", 1 end
+                __events[#__events + 1] = function() return "timer", 99 end
+                answer(200, %s)
+                """.formatted(longString(REPLY)), "print(table.concat(__written, \"\"))");
+        assertNull(result.error());
+        assertEquals("> [Depot Runner] | > ", result.out().get(result.out().size() - 1), "one turn of the spinner for its own timer, none for another");
+    }
+
+    @Test
+    void whatThePlayerTypesGoesOutAsUtf8AndTheReplyComesBackInTheScreensCharacters() throws IOException {
+        LuaRun.Result result = assist("""
+                __typed = { "caf\\233", "exit" }
+                answer(200, '{"content":[{"type":"text","text":"\\\\u2018ok\\\\u2019 \\\\u00e9 \\\\u4e2d"}],"stop_reason":"end_turn","usage":{}}')
+                """, """
+                local sent = __request.body:match('"content":"(caf[^"]*)"')
+                print(sent, #__sent.messages[1].content)
+                local shown = __out[4]
+                print(shown:byte(1), shown:byte(6), #shown)
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("caf\\u00E9\t5", "39\t233\t8"), result.out().subList(result.out().size() - 2, result.out().size()),
+                "é goes out as one UTF-8 character; curly quotes come back plain, é as the screen's own byte, a character it lacks as ?");
+    }
+
+    @Test
+    void keyStoresOrRemovesTheKeyAndNeverShowsIt() throws IOException {
+        LuaRun.Result stored = assist("__typed = { \"sk-new-secret\" }", "print(settings.get(\"assist.key\"))", "key");
+        assertNull(stored.error());
+        assertEquals("> key stored.", stored.out().get(3));
+        assertTrue(stored.out().subList(0, 4).stream().noneMatch(line -> line.contains("sk-new-secret")), stored.out().toString());
+        assertEquals("sk-new-secret", stored.out().get(4));
+        LuaRun.Result removed = assist("__typed = { \"\" }", "print(tostring(settings.get(\"assist.key\")))", "key");
+        assertEquals(List.of("> key removed.", "nil"), removed.out().subList(3, 5));
+    }
+
+    @Test
+    void modelShowsOrSetsTheModelAndRefusesAnyOther() throws IOException {
+        assertEquals(List.of("> model: haiku"), assist("", "", "model").out());
+        assertEquals(List.of("> model: sonnet", "sonnet"), assist("", "print(settings.get(\"assist.model\"))", "model", "sonnet").out());
+        assertEquals(List.of("ERR: > no model \"gpt\". Choose haiku or sonnet.", "haiku"),
+                assist("", "print(settings.get(\"assist.model\"))", "model", "gpt").out());
+    }
+
+    @Test
+    void newForgetsTheConversationThenTalks() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["/.assist/session.json"] = '{"messages":[{"role":"user","content":"old"}]}'
+                __typed = { "exit" }
+                """, "print(tostring(__files[\"/.assist/session.json\"]))", "new");
+        assertNull(result.error());
+        assertEquals(List.of("> conversation forgotten.", HEADER, HINT, "nil"), result.out());
+    }
+
+    @Test
+    void codeFencesAreLeftOutAndTheirLinesMarked() throws IOException {
+        LuaRun.Result result = LuaRun.run(prelude(), "lines.lua", """
+                local assist = require "vr.assist"
+                for _, line in ipairs(assist.lines("> one\\n```lua\\nx = 1\\n```\\ntwo\\n\\n")) do print(line.text, line.code) end
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("> one\tfalse", "x = 1\ttrue", "two\tfalse"), result.out());
+    }
+
+    @Test
+    void thePersonaKeepsTheDaemonToFactsFromTheReferenceAndOutOfTheStory() throws IOException {
+        String persona = rom("modules/main/vr/assist.lua");
+        assertTrue(persona.contains("Never invent a function, a block or a number."));
+        assertTrue(persona.contains("You know nothing of the world's story."));
+        assertTrue(persona.contains("at most 12 lines"));
+    }
+}

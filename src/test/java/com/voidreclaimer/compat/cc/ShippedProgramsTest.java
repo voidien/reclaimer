@@ -95,7 +95,7 @@ class ShippedProgramsTest {
         }
     }
 
-    /** The autorun file completes {@code vr}'s commands from a list of its own, and sets the completion of the two programs it names by their ROM path. */
+    /** The autorun file completes {@code vr}'s commands from a list of its own, and sets the completion of the three programs it names by their ROM path. */
     @Test
     void theCompletionOfVrListsTheCommandsVrRunsAndNamesProgramsInTheRom() throws IOException {
         Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
@@ -110,7 +110,7 @@ class ShippedProgramsTest {
         expected.add("help");
         assertEquals(expected, completed, "the completion lists the commands vr runs, and help, which vr also takes");
         Set<String> paths = all(Pattern.compile("setCompletionFunction\\(\"rom/programs/(\\w+)\\.lua\""), autorun);
-        assertEquals(Set.of("vr", "mine"), paths, "the programs the autorun file completes");
+        assertEquals(Set.of("vr", "mine", "assist"), paths, "the programs the autorun file completes");
         for (String path : paths) {
             assertTrue(Files.isRegularFile(ROOT.resolve(ROM + "programs/" + path + ".lua")), "CC finds a completion by the program's ROM path: no " + path);
         }
