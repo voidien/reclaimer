@@ -47,6 +47,12 @@ public final class ArScene {
         return new ArScene(groups);
     }
 
+    /** Puts the scene back as {@code saved}, a {@link #copy} of it: a batch refused whole ({@link ArEdits#addAll}). */
+    void restore(ArScene saved) {
+        groups.clear();
+        groups.putAll(saved.groups);
+    }
+
     /** Its groups by name, in the order first made. */
     public Map<String, ArGroup> groups() {
         return Collections.unmodifiableMap(groups);

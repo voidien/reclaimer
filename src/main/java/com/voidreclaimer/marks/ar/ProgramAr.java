@@ -1,5 +1,6 @@
 package com.voidreclaimer.marks.ar;
 
+import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.display.Displays;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
@@ -11,7 +12,9 @@ import com.voidreclaimer.network.DisplayScenePayload;
 import com.voidreclaimer.network.PlayerCache;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -147,6 +150,25 @@ public final class ProgramAr {
     /** {@link #add} with a shape that was read. */
     public static ProgramHud.Result add(MinecraftServer server, ProgramHud.Caller caller, String group, String name, ArShape shape) {
         return add(server, caller, group, name, shape, ArScene.BAD_SHAPE);
+    }
+
+    /**
+     * {@link ArEdits#addAll}: puts every one of {@code objects} in the layer {@code group} as one change toward the rate, refused whole, its
+     * changes sent together in one bundle. Null when done, or the refusal: the first refused object's with its id, or the call's.
+     */
+    public static @Nullable DisplayTarget.Refusal addAll(MinecraftServer server, ProgramHud.Caller caller, String group,
+            List<ArEdits.Entry> objects) {
+        DisplayTarget.Refusal[] refused = {null};
+        ProgramHud.Result result = draw(server, caller, (player, scene) -> {
+            List<DisplayChange> changes = new ArrayList<>();
+            refused[0] = ArEdits.addAll(scene, caller.id(), group, objects, ArLimits.current(), changes::add);
+            if (!changes.isEmpty()) {
+                PacketDistributor.sendToPlayer(player, new DisplayScenePayload(changes.getFirst()), changes.stream().skip(1)
+                        .map(DisplayScenePayload::new).toArray(DisplayScenePayload[]::new));
+            }
+            return refused[0] == null ? null : refused[0].why();
+        });
+        return result.done() ? null : refused[0] != null ? refused[0] : new DisplayTarget.Refusal(result.why(), null);
     }
 
     /** {@link ArEdits#remove}: takes the shape {@code name} out of the group {@code group}. */

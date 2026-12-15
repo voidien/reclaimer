@@ -5,10 +5,12 @@ import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.ProgramHud;
 import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.world.level.Level;
@@ -97,6 +99,17 @@ public final class WorldDisplay implements DisplayTarget {
     public Edit put(DisplayComputer computer, String name, String layer, String id, Map<?, ?> object) {
         ArTables.Read<ArShape> read = ArTables.shape(object);
         return () -> why(ProgramAr.add(computer.server(), caller(computer), layer, id, read.value(), read.why() == null ? ArScene.BAD_SHAPE : read.why()));
+    }
+
+    /** One change: {@link ProgramAr#addAll}, its tables read here. */
+    @Override
+    public Batch putAll(DisplayComputer computer, String name, String layer, SortedMap<String, Map<?, ?>> objects) {
+        List<ArEdits.Entry> entries = new ArrayList<>();
+        objects.forEach((id, object) -> {
+            ArTables.Read<ArShape> read = ArTables.shape(object);
+            entries.add(new ArEdits.Entry(id, read.value(), read.why() == null ? ArScene.BAD_SHAPE : read.why()));
+        });
+        return () -> ProgramAr.addAll(computer.server(), caller(computer), layer, entries);
     }
 
     @Override

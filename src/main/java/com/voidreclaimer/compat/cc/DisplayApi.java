@@ -16,6 +16,7 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -154,6 +155,38 @@ final class DisplayApi implements ILuaAPI {
                 return MethodResult.of(false, unsupported);
             }
             return run(context, target.put(computer(), name, layer, object, table));
+        }
+
+        /**
+         * {@code putAll(layer, objects)}: every object of {@code objects} (id to object table) put in the layer as one change toward the
+         * rate, checked whole: {@code true}, or {@code false}, why and the first refused id in id order with nothing changed. An empty
+         * table is {@code true} and counts nothing; more than the display keeps is {@code too_many_objects}, uncounted.
+         */
+        @LuaFunction
+        public final MethodResult putAll(ILuaContext context, IArguments args) throws LuaException {
+            String layer = args.getString(0);
+            Map<?, ?> table = args.getTable(1);
+            if (table.size() > target.mostInBatch()) {
+                return MethodResult.of(false, Displays.TOO_MANY_OBJECTS);
+            }
+            SortedMap<String, Map<?, ?>> objects = Displays.batch(table);
+            if (objects == null) {
+                throw new LuaException("bad argument #2 (a table of string ids to object tables expected)");
+            }
+            if (objects.isEmpty()) {
+                return MethodResult.of(true);
+            }
+            String unsupported = Displays.firstUnsupported(target.capabilities(), objects);
+            if (unsupported != null) {
+                return MethodResult.of(false, Displays.UNSUPPORTED, unsupported);
+            }
+            DisplayTarget.Batch batch = target.putAll(computer(), name, layer, objects);
+            return context.executeMainThreadTask(() -> {
+                DisplayTarget.Refusal refused = batch.apply();
+                MethodResult result = refused == null ? MethodResult.of(true)
+                        : refused.id() == null ? MethodResult.of(false, refused.why()) : MethodResult.of(false, refused.why(), refused.id());
+                return result.getResult();
+            });
         }
 
         /** {@code remove(layer, id)}: takes the object out of the layer. */
