@@ -121,6 +121,7 @@ public final class CCRealComputerGameTests {
     private static final int INTERCEPT_COMPUTER = 5_226_041;
     private static final int ASSIST_COMPUTER = 5_226_042;
     private static final int ASSIST_RUN_COMPUTER = 5_226_043;
+    private static final int ASSIST_MONITOR_COMPUTER = 5_226_044;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -418,6 +419,58 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(lines.equals(List.of("echo hi: ended | from the daemon", "slow wait: stopped after 1s nil")),
                         "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * The daemon's {@code run_program} on a real computer with CC's own Monitor beside it: a program that finds the monitor and writes on
+     * it runs, and what it drew comes back after what it printed, under the monitor's own name. Real {@code peripheral.find},
+     * {@code peripheral.wrap} and monitor underneath, whose calls the unit tests stand in for; and the real {@code peripheral.call} is
+     * back once the run ends.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerReadsBackWhatTheDaemonsProgramDrewOnARealMonitor(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(527_800, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Block monitor = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "monitor_normal"));
+            helper.assertTrue(monitor != Blocks.AIR, "CC's Monitor block is not registered");
+            level.setBlock(computerAt.east(), monitor.defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                WritableMount programs = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + ASSIST_MONITOR_COMPUTER, 1_000_000L);
+                write(programs, "wall.lua", """
+                        local m = peripheral.find("monitor")
+                        m.clear()
+                        m.setCursorPos(2, 2)
+                        m.write("on the wall")
+                        print("drawn")
+                        """);
+                folder = startComputerWith(helper, level, computerAt, ASSIST_MONITOR_COMPUTER, wrapped("""
+                        local assist = require "vr.assist"
+                        local call = peripheral.call
+                        local result = assist.use({ id = "m", name = "run_program", input = { command = "wall" } }, function() return true end)
+                        term.clear()
+                        term.setCursorPos(1, 1)
+                        local name = peripheral.getName(peripheral.find("monitor"))
+                        local said, drawn = result.content:match("^(.-)\\n\\nmonitor " .. name .. ":\\n(.*)$")
+                        print("said " .. tostring(said and (said:gsub("\\n", " | "))))
+                        print("drawn [" .. tostring(drawn) .. "]")
+                        print("back " .. tostring(peripheral.call == call))
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                // A lone monitor is 7 characters wide at its first scale: the copy keeps what the monitor itself could show.
+                helper.assertTrue(lines.equals(List.of("said wall: ended | drawn", "drawn [ on the]", "back true")),
+                        "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
             });
         });
     }

@@ -44,7 +44,7 @@ function assist.persona(name)
     "Plain ASCII only: no Markdown headings, bold, lists with symbols or tables, no emoji, no curly quotes. Put code in ```lua fences.",
     'Facts: the reference above lists every Void Reclaimer function on its blocks. Use only functions you find there or in CC: Tweaked\'s own API. If you are not sure a function exists, say so and point to "help vr/<topic>". Never invent a function, a block or a number.',
     "Tools: list_peripherals shows what is attached; call it before writing code for a block. read_docs reads a block's page of the reference before you use its functions. list_files and read_file read this computer's files. write_file saves a program; the player is asked before a file is replaced. check compiles a file: run it after each write_file and fix what it reports.",
-    "run_program runs a command on this computer once the player says yes, and hands back what it printed. Say in one line what it will do first. Keep runs short: a program still going after the seconds you give is stopped, though what it told a block to do goes on.",
+    "run_program runs a command on this computer once the player says yes, and hands back what it printed, then what it drew on each monitor. Say in one line what it will do first. Keep runs short: a program still going after the seconds you give is stopped, though what it told a block to do goes on.",
     "Before you give a program that moves a ship or changes a block, say in one line what it will do.",
     "You know nothing of the world's story. If asked, say it is outside your logs.",
   }, "\n")
@@ -285,7 +285,7 @@ assist.TOOLS = {
     input_schema = object({ path = path(), content = { type = "string", description = "The whole file." } }, { "path", "content" }) },
   { name = "check", description = "Compiles a Lua file on this computer without running it: ok, or the first error with its line.",
     input_schema = object({ path = path() }, { "path" }) },
-  { name = "run_program", description = "Runs a shell command on this computer once the player says yes, then gives what it printed and how it ended.",
+  { name = "run_program", description = "Runs a shell command on this computer once the player says yes, then gives how it ended, what it printed and what it drew on each monitor.",
     input_schema = object({
       command = { type = "string", description = "The command, as the player would type it, such as dock or goto 10 80 -5." },
       seconds = { type = "integer", description = "How long it may run before it is stopped: 1 to 60; 10 if left out." },
@@ -427,6 +427,58 @@ end
 -- The calls that change what a screen shows, made on the hidden window too.
 local MIRRORED = { write = true, blit = true, clear = true, clearLine = true, scroll = true, setCursorPos = true }
 
+-- Copies what a program draws on monitors, attached or over a wired network, onto a hidden window for each, from when it starts.
+-- Every call on a wrapped monitor goes through peripheral.call (peripheral.wrap's methods call it by name), so only that is swapped.
+-- stop() puts peripheral.call back and gives each monitor drawn on and its window, in the order first drawn on.
+local function mirror_monitors(parent)
+  local call = peripheral.call
+  local windows, order = {}, {}
+  local function window_of(name)
+    if windows[name] == nil then
+      windows[name] = false
+      if peripheral.hasType(name, "monitor") then
+        local width, height = call(name, "getSize")
+        local win = window.create(parent, 1, 1, width, height, false)
+        win.setCursorPos(call(name, "getCursorPos"))
+        windows[name] = win
+        order[#order + 1] = name
+      end
+    end
+    return windows[name]
+  end
+  peripheral.call = function(name, method, ...)
+    local copied = type(name) == "string" and (MIRRORED[method] or method == "setTextScale")
+    -- The copy is made before the monitor's first call, so it starts at the monitor's cursor. A copy that fails never stops the
+    -- program: the monitor did what it was told.
+    local made, win = false, nil
+    if copied then
+      made, win = pcall(window_of, name)
+    end
+    win = made and win
+    local result = table.pack(call(name, method, ...))
+    if win then
+      local args = table.pack(...)
+      pcall(function()
+        if method == "setTextScale" then
+          local width, height = call(name, "getSize")
+          win.reposition(1, 1, width, height)
+        else
+          win[method](table.unpack(args, 1, args.n))
+        end
+      end)
+    end
+    return table.unpack(result, 1, result.n)
+  end
+  return function()
+    peripheral.call = call
+    local out = {}
+    for i, name in ipairs(order) do
+      out[i] = { name = name, win = windows[name] }
+    end
+    return out
+  end
+end
+
 function run.run_program(input, ask)
   local command = tostring(input.command or "")
   if not command:match("%S") then
@@ -455,8 +507,9 @@ function run.run_program(input, ask)
     end
   end
   local before = term.redirect(both)
+  local stop = mirror_monitors(parent)
   local ended, ok = "stopped after " .. seconds .. "s", nil
-  parallel.waitForAny(function()
+  local ran, err = pcall(parallel.waitForAny, function()
     ok = shell.run(command)
     ended = ok and "ended" or "ended with an error"
   end, function()
@@ -466,7 +519,16 @@ function run.run_program(input, ask)
     until id == timer
   end)
   term.redirect(before)
-  return string.format("%s: %s\n%s", command, ended, shown(win))
+  local monitors = stop()
+  if not ran then
+    error(err, 0)
+  end
+  local out = { string.format("%s: %s\n%s", command, ended, shown(win)) }
+  for _, monitor in ipairs(monitors) do
+    local text = shown(monitor.win)
+    out[#out + 1] = string.format("\nmonitor %s:\n%s", monitor.name, text ~= "" and text or "(blank)")
+  end
+  return table.concat(out, "\n")
 end
 
 --- Runs one tool the daemon called: the tool_result block to send back. ask(question) asks the player and is true for a yes.

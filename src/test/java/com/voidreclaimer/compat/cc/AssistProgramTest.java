@@ -572,7 +572,7 @@ class AssistProgramTest {
      */
     private static final String SCREEN = """
             function screen(w, h)
-              local lines, x, y = {}, 1, 1
+              local lines, x, y, w0, h0 = {}, 1, 1, w, h
               local function blank() return string.rep(" ", w) end
               for i = 1, h do lines[i] = blank() end
               local t = {}
@@ -589,6 +589,12 @@ class AssistProgramTest {
               function t.clear() for i = 1, h do lines[i] = blank() end end
               function t.scroll(n) for _ = 1, n do table.remove(lines, 1) lines[h] = blank() end end
               function t.getLine(i) return lines[i] end
+              function t.reposition(_, _, nw, nh)
+                w, h = nw, nh
+                for i = 1, h do lines[i] = ((lines[i] or "") .. blank()):sub(1, w) end
+                for i = h + 1, #lines do lines[i] = nil end
+              end
+              function t.setTextScale(scale) t.reposition(1, 1, math.floor(w0 / scale), math.floor(h0 / scale)) end
               function t.isColour() return false end
               function t.setTextColour() end
               function t.setCursorBlink() end
@@ -615,6 +621,7 @@ class AssistProgramTest {
             shell = { run = function(command)
               __ran = command
               if __runForever then while true do coroutine.yield() end end
+              if __program then __program() end
               local t = term.current()
               t.write("hello " .. command)
               local _, y = t.getCursorPos()
@@ -623,6 +630,24 @@ class AssistProgramTest {
             end }
             __screen.write("old chat")
             __screen.setCursorPos(1, 2)
+            """;
+
+    /**
+     * A monitor on top for run_program: {@code __monitor} is a 12 x 3 screen with "old" on its first line and the cursor below it;
+     * {@code peripheral.call} reaches it, gives 7 for the helm's {@code getSpeed} on back, and is kept as {@code __call}. The program run
+     * is {@code __program}.
+     */
+    private static final String MONITOR = SCREEN + """
+            __monitor = screen(12, 3)
+            __monitor.write("old")
+            __monitor.setCursorPos(1, 2)
+            peripheral.hasType = function(name, kind) return name == "top" and kind == "monitor" end
+            peripheral.call = function(name, method, ...)
+              if name == "top" then return __monitor[method](...) end
+              if name == "back" and method == "getSpeed" then return 7 end
+              error("no peripheral " .. tostring(name), 0)
+            end
+            __call = peripheral.call
             """;
 
     private static String run(String input) {
@@ -651,6 +676,49 @@ class AssistProgramTest {
         assertEquals("p\tdock: ended with an error\nhello dock\tnil", last(use(SCREEN + "__runOk = false\n", run("{\"command\":\"dock\"}"), true)));
         LuaRun.Result stopped = use(SCREEN + "__runForever = true\n", run("{\"command\":\"goto 1 2 3\",\"seconds\":3}"), true);
         assertEquals(List.of("ASK Let the daemon run: goto 1 2 3 (up to 3s)? (y/n) ", "p\tgoto 1 2 3: stopped after 3s\n\tnil"), stopped.out());
+    }
+
+    @Test
+    void runProgramReadsBackWhatTheProgramDrewOnAMonitorAfterWhatItPrinted() throws IOException {
+        LuaRun.Result result = use(MONITOR + """
+                __program = function() peripheral.call("top", "write", "hi") peripheral.call("top", "setCursorPos", 3, 3) peripheral.call("top", "write", "ok") end
+                """, run("{\"command\":\"dock\"}"), true, """
+                print(__monitor.getLine(1), __monitor.getLine(2), tostring(peripheral.call == __call))
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("ASK Let the daemon run: dock (up to 10s)? (y/n) ", "p\tdock: ended\nhello dock\n\nmonitor top:\nhi\n  ok\tnil",
+                "old         \thi          \ttrue"), result.out(),
+                "the copy starts blank at the monitor's cursor, the monitor itself drew it all, and peripheral.call is put back");
+    }
+
+    @Test
+    void runProgramListsOnlyMonitorsDrawnOnAndPassesOtherCallsThrough() throws IOException {
+        LuaRun.Result result = use(MONITOR + """
+                __program = function() __size = peripheral.call("top", "getSize") __speed = peripheral.call("back", "getSpeed") end
+                """, run("{\"command\":\"dock\"}"), true, "print(__size, __speed)");
+        assertEquals(List.of("ASK Let the daemon run: dock (up to 10s)? (y/n) ", "p\tdock: ended\nhello dock\tnil", "12\t7"), result.out());
+        assertEquals("p\tdock: ended\nhello dock\n\nmonitor top:\n(blank)\tnil", last(use(MONITOR + """
+                __program = function() peripheral.call("top", "clear") end
+                """, run("{\"command\":\"dock\"}"), true)), "a monitor cleared and left blank is still named");
+    }
+
+    @Test
+    void runProgramFollowsAMonitorsTextScale() throws IOException {
+        assertEquals("p\tdock: ended\nhello dock\n\nmonitor top:\nlow\tnil", last(use(MONITOR + """
+                __program = function()
+                  peripheral.call("top", "setTextScale", 0.5)
+                  peripheral.call("top", "setCursorPos", 1, 6)
+                  peripheral.call("top", "write", "low")
+                end
+                """, run("{\"command\":\"dock\"}"), true)), "at half scale the 12 x 3 monitor is 24 x 6, so row 6 is kept");
+    }
+
+    @Test
+    void runProgramPutsTheTerminalAndPeripheralCallBackWhenTheRunFails() throws IOException {
+        LuaRun.Result result = use(MONITOR + """
+                __program = function() peripheral.call("top", "write", "hi") error("boom", 0) end
+                """, run("{\"command\":\"dock\"}"), true, "print(tostring(peripheral.call == __call), tostring(__current == __screen))");
+        assertEquals(List.of("ASK Let the daemon run: dock (up to 10s)? (y/n) ", "p\tboom\ttrue", "true\ttrue"), result.out());
     }
 
     @Test
