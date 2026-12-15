@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-14.
+Last updated 2026-12-15.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -13,8 +13,9 @@ Last updated 2026-12-14.
 - **Open at 12-12's end:** parked: hold-login-load (c64866e16; known issue `login-aboard-moved-vessel`), join-on-moving-deck (w82); the let-go pull back (`mp-held-release-late-packet`) fixed by `ship-leave-grace`; the pull back off a fast deck (`mp-sable-carried-pullback`) fixed by `carried-drift-grace`.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
-- The owner's perf asks of 2026-12-01 and 12-02 are built (moved to `docs/history/handoff-built-2026-12-01-to-02.md`); left: the body host's renderer (`n1202b-perf-body-host-render`, Later); the orbit scene's decks in a dust cloud were fixed by `scene-decks-no-drag` (2026-12-10).
-- **A guest back aboard an orbiting vessel (2026-12-12):** the LAN look is done: a guest who logs back in while their vessel is behind is now carried by its catch-up and their client takes the kick (crew-login-behind). The kick is now the hull's speed for such a guest (rejoin-kick). A catch-up now waits for such a guest's client to confirm where it is (kick-resend), and the guest lives; since rejoin-dampener-frame (12-12) they keep the vessel's frame until they first steer and are set at their place on the hull as they woke (LAN look: kept with the deck 55 s); left: a ~13-block jump at first (`rejoin-carried-drift-out`); a hovering guest (`rejoin-hovering-guest-left`) and the row n1212c-q-carried-deck-after-steer.
+- The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
+- **A guest back aboard an orbiting vessel (2026-12-12):** built through `rejoin-dampener-frame`; left: `rejoin-carried-drift-out`, `rejoin-hovering-guest-left` and the row n1212c-q-carried-deck-after-steer (the whole state: `docs/history/handoff-built-2026-12-12.md`).
+- **The display scene API (the owner, 2026-12-15):** the Mk II's `ar` global became one `display` API over monitors, Holo Projectors, the 2D HUD and the Mk II's AR, each with its own renderer; all 17 calls answered (https://claude.ai/artifact/BHeUixwEGwLvmxtFed9DaT); the design and the PR order: `docs/design/ui.md`, "Display scene API". The HUD Link Mk II is built; `display-core` is next, then `ar-render`.
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
 - **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen: `python3 tools/ci_gh.py` reads it (`docs/testing.md`, "CI"). The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
 
@@ -26,7 +27,7 @@ Last updated 2026-12-14.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on 3cec1ee98 (2026-12-15, on GitHub Actions, 883 s: batch order seed 1022107369; run 49625124308). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on d8625ad8c (2026-12-15, on GitHub Actions, 1057 s: batch order seed 3630324440; run 49656943250). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". The count of game-code merges since is read from git, never written here: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 

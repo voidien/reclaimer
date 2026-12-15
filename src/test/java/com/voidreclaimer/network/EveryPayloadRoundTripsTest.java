@@ -185,6 +185,10 @@ class EveryPayloadRoundTripsTest {
         s.put("HudPanelsPayload", () -> new HudPanelsPayload(List.of(new com.voidreclaimer.marks.ProgramPanel(12, "Reactor",
                 List.of(new com.voidreclaimer.marks.ProgramPanel.Line(1, "Fuel 82%", 0x55FF55), new com.voidreclaimer.marks.ProgramPanel.Line(3, "Online", -1)),
                 List.of(new com.voidreclaimer.marks.ProgramPanel.Gauge(2, "Heat", 0.3f, -1))))));
+        s.put("DisplayScenePayload", () -> new DisplayScenePayload(new com.voidreclaimer.marks.display.DisplayChange.Layer(VoidReclaimer.id("world"), 12, "hull",
+                com.voidreclaimer.marks.ar.ArGroup.NEW.update(com.voidreclaimer.marks.ar.ArGroup.Options.NONE
+                        .withFrame(com.voidreclaimer.marks.ar.ArGroup.Frame.VESSEL).withVessel(SHIP.toString()).withPlace(1.5, -2.25, 3.125)
+                        .withYaw(45).withScale(2).withShown(false)))));
         s.put("GravityFieldsPayload", () -> new GravityFieldsPayload(
                 List.of(new GravitySync.Sent(GravityMode.PLANE, Optional.of(SHIP), new Vec3(1.5e7 + 0.5, 64.5, 2.5), Direction.WEST, 41.2, -0.04,
                         Optional.of(new Vec3(3.5, 4.5, 5.5)))),

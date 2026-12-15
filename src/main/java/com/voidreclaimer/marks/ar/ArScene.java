@@ -15,17 +15,17 @@ import net.minecraft.network.codec.StreamCodec;
  * ({@link ArLimits}): {@code cc.arShapes} shapes, {@code cc.arTriangles} triangles and {@code cc.arGroups} groups over the whole scene.
  * A new shape or group past them is refused; a shape replaced counts only what it adds or takes away, so one already there may always
  * change into one no bigger. Every change says null when done, or why not as a program reads it, in the style of {@code marks/ProgramHud}.
- * Pure; kept by the {@code ar} API on the server thread (the {@code ar-api} PR) and never saved.
+ * Pure; kept by the {@code world} display on the server thread ({@link ProgramAr}) and never saved.
  */
 public final class ArScene {
     /** Refusals, as a program reads them. */
     public static final String FULL = "full";
     public static final String TOO_MANY_TRIANGLES = "too_many_triangles";
-    public static final String TOO_MANY_GROUPS = "too_many_groups";
-    public static final String NO_SUCH_GROUP = "no_such_group";
-    public static final String NO_SUCH_SHAPE = "no_such_shape";
-    public static final String BAD_SHAPE = "bad_shape";
-    public static final String BAD_GROUP = "bad_group";
+    public static final String TOO_MANY_GROUPS = "too_many_layers";
+    public static final String NO_SUCH_GROUP = "no_such_layer";
+    public static final String NO_SUCH_SHAPE = "no_such_object";
+    public static final String BAD_SHAPE = "bad_object";
+    public static final String BAD_GROUP = "bad_layer";
     public static final String UNNAMED = "unnamed";
     public static final String BAD_NAME = "bad_name";
     /** The longest group or shape name, in characters. */
@@ -144,7 +144,7 @@ public final class ArScene {
     }
 
     /** Why {@code name} can't name a group or shape, or null when it can: {@link #UNNAMED} when blank, {@link #BAD_NAME} when too long. */
-    static @Nullable String badName(String name) {
+    public static @Nullable String badName(String name) {
         if (name.isBlank()) {
             return UNNAMED;
         }

@@ -94,12 +94,15 @@ class HudGateTest {
 
     @Test
     void theReportSaysWhoseSwitchItIsAndWhatWaits() {
-        List<String> waiting = HudGate.report(true, true, false);
+        List<String> waiting = HudGate.report(true, true, false, false);
         assertEquals("hud.needsLink: true (the server's)", waiting.get(0));
         assertEquals("HUD Link fitted: no; HUD complete: no", waiting.get(1));
-        assertTrue(waiting.get(2).contains("void_reclaimer:death_marker"), waiting.get(2));
-        assertTrue(waiting.get(3).contains("right_of_hotbar/pilot"), waiting.get(3));
-        assertFalse(waiting.get(3).contains("ring_stop"), waiting.get(3));
-        assertEquals(List.of("hud.needsLink: false (this game's file)", "HUD Link fitted: no; HUD complete: yes"), HudGate.report(false, false, false));
+        assertEquals("AR drawn (#void_reclaimer:ar_links): no", waiting.get(2));
+        assertTrue(waiting.get(3).contains("void_reclaimer:death_marker"), waiting.get(3));
+        assertTrue(waiting.get(4).contains("right_of_hotbar/pilot"), waiting.get(4));
+        assertFalse(waiting.get(4).contains("ring_stop"), waiting.get(4));
+        assertEquals(List.of("hud.needsLink: false (this game's file)", "HUD Link fitted: no; HUD complete: yes", "AR drawn (#void_reclaimer:ar_links): no"),
+                HudGate.report(false, false, false, false));
+        assertEquals("AR drawn (#void_reclaimer:ar_links): yes", HudGate.report(false, false, true, true).get(2));
     }
 }

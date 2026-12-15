@@ -169,9 +169,9 @@ class ArSceneTest {
                 .withYaw(90).withPitch(10).withRoll(-5).withScale(2).withAnchor(ArGroup.Anchor.HEAD), LIMITS));
         assertNull(scene.setGroup("dock", ArGroup.Options.NONE.withY(7), LIMITS));
         ArGroup group = scene.groups().get("dock");
-        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, "ship-1", 1, 7, 3, 90, 10, -5, 2, Map.of("frame", box())), group);
+        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, "ship-1", 1, 7, 3, 90, 10, -5, 2, true, Map.of("frame", box())), group);
         assertNull(scene.setGroup("dock", ArGroup.Options.NONE.withVessel(ArGroup.Options.OWN_VESSEL), LIMITS));
-        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, null, 1, 7, 3, 90, 10, -5, 2, Map.of("frame", box())),
+        assertEquals(new ArGroup(ArGroup.Frame.VESSEL, ArGroup.Anchor.HEAD, null, 1, 7, 3, 90, 10, -5, 2, true, Map.of("frame", box())),
                 scene.groups().get("dock"), "the computer's own vessel could not be asked for again, or the rest was not kept");
         assertEquals(ArGroup.NEW.update(ArGroup.Options.NONE), ArGroup.NEW);
         assertEquals(1, ArGroup.NEW.scale());
@@ -358,5 +358,15 @@ class ArSceneTest {
         sizes.put("one mesh", bytes(List.of(), true));
         System.out.println("AR scene bytes at the highest limits: " + sizes);
         sizes.forEach((what, bytes) -> assertTrue(bytes <= PACKET, what + " at the highest limits take " + bytes + " bytes, past " + PACKET));
+    }
+
+    /**
+     * The refusal words a program reads say layer and object, as the calls do (the owner's answer on {@code n1215l-display-core-words},
+     * the {@code display-words} PR); {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} list them.
+     */
+    @Test
+    void theRefusalWordsSayLayerAndObject() {
+        assertEquals(List.of("no_such_layer", "too_many_layers", "bad_layer", "no_such_object", "bad_object"),
+                List.of(ArScene.NO_SUCH_GROUP, ArScene.TOO_MANY_GROUPS, ArScene.BAD_GROUP, ArScene.NO_SUCH_SHAPE, ArScene.BAD_SHAPE));
     }
 }
