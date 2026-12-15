@@ -2,6 +2,8 @@ assist talks with this computer's maintenance daemon: a language model that help
 
 It needs the computer's HTTP API and your own Anthropic API key. Each message sends what you type, the computer's name and that reference to api.anthropic.com, billed to your key; the first time, assist says so and asks before it sends anything. The key stays in this computer's settings, where anyone who can use the computer, and the server's admins, can read it. The conversation is kept on this computer, in /.assist, until "assist new".
 
+The daemon looks for itself, and a grey line shows each look: it lists the blocks attached, reads the reference's pages and this computer's files, writes programs and checks that they compile. It asks you before it replaces a file or writes a startup file, and you can say no. It never runs anything (it tells you what to type), and never reads the settings, where your key is, or its own conversation.
+
 After each reply a grey line counts the tokens: what was sent, the part read from the cache (cheaper), and what came back.
 
 ex:
