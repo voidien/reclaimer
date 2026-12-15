@@ -1,5 +1,6 @@
 package com.voidreclaimer.marks;
 
+import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.ar.ArScene;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -237,6 +238,40 @@ public final class ProgramPanels {
         into.objects.put(id, item);
         store(computer, boot, panel, scene);
         return null;
+    }
+
+    /** One object of a {@code putAll}: its id and its placed item, or null and why it was refused before it reached the scene. */
+    public record Entry(String id, @Nullable HudScene.Item item, @Nullable String why) {}
+
+    /**
+     * {@code putAll} (the {@code display-putall} PR): puts each of {@code objects}, in their order, as {@link #putObject} puts one. When one
+     * is refused (or one throws), the computer's panel and scene are put back as they were and the answer is its refusal with its id: nothing changes.
+     */
+    public @Nullable DisplayTarget.Refusal putObjects(int computer, long boot, String title, String layer, List<Entry> objects, int mostLines,
+            int mostGauges) {
+        Drawn before = byComputer.get(computer);
+        Drawn saved = before == null ? null : new Drawn(before.boot(), before.panel(), before.scene().copy());
+        boolean done = false;
+        try {
+            for (Entry entry : objects) {
+                String why = entry.item() == null ? (entry.why() == null ? ArScene.BAD_SHAPE : entry.why())
+                        : putObject(computer, boot, title, layer, entry.id(), entry.item(), mostLines, mostGauges);
+                if (why != null) {
+                    return new DisplayTarget.Refusal(why, entry.id());
+                }
+            }
+            done = true;
+            return null;
+        } finally {
+            // A refusal, or a throw mid-batch: the panel and scene go back as they were.
+            if (!done) {
+                if (saved == null) {
+                    byComputer.remove(computer);
+                } else {
+                    byComputer.put(computer, saved);
+                }
+            }
+        }
     }
 
     /** Takes the object {@code id} out of the layer {@code layer}, and off the panel: {@code no_such_layer}, {@code no_such_object}. */

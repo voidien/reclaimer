@@ -5,6 +5,8 @@ import com.voidreclaimer.api.display.DisplayCapabilities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +25,35 @@ public final class Displays {
     /** {@code display.get} of a name this computer reaches no display by. */
     public static final String NO_DISPLAY = "no_display";
 
+    /** A {@code putAll} of more objects than the display keeps ({@code DisplayTarget.mostInBatch}): refused whole, never cut. */
+    public static final String TOO_MANY_OBJECTS = "too_many_objects";
+
     private Displays() {}
+
+    /**
+     * A {@code putAll}'s table as id to object table in id order (Java's string order, Lua's for plain ASCII ids), or null when a key is
+     * not a string or a value not a table: a program's mistake, which the global throws as a Lua error.
+     */
+    public static @Nullable SortedMap<String, Map<?, ?>> batch(Map<?, ?> table) {
+        SortedMap<String, Map<?, ?>> out = new TreeMap<>();
+        for (Map.Entry<?, ?> entry : table.entrySet()) {
+            if (!(entry.getKey() instanceof String id) || !(entry.getValue() instanceof Map<?, ?> object)) {
+                return null;
+            }
+            out.put(id, object);
+        }
+        return out;
+    }
+
+    /** The first id in {@code objects}' order whose object is {@link #unsupportedObject}, or null when the display draws them all. */
+    public static @Nullable String firstUnsupported(DisplayCapabilities capabilities, SortedMap<String, Map<?, ?>> objects) {
+        for (Map.Entry<String, Map<?, ?>> entry : objects.entrySet()) {
+            if (unsupportedObject(capabilities, entry.getValue()) != null) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
 
     /** {@link #UNSUPPORTED} for an object whose {@code kind}, given as text, {@code capabilities} does not list; null otherwise. */
     public static @Nullable String unsupportedObject(DisplayCapabilities capabilities, Map<?, ?> object) {
