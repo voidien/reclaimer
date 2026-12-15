@@ -2,6 +2,7 @@ package com.voidreclaimer.replicator;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.List;
 import java.util.Optional;
@@ -32,9 +33,13 @@ import net.minecraft.world.item.ItemStack;
  * @param id       which job this is among the queue's (i186): a cancel or move from the screen names it, so it acts on this job wherever the
  *                 queue has moved it, and never on another job of the same recipe. Given when queued ({@link ReplicatorLogic#freshId}), never
  *                 {@link #NO_ID}; a job saved before ids came in has {@link #NO_ID}, and is named by its place and recipe as before
+ * @param fromCore the core a HUD Link it took was fitted in, when it took the one from a working core for want of one in the inventory
+ *                 (n1215l-idea-mk2-recipe-core): a Link it makes is fitted there when it finishes, and the one it took goes back there on a
+ *                 cancel, each when that core is still there, working and carries none ({@link Replicator}). Empty for every other job,
+ *                 and for one saved before (2026-12-15), which loads as it was
  */
 public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total,
-                            List<Tag> unreadResults, List<Tag> unreadItems, int id) {
+                            List<Tag> unreadResults, List<Tag> unreadItems, int id, Optional<HudLinks.Place> fromCore) {
     /** The id of a job saved before jobs had ids (2026-11-13), and of one made by a test without one. */
     public static final int NO_ID = 0;
 
@@ -52,11 +57,12 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
             UUIDUtil.CODEC.optionalFieldOf("paid_by").forGetter(ReplicatorJob::paidBy),
             Codec.INT.optionalFieldOf("progress", 0).forGetter(ReplicatorJob::progress),
             Codec.INT.optionalFieldOf("total", 1).forGetter(ReplicatorJob::total),
-            Codec.INT.optionalFieldOf("id", NO_ID).forGetter(ReplicatorJob::id)
-    ).apply(instance, (recipe, single, results, paid, items, paidBy, progress, total, id) -> new ReplicatorJob(recipe,
+            Codec.INT.optionalFieldOf("id", NO_ID).forGetter(ReplicatorJob::id),
+            HudLinks.Place.CODEC.lenientOptionalFieldOf("from_core").forGetter(ReplicatorJob::fromCore)
+    ).apply(instance, (recipe, single, results, paid, items, paidBy, progress, total, id, fromCore) -> new ReplicatorJob(recipe,
             legacy(results, single) ? single.flatMap(either -> either.left()).map(List::of).orElse(List.of()) : results.read(), paid, items.read(),
             paidBy, progress, total, legacy(results, single) ? single.flatMap(either -> either.right()).<List<Tag>>map(List::of).orElse(List.of())
-                    : results.unread(), items.unread(), id)));
+                    : results.unread(), items.unread(), id, fromCore)));
 
     /** Whether a saved job has only the single "result" of before multi-output recipes. */
     private static boolean legacy(ModCodecs.Kept<ItemStack> results, Optional<?> single) {
@@ -65,6 +71,7 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> STACKS = ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list());
     private static final StreamCodec<io.netty.buffer.ByteBuf, Optional<UUID>> BODY = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+    private static final StreamCodec<io.netty.buffer.ByteBuf, Optional<HudLinks.Place>> CORE = ByteBufCodecs.optional(HudLinks.Place.STREAM_CODEC);
 
     /** Written by hand: {@code StreamCodec.composite} stops at six fields. */
     public static final StreamCodec<RegistryFriendlyByteBuf, ReplicatorJob> STREAM_CODEC = StreamCodec.of(
@@ -77,10 +84,11 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
                 ByteBufCodecs.VAR_INT.encode(buf, job.progress);
                 ByteBufCodecs.VAR_INT.encode(buf, job.total);
                 ByteBufCodecs.INT.encode(buf, job.id);
+                CORE.encode(buf, job.fromCore);
             },
             buf -> new ReplicatorJob(ResourceLocation.STREAM_CODEC.decode(buf), STACKS.decode(buf), DustCost.STREAM_CODEC.decode(buf), STACKS.decode(buf),
                     BODY.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), List.of(), List.of(),
-                    ByteBufCodecs.INT.decode(buf)));
+                    ByteBufCodecs.INT.decode(buf), CORE.decode(buf)));
 
     /** A job with nothing kept unread and no id: a test's, or one {@link #withId} names next. */
     public ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total) {
@@ -93,9 +101,20 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
         this(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, NO_ID);
     }
 
+    /** A job that took no Link from a core. */
+    public ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total,
+                         List<Tag> unreadResults, List<Tag> unreadItems, int id) {
+        this(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id, Optional.empty());
+    }
+
     /** This job named {@code id}. */
     public ReplicatorJob withId(int id) {
-        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id);
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id, fromCore);
+    }
+
+    /** This job as one that took the HUD Link fitted at {@code place} ({@link #fromCore}), or none. */
+    public ReplicatorJob withFromCore(Optional<HudLinks.Place> place) {
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id, place);
     }
 
     public ReplicatorJob {
@@ -129,11 +148,11 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
 
     /** This job at {@code progress} ticks of its {@link #total}, keeping its id and what it keeps unread (a test skipping ahead). */
     public ReplicatorJob withProgress(int progress) {
-        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id);
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id, fromCore);
     }
 
     ReplicatorJob advanced(int steps) {
-        return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total, unreadResults, unreadItems, id);
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total, unreadResults, unreadItems, id, fromCore);
     }
 
     /**

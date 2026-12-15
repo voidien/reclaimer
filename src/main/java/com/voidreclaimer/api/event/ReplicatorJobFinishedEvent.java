@@ -9,7 +9,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Fired on the game bus (server side) when a Replicator job finishes, before its items are delivered. The output list
- * may be changed: add, remove or replace stacks. Whatever doesn't fit in the inventory goes to the output buffer.
+ * may be changed: add, remove or replace stacks. Whatever doesn't fit in the inventory goes to the output buffer. A job that took the HUD
+ * Link fitted in the player's core (the Mk II's recipe) first fits the last HUD Link among the outputs back in that core, when it is still
+ * there, working and carries none; that stack then leaves the outputs (docs/design/replicator-and-tools.md).
  */
 public class ReplicatorJobFinishedEvent extends PlayerEvent {
     private final ResourceLocation recipe;

@@ -2102,6 +2102,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
         add("replicator.void_reclaimer.shift_dust", "Dust only, or Shift-click Replicate, pays dust alone.");
+        add("replicator.void_reclaimer.from_core", "Takes the HUD Link from your core: your HUD is off until one is fitted again.");
+        add("replicator.void_reclaimer.from_core_refit", "Takes the HUD Link from your core: your HUD is off until the job ends and fits the new one.");
         add("replicator.void_reclaimer.dust_only", "Dust only");
         add("replicator.void_reclaimer.dust_only.short", "Dust");
         add("replicator.void_reclaimer.dust_only.tooltip", "Pay a design with two prices in dust alone, and keep the parts it could use. A Shift-click on Replicate does the same.");
@@ -2140,6 +2142,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.unreadable", "Unreadable: waits for its mod");
         add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
+        add("message.void_reclaimer.replicator.done_fitted", "Replicated: %s, fitted in your core");
         add("message.void_reclaimer.replicator.locked", "That design is still locked.");
         add("message.void_reclaimer.replicator.queue_full", "Replicator queue is full.");
         add("message.void_reclaimer.replicator.not_enough_dust", "Not enough dust.");

@@ -327,6 +327,105 @@ public final class HudLinks {
         return lines;
     }
 
+    // ---- the Replicator's take (n1215l-idea-mk2-recipe-core) ----------------------------------------------------
+
+    /**
+     * Where a fitted HUD Link sits: the core at {@code mount} of the body {@code depth} deep in {@link BodyData#bodies} (0 the body itself, 1
+     * a body docked in it, and so on). Saved with a Replicator job that took the Link from there, so the job can fit what it makes there.
+     */
+    public record Place(int depth, BodyData.Mount mount) {
+        public static final com.mojang.serialization.Codec<Place> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                com.mojang.serialization.Codec.INT.optionalFieldOf("depth", 0).forGetter(Place::depth),
+                BodyData.Mount.CODEC.fieldOf("mount").forGetter(Place::mount)
+        ).apply(instance, Place::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Place> STREAM_CODEC =
+                net.minecraft.network.codec.StreamCodec.composite(
+                        net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Place::depth,
+                        BodyData.Mount.STREAM_CODEC, Place::mount,
+                        Place::new);
+    }
+
+    /** A HUD Link fitted in a working core ({@link #working}), and where. */
+    public record Working(Place place, ItemStack link) {}
+
+    /**
+     * The HUD Link a working core of {@code body} carries, as {@link HudLink#fitted} counts one (the cores of the innermost docked body, either
+     * core of a Titan), with its place; empty when none does. Pure: the Replicator's screen reads the synced body with it.
+     */
+    public static Optional<Working> working(BodyData body) {
+        List<BodyData> bodies = body.bodies();
+        int depth = bodies.size() - 1;
+        BodyData running = bodies.get(depth);
+        for (BodyData.Mount mount : cores(running)) {
+            HudLink link = running.module(mount).get(ModDataComponents.HUD_LINK.get());
+            if (link != null) {
+                return Optional.of(new Working(new Place(depth, mount), link.stack()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Whether {@code place} is a working core of {@code body}: a core module at that mount of the innermost body, at that depth. */
+    static boolean isWorking(BodyData body, Place place) {
+        List<BodyData> bodies = body.bodies();
+        return place.depth() == bodies.size() - 1 && place.mount().kind() == ModuleKind.CORE && cores(bodies.get(place.depth())).contains(place.mount());
+    }
+
+    /** {@code body} with the body {@code depth} deep in it changed by {@code edit}. */
+    private static BodyData atDepth(BodyData body, int depth, java.util.function.UnaryOperator<BodyData> edit) {
+        return depth == 0 ? edit.apply(body) : body.withDocked(atDepth(body.docked(), depth - 1, edit));
+    }
+
+    /** {@code body} with the Link at {@code place} taken off, or empty when that is not a working core that carries one. */
+    static Optional<BodyData> takenAt(BodyData body, Place place) {
+        if (!isWorking(body, place)) {
+            return Optional.empty();
+        }
+        ItemStack core = body.bodies().get(place.depth()).module(place.mount());
+        return HudLink.carries(core) ? Optional.of(atDepth(body, place.depth(), at -> at.withModule(place.mount(), without(core)))) : Optional.empty();
+    }
+
+    /**
+     * {@code body} with one of {@code link} on the core at {@code place}, or empty: only when {@link #canFit} says {@link Fit#OK}, no working
+     * core carries a Link already (never a swap) and {@code place} is still a working core.
+     */
+    static Optional<BodyData> fittedAt(BodyData body, ItemStack link, Place place) {
+        if (canFit(body, link) != Fit.OK || HudLink.fitted(body) || !isWorking(body, place)) {
+            return Optional.empty();
+        }
+        ItemStack core = body.bodies().get(place.depth()).module(place.mount());
+        return Optional.of(atDepth(body, place.depth(), at -> at.withModule(place.mount(), carrying(core, HudLink.of(link)))));
+    }
+
+    /**
+     * Takes the HUD Link off the working core at {@code place} and gives it back, or empty when that core carries none; the HUD gate and AR
+     * follow, as {@link #remove} does. The Replicator takes it so, for a recipe the inventory can't pay without it.
+     */
+    public static ItemStack takeFrom(ServerPlayer player, Place place) {
+        BodyData body = Bodies.data(player);
+        Optional<BodyData> without = takenAt(body, place);
+        if (without.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack link = body.bodies().get(place.depth()).module(place.mount()).get(ModDataComponents.HUD_LINK.get()).stack();
+        Bodies.store(player, without.get());
+        return link;
+    }
+
+    /**
+     * Fits one of {@code link} on the core at {@code place} and takes it from the stack, when that core is still there, working, and the body
+     * carries no Link ({@link #fittedAt}, every rule of {@link #canFit}); else changes nothing. Gives back whether it went in.
+     */
+    public static boolean fitAt(ServerPlayer player, ItemStack link, Place place) {
+        Optional<BodyData> with = fittedAt(Bodies.data(player), link, place);
+        if (with.isEmpty()) {
+            return false;
+        }
+        Bodies.store(player, with.get());
+        link.shrink(1);
+        return true;
+    }
+
     /** {@code core} with the HUD Link it carries taken off, and the Link, or empty when it carries none. */
     public static ItemStack takeOff(ItemStack core) {
         HudLink link = core.remove(ModDataComponents.HUD_LINK.get());

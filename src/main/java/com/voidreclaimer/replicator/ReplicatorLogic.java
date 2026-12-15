@@ -94,6 +94,15 @@ public final class ReplicatorLogic {
      */
     public static Queued queue(ReplicatorData data, DustData dust, ResourceLocation id, @Nullable ReplicatorRecipe recipe, @Nullable List<ItemStack> items,
                                Optional<UUID> body, int idFrom) {
+        return queue(data, dust, id, recipe, items, body, idFrom, Optional.empty());
+    }
+
+    /**
+     * As above; {@code fromCore} is the core a HUD Link among {@code items} was taken from ({@link CoreLinkPay}), kept with the job
+     * ({@link ReplicatorJob#fromCore}) so what it makes, or the Link on a cancel, can go back there.
+     */
+    public static Queued queue(ReplicatorData data, DustData dust, ResourceLocation id, @Nullable ReplicatorRecipe recipe, @Nullable List<ItemStack> items,
+                               Optional<UUID> body, int idFrom, Optional<com.voidreclaimer.body.HudLinks.Place> fromCore) {
         if (recipe == null) {
             return new Queued(QueueResult.UNKNOWN_RECIPE, data, dust);
         }
@@ -110,7 +119,7 @@ public final class ReplicatorLogic {
             return new Queued(QueueResult.NOT_ENOUGH_ITEMS, data, dust);
         }
         List<ReplicatorJob> jobs = new ArrayList<>(data.jobs());
-        jobs.add(new ReplicatorJob(id, recipe.results(), recipe.cost(), items, body, 0, recipe.ticks()).withId(freshId(data.jobs(), idFrom)));
+        jobs.add(new ReplicatorJob(id, recipe.results(), recipe.cost(), items, body, 0, recipe.ticks()).withId(freshId(data.jobs(), idFrom)).withFromCore(fromCore));
         return new Queued(QueueResult.QUEUED, data.withJobs(jobs), recipe.cost().takeFrom(dust));
     }
 
