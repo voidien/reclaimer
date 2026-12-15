@@ -340,7 +340,7 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        helper.assertTrue(said.equals("true\ntrue\nfalse bad_group\ntrue"), "the program's calls said:\n" + said);
+                        helper.assertTrue(said.equals("true\ntrue\nfalse bad_layer\ntrue"), "the program's calls said:\n" + said);
                         List<DisplayChange> got = changes(sent);
                         helper.assertTrue(got.size() == 3 && got.get(1) instanceof DisplayChange.Layer, "the client was sent " + got);
                         ArGroup layer = ((DisplayChange.Layer) got.get(1)).place();
