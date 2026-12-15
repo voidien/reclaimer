@@ -252,6 +252,12 @@ public final class ModRecipeProvider extends RecipeProvider {
         // The HUD Link, beside the core it is fitted in (the owner's answer of 2026-12-14, rows n1214f-hud-*): 8/4/0/4 and a circuit, 30 s, a
         // placeholder price (n1214f-da-hud-price); alone in dust, the circuit's worth back on top, as the Dust Sensor's and the Core Mk I's.
         replicator(output, "hud_link", ModItems.HUD_LINK.get(), 1, DustCost.of(12, 12, 0, 4), Take.none().circuits(1), 30, parts, Milestones.FIRST_DUST);
+        // The HUD Link Mk II at step 5, Expansion (n1215j-ar-mk2-recipe, the page's recommendation n1215b-recipe): the Mk I, two circuits and the
+        // Vessel Sensor's dust, 60 s; a placeholder price. It takes the Mk I, as the Survey Scanner takes its Ore Prospector, so no dust-alone price.
+        output.accept(VoidReclaimer.id("replicator/hud_link_mk2"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.HUD_LINK_MK2.get())),
+                ComponentPrices.swap(DustCost.of(30, 20, 10, 20), Take.none().circuits(2)), 60 * 20, parts, Milestones.EXPANSION,
+                Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2),
+                        SizedIngredient.of(ModItems.HUD_LINK.get(), 1))), null);
         replicator(output, "storage_mk1", ModItems.STORAGE_MK1.get(), 1, DustCost.of(8, 8, 0, 0), Take.none().plates(2), 30, parts, Milestones.FIRST_DUST);
         replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 10, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), Take.none().plates(1), 20, parts, Milestones.DIVERSIFIED);

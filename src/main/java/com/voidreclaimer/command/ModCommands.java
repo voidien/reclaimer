@@ -2974,12 +2974,14 @@ public final class ModCommands {
     /** {@code body hudlink <player> fit [link]}: fits a HUD Link made from nothing in the player's core, by {@code body.HudLinks}'s rules. */
     private static int fitHudLink(CommandSourceStack source, ServerPlayer player, net.minecraft.world.item.ItemStack link) {
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(link.getItem());
+        boolean swap = com.voidreclaimer.body.HudLinks.upgrades(com.voidreclaimer.body.Bodies.data(player), link);
         var fit = com.voidreclaimer.body.HudLinks.fit(player, link);
         if (fit != com.voidreclaimer.body.HudLinks.Fit.OK) {
             source.sendFailure(Component.literal(id + " not fitted: " + fit));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(id + " fitted in " + player.getScoreboardName() + "'s core"), true);
+        source.sendSuccess(() -> Component.literal(id + " fitted in " + player.getScoreboardName() + "'s core"
+                + (swap ? ", in place of the Link there, which went into the inventory" : "")), true);
         return 1;
     }
 

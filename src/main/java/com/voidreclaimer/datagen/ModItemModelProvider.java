@@ -18,6 +18,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.DUST_SENSOR.get());
         basicItem(ModItems.CORTEX.get());
         basicItem(ModItems.HUD_LINK.get());
+        basicItem(ModItems.HUD_LINK_MK2.get());
         basicItem(ModItems.DATA_CORE.get());
         basicItem(ModItems.DATA_SHARD.get());
         basicItem(ModItems.RELIC_SCRAP.get());
