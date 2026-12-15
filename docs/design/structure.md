@@ -76,6 +76,7 @@ src/main/java/com/voidreclaimer/
 │       └── holo/                 the Holo Projector's renderers
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── marks/                        the player's HUD marks: HudMarks (the Control Panel's "show on HUD" pins; Info/GPS's points later)
+│   └── ar/                       the HUD Link Mk II's shapes in the world (ui.md, "HUD Link Mk II and AR"): ArShape, ArGroup, ArScene (one computer's, with its limits), ArLimits
 ├── control/                      the Control Panel's server side: Grids (which grid a player is on), GridCensus and GridRows (its rows), ControlReach (the gates every write from afar passes), BlockNames (every rename and name read, any block entity)
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
 │   ├── jump/                     the jump drive (ships-and-stations.md, "The jump drive"): JumpMath (range, cost), JumpPlaces and JumpMarks (a player's places, "Mark here")
