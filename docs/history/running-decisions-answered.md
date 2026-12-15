@@ -2,6 +2,21 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 12 answers
+
+- `n1215a-ar-interact` Can you interact with a shape: **Looking and clicking** Goes into the HUD Link Mk II AR plan; nothing built yet: looking at a shape and clicking it each give the program an event naming it
+- `n1215a-ar-who-sees` Who sees the shapes: **Only you, as with the panels (recommended); You, and other Mk II players on a public channel** Goes into the HUD Link Mk II AR plan; nothing built yet: only you by default, and a program may share its shapes with other Mk II players on a public channel
+- `n1215a-ar-api` Where the AR calls live in Lua: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-lifetime` What happens to shapes when the computer stops: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-reach` How far a computer reaches with AR: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-limits` How much a player's computers can draw: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-depth` Seen through blocks or hidden behind them: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-vessel-frame` The vessel frame: which vessel: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-player-frame` The player frame: what "relative to the player" follows: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-groups` How a program moves what it drew: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-shapes` What a program can draw: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+- `n1215a-ar-when` When the AR shapes are built: **As recommended** Goes into the HUD Link Mk II AR plan; nothing built yet
+
 ## Moved 2026-12-14: 24 answers
 
 - `n1214j-da-run-capture` What the program left on the screen goes back to the model, not every line it printed.: **Keep (recommended)** Kept
