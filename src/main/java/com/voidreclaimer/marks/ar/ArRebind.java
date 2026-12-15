@@ -59,7 +59,7 @@ public final class ArRebind {
         return new Pose(new Vector3d(x, y, z), new Quaterniond().rotateY(Math.toRadians(-headYaw)).rotateX(Math.toRadians(headDown)));
     }
 
-    /** A layer's turn of {@code yaw}, then {@code pitch} nose up, then {@code roll}, in degrees: the renderer's {@code ArSpace.turn}. */
+    /** A layer's turn of {@code yaw}, then {@code pitch} nose up, then {@code roll}, in degrees: the renderer draws with it ({@code ArSpace.toWorld}). */
     public static Quaterniond turn(double yaw, double pitch, double roll) {
         return new Quaterniond().rotateY(Math.toRadians(-yaw)).rotateX(Math.toRadians(-pitch)).rotateZ(Math.toRadians(roll));
     }
