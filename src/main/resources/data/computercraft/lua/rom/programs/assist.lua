@@ -7,6 +7,7 @@ settings.define("assist.key", { description = "The key the assist program sends 
 settings.define("assist.model", { description = "The model assist talks to: haiku or sonnet.", default = "haiku", type = "string" })
 settings.define("assist.url", { description = "Where assist sends its requests.", default = assist.URL, type = "string" })
 settings.define("assist.voice", { description = "How the daemon speaks: log (terse log lines) or chat (relaxed sentences).", default = "log", type = "string" })
+settings.define("assist.budget", { description = "The most tokens one conversation may use before the daemon stops; unset for no cap.", type = "number" })
 settings.define("assist.told", { description = "Whether the player has read what assist sends, and said yes.", default = false, type = "boolean" })
 
 local function colour(c)
@@ -19,8 +20,9 @@ local function usage()
   print("assist          talk with this computer's daemon")
   print("assist new      forget the conversation, then talk")
   print("assist key      set or remove your key")
-  print("assist model    show or set the model: haiku, sonnet")
+  print("assist model    show or set it: haiku, sonnet")
   print("assist voice    show or set the voice: log, chat")
+  print("assist budget   show or set a token cap: 300k, off")
 end
 
 local args = { ... }
@@ -65,6 +67,28 @@ elseif command == "voice" then
     printError('> no voice "' .. wanted .. '". Choose log or chat.')
   end
   return
+elseif command == "budget" then
+  local wanted = args[2]
+  local _, used = assist.load()
+  if wanted ~= nil then
+    local budget = assist.budget(wanted)
+    if budget == nil then
+      printError('> no budget "' .. wanted .. '". Give tokens, such as 300k or 1.5m, or off.')
+      return
+    elseif budget then
+      settings.set("assist.budget", budget)
+    else
+      settings.unset("assist.budget")
+    end
+    settings.save()
+  end
+  local budget = settings.get("assist.budget")
+  if budget then
+    print(string.format("> budget: %s tokens a conversation. %s used.", assist.tokens(budget), assist.tokens(used)))
+  else
+    print(string.format("> budget: off. %s tokens used in this conversation.", assist.tokens(used)))
+  end
+  return
 elseif command == "new" then
   fs.delete(assist.SESSION)
   print("> conversation forgotten.")
@@ -105,13 +129,18 @@ local short = settings.get("assist.model")
 local model = assist.model(short) or assist.MODELS.haiku
 local url = settings.get("assist.url")
 local index = assist.index()
-local messages = assist.load()
+local sheet = assist.sheet()
+local messages, used = assist.load()
+local budget = settings.get("assist.budget")
 local typed = {}
 
 colour(colours.yellow)
 print(string.format("[%s] daemon up. model %s. %d earlier messages.", name, short, #messages))
 colour(colours.lightGrey)
 print('> "exit" leaves. "assist new" forgets.')
+if budget then
+  print(string.format("> budget: %s of %s tokens used.", assist.tokens(used), assist.tokens(budget)))
+end
 
 while true do
   colour(colours.yellow)
@@ -127,10 +156,21 @@ while true do
     local total, last = {}, {}
     for round = 1, assist.ROUNDS do
       colour(colours.lightGrey)
+      if budget and used >= budget then
+        -- Nothing more is sent. A turn stopped after a tool round is kept, ending in its results, as at the round limit; a new
+        -- message that was never sent is not.
+        print(string.format('> budget reached: %s of %s tokens. "assist budget" raises it; "assist new" starts over.',
+          assist.tokens(used), assist.tokens(budget)))
+        if round > 1 then
+          messages = sending
+          assist.save(messages, nil, used)
+        end
+        break
+      end
       write("[" .. name .. "] ")
       local spin, turn = { "|", "/", "-", "\\" }, 0
       local x, y = term.getCursorPos()
-      local code, text = assist.send(assist.body(sending, model, name, index, settings.get("assist.voice")), key, url, function()
+      local code, text = assist.send(assist.body(sending, model, name, index, settings.get("assist.voice"), sheet), key, url, function()
         turn = turn % #spin + 1
         term.setCursorPos(x, y)
         write(spin[turn])
@@ -147,6 +187,9 @@ while true do
         break
       end
       last = answer.usage
+      -- Tokens are counted, and saved, as soon as they are billed: also for a turn that is dropped later.
+      used = used + assist.spent(last)
+      assist.save(messages, nil, used)
       for _, count in ipairs({ "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens" }) do
         total[count] = (total[count] or 0) + (last[count] or 0)
       end
@@ -180,7 +223,7 @@ while true do
       end
       if #results == 0 or round == assist.ROUNDS then
         messages = sending
-        assist.save(messages)
+        assist.save(messages, nil, used)
         colour(colours.lightGrey)
         if #results > 0 then
           print(string.format('> %d tool rounds in one turn. Say "go on" to let it carry on.', assist.ROUNDS))

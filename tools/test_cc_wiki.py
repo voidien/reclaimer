@@ -154,6 +154,18 @@ class RomPages(unittest.TestCase):
             open(os.path.join(folder, 'gone.md'), 'w').close()
             self.assertEqual(['helm.md', 'gone.md'], wiki.rom_stale(M, root))
 
+    def test_the_cc_sheet_is_a_page_and_stale_when_changed_or_missing(self):
+        self.assertEqual(wiki.read(wiki.CC_SHEET), self.PAGES['cc-api.md'])
+        self.assertIn('`help vr/cc-api`', self.PAGES['index.md'])
+        with tempfile.TemporaryDirectory() as root:
+            wiki.write_rom(M, root)
+            page = os.path.join(root, wiki.ROM_HELP, 'cc-api.md')
+            with open(page, 'a') as f:
+                f.write('more\n')
+            self.assertEqual(['cc-api.md'], wiki.rom_stale(M, root))
+            os.remove(page)
+            self.assertEqual(['cc-api.md'], wiki.rom_stale(M, root))
+
     def test_the_index_lists_every_function_of_a_shown_page(self):
         kept, topics = wiki.rom_sections(M, self.HIDDEN[0])
         shown = {t for t, _, _ in kept}
@@ -187,6 +199,12 @@ class RomPages(unittest.TestCase):
     def test_a_table_becomes_a_list(self):
         text = wiki.rom_text('| Function | Returns |\n|---|---|\n| `f(a)` | the [thing](x.md) **now** |')
         self.assertEqual('- `f(a)`: the thing now\n', text)
+
+    def test_no_heading_in_the_rom_has_code(self):
+        # CC's help draws a heading's `code` span twice ("The `hud` APIhud API"), so headings go plain
+        self.assertEqual('## The dock program\n', wiki.rom_text('### The `dock` program'))
+        hits = [(name, line) for name, text in self.PAGES.items() for line in text.split('\n') if line.startswith('#') and '`' in line]
+        self.assertEqual([], hits)
 
     def test_check_fails_on_a_stale_page(self):
         real = wiki.rom_stale

@@ -123,6 +123,7 @@ public final class CCRealComputerGameTests {
     private static final int ASSIST_RUN_COMPUTER = 5_226_043;
     private static final int ASSIST_MONITOR_COMPUTER = 5_226_044;
     private static final int ASSIST_VOICE_COMPUTER = 5_226_045;
+    private static final int ASSIST_BUDGET_COMPUTER = 5_226_046;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -351,7 +352,8 @@ public final class CCRealComputerGameTests {
     /**
      * A real computer with no key runs {@code assist}: CC's shell finds it in our ROM, its {@code require "vr.assist"} finds our module (not the program itself, which a require looks beside first), and it
      * says how to set a key and sends nothing. CC's {@code help} finds the program's page and the reference's pages in the folder
-     * {@code vr}, and the module reads the reference the daemon is sent from the ROM. An unlabelled computer is "unit" and its id.
+     * {@code vr}, and the module reads the reference the daemon is sent from the ROM, and the CC sheet ({@code help vr/cc-api}) Haiku is
+     * sent. An unlabelled computer is "unit" and its id.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerWithNoKeyRunsAssistAndFindsItsHelpAndTheReference(GameTestHelper helper) {
@@ -368,6 +370,9 @@ public final class CCRealComputerGameTests {
                         local index = assist.index()
                         print("name " .. assist.name())
                         print("index " .. tostring(index ~= nil and index:find("# Void Reclaimer: CC functions", 1, true) ~= nil))
+                        local sheet = assist.sheet()
+                        print("sheet " .. tostring(help.lookup("vr/cc-api") ~= nil) .. " "
+                          .. tostring(sheet ~= nil and sheet:find("# CC: Tweaked, in short", 1, true) ~= nil))
                         """));
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
@@ -377,7 +382,7 @@ public final class CCRealComputerGameTests {
                 pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> no key set. Run \"assist key\" to set one.", "help true true true",
-                        "name unit " + ASSIST_COMPUTER, "index true")), "what the computer printed: " + lines);
+                        "name unit " + ASSIST_COMPUTER, "index true", "sheet true true")), "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
@@ -414,6 +419,42 @@ public final class CCRealComputerGameTests {
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> voice: log", "> voice: chat", "> no voice \"pirate\". Choose log or chat.", "saved chat true")),
                         "what the computer printed: " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * {@code assist budget} on a real computer: CC's own {@code settings} keep the cap as a number of tokens, the count of what the
+     * conversation used is read from the session file the module saves, a cap it cannot read is refused, and {@code off} removes it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerKeepsTheAssistBudgetAndItsCount(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(528_200, 80, 0);
+        TestAreas.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, level, computerAt, ASSIST_BUDGET_COMPUTER, wrapped("""
+                        local assist = require "vr.assist"
+                        assist.save({}, nil, 12345)
+                        shell.run("assist", "budget", "1.5m")
+                        print("kept " .. tostring(settings.get("assist.budget")))
+                        shell.run("assist", "budget", "lots")
+                        shell.run("assist", "budget", "off")
+                        print("kept " .. tostring(settings.get("assist.budget")))
+                        fs.delete(assist.SESSION)
+                        """));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("> budget: 1.5m tokens a conversation. 12.3k used.", "kept 1500000",
+                        "> no budget \"lots\". Give tokens, such as 300k or 1.5m, or off.", "> budget: off. 12.3k tokens used in this conversation.",
+                        "kept nil")), "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });

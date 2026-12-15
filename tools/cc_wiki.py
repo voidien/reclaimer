@@ -667,6 +667,9 @@ def kept_out(path):
 # a line on what it does, `help vr/<topic>` gives one section of docs/CC_PERIPHERALS.md. CC's help renders .md (headings, `code`), and a
 # folder under rom/help is a path, not a topic, so `help` lists none of these. Written by --rom; --check fails when they are stale.
 ROM_HELP = 'src/main/resources/data/computercraft/lua/rom/help/vr'
+# CC: Tweaked's own API in short, in our words (docs/cc/cc-api-sheet.md): `help vr/cc-api`, and the assist program sends it to Haiku in
+# the cached prefix of every request (the owner's go of 2026-12-15).
+CC_SHEET = 'docs/cc/cc-api-sheet.md'
 SUMMARY = 72  # characters of a function's line in the index
 # A parenthesis that dates a change or names the owner's answer ("(since 2026-11-16)", "(the owner's answers of ..., `n1214e-q-*`)").
 HISTORY = re.compile(r"\s*\([^()]*(?:20\d\d-\d\d-\d\d|the owner)[^()]*\)")
@@ -743,7 +746,8 @@ def rom_text(body):
             line = '- ' + cells[0] + ': ' + '; '.join(c for c in cells[1:] if c)
         line = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', line).replace('**', '')
         line = HISTORY.sub('', line)  # a note of when and whose answer: nothing a script needs
-        out.append(line.replace('### ', '## '))
+        line = line.replace('### ', '## ')
+        out.append(line.replace('`', '') if line.startswith('#') else line)  # CC's help draws a heading's `code` twice
     return '\n'.join(out).strip() + '\n'
 
 
@@ -760,11 +764,11 @@ def rom_pages(m, hidden=None):
     shown = {topic for topic, _, _ in kept}
     pages = {}
     for topic, name, body in kept:
-        pages[topic + '.md'] = f'# {name}\n\n' + rom_text(body)
+        pages[topic + '.md'] = f'# {name.replace("`", "")}\n\n' + rom_text(body)
     intro, _, rest = m['page'].partition('\n## Events\n')
     pages['events.md'] = '# Events\n\n' + rom_text(rest.split('\n## ', 1)[0])
     index = ['# Void Reclaimer: CC functions', '',
-             'A line a function; `help vr/<page>` for the page. Events: `help vr/events`.', '']
+             'A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC\'s own API in short: `help vr/cc-api`.', '']
     by_topic = defaultdict(list)
     for x in m['methods']:
         topic = topics.get(x['cls'])
@@ -780,7 +784,7 @@ def rom_pages(m, hidden=None):
                 events[t].append(e['name'])
     for topic, name, _ in kept:
         types = sorted({t for x in by_topic.get(topic, []) for t in x['types']})
-        index.append(f'## {topic}: {name}' + (f' ({", ".join(types)})' if types else ''))
+        index.append(f'## {topic}: {name.replace("`", "")}' + (f' ({", ".join(types)})' if types else ''))
         seen = set()
         for x in sorted(by_topic.get(topic, []), key=lambda x: x['name']):
             line = f'- {signature(x)}: {summary(x["doc"])}' if summary(x['doc']) else f'- {signature(x)}'
@@ -791,6 +795,7 @@ def rom_pages(m, hidden=None):
             index.append('- events: ' + ', '.join(sorted(set(events[topic]))))
         index.append('')
     pages['index.md'] = '\n'.join(index).rstrip() + '\n'
+    pages['cc-api.md'] = read(CC_SHEET)
     return {name: scrub(text, words) for name, text in sorted(pages.items())}
 
 

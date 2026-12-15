@@ -1,4 +1,4 @@
-# The `hud` API
+# The hud API
 
 Every computer, turtle and pocket computer has a global `hud` (no block beside it): a program draws on the HUD of the player its computer counts as (see "Who placed a computer": its placer, a turtle's hand placer, a pocket computer's holder), and only while that player is on the server and their core carries a HUD Link. A change gives `true`, or `false` and why; a read gives its value, or `nil` and why. With no such player the why is `"no_player"`, `"player_offline"` or `"no_link"`.
 

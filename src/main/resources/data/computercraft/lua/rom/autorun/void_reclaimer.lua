@@ -4,7 +4,7 @@
 -- The commands "vr" runs, as /rom/programs/vr.lua lists them (a test keeps the two the same).
 local commands = { "survey", "vessels", "dock", "mine", "status", "here", "goto", "intercept", "assist", "help" }
 local directions = { "north", "east", "south", "west" }
-local assisting = { "new", "key", "model", "voice", "help" }
+local assisting = { "new", "key", "model", "voice", "budget", "help" }
 local models = { "haiku", "sonnet" }
 local voices = { "log", "chat" }
 
@@ -34,7 +34,7 @@ shell.setCompletionFunction("rom/programs/mine.lua", function(_, _, text)
   return choices(text, directions)
 end)
 
--- "assist [new|key|model|voice|help]"; "assist model" takes haiku or sonnet, and "assist voice" log or chat.
+-- "assist [new|key|model|voice|budget|help]"; "assist model" takes haiku or sonnet, "assist voice" log or chat, and "assist budget" off.
 shell.setCompletionFunction("rom/programs/assist.lua", function(_, index, text, previous)
   if index == 1 then
     return choices(text, assisting)
@@ -42,5 +42,7 @@ shell.setCompletionFunction("rom/programs/assist.lua", function(_, index, text, 
     return choices(text, models)
   elseif index == 2 and previous[2] == "voice" then
     return choices(text, voices)
+  elseif index == 2 and previous[2] == "budget" then
+    return choices(text, { "off" })
   end
 end)

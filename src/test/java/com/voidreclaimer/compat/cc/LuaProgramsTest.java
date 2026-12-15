@@ -563,8 +563,8 @@ class LuaProgramsTest {
             "  vessels          vessels near a Vessel Sensor",
             "  dock             fly in to a free Docking Clamp",
             "  mine [word]      a turtle digs the nearest ore",
-            "  status           the Cortex's readings of the body",
-            "  here             where the Helm or Cortex says this computer stands",
+            "  status           the Cortex's body readings",
+            "  here             where this computer stands",
             "  goto <x> <y> <z> fly to a spot and stop",
             "  intercept        pace the nearest vessel",
             "  assist           talk with this computer's daemon",
@@ -3090,11 +3090,12 @@ class LuaProgramsTest {
     @Test
     void assistCompletesItsCommandsAndTheModelAndVoiceTheyTake() throws IOException {
         assertEquals(List.of(
-                "[new |key |model |voice |help ]",
+                "[new |key |model |voice |budget |help ]",
                 "[oice ]",
                 "[haiku |sonnet ]",
                 "[log |chat ]",
                 "[hat ]",
+                "[off ]",
                 "nothing"), completions("""
                 local assist = "rom/programs/assist.lua"
                 ask(assist, 1, "", "assist")
@@ -3102,8 +3103,9 @@ class LuaProgramsTest {
                 ask(assist, 2, "", "assist", "model")
                 ask(assist, 2, "", "assist", "voice")
                 ask(assist, 2, "c", "assist", "voice")
+                ask(assist, 2, "", "assist", "budget")
                 ask(assist, 2, "", "assist", "key")
-                """), "the commands, then the models after model and the voices after voice; key takes none");
+                """), "the commands, then the models after model, the voices after voice and off after budget; key takes none");
     }
 
     @Test

@@ -319,6 +319,55 @@ class AssistProgramTest {
         assertEquals("claude-sonnet-5-5\tdefault\tserver-side-fallback-2026-07-01", result.out().get(result.out().size() - 1));
     }
 
+    /** What the system blocks of the request were: per block, its start, whether it is cached and whether it holds the real CC sheet. */
+    private static final String SYSTEM_BLOCKS = """
+            for i, block in ipairs(__sent.system) do
+              print(i, block.text:sub(1, 20), tostring(block.cache_control and block.cache_control.type), block.text:find("## peripheral", 1, true) ~= nil)
+            end
+            """;
+
+    @Test
+    void haikuGetsTheCcSheetCachedAfterTheReferenceAndBeforeThePersona() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __files["rom/help/vr/cc-api.md"] = %s
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(rom("help/vr/cc-api.md")), longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("1\tVoid Reclaimer refer\tephemeral\tfalse", "2\tCC: Tweaked API in s\tephemeral\ttrue",
+                "3\tYou are the maintena\tnil\tfalse"), out.subList(out.size() - 3, out.size()));
+    }
+
+    @Test
+    void sonnetGetsNoCcSheetEvenWhenTheComputerHasOne() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.model", "sonnet")
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __files["rom/help/vr/cc-api.md"] = %s
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(rom("help/vr/cc-api.md")), longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("1\tVoid Reclaimer refer\tephemeral\tfalse", "2\tYou are the maintena\tnil\tfalse"),
+                out.subList(out.size() - 2, out.size()));
+    }
+
+    @Test
+    void haikuWithNoCcSheetOnTheComputerSendsTheReferenceAndPersonaAsBefore() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("Done - ok", "tokens: 9050 in, 0 cached, 20 out", "1\tVoid Reclaimer refer\tephemeral\tfalse",
+                "2\tYou are the maintena\tnil\tfalse"), out.subList(out.size() - 4, out.size()));
+    }
+
     @Test
     void theRealReferenceIsSentAndAnUnlabelledComputerIsAUnit() throws IOException {
         LuaRun.Result result = assist("""
@@ -382,6 +431,18 @@ class AssistProgramTest {
                 assist("", "print(settings.get(\"assist.model\"))", "model", "gpt").out());
     }
 
+    /**
+     * The reference and, for Haiku, the CC sheet go out cached on every request, so their size is a cost a player pays each time. Caps a
+     * third or so over today's (37,175 and 5,936 characters on 2026-12-15, about 9K and 1.5K tokens): a page that pushes past one is a
+     * choice to make on purpose, by raising the cap here and saying so in the PR's note, not something the bill shows first.
+     */
+    @Test
+    void theCachedPrefixStaysUnderItsCaps() throws IOException {
+        int index = rom("help/vr/index.md").length(), sheet = rom("help/vr/cc-api.md").length();
+        assertTrue(index <= 48_000, "help vr/index is " + index + " characters, over its 48,000 cap: trim it, or raise the cap on purpose");
+        assertTrue(sheet <= 8_000, "help vr/cc-api is " + sheet + " characters, over its 8,000 cap: trim it, or raise the cap on purpose");
+    }
+
     @Test
     void voiceShowsOrSetsTheVoiceAndRefusesAnyOther() throws IOException {
         assertEquals(List.of("> voice: log"), assist("", "", "voice").out());
@@ -418,6 +479,71 @@ class AssistProgramTest {
             }
         }
         assertEquals(1, differ, "only the voice line differs: still the daemon, the same rules and tools");
+    }
+
+    @Test
+    void aBudgetIsReadAsTokensAndShownShort() throws IOException {
+        LuaRun.Result result = LuaRun.run(prelude(), "budget.lua", """
+                local assist = require "vr.assist"
+                local out = {}
+                for _, text in ipairs({ "300k", "1.5m", "300000", "12.5K", "OFF", "0", "-5", "abc", "3x", "" }) do
+                  out[#out + 1] = tostring(assist.budget(text))
+                end
+                print(table.concat(out, " "))
+                print(assist.tokens(950), assist.tokens(12345), assist.tokens(300000), assist.tokens(1500000), assist.tokens(1000))
+                print(assist.spent({ input_tokens = 1, cache_creation_input_tokens = 20, cache_read_input_tokens = 300, output_tokens = 4000 }), assist.spent({}))
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("300000 1500000 300000 12500 false nil nil nil nil nil", "950\t12.3k\t300k\t1.5m\t1k", "4321\t0"), result.out());
+    }
+
+    @Test
+    void budgetShowsOrSetsTheCapAndRefusesAnythingElse() throws IOException {
+        assertEquals(List.of("> budget: off. 0 tokens used in this conversation."), assist("", "", "budget").out());
+        assertEquals(List.of("> budget: 300k tokens a conversation. 12.3k used.", "300000"), assist("""
+                __files[".assist/session.json"] = '{"messages":[],"used":12345}'
+                """, "print(settings.get(\"assist.budget\"))", "budget", "300k").out());
+        assertEquals(List.of("ERR: > no budget \"lots\". Give tokens, such as 300k or 1.5m, or off.", "5000"),
+                assist("settings.set(\"assist.budget\", 5000)", "print(settings.get(\"assist.budget\"))", "budget", "lots").out());
+        assertEquals(List.of("> budget: off. 0 tokens used in this conversation.", "nil"),
+                assist("settings.set(\"assist.budget\", 5000)", "print(tostring(settings.get(\"assist.budget\")))", "budget", "off").out());
+        assertEquals(List.of("> budget: off. 0 tokens used in this conversation."), assist("""
+                __files[".assist/session.json"] = '{"messages":[{"role":"user","content":"old"}]}'
+                """, "", "budget").out(), "a conversation saved before budgets has used none");
+    }
+
+    @Test
+    void onceTheBudgetIsReachedNothingMoreIsSentAndTheMessageIsNotKept() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.budget", 9000)
+                __typed = { "hello", "again", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), """
+                local saved = textutils.unserialiseJSON(__files[".assist/session.json"])
+                print("saved", #saved.messages, saved.used, #__sent.messages)
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(HEADER, HINT, "> budget: 0 of 9k tokens used.", "", "> TASK: hold heading.", "print(1)", "Done - ok",
+                "tokens: 9050 in, 0 cached, 20 out",
+                "> budget reached: 9k of 9k tokens. \"assist budget\" raises it; \"assist new\" starts over.", "saved\t2\t9070\t1"),
+                result.out(), "the first turn is billed 9,070 tokens (9k, short), so the second message is never sent nor kept");
+    }
+
+    @Test
+    void theBudgetStopsATurnBetweenToolRoundsAndKeepsItLikeTheRoundLimit() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.budget", 10)
+                __attached = { back = { "void_reclaimer:helm" } }
+                __typed = { "what is attached?", "exit" }
+                answer(200, toolReply("t1", "list_peripherals", "{}"))
+                """, """
+                local saved = textutils.unserialiseJSON(__files[".assist/session.json"])
+                print("saved", #saved.messages, saved.messages[3].content[1].type, saved.used)
+                """);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertTrue(out.contains("> budget reached: 15 of 10 tokens. \"assist budget\" raises it; \"assist new\" starts over."), out.toString());
+        assertEquals("saved\t3\ttool_result\t15", out.get(out.size() - 1), "the turn ends in its tool results, as at the round limit");
     }
 
     @Test
@@ -506,7 +632,7 @@ class AssistProgramTest {
                 answer(200, toolReply("t1", "list_peripherals", "{}"))
                 answer(529, '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
                 """, "print(tostring(__files[\".assist/session.json\"]))");
-        assertEquals("nil", last(result));
+        assertEquals("{\"messages\":{},\"used\":15}", last(result), "no message of the turn is kept, only the tokens its first round was billed");
         assertTrue(result.out().contains("> the service is busy (529). Try again shortly."), result.out().toString());
     }
 

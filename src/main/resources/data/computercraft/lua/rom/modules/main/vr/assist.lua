@@ -19,6 +19,8 @@ assist.MAX_TOKENS = 4096
 assist.TIMEOUT = 120
 assist.SESSION = "/.assist/session.json"
 assist.INDEX = "/rom/help/vr/index.md"
+-- CC: Tweaked's own API in short ("help vr/cc-api"): sent to Haiku only, which knows CC's libraries less well than Sonnet.
+assist.SHEET = "/rom/help/vr/cc-api.md"
 
 --- The name the daemon answers to: the computer's label, or "unit" and its id when it has none.
 function assist.name()
@@ -73,14 +75,26 @@ function assist.index()
   return slurp(assist.INDEX)
 end
 
---- The request: the reference first and cached, the persona after it, the conversation, and low effort (a chat, not a long task). No
---- sampling settings: this API version refuses them.
-function assist.body(messages, model, name, index, voice)
+--- CC: Tweaked's API in short: "help vr/cc-api", read from the ROM. Nil if this computer has none.
+function assist.sheet()
+  return slurp(assist.SHEET)
+end
+
+--- The request: the reference first and cached, then (for Haiku only) the CC sheet, cached too, the persona after them, the conversation,
+--- and low effort (a chat, not a long task). No sampling settings: this API version refuses them.
+function assist.body(messages, model, name, index, voice, sheet)
   local system = {}
   if index then
     system[#system + 1] = {
       type = "text",
       text = 'Void Reclaimer reference (the same text as "help vr/index" on this computer):\n\n' .. index,
+      cache_control = { type = "ephemeral" },
+    }
+  end
+  if sheet and model == assist.MODELS.haiku then
+    system[#system + 1] = {
+      type = "text",
+      text = 'CC: Tweaked API in short (the same text as "help vr/cc-api" on this computer):\n\n' .. sheet,
       cache_control = { type = "ephemeral" },
     }
   end
@@ -246,28 +260,65 @@ function assist.lines(text)
 end
 
 --- The conversation saved on this computer, or an empty one.
+--- Every token a request was billed for: sent, written to the cache, read from it and the reply. A budget counts these.
+function assist.spent(usage)
+  return (usage.input_tokens or 0) + (usage.cache_creation_input_tokens or 0) + (usage.cache_read_input_tokens or 0) + (usage.output_tokens or 0)
+end
+
+--- A count of tokens, short: 950, 12.3k, 300k, 1.5m.
+function assist.tokens(n)
+  local function tenths(x)
+    return (string.format("%.1f", math.floor(x * 10) / 10):gsub("%.0$", ""))
+  end
+  if n >= 1000000 then
+    return tenths(n / 1000000) .. "m"
+  elseif n >= 1000 then
+    return tenths(n / 1000) .. "k"
+  end
+  return tostring(math.floor(n))
+end
+
+--- What "assist budget" was given: a number of tokens (300000, 300k, 1.5m), false for "off", or nil for anything else.
+function assist.budget(text)
+  text = tostring(text or ""):lower()
+  if text == "off" then
+    return false
+  end
+  local number, unit = text:match("^(%d+%.?%d*)([km]?)$")
+  number = tonumber(number)
+  if not number then
+    return nil
+  end
+  local tokens = math.floor(number * (unit == "m" and 1000000 or unit == "k" and 1000 or 1))
+  if tokens < 1 then
+    return nil
+  end
+  return tokens
+end
+
+--- The conversation kept on this computer, and the tokens it has used so far (0 for one saved before budgets).
 function assist.load(path)
   local file = fs.open(path or assist.SESSION, "r")
   if not file then
-    return {}
+    return {}, 0
   end
   local text = file.readAll()
   file.close()
   local data = textutils.unserialiseJSON(text)
   if type(data) == "table" and type(data.messages) == "table" then
-    return data.messages
+    return data.messages, tonumber(data.used) or 0
   end
-  return {}
+  return {}, 0
 end
 
 --- Saves the conversation, whole, so the next "assist" goes on from it.
-function assist.save(messages, path)
+function assist.save(messages, path, used)
   path = path or assist.SESSION
   if fs.makeDir and fs.getDir then
     fs.makeDir(fs.getDir(path))
   end
   local file = fs.open(path, "w")
-  file.write(textutils.serializeJSON({ messages = messages }, { unicode_strings = true }))
+  file.write(textutils.serializeJSON({ messages = messages, used = used or 0 }, { unicode_strings = true }))
   file.close()
 end
 
