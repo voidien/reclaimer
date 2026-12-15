@@ -2,6 +2,52 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-15: 12 answers
+
+- `n1215l-hud2d-kinds` What a text and a gauge are on the HUD: **Keep: as built (recommended)** kept as built
+- `n1215l-hud2d-target` What the "hud" display is: **Keep: as built (recommended)** kept as built
+- `n1215l-da-arrender-f1` AR and F1: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-text` How text is drawn: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-arrow` An arrow's head: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-depth` AR shapes and depth: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-shade` How AR shapes are shaded: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-body` Where the body and head frames sit: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-turns` How a layer's turns are read: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-scene-in-panels` The HUD scene lives beside the panel: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-handle` The HUD handle is a subclass: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-payload` The HUD keeps its own payload: **Keep (recommended)** kept as built
+
+## Moved 2026-12-15: 28 answers
+
+- `n1215l-display-rebind-no-vessel` A keep when a vessel is not in your world: **Keep: refused with no_vessel (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-true-wins` keepWorld with a false keepPlace or keepTurn: **Keep: a true keep wins (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-hidden` A keep on a hidden layer: **Keep: hidden layers keep too (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-given-wins` A place or turn given with a keep: **Keep: what is given wins, field by field (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-no-change` A keep with no frame change: **Keep: does nothing (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-reader` The keeps have their own reader: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-poses` The server's frames match the renderer's: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-angles` How a kept turn is written: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-dcore-rate` What counts toward the rate: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-vessel` vessel = false: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-bad-types` Wrong types inside tables: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-defaults` Object defaults: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-per-change` Single changes on the wire: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-names` Packages and class names: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-wire-id` Changes name their display: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-first-wins` A name two targets give: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-one-interface` One target interface: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-threads` Tables read on the computer thread: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-args` Argument order: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-shown` A hidden layer: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-handle` Handles and isReady: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-unsupported` When unsupported is answered: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-frames` Frames of the world: **Keep: four frame words (recommended)** Kept as built in display-core.
+- `n1215l-display-core-words` Refusal words: **Rename them to layer/object words now (recommended)** Being built: display-words renames them to layer and object words (no_such_layer, too_many_layers, bad_layer, no_such_object, bad_object).
+- `n1215l-display-core-limits` getLimits() keys: **Keep: display words, config ids unchanged (recommended)** Kept as built in display-core.
+- `n1215l-display-core-size` The world's getSize(): **Keep: nil for the world (recommended)** Kept as built in display-core.
+- `n1215l-display-core-caps` What getCapabilities() holds: **Keep: these six keys (recommended)** Kept as built in display-core.
+- `n1215l-display-core-type` getType() gives the full id: **Keep: the full id (recommended)** Kept as built in display-core.
+
 ## Moved 2026-12-15: 31 answers
 
 - `n1215j-da-arrender-hudgate` hudgate says whether AR is drawn: **Keep (recommended)** Kept as built.
