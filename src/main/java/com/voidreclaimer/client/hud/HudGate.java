@@ -60,6 +60,7 @@ public final class HudGate {
     @Nullable
     private static BodyData seenBody;
     private static boolean seenFitted;
+    private static boolean seenAr;
 
     private HudGate() {}
 
@@ -110,11 +111,14 @@ public final class HudGate {
     }
 
     /** What {@code /vrclient hudgate} says. */
-    static List<String> report(boolean needsLink, boolean fromServer, boolean fitted) {
+    static List<String> report(boolean needsLink, boolean fromServer, boolean fitted, boolean drawsAr) {
         List<String> out = new ArrayList<>();
         boolean complete = complete(needsLink, fitted);
         out.add("hud.needsLink: " + needsLink + (fromServer ? " (the server's)" : " (this game's file)"));
         out.add("HUD Link fitted: " + (fitted ? "yes" : "no") + "; HUD complete: " + (complete ? "yes" : "no"));
+        // Whether the fitted Link draws AR (#void_reclaimer:ar_links, the HUD Link Mk II), as the synced body says: the first check when AR
+        // shapes do not show (2026-12-15, hudgate-ar).
+        out.add("AR drawn (#void_reclaimer:ar_links): " + (drawsAr ? "yes" : "no"));
         if (!complete) {
             out.add("Waiting pieces: " + String.join(", ", WAITS.stream().map(ResourceLocation::toString).sorted().toList()));
             out.add("Waiting lines: " + String.join(", ", LINES.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList()));
@@ -146,6 +150,15 @@ public final class HudGate {
 
     /** Whether the local player's synced body carries a Link, worked out again only when the body changes. */
     static boolean fitted() {
+        return seen() && seenFitted;
+    }
+
+    /** Whether the local player's synced body carries a HUD Link that draws AR ({@link HudLink#drawsAr}), worked out with {@link #fitted}. */
+    static boolean drawsAr() {
+        return seen() && seenAr;
+    }
+
+    private static boolean seen() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return false;
@@ -154,12 +167,13 @@ public final class HudGate {
         if (body != seenBody) {
             seenBody = body;
             seenFitted = HudLink.fitted(body);
+            seenAr = HudLink.drawsAr(body);
         }
-        return seenFitted;
+        return true;
     }
 
     /** {@code /vrclient hudgate}'s lines now. */
     public static List<String> report() {
-        return report(Config.HUD_NEEDS_LINK.get(), com.voidreclaimer.ConfigSync.fromServer(), fitted());
+        return report(Config.HUD_NEEDS_LINK.get(), com.voidreclaimer.ConfigSync.fromServer(), fitted(), drawsAr());
     }
 }
