@@ -137,5 +137,70 @@ class WritesThePage(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 
+class RomPages(unittest.TestCase):
+    """The ROM help pages (help vr/index, help vr/<topic>): every shown function in the index, the story left out, kept current."""
+    HIDDEN = wiki.hidden_list()
+    PAGES = wiki.rom_pages(M, HIDDEN)
+
+    def test_the_pages_in_the_repo_are_current(self):
+        self.assertEqual([], wiki.rom_stale(M), 'run python3 tools/cc_wiki.py --rom')
+
+    def test_a_changed_or_extra_page_is_stale(self):
+        with tempfile.TemporaryDirectory() as root:
+            wiki.write_rom(M, root)
+            folder = os.path.join(root, wiki.ROM_HELP)
+            with open(os.path.join(folder, 'helm.md'), 'a') as f:
+                f.write('more\n')
+            open(os.path.join(folder, 'gone.md'), 'w').close()
+            self.assertEqual(['helm.md', 'gone.md'], wiki.rom_stale(M, root))
+
+    def test_the_index_lists_every_function_of_a_shown_page(self):
+        kept, topics = wiki.rom_sections(M, self.HIDDEN[0])
+        shown = {t for t, _, _ in kept}
+        index = self.PAGES['index.md']
+        missing = [wiki.signature(x) for x in M['methods'] if topics.get(x['cls']) in shown and wiki.signature(x) not in index]
+        self.assertEqual([], missing)
+        self.assertIn('setInput(', index)
+        self.assertIn('## helm: Helm', index)
+
+    def test_a_section_whose_blocks_are_all_left_out_stays_out(self):
+        pages = wiki.rom_pages(M, ({'helm'}, []))
+        self.assertNotIn('helm.md', pages)
+        self.assertNotIn('setInput(', pages['index.md'])
+        self.assertIn('helm.md', self.PAGES)
+
+    def test_the_left_out_sections_are_not_pages(self):
+        for name in ('data-cores-and-log-shards-as-disks.md', 'blocks-with-no-peripheral.md', 'coming-next.md'):
+            self.assertNotIn(name, self.PAGES)
+        self.assertNotIn('Programs saved', ''.join(self.PAGES.values()))
+
+    def test_no_story_word_or_left_out_name_reaches_the_rom(self):
+        words = self.HIDDEN[1]
+        self.assertTrue(words)
+        hits = [(name, w) for name, text in self.PAGES.items() for w in words if re.search(r'\b' + re.escape(w), text, re.I)]
+        self.assertEqual([], hits)
+
+    def test_scrub_drops_a_story_sentence_and_a_story_item(self):
+        self.assertEqual('Makes oxygen. Uses water.', wiki.scrub('Makes oxygen. Feeds the Spires. Uses water.', ['Spire']))
+        self.assertEqual('- kept', wiki.scrub('- kept\n- `setGlobe("earth")`: the Earth', ['Earth']))
+
+    def test_a_table_becomes_a_list(self):
+        text = wiki.rom_text('| Function | Returns |\n|---|---|\n| `f(a)` | the [thing](x.md) **now** |')
+        self.assertEqual('- `f(a)`: the thing now\n', text)
+
+    def test_check_fails_on_a_stale_page(self):
+        real = wiki.rom_stale
+        wiki.rom_stale = lambda m, root=wiki.ROOT: ['helm.md']
+        try:
+            self.assertEqual(1, wiki.main(['--check']))
+        finally:
+            wiki.rom_stale = real
+
+    def test_history_notes_are_left_out(self):
+        self.assertEqual('A Relay is a modem: it works.\n', wiki.rom_text("A Relay is a modem (since 2026-11-16): it works."))
+        self.assertEqual('Sets power.\n', wiki.rom_text("Sets power (the owner's answers, `n1214e-q-thr-*`)."))
+        self.assertEqual('Takes (a few) FE.\n', wiki.rom_text('Takes (a few) FE.'))
+
+
 if __name__ == '__main__':
     unittest.main()

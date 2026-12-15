@@ -663,6 +663,158 @@ def kept_out(path):
     return subprocess.run(['git', '-C', ROOT, 'check-ignore', '-q', path]).returncode == 0
 
 
+# The pages in the computers' ROM (the assist prototype, PR 1; the owner's go of 2026-12-14): `help vr/index` lists every function with
+# a line on what it does, `help vr/<topic>` gives one section of docs/CC_PERIPHERALS.md. CC's help renders .md (headings, `code`), and a
+# folder under rom/help is a path, not a topic, so `help` lists none of these. Written by --rom; --check fails when they are stale.
+ROM_HELP = 'src/main/resources/data/computercraft/lua/rom/help/vr'
+SUMMARY = 72  # characters of a function's line in the index
+# A parenthesis that dates a change or names the owner's answer ("(since 2026-11-16)", "(the owner's answers of ..., `n1214e-q-*`)").
+HISTORY = re.compile(r"\s*\([^()]*(?:20\d\d-\d\d-\d\d|the owner)[^()]*\)")
+# Sections that stay out of the ROM, with why: the story (the Handbook's spoiler list, docs/wiki/hidden.txt, leaves out the blocks of
+# a section whose every block it leaves out whole), and these.
+ROM_LEFT_OUT = {
+    'Data cores and log shards as disks': 'names the story logs and holds a program the player mends',
+    'Blocks with no peripheral': 'nothing a script can call',
+    'Coming next': 'nothing a script can call yet',
+}
+
+
+def hidden_list():
+    """The Handbook's docs/wiki/hidden.txt: (the ids it leaves out whole, its story words and those ids' names)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mod_wiki
+    hidden = mod_wiki.load_hidden()
+    out_ids = mod_wiki.left_out(hidden)
+    lang = mod_wiki.prog.load_lang()
+    names = [lang.get(f'{kind}.{mod_wiki.NS}.{i}') for i in sorted(out_ids) for kind in ('block', 'item')]
+    return out_ids, mod_wiki.story_words(hidden) + [n for n in names if n]
+
+
+def story_hit(text, words):
+    return any(re.search(r'\b' + re.escape(w), text, re.I) for w in words)
+
+
+def scrub(text, words):
+    """Leaves the story out: a list item or table row that names a story word or a left-out block goes whole; in a paragraph, only
+    its sentences that do."""
+    out = []
+    for line in text.split('\n'):
+        if not story_hit(line, words):
+            out.append(line)
+        elif not line.lstrip().startswith(('- ', '#')):
+            kept = [s for s in re.split(r'(?<=[.!?])\s+', line) if not story_hit(s, words)]
+            if kept:
+                out.append(' '.join(kept))
+    return '\n'.join(out)
+
+
+def rom_sections(m, out_ids):
+    """[(heading, body)] of the page's '## ' sections that go in the ROM, and {class: topic}."""
+    blocks = defaultdict(set)
+    for x in m['methods']:
+        blocks[x['cls']].update(x['blocks'] or ())
+    parts = m['page'].split('\n## ')
+    kept, topics = [], {}
+    for part in parts[1:]:
+        heading, _, body = part.partition('\n')
+        name = heading.split(' (`')[0].strip()
+        if name in ROM_LEFT_OUT or name == 'Events':
+            continue
+        named = [c for c in re.findall(r'`(\w+)`', heading) if blocks.get(c)]
+        if named and all(blocks[c] <= out_ids for c in named):
+            continue
+        topic = re.sub(r'^the-', '', slug(re.sub(r'`', '', name)))
+        kept.append((topic, name, body.strip('\n')))
+        for c in re.findall(r'`(\w+)`', heading):
+            topics[c] = topic
+    return kept, topics
+
+
+def rom_text(body):
+    """Our Markdown as CC's help shows it: tables become lists (a 51-column screen), links their text, no bold."""
+    out = []
+    lines = body.split('\n')
+    rule = re.compile(r'^\|[-| :]+\|$')
+    for at, line in enumerate(lines):
+        if rule.match(line) or (line.startswith('|') and at + 1 < len(lines) and rule.match(lines[at + 1])):
+            continue  # a table's rule, and the header row above it
+        if line.startswith('|'):
+            cells = [c.strip() for c in line.strip('|').split('|')]
+            line = '- ' + cells[0] + ': ' + '; '.join(c for c in cells[1:] if c)
+        line = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', line).replace('**', '')
+        line = HISTORY.sub('', line)  # a note of when and whose answer: nothing a script needs
+        out.append(line.replace('### ', '## '))
+    return '\n'.join(out).strip() + '\n'
+
+
+def summary(doc):
+    first = re.split(r'(?<=[.!?:])\s', (doc or '').strip(), maxsplit=1)[0].rstrip('.:')
+    first = re.sub(r'\{@\w+ ([^}]*)\}', r'\1', first)
+    return first if len(first) <= SUMMARY else first[:SUMMARY].rsplit(' ', 1)[0] + '...'
+
+
+def rom_pages(m, hidden=None):
+    """{file name: text} for ROM_HELP."""
+    out_ids, words = hidden if hidden is not None else hidden_list()
+    kept, topics = rom_sections(m, out_ids)
+    shown = {topic for topic, _, _ in kept}
+    pages = {}
+    for topic, name, body in kept:
+        pages[topic + '.md'] = f'# {name}\n\n' + rom_text(body)
+    intro, _, rest = m['page'].partition('\n## Events\n')
+    pages['events.md'] = '# Events\n\n' + rom_text(rest.split('\n## ', 1)[0])
+    index = ['# Void Reclaimer: CC functions', '',
+             'A line a function; `help vr/<page>` for the page. Events: `help vr/events`.', '']
+    by_topic = defaultdict(list)
+    for x in m['methods']:
+        topic = topics.get(x['cls'])
+        if topic in shown:
+            by_topic[topic].append(x)
+        elif topic is None and not (x['blocks'] and set(x['blocks']) <= out_ids):
+            by_topic['(not on a page)'].append(x)
+    events = defaultdict(list)
+    for e in m['events']:
+        for s in e['told_at']:
+            t = re.sub(r'^the-', '', slug(re.sub(r'`', '', s.split(' (`')[0].strip())))
+            if t in shown:
+                events[t].append(e['name'])
+    for topic, name, _ in kept:
+        types = sorted({t for x in by_topic.get(topic, []) for t in x['types']})
+        index.append(f'## {topic}: {name}' + (f' ({", ".join(types)})' if types else ''))
+        seen = set()
+        for x in sorted(by_topic.get(topic, []), key=lambda x: x['name']):
+            line = f'- {signature(x)}: {summary(x["doc"])}' if summary(x['doc']) else f'- {signature(x)}'
+            if line not in seen:
+                seen.add(line)
+                index.append(line)
+        if events.get(topic):
+            index.append('- events: ' + ', '.join(sorted(set(events[topic]))))
+        index.append('')
+    pages['index.md'] = '\n'.join(index).rstrip() + '\n'
+    return {name: scrub(text, words) for name, text in sorted(pages.items())}
+
+
+def rom_stale(m, root=ROOT):
+    """The ROM files that differ from what rom_pages makes, are missing, or should go."""
+    want = rom_pages(m)
+    folder = os.path.join(root, ROM_HELP)
+    have = set(os.listdir(folder)) if os.path.isdir(folder) else set()
+    bad = sorted(name for name in want if name not in have or slurp(os.path.join(folder, name)) != want[name])
+    return bad + sorted(have - set(want))
+
+
+def write_rom(m, root=ROOT):
+    want = rom_pages(m)
+    folder = os.path.join(root, ROM_HELP)
+    os.makedirs(folder, exist_ok=True)
+    for name in set(os.listdir(folder)) - set(want):
+        os.remove(os.path.join(folder, name))
+    for name, text in want.items():
+        with open(os.path.join(folder, name), 'w', encoding='utf-8') as f:
+            f.write(text)
+    return want
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--index', action='store_true')
@@ -670,6 +822,7 @@ def main(argv=None):
     parser.add_argument('--coverage', action='store_true')
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--html', metavar='OUT')
+    parser.add_argument('--rom', action='store_true', help='write the ROM help pages (' + ROM_HELP + ')')
     args = parser.parse_args(argv)
     m = model()
     if args.index:
@@ -685,9 +838,12 @@ def main(argv=None):
         problems = check_guide(m, read(GUIDE))
         for p in problems:
             print(f'{GUIDE}: {p}')
-        if problems:
+        stale = rom_stale(m)
+        for name in stale:
+            print(f'{ROM_HELP}/{name}: stale; run python3 tools/cc_wiki.py --rom')
+        if problems or stale:
             return 1
-        print(f'{GUIDE}: every function and event it names exists')
+        print(f'{GUIDE}: every function and event it names exists; the ROM help pages are current')
     if args.html:
         if not kept_out(args.html):
             print(f'{args.html} is in the repo and not ignored: write the page outside it, or under build/', file=sys.stderr)
@@ -696,7 +852,9 @@ def main(argv=None):
         with open(args.html, 'w', encoding='utf-8') as f:
             f.write(html_page(m))
         print(f'wrote {args.html}')
-    if not any((args.index, args.used, args.coverage, args.check, args.html)):
+    if args.rom:
+        print(f'wrote {len(write_rom(m))} pages to {ROM_HELP}')
+    if not any((args.index, args.used, args.coverage, args.check, args.html, args.rom)):
         print('\n'.join(f'{k}: {v}' for k, v in counts(m).items()))
     return 0
 

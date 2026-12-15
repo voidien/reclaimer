@@ -1,5 +1,7 @@
 # CC: Tweaked peripherals
 
+Each `## ` section below is also a help page in every computer (`help vr/<page>`, with `help vr/index` listing every function): after an edit here run `python3 tools/cc_wiki.py --rom` and commit the pages.
+
 Void Reclaimer works with **CC: Tweaked** (optional). Put a computer next to one of our blocks, or connect it with a wired
 modem, and `peripheral.wrap(side)` gives you the functions below. Without CC: Tweaked installed none of this is loaded.
 
