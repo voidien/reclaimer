@@ -80,8 +80,11 @@ public final class WorldDisplay implements DisplayTarget {
     @Override
     public Edit setLayer(DisplayComputer computer, String name, String layer, @Nullable Map<?, ?> options) {
         ArTables.Read<ArGroup.Options> read = ArTables.options(options);
-        return () -> why(ProgramAr.setGroup(computer.server(), caller(computer), layer, read.value(), read.why() == null ? ArScene.BAD_GROUP : read.why(),
-                () -> ownVessel(computer)));
+        ArTables.Read<ArRebind.Keep> keep = ArTables.keep(options);
+        ArGroup.Options value = keep.value() == null ? null : read.value();
+        String why = read.why() != null ? read.why() : keep.why() != null ? keep.why() : ArScene.BAD_GROUP;
+        return () -> why(ProgramAr.setGroup(computer.server(), caller(computer), layer, value,
+                keep.value() == null ? ArRebind.Keep.NONE : keep.value(), why, () -> ownVessel(computer)));
     }
 
     @Override

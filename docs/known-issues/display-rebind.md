@@ -1,0 +1,3 @@
+area: CC: Tweaked
+
+A `body`, `head` or `vessel` layer moved with a keep is worked out from the server's poses: the player's `yBodyRot`, look and place, which can lag or differ from the client's by a tick or a few degrees, and a vessel's logical pose, while the client draws Sable's render pose, which trails it by `sub_level_snapshot_interpolation_delay_ticks` (1.5 ticks by default). So a kept layer can still jump that little when drawn: about 1.5 blocks for a ship flying a block a tick, about 2 degrees turning at 30 degrees a second (display-rebind review, 2026-12-15). (`display-rebind`, 2026-12-15)
