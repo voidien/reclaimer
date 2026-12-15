@@ -319,6 +319,55 @@ class AssistProgramTest {
         assertEquals("claude-sonnet-5-5\tdefault\tserver-side-fallback-2026-07-01", result.out().get(result.out().size() - 1));
     }
 
+    /** What the system blocks of the request were: per block, its start, whether it is cached and whether it holds the real CC sheet. */
+    private static final String SYSTEM_BLOCKS = """
+            for i, block in ipairs(__sent.system) do
+              print(i, block.text:sub(1, 20), tostring(block.cache_control and block.cache_control.type), block.text:find("## peripheral", 1, true) ~= nil)
+            end
+            """;
+
+    @Test
+    void haikuGetsTheCcSheetCachedAfterTheReferenceAndBeforeThePersona() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __files["rom/help/vr/cc-api.md"] = %s
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(rom("help/vr/cc-api.md")), longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("1\tVoid Reclaimer refer\tephemeral\tfalse", "2\tCC: Tweaked API in s\tephemeral\ttrue",
+                "3\tYou are the maintena\tnil\tfalse"), out.subList(out.size() - 3, out.size()));
+    }
+
+    @Test
+    void sonnetGetsNoCcSheetEvenWhenTheComputerHasOne() throws IOException {
+        LuaRun.Result result = assist("""
+                settings.set("assist.model", "sonnet")
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __files["rom/help/vr/cc-api.md"] = %s
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(rom("help/vr/cc-api.md")), longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("1\tVoid Reclaimer refer\tephemeral\tfalse", "2\tYou are the maintena\tnil\tfalse"),
+                out.subList(out.size() - 2, out.size()));
+    }
+
+    @Test
+    void haikuWithNoCcSheetOnTheComputerSendsTheReferenceAndPersonaAsBefore() throws IOException {
+        LuaRun.Result result = assist("""
+                __files["rom/help/vr/index.md"] = "INDEX TEXT"
+                __typed = { "hello", "exit" }
+                answer(200, %s)
+                """.formatted(longString(REPLY)), SYSTEM_BLOCKS);
+        assertNull(result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("Done - ok", "tokens: 9050 in, 0 cached, 20 out", "1\tVoid Reclaimer refer\tephemeral\tfalse",
+                "2\tYou are the maintena\tnil\tfalse"), out.subList(out.size() - 4, out.size()));
+    }
+
     @Test
     void theRealReferenceIsSentAndAnUnlabelledComputerIsAUnit() throws IOException {
         LuaRun.Result result = assist("""

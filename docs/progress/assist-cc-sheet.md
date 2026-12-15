@@ -1,0 +1,10 @@
+## CC: assist sends Haiku a CC API cheat sheet (2026-12-15, assist-cc-sheet)
+- The owner's go of 2026-12-15: a short sheet of CC: Tweaked's own Lua API, in our own words (`docs/cc/cc-api-sheet.md`, about 5,900 characters: term and window, os and timers, the common events, peripheral and wired names, fs, parallel, textutils, settings, colours, redstone, rednet and the modem, shell, keys, http, and three habits that save a crash). `tools/cc_wiki.py --rom` copies it into the ROM as `help vr/cc-api` and `--check` fails when the copy is stale or missing; `help vr/index` names the page in its first lines.
+- `assist` reads it (`assist.sheet()`) and, for Haiku only, sends it as a second cached system block, after the reference and before the persona (still last and uncached). Sonnet's requests are as before. A computer with no sheet sends what it sent before. Sonnet can still read the page through `read_docs` (topic `cc-api`).
+- Tests: 3 more in `AssistProgramTest` (Haiku carries it cached in the right place, Sonnet does not, no sheet breaks nothing); 1 in `tools/test_cc_wiki.py` (the page is the sheet, the index names it, a changed or missing copy is stale); `CCRealComputerGameTests.aRealComputerWithNoKeyRunsAssistAndFindsItsHelpAndTheReference` now also finds `help vr/cc-api` and reads the sheet on a real computer. 5 faults.
+- Not seen in a client: the sheet is sent to the model, not shown; "help vr/cc-api" goes in this stretch's batch client look.
+
+## Decisions pending (for the owner)
+- Decided alone (`n1215j-da-sheet-block`): the sheet goes as its own cached system block between the reference and the persona, not appended to the reference, so a computer with no reference still sends it and the reference's text stays as it was (3 cache breakpoints of the 4 allowed).
+- Decided alone (`n1215j-da-sheet-source`): the sheet's source is `docs/cc/cc-api-sheet.md`, copied word for word into the ROM by `tools/cc_wiki.py --rom`, so it is written once and checked like the other ROM pages.
+- Decided alone (`n1215j-da-sheet-index`): `help vr/index` names `help vr/cc-api` in its opening line, so a player and Sonnet (through `read_docs`) can find it too.

@@ -19,6 +19,8 @@ assist.MAX_TOKENS = 4096
 assist.TIMEOUT = 120
 assist.SESSION = "/.assist/session.json"
 assist.INDEX = "/rom/help/vr/index.md"
+-- CC: Tweaked's own API in short ("help vr/cc-api"): sent to Haiku only, which knows CC's libraries less well than Sonnet.
+assist.SHEET = "/rom/help/vr/cc-api.md"
 
 --- The name the daemon answers to: the computer's label, or "unit" and its id when it has none.
 function assist.name()
@@ -73,14 +75,26 @@ function assist.index()
   return slurp(assist.INDEX)
 end
 
---- The request: the reference first and cached, the persona after it, the conversation, and low effort (a chat, not a long task). No
---- sampling settings: this API version refuses them.
-function assist.body(messages, model, name, index, voice)
+--- CC: Tweaked's API in short: "help vr/cc-api", read from the ROM. Nil if this computer has none.
+function assist.sheet()
+  return slurp(assist.SHEET)
+end
+
+--- The request: the reference first and cached, then (for Haiku only) the CC sheet, cached too, the persona after them, the conversation,
+--- and low effort (a chat, not a long task). No sampling settings: this API version refuses them.
+function assist.body(messages, model, name, index, voice, sheet)
   local system = {}
   if index then
     system[#system + 1] = {
       type = "text",
       text = 'Void Reclaimer reference (the same text as "help vr/index" on this computer):\n\n' .. index,
+      cache_control = { type = "ephemeral" },
+    }
+  end
+  if sheet and model == assist.MODELS.haiku then
+    system[#system + 1] = {
+      type = "text",
+      text = 'CC: Tweaked API in short (the same text as "help vr/cc-api" on this computer):\n\n' .. sheet,
       cache_control = { type = "ephemeral" },
     }
   end
