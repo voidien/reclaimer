@@ -20,7 +20,7 @@ local function usage()
   print("assist          talk with this computer's daemon")
   print("assist new      forget the conversation, then talk")
   print("assist key      set or remove your key")
-  print("assist model    show or set the model: haiku, sonnet")
+  print("assist model    show or set it: haiku, sonnet")
   print("assist voice    show or set the voice: log, chat")
   print("assist budget   show or set a token cap: 300k, off")
 end
