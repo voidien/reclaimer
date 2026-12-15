@@ -1,5 +1,6 @@
 package com.voidreclaimer.marks;
 
+import com.voidreclaimer.marks.ar.ArScene;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,14 +22,23 @@ public final class ProgramPanels {
     public static final String TOO_MANY_LINES = "too_many_lines";
     public static final String TOO_MANY_GAUGES = "too_many_gauges";
 
-    /** A computer's panel and the boot it was drawn in. */
-    private record Drawn(long boot, ProgramPanel panel) {}
+    /** A row or slot another object of the computer's {@code "hud"} scene holds (the {@code display-hud2d} PR). */
+    public static final String TAKEN = "taken";
+
+    /** A computer's panel, its {@code "hud"} display scene ({@link HudScene}) and the boot they were drawn in. */
+    private record Drawn(long boot, ProgramPanel panel, HudScene scene) {}
 
     private final Map<Integer, Drawn> byComputer = new LinkedHashMap<>();
 
-    /** The panels, in the order they stack. */
+    /** The panels, in the order they stack; a computer whose every layer is hidden shows none. */
     public List<ProgramPanel> panels() {
-        return byComputer.values().stream().map(Drawn::panel).toList();
+        return byComputer.values().stream().map(Drawn::panel).filter(panel -> !panel.isEmpty()).toList();
+    }
+
+    /** Computer {@code computer}'s {@code "hud"} scene, or null when it has none. */
+    public @Nullable HudScene scene(int computer) {
+        Drawn drawn = byComputer.get(computer);
+        return drawn == null ? null : drawn.scene();
     }
 
     public boolean isEmpty() {
@@ -114,6 +124,12 @@ public final class ProgramPanels {
         return drawn == null || drawn.boot() != boot ? ProgramPanel.empty(computer, title) : drawn.panel().titled(title);
     }
 
+    /** The computer's scene to draw on in boot {@code boot}: its own, or a new one when it has none from this boot. */
+    private HudScene currentScene(int computer, long boot) {
+        Drawn drawn = byComputer.get(computer);
+        return drawn == null || drawn.boot() != boot ? new HudScene() : drawn.scene();
+    }
+
     /** What the computer drew in an earlier boot, which a draw now replaces: counted out of the totals. */
     private ProgramPanel stale(int computer, long boot) {
         Drawn drawn = byComputer.get(computer);
@@ -121,10 +137,150 @@ public final class ProgramPanels {
     }
 
     private void put(int computer, long boot, ProgramPanel panel) {
-        if (panel.isEmpty()) {
+        store(computer, boot, panel, currentScene(computer, boot));
+    }
+
+    private void store(int computer, long boot, ProgramPanel panel, HudScene scene) {
+        if (panel.isEmpty() && scene.isEmpty()) {
             byComputer.remove(computer);
         } else {
-            byComputer.put(computer, new Drawn(boot, panel));
+            byComputer.put(computer, new Drawn(boot, panel, scene));
         }
+    }
+
+    // The "hud" display (display-hud2d): a scene of layers whose shown objects are this panel's lines and gauges. hud's calls and these
+    // edit the same panel while both exist; every limit is the one hud keeps, over all of the player's computers.
+
+    /**
+     * Makes the layer {@code layer} of computer {@code computer}'s scene, or shows or hides it ({@code shown} null: as it is; a new layer is
+     * shown). Hiding takes its lines and gauges off the panel and keeps them; showing puts them back, refused whole when they would pass
+     * {@code mostLines} or {@code mostGauges} over the player's computers. A new layer past {@code mostLayers} is refused.
+     */
+    public @Nullable String setLayer(int computer, long boot, String title, String layer, @Nullable Boolean shown, int mostLayers,
+            int mostLines, int mostGauges) {
+        ProgramPanel panel = current(computer, boot, title);
+        HudScene scene = currentScene(computer, boot);
+        HudScene.Layer found = scene.layer(layer);
+        if (found == null) {
+            if (scene.layerCount() >= mostLayers) {
+                return ArScene.TOO_MANY_GROUPS;
+            }
+            scene.add(layer, shown == null || shown);
+            store(computer, boot, panel, scene);
+            return null;
+        }
+        if (shown != null && shown != found.shown) {
+            if (shown) {
+                int newLines = 0;
+                int newGauges = 0;
+                for (HudScene.Item item : found.objects.values()) {
+                    if (item.gauge() ? !panel.hasGauge(item.index()) : !panel.hasLine(item.index())) {
+                        if (item.gauge()) {
+                            newGauges++;
+                        } else {
+                            newLines++;
+                        }
+                    }
+                }
+                ProgramPanel old = stale(computer, boot);
+                if (newLines > 0 && lines() - old.lines().size() + newLines > mostLines) {
+                    return TOO_MANY_LINES;
+                }
+                if (newGauges > 0 && gauges() - old.gauges().size() + newGauges > mostGauges) {
+                    return TOO_MANY_GAUGES;
+                }
+                for (HudScene.Item item : found.objects.values()) {
+                    panel = drawn(panel, item);
+                }
+            } else {
+                for (HudScene.Item item : found.objects.values()) {
+                    panel = erased(panel, item);
+                }
+            }
+            found.shown = shown;
+        }
+        store(computer, boot, panel, scene);
+        return null;
+    }
+
+    /**
+     * Puts {@code item} in the layer {@code layer} as {@code id}, or in place of the one of that id, and on the panel when the layer is shown.
+     * Refused: {@code no_such_group}, {@link #TAKEN} for a row or slot another object holds, {@link #TOO_MANY_LINES} or
+     * {@link #TOO_MANY_GAUGES} for a new one past the player's computers' {@code mostLines} or {@code mostGauges}.
+     */
+    public @Nullable String putObject(int computer, long boot, String title, String layer, String id, HudScene.Item item, int mostLines,
+            int mostGauges) {
+        ProgramPanel panel = current(computer, boot, title);
+        HudScene scene = currentScene(computer, boot);
+        HudScene.Layer into = scene.layer(layer);
+        if (into == null) {
+            return ArScene.NO_SUCH_GROUP;
+        }
+        if (scene.takenByOther(item, layer, id)) {
+            return TAKEN;
+        }
+        if (into.shown) {
+            HudScene.Item old = into.objects.get(id);
+            ProgramPanel without = old == null ? panel : erased(panel, old);
+            ProgramPanel stale = stale(computer, boot);
+            if (item.gauge()) {
+                if (!without.hasGauge(item.index())
+                        && gauges() - stale.gauges().size() - panel.gauges().size() + without.gauges().size() >= mostGauges) {
+                    return TOO_MANY_GAUGES;
+                }
+            } else if (!without.hasLine(item.index())
+                    && lines() - stale.lines().size() - panel.lines().size() + without.lines().size() >= mostLines) {
+                return TOO_MANY_LINES;
+            }
+            panel = drawn(without, item);
+        }
+        into.objects.put(id, item);
+        store(computer, boot, panel, scene);
+        return null;
+    }
+
+    /** Takes the object {@code id} out of the layer {@code layer}, and off the panel: {@code no_such_group}, {@code no_such_shape}. */
+    public @Nullable String removeObject(int computer, long boot, String title, String layer, String id) {
+        ProgramPanel panel = current(computer, boot, title);
+        HudScene scene = currentScene(computer, boot);
+        HudScene.Layer from = scene.layer(layer);
+        if (from == null) {
+            return ArScene.NO_SUCH_GROUP;
+        }
+        HudScene.Item old = from.objects.remove(id);
+        if (old == null) {
+            return ArScene.NO_SUCH_SHAPE;
+        }
+        store(computer, boot, from.shown ? erased(panel, old) : panel, scene);
+        return null;
+    }
+
+    /** Takes the layer {@code layer} away with its objects: {@code no_such_group}. */
+    public @Nullable String removeLayer(int computer, long boot, String title, String layer) {
+        ProgramPanel panel = current(computer, boot, title);
+        HudScene scene = currentScene(computer, boot);
+        HudScene.Layer gone = scene.layer(layer);
+        if (gone == null) {
+            return ArScene.NO_SUCH_GROUP;
+        }
+        if (gone.shown) {
+            for (HudScene.Item item : gone.objects.values()) {
+                panel = erased(panel, item);
+            }
+        }
+        scene.removeLayer(layer);
+        store(computer, boot, panel, scene);
+        return null;
+    }
+
+    private static ProgramPanel drawn(ProgramPanel panel, HudScene.Item item) {
+        return switch (item) {
+            case HudScene.Text text -> panel.withLine(text.index(), text.line());
+            case HudScene.Bar bar -> panel.withGauge(bar.index(), bar.bar());
+        };
+    }
+
+    private static ProgramPanel erased(ProgramPanel panel, HudScene.Item item) {
+        return item.gauge() ? panel.withGauge(item.index(), null) : panel.withLine(item.index(), null);
     }
 }

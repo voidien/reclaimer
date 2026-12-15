@@ -5,7 +5,6 @@ import com.voidreclaimer.display.HoloText;
 import com.voidreclaimer.marks.PlayerWaypoints;
 import com.voidreclaimer.marks.ProgramHud;
 import com.voidreclaimer.marks.ProgramPanel;
-import com.voidreclaimer.marks.Waypoint;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IComputerSystem;
 import dan200.computercraft.api.lua.ILuaAPI;
@@ -22,7 +21,6 @@ import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
@@ -132,50 +130,25 @@ final class HudApi implements ILuaAPI {
     /** {@code addWaypoint(name, x, y, z[, colour])}: a waypoint in this computer's dimension, or this computer's own of that name moved. */
     @LuaFunction(mainThread = true)
     public final MethodResult addWaypoint(IArguments args) throws LuaException {
-        String name = args.getString(0);
-        Vec3 at = new Vec3(args.getFiniteDouble(1), args.getFiniteDouble(2), args.getFiniteDouble(3));
-        Integer colour = args.get(4) == null ? Integer.valueOf(Waypoint.DEFAULT_COLOUR) : HoloText.color(args.get(4));
-        if (colour == null) {
-            throw badColour(5);
-        }
-        return result(ProgramHud.addWaypoint(server(), caller(), name, at, colour));
+        return HudWaypointCalls.add(server(), caller(), args);
     }
 
     /** Removes a waypoint this computer made. */
     @LuaFunction(mainThread = true)
     public final MethodResult removeWaypoint(String name) throws LuaException {
-        return result(ProgramHud.removeWaypoint(server(), caller(), name));
+        return HudWaypointCalls.remove(server(), caller(), name);
     }
 
     /** Shows or hides a waypoint this computer made on the HUD. */
     @LuaFunction(mainThread = true)
     public final MethodResult showWaypoint(String name, boolean shown) throws LuaException {
-        return result(ProgramHud.showWaypoint(server(), caller(), name, shown));
+        return HudWaypointCalls.show(server(), caller(), name, shown);
     }
 
     /** Every waypoint of the player, theirs and every computer's: a list of tables, or {@code nil} and why. */
     @LuaFunction(mainThread = true)
     public final MethodResult getWaypoints() throws LuaException {
-        ProgramHud.Caller caller = caller();
-        ProgramHud.Read<List<Waypoint>> read = ProgramHud.waypoints(server(), caller);
-        if (read.value() == null) {
-            return MethodResult.of(null, read.why());
-        }
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Waypoint waypoint : read.value()) {
-            Map<String, Object> row = new HashMap<>();
-            row.put("name", waypoint.name());
-            row.put("x", waypoint.at().x);
-            row.put("y", waypoint.at().y);
-            row.put("z", waypoint.at().z);
-            row.put("dimension", waypoint.dimension().location().toString());
-            row.put("colour", waypoint.colour());
-            row.put("shown", waypoint.shown());
-            row.put("source", waypoint.source().toString());
-            row.put("mine", waypoint.source().equals(ProgramHud.source(caller.id())));
-            out.add(row);
-        }
-        return MethodResult.of(out);
+        return HudWaypointCalls.list(server(), caller());
     }
 
     /**
@@ -215,6 +188,6 @@ final class HudApi implements ILuaAPI {
     }
 
     private static LuaException badColour(int argument) {
-        return new LuaException("bad argument #" + argument + " (expected a colour: 0xRRGGBB, \"#RRGGBB\" or a dye name)");
+        return HudWaypointCalls.badColour(argument);
     }
 }
