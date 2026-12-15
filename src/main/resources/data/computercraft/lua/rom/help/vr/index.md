@@ -1,6 +1,6 @@
 # Void Reclaimer: CC functions
 
-A line a function; `help vr/<page>` for the page. Events: `help vr/events`.
+A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's own API in short: `help vr/cc-api`.
 
 ## factory-machines: Factory machines (void_reclaimer:cloud_siphon, void_reclaimer:electrolyzer, void_reclaimer:spinner)
 - getDensity() -> number: Cloud density at the siphon as of its last sample (0 outside a cloud)

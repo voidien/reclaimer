@@ -351,7 +351,8 @@ public final class CCRealComputerGameTests {
     /**
      * A real computer with no key runs {@code assist}: CC's shell finds it in our ROM, its {@code require "vr.assist"} finds our module (not the program itself, which a require looks beside first), and it
      * says how to set a key and sends nothing. CC's {@code help} finds the program's page and the reference's pages in the folder
-     * {@code vr}, and the module reads the reference the daemon is sent from the ROM. An unlabelled computer is "unit" and its id.
+     * {@code vr}, and the module reads the reference the daemon is sent from the ROM, and the CC sheet ({@code help vr/cc-api}) Haiku is
+     * sent. An unlabelled computer is "unit" and its id.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerWithNoKeyRunsAssistAndFindsItsHelpAndTheReference(GameTestHelper helper) {
@@ -368,6 +369,9 @@ public final class CCRealComputerGameTests {
                         local index = assist.index()
                         print("name " .. assist.name())
                         print("index " .. tostring(index ~= nil and index:find("# Void Reclaimer: CC functions", 1, true) ~= nil))
+                        local sheet = assist.sheet()
+                        print("sheet " .. tostring(help.lookup("vr/cc-api") ~= nil) .. " "
+                          .. tostring(sheet ~= nil and sheet:find("# CC: Tweaked, in short", 1, true) ~= nil))
                         """));
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
@@ -377,7 +381,7 @@ public final class CCRealComputerGameTests {
                 pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("> no key set. Run \"assist key\" to set one.", "help true true true",
-                        "name unit " + ASSIST_COMPUTER, "index true")), "what the computer printed: " + lines);
+                        "name unit " + ASSIST_COMPUTER, "index true", "sheet true true")), "what the computer printed: " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
