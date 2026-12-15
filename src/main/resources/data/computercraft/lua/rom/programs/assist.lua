@@ -6,6 +6,7 @@ local assist = require "vr.assist"
 settings.define("assist.key", { description = "The key the assist program sends with each request. Anyone who can use this computer can read it.", type = "string" })
 settings.define("assist.model", { description = "The model assist talks to: haiku or sonnet.", default = "haiku", type = "string" })
 settings.define("assist.url", { description = "Where assist sends its requests.", default = assist.URL, type = "string" })
+settings.define("assist.voice", { description = "How the daemon speaks: log (terse log lines) or chat (relaxed sentences).", default = "log", type = "string" })
 settings.define("assist.told", { description = "Whether the player has read what assist sends, and said yes.", default = false, type = "boolean" })
 
 local function colour(c)
@@ -19,6 +20,7 @@ local function usage()
   print("assist new      forget the conversation, then talk")
   print("assist key      set or remove your key")
   print("assist model    show or set the model: haiku, sonnet")
+  print("assist voice    show or set the voice: log, chat")
 end
 
 local args = { ... }
@@ -49,6 +51,18 @@ elseif command == "model" then
     print("> model: " .. wanted)
   else
     printError('> no model "' .. wanted .. '". Choose haiku or sonnet.')
+  end
+  return
+elseif command == "voice" then
+  local wanted = args[2]
+  if wanted == nil then
+    print("> voice: " .. settings.get("assist.voice"))
+  elseif assist.VOICES[wanted] then
+    settings.set("assist.voice", wanted)
+    settings.save()
+    print("> voice: " .. wanted)
+  else
+    printError('> no voice "' .. wanted .. '". Choose log or chat.')
   end
   return
 elseif command == "new" then
@@ -116,7 +130,7 @@ while true do
       write("[" .. name .. "] ")
       local spin, turn = { "|", "/", "-", "\\" }, 0
       local x, y = term.getCursorPos()
-      local code, text = assist.send(assist.body(sending, model, name, index), key, url, function()
+      local code, text = assist.send(assist.body(sending, model, name, index, settings.get("assist.voice")), key, url, function()
         turn = turn % #spin + 1
         term.setCursorPos(x, y)
         write(spin[turn])

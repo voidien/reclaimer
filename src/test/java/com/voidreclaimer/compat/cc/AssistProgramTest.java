@@ -383,6 +383,44 @@ class AssistProgramTest {
     }
 
     @Test
+    void voiceShowsOrSetsTheVoiceAndRefusesAnyOther() throws IOException {
+        assertEquals(List.of("> voice: log"), assist("", "", "voice").out());
+        assertEquals(List.of("> voice: chat", "chat"), assist("", "print(settings.get(\"assist.voice\"))", "voice", "chat").out());
+        assertEquals(List.of("ERR: > no voice \"pirate\". Choose log or chat.", "log"),
+                assist("", "print(settings.get(\"assist.voice\"))", "voice", "pirate").out());
+    }
+
+    @Test
+    void theChatVoiceChangesOnlyTheVoiceLineOfThePersona() throws IOException {
+        String sent = """
+                local s = __sent
+                local persona = s.system[#s.system].text
+                print(persona:find("terse log lines", 1, true) ~= nil, persona:find("relaxed and friendly", 1, true) ~= nil,
+                  s.output_config.effort, #s.system)
+                __persona = persona
+                """;
+        LuaRun.Result log = assist("__typed = { \"hello\", \"exit\" }\nanswer(200, %s)".formatted(longString(REPLY)), sent + "print(__persona)");
+        LuaRun.Result chat = assist("settings.set(\"assist.voice\", \"chat\")\n__typed = { \"hello\", \"exit\" }\nanswer(200, %s)".formatted(longString(REPLY)),
+                sent + "print(__persona)");
+        assertNull(log.error());
+        assertNull(chat.error());
+        List<String> logOut = log.out(), chatOut = chat.out();
+        int logAt = logOut.indexOf("true\tfalse\tlow\t1"), chatAt = chatOut.indexOf("false\ttrue\tlow\t1");
+        assertTrue(logAt >= 0, "the log voice by default, low effort: " + logOut);
+        assertTrue(chatAt >= 0, "the chat voice once set, still low effort: " + chatOut);
+        List<String> logPersona = List.of(logOut.get(logAt + 1).split("\n")), chatPersona = List.of(chatOut.get(chatAt + 1).split("\n"));
+        assertTrue(logPersona.size() > 5, "the whole persona, line by line: " + logPersona);
+        assertEquals(logPersona.size(), chatPersona.size());
+        int differ = 0;
+        for (int i = 0; i < logPersona.size(); i++) {
+            if (!logPersona.get(i).equals(chatPersona.get(i))) {
+                differ++;
+            }
+        }
+        assertEquals(1, differ, "only the voice line differs: still the daemon, the same rules and tools");
+    }
+
+    @Test
     void newForgetsTheConversationThenTalks() throws IOException {
         LuaRun.Result result = assist("""
                 __files[".assist/session.json"] = '{"messages":[{"role":"user","content":"old"}]}'

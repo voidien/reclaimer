@@ -34,12 +34,19 @@ function assist.model(short)
   return assist.MODELS[short]
 end
 
---- Who the daemon is and how it speaks: the second system block, after the reference, so a new label leaves the reference's cache whole.
-function assist.persona(name)
+--- How the daemon speaks, by the "assist voice" the player picked: log (the default) or chat. Either way it is the computer's daemon.
+assist.VOICES = {
+  log = 'Voice: terse log lines, like a system daemon. No greetings, no apologies, no filler. Start a status line with "> ". Say what you checked, what you found and what to do next.',
+  chat = "Voice: relaxed and friendly, in plain sentences, as the computer's daemon talking with the player who looks after it. Still short and to the point: say what you checked, what you found and what to do next.",
+}
+
+--- Who the daemon is and how it speaks: the second system block, after the reference, so a new label or voice leaves the reference's
+--- cache whole. voice is "log" or "chat"; any other is log.
+function assist.persona(name, voice)
   return table.concat({
     'You are the maintenance daemon of a ComputerCraft computer in the Minecraft mod Void Reclaimer. The computer is named "' .. name .. '" and you speak as it.',
     "Your job: help the player write and fix Lua programs for this computer and the Void Reclaimer blocks attached to it: ship helms, thrusters, sensors and stations.",
-    'Voice: terse log lines, like a system daemon. No greetings, no apologies, no filler. Start a status line with "> ". Say what you checked, what you found and what to do next.',
+    assist.VOICES[voice] or assist.VOICES.log,
     "Length: at most 12 lines unless you are showing code. The screen is 51 characters wide, so keep lines short.",
     "Plain ASCII only: no Markdown headings, bold, lists with symbols or tables, no emoji, no curly quotes. Put code in ```lua fences.",
     'Facts: the reference above lists every Void Reclaimer function on its blocks. Use only functions you find there or in CC: Tweaked\'s own API. If you are not sure a function exists, say so and point to "help vr/<topic>". Never invent a function, a block or a number.',
@@ -68,7 +75,7 @@ end
 
 --- The request: the reference first and cached, the persona after it, the conversation, and low effort (a chat, not a long task). No
 --- sampling settings: this API version refuses them.
-function assist.body(messages, model, name, index)
+function assist.body(messages, model, name, index, voice)
   local system = {}
   if index then
     system[#system + 1] = {
@@ -77,7 +84,7 @@ function assist.body(messages, model, name, index)
       cache_control = { type = "ephemeral" },
     }
   end
-  system[#system + 1] = { type = "text", text = assist.persona(name) }
+  system[#system + 1] = { type = "text", text = assist.persona(name, voice) }
   local body = {
     model = model,
     max_tokens = assist.MAX_TOKENS,

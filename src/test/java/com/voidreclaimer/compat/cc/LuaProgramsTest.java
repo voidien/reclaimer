@@ -3088,6 +3088,25 @@ class LuaProgramsTest {
     }
 
     @Test
+    void assistCompletesItsCommandsAndTheModelAndVoiceTheyTake() throws IOException {
+        assertEquals(List.of(
+                "[new |key |model |voice |help ]",
+                "[oice ]",
+                "[haiku |sonnet ]",
+                "[log |chat ]",
+                "[hat ]",
+                "nothing"), completions("""
+                local assist = "rom/programs/assist.lua"
+                ask(assist, 1, "", "assist")
+                ask(assist, 1, "v", "assist")
+                ask(assist, 2, "", "assist", "model")
+                ask(assist, 2, "", "assist", "voice")
+                ask(assist, 2, "c", "assist", "voice")
+                ask(assist, 2, "", "assist", "key")
+                """), "the commands, then the models after model and the voices after voice; key takes none");
+    }
+
+    @Test
     void mineCompletesTheWayTheTurtleFacesInAnyPlaceAfterItsWord() throws IOException {
         assertEquals(List.of(
                 "[north |east |south |west ]",
