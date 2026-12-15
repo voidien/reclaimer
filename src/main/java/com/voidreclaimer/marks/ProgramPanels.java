@@ -205,7 +205,7 @@ public final class ProgramPanels {
 
     /**
      * Puts {@code item} in the layer {@code layer} as {@code id}, or in place of the one of that id, and on the panel when the layer is shown.
-     * Refused: {@code no_such_group}, {@link #TAKEN} for a row or slot another object holds, {@link #TOO_MANY_LINES} or
+     * Refused: {@code no_such_layer}, {@link #TAKEN} for a row or slot another object holds, {@link #TOO_MANY_LINES} or
      * {@link #TOO_MANY_GAUGES} for a new one past the player's computers' {@code mostLines} or {@code mostGauges}.
      */
     public @Nullable String putObject(int computer, long boot, String title, String layer, String id, HudScene.Item item, int mostLines,
@@ -239,7 +239,7 @@ public final class ProgramPanels {
         return null;
     }
 
-    /** Takes the object {@code id} out of the layer {@code layer}, and off the panel: {@code no_such_group}, {@code no_such_shape}. */
+    /** Takes the object {@code id} out of the layer {@code layer}, and off the panel: {@code no_such_layer}, {@code no_such_object}. */
     public @Nullable String removeObject(int computer, long boot, String title, String layer, String id) {
         ProgramPanel panel = current(computer, boot, title);
         HudScene scene = currentScene(computer, boot);
@@ -255,7 +255,7 @@ public final class ProgramPanels {
         return null;
     }
 
-    /** Takes the layer {@code layer} away with its objects: {@code no_such_group}. */
+    /** Takes the layer {@code layer} away with its objects: {@code no_such_layer}. */
     public @Nullable String removeLayer(int computer, long boot, String title, String layer) {
         ProgramPanel panel = current(computer, boot, title);
         HudScene scene = currentScene(computer, boot);
