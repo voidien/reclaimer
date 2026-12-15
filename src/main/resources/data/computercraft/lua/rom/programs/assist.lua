@@ -105,6 +105,7 @@ local short = settings.get("assist.model")
 local model = assist.model(short) or assist.MODELS.haiku
 local url = settings.get("assist.url")
 local index = assist.index()
+local sheet = assist.sheet()
 local messages = assist.load()
 local typed = {}
 
@@ -130,7 +131,7 @@ while true do
       write("[" .. name .. "] ")
       local spin, turn = { "|", "/", "-", "\\" }, 0
       local x, y = term.getCursorPos()
-      local code, text = assist.send(assist.body(sending, model, name, index, settings.get("assist.voice")), key, url, function()
+      local code, text = assist.send(assist.body(sending, model, name, index, settings.get("assist.voice"), sheet), key, url, function()
         turn = turn % #spin + 1
         term.setCursorPos(x, y)
         write(spin[turn])
