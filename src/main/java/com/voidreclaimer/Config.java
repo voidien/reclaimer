@@ -1,6 +1,7 @@
 package com.voidreclaimer;
 
 import com.voidreclaimer.link.ShellPrices;
+import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.PositionHold;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -536,6 +537,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue CC_HUD_GAUGES;
     public static final ModConfigSpec.IntValue CC_HUD_RATE;
     public static final ModConfigSpec.IntValue CC_HUD_WAYPOINTS;
+    public static final ModConfigSpec.IntValue CC_AR_SHAPES;
+    public static final ModConfigSpec.IntValue CC_AR_TRIANGLES;
+    public static final ModConfigSpec.IntValue CC_AR_GROUPS;
+    public static final ModConfigSpec.IntValue CC_AR_RATE;
+    public static final ModConfigSpec.IntValue CC_AR_DISTANCE;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1458,7 +1464,7 @@ public final class Config {
                 .defineInRange("clearMargin", 8.0, 0.0, 256.0);
         BUILDER.pop();
 
-        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API). Checked on the server.").push("cc");
+        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API), and in the world through the HUD Link Mk II (the ar API). Checked on the server.").push("cc");
         CC_HUD_LINES = BUILDER.comment("Text lines all of one player's computers may show on the HUD together.")
                 .defineInRange("hudLines", 16, 0, 64);
         CC_HUD_GAUGES = BUILDER.comment("Gauges all of one player's computers may show on the HUD together.")
@@ -1467,6 +1473,16 @@ public final class Config {
                 .defineInRange("hudRate", 10, 1, 100);
         CC_HUD_WAYPOINTS = BUILDER.comment("Waypoints all of one player's computers may keep together. They count toward jump.mostMarks too.")
                 .defineInRange("hudWaypoints", 16, 0, 1_000);
+        CC_AR_SHAPES = BUILDER.comment("Shapes one computer may draw in the world (the ar API) over all its groups.")
+                .defineInRange("arShapes", 256, 0, ArLimits.MOST_SHAPES);
+        CC_AR_TRIANGLES = BUILDER.comment("Triangles one computer's shapes may count together: a box, line or ghost block 12, an arrow 24, a cylinder 64, a sphere 192, text or a ghost item 2, a mesh its own.")
+                .defineInRange("arTriangles", 8_192, 0, ArLimits.MOST_TRIANGLES);
+        CC_AR_GROUPS = BUILDER.comment("Groups of shapes one computer may keep in the world.")
+                .defineInRange("arGroups", 64, 0, ArLimits.MOST_GROUPS);
+        CC_AR_RATE = BUILDER.comment("Changes to its shapes in the world one computer may make a second; a change past it is refused.")
+                .defineInRange("arRate", 20, 1, 100);
+        CC_AR_DISTANCE = BUILDER.comment("Blocks from the player past which a program's shapes in the world are not drawn.")
+                .defineInRange("arDistance", 512, 16, 4_096);
         BUILDER.pop();
     }
 
