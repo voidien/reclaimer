@@ -144,7 +144,7 @@ public final class ArScene {
     }
 
     /** Why {@code name} can't name a group or shape, or null when it can: {@link #UNNAMED} when blank, {@link #BAD_NAME} when too long. */
-    static @Nullable String badName(String name) {
+    public static @Nullable String badName(String name) {
         if (name.isBlank()) {
             return UNNAMED;
         }

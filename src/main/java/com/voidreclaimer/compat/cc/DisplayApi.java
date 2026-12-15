@@ -4,6 +4,8 @@ import com.voidreclaimer.marks.display.Displays;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.display.DisplayTargets;
+import com.voidreclaimer.marks.HudDisplay;
+import com.voidreclaimer.marks.ProgramHud;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IComputerSystem;
 import dan200.computercraft.api.lua.ILuaAPI;
@@ -61,18 +63,27 @@ final class DisplayApi implements ILuaAPI {
         return DisplayTargets.names(computer());
     }
 
-    /** A handle on the display {@code name}, or {@code nil, "no_display"} when this computer reaches none by it. */
+    /**
+     * A handle on the display {@code name}, or {@code nil, "no_display"} when this computer reaches none by it, with why as a third value
+     * when a display of that name is out of reach ({@code no_player}, {@code player_offline}, {@code no_link}, {@code no_mk2}).
+     */
     @LuaFunction(mainThread = true)
     public final MethodResult get(String name) throws LuaException {
-        DisplayTargets.Found found = DisplayTargets.find(computer(), name);
-        return found == null ? MethodResult.of(null, Displays.NO_DISPLAY) : MethodResult.of(new Handle(found.id(), found.target(), found.name()));
+        DisplayComputer computer = computer();
+        DisplayTargets.Found found = DisplayTargets.find(computer, name);
+        if (found == null) {
+            String why = DisplayTargets.unreached(computer, name);
+            return why == null ? MethodResult.of(null, Displays.NO_DISPLAY) : MethodResult.of(null, Displays.NO_DISPLAY, why);
+        }
+        return MethodResult.of(Displays.HUD_ID.equals(found.id()) ? new HudHandle(found.id(), found.target(), found.name())
+                : new Handle(found.id(), found.target(), found.name()));
     }
 
     /**
      * One display as a program holds it: the core every display shares. A handle stays a handle: once the display can no longer be reached
      * (the Mk II left the core), each change says why, and {@code display.get} gives {@code nil} again.
      */
-    public final class Handle {
+    public class Handle {
         private final ResourceLocation id;
         private final DisplayTarget target;
         private final String name;
@@ -110,8 +121,8 @@ final class DisplayApi implements ILuaAPI {
 
         /** Its limits: for the world, {@code objects}, {@code triangles}, {@code layers}, {@code rate} and {@code distance}. */
         @LuaFunction(mainThread = true)
-        public final Map<String, Object> getLimits() {
-            return target.limits();
+        public final Map<String, Object> getLimits() throws LuaException {
+            return target.limits(computer(), name);
         }
 
         /** Takes everything this computer drew on it away. */
@@ -158,6 +169,44 @@ final class DisplayApi implements ILuaAPI {
         public final MethodResult removeLayer(ILuaContext context, IArguments args) throws LuaException {
             String layer = args.getString(0);
             return run(context, target.removeLayer(computer(), name, layer));
+        }
+    }
+
+    /**
+     * The {@code "hud"} display's handle (the {@code display-hud2d} PR): the shared core, and the player's waypoints with {@code hud}'s own
+     * arguments, returns and refusal words, the same code underneath ({@link HudWaypointCalls}). Waypoints are saved data, not scene objects.
+     */
+    public final class HudHandle extends Handle {
+        HudHandle(ResourceLocation id, DisplayTarget target, String name) {
+            super(id, target, name);
+        }
+
+        private ProgramHud.Caller caller() throws LuaException {
+            return HudDisplay.caller(computer());
+        }
+
+        /** {@code addWaypoint(name, x, y, z[, colour])}: a waypoint in this computer's dimension, or this computer's own of that name moved. */
+        @LuaFunction(mainThread = true)
+        public final MethodResult addWaypoint(IArguments args) throws LuaException {
+            return HudWaypointCalls.add(computer().server(), caller(), args);
+        }
+
+        /** Removes a waypoint this computer made. */
+        @LuaFunction(mainThread = true)
+        public final MethodResult removeWaypoint(String waypoint) throws LuaException {
+            return HudWaypointCalls.remove(computer().server(), caller(), waypoint);
+        }
+
+        /** Shows or hides a waypoint this computer made on the HUD. */
+        @LuaFunction(mainThread = true)
+        public final MethodResult showWaypoint(String waypoint, boolean shown) throws LuaException {
+            return HudWaypointCalls.show(computer().server(), caller(), waypoint, shown);
+        }
+
+        /** Every waypoint of the player, theirs and every computer's: a list of tables, or {@code nil} and why. */
+        @LuaFunction(mainThread = true)
+        public final MethodResult getWaypoints() throws LuaException {
+            return HudWaypointCalls.list(computer().server(), caller());
         }
     }
 }
