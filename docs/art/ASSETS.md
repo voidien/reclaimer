@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 75 | 61 | 0 | 12 | 2 | 0 |
+| Tools & modules | 76 | 62 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
@@ -101,7 +101,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (75)
+### Tools & modules (76)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -179,6 +179,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mag_boots | `item/mag_boots.png` | 16x16 | no | placeholder | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band |  |
 | cortex | `item/cortex.png` | 16x16 | no | placeholder | square computer chip: dark green board with a glowing pale-cyan core and pins on every side | The AI's own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade. |
 | hud_link | `item/hud_link.png` | 16x16 | no | placeholder | small square chip in a dark steel-blue frame with a glowing cyan core and a bright cyan visor bar along its top edge | Placeholder: a recoloured Cortex icon with a visor bar (hud-link-item, 2026-12-14). Fitted in the core, it completes the HUD. |
+| hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
 ### Body sections (51)

@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-219 rows, with the 16 envelope colours as one and shells at the default price. 102 open in survival today.
+220 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
 
 ## Replicator
 
@@ -115,6 +115,7 @@ Gather 200 dust of one kind
 | `core_mk2` | Core Mk II | parts | 32 / 22 / 10 / 20 | 90 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 40 / 30 / 10 / 20 | 2 |  |
 | `deflector` | Deflector | parts | 42 / 32 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 60 / 40 / 30 / 40 | 2 | Mech up |
 | `dust_compressor_mk1` | Dust Compressor Mk I | parts | 44 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 60 / 60 / 40 / 40 | 2 |  |
+| `hud_link_mk2` | HUD Link Mk II | parts | 22 / 4 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit, 1 HUD Link |  |  |  |
 | `ion_shield_upgrade` | Ion Shield Upgrade | parts | 26 / 12 / 30 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 30 / 20 / 30 / 30 |  |  |
 | `ion_shielding` | Ion Shielding | parts | 32 / 22 / 40 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 50 / 30 / 40 / 40 | 2 |  |
 | `mech_core_kit` | Mech Core Kit x3 | parts | 32 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 48 / 36 / 12 / 24 | 2 |  |

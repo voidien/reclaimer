@@ -743,33 +743,7 @@ final class BodyPanel {
                 }
                 return ty + 3;
             }
-            int perRow = Math.max(1, (rightWidth() - 2) / STEP);
-            for (int i = 0; i < links.size(); i++) {
-                int cx = tx + 1 + (i % perRow) * STEP;
-                int cy = ty + 1 + (i / perRow) * STEP;
-                int slot = links.get(i);
-                ItemStack stack = player.getInventory().items.get(slot);
-                HudLinks.Fit check = HudLinks.canFit(view.data(), stack);
-                boolean on = inside(mouseX, mouseY, cx, cy, SLOT, SLOT);
-                Kit.slot(graphics, cx - 1, cy - 1, false);
-                if (on) {
-                    graphics.fill(cx, cy, cx + SLOT, cy + SLOT, Kit.ROW);
-                }
-                graphics.renderItem(stack, cx, cy);
-                graphics.renderItemDecorations(font, stack, cx, cy);
-                if (check != HudLinks.Fit.OK) {
-                    graphics.fill(cx, cy, cx + SLOT, cy + SLOT, 0xA0101418);
-                }
-                Component blocked = check == HudLinks.Fit.OK ? null : Component.translatable(HudLinks.messageKey(check));
-                if (on) {
-                    hover.item(stack, cx, cy);
-                    hover.line = blocked == null ? Component.translatable(HUD_LINK_CLICK).withColor(Kit.ACCENT) : blocked.copy().withColor(Kit.CAUTION);
-                }
-                Runnable fit = () -> PacketDistributor.sendToServer(BodyActionPayload.fitHudLink(slot));
-                regions.add(new Region(cx, cy, SLOT, SLOT, fit));
-                spot(graphics, cx, cy, (n, of) -> RecipeRows.install(n, of, stack.getHoverName(), blocked), fit);
-            }
-            return ty + (links.size() + perRow - 1) / perRow * STEP + 3;
+            return renderHudLinkCandidates(graphics, player, view, links, HUD_LINK_CLICK, tx, ty, mouseX, mouseY, hover);
         }
         graphics.renderItem(link, sx, ty);
         if (over) {
@@ -784,7 +758,46 @@ final class BodyPanel {
         graphics.drawString(font, remove, rx, ty + 4, onRemove ? Kit.CAUTION : Kit.DIM, false);
         press(graphics, rx, ty + 3, font.width(remove), 10, Component.translatable(HUD_LINK_REMOVE),
                 () -> PacketDistributor.sendToServer(BodyActionPayload.removeHudLink()));
-        return ty + STEP + 3;
+        ty += STEP + 3;
+        // A Link that would go on in its place (a Mk II over a Mk I, HudLinks.upgrades): offered under the fitted one, the fitted one coming back.
+        List<Integer> upgrades = hudLinkCandidates(player).stream()
+                .filter(slot -> HudLinks.upgrades(view.data(), player.getInventory().items.get(slot))).toList();
+        return upgrades.isEmpty() ? ty : renderHudLinkCandidates(graphics, player, view, upgrades, HUD_LINK_SWAP, tx, ty, mouseX, mouseY, hover);
+    }
+
+    /**
+     * The Links in inventory slots {@code links}, one cell each, a click fitting it ({@link HudLinks#fitFromInventory}); one the core would
+     * refuse is dimmed and says why. {@code click} is the hover line of one that goes in. Gives back where the next line goes.
+     */
+    private int renderHudLinkCandidates(GuiGraphics graphics, LocalPlayer player, BodyView view, List<Integer> links, String click, int tx, int ty,
+                                        int mouseX, int mouseY, Hover hover) {
+        int perRow = Math.max(1, (rightWidth() - 2) / STEP);
+        for (int i = 0; i < links.size(); i++) {
+            int cx = tx + 1 + (i % perRow) * STEP;
+            int cy = ty + 1 + (i / perRow) * STEP;
+            int slot = links.get(i);
+            ItemStack stack = player.getInventory().items.get(slot);
+            HudLinks.Fit check = HudLinks.canFit(view.data(), stack);
+            boolean on = inside(mouseX, mouseY, cx, cy, SLOT, SLOT);
+            Kit.slot(graphics, cx - 1, cy - 1, false);
+            if (on) {
+                graphics.fill(cx, cy, cx + SLOT, cy + SLOT, Kit.ROW);
+            }
+            graphics.renderItem(stack, cx, cy);
+            graphics.renderItemDecorations(font, stack, cx, cy);
+            if (check != HudLinks.Fit.OK) {
+                graphics.fill(cx, cy, cx + SLOT, cy + SLOT, 0xA0101418);
+            }
+            Component blocked = check == HudLinks.Fit.OK ? null : Component.translatable(HudLinks.messageKey(check));
+            if (on) {
+                hover.item(stack, cx, cy);
+                hover.line = blocked == null ? Component.translatable(click).withColor(Kit.ACCENT) : blocked.copy().withColor(Kit.CAUTION);
+            }
+            Runnable fit = () -> PacketDistributor.sendToServer(BodyActionPayload.fitHudLink(slot));
+            regions.add(new Region(cx, cy, SLOT, SLOT, fit));
+            spot(graphics, cx, cy, (n, of) -> RecipeRows.install(n, of, stack.getHoverName(), blocked), fit);
+        }
+        return ty + (links.size() + perRow - 1) / perRow * STEP + 3;
     }
 
     static final String HUD_LINK_NAME = "body.void_reclaimer.hud_link.name";
@@ -792,6 +805,7 @@ final class BodyPanel {
     static final String HUD_LINK_HINT = "body.void_reclaimer.hud_link.hint";
     static final String HUD_LINK_NONE = "body.void_reclaimer.hud_link.none";
     static final String HUD_LINK_CLICK = "body.void_reclaimer.hud_link.click_fit";
+    static final String HUD_LINK_SWAP = "body.void_reclaimer.hud_link.click_swap";
     static final String HUD_LINK_REMOVE = "body.void_reclaimer.hud_link.remove";
 
     /** The inventory slots holding a HUD Link, one per slot, in order. */

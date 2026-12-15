@@ -143,6 +143,8 @@ item(G, 'cortex', 'square computer chip: dark green board with a glowing pale-cy
      'The AI\'s own chip; crafted onto a CC: Tweaked pocket computer as the Cortex upgrade.')
 item(G, 'hud_link', 'small square chip in a dark steel-blue frame with a glowing cyan core and a bright cyan visor bar along its top edge',
      'Placeholder: a recoloured Cortex icon with a visor bar (hud-link-item, 2026-12-14). Fitted in the core, it completes the HUD.')
+item(G, 'hud_link_mk2', 'small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it',
+     'Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR.')
 item(G, 'survey_probe', 'dark round probe face with a violet-white ring round a black centre, brass corner bolts',
      'A probe payload that marks the black holes near where it lands.')
 

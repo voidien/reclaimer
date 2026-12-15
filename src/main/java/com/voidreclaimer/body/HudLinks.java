@@ -16,7 +16,9 @@ import net.minecraft.world.item.ItemStack;
  * The HUD Link in the body's core (docs/design/ui.md, "HUD Link"): fitting it, taking it off, and keeping it when the core it rides on is
  * swapped. The Link is a data component on the core module's stack ({@link HudLink}), so it goes wherever that core goes: into the inventory
  * with a core taken out, into a wreck, back with the core, and into a new frame with the core module that rides there. Swapping the core
- * module for another moves it to the new core, unless that one brings its own. Server side; {@link #fitted} reads the synced body on both sides.
+ * module for another moves it to the new core, unless that one brings its own. One Link a core: a Link that draws AR (the HUD Link Mk II,
+ * {@code #void_reclaimer:ar_links}) fitted where one that does not is goes on in its place and gives that one back (docs/design/ui.md, "HUD
+ * Link Mk II and AR"). Server side; {@link #fitted} and {@link #drawsAr} read the synced body on both sides.
  */
 public final class HudLinks {
     /** What {@link #fit} did. */
@@ -26,10 +28,12 @@ public final class HudLinks {
         NOT_A_LINK,
         /** The body has no core to carry it. */
         NO_CORE,
-        /** A working core already carries one. */
+        /** A working core already carries one, and this one is no upgrade on it (a Link that draws AR over one that does not). */
         ALREADY,
         /** The core that runs the body is a flown drone body's own, which goes home without the player's things. */
-        DRONE_BODY
+        DRONE_BODY,
+        /** In place of a Link ({@link #upgrades}), with no inventory slot for the one that would come off: it is never dropped. */
+        NO_ROOM
     }
 
     private HudLinks() {}
@@ -39,16 +43,56 @@ public final class HudLinks {
         return HudLink.fitted(Bodies.data(entity));
     }
 
-    /** Fits one of {@code link} in {@code player}'s core and takes it from the stack, or says why not and leaves the stack alone. */
+    /** Whether a working core of {@code entity}'s body carries a HUD Link that draws AR ({@link HudLink#drawsAr}), as {@link #fitted} counts one. */
+    public static boolean drawsAr(LivingEntity entity) {
+        return HudLink.drawsAr(Bodies.data(entity));
+    }
+
+    /**
+     * Fits one of {@code link} in {@code player}'s core and takes it from the stack, or says why not and leaves the stack alone. Fitted in
+     * place of a Link ({@link #upgrades}), the Link that comes off goes into the inventory, and with no slot for it the fit is refused
+     * ({@link Fit#NO_ROOM}): it is never dropped, as {@link #removeToInventory} never drops one.
+     */
     public static Fit fit(ServerPlayer player, ItemStack link) {
+        return fit(player, link, -1);
+    }
+
+    /** {@link #fit}, a Link that comes off going into {@code slot} first when the fit empties it (and it is not locked). */
+    private static Fit fit(ServerPlayer player, ItemStack link, int slot) {
         BodyData body = Bodies.data(player);
         Fit check = canFit(body, link);
         if (check != Fit.OK) {
             return check;
         }
+        if (HudLink.fitted(body)) {
+            Optional<Swapped> swap = swapped(body, link);
+            if (swap.isEmpty()) {
+                return Fit.ALREADY;
+            }
+            if (!roomFor(player, swap.get().old(), link, slot)) {
+                return Fit.NO_ROOM;
+            }
+            Bodies.store(player, swap.get().body());
+            link.shrink(1);
+            Bodies.giveBack(player, slot, swap.get().old());
+            return Fit.OK;
+        }
         Bodies.store(player, withLink(body, link));
         link.shrink(1);
         return Fit.OK;
+    }
+
+    /**
+     * Whether {@code old}, coming off the core as one of {@code link} from inventory slot {@code slot} (-1 for none) goes on, has a place in
+     * the inventory: that slot, when the fit empties it and it is not locked, or a slot as {@link #removeToInventory} asks for one.
+     */
+    private static boolean roomFor(ServerPlayer player, ItemStack old, ItemStack link, int slot) {
+        var inventory = player.getInventory();
+        if (slot >= 0 && slot < inventory.items.size() && inventory.items.get(slot) == link && link.getCount() == 1
+                && !InventoryLock.isLocked(player, slot)) {
+            return true;
+        }
+        return inventory.getSlotWithRemainingSpace(old) >= 0 || inventory.getFreeSlot() >= 0;
     }
 
     /**
@@ -84,7 +128,7 @@ public final class HudLinks {
         if (slot < 0 || slot >= items.size() || items.get(slot).isEmpty()) {
             return false;
         }
-        Fit fit = fit(player, items.get(slot));
+        Fit fit = fit(player, items.get(slot), slot);
         if (fit != Fit.OK) {
             tell(player, messageKey(fit));
             return false;
@@ -121,7 +165,7 @@ public final class HudLinks {
 
     /** Said to a spectator who tries the socket. */
     public static final String SPECTATOR = "message.void_reclaimer.hud_link.spectator";
-    /** Said when the inventory has no slot for a Link taken out. */
+    /** Said when the inventory has no slot for a Link taken out, or for one a Link fitted in its place would take off ({@link Fit#NO_ROOM}). */
     public static final String NO_ROOM = "message.void_reclaimer.hud_link.no_room";
 
     private static void tell(ServerPlayer player, String key) {
@@ -149,12 +193,12 @@ public final class HudLinks {
 
     // ---- pure, on the body ----------------------------------------------------------------------------------
 
-    /** Whether {@code link} could be fitted in {@code body} now. */
+    /** Whether {@code link} could be fitted in {@code body} now: in an empty socket, or in place of the Link there ({@link #upgrades}). */
     public static Fit canFit(BodyData body, ItemStack link) {
         if (!HudLink.isLink(link)) {
             return Fit.NOT_A_LINK;
         }
-        if (HudLink.fitted(body)) {
+        if (HudLink.fitted(body) && !upgrades(body, link)) {
             return Fit.ALREADY;
         }
         BodyData running = Docking.innermost(body);
@@ -171,6 +215,31 @@ public final class HudLinks {
         }
         BodyData.Mount mount = cores(body).getFirst();
         return body.withModule(mount, carrying(body.module(mount), HudLink.of(link)));
+    }
+
+    /** Whether {@code link} goes on in place of the Link {@code body} counts: it draws AR, and the fitted one does not. */
+    public static boolean upgrades(BodyData body, ItemStack link) {
+        return HudLink.isArLink(link) && HudLink.fitted(body) && !HudLink.drawsAr(body);
+    }
+
+    /** A body with a Link swapped on its core, and the Link that came off. */
+    record Swapped(BodyData body, ItemStack old) {}
+
+    /**
+     * {@code body} with one of {@code link} on the core of the body that runs it (the innermost docked) in place of the Link that core carries,
+     * and that Link; empty when none of that body's cores carries one.
+     */
+    static Optional<Swapped> swapped(BodyData body, ItemStack link) {
+        if (body.docked() != null) {
+            return swapped(body.docked(), link).map(inner -> new Swapped(body.withDocked(inner.body()), inner.old()));
+        }
+        for (BodyData.Mount mount : cores(body)) {
+            HudLink old = body.module(mount).get(ModDataComponents.HUD_LINK.get());
+            if (old != null) {
+                return Optional.of(new Swapped(body.withModule(mount, carrying(body.module(mount), HudLink.of(link))), old.stack()));
+            }
+        }
+        return Optional.empty();
     }
 
     /** The HUD Link a core of {@code body} carries, innermost body first, if any. */
@@ -253,6 +322,7 @@ public final class HudLinks {
         if (lines.isEmpty()) {
             lines.add("No core fitted");
         }
+        lines.add("AR drawn (#void_reclaimer:ar_links): " + (HudLink.drawsAr(body) ? "yes" : "no"));
         lines.add("HUD Link counted: " + (HudLink.fitted(body) ? "yes" : "no"));
         return lines;
     }
