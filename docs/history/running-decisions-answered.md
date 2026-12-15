@@ -2,6 +2,13 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-14: 4 answers
+
+- `n1214j-assist-model` Which model assist uses: **Haiku, with a setting to pick Sonnet (recommended)** Built: claude-haiku-5-5 by default; assist model sonnet picks claude-sonnet-5-5
+- `n1214j-assist-shipping` How assist ships: **In the ROM for everyone** Built: in the ROM, always on, with no config switch
+- `n1214j-assist-persona` Who the assistant is: **In chat: "1+3"** Built as the maintenance daemon, in terse log lines, speaking as the computer's label (or "unit <id>")
+- `n1214j-assist-prototype` When to build the assist prototype: **Next, before the HUD Link plan (in chat, 2026-12-14: "Lets build this")** Built: PRs 5944ad78b, 763a124bd, 5c050bf01 and 27e2e597e; not yet run against the real API
+
 ## Moved 2026-12-14: 10 answers
 
 - `n1214h-idea-heavy-known-issues` <code>tools/heavy.sh --checks</code> runs the known-issues list check in its first step: **Build it** Built: tools/heavy.sh --checks refuses a stale known-issues list before a ticket (heavy-ki-check, ea7df9ebd).
