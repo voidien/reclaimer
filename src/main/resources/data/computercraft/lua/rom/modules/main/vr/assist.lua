@@ -260,28 +260,65 @@ function assist.lines(text)
 end
 
 --- The conversation saved on this computer, or an empty one.
+--- Every token a request was billed for: sent, written to the cache, read from it and the reply. A budget counts these.
+function assist.spent(usage)
+  return (usage.input_tokens or 0) + (usage.cache_creation_input_tokens or 0) + (usage.cache_read_input_tokens or 0) + (usage.output_tokens or 0)
+end
+
+--- A count of tokens, short: 950, 12.3k, 300k, 1.5m.
+function assist.tokens(n)
+  local function tenths(x)
+    return (string.format("%.1f", math.floor(x * 10) / 10):gsub("%.0$", ""))
+  end
+  if n >= 1000000 then
+    return tenths(n / 1000000) .. "m"
+  elseif n >= 1000 then
+    return tenths(n / 1000) .. "k"
+  end
+  return tostring(math.floor(n))
+end
+
+--- What "assist budget" was given: a number of tokens (300000, 300k, 1.5m), false for "off", or nil for anything else.
+function assist.budget(text)
+  text = tostring(text or ""):lower()
+  if text == "off" then
+    return false
+  end
+  local number, unit = text:match("^(%d+%.?%d*)([km]?)$")
+  number = tonumber(number)
+  if not number then
+    return nil
+  end
+  local tokens = math.floor(number * (unit == "m" and 1000000 or unit == "k" and 1000 or 1))
+  if tokens < 1 then
+    return nil
+  end
+  return tokens
+end
+
+--- The conversation kept on this computer, and the tokens it has used so far (0 for one saved before budgets).
 function assist.load(path)
   local file = fs.open(path or assist.SESSION, "r")
   if not file then
-    return {}
+    return {}, 0
   end
   local text = file.readAll()
   file.close()
   local data = textutils.unserialiseJSON(text)
   if type(data) == "table" and type(data.messages) == "table" then
-    return data.messages
+    return data.messages, tonumber(data.used) or 0
   end
-  return {}
+  return {}, 0
 end
 
 --- Saves the conversation, whole, so the next "assist" goes on from it.
-function assist.save(messages, path)
+function assist.save(messages, path, used)
   path = path or assist.SESSION
   if fs.makeDir and fs.getDir then
     fs.makeDir(fs.getDir(path))
   end
   local file = fs.open(path, "w")
-  file.write(textutils.serializeJSON({ messages = messages }, { unicode_strings = true }))
+  file.write(textutils.serializeJSON({ messages = messages, used = used or 0 }, { unicode_strings = true }))
   file.close()
 end
 
