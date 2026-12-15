@@ -149,6 +149,23 @@ public final class ArTables {
         }
     }
 
+    /**
+     * What a frame change keeps ({@link ArRebind.Keep#NONE} for none or no table), or {@link ArScene#BAD_GROUP} for a keep that is not a
+     * boolean: {@code keepPlace} the layer's place in the world, {@code keepTurn} its world orientation, {@code keepWorld} both. A keep that
+     * is true wins over one that is false ({@code keepWorld = true, keepPlace = false} keeps both).
+     */
+    public static Read<ArRebind.Keep> keep(@Nullable Map<?, ?> table) {
+        if (table == null) {
+            return Read.of(ArRebind.Keep.NONE);
+        }
+        try {
+            boolean world = flag(table, "keepWorld");
+            return Read.of(new ArRebind.Keep(world || flag(table, "keepPlace"), world || flag(table, "keepTurn")));
+        } catch (Bad bad) {
+            return Read.no(ArScene.BAD_GROUP);
+        }
+    }
+
     private static double number(Map<?, ?> table, String key, double otherwise) throws Bad {
         Double value = given(table, key);
         return value == null ? otherwise : value;

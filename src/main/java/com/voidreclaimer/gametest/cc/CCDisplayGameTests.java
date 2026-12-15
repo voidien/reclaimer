@@ -9,6 +9,7 @@ import com.voidreclaimer.marks.ProgramHud;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.marks.ar.ArScene;
+import com.voidreclaimer.marks.ar.ArRebind;
 import com.voidreclaimer.marks.ar.ArShape;
 import com.voidreclaimer.marks.ar.ProgramAr;
 import com.voidreclaimer.gametest.GameTestPack;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * Programs drawing through the global {@code display} ({@code compat/cc/DisplayApi}; docs/design/ui.md, "Display scene API"; the
@@ -47,6 +50,7 @@ public final class CCDisplayGameTests {
     private static final int REAL = 1_258_001;
     private static final int REAL_NO_MK2 = 1_259_001;
     private static final int REAL_PANEL = 1_264_001;
+    private static final int REAL_REBIND = 1_265_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -280,6 +284,85 @@ public final class CCDisplayGameTests {
                                 "the addon's display was asked " + GameTestPack.PANEL_EDITS);
                         GameTestPack.PANEL_COMPUTERS.remove(REAL_PANEL);
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * A real computer draws a layer in the world at a point, turned, then moves it to the player's body with {@code keepWorld = true} (the
+     * {@code display-rebind} PR): the layer is where it was in the world and keeps its world turn, read through the body's place and yaw
+     * now. Then it moves to the head with {@code keepWorld}, read through the eyes and the look, and is still there. Then the player moves
+     * and the body layer goes with the body: before the move it stood at the first point.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aLayerMovedToTheBodyWithKeepWorldStaysWhereItWasInTheWorld(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_265_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            player.setYRot(-70);
+            player.setYBodyRot(40);
+            player.setXRot(25);
+            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            Vector3d point = new Vector3d(at.getX() + 6.5, 83.25, -4.75);
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_REBIND, player, NOTE + """
+                        local world = display.get("world")
+                        note(world.setLayer("m", { x = %s, y = 83.25, z = -4.75, yaw = 30, pitch = 10 }))
+                        note(world.setLayer("m", { frame = "body", keepWorld = true }))
+                        note(world.setLayer("m", { keepPlace = "yes" }))
+                        note(world.setLayer("m", { frame = "head", keepWorld = true }))
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """.formatted(at.getX() + 6.5));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        helper.assertTrue(said.equals("true\ntrue\nfalse bad_group\ntrue"), "the program's calls said:\n" + said);
+                        List<DisplayChange> got = changes(sent);
+                        helper.assertTrue(got.size() == 3 && got.get(1) instanceof DisplayChange.Layer, "the client was sent " + got);
+                        ArGroup layer = ((DisplayChange.Layer) got.get(1)).place();
+                        helper.assertTrue(layer.frame() == ArGroup.Frame.PLAYER && layer.anchor() == ArGroup.Anchor.BODY,
+                                "the layer was not moved to the body: " + layer);
+                        // Read through the body as the test set it (feet, body yaw 40), not through the code under test.
+                        ArRebind.Pose body = ArRebind.body(player.getX(), player.getY(), player.getZ(), 40);
+                        Vector3d before = ArRebind.toWorld(body, layer.x(), layer.y(), layer.z());
+                        helper.assertTrue(before.distance(point) < 1e-6, "the layer jumped from " + point + " to " + before);
+                        Quaterniond turn = new Quaterniond(body.turn()).mul(ArRebind.turn(layer.yaw(), layer.pitch(), layer.roll()));
+                        double[] angles = ArRebind.angles(turn);
+                        helper.assertTrue(Math.abs(angles[0] - 30) < 1e-6 && Math.abs(angles[1] - 10) < 1e-6 && Math.abs(angles[2]) < 1e-6,
+                                "the layer's world turn is " + angles[0] + ", " + angles[1] + ", " + angles[2]);
+                        helper.assertTrue(got.get(1).equals(new DisplayChange.Layer(Displays.WORLD_ID, REAL_REBIND, "m", layer)),
+                                "the client was sent " + got);
+                        // Then to the head with keepWorld: read through the eyes and the look as the test set them (yaw -70, down 25).
+                        ArScene scene = ProgramAr.scene(player.getUUID(), REAL_REBIND);
+                        ArGroup onHead = scene == null ? null : scene.groups().get("m");
+                        helper.assertTrue(onHead != null && onHead.anchor() == ArGroup.Anchor.HEAD, "the layer is not on the head: " + onHead);
+                        ArRebind.Pose head = ArRebind.head(player.getX(), player.getEyeY(), player.getZ(), -70, 25);
+                        Vector3d fromHead = ArRebind.toWorld(head, onHead.x(), onHead.y(), onHead.z());
+                        helper.assertTrue(fromHead.distance(point) < 1e-6, "the head layer jumped from " + point + " to " + fromHead);
+                        double[] headAngles = ArRebind.angles(new Quaterniond(head.turn()).mul(ArRebind.turn(onHead.yaw(), onHead.pitch(),
+                                onHead.roll())));
+                        helper.assertTrue(Math.abs(headAngles[0] - 30) < 1e-6 && Math.abs(headAngles[1] - 10) < 1e-6
+                                && Math.abs(headAngles[2]) < 1e-6, "the head layer's world turn is " + headAngles[0] + ", " + headAngles[1] + ", "
+                                + headAngles[2]);
+                        player.teleportTo(player.getX() + 3, player.getY() - 2, player.getZ() + 1);
+                        Vector3d after = ArRebind.toWorld(ArRebind.body(player.getX(), player.getY(), player.getZ(), 40), layer.x(), layer.y(),
+                                layer.z());
+                        helper.assertTrue(after.distance(new Vector3d(point).add(3, -2, 1)) < 1e-6, "the layer did not go with the body: " + after);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.stopRecording(player);
                         TestPlayers.remove(player);
                     })
                     .thenSucceed();

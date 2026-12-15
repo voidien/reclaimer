@@ -19,10 +19,23 @@ public final class ArEdits {
      * Makes the layer {@code name} or changes the fields {@code options} gives ({@link ArScene#setGroup}); a null {@code options} is a
      * reading's refusal, {@code why} ({@link ArScene#BAD_GROUP}), given after the name's own. A layer left in a vessel's frame with no
      * vessel named takes {@code ownVessel}'s, the vessel the computer is on, kept as its id; {@link ProgramAr#NO_VESSEL} when that gives
-     * null. Sends the layer's place, never its shapes.
+     * null. Sends the layer's place, never its shapes. A frame change keeps nothing: {@link #setGroup(ArScene, int, String,
+     * ArGroup.Options, ArRebind.Keep, String, Supplier, ArRebind.Frames, ArLimits, Consumer)} with {@link ArRebind.Keep#NONE}.
      */
     public static @Nullable String setGroup(ArScene scene, int computer, String name, @Nullable ArGroup.Options options, String why,
             Supplier<String> ownVessel, ArLimits limits, Consumer<DisplayChange> out) {
+        return setGroup(scene, computer, name, options, ArRebind.Keep.NONE, why, ownVessel, group -> null, limits, out);
+    }
+
+    /**
+     * {@link #setGroup(ArScene, int, String, ArGroup.Options, String, Supplier, ArLimits, Consumer)}, keeping what {@code keep} keeps when
+     * the call moves an existing layer to another frame (another word, the other anchor, another vessel): its place and turn in the new
+     * frame are worked out from both frames' poses now ({@link ArRebind#rebind}), a place or turn the call gives winning. A keep with no
+     * frame change, or on a layer the call makes, changes nothing. {@link ProgramAr#NO_VESSEL}, with nothing changed, when {@code frames}
+     * can't find either frame's vessel.
+     */
+    public static @Nullable String setGroup(ArScene scene, int computer, String name, @Nullable ArGroup.Options options, ArRebind.Keep keep,
+            String why, Supplier<String> ownVessel, ArRebind.Frames frames, ArLimits limits, Consumer<DisplayChange> out) {
         String badName = ArScene.badName(name);
         if (badName != null) {
             return badName;
@@ -39,6 +52,15 @@ public final class ArEdits {
                 return ProgramAr.NO_VESSEL;
             }
             given = options.withVessel(own);
+            next = old == null ? ArGroup.NEW.update(given) : old.update(given);
+        }
+        if (keep.any() && old != null && !ArRebind.sameFrame(old, next)) {
+            ArRebind.Pose from = frames.of(old);
+            ArRebind.Pose to = frames.of(next);
+            if (from == null || to == null) {
+                return ProgramAr.NO_VESSEL;
+            }
+            given = ArRebind.rebind(old, from, to, keep, given);
         }
         String refusal = scene.setGroup(name, given, limits);
         if (refusal == null) {
