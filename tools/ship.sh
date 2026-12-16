@@ -138,6 +138,17 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
         echo "Nothing was merged or pushed." >&2
         exit 1
     fi
+    # No half-done commit reaches main (n1215m-da-ship-no-wip): three "WIP:" commits did on 2026-12-15, from a branch landed unsquashed.
+    # A branch commit whose subject starts "WIP", "fixup!" or "squash!" stops the ship; merges are not read.
+    local unfinished
+    unfinished=$(git log --no-merges --format='%h %s' origin/main..HEAD | grep -iE '^[0-9a-f]+ (wip\b|fixup!|squash!)' | head -8 | cut -c1-160)
+    if [ -n "$unfinished" ]; then
+        echo "These commits on the branch are marked unfinished:" >&2
+        printf '%s\n' "$unfinished" >&2
+        echo "Squash them (git reset --soft \$(git merge-base origin/main HEAD), read git diff --cached --stat for stray deletions, then git commit) or reword them." >&2
+        echo "Nothing was merged or pushed." >&2
+        exit 1
+    fi
     # Player text is looked at in the client before the stretch ends (owner, 2026-11-16, b1116-client-look): a branch that adds some
     # (en_us.json, or a lang provider before runData) and whose progress note says neither "Client look:" nor "Not seen in a client:"
     # is warned, not stopped.

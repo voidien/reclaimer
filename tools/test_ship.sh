@@ -177,6 +177,21 @@ printf 'body\n\nA `Co-Authored-By:` trailer for Claude is refused; Claude-Sessio
 out=$(bash tools/ship.sh "n" "N" ../prose-body.md 2>&1) || fail "prose about the rule, not a trailer, stops the reworded branch: $out"
 grep -q "landed named" <<< "$out" || fail "the reworded branch lands with prose about the rule: $out"
 
+# A branch commit marked unfinished ("WIP", "fixup!", "squash!") stops the ship (n1215m-da-ship-no-wip); squashed, it lands, and a
+# subject that only starts with the letters ("Wipe ...") is no mark.
+git checkout -q -b unfinished origin/main
+echo w > w.txt
+me add -A && me commit -q -m "WIP: half of it"
+echo x > x.txt
+me add -A && me commit -q -m "fixup! the rest"
+out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) && fail "a WIP commit went on: $out"
+grep -q "marked unfinished" <<< "$out" && grep -q " WIP: half of it" <<< "$out" && grep -q " fixup! the rest" <<< "$out" \
+    || fail "the unfinished check names each commit: $out"
+grep -q "landed unfinished" <<< "$out" && fail "a WIP commit landed"
+me reset -q --soft "$(git merge-base origin/main HEAD)" && me commit -q -m "Wipe the slate: both halves"
+out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "the squashed branch: $out"
+grep -q "landed unfinished" <<< "$out" || fail "the squashed branch lands: $out"
+
 # The landing says whether the full CI is due, counted from git since the run HANDOFF.md names: no ship writes a number there.
 git checkout -q main && git merge -q --ff-only origin/main
 cp "$here/ci_due.py" tools/ci_due.py
