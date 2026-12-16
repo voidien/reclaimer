@@ -619,9 +619,12 @@ git checkout -q main && git branch -q -D area-broken
 
 # --faults FILE runs tools/fault.py on the listed faults in the same hold, after fastTest and before the verify, and a fault not caught
 # stops the ship (the owner's "Build it" on n1209e-idea-ship-faults-in-hold, 2026-12-09). A stand-in fault.py records its arguments, one
-# a line, and whether the verify had run yet, and exits with $FAULT_EXIT.
+# a line, and whether the verify had run yet, and exits with $FAULT_EXIT; its --check prints $CHECK_OUT and exits with $CHECK_EXIT.
 cat > ../fault-stand-in.py <<'PYEOF'
 import os, sys
+if sys.argv[1:2] == ["--check"]:
+    print(os.environ.get("CHECK_OUT", "2 faults, each can go in."))
+    sys.exit(int(os.environ.get("CHECK_EXIT", "0")))
 with open(os.environ["FAULT_RECORD"], "a") as f:
     f.write("\n".join(sys.argv[1:]) + "\n")
     f.write("verify had run\n" if os.path.exists("build/ship-verify.log") else "before the verify\n")
@@ -648,16 +651,30 @@ rm -f build/ship-verify.log "$FAULT_RECORD"
 out=$(bash tools/ship.sh --faults ../faults-same.txt "s" "S" ../body.md 2>&1) || fail "a ship with a same-test header: $out"
 [ "$(paste -sd'|' "$FAULT_RECORD")" = "--same-test|main aTest|A.java|old text|new|--|B.java|x||before the verify" ] \
     || fail "a same-test header reaches fault.py as --same-test TARGET: $(paste -sd'|' "$FAULT_RECORD")"
-grep -q "several fault lines" <<< "$out" && fail "faults joined with -- were warned about: $out"
-# Fault lines with no "--" between them run as one fault: ship.sh says so, and still ships.
+grep -q 'no "--"' <<< "$out" && fail "faults joined with -- were warned about: $out"
+# Fault lines with no "--" between them run as one fault: fault.py --check names them (exit 1), ship.sh warns of each, and still ships.
 printf '%s\n' "same-test: main aTest" "A.java 'old text' 'new'" "B.java 'x' ''" > ../faults-joined.txt
 git checkout -q -b faults-joined origin/main
 cp ../fault-stand-in.py tools/fault.py
 echo j > j.txt
 rm -f build/ship-verify.log "$FAULT_RECORD"
-out=$(bash tools/ship.sh --faults ../faults-joined.txt "j" "J" ../body.md 2>&1) || fail "a ship with joined faults: $out"
-grep -q "several fault lines and no \"--\"" <<< "$out" || fail "fault lines with no -- between are warned about: $out"
+out=$(CHECK_EXIT=1 CHECK_OUT=$'../faults-joined.txt:3: a fault starts here with no "--" after the one before it\n2 faults' \
+    bash tools/ship.sh --faults ../faults-joined.txt "j" "J" ../body.md 2>&1) || fail "a ship with joined faults: $out"
+grep -q '^tools/ship.sh: warning: ../faults-joined.txt:3: a fault starts here with no "--"' <<< "$out" \
+    || fail "fault lines with no -- between are warned about: $out"
 grep -q "landed faults-joined" <<< "$out" || fail "a warned faults file still ships: $out"
+# A fault that cannot go in (its old text not there once) is refused before anything is committed, not after fastTest in the hold.
+git checkout -q -b faults-cannot origin/main
+cp ../fault-stand-in.py tools/fault.py
+echo c > c.txt
+rm -f build/ship-verify.log "$FAULT_RECORD"
+out=$(CHECK_EXIT=2 CHECK_OUT="A.java: the old text is there 0 times" bash tools/ship.sh --faults ../faults.txt "c" "C" ../body.md 2>&1) \
+    && fail "a fault that cannot go in went on: $out"
+grep -q "the old text is there 0 times" <<< "$out" && grep -q "cannot go in (above). Nothing was committed." <<< "$out" \
+    || fail "a fault that cannot go in says why: $out"
+[ "$(git log -1 --format=%s)" = "c" ] && fail "a fault that cannot go in was committed"
+[ -e "$FAULT_RECORD" ] && fail "a fault that cannot go in was run"
+rm c.txt
 # The target in quotes, as a fault line writes its own, is the same target (a lane quoted it and lost a heavy-queue wait to "Run what?").
 printf '%s\n' "same-test: 'main aTest'" "A.java 'old text' 'new'" > ../faults-quoted.txt
 git checkout -q -b faults-quoted origin/main
