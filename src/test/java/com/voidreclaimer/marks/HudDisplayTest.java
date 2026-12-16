@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The {@code "hud"} display (the {@code display-hud2d} PR): its capabilities and limits, its tables ({@link HudTables}: rows, slots and
  * 0..1 down the display, refusals), and its scene on the panel ({@link ProgramPanels}): layers shown and hidden, a row two objects claim,
- * and the limits shared with {@code hud}'s own lines and with the player's other computers.
+ * and the limits shared with the player's other computers.
  */
 class HudDisplayTest {
     private static final int LINES = 16;
@@ -90,7 +90,7 @@ class HudDisplayTest {
         assertEquals(1, HudTables.nearest(0.4, 1));
         assertEquals(-1, HudTables.nearest(1.01, LINES));
         assertEquals(-1, HudTables.nearest(-0.01, LINES));
-        // A gauge's value is held to 0..1, as hud's is; a line's text is cut as hud's is.
+        // A gauge's value is held to 0..1 and a line's text cut at 48, as the panel holds them.
         assertEquals(1f, ((HudScene.Bar) item(table("kind", "gauge", "value", 7.0))).bar().value());
         assertEquals(0f, ((HudScene.Bar) item(table("kind", "gauge", "value", -2.0))).bar().value());
         assertEquals(ProgramPanel.LONGEST_LINE, ((HudScene.Text) item(table("kind", "text", "text", "x".repeat(80)))).line().text().length());
@@ -176,37 +176,41 @@ class HudDisplayTest {
     }
 
     @Test
-    void theLimitsAreSharedWithHudAndTheOtherComputers() {
+    void theLimitsAreSharedWithTheOtherComputers() {
         ProgramPanels panels = new ProgramPanels();
+        panels.setLayer(2, 1, "", "other", null, LAYERS, LINES, GAUGES);
         for (int i = 1; i <= 10; i++) {
-            assertNull(panels.setLine(2, 1, "", i, "other " + i, ProgramPanel.NO_COLOUR, LINES));
+            assertNull(panels.putObject(2, 1, "", "other", "other " + i, item(table("kind", "text", "row", (double) i)), LINES, GAUGES));
         }
-        for (int i = 1; i <= 5; i++) {
-            assertNull(panels.setLine(1, 1, "", i, "hud " + i, ProgramPanel.NO_COLOUR, LINES));
+        panels.setLayer(1, 1, "", "base", null, LAYERS, LINES, GAUGES);
+        for (int i = 1; i <= 4; i++) {
+            assertNull(panels.putObject(1, 1, "", "base", "mine " + i, item(table("kind", "text", "row", (double) i)), LINES, GAUGES));
         }
         panels.setLayer(1, 1, "", "a", null, LAYERS, LINES, GAUGES);
         assertNull(panels.putObject(1, 1, "", "a", "last", item(table("kind", "text", "row", 9.0)), LINES, GAUGES));
+        assertNull(panels.putObject(1, 1, "", "a", "next", item(table("kind", "text", "row", 10.0)), LINES, GAUGES));
         assertEquals(16, panels.lines());
-        assertEquals(ProgramPanels.TOO_MANY_LINES, panels.putObject(1, 1, "", "a", "one more", item(table("kind", "text", "row", 10.0)),
-                LINES, GAUGES), "a 17th line over hud's, the display's and another computer's");
-        // A row hud already drew is the same line: the display's object replaces it with no new room.
-        assertNull(panels.putObject(1, 1, "", "a", "over", item(table("kind", "text", "row", 2.0, "text", "mine now")), LINES, GAUGES));
+        assertEquals(ProgramPanels.TOO_MANY_LINES, panels.putObject(1, 1, "", "a", "one more", item(table("kind", "text", "row", 12.0)),
+                LINES, GAUGES), "a 17th line over this computer's layers and another computer's");
+        // An object already there changes with no new room.
+        assertNull(panels.putObject(1, 1, "", "base", "mine 2", item(table("kind", "text", "row", 2.0, "text", "mine now")), LINES, GAUGES));
         assertEquals(16, panels.lines());
         assertEquals("mine now", panels.panels().get(1).lines().get(1).text());
         // Moving the object at the limit needs no new room either.
         assertNull(panels.putObject(1, 1, "", "a", "last", item(table("kind", "text", "row", 11.0)), LINES, GAUGES));
-        // Hidden, then the room taken by hud, then shown: refused whole, and the layer stays hidden with its objects.
+        // Hidden, then the room taken by another computer, then shown: refused whole, and the layer stays hidden with its objects.
         assertNull(panels.setLayer(1, 1, "", "a", false, LAYERS, LINES, GAUGES));
         assertEquals(14, panels.lines());
-        assertNull(panels.setLine(1, 1, "", 7, "hud 7", ProgramPanel.NO_COLOUR, LINES));
-        assertNull(panels.setLine(1, 1, "", 8, "hud 8", ProgramPanel.NO_COLOUR, LINES));
+        assertNull(panels.putObject(2, 1, "", "other", "other 11", item(table("kind", "text", "row", 11.0)), LINES, GAUGES));
+        assertNull(panels.putObject(2, 1, "", "other", "other 12", item(table("kind", "text", "row", 12.0)), LINES, GAUGES));
         assertEquals(ProgramPanels.TOO_MANY_LINES, panels.setLayer(1, 1, "", "a", true, LAYERS, LINES, GAUGES));
         assertFalse(panels.scene(1).layer("a").shown());
+        assertEquals(2, panels.scene(1).layer("a").objects().size(), "a refused show lost the layer's objects");
         assertEquals(16, panels.lines());
-        assertNull(panels.setLine(1, 1, "", 8, null, ProgramPanel.NO_COLOUR, LINES));
+        assertNull(panels.removeObject(2, 1, "", "other", "other 12"));
         assertEquals(ProgramPanels.TOO_MANY_LINES, panels.setLayer(1, 1, "", "a", true, LAYERS, LINES, GAUGES),
-                "the layer's two rows are both empty now, so it needs two lines and one was freed");
-        assertNull(panels.setLine(1, 1, "", 7, null, ProgramPanel.NO_COLOUR, LINES));
+                "the layer needs two lines and one was freed");
+        assertNull(panels.removeObject(2, 1, "", "other", "other 11"));
         assertNull(panels.setLayer(1, 1, "", "a", true, LAYERS, LINES, GAUGES));
         assertEquals(16, panels.lines());
     }
@@ -218,8 +222,9 @@ class HudDisplayTest {
         for (int i = 1; i <= GAUGES; i++) {
             assertNull(panels.putObject(1, 1, "", "g", "g" + i, item(table("kind", "gauge", "slot", (double) i)), LINES, GAUGES));
         }
-        assertEquals(ProgramPanels.TOO_MANY_GAUGES, panels.setGauge(2, 1, "", 1, "other", 0.5f, ProgramPanel.NO_COLOUR, GAUGES),
-                "hud's gauge on another computer passed the display's");
+        panels.setLayer(2, 1, "", "g", null, LAYERS, LINES, GAUGES);
+        assertEquals(ProgramPanels.TOO_MANY_GAUGES, panels.putObject(2, 1, "", "g", "other", item(table("kind", "gauge", "slot", 1.0)),
+                LINES, GAUGES), "another computer's gauge passed the limit over the player's computers");
         for (int i = 2; i <= LAYERS; i++) {
             assertNull(panels.setLayer(1, 1, "", "layer " + i, null, LAYERS, LINES, GAUGES));
         }
@@ -228,7 +233,7 @@ class HudDisplayTest {
     }
 
     @Test
-    void hudsClearARebootAndAGoneComputerTakeTheSceneToo() {
+    void clearARebootAndAGoneComputerTakeTheScene() {
         ProgramPanels panels = new ProgramPanels();
         panels.setLayer(1, 1, "", "a", false, LAYERS, LINES, GAUGES);
         panels.putObject(1, 1, "", "a", "x", item(table("kind", "text", "row", 1.0)), LINES, GAUGES);

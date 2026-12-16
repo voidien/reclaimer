@@ -362,7 +362,7 @@ What a player can do at the anchor by hand.
 - a Pocket Computer: the player holding it.
 - several running computers with one id (a copy): someone only when all of them have the same placer.
 
-Only station sharing and the `hud` API (below) ask who placed a computer; every other peripheral works from any computer (`n1214e-q-cc-placer-wider`, later).
+Only station sharing and the `display` API (below) ask who placed a computer; every other peripheral works from any computer (`n1214e-q-cc-placer-wider`, later).
 
 CC: Tweaked's own inventory methods work on the anchor too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer lists the types `void_reclaimer:station_anchor`, then `inventory`, `energy_storage` and `void_reclaimer:control_settings` (its Hold setting, "Block settings") in no set order, and `list()` is CC's own (the anchor has none of its own, as the Core has none): it gives `{ name, count }` per slot, empty slots left out, and `size()` is every slot the chest can ever have, 128 (`CCRealComputerGameTests`, `docs/progress/anchor-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing. CC's `list()` does give what a closed slot still holds from when the station was bigger, in the slot it sits in.
 
@@ -1129,37 +1129,8 @@ Draws matter out of a black hole (black holes Phase 6): the controller of a 3 x 
 | `getDust()`, `getDustCapacity()` | the dust in its store, dust kind id to amount (kinds it holds none of left out), and the most of each kind it holds (a Dust Tank's, config `dust.tankCapacity`) |
 | `getWaiting()` | how many items its last rolls made that wait for room in its output: while any wait it is full and pauses, and they go in first |
 
-## The `hud` API (`HudApi`)
-Every computer, turtle and pocket computer has a global `hud` (no block beside it): a program draws on the HUD of the player its computer counts as (see "Who placed a computer": its placer, a turtle's hand placer, a pocket computer's holder), and only while that player is on the server and their core carries a HUD Link. A change gives `true`, or `false` and why; a read gives its value, or `nil` and why. With no such player the why is `"no_player"`, `"player_offline"` or `"no_link"`.
-
-Each computer gets its own panel on the right of the HUD, titled with its label (or "Computer #12"), its lines over its gauges, in index order with gaps closed; the panels of several computers stack. All of one player's computers share 16 lines and 8 gauges (config `cc.hudLines`, `cc.hudGauges`): a new one past that gives `false, "too_many_lines"` or `"too_many_gauges"`, a line already there can always change. A computer may make 10 changes a second (`cc.hudRate`), counted over the server's last 20 ticks; past it a change gives `false, "too_fast"` and nothing is drawn (`clear()` and the reads are never counted). A panel is never saved: it goes when its computer stops, reboots, unloads or breaks, when the computer stops counting as that player's, when the Link comes out and when the player leaves. Text is plain (formatting codes are taken out): lines at most 48 characters, labels 24, the title 32; the HUD cuts a longer one with "...". Colours as on the Holo Projector: `0xRRGGBB`, `"#RRGGBB"` or a dye name such as `"cyan"`.
-
-A program's waypoints are the player's own saved waypoints, made by the computer (source `void_reclaimer:computer/<id>`): shown on the HUD, never a place a jump drive jumps to, counting toward the player's 32 (`jump.mostMarks`), and at most 16 over all the player's computers (`cc.hudWaypoints`). A program reads every waypoint of its player but changes and removes only its own computer's.
-
-| Function | Returns |
-|---|---|
-| `isLinked()` | `true` while this computer can draw, or `false` and why |
-| `setLine(n, text[, colour])` | sets line `n` (1 to 16) of this computer's panel; `nil` text takes it away. `true`, or `false` and `"no_such_line"`, `"too_many_lines"`, `"too_fast"` |
-| `setLines({ ... }[, colour])` | every line of this computer's panel at once, numbered from 1, one change; `{}` takes them away. Refused whole past the lines left |
-| `setGauge(n, label, value[, colour])` | sets gauge `n` (1 to 8): a bar with its label and its value from 0 to 1 (held to that range); `nil` label takes it away. `"no_such_gauge"`, `"too_many_gauges"` |
-| `clear()` | takes this computer's whole panel away |
-| `addWaypoint(name, x, y, z[, colour])` | a waypoint in this computer's dimension, shown on the HUD, or this computer's own of that name moved (keeping its show switch). `false` and `"name_taken"` (the player's or another computer's), `"unnamed"`, `"bad_position"` (past 30,000,000 or not a number), `"too_many_waypoints"`, `"full"` |
-| `removeWaypoint(name)` | removes one this computer made; `"not_yours"`, `"no_such_waypoint"` |
-| `showWaypoint(name, shown)` | shows or hides one this computer made on the HUD; `"not_yours"`, `"no_such_waypoint"` |
-| `getWaypoints()` | every waypoint of the player: a list of `{ name, x, y, z, dimension, colour, shown, source, mine }`, `mine` for this computer's; or `nil` and why |
-| `getLimits()` | `{ lines, gauges, rate, waypoints, mostWaypoints }`, and while this computer can draw `linesUsed`, `gaugesUsed` and `waypointsUsed` over all its player's computers |
-
-```lua
--- A fuel panel and a waypoint at the depot
-hud.setLines({ "Reactor online", "Cargo 3/8" })
-hud.setGauge(1, "Fuel", 0.82, "lime")
-hud.addWaypoint("Depot", 120, 64, -340, "orange")
-local ok, why = hud.setLine(3, "Docked")
-if not ok then print("HUD: " .. why) end
-```
-
 ## The `display` API (`DisplayApi`)
-Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named **layers** of named **objects**, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two private displays, each seen only by the player the computer counts as (as for `hud`: its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, the one `hud` draws, while their core carries any HUD Link (see "The `hud` display" below). Every monitor attached to the computer is a display too, a public one ("Monitors", below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
+Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named **layers** of named **objects**, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two private displays, each seen only by the player the computer counts as (see "Who placed a computer": its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, while their core carries any HUD Link (see "The `hud` display" below). Every monitor attached to the computer is a display too, a public one ("Monitors", below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
 
 | Function | Returns |
 |---|---|
@@ -1181,7 +1152,7 @@ A handle keeps working once got: if the display can no longer be reached (the Mk
 | `removeLayer(name)` | takes the layer away with its objects; `"no_such_layer"` |
 | `clear()` | takes everything this computer drew on the display away |
 
-Each change gives `true`, or `false` and why, as `hud`'s do; with no player the why is `"no_player"`, `"player_offline"`, or `"no_mk2"` for the world (a Mk I counts for the HUD, not the world) and `"no_link"` for the HUD, and `"unsupported"` comes first, before the display is asked. An object keeps its `layer, id` through every change. The world's objects go when the computer stops, reboots, unloads or breaks, when it stops counting as the player's, when the Mk II leaves the core and when the player leaves; never saved. A layer in the world's frame is drawn in whatever world the player is in. Each computer may keep 256 objects (`cc.arShapes`), 8,192 triangles (`cc.arTriangles`: a box, line or block counts 12, an arrow 24, a cylinder 64, a sphere 192, text or an item 2, a mesh its own) and 64 layers (`cc.arGroups`), and make 20 changes a second (`cc.arRate`, counted over the server's last 20 ticks, refused ones too but not `"unsupported"`; `clear()` is never counted; a `putAll` is one change). Objects farther than 512 blocks from the player are not drawn (`cc.arDistance`). An object already there can always change into one no bigger.
+Each change gives `true`, or `false` and why; with no player the why is `"no_player"`, `"player_offline"`, or `"no_mk2"` for the world (a Mk I counts for the HUD, not the world) and `"no_link"` for the HUD, and `"unsupported"` comes first, before the display is asked. An object keeps its `layer, id` through every change. The world's objects go when the computer stops, reboots, unloads or breaks, when it stops counting as the player's, when the Mk II leaves the core and when the player leaves; never saved. A layer in the world's frame is drawn in whatever world the player is in. Each computer may keep 256 objects (`cc.arShapes`), 8,192 triangles (`cc.arTriangles`: a box, line or block counts 12, an arrow 24, a cylinder 64, a sphere 192, text or an item 2, a mesh its own) and 64 layers (`cc.arGroups`), and make 20 changes a second (`cc.arRate`, counted over the server's last 20 ticks, refused ones too but not `"unsupported"`; `clear()` is never counted). Objects farther than 512 blocks from the player are not drawn (`cc.arDistance`). An object already there can always change into one no bigger.
 
 A world object is a table: `kind` and its own fields, places in its layer's frame; a field left out takes its default (places 0, sizes 1).
 - `box`: centre `x, y, z`, `w, h, d`. `sphere`: `r`. `cylinder`: `r, h`, standing along its layer's up.
@@ -1226,36 +1197,29 @@ peripheral.wrap("top").setMode("scene")
 ```
 
 ### The `hud` display
-`display.get("hud")` draws on the computer's own panel on the HUD (the panel of "The `hud` API", `help vr/hud-api`): the same panel, so `hud` calls and `"hud"` calls from one computer edit the same lines and gauges while both exist, with `hud`'s limits, rate and lifetime, shared over all the player's computers and with `hud`'s calls. `getCapabilities()` is `dimensions = 2`, `kinds = { "text", "gauge" }`, `frames = { "panel" }`, `units = { "rows" }`, `events = {}`, `public = false`. `getSize()` is `{ rows, gauges }` (16 and 8: `cc.hudLines`, `cc.hudGauges`). `getLimits()` is `{ rows, gauges, layers, rate, waypoints, mostWaypoints }`, and while the computer can draw `rowsUsed`, `gaugesUsed` and `waypointsUsed` over all its player's computers; `layers` is one for each row and gauge (24).
+`display.get("hud")` draws on the computer's own panel on the HUD of the player it counts as, while their core carries a HUD Link (either Mk). Each computer gets its own panel on the right of the HUD, titled with its label (or "Computer #12"), its lines over its gauges, in row and slot order with gaps closed; the panels of several computers stack. `getCapabilities()` is `dimensions = 2`, `kinds = { "text", "gauge" }`, `frames = { "panel" }`, `units = { "rows" }`, `events = {}`, `public = false`. `getSize()` is `{ rows, gauges }` (16 and 8: `cc.hudLines`, `cc.hudGauges`). `getLimits()` is `{ rows, gauges, layers, rate, waypoints, mostWaypoints }`, and while the computer can draw `rowsUsed`, `gaugesUsed` and `waypointsUsed` over all its player's computers; `layers` is one for each row and gauge (24).
 
-- `text`: a panel line: `text` (`""` left out; cut past 48 characters, as `hud` cuts), `colour` (the HUD's own left out), at `row` (1 to 16).
+- `text`: a panel line: `text` (`""` left out; cut past 48 characters), `colour` (the HUD's own left out), at `row` (1 to 16).
 - `gauge`: a bar: `label` (cut past 24), `value` (0 left out; held to 0 to 1), `colour`, at `slot` (1 to 8).
 - Either may give `y` from 0 to 1 down the display in place of its `row` or `slot`: 0 is the first, 1 the last, between them the nearest (`y = 0.5` is row 9 of 16). Neither: the first. Both: `"bad_object"`.
-- A row or slot past the display, or a `y` outside 0 to 1: `"no_such_line"` or `"no_such_gauge"`. A row (or slot) another object of this computer holds, in any layer, a hidden one too: `"taken"` (the earlier keeps it; `remove` it first). A new line or gauge past what the player's computers may show: `"too_many_lines"` or `"too_many_gauges"`. Every other kind is `"unsupported"`, never drawn as something else.
-- A layer's options are `frame` (`"panel"`, the only one) and `shown`: `setLayer(name, { shown = false })` takes its lines and gauges off the HUD and keeps them; `shown = true` puts them back, refused whole with `"too_many_lines"` or `"too_many_gauges"` if they no longer fit. `removeLayer` and `clear` take them away; `clear` takes the computer's whole panel, `hud`'s lines too, as `hud.clear()` does.
-- Each change counts toward `hud`'s 10 a second (`cc.hudRate`), refused ones too but not `"unsupported"`; `clear()` is never counted. A `putAll` is one change however many lines and gauges it puts, so a program can refresh its whole panel several times a second.
+- A row or slot past the display, or a `y` outside 0 to 1: `"no_such_line"` or `"no_such_gauge"`. A row (or slot) another object of this computer holds, in any layer, a hidden one too: `"taken"` (the earlier keeps it; `remove` it first). Every other kind is `"unsupported"`, never drawn as something else.
+- All of one player's computers share 16 lines and 8 gauges (`cc.hudLines`, `cc.hudGauges`): a new line or gauge past that gives `"too_many_lines"` or `"too_many_gauges"`; an object already there can always change.
+- A layer's options are `frame` (`"panel"`, the only one) and `shown`: `setLayer(name, { shown = false })` takes its lines and gauges off the HUD and keeps them; `shown = true` puts them back, refused whole with `"too_many_lines"` or `"too_many_gauges"` if they no longer fit. `removeLayer` takes a layer away; `clear` takes the computer's whole panel.
+- A computer may make 10 changes a second (`cc.hudRate`), counted over the server's last 20 ticks, refused ones too but not `"unsupported"`; past it a change gives `"too_fast"` and nothing is drawn. `clear()` and the reads are never counted. A `putAll` is one change however many lines and gauges it puts, so a program can refresh its whole panel several times a second.
+- Text is plain (formatting codes are taken out): lines at most 48 characters, labels 24, the title 32; the HUD cuts a longer one with "...". Colours as on the Holo Projector: `0xRRGGBB`, `"#RRGGBB"` or a dye name such as `"cyan"`.
+- A panel is never saved: it goes, with the computer's layers, when its computer stops, reboots, unloads or breaks, when the computer stops counting as that player's, when the Link comes out and when the player leaves.
 
-Waypoints are the player's saved data, not scene objects: the HUD's handle has `addWaypoint`, `removeWaypoint`, `showWaypoint` and `getWaypoints` with `hud`'s own arguments, returns and refusal words.
+Waypoints are the player's saved data, not scene objects. A program's waypoints are the player's own saved waypoints, made by the computer (source `void_reclaimer:computer/<id>`): shown on the HUD, never a place a jump drive jumps to, counting toward the player's 32 (`jump.mostMarks`), and at most 16 over all the player's computers (`cc.hudWaypoints`). A program reads every waypoint of its player but changes and removes only its own computer's. The HUD's handle has:
 
-Every `hud` call and its `display` form (`h` is `display.get("hud")`; `hud` goes in a later update):
-
-| `hud` | `display` |
+| Function | Returns |
 |---|---|
-| `hud.isLinked()` | `display.get("hud")`: a handle, or `nil, "no_display", why` (`"no_player"`, `"player_offline"`, `"no_link"`) |
-| `hud.setLine(n, text[, colour])` | `h.put(layer, id, { kind = "text", row = n, text = text, colour = colour })` in a layer made with `h.setLayer(layer)` |
-| `hud.setLine(n, nil)` | `h.remove(layer, id)` |
-| `hud.setLines({ ... }[, colour])` | `h.putAll(layer, { l01 = { kind = "text", row = 1, text = ... }, ... })`: every line in one change; to take the old lines away too, a layer of its own: `h.removeLayer(layer)`, `h.setLayer(layer)`, then the `putAll` |
-| `hud.setGauge(n, label, value[, colour])` | `h.put(layer, id, { kind = "gauge", slot = n, label = label, value = value, colour = colour })` |
-| `hud.setGauge(n, nil)` | `h.remove(layer, id)` |
-| `hud.clear()` | `h.clear()` |
-| `hud.addWaypoint(name, x, y, z[, colour])` | `h.addWaypoint(name, x, y, z[, colour])` |
-| `hud.removeWaypoint(name)` | `h.removeWaypoint(name)` |
-| `hud.showWaypoint(name, shown)` | `h.showWaypoint(name, shown)` |
-| `hud.getWaypoints()` | `h.getWaypoints()` |
-| `hud.getLimits()` | `h.getLimits()`: `rows`, `rowsUsed` for `lines`, `linesUsed`; the rest by the same names, and `layers` |
+| `addWaypoint(name, x, y, z[, colour])` | a waypoint in this computer's dimension, shown on the HUD, or this computer's own of that name moved (keeping its show switch). `false` and `"name_taken"` (the player's or another computer's), `"unnamed"`, `"bad_position"` (past 30,000,000 or not a number), `"too_many_waypoints"`, `"full"` |
+| `removeWaypoint(name)` | removes one this computer made; `"not_yours"`, `"no_such_waypoint"` |
+| `showWaypoint(name, shown)` | shows or hides one this computer made on the HUD; `"not_yours"`, `"no_such_waypoint"` |
+| `getWaypoints()` | every waypoint of the player: a list of `{ name, x, y, z, dimension, colour, shown, source, mine }`, `mine` for this computer's; or `nil` and why |
 
 ```lua
--- The fuel panel of the hud example, on the display API
+-- A fuel panel and a waypoint at the depot
 local h, no, why = display.get("hud")
 if not h then print("No HUD: " .. (why or no)) return end
 h.setLayer("reactor")
@@ -1263,7 +1227,27 @@ h.put("reactor", "state", { kind = "text", row = 1, text = "Reactor online" })
 h.put("reactor", "cargo", { kind = "text", row = 2, text = "Cargo 3/8" })
 h.put("reactor", "fuel", { kind = "gauge", slot = 1, label = "Fuel", value = 0.82, colour = "lime" })
 h.addWaypoint("Depot", 120, 64, -340, "orange")
+local ok, why = h.put("reactor", "dock", { kind = "text", row = 3, text = "Docked" })
+if not ok then print("HUD: " .. why) end
 ```
+
+### Moving a program off the old `hud` global
+Until this update every computer also had a global `hud` that drew on the same panel. It is gone, with no stand-in: a program that still calls it stops with CC's own error, "attempt to index global 'hud' (a nil value)". Each old call and its `display` form (`h` is `display.get("hud")`, `layer` a layer made with `h.setLayer(layer)`, `id` a name the program picks for the line or gauge):
+
+| `hud` | `display` |
+|---|---|
+| `hud.isLinked()` | `display.get("hud")`: a handle, or `nil, "no_display", why` (`"no_player"`, `"player_offline"`, `"no_link"`) |
+| `hud.setLine(n, text[, colour])` | `h.put(layer, id, { kind = "text", row = n, text = text, colour = colour })` |
+| `hud.setLine(n, nil)` | `h.remove(layer, id)` |
+| `hud.setLines({ ... }[, colour])` | one `h.putAll(layer, { l01 = { kind = "text", row = 1, text = ... }, l02 = { ... }, ... })` with the same ids each time: it replaces the lines in place as one change, and is refused whole, keeping the old lines; only a list that shrinks needs an `h.remove(layer, id)` of each id past its end |
+| `hud.setGauge(n, label, value[, colour])` | `h.put(layer, id, { kind = "gauge", slot = n, label = label, value = value, colour = colour })` |
+| `hud.setGauge(n, nil)` | `h.remove(layer, id)` |
+| `hud.clear()` | `h.clear()` |
+| `hud.addWaypoint(name, x, y, z[, colour])` | `h.addWaypoint(name, x, y, z[, colour])` |
+| `hud.removeWaypoint(name)` | `h.removeWaypoint(name)` |
+| `hud.showWaypoint(name, shown)` | `h.showWaypoint(name, shown)` |
+| `hud.getWaypoints()` | `h.getWaypoints()` |
+| `hud.getLimits()` | `h.getLimits()`: `rows`, `rowsUsed` for `lines`, `linesUsed`; the rest by the same names, and `layers`. `hud.getLimits()` worked without a Link; `display.get("hud")` is nil without one, so the limits can't be read before a Link is fitted |
 
 ### Monitors
 CC: Tweaked's own Monitors and Advanced Monitors are displays too: `display.list()` names each one attached to the computer (beside it or on a wired network) by its peripheral name, after the displays above, and `display.get(name)` gives a handle with the same core. A file in the ROM's autorun (`/rom/autorun/void_reclaimer_display.lua`, with the module `vr.display`) adds them as the computer starts: it keeps each monitor's scene in Lua and draws it with the monitor's own `blit` after each change, sending only the rows the change altered (every row when the monitor's size changed and after `clear()`). `term`, `peripheral.wrap` and the monitor's own calls are left as they are, so a program that never calls `display` draws as it always has; one that does finds the monitor's cursor and colours where it left them, but its own text under the scene is drawn over at the next change. A monitor is public (anyone near sees it), so **a layer must be made public** to reach one.

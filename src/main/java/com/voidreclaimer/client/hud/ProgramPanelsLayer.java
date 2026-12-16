@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The program area (docs/design/ui.md, "HUD Link"; the {@code hud-link-cc} PR): what the player's computers draw through the {@code hud}
- * API, a panel each ({@link HudPanelsPayload}), in one column against the screen's right edge ({@link ProgramPanelsLayout}). It starts under
+ * The program area (docs/design/ui.md, "HUD Link"; the {@code hud-link-cc} PR): what the player's computers draw on the {@code "hud"}
+ * display (the {@code display} API), a panel each ({@link HudPanelsPayload}), in one column against the screen's right edge ({@link ProgramPanelsLayout}). It starts under
  * the top pieces that reach its column (the signal bars, the map, the swarm's lines, the top centre's; {@link HudKeepOut#topPiecesBottom})
  * and ends over the vessel's cluster and vanilla's stacks over the hotbar's right half, where nothing else of the HUD stands; each panel is
  * a dim plate with the computer's label in cyan over its lines and gauges. It claims its box, so the marks and their labels keep out of it.

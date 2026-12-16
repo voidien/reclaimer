@@ -212,8 +212,8 @@ public final class CCDisplayGameTests {
     }
 
     /**
-     * A real computer whose player's core carries the HUD Link Mk I: {@code hud} is linked, but the computer reaches no display, and
-     * {@code display.get("world")} is {@code nil, "no_display"}.
+     * A real computer whose player's core carries the HUD Link Mk I: it reaches the {@code "hud"} display but no world, and
+     * {@code display.get("world")} is {@code nil, "no_display", "no_mk2"}.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
     public static void aRealComputerWithoutAMk2ReachesNoWorld(GameTestHelper helper) {
@@ -225,7 +225,7 @@ public final class CCDisplayGameTests {
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_NO_MK2, player, NOTE + """
-                        note(hud.isLinked())
+                        note(display.get("hud") ~= nil)
                         note(table.concat(display.list(), ","))
                         note(display.get("world"))
                         writeWhole("drawn.txt", table.concat(said, "\\n"))
@@ -396,12 +396,12 @@ public final class CCDisplayGameTests {
     /**
      * The {@code "hud"} display (the {@code display-hud2d} PR): a real computer its player placed, the player's core carrying a HUD Link
      * Mk I, reaches {@code "hud"} (and no world), reads what it is, and draws a line at a row, a gauge at a slot and a line at {@code y = 1}
-     * (the last row) on the same panel {@code hud} draws, a {@code hud.setLine} beside them; a {@code box} is {@code unsupported} and a row
+     * (the last row) on the computer's panel, and a line of another layer beside them; a {@code box} is {@code unsupported} and a row
      * another object holds {@code taken}. A hidden layer's line is kept in the scene and not drawn. Then, past the rate's second, a
      * waypoint made through the handle is the player's, by the computer, and hidden through it.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
-    public static void aRealComputerDrawsLinesAndGaugesOnTheHudDisplayBesideHud(GameTestHelper helper) {
+    public static void aRealComputerDrawsLinesAndGaugesOnTheHudDisplay(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_271_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -426,7 +426,8 @@ public final class CCDisplayGameTests {
                         note(h.put("main", "last", { kind = "text", y = 1, text = "Bottom" }))
                         note(h.put("main", "frame", { kind = "box" }))
                         note(h.put("main", "again", { kind = "text", row = 1 }))
-                        note(hud.setLine(2, "from hud"))
+                        note(h.setLayer("more"))
+                        note(h.put("more", "two", { kind = "text", row = 2, text = "From another layer" }))
                         note(h.getLimits().rowsUsed)
                         note(h.setLayer("hidden", { shown = false }))
                         note(h.put("hidden", "secret", { kind = "text", row = 5, text = "secret" }))
@@ -452,12 +453,12 @@ public final class CCDisplayGameTests {
                         String said = read(helper, written, "drawn.txt");
                         String expected = String.join("\n", "hud", "void_reclaimer:hud", "2 text,gauge panel rows 0 false", "16 8",
                                 "16 8 24 10 16 " + PlayerWaypoints.most(), "true", "true", "true", "true", "false unsupported", "false taken",
-                                "true", "3", "true", "true", "true", "false no_such_waypoint", "1 Depot true", "true");
+                                "true", "true", "3", "true", "true", "true", "false no_such_waypoint", "1 Depot true", "true");
                         helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
                         ProgramPanel panel = ProgramHud.panels(player.getUUID()).stream().filter(p -> p.computer() == REAL_HUD).findFirst().orElse(null);
                         helper.assertTrue(panel != null && panel.title().equals("Reactor")
                                         && panel.lines().stream().map(line -> line.index() + " " + line.text()).toList()
-                                                .equals(List.of("1 Reactor online", "2 from hud", "16 Bottom"))
+                                                .equals(List.of("1 Reactor online", "2 From another layer", "16 Bottom"))
                                         && panel.gauges().size() == 1 && panel.gauges().getFirst().label().equals("Fuel")
                                         && Math.abs(panel.gauges().getFirst().value() - 0.82f) < 1e-6
                                         && panel.gauges().getFirst().colour() == net.minecraft.world.item.DyeColor.LIME.getTextColor(),
@@ -479,13 +480,13 @@ public final class CCDisplayGameTests {
     }
 
     /**
-     * The {@code "hud"} display's rate is {@code hud}'s (the rule {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} state):
-     * {@code cc.hudRate} changes a second, shared with {@code hud}'s calls; {@code clear()} and an {@code unsupported} kind are not counted.
-     * So after a clear, a {@code setLayer}, an unsupported {@code put}, then 5 {@code hud.setLine}s and 4 {@code put}s are the 10, and
+     * The {@code "hud"} display's rate (the rule {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} state): {@code cc.hudRate}
+     * changes a second, over all the computer's layers; {@code clear()} and an {@code unsupported} kind are not counted. So after a clear, a
+     * {@code setLayer}, an unsupported {@code put}, then a second {@code setLayer} and 8 {@code put}s over the two layers are the 10, and
      * the next {@code put} is {@code too_fast}.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
-    public static void theHudDisplaysRateIsSharedWithHudAndCountsNoClearOrUnsupportedKind(GameTestHelper helper) {
+    public static void theHudDisplaysRateCountsEveryLayerButNoClearOrUnsupportedKind(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_273_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -501,7 +502,10 @@ public final class CCDisplayGameTests {
                         -- The other 10 at once (CC runs the queued calls in order, a tick or two), so the second never runs out in a slow run.
                         local got, calls = {}, {}
                         local function say(ok, why) return why and (tostring(ok) .. " " .. why) or tostring(ok) end
-                        for i = 1, 5 do calls[#calls + 1] = function() got[i] = say(hud.setLine(i, "line " .. i)) end end
+                        calls[1] = function() got[1] = say(h.setLayer("other")) end
+                        for i = 1, 4 do
+                          calls[#calls + 1] = function() got[1 + i] = say(h.put("other", "o" .. i, { kind = "text", row = i, text = "o" .. i })) end
+                        end
                         for i = 1, 5 do
                           calls[#calls + 1] = function() got[5 + i] = say(h.put("rate", "r" .. i, { kind = "text", row = 9 + i, text = "r" .. i })) end
                         end
@@ -534,7 +538,7 @@ public final class CCDisplayGameTests {
     /**
      * {@code putAll} on the {@code "hud"} display (the {@code display-putall} PR; the rule {@code docs/CC_PERIPHERALS.md} and
      * {@code help vr/display-api} state): a program refreshes 12 lines with one {@code putAll} three times within a second, each one change
-     * toward {@code hud}'s 10 a second, never {@code too_fast}. A batch with one row another object holds is refused whole, naming that
+     * toward the computer's 10 a second ({@code cc.hudRate}), never {@code too_fast}. A batch with one row another object holds is refused whole, naming that
      * id, and leaves the panel as it was; an unsupported kind names its id; an empty table and one past the display's 24 objects count
      * nothing. So the layer, the three refreshes and the refused batch are 5 of the 10, 5 {@code remove}s are the rest, and the next
      * {@code putAll} is {@code too_fast}. All at once, so the second never runs out in a slow run.
@@ -614,7 +618,7 @@ public final class CCDisplayGameTests {
 
     /**
      * With no HUD Link the {@code "hud"} display is out of reach: {@code display.list()} is empty and {@code display.get("hud")} gives
-     * {@code nil, "no_display"} with why, as {@code hud.isLinked()} says it ({@code no_link}).
+     * {@code nil, "no_display"} with why ({@code no_link}).
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
     public static void aRealComputerWithoutALinkReachesNoHudAndIsToldWhy(GameTestHelper helper) {
@@ -625,7 +629,6 @@ public final class CCDisplayGameTests {
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_NO_LINK, player, NOTE + """
-                        note(hud.isLinked())
                         note(#display.list())
                         note(display.get("hud"))
                         note(display.get("nothing"))
@@ -643,7 +646,7 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        helper.assertTrue(said.equals("false no_link\n0\nnil no_display no_link\nnil no_display"),
+                        helper.assertTrue(said.equals("0\nnil no_display no_link\nnil no_display"),
                                 "the program's calls said:\n" + said);
                         helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty(), "a computer with no Link drew");
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);

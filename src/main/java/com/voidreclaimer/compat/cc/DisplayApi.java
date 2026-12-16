@@ -27,8 +27,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * The global {@code display} on every computer, turtle and pocket computer (docs/design/ui.md, "Display scene API"; docs/CC_PERIPHERALS.md,
  * "The display API"; the {@code display-core} PR): {@code display.list()} names the displays this computer reaches, {@code display.get(name)}
  * gives a {@link Handle}, the core every display shares, over the {@code display_target} registry ({@link DisplayTargets}). Each change
- * gives {@code true}, or {@code false} and why, as {@code hud}'s do. A table is read on the computer's thread by the target; every change
- * runs on the server thread. Registered with CC as a factory, one for each computer, as {@link HudApi} is.
+ * gives {@code true}, or {@code false} and why. A table is read on the computer's thread by the target; every change
+ * runs on the server thread. Registered with CC as a factory, one for each computer, as {@link ComputerBootWatch} is.
  */
 final class DisplayApi implements ILuaAPI {
     private final IComputerSystem system;
@@ -206,8 +206,8 @@ final class DisplayApi implements ILuaAPI {
     }
 
     /**
-     * The {@code "hud"} display's handle (the {@code display-hud2d} PR): the shared core, and the player's waypoints with {@code hud}'s own
-     * arguments, returns and refusal words, the same code underneath ({@link HudWaypointCalls}). Waypoints are saved data, not scene objects.
+     * The {@code "hud"} display's handle (the {@code display-hud2d} PR): the shared core, and the player's waypoints with the arguments,
+     * returns and refusal words the retired {@code hud} global had ({@link HudWaypointCalls}). Waypoints are saved data, not scene objects.
      */
     public final class HudHandle extends Handle {
         HudHandle(ResourceLocation id, DisplayTarget target, String name) {
