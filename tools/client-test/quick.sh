@@ -7,6 +7,10 @@
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
 #   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
+#   tools/client-test/quick.sh framecost [N] [OUT]  /vrclient framecost N (300), wait for its table, print the whole frame, the drawing, ours and the
+#                                              costliest paths, and copy the table to OUT if given
+#   tools/client-test/quick.sh tickcost [N] [OUT]   /void_reclaimer debug tickcost N (100), wait for its report, print the whole tick, the costliest
+#                                              handlers and the rest, and copy the report to OUT if given
 #   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed; leaves photo mode
 #   tools/client-test/quick.sh ponder ITEM[#N] [s] [n]  play an item's Ponder scene (the Nth with #N), a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
@@ -283,6 +287,68 @@ cmd)
     sleep 0.6
     # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
     tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
+    ;;
+framecost)
+    # A frame cost measurement, waited for (quick-measure): the game writes the whole table to run/logs/framecost-<time>.txt when its frames
+    # are done. Only a table newer than this call counts, and only once its size holds. VR_MEASURE_WAIT is the limit in seconds (60 and a
+    # tenth of a second a frame: llvmpipe draws slowly).
+    [[ "${2:-}" =~ ^[0-9]*$ ]] || { echo "usage: quick.sh framecost [FRAMES] [OUT]" >&2; exit 2; }
+    frames=${2:-}
+    out=${3:-}
+    limit=${VR_MEASURE_WAIT:-$((60 + ${frames:-300} / 10))}
+    mkdir -p build run/logs
+    marker=build/client-framecost.stamp
+    touch "$marker"
+    sleep 0.05
+    mark=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
+    send "/vrclient framecost${frames:+ $frames}" || exit 1
+    SECONDS=0
+    table=
+    while [ $SECONDS -lt "$limit" ]; do
+        table=$(find run/logs -maxdepth 1 -name 'framecost-*.txt' -newer "$marker" 2>/dev/null | sort | tail -n 1)
+        [ -z "$table" ] || break
+        # A refusal (one already running) or a command error comes back in chat at once.
+        refused=$(tail -c +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a '\[CHAT\]' | grep -aE 'already running|Unknown|Incorrect|Expected' | head -1)
+        [ -z "$refused" ] || { echo "framecost: ${refused#*\[CHAT\] }" >&2; exit 1; }
+        sleep 0.25
+    done
+    [ -n "$table" ] || { echo "framecost: no framecost file in run/logs after ${limit}s" >&2; exit 1; }
+    size=-1
+    until [ "$size" = "$(stat -c %s "$table")" ]; do size=$(stat -c %s "$table"); sleep 0.3; done
+    grep -m1 '^Frame cost over' "$table"
+    # The paths, largest first as the table lists them: the first ten.
+    sed -n '/^Frame cost over/,$p' "$table" | sed -n '2,$p' | grep -m10 '^  '
+    if [ -n "$out" ]; then mkdir -p "$(dirname "$out")" && cp "$table" "$out" || exit 1; fi
+    echo "table: $ROOT/$table${out:+ (copied to $out)}"
+    ;;
+tickcost)
+    # A tick cost measurement, waited for (quick-measure): the server logs its report from "Tick cost over" to "The rest of the server
+    # tick" when its ticks are done. Only what the log gained since this call counts. VR_MEASURE_WAIT is the limit in seconds (30 and three
+    # times the ticks' twentieths of a second: a busy server ticks slower).
+    [[ "${2:-}" =~ ^[0-9]*$ ]] || { echo "usage: quick.sh tickcost [TICKS] [OUT]" >&2; exit 2; }
+    ticks=${2:-}
+    out=${3:-}
+    limit=${VR_MEASURE_WAIT:-$((30 + ${ticks:-100} * 3 / 20))}
+    mark=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
+    send "/void_reclaimer debug tickcost${ticks:+ $ticks}" || exit 1
+    # The server's own lines (its logger, not the chat copy), the prefix taken off.
+    report() {
+        tail -c +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a '\[Server thread/INFO\] \[[^]]*VoidReclaimer/\]: ' | sed 's/^.*VoidReclaimer\/\]: //' \
+            | sed -n '/^Tick cost over/,/^The rest of the server tick/p'
+    }
+    SECONDS=0
+    until report | grep -q '^The rest of the server tick'; do
+        refused=$(tail -c +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a '\[CHAT\]' | grep -aE 'already running|Unknown|Incorrect|Expected' | head -1)
+        [ -z "$refused" ] || { echo "tickcost: ${refused#*\[CHAT\] }" >&2; exit 1; }
+        [ $SECONDS -lt "$limit" ] || { echo "tickcost: no tick cost report in the log after ${limit}s" >&2; exit 1; }
+        sleep 0.25
+    done
+    whole=$(report)
+    head -1 <<< "$whole"
+    # The handlers, costliest first as the report lists them: the first five.
+    sed -n '2,$p' <<< "$whole" | grep -m5 '^  [^ ]'
+    tail -1 <<< "$whole"
+    if [ -n "$out" ]; then mkdir -p "$(dirname "$out")" && printf '%s\n' "$whole" > "$out" || exit 1; echo "report: $out"; fi
     ;;
 safe)
     # Somewhere nothing kills the player (i133, 2026-11-12): a copied world can hold whatever the last check left.

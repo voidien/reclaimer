@@ -227,6 +227,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_measure)'; then
+    run quick-measure python3 tools/test_quick_measure.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_wait)'; then
     run quick-wait python3 tools/test_quick_wait.py
 fi

@@ -159,20 +159,24 @@ class PerfDiff(unittest.TestCase):
                                    'ours 300.0 µs then, 300.0 µs now (+0%)')
 
 
-# A stand-in for quick.sh: logs each call, makes a shot's file, and for `/vrclient framecost` writes the table the scene's stand-in file holds,
-# named by a rising stamp the way FrameCostClient names it by time (framecost-yyyy-MM-dd_HH.mm.ss.txt).
+# A stand-in for quick.sh: logs each call (an OUT path cut to its file name), makes a shot's file, and for `framecost N OUT` copies the
+# table the scene's stand-in file holds to OUT, failing when there is none, as quick.sh framecost does when no table comes in time (its
+# own waiting is tested by tools/test_quick_measure.py).
 FAKE_QUICK = r'''#!/usr/bin/env bash
-echo "$*" >> calls.log
+case "$1" in
+    framecost) echo "$1 $2 ${3##*/} wait $VR_MEASURE_WAIT" >> calls.log ;;
+    *) echo "$*" >> calls.log ;;
+esac
 case "$1" in
     cmd)
         case "$2" in
             "/void_reclaimer scene "*) echo "${2#/void_reclaimer scene }" > .scene ;;
-            "/vrclient framecost "*)
-                scene=$(cat .scene)
-                n=$(( $(cat .stamp 2>/dev/null || echo 0) + 1 )); echo "$n" > .stamp
-                [ -f "fake/$scene.txt" ] && cp "fake/$scene.txt" "$(printf 'run/logs/framecost-2026-12-02_10.%02d.%02d.txt' $((n / 60)) $((n % 60)))"
-                ;;
         esac
+        ;;
+    framecost)
+        scene=$(cat .scene)
+        [ -f "fake/$scene.txt" ] || exit 1
+        cp "fake/$scene.txt" "$3"
         ;;
     shot) mkdir -p build/client-shots; echo png > "build/client-shots/$2.png" ;;
 esac
@@ -236,13 +240,6 @@ class PerfSweep(unittest.TestCase):
     def test_two_runs_are_kept_and_compared(self):
         self.fake('arena', THEN)
         self.fake('perf_holo', THEN)
-        # A table left from before the sweep, its name sorting after every new one: only a table written after the sweep asked is taken.
-        logs = os.path.join(self.folder, 'run', 'logs')
-        os.makedirs(logs)
-        stale = os.path.join(logs, 'framecost-9999-99-99_99.99.99.txt')
-        with open(stale, 'w', encoding='utf-8') as out:
-            out.write(table(20.0, 5000.0, [('render/Stale', 4000.0, 4100.0, 1.0)]))
-        os.utime(stale, (1_000_000_000, 1_000_000_000))
         first = self.sweep('--scenes', 'arena,perf_holo')
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertIn('no earlier run: this run alone', first.stdout)
@@ -257,8 +254,8 @@ class PerfSweep(unittest.TestCase):
                 self.assertEqual(kept.read(), THEN, scene)
         with open(os.path.join(self.folder, 'calls.log')) as log:
             calls = log.read().splitlines()
-        self.assertEqual(calls, ['cmd /void_reclaimer scene arena', 'key F5', 'shot perf-arena', 'cmd /vrclient framecost 120', 'key F5', 'key F5',
-                                 'cmd /void_reclaimer scene perf_holo', 'shot perf-perf_holo', 'cmd /vrclient framecost 120'])
+        self.assertEqual(calls, ['cmd /void_reclaimer scene arena', 'key F5', 'shot perf-arena', 'framecost 120 arena.txt wait 3', 'key F5',
+                                 'key F5', 'cmd /void_reclaimer scene perf_holo', 'shot perf-perf_holo', 'framecost 120 perf_holo.txt wait 3'])
 
         subprocess.run(['sleep', '1.1'])  # a run's folder is named to the second
         self.fake('arena', NOW)

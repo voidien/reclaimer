@@ -11,7 +11,7 @@
 # Needs this checkout's test client running (tools/client-test/quick.sh start) and in first person when it begins: the arena's look
 # presses F5 once for the body behind you and twice more afterwards, back to first person. In each scene it waits for the scene to be built,
 # then PERF_SETTLE seconds (5) for chunks to settle, takes the shot perf-<scene> (build/client-shots), runs the frame cost over 120 frames
-# and copies the new logs/framecost-*.txt to build/perf-sweep/<run>/<scene>.txt, beside the shot. The run becomes build/perf-sweep/last and
+# (quick.sh framecost, PERF_WAIT seconds at most, 60) and copies the new logs/framecost-*.txt to build/perf-sweep/<run>/<scene>.txt, beside the shot. The run becomes build/perf-sweep/last and
 # the one before it build/perf-sweep/prev (symlinks), and tools/client-test/perf_diff.py prints, per scene, the game's drawing and the whole
 # frame then and now and each path whose mean grew by more than 20% and 50 µs. Watch the drawing: the whole frame holds the frame limiter's
 # wait (about 8.4 ms at the test client's 120). Earlier run folders stay in build/perf-sweep until `./gradlew clean`.
@@ -74,24 +74,7 @@ if [ -n "$renderer" ]; then
         *llvmpipe*|*softpipe*) echo "renderer: $renderer, drawing on the CPU: the drawing and the paths that wait on it are not a card's; start the client with VR_GPU=1 (docs/machine.md)" >&2 ;;
     esac
 fi
-marker="$out/.marker"
 measured=0
-
-# Waits for a framecost file written after the marker, then for its size to hold still, and prints its path.
-await_table() {
-    local deadline=$((SECONDS + WAIT)) file size
-    while [ $SECONDS -lt $deadline ]; do
-        file=$(find run/logs -maxdepth 1 -name 'framecost-*.txt' -newer "$marker" 2>/dev/null | sort | tail -n 1)
-        if [ -n "$file" ]; then
-            size=-1
-            until [ "$size" = "$(stat -c %s "$file")" ]; do size=$(stat -c %s "$file"); sleep 0.3; done
-            echo "$file"
-            return 0
-        fi
-        sleep 0.25
-    done
-    return 1
-}
 
 mapfile -t list <<< "$chosen"
 for scene in "${list[@]}"; do
@@ -99,11 +82,8 @@ for scene in "${list[@]}"; do
     [ "$scene" = arena ] && "$QUICK" key F5
     sleep "$SETTLE"
     "$QUICK" shot "perf-$scene" > /dev/null && cp "build/client-shots/perf-$scene.png" "$out/$scene.png" 2>/dev/null
-    touch "$marker"
-    sleep 0.05
-    "$QUICK" cmd "/vrclient framecost $FRAMES" > /dev/null
-    if table=$(await_table); then
-        cp "$table" "$out/$scene.txt"
+    # quick.sh framecost waits for the table written after it asked, and copies it in (quick-measure).
+    if VR_MEASURE_WAIT=$WAIT "$QUICK" framecost "$FRAMES" "$out/$scene.txt" > /dev/null 2>&1; then
         echo "$scene" >> "$out/scenes.txt"
         measured=$((measured + 1))
         echo "$scene: $(grep -m1 '^Frame cost over' "$out/$scene.txt" | sed -E 's/^Frame cost over ([0-9]+) frames \(([^)]*)\): the whole frame ([^;]*); [^;]*drawing of it ([^;]*); ours ([0-9.]+ µs mean).*/\1 frames (\2), drawing \4, whole frame \3 (frame limit in it), ours \5/')"
@@ -112,7 +92,6 @@ for scene in "${list[@]}"; do
     fi
     [ "$scene" = arena ] && { "$QUICK" key F5; sleep 0.2; "$QUICK" key F5; }
 done < /dev/null
-rm -f "$marker"
 
 if [ "$measured" -eq 0 ]; then
     rm -rf "$out"
