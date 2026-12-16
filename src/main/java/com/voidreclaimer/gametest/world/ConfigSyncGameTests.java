@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -26,7 +25,7 @@ public final class ConfigSyncGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aPlayerIsSentTheServersConfigOnLoginAndAgainOnAReload(GameTestHelper helper) {
         UUID id = UUID.randomUUID();
-        List<CustomPacketPayload> got = TestPlayers.record(id, ServerConfigPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(id, ServerConfigPayload.TYPE);
         ServerPlayer player = TestPlayers.joinAs(helper, id);
         String wrong = sentTheLiveValues(got, "on login");
         if (wrong != null) {
@@ -70,14 +69,14 @@ public final class ConfigSyncGameTests {
     }
 
     /** Null if exactly one config was sent, holding the values the server runs on; else what was wrong. */
-    private static String sentTheLiveValues(List<CustomPacketPayload> got, String when) {
-        if (got.size() != 1) {
-            return "the player was sent " + got.size() + " server configs " + when + ", not 1";
+    private static String sentTheLiveValues(TestPlayers.Recorder got, String when) {
+        if (got.count(ServerConfigPayload.class) != 1) {
+            return "the player was sent " + got.count(ServerConfigPayload.class) + " server configs " + when + ", not 1";
         }
         byte[] live = ConfigSync.serverBytes();
-        if (live == null || !Arrays.equals(((ServerConfigPayload) got.get(0)).toml(), live)) {
+        if (live == null || !Arrays.equals(got.all(ServerConfigPayload.class).get(0).toml(), live)) {
             return "the config sent " + when + " is not the values the server runs on (" + (live == null ? "none" : live.length + " bytes")
-                    + " live, " + ((ServerConfigPayload) got.get(0)).toml().length + " sent)";
+                    + " live, " + got.all(ServerConfigPayload.class).get(0).toml().length + " sent)";
         }
         return null;
     }

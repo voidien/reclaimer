@@ -25,7 +25,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -64,9 +63,11 @@ public final class HudMarksGameTests {
     }
 
     /** The pins a player is told of last, from the attachment syncs recorded, or null when none was sent. */
-    private static HudMarks lastSent(ServerPlayer player, List<CustomPacketPayload> got) {
-        for (int i = got.size() - 1; i >= 0; i--) {
-            if (got.get(i) instanceof SyncAttachmentsPayload sync && sync.types().equals(List.of(ModAttachments.HUD_MARKS.get()))) {
+    private static HudMarks lastSent(ServerPlayer player, TestPlayers.Recorder got) {
+        List<SyncAttachmentsPayload> syncs = got.all(SyncAttachmentsPayload.class);
+        for (int i = syncs.size() - 1; i >= 0; i--) {
+            SyncAttachmentsPayload sync = syncs.get(i);
+            if (sync.types().equals(List.of(ModAttachments.HUD_MARKS.get()))) {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(sync.syncPayload()), player.registryAccess());
                 return buf.readBoolean() ? HudMarks.STREAM_CODEC.decode(buf) : null;
             }
@@ -79,7 +80,7 @@ public final class HudMarksGameTests {
     public static void pinsAreSentAndSurviveADeathAndARejoin(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 652_100.5, 120, 0.5);
         HudMarks marks = twoPins(helper, new BlockPos(652_100, 118, 3));
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         player.setData(ModAttachments.HUD_MARKS, marks);
         HudMarks sent = lastSent(player, got);
         TestPlayers.stopRecording(player);
@@ -106,7 +107,7 @@ public final class HudMarksGameTests {
         odd.put("dimension", StringTag.valueOf("not a dimension!"));
         ((ListTag) saved.get("pins")).add(odd);
         HudMarks marks = HudMarks.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         player.setData(ModAttachments.HUD_MARKS, marks);
         HudMarks sent = lastSent(player, got);
         ServerPlayer back = TestPlayers.rejoin(helper, player);

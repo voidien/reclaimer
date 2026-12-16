@@ -25,7 +25,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -131,36 +130,36 @@ public final class FarScreenListGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 177_800.5, 80, 0.5);
         player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
         FarScreenPlaces.note(player, nowhere());
-        List<CustomPacketPayload> got = TestPlayers.record(player, FarScreenListPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, FarScreenListPayload.TYPE);
         int window = AskFarScreensPayload.ANSWER_TICKS;
         // Phase 1, two asks in one tick: one answer, and no second one as the window ends.
         step(player, () -> {
             AskFarScreensPayload.ask(player);
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 1 && ((FarScreenListPayload) got.get(0)).rows().size() == 1,
+            helper.assertTrue(got.count(FarScreenListPayload.class) == 1 && got.all(FarScreenListPayload.class).get(0).rows().size() == 1,
                     "two asks in one tick were answered " + got);
         }).run();
-        helper.runAfterDelay(window + 2, step(player, () -> helper.assertTrue(got.size() == 1,
-                "the second ask of an answer's tick got " + (got.size() - 1) + " answers of its own as the window ended, not none")));
+        helper.runAfterDelay(window + 2, step(player, () -> helper.assertTrue(got.count(FarScreenListPayload.class) == 1,
+                "the second ask of an answer's tick got " + (got.count(FarScreenListPayload.class) - 1) + " answers of its own as the window ended, not none")));
         // Phase 2, from a closed window: an ask is answered at once, and two asks 3 ticks later get one answer as that window ends.
         int second = window + 4;
         helper.runAfterDelay(second, step(player, () -> {
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 2, "an ask after the window was not answered at once: " + got.size() + " answers");
+            helper.assertTrue(got.count(FarScreenListPayload.class) == 2, "an ask after the window was not answered at once: " + got.count(FarScreenListPayload.class) + " answers");
         }));
         helper.runAfterDelay(second + 3, step(player, () -> {
             AskFarScreensPayload.ask(player);
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 2, "an ask 3 ticks after an answer was answered at once: " + got.size() + " answers");
+            helper.assertTrue(got.count(FarScreenListPayload.class) == 2, "an ask 3 ticks after an answer was answered at once: " + got.count(FarScreenListPayload.class) + " answers");
         }));
-        helper.runAfterDelay(second + window - 2, step(player, () -> helper.assertTrue(got.size() == 2,
+        helper.runAfterDelay(second + window - 2, step(player, () -> helper.assertTrue(got.count(FarScreenListPayload.class) == 2,
                 "an ask inside the window was answered before it ended")));
-        helper.runAfterDelay(second + window + 2, step(player, () -> helper.assertTrue(got.size() == 3,
-                "the asks inside the window got " + (got.size() - 2) + " answers as it ended, not one")));
+        helper.runAfterDelay(second + window + 2, step(player, () -> helper.assertTrue(got.count(FarScreenListPayload.class) == 3,
+                "the asks inside the window got " + (got.count(FarScreenListPayload.class) - 2) + " answers as it ended, not one")));
         helper.runAfterDelay(second + 3 * window, step(player, () -> {
-            helper.assertTrue(got.size() == 3, "the asks inside the window were answered twice");
+            helper.assertTrue(got.count(FarScreenListPayload.class) == 3, "the asks inside the window were answered twice");
             AskFarScreensPayload.ask(player);
-            helper.assertTrue(got.size() == 4, "an ask after the window was not answered at once");
+            helper.assertTrue(got.count(FarScreenListPayload.class) == 4, "an ask after the window was not answered at once");
             helper.assertTrue(AskFarScreensPayload.held(player.getUUID()), "the limit forgot an open window");
             leave(player);
             helper.assertTrue(!AskFarScreensPayload.held(player.getUUID()), "the limit still holds a player who logged out");
@@ -199,15 +198,15 @@ public final class FarScreenListGameTests {
                 FarScreenPlaces.note(player, nowhere());
             }
             watching.setGameMode(GameType.SPECTATOR);
-            List<CustomPacketPayload> toPlaying = TestPlayers.record(playing, FarScreenListPayload.TYPE);
-            List<CustomPacketPayload> toWatching = TestPlayers.record(watching, FarScreenListPayload.TYPE);
+            TestPlayers.Recorder toPlaying = TestPlayers.record(playing, FarScreenListPayload.TYPE);
+            TestPlayers.Recorder toWatching = TestPlayers.record(watching, FarScreenListPayload.TYPE);
             AskFarScreensPayload.ask(playing);
             AskFarScreensPayload.ask(watching);
-            helper.assertTrue(toPlaying.size() == 1 && ((FarScreenListPayload) toPlaying.get(0)).rows().size() == 1,
+            helper.assertTrue(toPlaying.count(FarScreenListPayload.class) == 1 && toPlaying.all(FarScreenListPayload.class).get(0).rows().size() == 1,
                     "a player with one machine was answered " + toPlaying + ", so the spectator's empty list shows nothing");
-            helper.assertTrue(toWatching.size() == 1, "a spectator's ask got " + toWatching.size() + " answers, not one");
-            helper.assertTrue(((FarScreenListPayload) toWatching.get(0)).rows().isEmpty(),
-                    "a spectator was answered its rows: " + toWatching.get(0));
+            helper.assertTrue(toWatching.count(FarScreenListPayload.class) == 1, "a spectator's ask got " + toWatching.count(FarScreenListPayload.class) + " answers, not one");
+            helper.assertTrue(toWatching.all(FarScreenListPayload.class).get(0).rows().isEmpty(),
+                    "a spectator was answered its rows: " + toWatching.all(FarScreenListPayload.class).get(0));
             helper.succeed();
         } finally {
             for (ServerPlayer player : List.of(playing, watching)) {

@@ -70,7 +70,7 @@ public final class MainWreckGameTests {
             destroy(player, space);
             TestPlayers.stopRecording(player);
             // The death screen's line is the backup line: something came back (n1118g-bh-death-line).
-            helper.assertTrue(told.size() == 1 && !((com.voidreclaimer.network.DeathShellsPayload) told.get(0)).nothingCameBack(),
+            helper.assertTrue(told.count(com.voidreclaimer.network.DeathShellsPayload.class) == 1 && !told.lastSent(com.voidreclaimer.network.DeathShellsPayload.class).nothingCameBack(),
                     "a death that left a wreck told the screen " + told);
             UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
             helper.assertTrue(id != null, "no event said a body was wrecked");
@@ -84,7 +84,7 @@ public final class MainWreckGameTests {
             helper.assertTrue(count(wreck.items(), Items.SHIELD, registries) == 1, "the shield is not in the wreck");
             helper.assertTrue(wreck.items().size() >= sections + 3, "the sections are not in the wreck: " + wreck.items().size() + " stacks");
             // The death screen's line on the way back: the wreck's stacks and the new body's (n1123e-death-trips).
-            var screen = (com.voidreclaimer.network.DeathShellsPayload) told.get(0);
+            var screen = told.lastSent(com.voidreclaimer.network.DeathShellsPayload.class);
             helper.assertTrue(screen.wreckStacks() == wreck.items().size(),
                     "the screen was told the wreck holds " + screen.wreckStacks() + " stacks, and it holds " + wreck.items().size());
             helper.assertTrue(screen.carryStacks() == 18, "the screen was told the new Drone carries " + screen.carryStacks() + " stacks, not its 18");

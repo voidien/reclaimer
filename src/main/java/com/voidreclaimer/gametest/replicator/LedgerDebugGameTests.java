@@ -54,11 +54,11 @@ public final class LedgerDebugGameTests {
     }
 
     /** The owner is logged out, and back in through the saved player file, with what the server sends them as they log in kept in the list returned. */
-    private static List<CustomPacketPayload> relog(GameTestHelper helper, ServerPlayer[] who) {
+    private static TestPlayers.Recorder relog(GameTestHelper helper, ServerPlayer[] who) {
         UUID id = who[0].getUUID();
         TestPlayers.remove(who[0]);
         who[0] = null;
-        List<CustomPacketPayload> told = TestPlayers.record(id, NoticePayload.TYPE);
+        TestPlayers.Recorder told = TestPlayers.record(id, NoticePayload.TYPE);
         who[0] = TestPlayers.joinAs(helper, id);
         TestPlayers.stopRecording(id);
         return told;
@@ -77,10 +77,10 @@ public final class LedgerDebugGameTests {
                 "toast.void_reclaimer.station_anchor.losing_away", "toast.void_reclaimer.station_anchor.more_away");
         try {
             helper.assertTrue(run(who[0], "") == 0, "debug ledger found something in the ledgers of a player who had nothing written");
-            List<CustomPacketPayload> now = TestPlayers.record(who[0], NoticePayload.TYPE);
+            TestPlayers.Recorder now = TestPlayers.record(who[0], NoticePayload.TYPE);
             helper.assertTrue(run(who[0], " anchor_missed") == LedgerDebug.MADE_UP, "anchor_missed did not say how many Anchors the ledger holds");
             TestPlayers.stopRecording(who[0]);
-            helper.assertTrue(now.stream().map(LedgerDebugGameTests::body).toList().equals(expected), "anchor_missed did not send what login sends: " + now.stream().map(LedgerDebugGameTests::body).toList());
+            helper.assertTrue(now.all(NoticePayload.class).stream().map(LedgerDebugGameTests::body).toList().equals(expected), "anchor_missed did not send what login sends: " + now.all(NoticePayload.class).stream().map(LedgerDebugGameTests::body).toList());
             helper.assertTrue(AnchorMissed.of(server, id).size() == LedgerDebug.MADE_UP, "the ledger does not hold the made-up Anchors: " + AnchorMissed.of(server, id));
             helper.assertTrue(run(who[0], " @s") == LedgerDebug.MADE_UP, "debug ledger does not count the Anchors it holds");
 
@@ -102,8 +102,8 @@ public final class LedgerDebugGameTests {
             }
 
             run(who[0], " anchor_missed");
-            List<CustomPacketPayload> login = relog(helper, who);
-            helper.assertTrue(login.stream().map(LedgerDebugGameTests::body).toList().equals(expected), "the real login did not tell what the command wrote: " + login.stream().map(LedgerDebugGameTests::body).toList());
+            TestPlayers.Recorder login = relog(helper, who);
+            helper.assertTrue(login.all(NoticePayload.class).stream().map(LedgerDebugGameTests::body).toList().equals(expected), "the real login did not tell what the command wrote: " + login.all(NoticePayload.class).stream().map(LedgerDebugGameTests::body).toList());
             helper.assertTrue(AnchorMissed.of(server, id).isEmpty(), "the login left the lines in the ledger: " + AnchorMissed.of(server, id));
             helper.succeed();
         } finally {
@@ -146,12 +146,12 @@ public final class LedgerDebugGameTests {
                 helper.assertTrue(CoresGone.of(server, id).isEmpty(), "clear left places in the ledger: " + CoresGone.of(server, id));
 
                 run(who[0], " cores_gone");
-                List<CustomPacketPayload> told = relog(helper, who);
+                TestPlayers.Recorder told = relog(helper, who);
                 BackupCoreList list = BackupCores.list(who[0]);
                 helper.assertTrue(list.get(place).isEmpty() && list.waiting().stream().noneMatch(entry -> entry.pos().equals(place)),
                         "the login did not take the written place off the list: " + list);
                 helper.assertTrue(CoresGone.of(server, id).isEmpty(), "the login left the place in the ledger: " + CoresGone.of(server, id));
-                helper.assertTrue(told.isEmpty(), "a gone core is told to the owner, who should only find it off the list: " + told);
+                helper.assertTrue(told.count(NoticePayload.class) == 0, "a gone core is told to the owner, who should only find it off the list: " + told);
                 helper.assertTrue(who[0].serverLevel().getBlockState(at).is(ModBlocks.BACKUP_CORE.get()), "the command took the core's block");
                 helper.succeed();
             } finally {

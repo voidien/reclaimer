@@ -21,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -103,10 +102,10 @@ public final class ReheldCrewLookGameTests {
                     // Its mouse turned a look into its hold already (as Holds.turnLook leaves one).
                     turnedHold.look = new FrameLook.Angles(-62.5f, 28.0f);
                     Vec3 turnedOwn = frameLook(turnedHold);
-                    List<CustomPacketPayload> toCrew = TestPlayers.record(crew, HeldStatePayload.TYPE);
-                    List<CustomPacketPayload> toTurned = TestPlayers.record(turned, HeldStatePayload.TYPE);
-                    List<CustomPacketPayload> toMouse = TestPlayers.record(mouse, HeldStatePayload.TYPE);
-                    List<CustomPacketPayload> toAway = TestPlayers.record(away, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder toCrew = TestPlayers.record(crew, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder toTurned = TestPlayers.record(turned, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder toMouse = TestPlayers.record(mouse, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder toAway = TestPlayers.record(away, HeldStatePayload.TYPE);
                     Pose3d before = new Pose3d(deck.ship().logicalPose());
                     Vec3 crewLook = before.transformNormalInverse(crew.getViewVector(1.0f));
                     Vec3 mouseLook = before.transformNormalInverse(mouse.getViewVector(1.0f));
@@ -207,7 +206,7 @@ public final class ReheldCrewLookGameTests {
                                 "the body was not parked at rest on the deck with no look of its own: " + hold);
                         player.setYRot(40f);
                         player.setXRot(12f);
-                        List<CustomPacketPayload> words = TestPlayers.record(player, HeldStatePayload.TYPE);
+                        TestPlayers.Recorder words = TestPlayers.record(player, HeldStatePayload.TYPE);
                         Pose3d before = new Pose3d(deck.ship().logicalPose());
                         Vec3 look = before.transformNormalInverse(player.getViewVector(1.0f));
                         var middle = before.position();
@@ -237,10 +236,10 @@ public final class ReheldCrewLookGameTests {
     }
 
     /** The words in {@code recorded} that carry a crossing's turn start. */
-    private static List<HeldStatePayload> told(List<CustomPacketPayload> recorded) {
+    private static List<HeldStatePayload> told(TestPlayers.Recorder recorded) {
         List<HeldStatePayload> words = new ArrayList<>();
-        for (CustomPacketPayload payload : recorded) {
-            if (payload instanceof HeldStatePayload word && word.lookFrom() != null) {
+        for (HeldStatePayload word : recorded.all(HeldStatePayload.class)) {
+            if (word.lookFrom() != null) {
                 words.add(word);
             }
         }

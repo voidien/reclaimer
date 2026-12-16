@@ -916,10 +916,9 @@ public final class BlockWearGameTests {
         });
     }
 
-    private static java.util.List<com.voidreclaimer.network.GhostsPayload> ofVessel(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent,
+    private static java.util.List<com.voidreclaimer.network.GhostsPayload> ofVessel(TestPlayers.Recorder sent,
             java.util.UUID vessel) {
-        return sent.stream().filter(payload -> payload instanceof com.voidreclaimer.network.GhostsPayload ghosts && ghosts.vessel().equals(vessel))
-                .map(com.voidreclaimer.network.GhostsPayload.class::cast).toList();
+        return sent.all(com.voidreclaimer.network.GhostsPayload.class).stream().filter(ghosts -> ghosts.vessel().equals(vessel)).toList();
     }
 
     /**

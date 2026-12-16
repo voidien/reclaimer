@@ -20,7 +20,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,9 +52,11 @@ public final class WaypointGameTests {
     }
 
     /** The waypoints a player is told of last, from the attachment syncs recorded, or null when none was sent. */
-    private static Waypoints lastSent(ServerPlayer player, List<CustomPacketPayload> got) {
-        for (int i = got.size() - 1; i >= 0; i--) {
-            if (got.get(i) instanceof SyncAttachmentsPayload sync && sync.types().equals(List.of(ModAttachments.HUD_MARKS.get()))) {
+    private static Waypoints lastSent(ServerPlayer player, TestPlayers.Recorder got) {
+        List<SyncAttachmentsPayload> syncs = got.all(SyncAttachmentsPayload.class);
+        for (int i = syncs.size() - 1; i >= 0; i--) {
+            SyncAttachmentsPayload sync = syncs.get(i);
+            if (sync.types().equals(List.of(ModAttachments.HUD_MARKS.get()))) {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(sync.syncPayload()), player.registryAccess());
                 return buf.readBoolean() ? HudMarks.STREAM_CODEC.decode(buf).waypoints() : null;
             }
@@ -73,7 +74,7 @@ public final class WaypointGameTests {
     public static void eachWaypointChangeIsCheckedAndTheCapRefusesTheNext(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 655_100.5, 120, 0.5);
         try {
-            List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+            TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
             helper.assertTrue(WaypointPayload.receive(player, ask(WaypointPayload.Action.ADD_HERE, " Home§a ", "", Optional.empty(), 0xFF0000, true)),
                     "the first change was dropped");
             Waypoint home = PlayerWaypoints.of(player).named("home").orElseThrow(() -> new IllegalStateException("no waypoint Home"));

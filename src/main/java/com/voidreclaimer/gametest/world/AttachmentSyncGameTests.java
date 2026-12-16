@@ -14,7 +14,6 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -41,7 +40,7 @@ public final class AttachmentSyncGameTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theClientHoldsTheBodysEnergyEveryTickAndAnUnchangedChargeGoesOnceASecond(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 647_000.5, 230, 3_000.5);
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         float capacity = player.getData(ModAttachments.ENERGY).capacity();
         Energy.update(player, new EnergyData(capacity, capacity, false), true);
         step(helper, player, got, capacity, 0, new int[3], new EnergyData[] {player.getData(ModAttachments.ENERGY)});
@@ -51,7 +50,7 @@ public final class AttachmentSyncGameTests {
      * One tick of the test: {@code counts} holds the energy's sends while it stood full, the ticks its value changed then, and its sends
      * in all; {@code last} the server's value the tick before.
      */
-    private static void step(GameTestHelper helper, ServerPlayer player, List<CustomPacketPayload> got, float capacity, int tick, int[] counts, EnergyData[] last) {
+    private static void step(GameTestHelper helper, ServerPlayer player, TestPlayers.Recorder got, float capacity, int tick, int[] counts, EnergyData[] last) {
         if (tick >= FULL + DRAIN + EMPTY + CHARGE) {
             TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
@@ -65,7 +64,7 @@ public final class AttachmentSyncGameTests {
             helper.succeed();
             return;
         }
-        int before = got.size();
+        int before = got.count(SyncAttachmentsPayload.class);
         if (tick >= FULL && tick < FULL + DRAIN) {
             Energy.consume(player, capacity * 0.02f);
         } else if (tick == FULL + DRAIN) {
@@ -73,8 +72,9 @@ public final class AttachmentSyncGameTests {
         }
         player.doTick();
         int sent = 0;
-        for (int i = before; i < got.size(); i++) {
-            if (got.get(i) instanceof SyncAttachmentsPayload sync && sync.types().contains(ModAttachments.ENERGY.get())) {
+        List<SyncAttachmentsPayload> syncs = got.all(SyncAttachmentsPayload.class);
+        for (int i = before; i < syncs.size(); i++) {
+            if (syncs.get(i).types().contains(ModAttachments.ENERGY.get())) {
                 sent++;
             }
         }
@@ -104,9 +104,11 @@ public final class AttachmentSyncGameTests {
     }
 
     /** The energy in the last of {@code got} that carries {@code type}, as the client reads it; null when none does. */
-    private static EnergyData lastSent(ServerPlayer player, List<CustomPacketPayload> got, AttachmentType<EnergyData> type) {
-        for (int i = got.size() - 1; i >= 0; i--) {
-            if (got.get(i) instanceof SyncAttachmentsPayload sync && sync.types().equals(List.of(type))) {
+    private static EnergyData lastSent(ServerPlayer player, TestPlayers.Recorder got, AttachmentType<EnergyData> type) {
+        List<SyncAttachmentsPayload> syncs = got.all(SyncAttachmentsPayload.class);
+        for (int i = syncs.size() - 1; i >= 0; i--) {
+            SyncAttachmentsPayload sync = syncs.get(i);
+            if (sync.types().equals(List.of(type))) {
                 RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(sync.syncPayload()), player.registryAccess());
                 return buf.readBoolean() ? EnergyData.STREAM_CODEC.decode(buf) : null;
             }
@@ -118,7 +120,7 @@ public final class AttachmentSyncGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aStoredReplicatorOrBodyIsSentOnce(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 647_100.5, 230, 3_000.5);
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         Replicator.store(player, Replicator.data(player));
         long replicator = sends(got, ModAttachments.REPLICATOR.get());
         Bodies.store(player, Bodies.data(player));
@@ -140,7 +142,7 @@ public final class AttachmentSyncGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, cloud.center().x, cloud.center().y, cloud.center().z);
         try {
             DustGameTests.moveAndTick(player, 5);
-            List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+            TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
             DustData before = player.getData(ModAttachments.DUST);
             DustGameTests.moveAndTick(player, 1);
             DustData after = player.getData(ModAttachments.DUST);
@@ -154,7 +156,7 @@ public final class AttachmentSyncGameTests {
         }
     }
 
-    private static long sends(List<CustomPacketPayload> got, AttachmentType<?> type) {
-        return got.stream().filter(payload -> payload instanceof SyncAttachmentsPayload sync && sync.types().contains(type)).count();
+    private static long sends(TestPlayers.Recorder got, AttachmentType<?> type) {
+        return got.all(SyncAttachmentsPayload.class).stream().filter(sync -> sync.types().contains(type)).count();
     }
 }

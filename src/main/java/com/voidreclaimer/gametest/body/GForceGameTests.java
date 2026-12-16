@@ -30,7 +30,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -232,30 +231,30 @@ public final class GForceGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
-            List<CustomPacketPayload> told = TestPlayers.record(player, GForceStatePayload.TYPE);
+            TestPlayers.Recorder told = TestPlayers.record(player, GForceStatePayload.TYPE);
             GForceMeter.tick(player);
-            int first = told.size();
+            int first = told.count(GForceStatePayload.class);
             GForceMeter.tick(player);
-            int still = told.size();
+            int still = told.count(GForceStatePayload.class);
             GForceMeter.heard(player, 2.0);
             GForceMeter.tick(player);
-            int pulled = told.size();
+            int pulled = told.count(GForceStatePayload.class);
             // The load climbs about 0.05 g a tick toward 2 g, so it shows on the HUD's 0.1 g steps within a few ticks.
             for (int i = 0; i < 5; i++) {
                 GForceMeter.tick(player);
             }
-            List<CustomPacketPayload> all = List.copyOf(told);
+            List<GForceStatePayload> all = told.all(GForceStatePayload.class);
             TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
             helper.assertTrue(first <= 1, "one tick told the HUD " + first + " times");
             helper.assertTrue(still == first, "a tick that changed nothing told the HUD again");
             helper.assertTrue(pulled == still + 1, "a reading of 2 g was not told once: " + all);
-            GForceStatePayload pull = (GForceStatePayload) all.get(pulled - 1);
+            GForceStatePayload pull = all.get(pulled - 1);
             helper.assertTrue(pull.reading() == 2.0f, "the HUD was told " + pull.reading() + " g, not 2");
             helper.assertTrue(pull.heldLimit() == Config.GFORCE_HELD_LIMIT.get().floatValue()
                     && pull.instantLimit() == Config.GFORCE_INSTANT_LIMIT.get().floatValue(), "the HUD was told other limits: " + pull);
             helper.assertTrue(all.size() > pulled, "a climbing load was not told");
-            GForceStatePayload last = (GForceStatePayload) all.get(all.size() - 1);
+            GForceStatePayload last = all.get(all.size() - 1);
             helper.assertTrue(last.load() > 0f && last.load() < 2.0f, "the HUD was told a load of " + last.load() + " g after six ticks at 2");
             helper.succeed();
         });

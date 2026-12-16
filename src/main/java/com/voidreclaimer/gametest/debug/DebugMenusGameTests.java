@@ -24,7 +24,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -244,16 +243,16 @@ public final class DebugMenusGameTests {
             BlockPos pos = PICKER_SPOT.offset(0, 2, 2);
             helper.runAfterDelay(5, () -> {
                 var source = player.createCommandSourceStack();
-                List<CustomPacketPayload> sent = TestPlayers.record(player, ShellListPayload.TYPE);
+                TestPlayers.Recorder sent = TestPlayers.record(player, ShellListPayload.TYPE);
                 int result = DebugMenus.command(source, player, "shell_picker", pos);
                 // What the client is sent is the picker: one list, from this seat, of more shells than a page holds, every one of which can be picked.
-                List<ShellRow> rows = sent.size() == 1 && sent.get(0) instanceof ShellListPayload list && list.seat().filter(pos::equals).isPresent()
+                List<ShellRow> rows = sent.count(ShellListPayload.class) == 1 && sent.lastSent(ShellListPayload.class) instanceof ShellListPayload list && list.seat().filter(pos::equals).isPresent()
                         ? list.rows() : List.of();
                 if (result != 1 || !(space.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) || player.containerMenu != player.inventoryMenu
                         || rows.size() != DebugMenus.PICKER_SHELLS || rows.size() <= ShellRow.ON_A_PAGE || !rows.stream().allMatch(ShellRow::ready)) {
                     String rowsSaid = Signal.rows(player).stream().map(ShellRow::status).toList().toString();
                     String menu = player.containerMenu.getClass().getSimpleName();
-                    int lists = sent.size();
+                    int lists = sent.count(ShellListPayload.class);
                     pickerCleanUp(space, player);
                     helper.fail("result " + result + ", lists sent " + lists + ", rows " + rowsSaid + ", menu " + menu);
                     return;
@@ -302,16 +301,16 @@ public final class DebugMenusGameTests {
                 double reach = com.voidreclaimer.network.PickShellPayload.USE_DISTANCE;
                 BlockPos gaze = DebugMenus.defaultPos(player);
                 boolean gazeOut = player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(gaze)) > reach * reach;
-                List<CustomPacketPayload> sent = TestPlayers.record(player, ShellListPayload.TYPE);
+                TestPlayers.Recorder sent = TestPlayers.record(player, ShellListPayload.TYPE);
                 int result = DebugMenus.command(player.createCommandSourceStack(), player, "shell_picker", null);
-                BlockPos seat = sent.size() == 1 && sent.get(0) instanceof ShellListPayload list ? list.seat().orElse(null) : null;
+                BlockPos seat = sent.count(ShellListPayload.class) == 1 && sent.lastSent(ShellListPayload.class) instanceof ShellListPayload list ? list.seat().orElse(null) : null;
                 double away = seat == null ? Double.NaN : Math.sqrt(player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(seat)));
                 boolean placed = seat != null && space.getBlockEntity(seat) instanceof UplinkSeatBlockEntity;
                 boolean outside = seat != null && !player.getBoundingBox().intersects(new AABB(seat));
                 pickerCleanUp(space, player, TALL_PICKER_SPOT);
                 helper.assertTrue(usual, "a body of the usual height did not get the seat three blocks along its gaze");
                 helper.assertTrue(gazeOut, "the Titan's eyes are not so high that the usual spot is out of the picker's reach: the test proves nothing");
-                helper.assertTrue(result == 1 && placed, "no seat was placed and its list sent (result " + result + ", lists " + sent.size() + ")");
+                helper.assertTrue(result == 1 && placed, "no seat was placed and its list sent (result " + result + ", lists " + sent.count(ShellListPayload.class) + ")");
                 helper.assertTrue(away <= reach && outside, "the seat is " + away + " blocks from the feet, " + (outside ? "outside" : "inside") + " the body");
                 helper.succeed();
             });

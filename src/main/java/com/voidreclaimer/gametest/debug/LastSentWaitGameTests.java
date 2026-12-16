@@ -11,13 +11,15 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** {@link TestPlayers#untilLastSent} (ci-wait-helper): a wait on the last payload of a kind a test player was sent, not on any. */
+/**
+ * {@link TestPlayers.Recorder#untilLastSent} (ci-wait-helper): a wait on the last payload of a kind a test player was sent, not on any;
+ * and the recorder's other readers (test-recorder).
+ */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class LastSentWaitGameTests {
@@ -39,16 +41,22 @@ public final class LastSentWaitGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aWaitForTheLastPayloadSentPassesOnlyWhenTheLastMatchesAndGivesUpOnTime(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_401_000.5, 80, 0.5);
-        List<CustomPacketPayload> sent = TestPlayers.record(player, HudPanelsPayload.TYPE, DisplayScenePayload.TYPE);
+        TestPlayers.Recorder sent = TestPlayers.record(player, HudPanelsPayload.TYPE, DisplayScenePayload.TYPE);
         PacketDistributor.sendToPlayer(player, panels(1));
         PacketDistributor.sendToPlayer(player, panels(0));
         PacketDistributor.sendToPlayer(player, new DisplayScenePayload(new DisplayChange.ClearAll(Displays.WORLD_ID)));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(sent.size() == 3, "the test player was sent " + sent))
+                .thenWaitUntil(() -> helper.assertTrue(sent.everySent().size() == 3, "the test player was sent " + sent))
                 .thenExecute(() -> {
-                    helper.assertTrue(TestPlayers.lastSent(sent, HudPanelsPayload.class).panels().isEmpty(),
-                            "the last panels sent read as " + TestPlayers.lastSent(sent, HudPanelsPayload.class));
-                    TestPlayers.LastSentWait<HudPanelsPayload> wait = TestPlayers.untilLastSent(helper, sent, HudPanelsPayload.class, 5,
+                    helper.assertTrue(sent.lastSent(HudPanelsPayload.class).panels().isEmpty(),
+                            "the last panels sent read as " + sent.lastSent(HudPanelsPayload.class));
+                    // Every one of a kind, oldest first, and how many: another kind recorded beside it is not counted.
+                    List<Integer> panelCounts = sent.all(HudPanelsPayload.class).stream().map(payload -> payload.panels().size()).toList();
+                    helper.assertTrue(panelCounts.equals(List.of(1, 0)) && sent.count(HudPanelsPayload.class) == 2
+                                    && sent.count(DisplayScenePayload.class) == 1 && sent.everySent().get(2) instanceof DisplayScenePayload,
+                            "the recorder read panels " + panelCounts + ", " + sent.count(HudPanelsPayload.class) + " panels and "
+                                    + sent.count(DisplayScenePayload.class) + " scenes, in all " + sent);
+                    TestPlayers.LastSentWait<HudPanelsPayload> wait = sent.untilLastSent(helper, HudPanelsPayload.class, 5,
                             "one panel", payload -> payload.panels().size() == 1);
                     String first = wait.check(1_000);
                     helper.assertTrue(first != null && !wait.gaveUp(), "the wait passed on the first panels sent, not the last: " + first);
@@ -58,7 +66,7 @@ public final class LastSentWaitGameTests {
                     helper.assertTrue(late != null && wait.gaveUp() && late.startsWith("one panel: the last of 2 HudPanelsPayload sent is ")
                                     && late.contains("gives up at 5"),
                             "at 5 ticks the wait " + (wait.gaveUp() ? "gave up" : "did not give up") + ", saying: " + late);
-                    TestPlayers.LastSentWait<HudPanelsPayload> early = TestPlayers.untilLastSent(helper, sent, HudPanelsPayload.class, 50,
+                    TestPlayers.LastSentWait<HudPanelsPayload> early = sent.untilLastSent(helper, HudPanelsPayload.class, 50,
                             "one panel", payload -> payload.panels().size() == 1);
                     String said = null;
                     try {
@@ -70,12 +78,16 @@ public final class LastSentWaitGameTests {
                             "a wait whose last payload does not match " + (said == null ? "passed" : "said " + said));
                     PacketDistributor.sendToPlayer(player, panels(1));
                 })
-                .thenWaitUntil(TestPlayers.untilLastSent(helper, sent, HudPanelsPayload.class, 20, "one panel again",
+                .thenWaitUntil(sent.untilLastSent(helper, HudPanelsPayload.class, 20, "one panel again",
                         payload -> payload.panels().size() == 1))
                 .thenExecute(() -> {
-                    TestPlayers.LastSentWait<HudPanelsPayload> again = TestPlayers.untilLastSent(helper, sent, HudPanelsPayload.class, 5,
+                    TestPlayers.LastSentWait<HudPanelsPayload> again = sent.untilLastSent(helper, HudPanelsPayload.class, 5,
                             "one panel", payload -> payload.panels().size() == 1);
                     helper.assertTrue(again.check(2_000) == null, "with one panel sent last the wait still waits");
+                    // Cleared, it has nothing: no last one of a kind, none counted.
+                    sent.clear();
+                    helper.assertTrue(sent.lastSent(HudPanelsPayload.class) == null && sent.count(HudPanelsPayload.class) == 0
+                            && sent.everySent().isEmpty(), "cleared, the recorder still holds " + sent);
                     TestPlayers.stopRecording(player);
                     TestPlayers.remove(player);
                 })

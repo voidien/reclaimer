@@ -328,15 +328,15 @@ public final class FarScreensFabricatorGameTests {
                 GlobalPos place = GlobalPos.of(level.dimension(), at);
                 FarScreenPlaces.note(player, place);
                 // The first look goes out as the menu opens: vanilla's openMenu broadcasts once as it adds the player's listener.
-                java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> opened =
+                TestPlayers.Recorder opened =
                         TestPlayers.record(player, com.voidreclaimer.network.FabricatorFarBlockPayload.TYPE);
                 Component refusal = FarMenus.open(player, place);
                 TestPlayers.stopRecording(player);
                 helper.assertTrue(refusal == null && player.containerMenu instanceof FabricatorMenu, "the Fabricator did not open from afar: " + key(refusal));
                 var menu = (FabricatorMenu) player.containerMenu;
-                helper.assertTrue(opened.size() == 1 && opened.get(0) instanceof com.voidreclaimer.network.FabricatorFarBlockPayload look && look.pos().equals(at),
+                helper.assertTrue(opened.count(com.voidreclaimer.network.FabricatorFarBlockPayload.class) == 1 && opened.lastSent(com.voidreclaimer.network.FabricatorFarBlockPayload.class).pos().equals(at),
                         "the far screen was not sent its block once as it opened: " + opened);
-                var first = (com.voidreclaimer.network.FabricatorFarBlockPayload) opened.get(0);
+                var first = opened.lastSent(com.voidreclaimer.network.FabricatorFarBlockPayload.class);
                 helper.assertTrue(!new com.voidreclaimer.network.FabricatorFarBlockPayload(at.above(), first.tag(), first.dust()).apply(player) && menu.farBlock() == null,
                         "a far block payload for another place filled the menu");
                 helper.assertTrue(first.apply(player) && menu.farBlock() != null && menu.farBlock().jobs().isEmpty(),

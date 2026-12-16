@@ -94,47 +94,89 @@ public final class TestPlayers {
     private static final Map<UUID, Recording> RECORDINGS = new ConcurrentHashMap<>();
 
     /**
-     * From now on, keeps every payload of {@code types} the server sends {@code player}, oldest first, in the list returned, until {@link
-     * #stopRecording}. Everything else a test player is sent is still dropped.
+     * From now on, keeps every payload of {@code types} the server sends {@code player}, oldest first, in the {@link Recorder} returned,
+     * until {@link #stopRecording}. Everything else a test player is sent is still dropped.
      */
-    public static List<CustomPacketPayload> record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
+    public static Recorder record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
         return record(player.getUUID(), types);
     }
 
     /** The same for an account that has not joined yet: what it is sent as it logs in ({@link #joinAs}) is kept too. */
-    public static List<CustomPacketPayload> record(UUID account, CustomPacketPayload.Type<?>... types) {
+    public static Recorder record(UUID account, CustomPacketPayload.Type<?>... types) {
         Recording recording = new Recording(Set.of(types), new CopyOnWriteArrayList<>());
         RECORDINGS.put(account, recording);
-        return recording.got();
-    }
-
-    /** The last payload of {@code kind} in {@code got} (a {@link #record} list), or null before any. */
-    @org.jetbrains.annotations.Nullable
-    public static <T extends CustomPacketPayload> T lastSent(List<CustomPacketPayload> got, Class<T> kind) {
-        for (int i = got.size() - 1; i >= 0; i--) {
-            if (kind.isInstance(got.get(i))) {
-                return kind.cast(got.get(i));
-            }
-        }
-        return null;
+        return new Recorder(recording.got());
     }
 
     /**
-     * A wait for {@code helper.startSequence().thenWaitUntil(...)} (ci-wait-helper): it holds until the LAST payload of {@code kind} in
-     * {@code got} (a {@link #record} list) passes {@code test}, and fails the test outright, naming {@code what} and the last one sent,
-     * once {@code timeoutTicks} have passed since its first try. Read what the client holds with this, never with "some payload sent
-     * matches": a payload goes out at the end of the tick its state changed in, so an early, partial one can match before the whole one
-     * is sent, or be followed by one that undoes it (realhud-wait). One wait each: it counts its ticks from its own first try.
+     * The payloads a test player was sent, from {@link #record} (test-recorder). Read what the client holds now with {@link #lastSent}
+     * and wait for it with {@link #untilLastSent}, never with "some payload sent matches": a payload goes out at the end of the tick its
+     * state changed in, so an early, partial one can match before the whole one is sent, or be followed by one that undoes it
+     * (realhud-wait). {@link #all} and {@link #count} read every one of a kind, for a test about the sends themselves; {@link #everySent}
+     * is the raw list, every recorded kind in the order sent, for a test about that order.
      */
-    public static <T extends CustomPacketPayload> LastSentWait<T> untilLastSent(GameTestHelper helper, List<CustomPacketPayload> got,
-            Class<T> kind, int timeoutTicks, String what, java.util.function.Predicate<? super T> test) {
-        return new LastSentWait<>(helper, got, kind, timeoutTicks, what, test);
+    public static final class Recorder {
+        private final List<CustomPacketPayload> got;
+
+        private Recorder(List<CustomPacketPayload> got) {
+            this.got = got;
+        }
+
+        /** The last payload of {@code kind} sent, or null before any. */
+        @org.jetbrains.annotations.Nullable
+        public <T extends CustomPacketPayload> T lastSent(Class<T> kind) {
+            for (int i = got.size() - 1; i >= 0; i--) {
+                CustomPacketPayload payload = got.get(i);
+                if (kind.isInstance(payload)) {
+                    return kind.cast(payload);
+                }
+            }
+            return null;
+        }
+
+        /**
+         * A wait for {@code helper.startSequence().thenWaitUntil(...)} (ci-wait-helper): it holds until the LAST payload of {@code kind}
+         * sent passes {@code test}, and fails the test outright, naming {@code what} and the last one sent, once {@code timeoutTicks} have
+         * passed since its first try. One wait each: it counts its ticks from its own first try.
+         */
+        public <T extends CustomPacketPayload> LastSentWait<T> untilLastSent(GameTestHelper helper, Class<T> kind, int timeoutTicks,
+                String what, java.util.function.Predicate<? super T> test) {
+            return new LastSentWait<>(helper, this, kind, timeoutTicks, what, test);
+        }
+
+        /** Every payload of {@code kind} sent so far, oldest first: a copy, which later sends do not change. */
+        public <T extends CustomPacketPayload> List<T> all(Class<T> kind) {
+            return got.stream().filter(kind::isInstance).map(kind::cast).toList();
+        }
+
+        /** How many payloads of {@code kind} were sent so far. */
+        public int count(Class<?> kind) {
+            return (int) got.stream().filter(kind::isInstance).count();
+        }
+
+        /**
+         * Every payload recorded so far, of every kind asked for, in the order sent: the live list, which grows as more are sent. For a test
+         * about the order of sends or the sends themselves; what the client holds is {@link #lastSent}.
+         */
+        public List<CustomPacketPayload> everySent() {
+            return got;
+        }
+
+        /** Forgets what was sent so far; what is sent from now on is still kept. */
+        public void clear() {
+            got.clear();
+        }
+
+        @Override
+        public String toString() {
+            return got.toString();
+        }
     }
 
-    /** See {@link #untilLastSent}. */
+    /** See {@link Recorder#untilLastSent}. */
     public static final class LastSentWait<T extends CustomPacketPayload> implements Runnable {
         private final GameTestHelper helper;
-        private final List<CustomPacketPayload> got;
+        private final Recorder got;
         private final Class<T> kind;
         private final int timeoutTicks;
         private final String what;
@@ -142,7 +184,7 @@ public final class TestPlayers {
         private long firstTry = -1;
         private boolean gaveUp;
 
-        private LastSentWait(GameTestHelper helper, List<CustomPacketPayload> got, Class<T> kind, int timeoutTicks, String what,
+        private LastSentWait(GameTestHelper helper, Recorder got, Class<T> kind, int timeoutTicks, String what,
                 java.util.function.Predicate<? super T> test) {
             this.helper = helper;
             this.got = got;
@@ -161,13 +203,13 @@ public final class TestPlayers {
             if (firstTry < 0) {
                 firstTry = tick;
             }
-            T last = lastSent(got, kind);
+            T last = got.lastSent(kind);
             if (last != null && test.test(last)) {
                 return null;
             }
             long waited = tick - firstTry;
             gaveUp = waited >= timeoutTicks;
-            int sent = (int) got.stream().filter(kind::isInstance).count();
+            int sent = got.count(kind);
             return what + ": the last of " + sent + " " + kind.getSimpleName() + " sent is " + (last == null ? "none" : last)
                     + (gaveUp ? ", still after " + waited + " ticks (the wait gives up at " + timeoutTicks + ")" : "");
         }

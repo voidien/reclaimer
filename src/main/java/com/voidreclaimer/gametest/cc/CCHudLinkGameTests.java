@@ -28,7 +28,6 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -99,9 +98,9 @@ public final class CCHudLinkGameTests {
     }
 
     /** A wait until the last panels the server sent in {@code got} pass {@code test}; it fails after {@link #CLIENT_WAIT} ticks. */
-    private static Runnable untilClientHolds(GameTestHelper helper, List<CustomPacketPayload> got, String what,
+    private static Runnable untilClientHolds(GameTestHelper helper, TestPlayers.Recorder got, String what,
             java.util.function.Predicate<List<ProgramPanel>> test) {
-        return TestPlayers.untilLastSent(helper, got, HudPanelsPayload.class, CLIENT_WAIT, what, payload -> test.test(payload.panels()));
+        return got.untilLastSent(helper, HudPanelsPayload.class, CLIENT_WAIT, what, payload -> test.test(payload.panels()));
     }
 
     /** How long a test waits, once the server's side holds, for the panels the client is sent to show it: a tick or two is usual. */
@@ -119,7 +118,7 @@ public final class CCHudLinkGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MinecraftServer server = level.getServer();
             ServerPlayer player = linked(helper, at);
-            List<CustomPacketPayload> sent = TestPlayers.record(player, HudPanelsPayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, HudPanelsPayload.TYPE);
             ProgramHud.Caller other = placed(helper, player, level, at.south(3), REAL_OTHER, "Other");
             helper.assertTrue(layer(server, other).done() && line(server, other, 1, "other's line").done(), "the other computer could not draw");
             WritableMount folder;
@@ -175,7 +174,7 @@ public final class CCHudLinkGameTests {
                             return;
                         }
                         helper.assertTrue(said.lines().allMatch(line -> line.equals("true nil")), "the program's calls said:\n" + said);
-                        ProgramPanel panel = TestPlayers.lastSent(sent, HudPanelsPayload.class).panels().stream().filter(p -> p.computer() == REAL).findFirst().orElseThrow();
+                        ProgramPanel panel = sent.lastSent(HudPanelsPayload.class).panels().stream().filter(p -> p.computer() == REAL).findFirst().orElseThrow();
                         helper.assertTrue(panel.title().equals("Reactor") && panel.lines().size() == 3 && panel.gauges().size() == 2
                                         && panel.lines().get(1).text().equals("Fuel 82%") && Math.abs(panel.gauges().getFirst().value() - 0.82f) < 1e-6
                                         && panel.gauges().getFirst().colour() == 0x55FF55,
@@ -458,7 +457,7 @@ public final class CCHudLinkGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MinecraftServer server = level.getServer();
             ServerPlayer player = linked(helper, at);
-            List<CustomPacketPayload> sent = TestPlayers.record(player, HudPanelsPayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, HudPanelsPayload.TYPE);
             ProgramHud.Caller first = placed(helper, player, level, at.south(2), 1_256_001, "First");
             ProgramHud.Caller second = placed(helper, player, level, at.south(4), 1_256_002, "Second");
             helper.assertTrue(layer(server, first).done() && line(server, first, 1, "one").done()

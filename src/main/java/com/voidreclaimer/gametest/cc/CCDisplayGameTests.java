@@ -37,7 +37,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -93,8 +92,8 @@ public final class CCDisplayGameTests {
     }
 
     /** The changes the server sent in {@code got}, in order. */
-    private static List<DisplayChange> changes(List<CustomPacketPayload> got) {
-        return got.stream().map(payload -> ((DisplayScenePayload) payload).change()).toList();
+    private static List<DisplayChange> changes(TestPlayers.Recorder got) {
+        return got.all(DisplayScenePayload.class).stream().map(DisplayScenePayload::change).toList();
     }
 
     /** Runs {@code startupLua} on a real computer at {@code at} placed by {@code player}; its folder. */
@@ -137,7 +136,7 @@ public final class CCDisplayGameTests {
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
-            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL, player, NOTE + """
@@ -200,7 +199,7 @@ public final class CCDisplayGameTests {
                         CCRealComputerGameTests.pace();
                         helper.assertTrue(!ProgramAr.computers(player.getUUID()).contains(REAL), "the computer is off and its shapes stayed");
                     })
-                    .thenWaitUntil(TestPlayers.untilLastSent(helper, sent, DisplayScenePayload.class, 100, "the client was not told to clear",
+                    .thenWaitUntil(sent.untilLastSent(helper, DisplayScenePayload.class, 100, "the client was not told to clear",
                             last -> last.change().equals(new DisplayChange.Clear(Displays.WORLD_ID, REAL))))
                     .thenExecute(() -> {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
@@ -221,7 +220,7 @@ public final class CCDisplayGameTests {
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
-            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_NO_MK2, player, NOTE + """
@@ -243,7 +242,7 @@ public final class CCDisplayGameTests {
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
                         helper.assertTrue(said.equals("true\nhud\nnil no_display no_mk2"), "the program's calls said:\n" + said);
-                        helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty() && sent.isEmpty(),
+                        helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty() && sent.count(DisplayScenePayload.class) == 0,
                                 "a computer with no Mk II drew: " + ProgramAr.computers(player.getUUID()) + ", sent " + changes(sent));
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.stopRecording(player);
@@ -329,7 +328,7 @@ public final class CCDisplayGameTests {
             player.setYRot(-70);
             player.setYBodyRot(40);
             player.setXRot(25);
-            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
             Vector3d point = new Vector3d(at.getX() + 6.5, 83.25, -4.75);
             WritableMount folder;
             try {
@@ -670,7 +669,7 @@ public final class CCDisplayGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             MinecraftServer server = level.getServer();
             ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
-            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
             ProgramHud.Caller fast = placed(helper, player, level, at.south(2), 1_260_001);
             ProgramHud.Caller other = placed(helper, player, level, at.south(4), 1_260_002);
             ProgramHud.Result noVessel = ProgramAr.setGroup(server, fast, "hull", ArGroup.Options.NONE.withFrame(ArGroup.Frame.VESSEL), () -> null);
@@ -687,17 +686,17 @@ public final class CCDisplayGameTests {
                     && ProgramAr.add(server, other, "g", "s", ArShape.of(new ArShape.Box(0, 0, 0, 1, 1, 1))).done(), "another computer shared the rate");
             // putAll (display-putall): its objects reach the client as one Put each; one refused object leaves the scene and the client alone.
             ArShape box = ArShape.of(new ArShape.Box(0, 0, 0, 1, 1, 1));
-            int before = sent.size();
+            int before = sent.count(DisplayScenePayload.class);
             helper.assertTrue(ProgramAr.addAll(server, other, "g", List.of(new ArEdits.Entry("b1", box, ArScene.BAD_SHAPE),
                     new ArEdits.Entry("b2", box, ArScene.BAD_SHAPE))) == null, "a batch of two boxes was refused");
-            List<String> put = changes(sent).subList(before, sent.size()).stream()
+            List<String> put = changes(sent).subList(before, sent.count(DisplayScenePayload.class)).stream()
                     .map(change -> change instanceof DisplayChange.Put one ? one.id() : change.toString()).toList();
             helper.assertTrue(put.equals(List.of("b1", "b2")), "the batch sent " + put);
             DisplayTarget.Refusal refused = ProgramAr.addAll(server, other, "g", List.of(new ArEdits.Entry("b3", box, ArScene.BAD_SHAPE),
                     new ArEdits.Entry("b4", null, ArScene.BAD_SHAPE)));
             helper.assertTrue(new DisplayTarget.Refusal(ArScene.BAD_SHAPE, "b4").equals(refused)
-                            && !ProgramAr.scene(player.getUUID(), other.id()).groups().get("g").shapes().containsKey("b3") && sent.size() == before + 2,
-                    "a batch with a bad shape gave " + refused + " and sent " + (sent.size() - before));
+                            && !ProgramAr.scene(player.getUUID(), other.id()).groups().get("g").shapes().containsKey("b3") && sent.count(DisplayScenePayload.class) == before + 2,
+                    "a batch with a bad shape gave " + refused + " and sent " + (sent.count(DisplayScenePayload.class) - before));
             // One putAll of more boxes than the world's changes a second, through the display as the handle calls it: one change, in its layer.
             SortedMap<String, Map<?, ?>> many = new TreeMap<>();
             for (int i = 0; i < rate + 5; i++) {
@@ -714,7 +713,7 @@ public final class CCDisplayGameTests {
             HudLinks.remove(player);
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty(), "the Mk II came out and shapes stayed"))
-                    .thenWaitUntil(TestPlayers.untilLastSent(helper, sent, DisplayScenePayload.class, 100, "the client was not told to clear all",
+                    .thenWaitUntil(sent.untilLastSent(helper, DisplayScenePayload.class, 100, "the client was not told to clear all",
                             last -> last.change().equals(new DisplayChange.ClearAll(Displays.WORLD_ID))))
                     .thenExecute(() -> {
                         ProgramHud.Result noMk2 = ProgramAr.clear(server, other);
