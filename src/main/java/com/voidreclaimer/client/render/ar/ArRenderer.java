@@ -2,10 +2,6 @@ package com.voidreclaimer.client.render.ar;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -15,6 +11,7 @@ import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArShape;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,7 +26,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -55,8 +51,10 @@ import org.lwjgl.system.MemoryUtil;
  *
  * <p>Each shown layer's shapes stay on the graphics card in the layer's own space ({@link ArLayerCache}; the {@code ar-render-cache} PR),
  * built again only when its shapes change, and are drawn each frame with the layer's matrix of that frame, so a layer on the head or a
- * vessel moves with it. A shape's shade comes from its unit mesh alone, so it keeps. The render types sort nothing, so a kept mesh draws
- * its see-through shapes in the order the buffer source did. A layer the distance cuts through is drawn shape by shape, each checked, as
+ * vessel moves with it. A kept layer is a list of instances of the unit meshes, a matrix, colour and kind a shape, drawn with one instanced
+ * draw a render type ({@link ArInstances}, {@link ArInstanced}; the {@code ar-instancing} PR), so a changed layer sends a few bytes a shape
+ * and no vertices. A shape's shade comes from its unit mesh alone, so it keeps. The render types sort nothing, and instances are drawn in
+ * the layer's order, so a kept layer draws its see-through shapes in the order the buffer source did. A layer the distance cuts through is drawn shape by shape, each checked, as
  * before; text is drawn by the font each frame. Render thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -80,7 +78,10 @@ public final class ArRenderer {
     /** The kept meshes this frame draws whole, and the pose each is drawn with: kept from frame to frame. */
     private static final List<LayerMesh> QUEUED = new ArrayList<>();
     private static final List<Matrix4f> POSES = new ArrayList<>();
-    private static final ByteBufferBuilder[] BYTES = new ByteBufferBuilder[2];
+    /** The instance bytes a rebuild writes before they go up, and its counts: kept, so a rebuild makes nothing new. */
+    private static final ByteBuffer[] STAGING = new ByteBuffer[2];
+    private static final int[] COUNTS = new int[2];
+    private static final int[] VERTICES = new int[2];
 
     static {
         ClientResets.register("ar meshes on the graphics card", CACHE::size, ArRenderer::freeAll);
@@ -122,6 +123,7 @@ public final class ArRenderer {
         double distance = Config.CC_AR_DISTANCE.get();
         MultiBufferSource.BufferSource out = buffers();
         boolean drew = false;
+        boolean instanced = ArInstanced.ready();
         int queued = 0;
         for (Map.Entry<Integer, Map<String, ArGroup>> computer : ArClientScenes.mirror().computers().entrySet()) {
             for (Map.Entry<String, ArGroup> named : computer.getValue().entrySet()) {
@@ -131,6 +133,10 @@ public final class ArRenderer {
                 }
                 LayerMesh mesh = CACHE.get(computer.getKey(), named.getKey(), layer.shapes());
                 int reach = mesh.reach(LAYER, layer.scale(), distance);
+                if (reach == ArLayerCache.ALL && !instanced) {
+                    // No instancing here: drawn shape by shape, each checked, as before the cache.
+                    reach = ArLayerCache.SOME;
+                }
                 if (reach == ArLayerCache.ALL && mesh.drawn()) {
                     if (queued == POSES.size()) {
                         POSES.add(new Matrix4f());
@@ -179,42 +185,33 @@ public final class ArRenderer {
         RenderType type = through ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES;
         boolean set = false;
         for (int i = 0; i < queued; i++) {
-            VertexBuffer buffer = QUEUED.get(i).buffer(through);
-            if (buffer == null) {
+            LayerMesh mesh = QUEUED.get(i);
+            int count = through ? mesh.over : mesh.behind;
+            if (count == 0) {
                 continue;
             }
             if (!set) {
                 type.setupRenderState();
+                ArInstanced.begin();
                 set = true;
             }
-            ShaderInstance shader = RenderSystem.getShader();
-            if (shader == null) {
-                break;
-            }
-            buffer.bind();
-            buffer.drawWithShader(POSES.get(i), RenderSystem.getProjectionMatrix(), shader);
+            ArInstanced.draw(mesh.buffer, through ? mesh.behind : 0, count, through ? mesh.overVertices : mesh.behindVertices, POSES.get(i));
         }
         if (set) {
-            VertexBuffer.unbind();
+            ArInstanced.end();
             type.clearRenderState();
         }
     }
 
     /**
-     * A layer's shapes on the graphics card, in the layer's own space: those behind blocks and those over them ({@code through}) apart, each
-     * null when the layer has none; the sphere round their places, for the distance cut; and whether the layer has text, drawn by the font
-     * each frame; and whether its buffers are {@code DYNAMIC} ones, a changed layer's, filled again on its next change. Freed on the render
-     * thread.
+     * A layer's shapes on the graphics card, in the layer's own space, as instances of the unit meshes ({@link ArInstances}): one buffer
+     * (-1 for none) with the instances behind blocks first and those over them ({@code through}) after, how many of each and the vertices
+     * each one's draw needs; the sphere round their places, for the distance cut; whether the layer has text, drawn by the font each frame.
+     * Freed on the render thread.
      */
-    private record LayerMesh(@Nullable VertexBuffer shapes, @Nullable VertexBuffer through, @Nullable double[] bound, boolean text,
-            boolean dynamic) {
+    private record LayerMesh(int buffer, int behind, int over, int behindVertices, int overVertices, @Nullable double[] bound, boolean text) {
         private boolean drawn() {
-            return shapes != null || through != null;
-        }
-
-        @Nullable
-        private VertexBuffer buffer(boolean over) {
-            return over ? through : shapes;
+            return behind + over > 0;
         }
 
         /** {@link ArLayerCache#reach} of this layer's shapes, its own space taken to the world's by {@code toWorld}. */
@@ -227,19 +224,14 @@ public final class ArRenderer {
         }
 
         private void free() {
-            if (shapes != null) {
-                shapes.close();
-            }
-            if (through != null) {
-                through.close();
-            }
+            ArInstanced.free(buffer);
         }
     }
 
     /**
-     * {@code shapes}' meshes, each in its colour and shade, in the layer's own space; text is left to the font. A changed layer's old mesh
-     * ({@code previous}) gives its buffers to fill again: the first change makes them {@code DYNAMIC} ones, kept from then on, so a layer
-     * changed every tick makes and frees no buffer on the graphics card.
+     * {@code shapes}' instances, each its unit mesh's matrix to the layer's space, colour and kind; text is left to the font. A changed
+     * layer's old mesh ({@code previous}) gives its buffer to fill again ({@code DYNAMIC} from then on), so a layer changed every tick makes
+     * and frees no buffer on the graphics card and sends it {@link ArInstances#STRIDE} bytes a shape.
      */
     private static LayerMesh build(Map<String, ArShape> shapes, @Nullable LayerMesh previous) {
         long started = FrameCost.start();
@@ -250,88 +242,44 @@ public final class ArRenderer {
 
     private static LayerMesh fill(Map<String, ArShape> shapes, @Nullable LayerMesh previous) {
         RenderSystem.assertOnRenderThread();
-        int[] counts = new int[2];
         boolean text = false;
         for (ArShape shape : shapes.values()) {
             if (shape.form() instanceof ArShape.Text) {
                 text = true;
-                continue;
-            }
-            float[] mesh = ArMeshes.mesh(shape.kind());
-            if (shape.alpha() <= 0f || mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
-                continue;
-            }
-            int over = shape.through() ? 1 : 0;
-            DRAW.set(SHAPE);
-            counts[over] += write(bytes(over == 1), mesh, shape);
-            if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
-                DRAW.set(SHAPE);
-                counts[over] += write(bytes(over == 1), ArMeshes.CONE, shape);
+                break;
             }
         }
-        MeshData behind = mesh(false, counts[0]);
-        MeshData over = mesh(true, counts[1]);
-        if (previous == null) {
-            return new LayerMesh(upload(behind, null, null), upload(over, null, null), ArLayerCache.bound(shapes), text, false);
+        int room = ArInstances.most(shapes) * ArInstances.STRIDE;
+        ByteBuffer behind = staging(0, room);
+        ByteBuffer over = staging(1, room);
+        ArInstances.fill(shapes, behind, over, COUNTS, VERTICES);
+        int old = previous == null ? -1 : previous.buffer;
+        int buffer = -1;
+        if (COUNTS[0] + COUNTS[1] == 0) {
+            ArInstanced.free(old);
+        } else {
+            MemoryUtil.memCopy(MemoryUtil.memAddress(over), MemoryUtil.memAddress(behind) + (long) COUNTS[0] * ArInstances.STRIDE,
+                    (long) COUNTS[1] * ArInstances.STRIDE);
+            long started = FrameCost.start();
+            buffer = ArInstanced.upload(old, behind.limit((COUNTS[0] + COUNTS[1]) * ArInstances.STRIDE).position(0), previous != null);
+            FrameCost.end(FrameCost.AR_UPLOAD, started);
         }
-        return new LayerMesh(upload(behind, previous, previous.shapes), upload(over, previous, previous.through), ArLayerCache.bound(shapes), text,
-                true);
-    }
-
-    /** {@code mesh} through {@link #DRAW} into {@code bytes}, straight into memory ({@link ArMeshes#write}): how many vertices it wrote. */
-    private static int write(ByteBufferBuilder bytes, float[] mesh, ArShape shape) {
-        int vertices = ArMeshes.triangles(mesh) * 3;
-        long at = bytes.reserve(vertices * ArMeshes.STRIDE);
-        return ArMeshes.write(MemoryUtil.memByteBuffer(at, vertices * ArMeshes.STRIDE), 0, mesh, DRAW, shape.colour(), shape.alpha(), CORNER);
-    }
-
-    /** The {@code vertices} written into the bytes of shapes over blocks ({@code over}) or behind them, as one mesh; null for none. */
-    @Nullable
-    private static MeshData mesh(boolean over, int vertices) {
-        if (vertices == 0) {
-            return null;
-        }
-        ByteBufferBuilder.Result written = bytes(over).build();
-        return written == null ? null : new MeshData(written, new MeshData.DrawState(DefaultVertexFormat.POSITION_COLOR, vertices,
-                VertexFormat.Mode.TRIANGLES.indexCount(vertices), VertexFormat.Mode.TRIANGLES, VertexFormat.IndexType.least(vertices)));
-    }
-
-    /** The bytes a layer's mesh is written into before it goes up: kept, one for each render type. */
-    private static ByteBufferBuilder bytes(boolean over) {
-        if (BYTES[over ? 1 : 0] == null) {
-            BYTES[over ? 1 : 0] = new ByteBufferBuilder(ArRenderTypes.SHAPES.bufferSize());
-        }
-        return BYTES[over ? 1 : 0];
+        return new LayerMesh(buffer, COUNTS[0], COUNTS[1], VERTICES[0], VERTICES[1], ArLayerCache.bound(shapes), text);
     }
 
     /**
-     * {@code data}'s vertices on the graphics card, or null for none. {@code previous} is the changed layer's old mesh (null for a first
-     * build, which makes a {@code STATIC} buffer) and {@code old} its buffer of the same type (null for none), which this takes over: filled
-     * again if it is a {@code DYNAMIC} one, else freed for a new {@code DYNAMIC} one.
+     * The bytes a layer's instances behind blocks ({@code over} 0) or over them (1) are written into before they go up, with at least
+     * {@code room} bytes: kept, grown as a bigger layer needs; {@code behind}'s has room for both.
      */
-    @Nullable
-    private static VertexBuffer upload(@Nullable MeshData data, @Nullable LayerMesh previous, @Nullable VertexBuffer old) {
-        if (data == null) {
-            if (old != null) {
-                old.close();
+    private static ByteBuffer staging(int over, int room) {
+        int need = over == 0 ? room * 2 : room;
+        if (STAGING[over] == null || STAGING[over].capacity() < need) {
+            if (STAGING[over] != null) {
+                MemoryUtil.memFree(STAGING[over]);
             }
-            return null;
+            STAGING[over] = MemoryUtil.memAlloc(Math.max(need, 4096));
         }
-        VertexBuffer buffer;
-        if (old != null && previous.dynamic) {
-            buffer = old;
-        } else {
-            if (old != null) {
-                old.close();
-            }
-            buffer = new VertexBuffer(previous != null ? VertexBuffer.Usage.DYNAMIC : VertexBuffer.Usage.STATIC);
-        }
-        long started = FrameCost.start();
-        buffer.bind();
-        buffer.upload(data);
-        VertexBuffer.unbind();
-        FrameCost.end(FrameCost.AR_UPLOAD, started);
-        return buffer;
+        return STAGING[over].clear();
     }
 
     /** Frees every kept mesh, on the render thread: as the player leaves the world, or once nothing is drawn. */
