@@ -206,5 +206,89 @@ class FromHistoryTest(unittest.TestCase):
         self.assertIn('the bench comes from the history', done.stderr)
 
 
+def stress_table(stage, builds=None, uploads=None, draw=1.2):
+    """A /vrclient framecost table with the AR stage (none when stage is None) and, when given, its builds and uploads (mean, worst)."""
+    lines = ["Frame cost over 300 frames (60.0 a second): the whole frame 16.67 ms mean, 19.33 ms worst; the game's drawing of it %.2f ms "
+             "mean, 3.00 ms worst; ours 307.2 µs mean" % draw,
+             '  render/SpaceSpecksRenderer stage: 73.9 µs mean, 287.6 µs worst, 13.00 calls a frame, 0.44% of the frame']
+    for name, value in (('stage', stage), ('builds in stage', builds), ('uploads in stage', uploads)):
+        if value is not None:
+            lines.append('  render/ar/ArRenderer %s: %.1f µs mean, %.1f µs worst, 1.00 calls a frame, 0.25%% of the frame' % (name, *value))
+    return '\n'.join(lines) + '\n'
+
+
+class StressTest(unittest.TestCase):
+    def test_paths_of_a_table(self):
+        paths = perf_ab.stress_paths(stress_table((40.9, 174.3), (9.2, 122.1)) + '  slow/Thing tick: 1.50 ms mean, 2.00 ms worst, x\n')
+        self.assertEqual(paths['render/ar/ArRenderer stage'], (40.9, 174.3))
+        self.assertEqual(paths['slow/Thing tick'], (1500.0, 2000.0))
+        self.assertEqual(paths[perf_ab.DRAWING], (1.2, 3.0))
+        self.assertIsNone(perf_ab.stress_paths('BUILD FAILED\n'))
+
+    def test_a_stress_run_folder(self):
+        with tempfile.TemporaryDirectory() as out:
+            # The 2026-12-16 AR instancing runs, moving case: the stage about halved, the builds and uploads mostly gone.
+            runs = {'before': [((81.6, 501.3), (54.1, 436.2), (24.3, 163.9)), ((81.6, 443.7), (53.1, 387.8), (24.2, 151.5))],
+                    'after': [((40.9, 174.3), (9.2, 122.1), (1.5, 20.7)), ((39.6, 225.2), (9.2, 163.5), (1.6, 23.2))]}
+            for side, cases in runs.items():
+                for n, (stage, builds, uploads) in enumerate(cases, 1):
+                    folder = os.path.join(out, side, 'stress-%d' % n)
+                    os.makedirs(folder)
+                    with open(os.path.join(folder, 'moving-frame.txt'), 'w', encoding='utf-8') as f:
+                        f.write(stress_table(stage, builds, uploads))
+                    with open(os.path.join(folder, 'tris-frame.txt'), 'w', encoding='utf-8') as f:
+                        f.write(stress_table((25.0 + n, 50.0)))
+                with open(os.path.join(out, side, 'stress-%d.log' % (len(cases) + 1)), 'w', encoding='utf-8') as f:
+                    f.write('a log beside the folders is no run\n')
+            # A case that drew nothing (no AR stage in its frames) is left out of its run, not read as 0.
+            with open(os.path.join(out, 'after', 'stress-2', 'shapes-frame.txt'), 'w', encoding='utf-8') as f:
+                f.write(stress_table(None))
+            # A run where every case drew nothing is no run at all.
+            os.makedirs(os.path.join(out, 'after', 'stress-3'))
+            with open(os.path.join(out, 'after', 'stress-3', 'moving-frame.txt'), 'w', encoding='utf-8') as f:
+                f.write(stress_table(None))
+            lines = perf_ab.report(perf_ab.collect(out))
+            self.assertIn('2 runs before, 2 after', lines[0])
+            row = {line.split(' µs ')[0].split(' ms ')[0]: line for line in lines[1:-1]}
+            self.assertIn('-41.3 µs (-51%)', row['moving AR stage mean'])
+            self.assertIn('faster (1 in 6 by chance)', row['moving AR stage mean'])
+            self.assertIn('faster (1 in 6 by chance)', row['moving AR uploads worst'])
+            self.assertIn('within noise', row['moving drawing mean'])
+            self.assertIn('tris AR stage mean', row)
+            self.assertNotIn('tris AR builds mean', row, 'builds that ran in no frame on either side are no row')
+            self.assertFalse([name for name in row if name.startswith('shapes')], 'a case that drew nothing is not measured')
+            self.assertEqual(len(row), 12, 'moving: drawing and 3 AR paths; tris: drawing and the stage; mean and worst each')
+
+    def test_perf_ab_sh_stress_refusals(self):
+        env = dict(os.environ, VR_HEAVY_HELD='1')  # never queues a hold, even broken
+        for args, said in ((['--stress', '--bench-only'], 'runs only the display stress'),
+                           (['--stress', '--scenes', 'x'], 'runs only the display stress'),
+                           (['--cases', 'tris'], '--cases goes with --stress'),
+                           (['--stress', '--cases', 'tris,lots'], 'no case lots')):
+            done = subprocess.run([os.path.join(HERE, 'perf-ab.sh')] + args + ['a', 'b'], capture_output=True, text=True, env=env)
+            self.assertEqual(done.returncode, 2, args)
+            self.assertIn(said, done.stderr, args)
+
+    def test_display_stress_never_plays_its_source(self):
+        script = os.path.join(HERE, 'client-test', 'display-stress.sh')
+        with tempfile.TemporaryDirectory() as checkout:
+            os.makedirs(os.path.join(checkout, 'tools', 'client-test'))
+            quick = os.path.join(checkout, 'tools', 'client-test', 'quick.sh')
+            with open(quick, 'w', encoding='utf-8') as f:
+                f.write('#!/bin/sh\necho started >> "$(dirname "$0")/ran"\n')
+            os.chmod(quick, 0o755)
+            copy = os.path.join(checkout, 'run', 'saves', 'vrstress')
+            os.makedirs(copy)
+            done = subprocess.run([script, checkout, os.path.join(checkout, 'out')], capture_output=True, text=True,
+                                  env=dict(os.environ, VR_STRESS_SAVE=copy))
+            self.assertEqual(done.returncode, 2)
+            self.assertIn('is the copy itself', done.stderr)
+            self.assertTrue(os.path.isdir(copy), 'the world named as the source is never deleted')
+            self.assertFalse(os.path.exists(os.path.join(checkout, 'tools', 'client-test', 'ran')), 'no client started')
+            done = subprocess.run([script, '--cases', 'tris,lots', checkout, os.path.join(checkout, 'out')], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn('no case lots', done.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()
