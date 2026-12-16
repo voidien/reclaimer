@@ -2,6 +2,56 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-16: 47 answers
+
+- `n1215l-display-evmon-hollow` What counts as on an object: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-evmon-caps` A monitor's events capability: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-evmon-nothing` A touch on no object: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-evmon-player` The player of a monitor's click: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-evmon-args` display_click's arguments on a monitor: **Keep as built (recommended)** Kept as built.
+- `n1215l-idea-fault-file-separator` <code>tools/fault.py --file</code> names a missing <code>--</code> line: **Build it** Built as tools/fault.py --check, which ship.sh now runs (dd695d3f7).
+- `n1215l-idea-look-scene-camera` A client look aims at a scene, not at its block: **Build it** Build it: queued as the next tool work (12-16).
+- `n1215l-idea-ci-wait-helper` A GameTest helper that waits for what the client was last sent: **Build it** Build it: queued as the next tool work (12-16).
+- `n1215l-idea-checks-light-first` <code>tools/heavy.sh --checks</code> runs compile and fastTest in the light lane first: **Build it** Build it: queued as the next tool work (12-16).
+- `n1215l-display-holo-names` How a projector is named: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-size` A projector's getSize(): **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-not-saved` Is a projector's scene saved?: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-other-mode` Layer calls in another mode: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-private` The word for a private layer on a projector: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-limits` A projector's limits: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-kinds` What a projector draws: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-holo-type` A projector's getType(): **Keep as built (recommended)** Kept as built.
+- `n1215l-da-devmon-hit` How the touched object is found: **Keep (recommended)** Kept as built.
+- `n1215l-da-devmon-once` One click per touch: **Keep (recommended)** Kept as built.
+- `n1215l-da-devmon-wrap` How the adapter sees a touch: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-lifetime` When a projector forgets a computer's scene: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-renderer` How a projector draws its scene: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-frame` How a projector layer is stored: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-per-computer` Layers per computer on a projector: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-sync` How a projector's scene is sent: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-hook` Where the projector's target lives: **Keep (recommended)** Kept as built.
+- `n1215l-da-dholo-sides` How the computer's sides are read: **Keep (recommended)** Kept as built.
+- `n1215l-da-hudretire-panel-calls` The panel calls only hud used: **Keep (recommended)** Kept as built.
+- `n1215l-da-hudretire-hint` What an old program calling hud sees: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-reflect` How the GameTest reads a monitor: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-refusal-order` The order of a monitor's refusals: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-words` The monitor's refusal words: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-redraw` How a monitor is redrawn: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-install-twice` A second install of the adapter: **Keep (recommended)** Kept as built.
+- `n1215l-da-dmon-files` Where the monitor adapter lives: **Keep (recommended)** Kept as built.
+- `n1215l-display-monitor-lifetime` How long a monitor scene lasts: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-gauge` A monitor gauge's value out of 0..1: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-ground` What a scene draws over on a monitor: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-order` The order of display.list() with monitors: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-detached` A monitor taken away: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-colours` Colours on a monitor: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-units` A monitor's units: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-public` Private layers on a monitor: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-limits` A monitor's limits and rate: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-type` A monitor's getType(): **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-cells` How each kind is drawn in cells: **Keep as built (recommended)** Kept as built.
+- `n1215l-display-monitor-kinds` What a monitor can draw: **Keep as built (recommended)** Kept as built.
+
 ## Moved 2026-12-15: 5 answers
 
 - `n1215l-da-mk2core-words` The Replicator's lines: **Keep (recommended)** Kept as built.
