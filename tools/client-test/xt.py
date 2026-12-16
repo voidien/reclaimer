@@ -19,8 +19,17 @@ def key(sym, down):
     kc = X.XKeysymToKeycode(d, keysym(sym)); T.XTestFakeKeyEvent(d, kc, down, 0); X.XFlush(d)
 def tap(sym, hold=0.09, after=0.08):
     key(sym, 1); time.sleep(hold); key(sym, 0); time.sleep(after)
-SYM = {'(': 'parenleft', ')': 'parenright', '^': 'asciicircum', ' ': 'space', '/': 'slash', ':': 'colon', '_': 'underscore', '.': 'period', '-': 'minus', '@': 'at', '~': 'asciitilde', '=': 'equal', ',': 'comma', '[': 'bracketleft', ']': 'bracketright', '"': 'quotedbl', '{': 'braceleft', '}': 'braceright'}
-SHIFT = set(':_@~"{}^()') | set('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+X.XKeycodeToKeysym.restype = ctypes.c_ulong
+X.XKeycodeToKeysym.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_int]
+def shift_of(ks):
+    # Whether a keysym needs Shift on this keyboard: the plain key's symbol, the shifted one, or no key at all (xt_keys.plan).
+    kc = X.XKeysymToKeycode(d, ks)
+    if kc == 0: return None
+    if X.XKeycodeToKeysym(d, kc, 0) == ks: return False
+    if X.XKeycodeToKeysym(d, kc, 1) == ks: return True
+    return None
+def key_code(kc, down):
+    T.XTestFakeKeyEvent(d, kc, down, 0); X.XFlush(d)
 a = sys.argv
 if a[1] == 'click':
     T.XTestFakeMotionEvent(d, 0, int(a[2]), int(a[3]), 0); X.XFlush(d); time.sleep(0.2)
@@ -41,12 +50,21 @@ elif a[1] == 'scroll':
     for _ in range(abs(int(a[2]))):
         T.XTestFakeButtonEvent(d, b, 1, 0); X.XFlush(d); time.sleep(0.05); T.XTestFakeButtonEvent(d, b, 0, 0); X.XFlush(d); time.sleep(0.15)
 elif a[1] == 'type':  # type "text" [seconds_between_keys]: flat out by default, slow it down for boxes that refilter on every key (JEI search)
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import xt_keys
     gap = float(a[3]) if len(a) > 3 else 0.0
-    for ch in a[2]:
-        s = SYM.get(ch, ch)
-        if ch in SHIFT: key('Shift_L', 1)
-        tap(s, 0.015, 0.015) if gap == 0 else tap(s)
-        if ch in SHIFT: key('Shift_L', 0)
+    try:
+        steps = xt_keys.plan(a[2], shift_of)  # every character checked before the first key goes down
+    except ValueError as e:
+        sys.exit(str(e))
+    shift_kc = X.XKeysymToKeycode(d, keysym('Shift_L'))
+    for ks, shift in steps:
+        kc = X.XKeysymToKeycode(d, ks)
+        if shift: key_code(shift_kc, 1)
+        hold, after = (0.015, 0.015) if gap == 0 else (0.09, 0.08)
+        key_code(kc, 1); time.sleep(hold); key_code(kc, 0); time.sleep(after)
+        if shift: key_code(shift_kc, 0)
         time.sleep(gap)
 elif a[1] == 'chord' or (a[1] == 'key' and '+' in a[2][:-1]):  # chord ctrl+f, or key shift+Down: hold the modifiers, tap the last key
     parts = [{'ctrl': 'Control_L', 'shift': 'Shift_L', 'alt': 'Alt_L'}.get(x, x) for x in a[2].split('+')]
