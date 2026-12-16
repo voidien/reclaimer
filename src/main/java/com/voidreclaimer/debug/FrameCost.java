@@ -51,6 +51,14 @@ public final class FrameCost {
     public static final String WEAR_GHOST_STAGE = "render/WearGhostRenderer stage";
     public static final String NANITE_STAGE = "input/ClientNaniteController stage";
     public static final String PHOTO_DEBUG_STAGE = "camera/PhotoDebug stage";
+    /** The camera benchmark's frame start ({@code /vrclient camtest}): the three rows below run inside it, five times a second. */
+    public static final String CAMERA_BENCH_FRAME_START = "render/camera/CameraBench frame start";
+    /** Its real picture: a second render of the loaded world, 160 by 90, CPU time (the GPU's is in {@code camtest stats}). */
+    public static final String CAMERA_BENCH_REAL = "render/camera/real";
+    /** Its sensor picture: blocks, things and vessels projected as dots, drawn and uploaded. */
+    public static final String CAMERA_BENCH_SENSOR = "render/camera/sensor";
+    /** Its stylized sensor picture: a coarser sample as depth bands on scan lines, at half size. */
+    public static final String CAMERA_BENCH_STYLIZED = "render/camera/stylized";
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
@@ -273,6 +281,7 @@ public final class FrameCost {
     public static final List<String> COVERED = List.of(
             AR_STAGE, AR_BUILD, AR_UPLOAD, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
+            CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,

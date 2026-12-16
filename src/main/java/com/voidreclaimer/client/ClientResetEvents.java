@@ -62,6 +62,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(OrientationProbe.command()));
         // /vrclient camera: the third-person camera's wanted and actual distance, and what pulled it in (CameraProbe).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.CameraProbe.command()));
+        // /vrclient camtest here|follow|at|show|stats|off: the ship cameras' benchmark, real, sensor and stylized pictures (CameraBench).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.render.camera.CameraBench.command()));
         // /vrclient camcheck <case>|all|list: scripted cursor, roll and walk keys against the drawn camera, frame by frame (CamCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.CamCheck.command()));
         // /vrclient carriedtrace [on|off]: the client's [carried-trace] lines in any game, and the last trace summed up (CarriedTraceClient).
