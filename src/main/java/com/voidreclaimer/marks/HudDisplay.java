@@ -14,10 +14,11 @@ import net.minecraft.world.level.Level;
 
 /**
  * The {@code hud} display ({@code void_reclaimer:hud} in {@code display_target}; docs/CC_PERIPHERALS.md, "The display API"; the
- * {@code display-hud2d} PR): the computer's own panel on its player's HUD, the panel the {@code hud} global draws, reached by the name
- * {@code "hud"} while {@link ProgramHud#reach} finds the player (any HUD Link). Its layers are kept in a {@link HudScene} beside the panel
- * ({@link ProgramPanels}); a {@code text} object is a line at its row, a {@code gauge} a bar at its slot ({@link HudTables}). Limits, rate
- * and lifetime are {@code hud}'s, shared with its calls. Private: only the player sees it.
+ * {@code display-hud2d} PR): the computer's own panel on its player's HUD (the {@code hud} global's panel until
+ * {@code display-hud-retire}), reached by the name {@code "hud"} while {@link ProgramHud#reach} finds the player (any HUD Link). Its layers
+ * are kept in a {@link HudScene} beside the panel ({@link ProgramPanels}); a {@code text} object is a line at its row, a {@code gauge} a bar
+ * at its slot ({@link HudTables}). Limits, rate and lifetime are the panel's ({@code cc.hud*}, shared over the player's computers). Private:
+ * only the player sees it.
  */
 public final class HudDisplay implements DisplayTarget {
     /** The name a program reaches it by. */
@@ -36,7 +37,7 @@ public final class HudDisplay implements DisplayTarget {
         return ProgramHud.reach(computer.server(), computer.id()).value() != null ? List.of(NAME) : List.of();
     }
 
-    /** {@code no_player}, {@code player_offline} or {@code no_link} for the name {@code "hud"} while it is out of reach: what {@code hud.isLinked()} said. */
+    /** {@code no_player}, {@code player_offline} or {@code no_link} for the name {@code "hud"} while it is out of reach. */
     @Override
     public @Nullable String unreached(DisplayComputer computer, String name) {
         return NAME.equals(name) ? ProgramHud.reach(computer.server(), computer.id()).why() : null;
@@ -105,7 +106,7 @@ public final class HudDisplay implements DisplayTarget {
         return () -> why(ProgramHud.put(computer.server(), caller(computer), layer, id, read.value(), read.why()));
     }
 
-    /** One change on the panel ({@link ProgramHud#putAll}), its tables read here; sent as {@code hud}'s next {@code HudPanelsPayload}. */
+    /** One change on the panel ({@link ProgramHud#putAll}), its tables read here; sent as the panel's next {@code HudPanelsPayload}. */
     @Override
     public Batch putAll(DisplayComputer computer, String name, String layer, SortedMap<String, Map<?, ?>> objects) {
         Map<String, HudTables.Read<HudTables.Spec>> read = new LinkedHashMap<>();
@@ -129,7 +130,7 @@ public final class HudDisplay implements DisplayTarget {
         return () -> why(ProgramHud.removeLayer(computer.server(), caller(computer), layer));
     }
 
-    /** {@code hud.clear()}: the computer's whole panel and scene, never counted toward the rate. */
+    /** The computer's whole panel and scene, never counted toward the rate. */
     @Override
     public Edit clear(DisplayComputer computer, String name) {
         return () -> why(ProgramHud.clear(computer.server(), caller(computer)));

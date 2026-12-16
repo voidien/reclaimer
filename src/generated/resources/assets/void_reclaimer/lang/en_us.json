@@ -3382,7 +3382,7 @@
   "void_reclaimer.configuration.catchUpWaitTicks": "Catch up wait ticks",
   "void_reclaimer.configuration.catchUpWaitTicks.tooltip": "How many ticks a vessel being caught up waits for its landing to load and tick, for what is in and round its hull to load, and for the bodies held in it to be held again. Past that it wakes where it was.\nDefault: 100",
   "void_reclaimer.configuration.cc": "CC: Tweaked programs",
-  "void_reclaimer.configuration.cc.tooltip": "CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API), and in the world through the HUD Link Mk II (the ar API). Checked on the server.",
+  "void_reclaimer.configuration.cc.tooltip": "CC: Tweaked programs drawing on their player's HUD through the HUD Link (the display API's \"hud\"), and in the world through the HUD Link Mk II (its \"world\"). Checked on the server.",
   "void_reclaimer.configuration.chargeRate": "Charge rate",
   "void_reclaimer.configuration.chargeRate.tooltip": "Forge Energy a tick one Jump Drive takes at most. The drives on one vessel charge together.\nDefault: 200",
   "void_reclaimer.configuration.chargeTicks": "Charge ticks",

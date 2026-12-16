@@ -47,7 +47,7 @@ import org.joml.Vector3d;
  * (once a second), when the Mk II leaves the core (every tick: everything the player's computers draw goes) and when the player leaves.
  *
  * <p>Every change but {@code clear} counts toward the computer's rate ({@link ProgramRate}, {@code cc.arRate} a second), refused ones too, as
- * the {@code hud} API counts them; reads do not.
+ * the {@code "hud"} display counts them; reads do not.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ProgramAr {
