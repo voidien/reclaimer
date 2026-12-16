@@ -9,7 +9,8 @@ A branch's line: its name, its age (days since its last commit), commits ahead o
 in (with `+N` uncommitted changes), whether it still merges into main cleanly (`git merge-tree`; the files that clash when not), and
 its note: the first `## ` heading of the docs/progress file the branch adds, with up to two lines of it that say what is left. A branch
 docs/machine.md keeps on purpose ("Kept, never merged") is marked `kept`. Local branches and the forge's (origin) heads both count; a
-head on both is one line.
+head on both is one line. A branch whose note's heading main's notes already hold (PROGRESS.md, docs/progress, docs/history) is
+marked `landed another way` and listed last: its work reached main by another branch or a squash (n1215m-da-parked-landed).
 
 A worktree is "finished" when it is clean (nothing uncommitted, untracked aside), detached or on a merged branch, at a commit main holds,
 and is no pool worktree (`reclaimer-w2` to `-w72`, which stay; docs/machine.md) and not the primary or a CI checkout. Nothing is
@@ -83,6 +84,15 @@ def note_of(root, base, ref):
     return heading, left
 
 
+def landed(root, main, heading):
+    """Whether a note's heading is already in main's notes (PROGRESS.md, docs/progress, docs/history): the work reached main by
+    another branch or a squash, and this branch is a leftover copy."""
+    if not heading:
+        return False
+    return git("grep", "-q", "-F", heading, main, "--", "PROGRESS.md", "docs/progress", "docs/history", cwd=root,
+               check=False).returncode == 0
+
+
 def clashes(root, main, ref):
     """[] when the branch merges into main cleanly, else the files that clash (git merge-tree, which writes nothing to any checkout)."""
     done = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, ref, cwd=root, check=False)
@@ -117,8 +127,8 @@ def report(root, main="origin/main", now=None):
         rows.append({"name": name, "age": int((now - when) // 86400), "ahead": int(ahead), "behind": int(behind),
                      "local": ref.startswith("refs/heads/"), "kept": name in kept, "clash": clashes(root, main, ref),
                      "tree": tree["path"] if tree else None, "dirty": dirty(tree["path"]) if tree else None,
-                     "note": heading, "left": left})
-    rows.sort(key=lambda r: (-r["age"], r["name"]))
+                     "note": heading, "left": left, "landed": landed(root, main, heading)})
+    rows.sort(key=lambda r: (r["landed"], -r["age"], r["name"]))
     finished, pool, busy = [], 0, 0
     for t in trees:
         base = os.path.basename(t["path"])
@@ -140,6 +150,8 @@ def report(root, main="origin/main", now=None):
 def state(row):
     if row["kept"]:
         return "kept"
+    if row["landed"]:
+        return "landed another way"
     return "merges clean" if not row["clash"] else "clashes: " + ", ".join(row["clash"][:3]) + (" ..." if len(row["clash"]) > 3 else "")
 
 
@@ -150,7 +162,8 @@ def where(row):
 
 
 def text(rows, trees, list_trees=False):
-    out = [f"{len(rows)} branches not on main, oldest first:"]
+    copies = sum(1 for r in rows if r["landed"] and not r["kept"])
+    out = [f"{len(rows)} branches not on main, oldest first; the {copies} whose note main already holds (landed another way) last:"]
     for r in rows:
         out.append(f"  {r['name']}  {r['age']}d  +{r['ahead']}/-{r['behind']}  {where(r)}  {state(r)}")
         out.append(f"      {r['note'] or '(no progress note)'}")
