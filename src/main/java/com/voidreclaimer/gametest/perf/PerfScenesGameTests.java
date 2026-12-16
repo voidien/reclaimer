@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.perf;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.debug.PerfDisplay;
 import com.voidreclaimer.debug.PerfScenes;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.debug.TestScenes.Scene;
@@ -14,6 +15,8 @@ import com.voidreclaimer.hull.IrisHatchBlock;
 import com.voidreclaimer.hull.SlidingHatchBlock;
 import com.voidreclaimer.hull.SlidingHatches;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.marks.display.DisplayChange;
+import com.voidreclaimer.network.DisplayScenePayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
@@ -30,11 +33,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
@@ -351,6 +356,32 @@ public final class PerfScenesGameTests {
     @AfterBatch(batch = "scene_perf_holo")
     public static void afterHolo(ServerLevel level) {
         takeDownAfter(level, Scene.PERF_HOLO);
+    }
+
+    /**
+     * The {@code perf_display} scene's load reaches the player who built it as a program's changes would (perf-scene-display): the stand-in
+     * cleared first, then its layer and every shape; another scene sends only the clear, so the load never stays into the next scene.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDisplaySceneSendsItsLoadAndEveryOtherSceneClearsIt(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_290_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(at), 0f, 0f);
+            List<String> said = PerfDisplay.show(player, Scene.PERF_DISPLAY, view);
+            List<DisplayChange> changes = sent.stream().map(payload -> ((DisplayScenePayload) payload).change()).toList();
+            helper.assertTrue(changes.size() == 2 + PerfDisplay.SPHERES + PerfDisplay.BOXES && changes.get(0).equals(PerfDisplay.clear())
+                    && changes.get(1) instanceof DisplayChange.Layer && changes.stream().skip(2).allMatch(change -> change instanceof DisplayChange.Put),
+                    "the display scene sent " + changes.size() + " changes, first " + changes.stream().limit(2).toList());
+            helper.assertTrue(said.size() == 1 && said.get(0).startsWith("Drew 42 spheres"), "the display scene said " + said);
+            sent.clear();
+            List<String> other = PerfDisplay.show(player, Scene.PERF_SOLAR, view);
+            List<DisplayChange> after = sent.stream().map(payload -> ((DisplayScenePayload) payload).change()).toList();
+            helper.assertTrue(other.isEmpty() && after.equals(List.of(PerfDisplay.clear())), "another scene sent " + after + " and said " + other);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
     }
 
     @AfterBatch(batch = "scene_perf_solar")
