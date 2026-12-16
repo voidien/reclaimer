@@ -28,6 +28,10 @@ LOOK_SCALE=${LOOK_SCALE:-2}
 # Waits, scaled to nothing under LOOK_FAST.
 look_sleep() { [ -n "${LOOK_FAST:-}" ] || sleep "$1"; }
 
+# look_wait WHAT [ARGS...]: quick.sh wait (quick-wait): return as soon as a chat line, a screen, a still picture or the world comes, instead of
+# a look_sleep that guesses (`look_wait screen Anvil`, `look_wait still 1`, `look_wait chat "Built test scene"`). Exit 1 on its timeout.
+look_wait() { $Q wait "$@"; }
+
 # look_init [PREFIX]: the checkout's root as the working folder, the names, the facts file, and look_done on exit.
 look_init() {
     cd "$LOOK_ROOT" || return 1

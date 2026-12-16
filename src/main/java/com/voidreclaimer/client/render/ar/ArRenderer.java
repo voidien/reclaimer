@@ -1,7 +1,6 @@
 package com.voidreclaimer.client.render.ar;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -43,6 +42,7 @@ import org.joml.Quaterniond;
 import org.joml.Quaternionfc;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Draws what this client's player's computers put on the {@code world} display (docs/design/ui.md, "Display scene API" and "HUD Link Mk II
@@ -203,9 +203,11 @@ public final class ArRenderer {
     /**
      * A layer's shapes on the graphics card, in the layer's own space: those behind blocks and those over them ({@code through}) apart, each
      * null when the layer has none; the sphere round their places, for the distance cut; and whether the layer has text, drawn by the font
-     * each frame. Freed on the render thread.
+     * each frame; and whether its buffers are {@code DYNAMIC} ones, a changed layer's, filled again on its next change. Freed on the render
+     * thread.
      */
-    private record LayerMesh(@Nullable VertexBuffer shapes, @Nullable VertexBuffer through, @Nullable double[] bound, boolean text) {
+    private record LayerMesh(@Nullable VertexBuffer shapes, @Nullable VertexBuffer through, @Nullable double[] bound, boolean text,
+            boolean dynamic) {
         private boolean drawn() {
             return shapes != null || through != null;
         }
@@ -234,11 +236,21 @@ public final class ArRenderer {
         }
     }
 
-    /** {@code shapes}' meshes, each in its colour and shade, in the layer's own space; text is left to the font. */
-    private static LayerMesh build(Map<String, ArShape> shapes) {
+    /**
+     * {@code shapes}' meshes, each in its colour and shade, in the layer's own space; text is left to the font. A changed layer's old mesh
+     * ({@code previous}) gives its buffers to fill again: the first change makes them {@code DYNAMIC} ones, kept from then on, so a layer
+     * changed every tick makes and frees no buffer on the graphics card.
+     */
+    private static LayerMesh build(Map<String, ArShape> shapes, @Nullable LayerMesh previous) {
+        long started = FrameCost.start();
+        LayerMesh mesh = fill(shapes, previous);
+        FrameCost.end(FrameCost.AR_BUILD, started);
+        return mesh;
+    }
+
+    private static LayerMesh fill(Map<String, ArShape> shapes, @Nullable LayerMesh previous) {
         RenderSystem.assertOnRenderThread();
-        BufferBuilder behind = null;
-        BufferBuilder over = null;
+        int[] counts = new int[2];
         boolean text = false;
         for (ArShape shape : shapes.values()) {
             if (shape.form() instanceof ArShape.Text) {
@@ -249,21 +261,39 @@ public final class ArRenderer {
             if (shape.alpha() <= 0f || mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
                 continue;
             }
-            BufferBuilder builder;
-            if (shape.through()) {
-                builder = over != null ? over : (over = new BufferBuilder(bytes(true), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR));
-            } else {
-                builder = behind != null ? behind
-                        : (behind = new BufferBuilder(bytes(false), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR));
-            }
+            int over = shape.through() ? 1 : 0;
             DRAW.set(SHAPE);
-            vertices(builder, mesh, shape);
+            counts[over] += write(bytes(over == 1), mesh, shape);
             if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
                 DRAW.set(SHAPE);
-                vertices(builder, ArMeshes.CONE, shape);
+                counts[over] += write(bytes(over == 1), ArMeshes.CONE, shape);
             }
         }
-        return new LayerMesh(upload(behind), upload(over), ArLayerCache.bound(shapes), text);
+        MeshData behind = mesh(false, counts[0]);
+        MeshData over = mesh(true, counts[1]);
+        if (previous == null) {
+            return new LayerMesh(upload(behind, null, null), upload(over, null, null), ArLayerCache.bound(shapes), text, false);
+        }
+        return new LayerMesh(upload(behind, previous, previous.shapes), upload(over, previous, previous.through), ArLayerCache.bound(shapes), text,
+                true);
+    }
+
+    /** {@code mesh} through {@link #DRAW} into {@code bytes}, straight into memory ({@link ArMeshes#write}): how many vertices it wrote. */
+    private static int write(ByteBufferBuilder bytes, float[] mesh, ArShape shape) {
+        int vertices = ArMeshes.triangles(mesh) * 3;
+        long at = bytes.reserve(vertices * ArMeshes.STRIDE);
+        return ArMeshes.write(MemoryUtil.memByteBuffer(at, vertices * ArMeshes.STRIDE), 0, mesh, DRAW, shape.colour(), shape.alpha(), CORNER);
+    }
+
+    /** The {@code vertices} written into the bytes of shapes over blocks ({@code over}) or behind them, as one mesh; null for none. */
+    @Nullable
+    private static MeshData mesh(boolean over, int vertices) {
+        if (vertices == 0) {
+            return null;
+        }
+        ByteBufferBuilder.Result written = bytes(over).build();
+        return written == null ? null : new MeshData(written, new MeshData.DrawState(DefaultVertexFormat.POSITION_COLOR, vertices,
+                VertexFormat.Mode.TRIANGLES.indexCount(vertices), VertexFormat.Mode.TRIANGLES, VertexFormat.IndexType.least(vertices)));
     }
 
     /** The bytes a layer's mesh is written into before it goes up: kept, one for each render type. */
@@ -274,16 +304,33 @@ public final class ArRenderer {
         return BYTES[over ? 1 : 0];
     }
 
+    /**
+     * {@code data}'s vertices on the graphics card, or null for none. {@code previous} is the changed layer's old mesh (null for a first
+     * build, which makes a {@code STATIC} buffer) and {@code old} its buffer of the same type (null for none), which this takes over: filled
+     * again if it is a {@code DYNAMIC} one, else freed for a new {@code DYNAMIC} one.
+     */
     @Nullable
-    private static VertexBuffer upload(@Nullable BufferBuilder builder) {
-        MeshData data = builder == null ? null : builder.build();
+    private static VertexBuffer upload(@Nullable MeshData data, @Nullable LayerMesh previous, @Nullable VertexBuffer old) {
         if (data == null) {
+            if (old != null) {
+                old.close();
+            }
             return null;
         }
-        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        VertexBuffer buffer;
+        if (old != null && previous.dynamic) {
+            buffer = old;
+        } else {
+            if (old != null) {
+                old.close();
+            }
+            buffer = new VertexBuffer(previous != null ? VertexBuffer.Usage.DYNAMIC : VertexBuffer.Usage.STATIC);
+        }
+        long started = FrameCost.start();
         buffer.bind();
         buffer.upload(data);
         VertexBuffer.unbind();
+        FrameCost.end(FrameCost.AR_UPLOAD, started);
         return buffer;
     }
 

@@ -55,6 +55,7 @@ rm -rf "$work/shots"; mkdir -p "$work/shots"; touch "$work/shots/other-keep.png"
     look_select_all
     look_type "Anvil name"
     look_jei
+    look_wait screen Anvil 5
     look_done
 )
 check "last run's shots of the prefix are cleared" "0" "$(ls "$work/shots" | grep -c '^lk-old')"
@@ -67,6 +68,7 @@ check "JEI's config is back" "overlaysEnabled = true" "$(tr -d '\t' < "$work/run
 check "the sheet is there" "1" "$(ls "$work/shots" | grep -c '^lk-sheet.png$')"
 check "the sheet has a column a scale (two panels wide)" "1" "$([ "$(magick identify -format '%w' "$work/shots/lk-sheet.png")" -gt 400 ] && echo 1 || echo 0)"
 check "the sheet is the one printed" "$work/shots/lk-sheet.png" "$(tail -1 "$tmp/sheet-out")"
+check "look_wait asks quick.sh wait" "1" "$(grep -c '^q wait screen Anvil 5$' "$CALLS")"
 check "the panels were cropped under the prefix" "4" "$(grep -c '^q crop lk-vanilla_horse.*-panel$' "$CALLS")"
 check "the saddled state is in the name" "2" "$(grep -c '^q shot lk-vanilla_horse-saddled-s' "$CALLS")"
 check "the screens were opened with their state" "2" "$(grep -c '^q cmd /vrphoto screen vanilla_horse saddled$' "$CALLS")"
