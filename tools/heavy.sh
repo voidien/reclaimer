@@ -16,7 +16,7 @@
 # meanwhile, so no job behind it passes it, and each hold is a "memory-hold" line in the job log (below) and one on stderr. A
 # whole-machine job takes both slots, waiting until both are free, and keeps its place in the queue as any job does: the full CI
 # (tools/ci-local.sh), a restart test or batch (tools/restart-test.sh, tools/restart-batch.sh) and the test client
-# (tools/client-test/quick.sh, look.sh, a Gradle runClient), found by those names in the command; VR_HEAVY_WHOLE=1 makes any job one.
+# (tools/client-test/quick.sh, look.sh, look-regress.sh, a Gradle runClient), found by those names in the command; VR_HEAVY_WHOLE=1 makes any job one.
 # tools/showcase.sh, which takes the lock itself, takes both too, and `quick.sh idle` counts a job in either slot. With two slots the
 # guesses of --queue model both (heavy-queue-two-slots, n1209e-idea-queue-two-slot-guess): each slot is free when its holder's guessed
 # end comes, a waiting job starts when the first slot is free (a whole-machine job when both are) and keeps that slot (both) for its
@@ -126,7 +126,7 @@ mem_kb() { awk '$1 == "MemAvailable:" { print $2; exit }' "$meminfo" 2>/dev/null
 gb() { awk -v k="$1" 'BEGIN { printf "%.1f", k / 1048576 }'; }
 # Whether the command takes the whole machine, both slots: the full CI, a restart test or batch, the test client (heavy-two-slots).
 # VR_HEAVY_WHOLE=1 says so for any command.
-whole_re='(^|[[:space:]/:"'"'"'])(ci-local\.sh|restart-batch\.sh|restart-test\.sh|client-test/quick\.sh|client-test/look\.sh|runClient)([[:space:];&|"'"'"']|$)'
+whole_re='(^|[[:space:]/:"'"'"'])(ci-local\.sh|restart-batch\.sh|restart-test\.sh|client-test/quick\.sh|client-test/look\.sh|client-test/look-regress\.sh|runClient)([[:space:];&|"'"'"']|$)'
 whole_machine() { [ -n "${VR_HEAVY_WHOLE:-}" ] || [[ " $* " =~ $whole_re ]]; }
 usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or --help) to stdout
     local status=${1:-2}
