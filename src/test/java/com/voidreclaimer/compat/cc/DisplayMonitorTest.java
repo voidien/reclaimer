@@ -92,6 +92,37 @@ class DisplayMonitorTest {
                 return nil, "no_display"
               end,
             }
+            __queue, __tick = {}, 0
+            os = os or {}
+            function os.pullEventRaw(filter) return coroutine.yield(filter) end
+            function os.queueEvent(...) local e = table.pack(...) e.tick = __tick __queue[#__queue + 1] = e end
+            function os.clock() return __tick * 0.05 end
+            -- Runs each function as a coroutine, as CC's parallel does, handing every queued event to each that waits for it
+            -- (no filter, or that event's name), until the queue is empty; prints each event as it is handed out.
+            function __dispatch(...)
+              local runs = {}
+              for i, f in ipairs({ ... }) do
+                local co = coroutine.create(f)
+                local ok, filter = coroutine.resume(co)
+                assert(ok, filter)
+                runs[i] = { co = co, filter = filter }
+              end
+              while #__queue > 0 do
+                local event = table.remove(__queue, 1)
+                __tick = event.tick
+                local out = {}
+                for i = 1, event.n do out[i] = tostring(event[i]) end
+                print(table.concat(out, " "))
+                for _, run in ipairs(runs) do
+                  if coroutine.status(run.co) == "suspended" and (run.filter == nil or run.filter == event[1]) then
+                    local ok, filter = coroutine.resume(run.co, table.unpack(event, 1, event.n))
+                    assert(ok, filter)
+                    run.filter = filter
+                  end
+                end
+              end
+            end
+            function __puller() while true do os.pullEventRaw() end end
             term = { write = function() end }
             __term = term.write
             function show(name)
@@ -167,10 +198,10 @@ class DisplayMonitorTest {
     @Test
     void aMonitorSaysWhatItDrawsItsSizeAndItsLimits() throws IOException {
         assertEquals(List.of(
-                "2 text,rect,line,gauge cells cells,0..1 0 true",
+                "2 text,rect,line,gauge cells cells,0..1 1 true",
                 "15 10",
                 "256 64",
-                "2 text,rect,line,gauge cells cells,0..1 0 true",
+                "2 text,rect,line,gauge cells cells,0..1 1 true",
                 "nil"), run("__monitor(\"right\", 15, 10)", """
                 local screen = display.get("right")
                 local function caps()
@@ -502,6 +533,69 @@ class DisplayMonitorTest {
     }
 
     @Test
+    void aTouchOnAnObjectIsADisplayClickOfTheTopmostAfterTheTouch() throws IOException {
+        assertEquals(List.of(
+                "monitor_touch right 2 1",
+                "monitor_touch right 1 1",
+                "monitor_touch right 6 1",
+                "monitor_touch right 1 3",
+                "monitor_touch top 1 1",
+                "display_click right top word nil 2 1",
+                "display_click right ground back nil 1 1",
+                "display_click right ground back nil 6 1",
+                "monitor_touch right 2 1",
+                "display_click right ground back nil 2 1"), run("__monitor(\"right\", 6, 3) __monitor(\"top\", 3, 1)", """
+                local screen = display.get("right")
+                screen.setLayer("ground", { public = true })
+                screen.put("ground", "back", { kind = "rect", w = 6, h = 2, colour = "blue" })
+                screen.setLayer("top", { public = true })
+                screen.put("top", "word", { kind = "text", x = 2, y = 1, text = "VR" })
+                screen.setLayer("hidden", { public = true, shown = false })
+                screen.put("hidden", "over", { kind = "rect", w = 6, h = 3, colour = "red" })
+                os.queueEvent("monitor_touch", "right", 2, 1)
+                os.queueEvent("monitor_touch", "right", 1, 1)
+                os.queueEvent("monitor_touch", "right", 6, 1)
+                os.queueEvent("monitor_touch", "right", 1, 3)
+                os.queueEvent("monitor_touch", "top", 1, 1)
+                __dispatch(__puller)
+                screen.setLayer("top", { shown = false })
+                __tick = 1
+                os.queueEvent("monitor_touch", "right", 2, 1)
+                __dispatch(__puller)
+                """), "the topmost object shown on the cell is clicked (layers in the order made, objects in the order put, a hidden layer left out), "
+                + "queued after the touch, with no player; a touch on no object, or on a monitor this computer never drew on, is only the touch");
+    }
+
+    @Test
+    void oneTouchIsOneClickHoweverManyCoroutinesPullIt() throws IOException {
+        assertEquals(List.of(
+                "monitor_touch right 1 1",
+                "monitor_touch right 1 1",
+                "display_click right a r nil 1 1",
+                "heard display_click right a r nil 1 1",
+                "display_click right a r nil 1 1",
+                "heard display_click right a r nil 1 1"), run("__monitor(\"right\", 2, 1)", """
+                local screen = display.get("right")
+                screen.setLayer("a", { public = true })
+                screen.put("a", "r", { kind = "rect", w = 2, h = 1 })
+                require("vr.display").install(display, peripheral, os)
+                os.queueEvent("monitor_touch", "right", 1, 1)
+                __tick = 1
+                os.queueEvent("monitor_touch", "right", 1, 1)
+                local function waiter()
+                  for _ = 1, 2 do
+                    local e = table.pack(os.pullEventRaw("display_click"))
+                    local out = {}
+                    for i = 1, e.n do out[i] = tostring(e[i]) end
+                    print("heard " .. table.concat(out, " "))
+                  end
+                end
+                __dispatch(__puller, __puller, waiter)
+                """), "the shell and rednet both pull each touch, and the adapter is installed twice, yet a touch is one click; "
+                + "a program waiting only for display_click hears it; the same cell touched again a tick later is a second click");
+    }
+
+    @Test
     void theMonitorsRefusalWordsAreTheCoresWords() throws IOException {
         assertEquals(List.of(Displays.UNSUPPORTED, Displays.NO_DISPLAY, ArScene.NO_SUCH_GROUP, ArScene.NO_SUCH_SHAPE, ArScene.TOO_MANY_GROUPS,
                 ArScene.FULL, ArScene.BAD_SHAPE, ArScene.BAD_GROUP, ArScene.UNNAMED, ArScene.BAD_NAME, String.valueOf(ArScene.LONGEST_NAME)),
@@ -523,6 +617,6 @@ class DisplayMonitorTest {
     @Test
     void theAutorunFileAndModuleCompile() throws IOException {
         assertNull(LuaRun.compileError("display.lua", Files.readString(ROOT.resolve(MODULE))));
-        assertTrue(Files.readString(ROOT.resolve(AUTORUN)).contains("require(\"vr.display\").install(display, peripheral)"));
+        assertTrue(Files.readString(ROOT.resolve(AUTORUN)).contains("require(\"vr.display\").install(display, peripheral, os)"));
     }
 }
