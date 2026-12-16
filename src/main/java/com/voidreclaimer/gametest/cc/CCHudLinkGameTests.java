@@ -129,10 +129,12 @@ public final class CCHudLinkGameTests {
                             helper.fail("reading the computer's folder: " + e);
                         }
                     })
+                    // The program's puts run on CC's thread, and a panel goes out at the end of the tick it changed in, so the
+                    // program can finish a tick before its last put reaches the client: wait for the whole panel, not the first one.
                     .thenWaitUntil(() -> {
                         List<ProgramPanel> last = lastSent(sent);
-                        helper.assertTrue(last != null && last.stream().anyMatch(panel -> panel.computer() == REAL),
-                                "the player's client was not sent the program's panel: " + last);
+                        helper.assertTrue(last != null && last.stream().anyMatch(panel -> panel.computer() == REAL && panel.gauges().size() == 2),
+                                "the player's client was not sent the program's whole panel: " + last);
                     })
                     .thenExecute(() -> {
                         String said;
