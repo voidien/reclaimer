@@ -1,0 +1,8 @@
+## Tools: quick.sh ccput puts a program on a test-world computer (2026-12-15, quick-ccput)
+- **Why:** typing CC code into the test client key by key is slow and long lines were fragile (`xt-type-all`); in tonight's perf check a Lua file saved in the computer's folder and run by name worked at once. The owner said yes to making that a `quick.sh` helper.
+- **What changed:** `tools/client-test/quick.sh ccput FILE [NAME] [ID]` copies FILE to the computer's folder in the test world as NAME (FILE's name without `.lua` by default). With no ID it types `mkdir vrput<pid>` at the open shell prompt (a computer gets a folder only once it writes something), finds the computer whose folder got the marker, removes the marker and says which computer it was. `VR_WORLD` names another world. Listed in `docs/debug-commands.md` beside the other `quick.sh` commands.
+- **Tests:** `tools/test_quick_ccput.py` (a copy of quick.sh beside a stand-in xt.py acting as computer 7's prompt; run by `tools/verify.sh` when `tools/client-test/quick*` changes, and by the full CI's tool tests): the open computer gets the program and the marker goes, an ID and a name skip the marker, no prompt open says so and puts nothing, a missing file is refused. Seen to fail: 3 of 3 faults caught (the marker left, the wrong computer, a missing file let through).
+- Not seen in a client: a tool change; the next look script that runs CC code uses it.
+
+## Decisions pending (for the owner)
+- (n1215m-da-ccput-marker) Decided alone: `ccput` finds the open computer by typing a marker `mkdir` at its prompt rather than taking the newest computer folder: a computer that has never written anything has no folder, and the newest folder may be another computer's.
