@@ -108,6 +108,90 @@ public final class TestPlayers {
         return recording.got();
     }
 
+    /** The last payload of {@code kind} in {@code got} (a {@link #record} list), or null before any. */
+    @org.jetbrains.annotations.Nullable
+    public static <T extends CustomPacketPayload> T lastSent(List<CustomPacketPayload> got, Class<T> kind) {
+        for (int i = got.size() - 1; i >= 0; i--) {
+            if (kind.isInstance(got.get(i))) {
+                return kind.cast(got.get(i));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A wait for {@code helper.startSequence().thenWaitUntil(...)} (ci-wait-helper): it holds until the LAST payload of {@code kind} in
+     * {@code got} (a {@link #record} list) passes {@code test}, and fails the test outright, naming {@code what} and the last one sent,
+     * once {@code timeoutTicks} have passed since its first try. Read what the client holds with this, never with "some payload sent
+     * matches": a payload goes out at the end of the tick its state changed in, so an early, partial one can match before the whole one
+     * is sent, or be followed by one that undoes it (realhud-wait). One wait each: it counts its ticks from its own first try.
+     */
+    public static <T extends CustomPacketPayload> LastSentWait<T> untilLastSent(GameTestHelper helper, List<CustomPacketPayload> got,
+            Class<T> kind, int timeoutTicks, String what, java.util.function.Predicate<? super T> test) {
+        return new LastSentWait<>(helper, got, kind, timeoutTicks, what, test);
+    }
+
+    /** See {@link #untilLastSent}. */
+    public static final class LastSentWait<T extends CustomPacketPayload> implements Runnable {
+        private final GameTestHelper helper;
+        private final List<CustomPacketPayload> got;
+        private final Class<T> kind;
+        private final int timeoutTicks;
+        private final String what;
+        private final java.util.function.Predicate<? super T> test;
+        private long firstTry = -1;
+        private boolean gaveUp;
+
+        private LastSentWait(GameTestHelper helper, List<CustomPacketPayload> got, Class<T> kind, int timeoutTicks, String what,
+                java.util.function.Predicate<? super T> test) {
+            this.helper = helper;
+            this.got = got;
+            this.kind = kind;
+            this.timeoutTicks = timeoutTicks;
+            this.what = what;
+            this.test = test;
+        }
+
+        /**
+         * One try at game tick {@code tick}: null once the last payload passes, else why not; from {@code timeoutTicks} after the first
+         * try on, {@link #gaveUp()} is true. {@link #run} calls it with the test's tick; a test of the wait itself calls it with its own.
+         */
+        @org.jetbrains.annotations.Nullable
+        public String check(long tick) {
+            if (firstTry < 0) {
+                firstTry = tick;
+            }
+            T last = lastSent(got, kind);
+            if (last != null && test.test(last)) {
+                return null;
+            }
+            long waited = tick - firstTry;
+            gaveUp = waited >= timeoutTicks;
+            int sent = (int) got.stream().filter(kind::isInstance).count();
+            return what + ": the last of " + sent + " " + kind.getSimpleName() + " sent is " + (last == null ? "none" : last)
+                    + (gaveUp ? ", still after " + waited + " ticks (the wait gives up at " + timeoutTicks + ")" : "");
+        }
+
+        /** Whether the last try came {@code timeoutTicks} or more after the first with no match. */
+        public boolean gaveUp() {
+            return gaveUp;
+        }
+
+        @Override
+        public void run() {
+            String why = check(helper.getTick());
+            if (why == null) {
+                return;
+            }
+            net.minecraft.gametest.framework.GameTestAssertException failure = new net.minecraft.gametest.framework.GameTestAssertException(why);
+            if (gaveUp) {
+                // A sequence's wait only retries on a thrown assert, until the test's own timeout: fail the test itself, now, with this.
+                helper.testInfo.fail(failure);
+            }
+            throw failure;
+        }
+    }
+
     /** What a test asked to see of the game's own packets sent to a test player: see {@link #recordPackets}. */
     private record PacketRecording(Set<Class<?>> kinds, List<Packet<?>> got) {}
 
