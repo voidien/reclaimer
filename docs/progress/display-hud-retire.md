@@ -8,6 +8,7 @@
 - Not seen in a client: nothing drawn changes; the panel is the one the `"hud"` display already drew (display-hud2d's client look).
 
 Old wording: "hud.setLine"; "hud.setLines"; "hud.setGauge"; "hud.isLinked"; "hud.clear"; "hud.addWaypoint"; "hud.getLimits"; "help vr/hud-api"; "The `hud` API"; "the hud API"
+- The old words that stay, on purpose: the `hud` column of the table "Moving a program off the old `hud` global" in `docs/CC_PERIPHERALS.md` (and its ROM page), and the "Built" paragraphs of `display-putall` and `display-hud-retire` in `docs/design/ui.md`, which name the old calls to say what replaced them.
 
 Known issues: none. The copies of the old words left are on purpose: the table "Moving a program off the old `hud` global" in `docs/CC_PERIPHERALS.md`, and `docs/design/ui.md`'s record of what this PR retired.
 
