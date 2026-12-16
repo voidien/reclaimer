@@ -218,6 +218,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/xt|test_xt_keys)'; then
     run xt-keys python3 tools/test_xt_keys.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_regress|test_look_regress)'; then
+    run look-regress python3 tools/test_look_regress.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
     run perf-ab python3 tools/test_perf_ab.py
 fi
