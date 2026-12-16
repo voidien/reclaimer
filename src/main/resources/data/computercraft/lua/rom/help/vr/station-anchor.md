@@ -30,6 +30,6 @@ What a player can do at the anchor by hand.
 - a Pocket Computer: the player holding it.
 - several running computers with one id (a copy): someone only when all of them have the same placer.
 
-Only station sharing and the `hud` API (below) ask who placed a computer; every other peripheral works from any computer (`n1214e-q-cc-placer-wider`, later).
+Only station sharing and the `display` API (below) ask who placed a computer; every other peripheral works from any computer (`n1214e-q-cc-placer-wider`, later).
 
 CC: Tweaked's own inventory methods work on the anchor too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). A real computer lists the types `void_reclaimer:station_anchor`, then `inventory`, `energy_storage` and `void_reclaimer:control_settings` (its Hold setting, "Block settings") in no set order, and `list()` is CC's own (the anchor has none of its own, as the Core has none): it gives `{ name, count }` per slot, empty slots left out, and `size()` is every slot the chest can ever have, 128 (`CCRealComputerGameTests`, `docs/progress/anchor-list-gt.md`), most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing. CC's `list()` does give what a closed slot still holds from when the station was bigger, in the slot it sits in.

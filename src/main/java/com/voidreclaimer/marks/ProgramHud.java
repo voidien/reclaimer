@@ -31,7 +31,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What computers draw on their players' HUDs through the HUD Link (docs/design/ui.md, "HUD Link"; the {@code hud-link-cc} PR), on the
- * server: CC's global {@code hud} API ({@code compat/cc/HudApi}) calls in here on the server thread, and GameTests call the same.
+ * server: the {@code "hud"} display ({@link HudDisplay}, through CC's global {@code display}) calls in here on the server thread, and
+ * GameTests call the same. The {@code hud} global that drew here first is gone ({@code display-hud-retire}).
  *
  * <p><b>Reach.</b> A computer draws only for the player it counts as ({@code compat/cc/ComputerPlacers}: a placed computer's placer, a
  * turtle's hand placer, a pocket computer's holder), only while that player is on the server and their core carries a Link
@@ -80,7 +81,7 @@ public final class ProgramHud {
     private static final String COMPUTER = "computer/";
 
     /**
-     * A computer as the {@code hud} API sees it when it calls.
+     * A computer as a display sees it when it calls.
      *
      * @param id        its id
      * @param label     its label, or null or blank for none
@@ -151,24 +152,6 @@ public final class ProgramHud {
         return HudLinks.fitted(player) ? new Read<>(player, null) : Read.refused(NO_LINK);
     }
 
-    /** Sets line {@code index} of the computer's panel to {@code text} (null takes it away) in {@code colour} ({@link ProgramPanel#NO_COLOUR}). */
-    public static Result setLine(MinecraftServer server, Caller caller, int index, @Nullable String text, int colour) {
-        return draw(server, caller, (panels, boot) ->
-                panels.setLine(caller.id(), boot, caller.title(), index, text, colour, Config.CC_HUD_LINES.get()));
-    }
-
-    /** Replaces the computer's lines with {@code texts}, numbered from 1. */
-    public static Result setLines(MinecraftServer server, Caller caller, List<String> texts, int colour) {
-        return draw(server, caller, (panels, boot) ->
-                panels.setLines(caller.id(), boot, caller.title(), texts, colour, Config.CC_HUD_LINES.get()));
-    }
-
-    /** Sets gauge {@code index} of the computer's panel ({@code label} null takes it away), its value from 0 to 1. */
-    public static Result setGauge(MinecraftServer server, Caller caller, int index, @Nullable String label, double value, int colour) {
-        return draw(server, caller, (panels, boot) ->
-                panels.setGauge(caller.id(), boot, caller.title(), index, label, (float) value, colour, Config.CC_HUD_GAUGES.get()));
-    }
-
     /** Takes the computer's whole panel away. Not counted toward the rate: a program can always tidy up. */
     public static Result clear(MinecraftServer server, Caller caller) {
         Read<ServerPlayer> reach = reach(server, caller.id());
@@ -182,8 +165,8 @@ public final class ProgramHud {
         return Result.DONE;
     }
 
-    // The "hud" display (marks/HudDisplay, the display-hud2d PR): layers of lines and gauges on the same panel, each change counted toward
-    // cc.hudRate with hud's, a refusal read from the program's table too (as the world display counts its own).
+    // The "hud" display (marks/HudDisplay, the display-hud2d PR): layers of lines and gauges on the computer's panel, each change counted
+    // toward cc.hudRate, a refusal read from the program's table too (as the world display counts its own).
 
     /** The most layers one computer's {@code "hud"} scene keeps: one for each line and gauge it could show. */
     public static int mostLayers() {

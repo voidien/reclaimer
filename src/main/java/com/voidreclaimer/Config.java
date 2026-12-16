@@ -1464,7 +1464,7 @@ public final class Config {
                 .defineInRange("clearMargin", 8.0, 0.0, 256.0);
         BUILDER.pop();
 
-        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the hud API), and in the world through the HUD Link Mk II (the ar API). Checked on the server.").push("cc");
+        BUILDER.comment("CC: Tweaked programs drawing on their player's HUD through the HUD Link (the display API's \"hud\"), and in the world through the HUD Link Mk II (its \"world\"). Checked on the server.").push("cc");
         CC_HUD_LINES = BUILDER.comment("Text lines all of one player's computers may show on the HUD together.")
                 .defineInRange("hudLines", 16, 0, 64);
         CC_HUD_GAUGES = BUILDER.comment("Gauges all of one player's computers may show on the HUD together.")

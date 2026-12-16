@@ -13,61 +13,77 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limits a player's computers share ({@link ProgramPanels}): 16 lines and 8 gauges over all of them, a line already there always
- * changing, a reboot's draw starting afresh; the rate each computer draws at ({@link ProgramRate}); and the payload's bounds.
+ * The limits a player's computers share ({@link ProgramPanels}, drawn as the {@code "hud"} display draws): 16 lines and 8 gauges over all
+ * of them, a line already there always changing, a reboot's draw starting afresh; the rate each computer draws at ({@link ProgramRate}); and
+ * the payload's bounds. A row or slot past the display is {@link HudTables}' to refuse ({@code HudDisplayTest}).
  */
 class ProgramPanelsTest {
     private static final int LINES = 16;
     private static final int GAUGES = 8;
+    private static final int LAYERS = LINES + GAUGES;
+
+    /** Line {@code row} of computer {@code computer}'s panel, in its layer "main" (made the first time), as the "hud" display draws it. */
+    private static String line(ProgramPanels panels, int computer, long boot, int row, String text) {
+        return object(panels, computer, boot, "line " + row, new HudScene.Text(new ProgramPanel.Line(row, text, ProgramPanel.NO_COLOUR)));
+    }
+
+    /** Gauge {@code slot} of computer {@code computer}'s panel, in its layer "main". */
+    private static String gauge(ProgramPanels panels, int computer, int slot, String label, float value) {
+        return object(panels, computer, 1, "gauge " + slot, new HudScene.Bar(new ProgramPanel.Gauge(slot, label, value, ProgramPanel.NO_COLOUR)));
+    }
+
+    private static String object(ProgramPanels panels, int computer, long boot, String id, HudScene.Item item) {
+        assertNull(panels.setLayer(computer, boot, "", "main", null, LAYERS, LINES, GAUGES));
+        return panels.putObject(computer, boot, "", "main", id, item, LINES, GAUGES);
+    }
 
     @Test
     void twoComputersShareTheLinesAndGauges() {
         ProgramPanels panels = new ProgramPanels();
         for (int i = 1; i <= 10; i++) {
-            assertNull(panels.setLine(1, 1, "Reactor", i, "line " + i, ProgramPanel.NO_COLOUR, LINES));
+            assertNull(line(panels, 1, 1, i, "line " + i));
         }
         for (int i = 1; i <= 6; i++) {
-            assertNull(panels.setLine(2, 1, "", i, "other " + i, ProgramPanel.NO_COLOUR, LINES));
+            assertNull(line(panels, 2, 1, i, "other " + i));
         }
         assertEquals(16, panels.lines());
-        assertEquals(ProgramPanels.TOO_MANY_LINES, panels.setLine(2, 1, "", 7, "one too many", ProgramPanel.NO_COLOUR, LINES),
-                "a 17th line over two computers was taken");
-        assertEquals(ProgramPanels.TOO_MANY_LINES, panels.setLine(1, 1, "Reactor", 11, "one too many", ProgramPanel.NO_COLOUR, LINES));
-        assertNull(panels.setLine(1, 1, "Reactor", 3, "changed", 0xFF0000, LINES), "a line already there could not change at the limit");
-        assertNull(panels.setLine(1, 1, "Reactor", 3, null, ProgramPanel.NO_COLOUR, LINES), "a line could not be taken away");
-        assertNull(panels.setLine(2, 1, "", 7, "now there is room", ProgramPanel.NO_COLOUR, LINES));
+        assertEquals(ProgramPanels.TOO_MANY_LINES, line(panels, 2, 1, 7, "one too many"), "a 17th line over two computers was taken");
+        assertEquals(ProgramPanels.TOO_MANY_LINES, line(panels, 1, 1, 11, "one too many"));
+        assertNull(object(panels, 1, 1, "line 3", new HudScene.Text(new ProgramPanel.Line(3, "changed", 0xFF0000))),
+                "a line already there could not change at the limit");
+        assertEquals(0xFF0000, panels.panels().getFirst().lines().get(2).colour());
+        assertNull(panels.removeObject(1, 1, "", "main", "line 3"), "a line could not be taken away");
+        assertNull(line(panels, 2, 1, 7, "now there is room"));
         assertEquals(16, panels.lines());
-        assertEquals(ProgramPanels.NO_SUCH_LINE, panels.setLine(1, 1, "Reactor", 17, "past the last", ProgramPanel.NO_COLOUR, LINES));
-        assertEquals(ProgramPanels.NO_SUCH_LINE, panels.setLine(1, 1, "Reactor", 0, "before the first", ProgramPanel.NO_COLOUR, LINES));
 
         for (int i = 1; i <= 5; i++) {
-            assertNull(panels.setGauge(1, 1, "Reactor", i, "g" + i, 0.5f, ProgramPanel.NO_COLOUR, GAUGES));
+            assertNull(gauge(panels, 1, i, "g" + i, 0.5f));
         }
         for (int i = 1; i <= 3; i++) {
-            assertNull(panels.setGauge(2, 1, "", i, "h" + i, 0.5f, ProgramPanel.NO_COLOUR, GAUGES));
+            assertNull(gauge(panels, 2, i, "h" + i, 0.5f));
         }
-        assertEquals(ProgramPanels.TOO_MANY_GAUGES, panels.setGauge(2, 1, "", 4, "one too many", 1f, ProgramPanel.NO_COLOUR, GAUGES));
-        assertNull(panels.setGauge(2, 1, "", 3, "h3", 2f, ProgramPanel.NO_COLOUR, GAUGES), "a gauge already there could not change");
+        assertEquals(ProgramPanels.TOO_MANY_GAUGES, gauge(panels, 2, 4, "one too many", 1f));
+        assertNull(gauge(panels, 2, 3, "h3", 2f), "a gauge already there could not change");
         assertEquals(1f, panels.panels().get(1).gauges().get(2).value(), "a value past 1 was not held to 1");
         assertEquals(8, panels.gauges());
     }
 
     @Test
-    void setLinesIsRefusedWholeAndClearFreesTheRoom() {
+    void clearFreesTheRoomAndAPanelWithNothingLeftGoes() {
         ProgramPanels panels = new ProgramPanels();
-        assertNull(panels.setLines(1, 1, "", List.of("a", "b", "c"), ProgramPanel.NO_COLOUR, LINES));
-        List<String> fourteen = new ArrayList<>();
-        for (int i = 0; i < 14; i++) {
-            fourteen.add("x" + i);
+        for (int i = 1; i <= 3; i++) {
+            assertNull(line(panels, 1, 1, i, "a" + i));
         }
-        assertEquals(ProgramPanels.TOO_MANY_LINES, panels.setLines(2, 1, "", fourteen, ProgramPanel.NO_COLOUR, LINES));
-        assertFalse(panels.computers().contains(2), "a refused set of lines drew some");
-        assertNull(panels.setLines(1, 1, "", List.of("a"), ProgramPanel.NO_COLOUR, LINES), "its own lines did not count as replaced");
-        assertNull(panels.setLines(2, 1, "", fourteen, ProgramPanel.NO_COLOUR, LINES));
-        assertEquals(15, panels.lines());
+        for (int i = 1; i <= 13; i++) {
+            assertNull(line(panels, 2, 1, i, "x" + i));
+        }
+        assertEquals(ProgramPanels.TOO_MANY_LINES, line(panels, 2, 1, 14, "x14"));
         assertTrue(panels.clear(1));
+        assertFalse(panels.clear(1), "a panel cleared twice was there the second time");
         assertEquals(List.of(2), panels.computers());
-        assertNull(panels.setLines(2, 1, "", List.of(), ProgramPanel.NO_COLOUR, LINES));
+        assertNull(line(panels, 2, 1, 14, "x14"), "a cleared panel's lines still counted");
+        assertEquals(14, panels.lines());
+        assertNull(panels.removeLayer(2, 1, "", "main"));
         assertTrue(panels.isEmpty(), "a panel with nothing left stayed");
     }
 
@@ -75,13 +91,12 @@ class ProgramPanelsTest {
     void aDrawFromALaterBootStartsThePanelAfresh() {
         ProgramPanels panels = new ProgramPanels();
         for (int i = 1; i <= 16; i++) {
-            assertNull(panels.setLine(1, 1, "", i, "old " + i, ProgramPanel.NO_COLOUR, LINES));
+            assertNull(line(panels, 1, 1, i, "old " + i));
         }
-        assertNull(panels.setLine(1, 3, "", 1, "after the reboot", ProgramPanel.NO_COLOUR, LINES),
-                "the lines of a boot gone still counted against the computer that rebooted");
+        assertNull(line(panels, 1, 3, 1, "after the reboot"), "the lines of a boot gone still counted against the computer that rebooted");
         assertEquals(1, panels.lines());
         assertEquals("after the reboot", panels.panels().getFirst().lines().getFirst().text());
-        assertNull(panels.setLine(2, 1, "", 1, "other", ProgramPanel.NO_COLOUR, LINES));
+        assertNull(line(panels, 2, 1, 1, "other"));
         assertTrue(panels.dropIf((computer, boot) -> computer == 1 && boot != 4));
         assertEquals(List.of(2), panels.computers(), "dropping a gone computer's panel took another's");
     }

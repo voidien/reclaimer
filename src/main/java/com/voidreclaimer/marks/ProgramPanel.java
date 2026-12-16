@@ -95,11 +95,6 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
         return new ProgramPanel(computer, title, next, gauges);
     }
 
-    /** With every line replaced by {@code next}. */
-    public ProgramPanel withLines(List<Line> next) {
-        return new ProgramPanel(computer, title, next, gauges);
-    }
-
     /** With gauge {@code index} set to {@code gauge}, or taken away for null. */
     public ProgramPanel withGauge(int index, @Nullable Gauge gauge) {
         List<Gauge> next = new ArrayList<>(gauges.stream().filter(old -> old.index() != index).toList());
