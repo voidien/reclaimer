@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render.camera;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -86,6 +87,50 @@ class CameraBenchMathTest {
         assertFalse(gate.due(10_050 * ms));
         gate.reset();
         assertTrue(gate.due(10_060 * ms), "due again at once after a reset");
+    }
+
+    @Test
+    void theGatesRateCanBeChangedWithinItsLimits() {
+        CameraBenchMath.Gate gate = new CameraBenchMath.Gate(5);
+        gate.setRate(20);
+        assertEquals(20, gate.rate());
+        assertEquals(20, throughInASecond(gate, 0), "twenty a second after the rate is set to 20");
+        gate.setRate(1);
+        assertEquals(1, throughInASecond(gate, 5_000), "one a second at rate 1");
+        gate.setRate(0);
+        assertEquals(1, gate.rate(), "never below one a second");
+        gate.setRate(500);
+        assertEquals(CameraBenchMath.MAX_RATE, gate.rate(), "never above the cap");
+    }
+
+    @Test
+    void theRealPicturesFogEndsAtItsRangeAndNeverReachesFurther() {
+        // Render distance 12: the game's terrain fog runs 172.8 to 192.
+        float[] at64 = CameraBenchMath.fog(64, 172.8f, 192f);
+        assertEquals(64f, at64[1], 1e-4, "the fog ends at the range");
+        assertEquals(57.6f, at64[0], 1e-4, "and starts a tenth before it");
+        float[] at16 = CameraBenchMath.fog(16, 172.8f, 192f);
+        assertEquals(12f, at16[0], 1e-4, "never less than 4 blocks of fade");
+        float[] at1000 = CameraBenchMath.fog(1000, 1500f, 2000f);
+        assertEquals(936f, at1000[0], 1e-4, "never more than 64 blocks of fade");
+        float[] beyond = CameraBenchMath.fog(256, 172.8f, 192f);
+        assertArrayEquals(new float[] {172.8f, 192f}, beyond, 1e-4f, "a range past the fog's own end leaves it as it was");
+        float[] full = CameraBenchMath.fog(0, 172.8f, 192f);
+        assertArrayEquals(new float[] {172.8f, 192f}, full, 1e-4f, "range 0 is the whole render distance");
+        float[] nearFog = CameraBenchMath.fog(64, 10f, 120f);
+        assertEquals(10f, nearFog[0], 1e-4, "a fog that starts nearer already keeps its start");
+    }
+
+    /** How many updates the gate lets through in the second from {@code startMs}, asked every millisecond. */
+    private static int throughInASecond(CameraBenchMath.Gate gate, long startMs) {
+        gate.reset();
+        int through = 0;
+        for (long t = startMs; t < startMs + 1000; t++) {
+            if (gate.due(t * 1_000_000L)) {
+                through++;
+            }
+        }
+        return through;
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
@@ -21,6 +22,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.commands.CommandSourceStack;
@@ -32,9 +34,11 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL15;
@@ -84,6 +88,10 @@ public final class CameraBench {
     private static final Stat[] STATS = {new Stat(), new Stat(), new Stat()};
     private static final Stat REAL_GPU = new Stat();
     private static int points;
+    /** How far the real picture sees, blocks, through its fog; 0 (until {@code camtest range} sets one): the whole render distance. */
+    private static int range;
+    /** True only while the real picture's second render runs, so the fog handler touches no other render. */
+    private static boolean renderingReal;
 
     private static TextureTarget realTarget;
     private static DynamicTexture sensorTexture;
@@ -124,7 +132,7 @@ public final class CameraBench {
 
     /**
      * {@code /vrclient camtest here} (a fixed camera where the eye is, looking where it looks), {@code at X Y Z YAW PITCH}, {@code follow}
-     * (the eye, every update), {@code show all|real|sensor|stylized}, {@code stats} and {@code off}.
+     * (the eye, every update), {@code show all|real|sensor|stylized}, {@code rate N}, {@code range N|full}, {@code stats} and {@code off}.
      */
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("camtest")
@@ -140,6 +148,12 @@ public final class CameraBench {
                         .then(Commands.literal("real").executes(c -> show(c.getSource(), REAL)))
                         .then(Commands.literal("sensor").executes(c -> show(c.getSource(), SENSOR)))
                         .then(Commands.literal("stylized").executes(c -> show(c.getSource(), STYLIZED))))
+                .then(Commands.literal("rate").then(Commands.argument("perSecond", IntegerArgumentType.integer(1, CameraBenchMath.MAX_RATE))
+                        .executes(c -> rate(c.getSource(), IntegerArgumentType.getInteger(c, "perSecond")))))
+                .then(Commands.literal("range")
+                        .then(Commands.literal("full").executes(c -> range(c.getSource(), 0)))
+                        .then(Commands.argument("blocks", IntegerArgumentType.integer(CameraBenchMath.MIN_RANGE, CameraBenchMath.MAX_RANGE))
+                                .executes(c -> range(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))
                 .then(Commands.literal("stats").executes(c -> stats(c.getSource())))
                 .then(Commands.literal("off").executes(c -> {
                     off();
@@ -170,7 +184,51 @@ public final class CameraBench {
         }
         REAL_GPU.clear();
         String where = view == null ? "" : String.format(Locale.ROOT, " at %.1f %.1f %.1f, yaw %.0f, pitch %.0f", view.x(), view.y(), view.z(), view.yaw(), view.pitch());
-        source.sendSuccess(() -> Component.literal("Camera test on, " + how + where + ": 160x90, 5 a second"), false);
+        source.sendSuccess(() -> Component.literal("Camera test on, " + how + where + ": 160x90, " + GATE.rate() + " a second"), false);
+        return 1;
+    }
+
+    /** {@code /vrclient camtest range N|full}: how far the real picture sees, through its fog; kept until the game closes. */
+    private static int range(CommandSourceStack source, int blocks) {
+        range = blocks;
+        for (Stat stat : STATS) {
+            stat.clear();
+        }
+        REAL_GPU.clear();
+        source.sendSuccess(() -> Component.literal("Camera test: the real picture sees " + rangeName()), false);
+        return 1;
+    }
+
+    private static String rangeName() {
+        return range == 0 ? "the whole render distance" : range + " blocks";
+    }
+
+    /**
+     * The real picture's fog at its range ({@code camtest range}), last of every handler: Sodium searches its section graph only as far as
+     * an opaque fog's end, so a camera that sees 64 blocks searches 64 blocks, not the whole render distance. Only the second render's
+     * terrain fog; the main view's is never touched.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    static void onFog(ViewportEvent.RenderFog event) {
+        long started = FrameCost.start();
+        if (renderingReal && range > 0 && event.getMode() == FogRenderer.FogMode.FOG_TERRAIN) {
+            float[] fog = CameraBenchMath.fog(range, event.getNearPlaneDistance(), event.getFarPlaneDistance());
+            event.setNearPlaneDistance(fog[0]);
+            event.setFarPlaneDistance(fog[1]);
+            event.setCanceled(true);
+        }
+        FrameCost.end(FrameCost.CAMERA_BENCH_FOG, started);
+    }
+
+    /** {@code /vrclient camtest rate N}: updates a second, for measuring how a cost grows with them; kept until the game closes. */
+    private static int rate(CommandSourceStack source, int perSecond) {
+        GATE.setRate(perSecond);
+        GATE.reset();
+        for (Stat stat : STATS) {
+            stat.clear();
+        }
+        REAL_GPU.clear();
+        source.sendSuccess(() -> Component.literal("Camera test: " + GATE.rate() + " updates a second"), false);
         return 1;
     }
 
@@ -197,7 +255,8 @@ public final class CameraBench {
 
     static List<String> statLines() {
         List<String> lines = new ArrayList<>();
-        lines.add("Camera test " + (on ? "on" : "off") + (on && fixed == null ? ", following the eye" : "") + ", " + points + " sensor points last update");
+        lines.add("Camera test " + (on ? "on" : "off") + (on && fixed == null ? ", following the eye" : "") + ", " + GATE.rate() + " updates a second, the real picture to " + rangeName() + ", " + points
+                + " sensor points last update");
         for (int i = 0; i < NAMES.length; i++) {
             lines.add(NAMES[i] + " (CPU a camera update): " + (SHOWN[i] ? STATS[i].line() : "not shown"));
         }
@@ -369,8 +428,10 @@ public final class CameraBench {
             realTarget.bindWrite(true);
             RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
             mc.levelRenderer.prepareCullFrustum(camera.getPosition(), modelView, projection);
+            renderingReal = true;
             mc.levelRenderer.renderLevel(delta, false, camera, mc.gameRenderer, mc.gameRenderer.lightTexture(), modelView, projection);
         } finally {
+            renderingReal = false;
             mc.getProfiler().pop();
             mc.getProfiler().pop();
             RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
