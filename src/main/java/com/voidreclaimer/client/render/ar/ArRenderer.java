@@ -1,16 +1,26 @@
 package com.voidreclaimer.client.render.ar;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArShape;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Camera;
@@ -20,6 +30,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -40,7 +51,13 @@ import org.joml.Vector3f;
  * unit meshes ({@link ArMeshes}), each in its colour and alpha, a {@code through} one over blocks; text by the font, facing the viewer. A
  * mesh, ghost block or ghost item draws nothing yet ({@code ar-mesh}, {@code ar-ghosts}). A shape whose place lies farther than
  * {@code cc.arDistance} from the player is not drawn. Hidden with the HUD (F1). Nothing is done while the mirror is empty, and a frame
- * makes nothing new a shape: the buffers and matrices are kept. Render thread only.
+ * makes nothing new a shape: the buffers and matrices are kept.
+ *
+ * <p>Each shown layer's shapes stay on the graphics card in the layer's own space ({@link ArLayerCache}; the {@code ar-render-cache} PR),
+ * built again only when its shapes change, and are drawn each frame with the layer's matrix of that frame, so a layer on the head or a
+ * vessel moves with it. A shape's shade comes from its unit mesh alone, so it keeps. The render types sort nothing, so a kept mesh draws
+ * its see-through shapes in the order the buffer source did. A layer the distance cuts through is drawn shape by shape, each checked, as
+ * before; text is drawn by the font each frame. Render thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ArRenderer {
@@ -58,12 +75,28 @@ public final class ArRenderer {
     private static final Vector3d EYE = new Vector3d();
     private static final Vector3f CORNER = new Vector3f();
     private static final Map<String, UUID> VESSEL_IDS = new HashMap<>();
+    /** Each shown layer's shapes on the graphics card, built again only when they change. */
+    private static final ArLayerCache<LayerMesh> CACHE = new ArLayerCache<>(ArRenderer::build, LayerMesh::free);
+    /** The kept meshes this frame draws whole, and the pose each is drawn with: kept from frame to frame. */
+    private static final List<LayerMesh> QUEUED = new ArrayList<>();
+    private static final List<Matrix4f> POSES = new ArrayList<>();
+    private static final ByteBufferBuilder[] BYTES = new ByteBufferBuilder[2];
+
+    static {
+        ClientResets.register("ar meshes on the graphics card", CACHE::size, ArRenderer::freeAll);
+    }
 
     private ArRenderer() {}
 
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || ArClientScenes.mirror().computers().isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            return;
+        }
+        if (ArClientScenes.mirror().computers().isEmpty()) {
+            if (CACHE.size() > 0) {
+                CACHE.clear();
+            }
             return;
         }
         long started = FrameCost.start();
@@ -89,27 +122,177 @@ public final class ArRenderer {
         double distance = Config.CC_AR_DISTANCE.get();
         MultiBufferSource.BufferSource out = buffers();
         boolean drew = false;
-        for (Map<String, ArGroup> layers : ArClientScenes.mirror().computers().values()) {
-            for (ArGroup layer : layers.values()) {
+        int queued = 0;
+        for (Map.Entry<Integer, Map<String, ArGroup>> computer : ArClientScenes.mirror().computers().entrySet()) {
+            for (Map.Entry<String, ArGroup> named : computer.getValue().entrySet()) {
+                ArGroup layer = named.getValue();
                 if (!layer.shown() || layer.shapes().isEmpty() || !ArSpace.toWorld(layer, view, vessels, LAYER)) {
                     continue;
                 }
+                LayerMesh mesh = CACHE.get(computer.getKey(), named.getKey(), layer.shapes());
+                int reach = mesh.reach(LAYER, layer.scale(), distance);
+                if (reach == ArLayerCache.ALL && mesh.drawn()) {
+                    if (queued == POSES.size()) {
+                        POSES.add(new Matrix4f());
+                        QUEUED.add(null);
+                    }
+                    // In doubles until the camera is taken off, so a layer far out in the world keeps its place.
+                    Matrix4d toCamera = SHAPE.set(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
+                    POSES.get(queued).set(RenderSystem.getModelViewMatrix()).mul(VIEW).mul(SHAPE_F.set(toCamera));
+                    QUEUED.set(queued++, mesh);
+                }
+                if (reach != ArLayerCache.SOME && !mesh.text()) {
+                    continue;
+                }
                 for (ArShape shape : layer.shapes().values()) {
-                    if (shape.alpha() <= 0f || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
+                    boolean text = shape.form() instanceof ArShape.Text;
+                    if (shape.alpha() <= 0f || !text && reach != ArLayerCache.SOME
+                            || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
                         continue;
                     }
-                    if (shape.form() instanceof ArShape.Text text) {
-                        drew |= text(mc.font, camera, cam, text, shape, layer.scale(), out);
+                    if (text) {
+                        drew |= text(mc.font, camera, cam, (ArShape.Text) shape.form(), shape, layer.scale(), out);
                     } else {
                         drew |= shape(shape, cam, out);
                     }
                 }
             }
         }
+        CACHE.sweep();
+        // The order the buffer source drew in before the cache: every shape behind blocks, then every one over them, then the text.
+        drawQueued(queued, false);
         if (drew) {
             out.endBatch(ArRenderTypes.SHAPES);
+        }
+        drawQueued(queued, true);
+        if (drew) {
             out.endBatch(ArRenderTypes.THROUGH);
             out.endBatch();
+        }
+        for (int i = 0; i < queued; i++) {
+            QUEUED.set(i, null);
+        }
+    }
+
+    /** The kept meshes this frame queued, of shapes over blocks ({@code through}) or behind them, each through its layer's pose. */
+    private static void drawQueued(int queued, boolean through) {
+        RenderType type = through ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES;
+        boolean set = false;
+        for (int i = 0; i < queued; i++) {
+            VertexBuffer buffer = QUEUED.get(i).buffer(through);
+            if (buffer == null) {
+                continue;
+            }
+            if (!set) {
+                type.setupRenderState();
+                set = true;
+            }
+            ShaderInstance shader = RenderSystem.getShader();
+            if (shader == null) {
+                break;
+            }
+            buffer.bind();
+            buffer.drawWithShader(POSES.get(i), RenderSystem.getProjectionMatrix(), shader);
+        }
+        if (set) {
+            VertexBuffer.unbind();
+            type.clearRenderState();
+        }
+    }
+
+    /**
+     * A layer's shapes on the graphics card, in the layer's own space: those behind blocks and those over them ({@code through}) apart, each
+     * null when the layer has none; the sphere round their places, for the distance cut; and whether the layer has text, drawn by the font
+     * each frame. Freed on the render thread.
+     */
+    private record LayerMesh(@Nullable VertexBuffer shapes, @Nullable VertexBuffer through, @Nullable double[] bound, boolean text) {
+        private boolean drawn() {
+            return shapes != null || through != null;
+        }
+
+        @Nullable
+        private VertexBuffer buffer(boolean over) {
+            return over ? through : shapes;
+        }
+
+        /** {@link ArLayerCache#reach} of this layer's shapes, its own space taken to the world's by {@code toWorld}. */
+        private int reach(Matrix4d toWorld, double scale, double distance) {
+            if (bound == null) {
+                return ArLayerCache.NONE;
+            }
+            double centre = toWorld.transformPosition(PLACE.set(bound[0], bound[1], bound[2])).distance(PLAYER);
+            return ArLayerCache.reach(centre, bound[3] * scale, distance);
+        }
+
+        private void free() {
+            if (shapes != null) {
+                shapes.close();
+            }
+            if (through != null) {
+                through.close();
+            }
+        }
+    }
+
+    /** {@code shapes}' meshes, each in its colour and shade, in the layer's own space; text is left to the font. */
+    private static LayerMesh build(Map<String, ArShape> shapes) {
+        RenderSystem.assertOnRenderThread();
+        BufferBuilder behind = null;
+        BufferBuilder over = null;
+        boolean text = false;
+        for (ArShape shape : shapes.values()) {
+            if (shape.form() instanceof ArShape.Text) {
+                text = true;
+                continue;
+            }
+            float[] mesh = ArMeshes.mesh(shape.kind());
+            if (shape.alpha() <= 0f || mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
+                continue;
+            }
+            BufferBuilder builder;
+            if (shape.through()) {
+                builder = over != null ? over : (over = new BufferBuilder(bytes(true), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR));
+            } else {
+                builder = behind != null ? behind
+                        : (behind = new BufferBuilder(bytes(false), VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR));
+            }
+            DRAW.set(SHAPE);
+            vertices(builder, mesh, shape);
+            if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
+                DRAW.set(SHAPE);
+                vertices(builder, ArMeshes.CONE, shape);
+            }
+        }
+        return new LayerMesh(upload(behind), upload(over), ArLayerCache.bound(shapes), text);
+    }
+
+    /** The bytes a layer's mesh is written into before it goes up: kept, one for each render type. */
+    private static ByteBufferBuilder bytes(boolean over) {
+        if (BYTES[over ? 1 : 0] == null) {
+            BYTES[over ? 1 : 0] = new ByteBufferBuilder(ArRenderTypes.SHAPES.bufferSize());
+        }
+        return BYTES[over ? 1 : 0];
+    }
+
+    @Nullable
+    private static VertexBuffer upload(@Nullable BufferBuilder builder) {
+        MeshData data = builder == null ? null : builder.build();
+        if (data == null) {
+            return null;
+        }
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        buffer.bind();
+        buffer.upload(data);
+        VertexBuffer.unbind();
+        return buffer;
+    }
+
+    /** Frees every kept mesh, on the render thread: as the player leaves the world, or once nothing is drawn. */
+    private static void freeAll() {
+        if (RenderSystem.isOnRenderThread()) {
+            CACHE.clear();
+        } else {
+            RenderSystem.recordRenderCall(CACHE::clear);
         }
     }
 
