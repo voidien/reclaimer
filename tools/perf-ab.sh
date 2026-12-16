@@ -2,7 +2,10 @@
 # A before/after perf check in one command (perf-ab, the owner's yes of 2026-12-15): the server tick bench (tools/bench.sh) and the frame
 # sweep (tools/client-test/perf-sweep.sh, in the GPU test client) at two commits, run in turns, then tools/perf_ab.py's table.
 #
-#   tools/perf-ab.sh [--runs N] [--bench-only|--sweep-only] [--scenes a,b] BEFORE AFTER
+#   tools/perf-ab.sh [--runs N] [--bench-only|--sweep-only|--from-history] [--scenes a,b] BEFORE AFTER
+#
+# --from-history runs only the sweep and takes the bench half from the bench history (`tools/perf_ab.py --from-history`): every bench run
+# at either commit on this machine, perf-ab's, CI's and the weekly bench's alike, so the half that needs no client costs no time.
 #
 # BEFORE and AFTER are any git refs. Each is checked out in a detached worktree: one already at that commit, clean and detached (not the
 # primary checkout, not this one) is reused; else ~/Projects/reclaimer-perfab-<short hash> is made, and a folder of that name that is
@@ -18,19 +21,25 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 args=("$@")
-runs=3 bench=1 sweep=1 scenes=""
+runs=3 bench=1 sweep=1 scenes="" history=0
 usage() { sed -n '2,/^set -u$/p' "$0" | sed '$d' | sed 's/^# \?//' >&2; exit 2; }
 while [ $# -gt 0 ]; do
     case "$1" in
         --runs) [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || usage; runs=$2; shift 2 ;;
         --bench-only) sweep=0; shift ;;
         --sweep-only) bench=0; shift ;;
+        --from-history) history=1; shift ;;
         --scenes) [ -n "${2:-}" ] || usage; scenes=$2; shift 2 ;;
         -*) usage ;;
         *) break ;;
     esac
 done
 [ $# -eq 2 ] || usage
+# Said before the hold is queued: a wrong pair of flags waits for nothing.
+if [ $history -eq 1 ]; then
+    [ $sweep -eq 1 ] || { echo "--from-history and --bench-only: the bench comes from the history, nothing left to run" >&2; exit 2; }
+    bench=0
+fi
 # The whole check is one whole-machine hold: runs queued one by one waited 20 to 40 minutes each behind other sessions' jobs, and
 # whatever ran between them (a Gradle daemon, a client) was noise in the next timing.
 if [ -z "${VR_HEAVY_HELD:-}" ]; then
@@ -102,4 +111,8 @@ for side in "${sides[@]}"; do
     fi
 done
 echo
-python3 -I "$ROOT/tools/perf_ab.py" "$out"
+if [ $history -eq 1 ]; then
+    python3 -I "$ROOT/tools/perf_ab.py" --from-history "$before" "$after" "$out"
+else
+    python3 -I "$ROOT/tools/perf_ab.py" "$out"
+fi
