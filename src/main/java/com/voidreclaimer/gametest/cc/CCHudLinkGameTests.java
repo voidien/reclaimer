@@ -504,6 +504,8 @@ public final class CCHudLinkGameTests {
             Waypoint depot = PlayerWaypoints.of(player).named("Depot").orElse(null);
             String removed = ProgramHud.removeWaypoint(server, now, "Depot").why();
             boolean jumpPlace = PlayerWaypoints.of(player).jumpMarks().stream().anyMatch(mark -> mark.name().equals("Depot"));
+            clear(level, at, 2);
+            TestPlayers.remove(player);
             helper.assertTrue(!late.done() && ProgramHud.STOPPED.equals(late.why()) && ProgramHud.STOPPED.equals(lateLayer.why()),
                     "a draw from before the stop gave " + late + ", its layer " + lateLayer);
             helper.assertTrue(noPanel, "a draw from before the stop left a panel: " + ProgramHud.panels(player.getUUID()));
