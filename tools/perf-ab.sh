@@ -3,6 +3,12 @@
 # sweep (tools/client-test/perf-sweep.sh, in the GPU test client) at two commits, run in turns, then tools/perf_ab.py's table.
 #
 #   tools/perf-ab.sh [--runs N] [--bench-only|--sweep-only|--from-history] [--scenes a,b] BEFORE AFTER
+#   tools/perf-ab.sh [--runs N] --stress [--cases tris,shapes,moving] BEFORE AFTER
+#
+# --stress runs only the display API's worst cases instead (tools/client-test/display-stress.sh, the owner's yes of 2026-12-16): each run
+# starts that worktree's test client on a copy of the test world (never vrtest itself), runs display-stress.lua's cases on a pocket
+# computer and keeps each case's /vrclient framecost table in before/stress-N/CASE-frame.txt; the table then has the AR rows (the AR
+# stage, its builds and its uploads, mean and worst, µs a frame) with the same verdict. --cases picks from none, tris, shapes, moving.
 #
 # --from-history runs only the sweep and takes the bench half from the bench history (`tools/perf_ab.py --from-history`): every bench run
 # at either commit on this machine, perf-ab's, CI's and the weekly bench's alike, so the half that needs no client costs no time.
@@ -21,7 +27,7 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 args=("$@")
-runs=3 bench=1 sweep=1 scenes="" history=0
+runs=3 bench=1 sweep=1 scenes="" history=0 stress=0 cases=""
 usage() { sed -n '2,/^set -u$/p' "$0" | sed '$d' | sed 's/^# \?//' >&2; exit 2; }
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -30,12 +36,24 @@ while [ $# -gt 0 ]; do
         --sweep-only) bench=0; shift ;;
         --from-history) history=1; shift ;;
         --scenes) [ -n "${2:-}" ] || usage; scenes=$2; shift 2 ;;
+        --stress) stress=1; shift ;;
+        --cases) [ -n "${2:-}" ] || usage; cases=$2; shift 2 ;;
         -*) usage ;;
         *) break ;;
     esac
 done
 [ $# -eq 2 ] || usage
 # Said before the hold is queued: a wrong pair of flags waits for nothing.
+if [ $stress -eq 1 ]; then
+    [ $bench -eq 1 ] && [ $sweep -eq 1 ] && [ $history -eq 0 ] && [ -z "$scenes" ] \
+        || { echo "--stress runs only the display stress: no --bench-only, --sweep-only, --from-history or --scenes with it" >&2; exit 2; }
+    for c in ${cases//,/ }; do
+        case "$c" in none|tris|shapes|moving) ;; *) echo "--cases: no case $c (none, tris, shapes, moving)" >&2; exit 2 ;; esac
+    done
+    bench=0 sweep=0
+elif [ -n "$cases" ]; then
+    echo "--cases goes with --stress" >&2; exit 2
+fi
 if [ $history -eq 1 ]; then
     [ $sweep -eq 1 ] || { echo "--from-history and --bench-only: the bench comes from the history, nothing left to run" >&2; exit 2; }
     bench=0
@@ -45,7 +63,7 @@ fi
 if [ -z "${VR_HEAVY_HELD:-}" ]; then
     exec env VR_HEAVY_WHOLE=1 "$ROOT/tools/heavy.sh" "$ROOT/tools/perf-ab.sh" "${args[@]}"
 fi
-[ $bench -eq 1 ] || [ $sweep -eq 1 ] || { echo "--bench-only and --sweep-only: nothing left to run" >&2; exit 2; }
+[ $bench -eq 1 ] || [ $sweep -eq 1 ] || [ $stress -eq 1 ] || { echo "--bench-only and --sweep-only: nothing left to run" >&2; exit 2; }
 
 before=$(git rev-parse --verify --quiet "$1^{commit}") || { echo "no commit $1" >&2; exit 2; }
 after=$(git rev-parse --verify --quiet "$2^{commit}") || { echo "no commit $2" >&2; exit 2; }
@@ -80,7 +98,7 @@ worktree() {
 wt_before=$(worktree "$before") || exit 1
 wt_after=$(worktree "$after") || exit 1
 # A client left up by a sweep that was stopped (Ctrl-C, a kill) goes with the check.
-[ $sweep -eq 0 ] || trap 'for w in "$wt_before" "$wt_after"; do (cd "$w" && tools/client-test/quick.sh stop >/dev/null 2>&1); done' EXIT
+[ $sweep -eq 0 ] && [ $stress -eq 0 ] || trap 'for w in "$wt_before" "$wt_after"; do (cd "$w" && tools/client-test/quick.sh stop >/dev/null 2>&1); done' EXIT
 
 out="$ROOT/build/perf-ab/$(date +%Y-%m-%d_%H.%M.%S)"
 mkdir -p "$out/before" "$out/after"
@@ -108,6 +126,12 @@ for side in "${sides[@]}"; do
             && tools/client-test/perf-sweep.sh $sweep_args; status=\$?; tools/client-test/quick.sh stop >/dev/null 2>&1; \
             [ \$status -eq 0 ] && cp -rL build/perf-sweep/last '$out/$side/sweep-$n'; exit \$status" > "$log" 2>&1
         echo "$side sweep $n: exit $? $(date +%H:%M)"
+    fi
+    if [ $stress -eq 1 ]; then
+        # The script is this checkout's, run on that worktree's client: an older commit need not have it.
+        VR_GPU=${VR_GPU-1} "$ROOT/tools/client-test/display-stress.sh" ${cases:+--cases "$cases"} "$wt" "$out/$side/stress-$n" \
+            > "$out/$side/stress-$n.log" 2>&1
+        echo "$side stress $n: exit $? $(date +%H:%M)"
     fi
 done
 echo
