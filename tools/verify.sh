@@ -215,6 +215,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/xt|test_xt_keys)'; then
     run xt-keys python3 tools/test_xt_keys.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_regress|test_look_regress)'; then
+    run look-regress python3 tools/test_look_regress.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
 fi
