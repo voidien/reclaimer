@@ -7,6 +7,7 @@
 #   look_init                       # the prefix is the branch name: every shot is build/client-shots/PREFIX-NAME.png
 #   look_start                      # the client, survival with a Drone body, the inventory cleared
 #   look_screens 176 166 vanilla_horse vanilla_horse:saddled   # each at GUI scale 2 and 3, panels cropped, one sheet
+#   look_scene holo 10 64 -5       # a scene shot: 3 back and 2 up from that block, aimed above it, the goggles panel off
 #   look_done
 #
 # or, for a plain list of /vrphoto screens, `tools/client-test/look.sh [options] SCREEN[:STATE]...`. Options come in the environment
@@ -206,6 +207,70 @@ look_jei() { $Q key ctrl+o; look_sleep 1.5; look_off; }
 look_select_all() { $XT key ctrl+a; look_sleep 0.3; }
 look_type() { look_select_all; $XT type "$1" 0.3; look_sleep 0.5; }
 
+# A scene shot (n1215l-idea-look-scene-camera): for a look at what a block shows above or around it (a holo display, a readout pinned
+# over it), not at its face. A look that stood low and close had Create's goggles panel over the scene and its arrow and label out of
+# frame. look_scene NAME X Y Z [SIDE] stands LOOK_SCENE_BACK (3) blocks out from the block's centre on SIDE (south, north, east or west;
+# south by default) and LOOK_SCENE_UP (2) above its bottom, aims at the point LOOK_SCENE_AIM (1.5) over its centre, hides the block panels
+# (look_goggles off: Create's goggles panel and Jade's), shoots PREFIX-NAME and puts them back.
+
+# look_scene_place X Y Z [SIDE]: "FX FY FZ AX AY AZ", where the feet stand and the point aimed at. Exit 1 on a bad side or a coordinate
+# that is not a whole number.
+look_scene_place() {
+    local x=$1 y=$2 z=$3 side=${4:-south} dx=0 dz=0 c
+    for c in "$x" "$y" "$z"; do [[ "$c" =~ ^-?[0-9]+$ ]] || { echo "look_scene: $c is not a block coordinate" >&2; return 1; }; done
+    case "$side" in
+        south) dz=1 ;; north) dz=-1 ;; east) dx=1 ;; west) dx=-1 ;;
+        *) echo "look_scene: the side is south, north, east or west, not $side" >&2; return 1 ;;
+    esac
+    awk -v x="$x" -v y="$y" -v z="$z" -v dx="$dx" -v dz="$dz" -v back="${LOOK_SCENE_BACK:-3}" -v up="${LOOK_SCENE_UP:-2}" \
+        -v aim="${LOOK_SCENE_AIM:-1.5}" 'BEGIN {
+            cx = x + 0.5; cz = z + 0.5
+            printf "%g %g %g %g %g %g\n", cx + dx * back, y + up, cz + dz * back, cx, y + 0.5 + aim, cz
+        }'
+}
+
+# look_goggles off|on: the block panels hidden for a shot, or back: Create's goggles panel (create:goggle_info added to hud.hiddenLayers in
+# the client config; NeoForge reads the file again as it changes; look_done puts the config back too, should a look stop between the two)
+# and Jade's panel (the block's name, our goggles lines and the mod's name, top centre: the one seen over a holo look), by its show-overlay
+# key, LOOK_JADE_KEY (KP_1, as the run folder's options.txt binds it; empty for none). Jade's key toggles, so "on" presses it again only
+# after an "off" pressed it: the state before is back either way.
+LOOK_CLIENT_TOML=${LOOK_CLIENT_TOML:-}
+look_goggles() {
+    local toml=${LOOK_CLIENT_TOML:-$LOOK_ROOT/run/config/void_reclaimer-client.toml}
+    case "$1" in
+        off)
+            grep -q '^\s*hiddenLayers = \[' "$toml" 2>/dev/null \
+                || { echo "look_goggles: no hiddenLayers line in $toml (start the client once first)" >&2; return 1; }
+            [ -n "${LOOK_GOGGLES_KEPT:-}" ] || { cp -a "$toml" "$LOOK_TMP/goggles-toml" && LOOK_GOGGLES_KEPT=$toml; }
+            if [ -z "${LOOK_JADE_PRESSED:-}" ] && [ -n "${LOOK_JADE_KEY-KP_1}" ]; then $Q key "${LOOK_JADE_KEY-KP_1}"; LOOK_JADE_PRESSED=1; fi
+            sed -i \
+                -e 's/^\(\s*hiddenLayers = \)\[\s*\]/\1["create:goggle_info"]/' \
+                -e '/create:goggle_info/!s/^\(\s*hiddenLayers = \)\[/\1["create:goggle_info", /' "$toml"
+            ;;
+        on)
+            if [ -n "${LOOK_JADE_PRESSED:-}" ]; then $Q key "${LOOK_JADE_KEY-KP_1}"; LOOK_JADE_PRESSED=""; fi
+            [ -n "${LOOK_GOGGLES_KEPT:-}" ] || return 0
+            cp -a "$LOOK_TMP/goggles-toml" "$LOOK_GOGGLES_KEPT"
+            LOOK_GOGGLES_KEPT=""
+            ;;
+        *) echo "look_goggles: off or on, not $1" >&2; return 1 ;;
+    esac
+    look_sleep 2
+}
+
+# look_scene NAME X Y Z [SIDE]: the scene shot itself (see above). The tp aims from the eyes (`anchored eyes`), as a look by hand does.
+look_scene() {
+    local name=$1 place
+    place=$(look_scene_place "$2" "$3" "$4" "${5:-south}") || return 1
+    local fx fy fz ax ay az
+    read -r fx fy fz ax ay az <<< "$place"
+    $Q cmd "/execute anchored eyes run tp @s $fx $fy $fz facing $ax $ay $az" >/dev/null
+    look_goggles off || return 1
+    look_sleep 1
+    look_shot "$name"
+    look_goggles on
+}
+
 # look_done: the client stopped, then every kept file, the save and the window put back. Runs on exit; safe to call again.
 look_done() {
     trap - EXIT
@@ -214,6 +279,8 @@ look_done() {
     look_sleep 2
     local i
     for i in "${!LOOK_KEPT[@]}"; do cp -a "$LOOK_TMP/keep$i" "${LOOK_KEPT[$i]}"; done
+    [ -z "${LOOK_GOGGLES_KEPT:-}" ] || cp -a "$LOOK_TMP/goggles-toml" "$LOOK_GOGGLES_KEPT"
+    LOOK_GOGGLES_KEPT=""
     # Absolute paths: an exit trap can run after the caller's own cd.
     if [ -n "${LOOK_SAVE_KEPT:-}" ]; then
         rm -rf "$LOOK_ROOT/run/saves/$LOOK_SAVE" && cp -a "$LOOK_TMP/save" "$LOOK_ROOT/run/saves/$LOOK_SAVE"
