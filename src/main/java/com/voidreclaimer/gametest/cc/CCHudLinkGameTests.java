@@ -98,10 +98,14 @@ public final class CCHudLinkGameTests {
         }
     }
 
-    /** The last panels the server sent in {@code got}, or null before any. */
-    private static List<ProgramPanel> lastSent(List<CustomPacketPayload> got) {
-        return got.isEmpty() ? null : ((HudPanelsPayload) got.getLast()).panels();
+    /** A wait until the last panels the server sent in {@code got} pass {@code test}; it fails after {@link #CLIENT_WAIT} ticks. */
+    private static Runnable untilClientHolds(GameTestHelper helper, List<CustomPacketPayload> got, String what,
+            java.util.function.Predicate<List<ProgramPanel>> test) {
+        return TestPlayers.untilLastSent(helper, got, HudPanelsPayload.class, CLIENT_WAIT, what, payload -> test.test(payload.panels()));
     }
+
+    /** How long a test waits, once the server's side holds, for the panels the client is sent to show it: a tick or two is usual. */
+    private static final int CLIENT_WAIT = 100;
 
     /**
      * A real computer the player placed runs a program: it reaches the {@code "hud"} display, puts three lines and two gauges under its
@@ -160,11 +164,8 @@ public final class CCHudLinkGameTests {
                     })
                     // The program's puts run on CC's thread, and a panel goes out at the end of the tick it changed in, so the
                     // program can finish a tick before its last put reaches the client: wait for the whole panel, not the first one.
-                    .thenWaitUntil(() -> {
-                        List<ProgramPanel> last = lastSent(sent);
-                        helper.assertTrue(last != null && last.stream().anyMatch(panel -> panel.computer() == REAL && panel.gauges().size() == 2),
-                                "the player's client was not sent the program's whole panel: " + last);
-                    })
+                    .thenWaitUntil(untilClientHolds(helper, sent, "the player's client was not sent the program's whole panel",
+                            last -> last.stream().anyMatch(panel -> panel.computer() == REAL && panel.gauges().size() == 2)))
                     .thenExecute(() -> {
                         String said;
                         try {
@@ -174,7 +175,7 @@ public final class CCHudLinkGameTests {
                             return;
                         }
                         helper.assertTrue(said.lines().allMatch(line -> line.equals("true nil")), "the program's calls said:\n" + said);
-                        ProgramPanel panel = lastSent(sent).stream().filter(p -> p.computer() == REAL).findFirst().orElseThrow();
+                        ProgramPanel panel = TestPlayers.lastSent(sent, HudPanelsPayload.class).panels().stream().filter(p -> p.computer() == REAL).findFirst().orElseThrow();
                         helper.assertTrue(panel.title().equals("Reactor") && panel.lines().size() == 3 && panel.gauges().size() == 2
                                         && panel.lines().get(1).text().equals("Fuel 82%") && Math.abs(panel.gauges().getFirst().value() - 0.82f) < 1e-6
                                         && panel.gauges().getFirst().colour() == 0x55FF55,
@@ -202,13 +203,13 @@ public final class CCHudLinkGameTests {
                     .thenWaitUntil(() -> {
                         List<Integer> computers = ProgramHud.panels(player.getUUID()).stream().map(ProgramPanel::computer).toList();
                         helper.assertTrue(computers.equals(List.of(REAL_OTHER)), "after the reboot the panels are those of " + computers);
-                        List<ProgramPanel> last = lastSent(sent);
-                        helper.assertTrue(last != null && last.stream().map(ProgramPanel::computer).toList().equals(List.of(REAL_OTHER)),
-                                "after the reboot the client holds " + last);
                     })
+                    .thenWaitUntil(untilClientHolds(helper, sent, "after the reboot the client does not hold only the other's panel",
+                            last -> last.stream().map(ProgramPanel::computer).toList().equals(List.of(REAL_OTHER))))
                     .thenExecute(() -> level.setBlock(at.south(3).above(), Blocks.AIR.defaultBlockState(), 3))
-                    .thenWaitUntil(() -> helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty() && lastSent(sent).isEmpty(),
+                    .thenWaitUntil(() -> helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty(),
                             "a broken computer's panel stayed: " + ProgramHud.panels(player.getUUID())))
+                    .thenWaitUntil(untilClientHolds(helper, sent, "the client still holds a broken computer's panel", List::isEmpty))
                     .thenExecute(() -> {
                         clear(level, at, 3);
                         TestPlayers.stopRecording(player);
@@ -463,10 +464,11 @@ public final class CCHudLinkGameTests {
             helper.assertTrue(layer(server, first).done() && line(server, first, 1, "one").done()
                     && layer(server, second).done() && gauge(server, second, 1, "two", 0.5).done(), "the computers could not draw");
             helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(lastSent(sent) != null && lastSent(sent).size() == 2, "the panels were not sent: " + lastSent(sent)))
+                    .thenWaitUntil(untilClientHolds(helper, sent, "the panels were not sent", last -> last.size() == 2))
                     .thenExecute(() -> HudLinks.remove(player))
-                    .thenWaitUntil(() -> helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty() && lastSent(sent).isEmpty(),
-                            "with the Link out the panels are " + ProgramHud.panels(player.getUUID()) + " and the client holds " + lastSent(sent)))
+                    .thenWaitUntil(() -> helper.assertTrue(ProgramHud.panels(player.getUUID()).isEmpty(),
+                            "with the Link out the panels are " + ProgramHud.panels(player.getUUID())))
+                    .thenWaitUntil(untilClientHolds(helper, sent, "with the Link out the client still holds panels", List::isEmpty))
                     .thenExecute(() -> {
                         ProgramHud.Result after = line(server, first, 1, "again");
                         boolean noScene = ProgramHud.scene(player.getUUID(), 1_256_001) == null;

@@ -199,9 +199,9 @@ public final class CCDisplayGameTests {
                     .thenWaitUntil(() -> {
                         CCRealComputerGameTests.pace();
                         helper.assertTrue(!ProgramAr.computers(player.getUUID()).contains(REAL), "the computer is off and its shapes stayed");
-                        helper.assertTrue(changes(sent).getLast().equals(new DisplayChange.Clear(Displays.WORLD_ID, REAL)),
-                                "the client was not told to clear: " + changes(sent));
                     })
+                    .thenWaitUntil(TestPlayers.untilLastSent(helper, sent, DisplayScenePayload.class, 100, "the client was not told to clear",
+                            last -> last.change().equals(new DisplayChange.Clear(Displays.WORLD_ID, REAL))))
                     .thenExecute(() -> {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.stopRecording(player);
@@ -713,11 +713,9 @@ public final class CCDisplayGameTests {
                     "a change after the clear was not too fast");
             HudLinks.remove(player);
             helper.startSequence()
-                    .thenWaitUntil(() -> {
-                        helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty(), "the Mk II came out and shapes stayed");
-                        helper.assertTrue(changes(sent).getLast().equals(new DisplayChange.ClearAll(Displays.WORLD_ID)),
-                                "the client was not told to clear all: " + changes(sent).getLast());
-                    })
+                    .thenWaitUntil(() -> helper.assertTrue(ProgramAr.computers(player.getUUID()).isEmpty(), "the Mk II came out and shapes stayed"))
+                    .thenWaitUntil(TestPlayers.untilLastSent(helper, sent, DisplayScenePayload.class, 100, "the client was not told to clear all",
+                            last -> last.change().equals(new DisplayChange.ClearAll(Displays.WORLD_ID))))
                     .thenExecute(() -> {
                         ProgramHud.Result noMk2 = ProgramAr.clear(server, other);
                         helper.assertTrue(!noMk2.done() && ProgramAr.NO_MK2.equals(noMk2.why()), "clear with the Mk II out gave " + noMk2);
