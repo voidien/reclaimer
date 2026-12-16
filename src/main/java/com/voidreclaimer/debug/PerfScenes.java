@@ -198,6 +198,8 @@ public final class PerfScenes {
                 solar(level, origin.offset(ALL_SOLAR));
                 yield look(origin.offset(ALL_VIEW), Vec3.atCenterOf(origin.offset(0, 4, 30)));
             }
+            // Nothing in the world: the scene command puts the display's load up in front of the view (PerfDisplay.show), facing south.
+            case PERF_DISPLAY -> new TestScenes.View(Vec3.atCenterOf(origin.above(4)), 0f, 0f);
             default -> throw new IllegalArgumentException(scene + " is no perf scene");
         };
     }
@@ -711,6 +713,7 @@ public final class PerfScenes {
             case PERF_ALL -> List.of(String.format(Locale.ROOT, "Built the hatches, holo, solar and items scenes round one spot, in view together: %d hatch blocks, %d projectors, %d panels and %d trackers, %d loose items and %d rocks.",
                     DOORS * DOOR * DOOR + AIRLOCKS * AIRLOCK * AIRLOCK, SHIP_PROJECTORS + BODY_PROJECTORS, PANELS, TRACKERS, LOOSE_ITEMS + SPIN_ITEMS + FIELD_ITEMS, LOOSE_ROCKS),
                     frames + "; " + ticks + ".");
+            case PERF_DISPLAY -> List.of(frames + "; it draws only while you look at the shapes.");
             default -> List.of();
         };
     }
