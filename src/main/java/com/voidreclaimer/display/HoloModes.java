@@ -32,6 +32,8 @@ public final class HoloModes {
     public static final Supplier<HoloMode> SHIP = MODES.register(HoloDisplay.Mode.SHIP.getPath(), () -> HoloMode.still(false));
     public static final Supplier<HoloMode> MAP = MODES.register(HoloDisplay.Mode.MAP.getPath(),
             () -> new HoloMode(own(HoloProjectorBlockEntity::refreshMap), Config.HOLO_MAP_REFRESH_TICKS::get, false));
+    /** The scene computers draw through the {@code display} global: kept on the projector in any mode, drawn in this one. */
+    public static final Supplier<HoloMode> SCENE = MODES.register(HoloDisplay.Mode.SCENE.getPath(), () -> HoloMode.still(false));
 
     private HoloModes() {}
 

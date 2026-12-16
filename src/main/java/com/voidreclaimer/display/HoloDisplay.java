@@ -53,6 +53,8 @@ public record HoloDisplay(List<Line> lines, int color, ResourceLocation mode, Re
         public static final ResourceLocation GLOBE = VoidReclaimer.id("globe");
         public static final ResourceLocation SHIP = VoidReclaimer.id("ship");
         public static final ResourceLocation MAP = VoidReclaimer.id("map");
+        /** What computers beside it drew through the {@code display} global (display-holo). */
+        public static final ResourceLocation SCENE = VoidReclaimer.id("scene");
 
         private Mode() {}
     }

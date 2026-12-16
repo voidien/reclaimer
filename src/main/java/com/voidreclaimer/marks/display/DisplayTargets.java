@@ -30,6 +30,9 @@ public final class DisplayTargets {
     public static final DeferredHolder<DisplayTarget, DisplayTarget> WORLD = TARGETS.register(Displays.WORLD_ID.getPath(), WorldDisplay::new);
     /** The {@code hud} display ({@link Displays#HUD_ID}), after the world in {@code display.list()}. */
     public static final DeferredHolder<DisplayTarget, DisplayTarget> HUD = TARGETS.register(Displays.HUD_ID.getPath(), HudDisplay::new);
+    /** The Holo Projectors beside a computer ({@link Displays#HOLO_ID}), by side name, after the HUD. */
+    public static final DeferredHolder<DisplayTarget, DisplayTarget> HOLO = TARGETS.register(Displays.HOLO_ID.getPath(),
+            com.voidreclaimer.display.HoloSceneTarget::new);
 
     /** The targets that threw, each logged once. */
     private static final Set<ResourceLocation> BROKEN = ConcurrentHashMap.newKeySet();

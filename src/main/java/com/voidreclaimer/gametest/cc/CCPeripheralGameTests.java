@@ -2543,7 +2543,7 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(!lua.getLines(holo).isEmpty(), "the readout composed nothing");
             // i167: a program chooses any registered mode, an addon's too, as setSource chooses a readout.
             String tally = GameTestPack.TALLY.location().toString();
-            helper.assertTrue(lua.getModes(holo).equals(List.of("body", "globe", "map", "model", "readout", "ship", "text", tally)), "getModes " + lua.getModes(holo));
+            helper.assertTrue(lua.getModes(holo).equals(List.of("body", "globe", "map", "model", "readout", "scene", "ship", "text", tally)), "getModes " + lua.getModes(holo));
             GameTestPack.TALLIES.remove(pos);
             Object[] addon = lua.setMode(holo, tally, java.util.Optional.of("east")).getResult();
             helper.assertTrue(Boolean.TRUE.equals(addon[0]) && tally.equals(lua.getMode(holo)) && "east".equals(holo.subject()) && lua.getLines(holo).equals(List.of("tally 1")),
