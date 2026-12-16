@@ -59,6 +59,8 @@ public final class FrameCost {
     public static final String CAMERA_BENCH_SENSOR = "render/camera/sensor";
     /** Its stylized sensor picture: a coarser sample as depth bands on scan lines, at half size. */
     public static final String CAMERA_BENCH_STYLIZED = "render/camera/stylized";
+    /** Its fog at a range ({@code camtest range}): checked each time the game sets up fog, once a frame and once a real picture. */
+    public static final String CAMERA_BENCH_FOG = "render/camera/CameraBench fog";
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
@@ -281,7 +283,7 @@ public final class FrameCost {
     public static final List<String> COVERED = List.of(
             AR_STAGE, AR_BUILD, AR_UPLOAD, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
-            CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED,
+            CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_BENCH_FOG,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER,

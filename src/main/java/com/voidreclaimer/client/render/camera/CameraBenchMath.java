@@ -18,8 +18,9 @@ public final class CameraBenchMath {
     /** The benchmark's picture: 160 by 90 (the owner's answer n1215m-cam-rate). */
     public static final int WIDTH = 160;
     public static final int HEIGHT = 90;
-    /** Updates a second (the same answer). */
+    /** Updates a second (the same answer); {@code /vrclient camtest rate} changes it for a measurement, within {@link #MAX_RATE}. */
     public static final int RATE = 5;
+    public static final int MAX_RATE = 60;
     /** The stylized picture is drawn at half size each way, then shown at the same size as the others: cheaper and grainier. */
     public static final int STYLIZED_WIDTH = WIDTH / 2;
     public static final int STYLIZED_HEIGHT = HEIGHT / 2;
@@ -68,6 +69,25 @@ public final class CameraBenchMath {
         return project(view, toCamera(view), px, py, pz);
     }
 
+    /** The real picture's shortest and longest range, blocks ({@code /vrclient camtest range}); 0 stands for the whole render distance. */
+    public static final int MIN_RANGE = 16;
+    public static final int MAX_RANGE = 512;
+
+    /**
+     * The terrain fog for the real picture at {@code range} blocks, as {start, end}, given the game's own {@code start} and {@code end}:
+     * the end pulled in to the range (never pushed out), the start before it by vanilla's own margin (a tenth, 4 to 64 blocks). Sodium
+     * searches for visible sections only as far as an opaque fog's end, so this is what keeps a camera's section search to its range.
+     * A range of 0 leaves the fog as it was.
+     */
+    public static float[] fog(int range, float start, float end) {
+        if (range <= 0 || range >= end) {
+            return new float[] {start, end};
+        }
+        float far = range;
+        float near = far - Math.clamp(far / 10f, 4f, 64f);
+        return new float[] {Math.min(start, near), far};
+    }
+
     /** The rotation from world to camera, the inverse of {@link View#rotation}. */
     public static Quaternionf toCamera(View view) {
         return view.rotation().conjugate();
@@ -75,12 +95,23 @@ public final class CameraBenchMath {
 
     /** Lets a camera update at most {@code rate} times a second: the first ask is due, then one each period. */
     public static final class Gate {
-        private final long period;
+        private long period;
+        private int rate;
         private long last;
         private boolean started;
 
         public Gate(int rate) {
-            this.period = 1_000_000_000L / Math.max(1, rate);
+            setRate(rate);
+        }
+
+        /** Updates a second from now on, kept within 1 and {@link #MAX_RATE}. */
+        public void setRate(int rate) {
+            this.rate = Math.clamp(rate, 1, MAX_RATE);
+            this.period = 1_000_000_000L / this.rate;
+        }
+
+        public int rate() {
+            return rate;
         }
 
         /** Whether an update is due at {@code now} (nanoseconds); a due one is counted as done. */
