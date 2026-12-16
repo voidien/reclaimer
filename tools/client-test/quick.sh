@@ -32,7 +32,9 @@
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt (NAME first: a state as NAME is refused)
 #   tools/client-test/quick.sh wait WHAT [T]   return as soon as WHAT happens, exit 1 after T seconds (30; 150 for world): `chat TEXT` (a new chat line
 #                                              holding TEXT), `screen [NAME]` (a screen open, its title holding NAME), `still [S]` (the picture unchanged
-#                                              for S seconds, 1), `world` (the world on screen, as `start` waits for), `file PATH` (the file there)
+#                                              for S seconds, 1), `world` (the world on screen, as `start` waits for), `file PATH` (the file there);
+#                                              `chat --since-cmd TEXT` also counts a line that came after the last `cmd` sent, before the wait
+#                                              began, and `chat --since OFFSET TEXT` one after that byte of the log
 #   tools/client-test/quick.sh ccput FILE [NAME] [ID]  put a program on a CC computer in the test world, to run by typing NAME (FILE's name without
 #                                              .lua by default): long code typed key by key is slow. With a computer's shell prompt open it finds the
 #                                              computer by typing a marker `mkdir`; or give its ID. VR_WORLD names a world other than vrtest
@@ -50,6 +52,8 @@ ROOT=$PWD
 LOG=build/client-test.log
 STAMP=build/client-test.stamp
 SHOTS=build/client-shots
+# The log's size when `cmd` last sent (quick-wait-since): `wait chat --since-cmd` counts from it. `start` empties the log and removes it.
+CMD_MARK=build/client-test.cmd-mark
 OWN_DISPLAY=${DISPLAY:-:0}
 export DISPLAY=:99
 XT="python3 -I $ROOT/tools/client-test/xt.py"
@@ -229,6 +233,7 @@ start)
     pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
+    rm -f "$CMD_MARK"
     JOIN_FROM=0; [ -z "${VR_JOIN_LOG:-}" ] || JOIN_FROM=$(wc -l < "$VR_JOIN_LOG" 2>/dev/null || echo 0)
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
@@ -301,6 +306,7 @@ crop)
     ;;
 cmd)
     mark=$(stat -c %s "$LOG")
+    echo "$mark" > "$CMD_MARK"
     send "$2" || exit 1
     case "$2" in "/void_reclaimer scene "*) await_scene "$mark" ;; esac
     sleep 0.6
@@ -469,11 +475,31 @@ wait)
     limit=30
     case "$what" in
     chat)
-        text=${1:-}
-        [ -n "$text" ] || { echo "usage: quick.sh wait chat TEXT [TIMEOUT]" >&2; exit 2; }
-        num "${2:-}" && limit=$2
+        chat_usage() { echo "usage: quick.sh wait chat [--since-cmd | --since OFFSET] TEXT [TIMEOUT]" >&2; exit 2; }
         # Only what the log gained since this call began: the log keeps every earlier line, and one from an earlier check must not count.
-        mark=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
+        # --since-cmd counts from where the last `cmd` sent (a reply that came before the wait began is not missed), --since from a byte.
+        size=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
+        mark=$size
+        case "${1:-}" in
+        --since-cmd)
+            shift
+            saved=$(cat "$CMD_MARK" 2>/dev/null)
+            if [[ "$saved" =~ ^[0-9]+$ ]] && [ "$saved" -le "$size" ]; then
+                mark=$saved
+            else
+                # No `cmd` since the client started (or a log emptied since): nothing sent to count from, so from now, as with no flag.
+                echo "wait chat: no cmd sent since the client started; counting from now" >&2
+            fi ;;
+        --since)
+            [[ "${2:-}" =~ ^[0-9]+$ ]] || chat_usage
+            [ "$2" -le "$size" ] || { echo "wait chat: --since $2 is past the log's end ($size bytes): was the client restarted?" >&2; exit 2; }
+            mark=$2
+            shift 2 ;;
+        -*) chat_usage ;;
+        esac
+        text=${1:-}
+        [ -n "$text" ] || chat_usage
+        num "${2:-}" && limit=$2
         end=$(awk -v n="$EPOCHREALTIME" -v l="$limit" 'BEGIN { printf "%.3f", n + l }')
         while :; do
             line=$(tail -c +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a '\[CHAT\]' | grep -aF -m1 -- "$text")
@@ -540,7 +566,7 @@ wait)
         echo "in the world"
         ;;
     *)
-        echo "usage: quick.sh wait chat TEXT [T] | screen [NAME] [T] | still [SECONDS] [T] | world [T] | file PATH [T]" >&2
+        echo "usage: quick.sh wait chat [--since-cmd | --since OFFSET] TEXT [T] | screen [NAME] [T] | still [SECONDS] [T] | world [T] | file PATH [T]" >&2
         exit 2
         ;;
     esac

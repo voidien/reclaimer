@@ -128,6 +128,84 @@ class WaitChat(unittest.TestCase):
             self.assertEqual(f.wait('chat').returncode, 2)
 
 
+class WaitChatSince(unittest.TestCase):
+    """--since-cmd and --since (quick-wait-since): a reply that came after the command was sent, before the wait began, counts."""
+
+    def test_a_reply_after_the_last_cmd_counts(self):
+        with Folder() as f:
+            f.write('build/client-test.log', CHAT + 'Built test scene old\n')
+            # quick.sh cmd notes the log's size as it sends: here, after the old line.
+            f.write('build/client-test.cmd-mark', '%d\n' % os.path.getsize(os.path.join(f.root, 'build/client-test.log')))
+            f.write('build/client-test.log', CHAT + 'Built test scene arena\n', 'a')
+            result = f.wait('chat', '--since-cmd', 'Built test scene', '5')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stdout.strip(), 'Built test scene arena')
+            self.assertLess(result.took, 2)
+
+    def test_a_line_before_the_last_cmd_does_not_count(self):
+        with Folder() as f:
+            f.write('build/client-test.log', CHAT + 'Built test scene old\n')
+            f.write('build/client-test.cmd-mark', '%d\n' % os.path.getsize(os.path.join(f.root, 'build/client-test.log')))
+            result = f.wait('chat', '--since-cmd', 'Built test scene', '1')
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_no_cmd_counts_from_now_and_says_so(self):
+        with Folder() as f:
+            f.write('build/client-test.log', CHAT + 'Built test scene old\n')
+            result = f.wait('chat', '--since-cmd', 'Built test scene', '1')
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn('no cmd sent since the client started; counting from now', result.stderr)
+            # A mark past the log's end (the log emptied by a restart) is no mark.
+            f.write('build/client-test.cmd-mark', '99999\n')
+            result = f.wait('chat', '--since-cmd', 'Built test scene', '1')
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn('counting from now', result.stderr)
+            f.later(0.5, 'build/client-test.log', CHAT + 'Built test scene new\n', 'a')
+            self.assertEqual(f.wait('chat', '--since-cmd', 'Built test scene', '5').stdout.strip(), 'Built test scene new')
+
+    def test_since_an_offset(self):
+        with Folder() as f:
+            f.write('build/client-test.log', CHAT + 'Built test scene one\n')
+            middle = os.path.getsize(os.path.join(f.root, 'build/client-test.log'))
+            f.write('build/client-test.log', CHAT + 'Built test scene two\n', 'a')
+            self.assertEqual(f.wait('chat', '--since', '0', 'Built test scene', '2').stdout.strip(), 'Built test scene one')
+            self.assertEqual(f.wait('chat', '--since', str(middle), 'Built test scene', '2').stdout.strip(), 'Built test scene two')
+            result = f.wait('chat', '--since', '99999', 'Built test scene', '1')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('past the log', result.stderr)
+            self.assertEqual(f.wait('chat', '--since', 'x', 'Built', '1').returncode, 2)
+            self.assertEqual(f.wait('chat', '--bogus', 'Built', '1').returncode, 2)
+            self.assertEqual(f.wait('chat', '--since-cmd').returncode, 2)
+
+    def test_cmd_notes_the_size_and_start_clears_it(self):
+        quick = open(QUICK).read()
+        cmd = quick[quick.index('\ncmd)'):]
+        self.assertLess(cmd.index('> "$CMD_MARK"'), cmd.index('send "$2"'), 'the mark is the size before the command goes')
+        start = quick[quick.index(': > "$LOG"'):]
+        self.assertLess(start.index('rm -f "$CMD_MARK"'), start.index('./gradlew'))
+        with Folder() as f:
+            f.write('build/client-test.log', CHAT + 'hello\n')
+            # The stand-in game takes the command at once: the file is gone as the real game reads and removes it.
+            os.makedirs(os.path.join(f.root, 'run', 'debug'))
+            remover = threading.Thread(target=self._take, args=(f,))
+            remover.start()
+            env = dict(os.environ, PATH=os.path.join(f.root, 'bin') + os.pathsep + os.environ['PATH'])
+            subprocess.run(['bash', os.path.join(f.root, 'tools', 'client-test', 'quick.sh'), 'cmd', '/say x'], env=env, cwd=f.root,
+                           capture_output=True, text=True, timeout=30)
+            remover.join()
+            with open(os.path.join(f.root, 'build/client-test.cmd-mark')) as mark:
+                self.assertEqual(mark.read().strip(), str(len(CHAT + 'hello\n')))
+
+    @staticmethod
+    def _take(f):
+        path = os.path.join(f.root, 'run', 'debug', 'commands.txt')
+        for _ in range(100):
+            if os.path.exists(path):
+                os.remove(path)
+                return
+            time.sleep(0.05)
+
+
 class WaitScreen(unittest.TestCase):
     def test_a_screen_that_opens_ends_the_wait(self):
         with Folder() as f:
