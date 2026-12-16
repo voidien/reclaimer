@@ -24,6 +24,7 @@
 #                                     which needs runData, is left for the ship: the merge is undone), docs/recipes.md is not stale, and
 #                                     fastTest through tools/light.sh; then it stops, pushing nothing. A merge conflict or a stale list
 #                                     then costs a minute, not a place in the heavy queue.
+#   SHIP_UNCLOSED_MEANT=1 tools/ship.sh ...   lets through a branch tools/closes_check.py refuses (a name shared with an approved idea by chance)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (saved with export_answers, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
@@ -105,6 +106,14 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
     local me=99926166+voidien@users.noreply.github.com
     commit() { git -c user.name=voidien -c user.email="$me" commit -q -m "$1$trailer"; }
 
+    # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
+    # (owner, 2026-11-23, n1123n-fold-strikes-approved). It was a warning after the whole run, and three branches of 2026-12-15 landed
+    # without the line (75055ed22): now it refuses here, before the commit, reading the notes as the work tree holds them, and
+    # tools/heavy.sh asks it before a ship takes a ticket (the owner's "Build it" on n1216b-idea-ship-closes-refuse). How it decides:
+    # tools/closes_check.py. SHIP_UNCLOSED_MEANT=1 lets through a branch that only shares a name with an idea.
+    if [ -f tools/closes_check.py ] && ! python3 tools/closes_check.py; then
+        exit 1
+    fi
     git add -A
     if [ -n "$(git diff --cached --name-only)" ]; then
         commit "$subject" || exit 1
@@ -188,64 +197,6 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
                 echo "warning: the merge title opens with \"$opening\", which names no Mission Control section, so the page cannot place the merge. Open it with an area word, nearest: $(printf '%s\n' "$found" | sed -n 's/^nearest: //p') (tools/mission/sections.json)." >&2
             fi
         fi
-    fi
-    # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
-    # (owner, 2026-11-23, n1123n-fold-strikes-approved; idea 12 of the Mission Control round 3, ship-closes-hint). The hint fires only when
-    # the branch's slug is, or ends the id of, an open line under "## Build it" in docs/approved-ideas.md (or an answered Build-it row in
-    # docs/history/running-decisions-answered.md), or that id (whole word) is in the note's first heading; and no Closes line names it. Ids
-    # cited in passing in the body never trigger it. Closes lines are read with progress_fold.closings, so this and the fold agree.
-    # Warned, never stopped.
-    if [ -f tools/progress_fold.py ]; then
-        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
-        # shellcheck disable=SC2086
-        python3 - "$branch" $notes >&2 <<'PYEOF' || true
-import pathlib, re, subprocess, sys
-sys.path.insert(0, "tools")
-try:
-    import progress_fold as pf
-except Exception:  # a copy that is not a module (a stand-in in a test): nothing to hint with
-    sys.exit(0)
-
-slug, notes = sys.argv[1], sys.argv[2:]
-if not notes:
-    sys.exit(0)
-whole = lambda ident: re.compile(r"(?<![\w-])" + re.escape(ident) + r"(?![\w-])")
-open_ids = []
-approved = pathlib.Path("docs/approved-ideas.md")
-if approved.is_file():
-    inside = False
-    for line in approved.read_text().splitlines():
-        if line.startswith("## "):
-            inside = line.strip() == "## Build it"
-        elif inside:
-            m = re.match(r"- \(([^()]*)\)", line)  # a struck line starts "- ~~", so it never matches
-            if m:
-                open_ids += [part.strip() for part in m.group(1).split(",") if part.strip()]
-answered = pathlib.Path("docs/history/running-decisions-answered.md")
-if answered.is_file():
-    for line in answered.read_text().splitlines():
-        m = re.match(r"- `([^`]+)`", line)
-        if m and "**Build it**" in line:
-            open_ids.append(m.group(1))
-for note in notes:
-    if not pathlib.Path(note).is_file():  # a note the fold already removed
-        continue
-    text = pathlib.Path(note).read_text()
-    head = next((ln for ln in text.splitlines() if ln.startswith("## ")), "")
-    try:
-        closed = set(pf.closings(text))
-    except ValueError:  # a note the fold's own check refuses: that check says why
-        continue
-    for ident in dict.fromkeys(open_ids):
-        if ident in closed:
-            continue
-        if not (slug == ident or ident.endswith("-" + slug) or whole(ident).search(head)):
-            continue
-        done = subprocess.run(["git", "grep", "-qE", r"Closes:.*(^|[^A-Za-z0-9_-])" + re.escape(ident) + r"([^A-Za-z0-9_-]|$)",
-                               "origin/main", "--", "docs", "PROGRESS.md"], capture_output=True).returncode == 0
-        if not done:
-            print(f'warning: This branch seems to build approved idea {ident}; add "Closes: {ident}" to its note so it leaves the approved list when it lands.')
-PYEOF
     fi
     # A rule addons rely on, reworded, can leave its old words in another doc (owner, 2026-12-03, n1203s-i-ship-old-wording: escape-veto-high's
     # reviewer found two copies of "highest priority" the builder missed). The note names the retired words ('Old wording: "..."; "..."'),

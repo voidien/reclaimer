@@ -665,5 +665,16 @@ check "and runs no step and takes no ticket" "0|0" "$(wc -l < "$tmp/co-order")|$
 (cd "$tmp/co" && bash "$heavy" --checks > /dev/null 2>&1); status=$?
 check "a list in step goes on to the steps" "0|gradlew compileTestJava fastTest -q|verify" "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"
 
+# A ship whose branch misses a Closes line is refused before it takes a ticket (n1216b-idea-ship-closes-refuse): heavy.sh asks the
+# ship's own checkout's tools/closes_check.py, and a ship it passes runs as any job.
+mkdir -p "$tmp/sc/tools"
+printf '#!/bin/sh\necho shipped >> "%s/sc-ran"\n' "$tmp" > "$tmp/sc/tools/ship.sh"
+chmod +x "$tmp/sc/tools/ship.sh"
+printf 'import os, sys\nsys.exit(int(os.environ.get("VR_TEST_CLOSES_EXIT", "0")))\n' > "$tmp/sc/tools/closes_check.py"
+rm -f "$tmp/sc-ran"
+check "a ship missing its Closes line is refused before the queue" 1 "$(cd "$tmp/sc" && VR_TEST_CLOSES_EXIT=1 bash "$heavy" bash tools/ship.sh a b c >/dev/null 2>&1; echo $?)"
+check "and runs nothing and takes no ticket" "no|0" "$([ -e "$tmp/sc-ran" ] && echo ran || echo no)|$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+check "a ship with its Closes line runs" "0|shipped" "$(cd "$tmp/sc" && bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1; echo $?)|$(cat "$tmp/sc-ran" 2>/dev/null)"
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
