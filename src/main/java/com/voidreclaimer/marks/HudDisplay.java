@@ -7,6 +7,7 @@ import com.voidreclaimer.api.display.DisplayTarget;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -102,6 +103,20 @@ public final class HudDisplay implements DisplayTarget {
     public Edit put(DisplayComputer computer, String name, String layer, String id, Map<?, ?> object) {
         HudTables.Read<HudTables.Spec> read = HudTables.object(object);
         return () -> why(ProgramHud.put(computer.server(), caller(computer), layer, id, read.value(), read.why()));
+    }
+
+    /** One change on the panel ({@link ProgramHud#putAll}), its tables read here; sent as {@code hud}'s next {@code HudPanelsPayload}. */
+    @Override
+    public Batch putAll(DisplayComputer computer, String name, String layer, SortedMap<String, Map<?, ?>> objects) {
+        Map<String, HudTables.Read<HudTables.Spec>> read = new LinkedHashMap<>();
+        objects.forEach((id, object) -> read.put(id, HudTables.object(object)));
+        return () -> ProgramHud.putAll(computer.server(), caller(computer), layer, read);
+    }
+
+    /** One for each row and gauge a computer could show, its most layers: every object holds a row or a slot of its own. */
+    @Override
+    public int mostInBatch() {
+        return ProgramHud.mostLayers();
     }
 
     @Override

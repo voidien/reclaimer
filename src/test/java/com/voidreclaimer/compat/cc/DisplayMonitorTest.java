@@ -483,6 +483,25 @@ class DisplayMonitorTest {
     }
 
     @Test
+    void putAllPutsAWholeBatchOrNothingWithTheFirstRefusedId() throws IOException {
+        assertEquals(List.of("true", "true", "false unsupported d", "false bad_object e", "true", "false no_such_layer",
+                "false " + Displays.TOO_MANY_OBJECTS, "false", "x  |000|fff", "y  |000|fff"), run("__monitor(\"right\", 3, 2)", """
+                local screen = display.get("right")
+                note(screen.setLayer("a", { public = true }))
+                note(screen.putAll("a", { b = { kind = "text", y = 2, text = "y" }, a = { kind = "text", text = "x" } }))
+                note(screen.putAll("a", { c = { kind = "text", text = "z" }, d = { kind = "circle" } }))
+                note(screen.putAll("a", { c = { kind = "text", text = "z" }, e = { kind = "text", text = "q", x = "no" } }))
+                note(screen.putAll("a", {}))
+                note(screen.putAll("gone", { a = { kind = "text", text = "x" } }))
+                local many = {}
+                for i = 1, 257 do many["o" .. i] = { kind = "text", text = "m" } end
+                note(screen.putAll("a", many))
+                note((pcall(screen.putAll, "a", { { kind = "text", text = "z" } })))
+                show("right")
+                """), "a batch is put whole; one refused object (an unsupported kind first) leaves the monitor as it was and names its id");
+    }
+
+    @Test
     void theMonitorsRefusalWordsAreTheCoresWords() throws IOException {
         assertEquals(List.of(Displays.UNSUPPORTED, Displays.NO_DISPLAY, ArScene.NO_SUCH_GROUP, ArScene.NO_SUCH_SHAPE, ArScene.TOO_MANY_GROUPS,
                 ArScene.FULL, ArScene.BAD_SHAPE, ArScene.BAD_GROUP, ArScene.UNNAMED, ArScene.BAD_NAME, String.valueOf(ArScene.LONGEST_NAME)),

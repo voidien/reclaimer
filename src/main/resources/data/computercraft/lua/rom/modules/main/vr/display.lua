@@ -1,7 +1,7 @@
 -- vr.display: CC: Tweaked's monitors as displays of the global `display` ("help vr/display-api"). The file
 -- /rom/autorun/void_reclaimer_display.lua installs it once as a computer starts: display.list() then also names every monitor
 -- attached to this computer, by its peripheral name, and display.get(name) gives a handle on one with the core every display shares
--- (getType, getCapabilities, getSize, getLimits, clear, setLayer, put, remove, removeLayer). The scene is kept here, in Lua, and the
+-- (getType, getCapabilities, getSize, getLimits, clear, setLayer, put, putAll, remove, removeLayer). The scene is kept here, in Lua, and the
 -- monitor is drawn again with its own term calls (blit) after each change; nothing else of the monitor or of term is changed, so a
 -- program that never calls display draws on its monitors as it always has.
 --
@@ -33,6 +33,7 @@ M.NO_SUCH_LAYER = "no_such_layer"
 M.NO_SUCH_OBJECT = "no_such_object"
 M.TOO_MANY_LAYERS = "too_many_layers"
 M.FULL = "full"
+M.TOO_MANY_OBJECTS = "too_many_objects"
 M.BAD_OBJECT = "bad_object"
 M.BAD_LAYER = "bad_layer"
 M.UNNAMED = "unnamed"
@@ -436,6 +437,54 @@ function M.monitor(name, peripherals)
       scene.objects = scene.objects + 1
     end
     layer.objects[id] = o
+    if not redraw(monitor) then return false, M.DETACHED end
+    return true
+  end
+
+  --- Puts every object of `objects` (id to object table) in the layer as one change, checked whole as the core's `putAll` is:
+  -- an unsupported kind anywhere first, then each object in id order; one refused, nothing changes: false, why and its id.
+  function handle.putAll(layerName, objects)
+    argument(layerName, 1, "string")
+    argument(objects, 2, "table")
+    local ids = {}
+    for id, value in pairs(objects) do
+      if type(id) ~= "string" then error("bad argument #2 (the ids must be strings, got " .. type(id) .. ")", 2) end
+      if type(value) ~= "table" then error("bad argument #2 (each object must be a table, got " .. type(value) .. ")", 2) end
+      ids[#ids + 1] = id
+    end
+    if #ids == 0 then return true end
+    if #ids > M.OBJECTS then return false, M.TOO_MANY_OBJECTS end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+      local kind = objects[id].kind
+      if type(kind) == "string" and not contains(M.KINDS, kind) then return false, M.UNSUPPORTED, id end
+    end
+    local made = {}
+    for _, id in ipairs(ids) do
+      local o, why = M.object(objects[id])
+      if not o then return false, why, id end
+      made[id] = o
+    end
+    local monitor = reach()
+    if not monitor then return false, M.DETACHED end
+    local layer = scene.layers[layerName]
+    if not layer then return false, M.NO_SUCH_LAYER end
+    local count = scene.objects
+    for _, id in ipairs(ids) do
+      local why = M.badName(id)
+      if why then return false, why, id end
+      if not layer.objects[id] then
+        count = count + 1
+        if count > M.OBJECTS then return false, M.FULL, id end
+      end
+    end
+    for _, id in ipairs(ids) do
+      if not layer.objects[id] then
+        layer.order[#layer.order + 1] = id
+        scene.objects = scene.objects + 1
+      end
+      layer.objects[id] = made[id]
+    end
     if not redraw(monitor) then return false, M.DETACHED end
     return true
   end

@@ -2,6 +2,7 @@ package com.voidreclaimer.marks;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.compat.cc.ComputerBoots;
 import com.voidreclaimer.marks.ar.ArScene;
@@ -10,6 +11,7 @@ import com.voidreclaimer.network.PlayerCache;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -200,17 +202,40 @@ public final class ProgramHud {
     /** Puts the object {@code spec} (null: {@code refusal}, its table was bad) in the layer {@code layer} as {@code id}, placed by the limits now. */
     public static Result put(MinecraftServer server, Caller caller, String layer, String id, @Nullable HudTables.Spec spec, @Nullable String refusal) {
         return draw(server, caller, (panels, boot) -> {
-            if (spec == null) {
-                return refusal;
-            }
-            String badName = named(id);
-            if (badName != null) {
-                return badName;
-            }
-            HudTables.Read<HudScene.Item> placed = spec.place(Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
-            return placed.value() == null ? placed.why()
-                    : panels.putObject(caller.id(), boot, caller.title(), layer, id, placed.value(), Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+            ProgramPanels.Entry entry = entry(id, spec, refusal);
+            return entry.item() == null ? entry.why()
+                    : panels.putObject(caller.id(), boot, caller.title(), layer, id, entry.item(), Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
         });
+    }
+
+    /**
+     * Puts every one of {@code objects} (id to its read table, in id order) in the layer {@code layer} as one change toward the rate,
+     * refused whole ({@link ProgramPanels#putObjects}; the {@code display-putall} PR). Null when done, or the refusal: the first refused
+     * object's with its id, or the call's ({@link #TOO_FAST}, {@link #STOPPED}, the reach's) with none.
+     */
+    public static @Nullable DisplayTarget.Refusal putAll(MinecraftServer server, Caller caller, String layer,
+            Map<String, HudTables.Read<HudTables.Spec>> objects) {
+        DisplayTarget.Refusal[] refused = {null};
+        Result result = draw(server, caller, (panels, boot) -> {
+            List<ProgramPanels.Entry> entries = new ArrayList<>();
+            objects.forEach((id, read) -> entries.add(entry(id, read.value(), read.why())));
+            refused[0] = panels.putObjects(caller.id(), boot, caller.title(), layer, entries, Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+            return refused[0] == null ? null : refused[0].why();
+        });
+        return result.done() ? null : refused[0] != null ? refused[0] : new DisplayTarget.Refusal(result.why(), null);
+    }
+
+    /** The object {@code id} placed by the limits now, or why not: its table's {@code refusal} (no {@code spec}), its name's, its place's. */
+    private static ProgramPanels.Entry entry(String id, @Nullable HudTables.Spec spec, @Nullable String refusal) {
+        if (spec == null) {
+            return new ProgramPanels.Entry(id, null, refusal);
+        }
+        String badName = named(id);
+        if (badName != null) {
+            return new ProgramPanels.Entry(id, null, badName);
+        }
+        HudTables.Read<HudScene.Item> placed = spec.place(Config.CC_HUD_LINES.get(), Config.CC_HUD_GAUGES.get());
+        return new ProgramPanels.Entry(id, placed.value(), placed.why());
     }
 
     /** Takes the object {@code id} out of the computer's layer {@code layer}. */

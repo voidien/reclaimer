@@ -10,12 +10,17 @@ import com.voidreclaimer.marks.HudScene;
 import com.voidreclaimer.marks.PlayerWaypoints;
 import com.voidreclaimer.marks.ProgramHud;
 import com.voidreclaimer.marks.ProgramPanel;
+import com.voidreclaimer.marks.ProgramPanels;
 import com.voidreclaimer.marks.Waypoint;
+import com.voidreclaimer.api.display.DisplayComputer;
+import com.voidreclaimer.api.display.DisplayTarget;
+import com.voidreclaimer.marks.ar.ArEdits;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.marks.ar.ArScene;
 import com.voidreclaimer.marks.ar.ArShape;
 import com.voidreclaimer.marks.ar.ProgramAr;
+import com.voidreclaimer.marks.ar.WorldDisplay;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.marks.display.DisplayChange;
 import com.voidreclaimer.network.DisplayScenePayload;
@@ -25,6 +30,9 @@ import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,6 +70,7 @@ public final class CCDisplayGameTests {
     private static final int REAL_HUD = 1_271_001;
     private static final int REAL_NO_LINK = 1_272_001;
     private static final int REAL_HUD_RATE = 1_273_001;
+    private static final int REAL_HUD_BATCH = 1_274_001;
     private static final int REAL_REBIND = 1_265_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
@@ -523,6 +532,87 @@ public final class CCDisplayGameTests {
     }
 
     /**
+     * {@code putAll} on the {@code "hud"} display (the {@code display-putall} PR; the rule {@code docs/CC_PERIPHERALS.md} and
+     * {@code help vr/display-api} state): a program refreshes 12 lines with one {@code putAll} three times within a second, each one change
+     * toward {@code hud}'s 10 a second, never {@code too_fast}. A batch with one row another object holds is refused whole, naming that
+     * id, and leaves the panel as it was; an unsupported kind names its id; an empty table and one past the display's 24 objects count
+     * nothing. So the layer, the three refreshes and the refused batch are 5 of the 10, 5 {@code remove}s are the rest, and the next
+     * {@code putAll} is {@code too_fast}. All at once, so the second never runs out in a slow run.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerRefreshesTwelveHudLinesWithPutAllAsOneChangeEach(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_274_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_HUD_BATCH, player, NOTE + """
+                        local h = display.get("hud")
+                        local function lines(tag)
+                          local t = {}
+                          for i = 1, 12 do t[string.format("l%02d", i)] = { kind = "text", row = i, text = tag .. " " .. i } end
+                          return t
+                        end
+                        local tooMany = {}
+                        for i = 1, 25 do tooMany["x" .. i] = { kind = "text", row = 1 } end
+                        local steps = {
+                          function() return h.setLayer("lines") end,
+                          function() return h.putAll("lines", lines("a")) end,
+                          function() return h.putAll("lines", lines("b")) end,
+                          function() return h.putAll("lines", lines("c")) end,
+                          function() return h.putAll("lines", { l01 = { kind = "text", row = 1, text = "changed" }, zz = { kind = "text", row = 2 } }) end,
+                          function() return h.putAll("lines", { a = { kind = "text", row = 13 }, b = { kind = "box" }, c = { kind = "box" } }) end,
+                          function() return h.putAll("lines", {}) end,
+                          function() return h.putAll("lines", tooMany) end,
+                        }
+                        for i = 1, 5 do steps[#steps + 1] = function() return h.remove("lines", "none" .. i) end end
+                        steps[#steps + 1] = function() return h.putAll("lines", lines("d")) end
+                        local got, calls = {}, {}
+                        for i, step in ipairs(steps) do
+                          calls[i] = function()
+                            local r = table.pack(step())
+                            local out = {}
+                            for j = 1, r.n do out[j] = tostring(r[j]) end
+                            got[i] = table.concat(out, " ")
+                          end
+                        end
+                        parallel.waitForAll(table.unpack(calls))
+                        for i = 1, #steps do note(got[i]) end
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        String expected = String.join("\n", "true", "true", "true", "true", "false " + ProgramPanels.TAKEN + " zz", "false unsupported b", "true",
+                                "false " + Displays.TOO_MANY_OBJECTS, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE,
+                                "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, "false too_fast");
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        ProgramPanel panel = ProgramHud.panels(player.getUUID()).stream().filter(p -> p.computer() == REAL_HUD_BATCH).findFirst()
+                                .orElse(null);
+                        List<String> shown = panel == null ? List.of() : panel.lines().stream().map(line -> line.index() + " " + line.text()).toList();
+                        List<String> wanted = java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> i + " c " + i).toList();
+                        helper.assertTrue(shown.equals(wanted), "the player's panel shows " + shown);
+                        HudScene scene = ProgramHud.scene(player.getUUID(), REAL_HUD_BATCH);
+                        helper.assertTrue(scene != null && scene.layer("lines").objects().size() == 12,
+                                "the scene's layer holds " + (scene == null ? null : scene.layer("lines").objects().keySet()));
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
      * With no HUD Link the {@code "hud"} display is out of reach: {@code display.list()} is empty and {@code display.get("hud")} gives
      * {@code nil, "no_display"} with why, as {@code hud.isLinked()} says it ({@code no_link}).
      */
@@ -566,7 +656,9 @@ public final class CCDisplayGameTests {
     /**
      * Computers placed by hand, called as the API calls: a vessel's frame on no vessel is {@code no_vessel}; one computer's 21st change in a
      * second is too fast, and {@code clear} still goes through; another computer draws on; and when the Mk II comes out of the core, every
-     * computer's shapes go and the client is told to clear them all.
+     * computer's shapes go and the client is told to clear them all. A {@code putAll} of two boxes sends each as a {@code Put}; one with a
+     * bad shape sends nothing and leaves the scene as it was, and one of more boxes than the rate a second through {@link WorldDisplay}
+     * is one change, put in the layer it names (display-putall).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRateNoVesselAndTheMk2LeavingTheCore(GameTestHelper helper) {
@@ -590,6 +682,29 @@ public final class CCDisplayGameTests {
             helper.assertTrue(!ProgramAr.scene(player.getUUID(), fast.id()).groups().get("g").shapes().containsKey("one more"), "a change too fast was drawn");
             helper.assertTrue(ProgramAr.setGroup(server, other, "g", ArGroup.Options.NONE, () -> null).done()
                     && ProgramAr.add(server, other, "g", "s", ArShape.of(new ArShape.Box(0, 0, 0, 1, 1, 1))).done(), "another computer shared the rate");
+            // putAll (display-putall): its objects reach the client as one Put each; one refused object leaves the scene and the client alone.
+            ArShape box = ArShape.of(new ArShape.Box(0, 0, 0, 1, 1, 1));
+            int before = sent.size();
+            helper.assertTrue(ProgramAr.addAll(server, other, "g", List.of(new ArEdits.Entry("b1", box, ArScene.BAD_SHAPE),
+                    new ArEdits.Entry("b2", box, ArScene.BAD_SHAPE))) == null, "a batch of two boxes was refused");
+            List<String> put = changes(sent).subList(before, sent.size()).stream()
+                    .map(change -> change instanceof DisplayChange.Put one ? one.id() : change.toString()).toList();
+            helper.assertTrue(put.equals(List.of("b1", "b2")), "the batch sent " + put);
+            DisplayTarget.Refusal refused = ProgramAr.addAll(server, other, "g", List.of(new ArEdits.Entry("b3", box, ArScene.BAD_SHAPE),
+                    new ArEdits.Entry("b4", null, ArScene.BAD_SHAPE)));
+            helper.assertTrue(new DisplayTarget.Refusal(ArScene.BAD_SHAPE, "b4").equals(refused)
+                            && !ProgramAr.scene(player.getUUID(), other.id()).groups().get("g").shapes().containsKey("b3") && sent.size() == before + 2,
+                    "a batch with a bad shape gave " + refused + " and sent " + (sent.size() - before));
+            // One putAll of more boxes than the world's changes a second, through the display as the handle calls it: one change, in its layer.
+            SortedMap<String, Map<?, ?>> many = new TreeMap<>();
+            for (int i = 0; i < rate + 5; i++) {
+                many.put("m" + i, Map.of("kind", "box"));
+            }
+            DisplayComputer computer = new DisplayComputer(server, other.id(), null, other.boot(), level, at.south(4));
+            DisplayTarget.Refusal manyRefused = new WorldDisplay().putAll(computer, WorldDisplay.NAME, "g", many).apply();
+            helper.assertTrue(manyRefused == null
+                            && ProgramAr.scene(player.getUUID(), other.id()).groups().get("g").shapes().keySet().containsAll(many.keySet()),
+                    "a putAll of " + many.size() + " boxes gave " + manyRefused);
             helper.assertTrue(ProgramAr.clear(server, fast).done() && ProgramAr.scene(player.getUUID(), fast.id()) == null, "clear was counted toward the rate");
             helper.assertTrue(ProgramAr.setGroup(server, fast, "back", ArGroup.Options.NONE, () -> null).why().equals(ProgramHud.TOO_FAST),
                     "a change after the clear was not too fast");

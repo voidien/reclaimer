@@ -34,7 +34,15 @@ public final class ReplicatorPrices {
      * </ol>
      */
     public static Chosen choose(ReplicatorRecipe recipe, DustData dust, List<ItemStack> inventory) {
-        RecipeInputs.Plan plan = RecipeInputs.plan(inventory, recipe.inputs());
+        return choose(recipe, dust, inventory, 0);
+    }
+
+    /**
+     * {@link #choose(ReplicatorRecipe, DustData, List)} over a row whose first {@code first} slots are spent before the rest
+     * ({@link RecipeInputs#plan(List, List, int)}): the inventory before the core's HUD Link ({@link CoreLinkPay}).
+     */
+    public static Chosen choose(ReplicatorRecipe recipe, DustData dust, List<ItemStack> inventory, int first) {
+        RecipeInputs.Plan plan = RecipeInputs.plan(inventory, recipe.inputs(), first);
         if (recipe.dustOnly().isEmpty()) {
             return new Chosen(recipe, plan, false);
         }
