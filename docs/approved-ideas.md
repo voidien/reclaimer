@@ -1025,6 +1025,14 @@ From the agent's read; none built (the first two change what the code does, the 
 - (n1212c-idea-seat-refuses-while-away) **A seat refuses new links while its player is away:** `uplink.taken` while `SeatsAway` holds a line for that seat, so a second player cannot take a seat whose player is away (the root of the review's should; today it also leaves two links on one seat when the first returns). A gameplay rule, the owner's call (the reviewer's idea).
   - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-seat-refuses-while-away`): A seat refuses new links while its player is away: **Later** Later (2026-12-12 late, as recommended): stays in the approved list.
 
+### Moved from "Ideas for the owner" on 2026-12-15
+
+- (n1213a-idea-server-guest-gravity) **Stop the server running vanilla gravity and travel on a guest whose client flies it** (the rejoin-drift builder's idea): the server's copy of a carried guest's speed grows to -73 b/s, and at a tick's end it has the guest up to 3.7 blocks inside the deck; that set off the stuck relief in the rejoin drift, and the same wrong reading can hit any other server check made then (harm, speed checks, the recorder's facts). A change to how the server moves players: risky, so asked. (section: blackholes)
+  - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1213a-idea-server-guest-gravity`): Stop the server running vanilla gravity on a guest whose client flies it: **Later (recommended)** Left for later.
+- (n1213a-idea-holdack) **`/vrclient holdack <ticks>`: hold this client's teleport ack** (the reviewer's idea), so vanilla's teleport resend comes in every look rather than by timing (1 of 7 looks); the rejoin drift's resend case could then be seen fixed. Client only, but it holds a network packet: asked, not under the standing yes. (section: debug)
+  - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1213a-idea-holdack`): `/vrclient holdack <ticks>`: hold this client's teleport ack: **Later (recommended)** Left for later.
+
+
 
 
 

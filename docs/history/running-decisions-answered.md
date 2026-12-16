@@ -2,6 +2,86 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-15: 12 answers
+
+- `n1215l-hud2d-kinds` What a text and a gauge are on the HUD: **Keep: as built (recommended)** kept as built
+- `n1215l-hud2d-target` What the "hud" display is: **Keep: as built (recommended)** kept as built
+- `n1215l-da-arrender-f1` AR and F1: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-text` How text is drawn: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-arrow` An arrow's head: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-depth` AR shapes and depth: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-shade` How AR shapes are shaded: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-body` Where the body and head frames sit: **Keep (recommended)** kept as built
+- `n1215l-da-arrender-turns` How a layer's turns are read: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-scene-in-panels` The HUD scene lives beside the panel: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-handle` The HUD handle is a subclass: **Keep (recommended)** kept as built
+- `n1215l-da-hud2d-payload` The HUD keeps its own payload: **Keep (recommended)** kept as built
+
+## Moved 2026-12-15: 28 answers
+
+- `n1215l-display-rebind-no-vessel` A keep when a vessel is not in your world: **Keep: refused with no_vessel (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-true-wins` keepWorld with a false keepPlace or keepTurn: **Keep: a true keep wins (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-hidden` A keep on a hidden layer: **Keep: hidden layers keep too (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-given-wins` A place or turn given with a keep: **Keep: what is given wins, field by field (recommended)** Kept as built in display-rebind.
+- `n1215l-display-rebind-no-change` A keep with no frame change: **Keep: does nothing (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-reader` The keeps have their own reader: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-poses` The server's frames match the renderer's: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-rebind-angles` How a kept turn is written: **Keep (recommended)** Kept as built in display-rebind.
+- `n1215l-da-dcore-rate` What counts toward the rate: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-vessel` vessel = false: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-bad-types` Wrong types inside tables: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-defaults` Object defaults: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-per-change` Single changes on the wire: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-names` Packages and class names: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-wire-id` Changes name their display: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-first-wins` A name two targets give: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-one-interface` One target interface: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-da-dcore-threads` Tables read on the computer thread: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-args` Argument order: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-shown` A hidden layer: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-handle` Handles and isReady: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-unsupported` When unsupported is answered: **Keep (recommended)** Kept as built in display-core.
+- `n1215l-display-core-frames` Frames of the world: **Keep: four frame words (recommended)** Kept as built in display-core.
+- `n1215l-display-core-words` Refusal words: **Rename them to layer/object words now (recommended)** Being built: display-words renames them to layer and object words (no_such_layer, too_many_layers, bad_layer, no_such_object, bad_object).
+- `n1215l-display-core-limits` getLimits() keys: **Keep: display words, config ids unchanged (recommended)** Kept as built in display-core.
+- `n1215l-display-core-size` The world's getSize(): **Keep: nil for the world (recommended)** Kept as built in display-core.
+- `n1215l-display-core-caps` What getCapabilities() holds: **Keep: these six keys (recommended)** Kept as built in display-core.
+- `n1215l-display-core-type` getType() gives the full id: **Keep: the full id (recommended)** Kept as built in display-core.
+
+## Moved 2026-12-15: 31 answers
+
+- `n1215j-da-arrender-hudgate` hudgate says whether AR is drawn: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-icon` Placeholder icon: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-no-dust-only` No dust-alone price: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-words` Mk II tooltip: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-socket-offer` Body tab offers the Mk II: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-swap-slot` Where the Mk I goes: **Keep (recommended)** Kept as built.
+- `n1215j-da-mk2-swap-rule` Only an upgrade swaps: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-shape-frame` AR shape and group frame: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-ceilings` AR config ceilings: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-add-needs-group` AR add needs a group: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-colour` AR colour's extra bits: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-refusals` Two more AR refusals: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-bounds` AR shape bounds: **Keep (recommended)** Kept as built.
+- `n1215j-ar-mk2-recipe` Mk II placeholder recipe: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-kinds-fixed` AR kinds a fixed set: **Keep (recommended)** Kept as built.
+- `n1215j-da-ar-triangles` AR triangle weights: **Keep (recommended)** Kept as built.
+- `n1215j-da-help-width` Model line fits the screen: **Keep (recommended)** Kept as built.
+- `n1215j-da-prefix-caps` Caps on the cached prefix: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-stop` Budget stops between requests: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-per-conversation` Budget per conversation: **Keep (recommended)** Kept as built.
+- `n1215j-da-budget-counts-all` Budget counts every token: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-index` Index names the sheet: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-source` Cheat sheet written once: **Keep (recommended)** Kept as built.
+- `n1215j-da-sheet-block` Cheat sheet's own block: **Keep (recommended)** Kept as built.
+- `n1215j-da-voice-unknown` Unknown voice refused: **Keep (recommended)** Kept as built.
+- `n1215j-da-voice-chat-text` The chat voice's wording: **Keep (recommended)** Kept as built.
+- `n1215j-da-monitor-start-blank` Monitor copy starts blank: **Keep (recommended)** Kept as built.
+- `n1215j-da-monitor-format` Monitor text after the screen: **Keep (recommended)** Kept as built.
+- `n1215l-mk2-core-take` When the Mk II job takes the fitted Mk I: **At queue time; the Mk II fitted back into the core when done (recommended)** Being built that way in mk2-recipe-core.
+- `n1215l-idea-mk2-recipe-core` Idea: the Mk II recipe and the fitted Mk I: **Build it: the recipe takes the fitted Mk I from the core** Being built: mk2-recipe-core (queue takes the fitted Mk I when the inventory has none; the Mk II is fitted back into that core when done; rows n1215l-mk2-core-*).
+- `n1215l-display-hud-retire` How hud is retired: **Remove it at once in its own PR, no wrapper (recommended)** Planned: display-hud-retire right after display-hud2d (docs/design/ui.md, "Display scene API").
+
 ## Moved 2026-12-14: 12 answers
 
 - `n1215a-ar-interact` Can you interact with a shape: **Looking and clicking** Goes into the HUD Link Mk II AR plan; nothing built yet: looking at a shape and clicking it each give the program an event naming it
