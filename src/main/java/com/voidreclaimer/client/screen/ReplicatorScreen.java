@@ -75,6 +75,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int INPUT_DETAIL_LINES = 3;
     /** The most lines the reason a design can't be queued takes at the top of the detail box. */
     private static final int WHY_LINES = 2;
+    /** The most lines the "comes from your core" line takes (mk2-recipe-core): its point, the HUD going off, is in its second half. */
+    private static final int FROM_CORE_LINES = 5;
     private static final int INPUT_ROW_TOP = 33;
     private static final int INPUT_WIDTH = 44;
     private static final int COST_GAP = 5;
@@ -516,8 +518,22 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 return alone;
             }
         }
-        return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST),
-                com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()));
+        com.voidreclaimer.replicator.CoreLinkPay.Row row = payRow(player);
+        return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), row.stacks(), row.inventory());
+    }
+
+    /** What the Replicator pays from, as the server reads it: the inventory, then the HUD Link a working core carries ({@code CoreLinkPay}). */
+    private static com.voidreclaimer.replicator.CoreLinkPay.Row payRow(LocalPlayer player) {
+        return com.voidreclaimer.replicator.CoreLinkPay.row(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()),
+                com.voidreclaimer.body.HudLinks.working(com.voidreclaimer.body.Bodies.data(player)));
+    }
+
+    /** The line saying {@code recipe} takes the HUD Link from the core, or null when the price paid now does not. */
+    @Nullable
+    private String fromCoreLine(ReplicatorRecipe recipe) {
+        var chosen = pricing(recipe, minecraft.player);
+        boolean makesLink = recipe.results().stream().anyMatch(com.voidreclaimer.api.body.HudLink::isLink);
+        return com.voidreclaimer.replicator.CoreLinkPay.lineKey(payRow(minecraft.player).takesCore(chosen.plan()), makesLink);
     }
 
     /** {@code recipe} as it would be paid now: its dust-only price as a recipe of its own when that is the price the body pays. */
@@ -894,6 +910,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             y += shown * 9;
             room -= shown;
         }
+        String fromCore = plain ? null : fromCoreLine(selected.value());
+        if (fromCore != null) {
+            // The price takes the HUD Link fitted in the core (n1215l-idea-mk2-recipe-core): say so, as the HUD goes off with it.
+            // Up to four lines, and the whole on hover: its point (the HUD goes off) is in its second half.
+            Component line = Component.translatable(fromCore);
+            CutLines cut = drawCut(graphics, line, x, y, FROM_CORE_LINES, Kit.DIM);
+            if (over(cut, x, y, mouseX, mouseY)) {
+                hover = line;
+            }
+            y += cut.shown() * 9;
+            room -= cut.shown();
+        }
         if (why != null) {
             CutLines cut = drawCut(graphics, why, x, y, WHY_LINES, Kit.CAUTION);
             if (over(cut, x, y, mouseX, mouseY)) {
@@ -934,7 +962,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int inputX = inputX(i);
             int inputY = inputY(i);
             int needed = inputs.get(i).count();
-            int held = com.voidreclaimer.replicator.RecipeInputs.held(com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory()), inputs.get(i));
+            // A HUD Link fitted in a working core counts as held: the Replicator takes it from there when the inventory has none.
+            int held = com.voidreclaimer.replicator.RecipeInputs.held(payRow(minecraft.player).stacks(), inputs.get(i));
             Kit.slot(graphics, inputX - 1, inputY - 1, false);
             graphics.renderItem(shown[0], inputX, inputY);
             graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, plain ? Kit.DIM : held >= needed ? Kit.TEXT : Kit.CAUTION, false);
@@ -968,7 +997,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Nullable
     private Component whyNot(ReplicatorRecipe recipe, ReplicatorData data) {
         var access = minecraft.level.registryAccess();
-        var slots = com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory());
+        var slots = payRow(minecraft.player).stacks();
         List<com.voidreclaimer.replicator.WhyNot.ItemShort> items = new ArrayList<>();
         for (var input : recipe.inputs()) {
             ItemStack[] shown = input.getItems();

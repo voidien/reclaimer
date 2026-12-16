@@ -63,6 +63,13 @@ public final class HudScene {
 
     private final Map<String, Layer> layers = new LinkedHashMap<>();
 
+    /** A copy whose layers are its own: what a batch refused whole is put back to ({@link ProgramPanels#putObjects}). */
+    HudScene copy() {
+        HudScene out = new HudScene();
+        layers.forEach((name, layer) -> out.add(name, layer.shown).objects.putAll(layer.objects));
+        return out;
+    }
+
     public boolean isEmpty() {
         return layers.isEmpty();
     }

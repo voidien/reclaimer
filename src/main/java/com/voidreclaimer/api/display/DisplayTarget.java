@@ -1,7 +1,9 @@
 package com.voidreclaimer.api.display;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import javax.annotation.Nullable;
 
 /**
@@ -14,7 +16,7 @@ import javax.annotation.Nullable;
  * <p>Every display keeps a scene of named <b>layers</b> of named <b>objects</b>: {@code setLayer} makes or changes a layer (its frame,
  * place, turn, scale, whether it is shown) and moves every object in it at once; {@code put} adds or replaces an object, {@code remove}
  * and {@code removeLayer} take them away, and {@code clear} takes everything the computer drew on this display away. An object keeps its
- * {@code layer, id} through every change. Each target keeps its own limits and rate (no shared pool), its own lifetime (what a computer
+ * {@code layer, id} through every change. {@code putAll} puts many objects of one layer as one change (the {@code display-putall} PR). Each target keeps its own limits and rate (no shared pool), its own lifetime (what a computer
  * drew goes when it stops, at the latest), and sends its own changes to whoever sees it.
  *
  * <p><b>Threads.</b> {@link #names}, {@link #size} and every {@link Edit#apply} run on the server thread. The edit methods themselves run
@@ -35,7 +37,7 @@ public interface DisplayTarget {
     /** The display {@code name}'s size as a program reads it, or null where it has none (the world); server thread. */
     @Nullable Map<String, Object> size(DisplayComputer computer, String name);
 
-    /** Its limits as a program reads them, by name (the counts a computer may draw, its rate a second). */
+    /** Its limits as a program reads them, by name (the counts a computer may draw, its rate a second). Safe on any thread. */
     Map<String, Object> limits();
 
     /**
@@ -61,6 +63,39 @@ public interface DisplayTarget {
     /** Adds {@code object} to the layer {@code layer} as {@code id}, or in place of the one of that id. */
     Edit put(DisplayComputer computer, String name, String layer, String id, Map<?, ?> object);
 
+    /**
+     * Puts every object of {@code objects} (id to the program's table, in id order; at least one, at most {@link #mostInBatch()}) in the
+     * layer {@code layer}, or in place of the one of its id, as <b>one change</b> toward the display's rate, and checked whole: when one is
+     * refused, nothing changes and the answer names the first refused id in id order. Read the tables here, on the computer's thread, as
+     * {@link #put} does. The built-in displays do it as one change; this default makes a {@link #put} of each in id order and stops at the
+     * first refused one, each counted as a put is and what came before it kept, so an addon's display takes batches as it takes puts until
+     * it does them whole.
+     */
+    default Batch putAll(DisplayComputer computer, String name, String layer, SortedMap<String, Map<?, ?>> objects) {
+        List<Map.Entry<String, Edit>> edits = new ArrayList<>();
+        objects.forEach((id, object) -> edits.add(Map.entry(id, put(computer, name, layer, id, object))));
+        return () -> {
+            for (Map.Entry<String, Edit> edit : edits) {
+                String why = edit.getValue().apply();
+                if (why != null) {
+                    return new Refusal(why, edit.getKey());
+                }
+            }
+            return null;
+        };
+    }
+
+    /**
+     * The most objects one {@code putAll} may carry, past which the global refuses the call with {@code too_many_objects} before this
+     * target sees it: by default {@link #limits()}' {@code objects} when it gives a number, else {@link #MOST_IN_BATCH}. Any thread.
+     */
+    default int mostInBatch() {
+        return limits().get("objects") instanceof Number most ? most.intValue() : MOST_IN_BATCH;
+    }
+
+    /** {@link #mostInBatch()} of a display whose limits give no {@code objects}. */
+    int MOST_IN_BATCH = 256;
+
     /** Takes the object {@code id} out of the layer {@code layer}. */
     Edit remove(DisplayComputer computer, String name, String layer, String id);
 
@@ -69,6 +104,20 @@ public interface DisplayTarget {
 
     /** Takes everything {@code computer} drew on the display {@code name} away. */
     Edit clear(DisplayComputer computer, String name);
+
+    /** Why a {@code putAll} was refused, and the id of the object refused: null when the whole call was ({@code too_fast}, the reach's). */
+    record Refusal(String why, @Nullable String id) {}
+
+    /** One {@code putAll}, made on the server thread: null when done, or why not. */
+    @FunctionalInterface
+    interface Batch {
+        @Nullable Refusal apply();
+
+        /** A batch refused whole before it reached the server's state. */
+        static Batch refused(String why) {
+            return () -> new Refusal(why, null);
+        }
+    }
 
     /** One change, made on the server thread: null when done, or why not. */
     @FunctionalInterface

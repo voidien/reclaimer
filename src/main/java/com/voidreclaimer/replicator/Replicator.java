@@ -6,6 +6,8 @@ import com.voidreclaimer.api.event.MilestoneReachedEvent;
 import com.voidreclaimer.api.event.ReplicatorJobFinishedEvent;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.api.milestone.MilestoneContext;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.energy.Energy;
@@ -72,17 +74,25 @@ public final class Replicator {
 
     /**
      * As above; with {@code takeItems} false the player's items are not looked at, so a recipe with two prices is paid in dust alone (what a
-     * blueprint does: it spends dust and never takes a player's items for them).
+     * blueprint does: it spends dust and never takes a player's items for them). A HUD Link the inventory lacks is taken from a working core
+     * that carries one ({@link CoreLinkPay}), and the job keeps where it came from.
      */
     public static ReplicatorLogic.QueueResult queue(ServerPlayer player, ResourceLocation id, boolean takeItems) {
         ReplicatorRecipe recipe = recipe(player, id);
-        List<ItemStack> inventory = takeItems ? RecipeInputs.slots(player.getInventory()) : List.of();
-        ReplicatorPrices.Chosen chosen = recipe == null ? null : ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), inventory);
+        Optional<HudLinks.Working> core = takeItems ? HudLinks.working(Bodies.data(player)) : Optional.empty();
+        CoreLinkPay.Row row = CoreLinkPay.row(takeItems ? RecipeInputs.slots(player.getInventory()) : List.of(), core);
+        ReplicatorPrices.Chosen chosen = recipe == null ? null
+                : ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), row.stacks(), row.inventory());
         RecipeInputs.Plan plan = chosen == null ? RecipeInputs.NOTHING : chosen.plan();
+        Optional<HudLinks.Place> fromCore = row.takesCore(plan) ? core.map(HudLinks.Working::place) : Optional.empty();
         ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), player.getData(ModAttachments.DUST), id, chosen == null ? null : chosen.recipe(),
-                plan == null ? null : plan.items(), currentBody(player), player.getRandom().nextInt());
+                plan == null ? null : plan.items(), currentBody(player), player.getRandom().nextInt(), fromCore);
         if (queued.result() == ReplicatorLogic.QueueResult.QUEUED) {
-            plan.take(inventory);
+            if (fromCore.isPresent() && HudLinks.takeFrom(player, fromCore.get()).isEmpty()) {
+                // The core's Link was read a moment ago in this tick, so this can't happen; if it does, nothing is taken or paid.
+                return ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS;
+            }
+            plan.take(row.stacks());
             store(player, queued.data());
             player.setData(ModAttachments.DUST, queued.dust());
         } else {
@@ -149,14 +159,36 @@ public final class Replicator {
             return false;
         }
         ReplicatorData after = cancelled.data();
-        for (ItemStack paid : before.jobs().get(index).items()) {
-            ItemStack item = paid.copy();
+        ReplicatorJob job = before.jobs().get(index);
+        List<ItemStack> refund = new ArrayList<>(job.items().stream().map(ItemStack::copy).toList());
+        refitLink(player, refund, CoreLinkPay.home(job, currentBody(player)));
+        for (ItemStack item : refund) {
             player.getInventory().add(item); // shrinks it to whatever didn't fit, which waits in the output
             after = ReplicatorLogic.toBuffer(after, item);
         }
         store(player, after);
         player.setData(ModAttachments.DUST, cancelled.dust());
         return true;
+    }
+
+    /**
+     * Fits the last HUD Link among {@code stacks} back on the core at {@code home}, when that core is still there, working and carries none
+     * ({@link HudLinks#fitAt}); one that went in leaves the list. Returns whether one did.
+     */
+    private static boolean refitLink(ServerPlayer player, List<ItemStack> stacks, Optional<HudLinks.Place> home) {
+        if (home.isEmpty()) {
+            return false;
+        }
+        for (int i = stacks.size() - 1; i >= 0; i--) {
+            if (com.voidreclaimer.api.body.HudLink.isLink(stacks.get(i))) {
+                boolean fitted = HudLinks.fitAt(player, stacks.get(i), home.get());
+                if (stacks.get(i).isEmpty()) {
+                    stacks.remove(i);
+                }
+                return fitted;
+            }
+        }
+        return false;
     }
 
     /**
@@ -240,11 +272,14 @@ public final class Replicator {
             Component name = tick.finished().get(0).getHoverName();
             ReplicatorJobFinishedEvent finished = NeoForge.EVENT_BUS.post(
                     new ReplicatorJobFinishedEvent(player, job.recipe(), tick.finished()));
-            for (ItemStack output : finished.getOutputs()) {
+            List<ItemStack> outputs = new ArrayList<>(finished.getOutputs());
+            // A job that took the core's HUD Link fits the Link it makes there (n1215l-mk2-core-fit).
+            boolean fitted = refitLink(player, outputs, CoreLinkPay.home(job, currentBody(player)));
+            for (ItemStack output : outputs) {
                 player.getInventory().add(output); // shrinks output to whatever didn't fit
                 updated = ReplicatorLogic.toBuffer(updated, output);
             }
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator.done", name)
+            player.displayClientMessage(Component.translatable(fitted ? "message.void_reclaimer.replicator.done_fitted" : "message.void_reclaimer.replicator.done", name)
                     .withStyle(ChatFormatting.AQUA), true);
         }
         if (!updated.equals(data)) {
