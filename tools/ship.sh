@@ -24,6 +24,9 @@
 #                                     which needs runData, is left for the ship: the merge is undone), docs/recipes.md is not stale, and
 #                                     fastTest through tools/light.sh; then it stops, pushing nothing. A merge conflict or a stale list
 #                                     then costs a minute, not a place in the heavy queue.
+#   SHIP_UNCLOSED_MEANT=1 tools/ship.sh ...   lets through a branch tools/closes_check.py refuses (a name shared with an approved idea by chance)
+#   SHIP_LOOKS=accept tools/ship.sh ...   takes the looks the look check found changed or gone (each named on a "Looks changed:" line of
+#                                     the note) into the baseline once it lands; SHIP_LOOKS=skip skips the check (the client cannot run here)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #   VR_PAGE_ANSWERS=DIR tools/ship.sh ...   the Running page's answers (saved with export_answers, one ID.json a row): the near-cap warning
 #                                     and the fold of SHIP_FOLD=1 count the bullets of rows answered there as answered (progress_fold.py --answers)
@@ -105,6 +108,14 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
     local me=99926166+voidien@users.noreply.github.com
     commit() { git -c user.name=voidien -c user.email="$me" commit -q -m "$1$trailer"; }
 
+    # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
+    # (owner, 2026-11-23, n1123n-fold-strikes-approved). It was a warning after the whole run, and three branches of 2026-12-15 landed
+    # without the line (75055ed22): now it refuses here, before the commit, reading the notes as the work tree holds them, and
+    # tools/heavy.sh asks it before a ship takes a ticket (the owner's "Build it" on n1216b-idea-ship-closes-refuse). How it decides:
+    # tools/closes_check.py. SHIP_UNCLOSED_MEANT=1 lets through a branch that only shares a name with an idea.
+    if [ -f tools/closes_check.py ] && ! python3 tools/closes_check.py; then
+        exit 1
+    fi
     git add -A
     if [ -n "$(git diff --cached --name-only)" ]; then
         commit "$subject" || exit 1
@@ -188,64 +199,6 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
                 echo "warning: the merge title opens with \"$opening\", which names no Mission Control section, so the page cannot place the merge. Open it with an area word, nearest: $(printf '%s\n' "$found" | sed -n 's/^nearest: //p') (tools/mission/sections.json)." >&2
             fi
         fi
-    fi
-    # A branch that builds an approved idea names it on a "Closes: ID" line, so the fold takes the idea off the list when it lands
-    # (owner, 2026-11-23, n1123n-fold-strikes-approved; idea 12 of the Mission Control round 3, ship-closes-hint). The hint fires only when
-    # the branch's slug is, or ends the id of, an open line under "## Build it" in docs/approved-ideas.md (or an answered Build-it row in
-    # docs/history/running-decisions-answered.md), or that id (whole word) is in the note's first heading; and no Closes line names it. Ids
-    # cited in passing in the body never trigger it. Closes lines are read with progress_fold.closings, so this and the fold agree.
-    # Warned, never stopped.
-    if [ -f tools/progress_fold.py ]; then
-        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
-        # shellcheck disable=SC2086
-        python3 - "$branch" $notes >&2 <<'PYEOF' || true
-import pathlib, re, subprocess, sys
-sys.path.insert(0, "tools")
-try:
-    import progress_fold as pf
-except Exception:  # a copy that is not a module (a stand-in in a test): nothing to hint with
-    sys.exit(0)
-
-slug, notes = sys.argv[1], sys.argv[2:]
-if not notes:
-    sys.exit(0)
-whole = lambda ident: re.compile(r"(?<![\w-])" + re.escape(ident) + r"(?![\w-])")
-open_ids = []
-approved = pathlib.Path("docs/approved-ideas.md")
-if approved.is_file():
-    inside = False
-    for line in approved.read_text().splitlines():
-        if line.startswith("## "):
-            inside = line.strip() == "## Build it"
-        elif inside:
-            m = re.match(r"- \(([^()]*)\)", line)  # a struck line starts "- ~~", so it never matches
-            if m:
-                open_ids += [part.strip() for part in m.group(1).split(",") if part.strip()]
-answered = pathlib.Path("docs/history/running-decisions-answered.md")
-if answered.is_file():
-    for line in answered.read_text().splitlines():
-        m = re.match(r"- `([^`]+)`", line)
-        if m and "**Build it**" in line:
-            open_ids.append(m.group(1))
-for note in notes:
-    if not pathlib.Path(note).is_file():  # a note the fold already removed
-        continue
-    text = pathlib.Path(note).read_text()
-    head = next((ln for ln in text.splitlines() if ln.startswith("## ")), "")
-    try:
-        closed = set(pf.closings(text))
-    except ValueError:  # a note the fold's own check refuses: that check says why
-        continue
-    for ident in dict.fromkeys(open_ids):
-        if ident in closed:
-            continue
-        if not (slug == ident or ident.endswith("-" + slug) or whole(ident).search(head)):
-            continue
-        done = subprocess.run(["git", "grep", "-qE", r"Closes:.*(^|[^A-Za-z0-9_-])" + re.escape(ident) + r"([^A-Za-z0-9_-]|$)",
-                               "origin/main", "--", "docs", "PROGRESS.md"], capture_output=True).returncode == 0
-        if not done:
-            print(f'warning: This branch seems to build approved idea {ident}; add "Closes: {ident}" to its note so it leaves the approved list when it lands.')
-PYEOF
     fi
     # A rule addons rely on, reworded, can leave its old words in another doc (owner, 2026-12-03, n1203s-i-ship-old-wording: escape-veto-high's
     # reviewer found two copies of "highest priority" the builder missed). The note names the retired words ('Old wording: "..."; "..."'),
@@ -556,10 +509,75 @@ PYEOF
             exit 1
         fi
     fi
+    # The look guard (the owner's "Build it" on n1216b-idea-look-guard, 2026-12-16): a merge that touches client rendering or assets
+    # (tools/look_guard.py due: src/main/java/**/client/**, src/main/resources/assets/**) runs tools/client-test/look-regress.sh check
+    # here, after the verify and before the landing, in this same hold (tools/heavy.sh makes such a ship a whole-machine job). A look
+    # changed or gone stops it; SHIP_LOOKS=accept takes the changes when the note's "Looks changed:" lines name each one. Once it lands
+    # the baseline moves on (new looks, and accepted ones; a look found the same keeps its picture). The result is kept by the tree of
+    # src/, so a ship run again on the same code (a stack's top, or after an accept line was added) does not shoot again.
+    # SHIP_LOOKS=skip skips it (the client cannot run here); a machine with no baseline only warns.
+    local look_mode="" look_dir=${LOOK_REGRESS_DIR:-$HOME/Projects/reclaimer-audit/look-baselines} look_cache=build/look-guard look_files
+    if [ -f tools/look_guard.py ] && [ -f tools/client-test/look-regress.sh ] && look_files=$(python3 -B tools/look_guard.py due origin/main); then
+        local look_list
+        look_list="$(printf '%s\n' "$look_files" | head -3 | tr '\n' ' ')$([ "$(printf '%s\n' "$look_files" | wc -l)" -le 3 ] || echo '...')"
+        if [ "${SHIP_LOOKS:-}" = skip ]; then
+            echo "warning: SHIP_LOOKS=skip: this branch touches client rendering or assets ($look_list) and its looks were not checked; the next check may show its changes" >&2
+        elif [ ! -f "$look_dir/manifest.json" ]; then
+            echo "warning: this branch touches client rendering or assets ($look_list), but $look_dir holds no look baseline, so the look check is skipped (record one: tools/heavy.sh tools/client-test/look-regress.sh record)" >&2
+        else
+            local look_key look_status=0
+            look_key=$(git rev-parse HEAD:src 2>/dev/null)
+            mkdir -p "$look_cache"
+            if [ -n "$look_key" ] && [ "$(cat "$look_cache/key" 2>/dev/null)" = "$look_key" ] && [ -f "$look_cache/status" ]; then
+                look_status=$(cat "$look_cache/status")
+                echo "look check: this src/ was checked already (status $look_status): $look_cache/report.txt" >&2
+            else
+                echo "look check: this branch touches client rendering or assets ($look_list): tools/client-test/look-regress.sh check (about 16 minutes)" >&2
+                rm -f "$look_cache/key" "$look_cache/status"
+                tools/client-test/look-regress.sh check > "$look_cache/check.log" 2>&1 || look_status=$?
+                if [ "$look_status" -le 1 ] && [ -f build/look-regress/report.txt ]; then
+                    rm -rf "$look_cache/current"
+                    cp build/look-regress/report.txt "$look_cache/report.txt" && cp -r build/look-regress/current "$look_cache/current" \
+                        && echo "$look_status" > "$look_cache/status" && echo "$look_key" > "$look_cache/key"
+                fi
+                echo "look check: $(sed -n 2p build/look-regress/report.txt 2>/dev/null) (log: $look_cache/check.log)" >&2
+            fi
+            if [ "$look_status" = 0 ]; then
+                look_mode=pass
+            elif [ "$look_status" = 1 ] && [ "${SHIP_LOOKS:-}" = accept ]; then
+                local look_notes look_rest
+                look_notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md' | grep -v '/README\.md$' || true)
+                # shellcheck disable=SC2086
+                if [ -z "$look_notes" ] || ! look_rest=$(python3 -B tools/look_guard.py accepted "$look_cache/report.txt" $look_notes); then
+                    echo "SHIP_LOOKS=accept, but the progress note does not name every look that changed: add a line" >&2
+                    echo "  - Looks changed: ${look_rest:-$(grep -E '^(changed|missing) ' "$look_cache/report.txt" | awk '{print $2}' | tr '\n' ' ')}(what changed and why)" >&2
+                    echo "and ship again (the check is not run again for the same src/). Nothing was pushed." >&2
+                    exit 1
+                fi
+                look_mode=accept
+            elif [ "$look_status" = 1 ]; then
+                echo "The look check found looks changed or gone (report: $look_cache/report.txt; each change marked in build/look-regress/):" >&2
+                grep -E '^(changed|missing) ' "$look_cache/report.txt" | cut -c1-160 | head -12 >&2
+                echo "If a change is a bug, fix it and ship again. If it is meant, name each look on a '- Looks changed: LOOK, LOOK' line in the" >&2
+                echo "note and ship again with SHIP_LOOKS=accept, which takes them into the baseline once it lands. Nothing was pushed." >&2
+                exit 1
+            else
+                echo "The look check could not run (status $look_status, log: $look_cache/check.log):" >&2
+                tail -5 "$look_cache/check.log" | cut -c1-200 >&2
+                echo "Fix the client run and ship again, or ship with SHIP_LOOKS=skip when the client cannot run here. Nothing was pushed." >&2
+                exit 1
+            fi
+        fi
+    fi
     local landed status=0
     landed=$(tools/land.sh "$branch" "$title" "$body") || status=$?
     [ -z "$landed" ] || echo "$landed"
     [ "$status" -eq 0 ] || return "$status"
+    # The baseline moves on to the code that landed, only now that it has.
+    if [ -n "$look_mode" ]; then
+        python3 -B tools/look_guard.py adopt "$look_dir" "$look_cache/current" "$look_cache/report.txt" "$(git log -1 --format=%h -- src)" \
+            $([ "$look_mode" = accept ] && echo --accept) >&2 || echo "warning: the look baseline in $look_dir was not moved on: record it again on main" >&2
+    fi
     # When main moved during the checks, tools/land.sh counts again and says the count: its line replaces this one.
     case "$landed" in *"Full CI:"*) ;; *) [ -z "$due" ] || echo "$due" ;; esac
     # The full CI runs on the GitHub mirror (the owner, 2026-12-09): its last finished run on main, so a red one shows at the next landing.

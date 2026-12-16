@@ -22,6 +22,9 @@
 # end comes, a waiting job starts when the first slot is free (a whole-machine job when both are) and keeps that slot (both) for its
 # kind's median. They assume the memory gate lets a job go beside another, so they can be early when memory is short.
 #
+# A ship (tools/ship.sh anywhere in the command) is asked its checkout's tools/closes_check.py first, and one it refuses takes no ticket.
+# A ship that will run the look check (tools/look_guard.py due) is a whole-machine job.
+#
 # The command sees VR_HEAVY_HELD=1, so a tool that takes this lock itself (tools/gametest-warm.sh) does not wait for its own caller.
 #
 # The lock is /tmp/void-reclaimer-heavy.lock (VR_HEAVY_LOCK moves it, for a test). flock -o keeps it out of the command, so a Gradle
@@ -768,6 +771,27 @@ esac
 if [ -x tools/spots-first.sh ]; then
     tools/spots-first.sh "$@" || exit 1
 fi
+
+# A ship whose branch builds an approved idea with no "Closes: ID" line in its note is refused before it takes a ticket
+# (n1216b-idea-ship-closes-refuse): tools/ship.sh refuses it too, but only once it holds the lock, after the wait in the queue.
+for arg in "$@"; do
+    case "$arg" in
+        tools/ship.sh | */tools/ship.sh)
+            closes_top=$(cd "$(dirname "$arg")/.." 2>/dev/null && pwd) || break
+            if [ -f "$closes_top/tools/closes_check.py" ] && ! (cd "$closes_top" && python3 tools/closes_check.py); then
+                echo "heavy.sh: the ship was refused before the queue (above); nothing was queued" >&2
+                exit 1
+            fi
+            # A ship that will run the look check (tools/look_guard.py due; n1216b-idea-look-guard) starts the client in its hold, so it
+            # takes the whole machine, as look-regress.sh run alone does.
+            if [ "${SHIP_LOOKS:-}" != skip ] && [ -f "$closes_top/tools/look_guard.py" ] \
+                && (cd "$closes_top" && python3 -B tools/look_guard.py due origin/main >/dev/null 2>&1); then
+                echo "heavy.sh: this ship touches client rendering or assets: it runs the look check and takes the whole machine" >&2
+                export VR_HEAVY_WHOLE=1
+            fi
+            break ;;
+    esac
+done
 
 # The job log's line is made here but for the times the job gets the lock and ends, and its status, which the shell under the lock
 # adds (below).
