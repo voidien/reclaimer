@@ -5,7 +5,7 @@ set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
 # Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
 # (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_UNCLOSED_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
+unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_UNCLOSED_MEANT SHIP_LOOKS LOOK_REGRESS_DIR SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -23,6 +23,7 @@ printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $
 printf 'print("ok")\n' > tools/progression.py
 cp "$here/progress_fold.py" tools/progress_fold.py
 cp "$here/closes_check.py" tools/closes_check.py
+cp "$here/look_guard.py" tools/look_guard.py
 chmod +x gradlew tools/*.sh
 printf 'build/\n' > .gitignore
 mkdir build
@@ -788,6 +789,75 @@ grep -q "has no 'Client look:' line" <<< "$out" || fail "the precheck says why: 
 [ -e "$LIGHT_RECORD" ] && fail "a precheck ran fastTest after a note check stopped it"
 git checkout -q main && git merge -q --ff-only origin/main
 unset LIGHT_RECORD
+
+# The look guard (n1216b-idea-look-guard): a branch that touches client rendering or assets runs the look check before it lands, a
+# change stops it, SHIP_LOOKS=accept takes changes the note names, the result is kept by src/'s tree, and the baseline moves on after.
+git checkout -q -b look-setup origin/main
+mkdir -p tools/client-test
+# The stand-in shoots LOOK_REPORT's looks (a row a line, as the report has them), each picture "now LOOK", and exits LOOK_EXIT.
+cat > tools/client-test/look-regress.sh <<'STANDIN'
+#!/bin/bash
+echo run >> "$LOOK_RUNS"
+rm -rf build/look-regress && mkdir -p build/look-regress/current
+printf '%s\n' "$LOOK_REPORT" | while read -r status look _; do
+    [ -n "$look" ] && [ "$status" != missing ] && echo "now $look" > "build/look-regress/current/$(echo "$look" | tr : -).png"
+done
+printf 'Look regression check against the baseline of x\nsummary\n\n%s\n' "$LOOK_REPORT" > build/look-regress/report.txt
+exit "${LOOK_EXIT:-0}"
+STANDIN
+chmod +x tools/client-test/look-regress.sh
+g add -A && g commit -q -m "look stand-in" && git push -q origin HEAD:main
+export LOOK_REGRESS_DIR=$dir/baseline LOOK_RUNS=$dir/look-runs
+mkdir -p "$LOOK_REGRESS_DIR" && : > "$LOOK_RUNS"
+echo old > "$LOOK_REGRESS_DIR/control.png" && echo old > "$LOOK_REGRESS_DIR/gone.png"
+printf 'control\ngone\n' > "$LOOK_REGRESS_DIR/looks.txt"
+echo '{"commit": "base", "looks": ["control", "gone"]}' > "$LOOK_REGRESS_DIR/manifest.json"
+runs() { wc -l < "$LOOK_RUNS"; }
+client() { git checkout -q -b "$1" origin/main; mkdir -p src/main/java/x/client; echo "$1" > src/main/java/x/client/A.java; }
+git checkout -q -b look-none origin/main
+mkdir -p src/main/java/x/server src/generated/resources/assets/x && echo s > src/main/java/x/server/S.java && echo m > src/generated/resources/assets/x/m.json
+out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a branch with no client file: $out"
+[ "$(runs)" = 0 ] || fail "a branch with no client file (server code, generated assets) ran the look check: $out"
+client look-pass
+export LOOK_REPORT=$'same     control\nnew      hud:x' LOOK_EXIT=0
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a client branch whose looks are the same: $out"
+[ "$(runs)" = 1 ] || fail "a client branch runs the look check once: $out"
+grep -q "landed look-pass" <<< "$out" || fail "a client branch whose looks are the same lands: $out"
+[ "$(cat "$LOOK_REGRESS_DIR/control.png")" = old ] || fail "a look found the same keeps its baseline picture"
+[ "$(cat "$LOOK_REGRESS_DIR/hud-x.png" 2>/dev/null)" = "now hud:x" ] || fail "a new look joins the baseline after the landing"
+grep -q '"commit": "'"$(git log -1 --format=%h -- src)"'"' "$LOOK_REGRESS_DIR/manifest.json" || fail "the manifest names the landed code: $(cat "$LOOK_REGRESS_DIR/manifest.json")"
+git checkout -q -b look-asset origin/main
+mkdir -p src/main/resources/assets/x/textures && echo t > src/main/resources/assets/x/textures/t.png
+out=$(bash tools/ship.sh "t" "T" ../body.md 2>&1) || fail "an asset branch: $out"
+[ "$(runs)" = 2 ] || fail "a branch that changes an asset runs the look check: $out"
+client look-changed
+export LOOK_REPORT=$'changed  control  300 pixels\nmissing  gone  not shot now' LOOK_EXIT=1
+out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a changed look lands: $out"
+grep -q "^changed  control" <<< "$out" && grep -q "SHIP_LOOKS=accept" <<< "$out" || fail "a changed look is named, with the way through: $out"
+grep -q "landed" <<< "$out" && fail "a changed look landed: $out"
+printf '## Look (2026-12-16, look-changed)\n- Changed the panel.\n' > docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept whose note names no look lands: $out"
+grep -q "Looks changed: control gone" <<< "$out" || fail "an accept with no Looks changed line gives the line: $out"
+[ "$(runs)" = 3 ] || fail "a ship run again on the same src/ shoots again: $(runs) runs"
+printf -- '- Looks changed: `control` (the panel moved).\n' >> docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept that names one look of two lands: $out"
+grep -q "Looks changed: gone" <<< "$out" || fail "an accept names the look its note left out: $out"
+printf -- '- Looks changed: gone.\n' >> docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) || fail "an accept whose note names every look: $out"
+grep -q "landed look-changed" <<< "$out" || fail "an accepted change lands: $out"
+[ "$(runs)" = 3 ] || fail "the accepted ship shot again: $(runs) runs"
+[ "$(cat "$LOOK_REGRESS_DIR/control.png")" = "now control" ] || fail "an accepted look's picture joins the baseline"
+[ ! -e "$LOOK_REGRESS_DIR/gone.png" ] && ! grep -qx gone "$LOOK_REGRESS_DIR/looks.txt" || fail "an accepted missing look leaves the baseline"
+client look-broken
+export LOOK_EXIT=2 LOOK_REPORT=""
+out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a look check that could not run lands: $out"
+grep -q "could not run" <<< "$out" || fail "a look check that could not run says so: $out"
+out=$(SHIP_LOOKS=skip bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "SHIP_LOOKS=skip: $out"
+grep -q "warning: SHIP_LOOKS=skip" <<< "$out" && grep -q "landed look-broken" <<< "$out" || fail "SHIP_LOOKS=skip lands with a warning: $out"
+client look-nobase
+out=$(LOOK_REGRESS_DIR=$dir/no-baseline bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a machine with no baseline: $out"
+grep -q "holds no look baseline" <<< "$out" && grep -q "landed look-nobase" <<< "$out" || fail "a machine with no baseline warns and lands: $out"
+unset LOOK_REGRESS_DIR LOOK_RUNS LOOK_REPORT LOOK_EXIT
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
