@@ -1271,7 +1271,7 @@ public final class StationGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aPoweredClampLetGoByHandDoesNotTakeTheShipBack(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(103_000, 200, 7_000);
+        BlockPos pos = new BlockPos(103_700, 200, 7_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
