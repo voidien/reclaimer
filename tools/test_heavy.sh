@@ -15,7 +15,7 @@ unset VR_HEAVY_HELD VR_HEAVY_TICKET VR_HEAVY_JOBLOG VR_HEAVY_JOBLOG_LINES  # the
 # One slot, as the machine has until its file says two (heavy-two-slots): a folder of the test's own for the machine's files, and no
 # override from the caller. The two-slot checks at the end set theirs.
 export VR_HEAVY_CONF_DIR=$tmp/conf
-unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB VR_HEAVY_MEMINFO VR_HEAVY_WHOLE
+unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB VR_HEAVY_MEMINFO VR_HEAVY_WHOLE SHIP_LOOKS
 
 # A job that holds the lock for a while, and is known to hold it before the others ask.
 hold() { # seconds
@@ -675,6 +675,15 @@ rm -f "$tmp/sc-ran"
 check "a ship missing its Closes line is refused before the queue" 1 "$(cd "$tmp/sc" && VR_TEST_CLOSES_EXIT=1 bash "$heavy" bash tools/ship.sh a b c >/dev/null 2>&1; echo $?)"
 check "and runs nothing and takes no ticket" "no|0" "$([ -e "$tmp/sc-ran" ] && echo ran || echo no)|$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
 check "a ship with its Closes line runs" "0|shipped" "$(cd "$tmp/sc" && bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1; echo $?)|$(cat "$tmp/sc-ran" 2>/dev/null)"
+
+# A ship that will run the look check takes the whole machine (n1216b-idea-look-guard): heavy.sh asks tools/look_guard.py due.
+printf '#!/bin/sh\necho "whole=${VR_HEAVY_WHOLE:-}" >> "%s/sc-ran"\n' "$tmp" > "$tmp/sc/tools/ship.sh"
+printf 'import os, sys\nsys.exit(int(os.environ.get("VR_TEST_LOOK_EXIT", "1")))\n' > "$tmp/sc/tools/look_guard.py"
+rm -f "$tmp/sc-ran"
+(cd "$tmp/sc" && VR_TEST_LOOK_EXIT=0 bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
+(cd "$tmp/sc" && bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
+(cd "$tmp/sc" && VR_TEST_LOOK_EXIT=0 SHIP_LOOKS=skip bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
+check "a ship due a look check is whole-machine; one not due, or skipping it, is not" "whole=1|whole=|whole=" "$(tr '\n' '|' < "$tmp/sc-ran" | sed 's/|$//')"
 
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
