@@ -32,10 +32,12 @@
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt (NAME first: a state as NAME is refused)
 #   tools/client-test/quick.sh wait WHAT [T]   return as soon as WHAT happens, exit 1 after T seconds (30; 150 for world): `chat TEXT` (a new chat line
 #                                              holding TEXT), `screen [NAME]` (a screen open, its title holding NAME), `still [S]` (the picture unchanged
-#                                              for S seconds, 1), `world` (the world on screen, as `start` waits for)
+#                                              for S seconds, 1), `world` (the world on screen, as `start` waits for), `file PATH` (the file there)
 #   tools/client-test/quick.sh ccput FILE [NAME] [ID]  put a program on a CC computer in the test world, to run by typing NAME (FILE's name without
 #                                              .lua by default): long code typed key by key is slow. With a computer's shell prompt open it finds the
 #                                              computer by typing a marker `mkdir`; or give its ID. VR_WORLD names a world other than vrtest
+#   tools/client-test/quick.sh ccrun NAME [ARGS...]  with a computer's shell prompt open, run NAME ARGS there and print what it showed; exit 1 when it
+#                                              fails or has not ended in VR_CC_WAIT seconds (30). VR_CC_ID names the computer instead of a marker mkdir
 #   tools/client-test/quick.sh stop            close the game
 #   tools/client-test/quick.sh crash           kill the game at once (kill -9), nothing saved: `start` on the same world loads what reached the disk
 #
@@ -164,6 +166,23 @@ screen_now() {
 
 # A small picture of the screen, for `wait still`: a quarter of the window each way is enough to see a thing move, and quick to compare.
 grab_small() { import -window root -resize 320x180! "$1" 2>/dev/null; }
+
+# The test world's CC computers' folders, and the open computer's id: it has no folder of its own until it writes something, so a marker
+# folder made at its shell prompt names it. $1 names the command, for the message.
+CC_COMPUTERS=run/saves/${VR_WORLD:-vrtest}/computercraft/computer
+cc_id() {
+    local mark=vrput$$ found=""
+    $XT type "mkdir $mark" > /dev/null || return 1
+    $XT key Return > /dev/null
+    for _ in $(seq 1 20); do
+        found=$(ls -d "$CC_COMPUTERS"/*/"$mark" 2>/dev/null | head -n 1)
+        [ -n "$found" ] && break
+        sleep 0.25
+    done
+    [ -n "$found" ] || { echo "quick.sh $1: no computer made the folder $mark in $CC_COMPUTERS: open a computer's shell prompt (not the lua prompt) first, or give its ID" >&2; return 1; }
+    rmdir "$found"
+    basename "$(dirname "$found")"
+}
 
 # A copied world can have been saved with its player dead (a look on 2026-11-19 lost every shot to the death screen): press Respawn.
 # The server says whether the player is dead. The death screen opens seconds after the world shows (after "Loading terrain", then a
@@ -501,6 +520,18 @@ wait)
                 && { echo "wait still: the picture kept changing (last by $diff pixels of 320x180) for ${limit}s" >&2; exit 1; }
         done
         ;;
+    file)
+        path=${1:-}
+        [ -n "$path" ] || { echo "usage: quick.sh wait file PATH [TIMEOUT]" >&2; exit 2; }
+        num "${2:-}" && limit=$2
+        # The file there: remove an old one first to wait for a new one (a fast writer can finish before this call begins).
+        end=$(awk -v n="$EPOCHREALTIME" -v l="$limit" 'BEGIN { printf "%.3f", n + l }')
+        until [ -e "$path" ]; do
+            past "$end" && { echo "wait file: no $path in ${limit}s" >&2; exit 1; }
+            sleep 0.2
+        done
+        echo "$path"
+        ;;
     world)
         limit=150
         num "${1:-}" && limit=$1
@@ -509,7 +540,7 @@ wait)
         echo "in the world"
         ;;
     *)
-        echo "usage: quick.sh wait chat TEXT [T] | screen [NAME] [T] | still [SECONDS] [T] | world [T]" >&2
+        echo "usage: quick.sh wait chat TEXT [T] | screen [NAME] [T] | still [SECONDS] [T] | world [T] | file PATH [T]" >&2
         exit 2
         ;;
     esac
@@ -619,26 +650,37 @@ ccput)
     file=${2:-}
     [ -f "$file" ] || { echo "usage: quick.sh ccput FILE [NAME] [ID]: FILE is the program to put on the computer" >&2; exit 1; }
     name=${3:-$(basename "$file" .lua)}
-    computers=run/saves/${VR_WORLD:-vrtest}/computercraft/computer
     id=${4:-}
-    if [ -z "$id" ]; then
-        # The open computer has no folder of its own until it writes something: a marker folder made at its prompt names it.
-        mark=vrput$$
-        $XT type "mkdir $mark" || exit 1
-        $XT key Return
-        found=""
-        for _ in $(seq 1 20); do
-            found=$(ls -d "$computers"/*/"$mark" 2>/dev/null | head -n 1)
-            [ -n "$found" ] && break
-            sleep 0.25
-        done
-        [ -n "$found" ] || { echo "quick.sh ccput: no computer made the folder $mark in $computers: open a computer's shell prompt (not the lua prompt) first, or give its ID" >&2; exit 1; }
-        id=$(basename "$(dirname "$found")")
-        rmdir "$found"
-    fi
-    mkdir -p "$computers/$id"
-    cp "$file" "$computers/$id/$name"
+    [ -n "$id" ] || id=$(cc_id ccput) || exit 1
+    mkdir -p "$CC_COMPUTERS/$id"
+    cp "$file" "$CC_COMPUTERS/$id/$name"
     echo "put $file on computer $id as $name: type $name at its prompt"
+    ;;
+ccrun)
+    # Runs a program at the open computer's shell prompt and prints what it showed (quick-ccrun). CC's shell has no pipes, so a runner,
+    # tools/client-test/vrrun.lua, is put on the computer as `vrrun`: it runs the program with the terminal wrapped, every write also
+    # going to /vrrun.out, then writes "ok" or "failed" to /vrrun.done. Both are read from the computer's folder on disk.
+    [ -n "${2:-}" ] || { echo "usage: quick.sh ccrun NAME [ARGS...]: with a computer's shell prompt open (VR_CC_ID names the computer instead of a marker mkdir)" >&2; exit 2; }
+    shift
+    id=${VR_CC_ID:-}
+    [ -n "$id" ] || id=$(cc_id ccrun) || exit 1
+    dir=$CC_COMPUTERS/$id
+    mkdir -p "$dir"
+    rm -f "$dir/vrrun.out" "$dir/vrrun.done"
+    cp "$ROOT/tools/client-test/vrrun.lua" "$dir/vrrun"
+    # xt.py type refuses a line it cannot type whole, so nothing half-typed runs.
+    $XT type "vrrun $*" || exit 1
+    $XT key Return > /dev/null
+    limit=${VR_CC_WAIT:-30}
+    "$ROOT/tools/client-test/quick.sh" wait file "$dir/vrrun.done" "$limit" > /dev/null 2>&1
+    waited=$?
+    [ ! -f "$dir/vrrun.out" ] || cat "$dir/vrrun.out"
+    [ -z "$(tail -c 1 "$dir/vrrun.out" 2>/dev/null)" ] || echo
+    if [ $waited -ne 0 ]; then
+        echo "quick.sh ccrun: $1 did not end in ${limit}s (waiting for input or a key? VR_CC_WAIT sets the limit); what it showed so far is above" >&2
+        exit 1
+    fi
+    [ "$(cat "$dir/vrrun.done")" = ok ] || { echo "quick.sh ccrun: $1 failed on computer $id (its error is above)" >&2; exit 1; }
     ;;
 crash)
     # A crash, as the world sees it (i029): the game dies at once, with nothing saved since its last save, and `start` with the same world
