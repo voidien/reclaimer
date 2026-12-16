@@ -618,24 +618,39 @@ for bad in "go" "go $tmp/go 11" "go $tmp/go 0" "go $tmp/go soon" "go $tmp/go 5 m
 done
 unset VR_BATCH_GO_POLL
 
-# --checks [FAULTS] runs a branch's checks as one batch, in one hold: compile and fastTest, the fault checks, then verify, stopping at the
-# first that fails (n1213a-idea-heavy-batch-verify). A checkout of stand-ins: gradlew, fault.py and verify.sh each note that they ran.
+# --checks [FAULTS] runs a branch's checks: compile and fastTest in the light lane first (n1215l-idea-checks-light-first), then as one
+# batch, in one hold, the fault checks and verify, stopping at the first that fails (n1213a-idea-heavy-batch-verify). A checkout of
+# stand-ins: gradlew, fault.py and verify.sh each note that they ran; gradlew also notes "held" when it runs inside the heavy hold.
+export VR_LIGHT_LOCK=$tmp/light.lock
 mkdir -p "$tmp/co/tools" "$tmp/fa ults"
-printf '#!/usr/bin/env bash\necho "gradlew $*" >> %q\n' "$tmp/co-order" > "$tmp/co/gradlew"
+printf '#!/usr/bin/env bash\necho "gradlew $*${VR_HEAVY_HELD:+ held}" >> %q\nexit "${VR_TEST_GRADLE_EXIT:-0}"\n' "$tmp/co-order" > "$tmp/co/gradlew"
 printf '#!/usr/bin/env bash\necho "fault $*" >> %q\n' "$tmp/co-order" > "$tmp/co/tools/fault.py"
 printf '#!/usr/bin/env bash\necho verify >> %q\nexit "${VR_TEST_VERIFY_EXIT:-0}"\n' "$tmp/co-order" > "$tmp/co/tools/verify.sh"
 chmod +x "$tmp/co/gradlew" "$tmp/co/tools/fault.py" "$tmp/co/tools/verify.sh"
 echo '# faults' > "$tmp/fa ults/f.txt"
-check "--checks with a faults file prints compile and fastTest, the faults, then verify" \
-    "./gradlew compileTestJava fastTest -q|tools/fault.py --file $(printf %q "$tmp/fa ults/f.txt")|tools/verify.sh" \
+check "--checks with a faults file prints compile and fastTest in the light lane, then the faults and verify" \
+    "light: ./gradlew compileTestJava fastTest -q|tools/fault.py --file $(printf %q "$tmp/fa ults/f.txt")|tools/verify.sh" \
     "$(cd "$tmp/co" && VR_CHECKS_PRINT=1 bash "$heavy" --checks "$tmp/fa ults/f.txt" | tr '\n' '|' | sed 's/|$//')"
-check "--checks with none leaves the fault step out" "./gradlew compileTestJava fastTest -q|tools/verify.sh" \
+check "--checks with none leaves the fault step out" "light: ./gradlew compileTestJava fastTest -q|tools/verify.sh" \
     "$(cd "$tmp/co" && VR_CHECKS_PRINT=1 bash "$heavy" --checks | tr '\n' '|' | sed 's/|$//')"
 : > "$tmp/co-order"
 (cd "$tmp/co" && bash "$heavy" --checks "$tmp/fa ults/f.txt" > "$tmp/co.out" 2>&1); status=$?
 check "--checks runs all three in order and passes" "0|gradlew compileTestJava fastTest -q|fault --file $tmp/fa ults/f.txt|verify" \
     "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"
 check "as one batch: one job in the job log" 1 "$(grep -c 'heavy-batch\.sh .*heavy-checks\.batch$' "$tmp/heavy-jobs.log")"
+check "and the batch holds no compile step" 0 "$(grep -c gradlew "$tmp/co/build/heavy-checks.batch")"
+: > "$tmp/co-order"
+(cd "$tmp/co" && VR_TEST_GRADLE_EXIT=5 bash "$heavy" --checks "$tmp/fa ults/f.txt" > "$tmp/co.out" 2>&1); status=$?
+check "a failing compile or fastTest fails --checks with its status before the queue" "5|gradlew compileTestJava fastTest -q|1" \
+    "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')|$(grep -c 'heavy-batch\.sh .*heavy-checks\.batch$' "$tmp/heavy-jobs.log")"
+check "and says nothing was queued" 1 "$(grep -c 'failed in the light lane (status 5); nothing was queued' "$tmp/co.out")"
+# The light step takes the light lane's lock: with another light job holding it, --checks waits there.
+flock "$tmp/light.lock" sleep 1 &
+light_holder=$!
+sleep 0.3
+(cd "$tmp/co" && bash "$heavy" --checks > "$tmp/co.out" 2>&1); status=$?
+wait "$light_holder"
+check "the compile and fastTest step waits on the light lane's lock" "0|1" "$status|$(grep -c '^light.sh: waiting for another light job' "$tmp/co.out")"
 : > "$tmp/co-order"
 (cd "$tmp/co" && VR_TEST_VERIFY_EXIT=3 bash "$heavy" --checks > /dev/null 2>&1); status=$?
 check "a failing verify fails --checks with its status" "3|gradlew compileTestJava fastTest -q|verify" "$status|$(tr '\n' '|' < "$tmp/co-order" | sed 's/|$//')"

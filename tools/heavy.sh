@@ -56,11 +56,13 @@
 #   tools/heavy.sh --checks [FAULTS_FILE]
 #
 # a branch's checks as one batch, one place in the queue (the owner's "Build it" on n1213a-idea-heavy-batch-verify, 2026-12-13: a
-# builder queued its fault checks and its verify apart, 20 to 40 minutes a wait each): `./gradlew compileTestJava fastTest -q`, then
-# `tools/fault.py --file FAULTS_FILE` when one is given, then `tools/verify.sh`, stopping at the first that fails, as --batch does. Run
-# it at a checkout's top (it refuses, status 2, where there is no tools/verify.sh, when FAULTS_FILE cannot be read, or when
-# `python3 tools/known_issues.py --check` fails: checked before a ticket, n1214h-idea-heavy-known-issues). The steps are
-# written to build/heavy-checks.batch first; VR_CHECKS_PRINT=1 prints them and exits 0 with no ticket (for a test).
+# builder queued its fault checks and its verify apart, 20 to 40 minutes a wait each): `./gradlew compileTestJava fastTest -q` first, in
+# the light lane (tools/light.sh, no ticket: n1215l-idea-checks-light-first, so a compile error shows before the queue, not after it),
+# then in one hold `tools/fault.py --file FAULTS_FILE` when one is given and `tools/verify.sh`, stopping at the first that fails, as
+# --batch does; a failed light step queues nothing and exits with its status. Run it at a checkout's top (it refuses, status 2, where
+# there is no tools/verify.sh, when FAULTS_FILE cannot be read, or when `python3 tools/known_issues.py --check` fails: checked before a
+# ticket, n1214h-idea-heavy-known-issues). The held steps are written to build/heavy-checks.batch first; VR_CHECKS_PRINT=1 prints the
+# light step ("light: ...") and the held ones and exits 0 with no ticket (for a test).
 #
 #   tools/heavy.sh -h | --help
 #
@@ -139,8 +141,8 @@ usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or 
         echo "                                          process id is TARGET, then says queued, running or done; joins nothing"
         echo "       tools/heavy.sh --batch FILE        runs FILE's steps (a command a line) one after another in one hold, stopping at the"
         echo "                                          first that fails (tools/heavy-batch.sh)"
-        echo "       tools/heavy.sh --checks [FAULTS]   a branch's checks in one hold: compile and fastTest, fault.py --file FAULTS, then"
-        echo "                                          tools/verify.sh, stopping at the first that fails"
+        echo "       tools/heavy.sh --checks [FAULTS]   a branch's checks: compile and fastTest in the light lane, then in one hold"
+        echo "                                          fault.py --file FAULTS and tools/verify.sh, stopping at the first that fails"
         echo "       tools/heavy.sh -h | --help         this text"
     } >&"$(( status == 0 ? 1 : 2 ))"
     exit "$status"
@@ -730,15 +732,23 @@ case "${1:-}" in
         fi
         mkdir -p build
         checks_file=$PWD/build/heavy-checks.batch
+        light_step=(./gradlew compileTestJava fastTest -q)
         {
-            echo "# tools/heavy.sh --checks: compile and fastTest, the fault checks, then tools/verify.sh, in one hold"
-            echo "./gradlew compileTestJava fastTest -q"
+            echo "# tools/heavy.sh --checks: the fault checks, then tools/verify.sh, in one hold (compile and fastTest ran in the light lane)"
             if [ $# -eq 2 ]; then printf 'tools/fault.py --file %q\n' "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; fi
             echo "tools/verify.sh"
         } > "$checks_file"
-        if [ -n "${VR_CHECKS_PRINT:-}" ]; then grep -v '^#' "$checks_file"; exit 0; fi
+        if [ -n "${VR_CHECKS_PRINT:-}" ]; then echo "light: ${light_step[*]}"; grep -v '^#' "$checks_file"; exit 0; fi
         batch_runner=$(dirname "$0")/heavy-batch.sh
         bash "$batch_runner" --check "$checks_file" >/dev/null || exit 2
+        # Compile and fastTest in the light lane first (n1215l-idea-checks-light-first): a branch waited behind three ships before its
+        # compile ran in the hold; a failure here now shows about 20 minutes sooner and takes no place in the queue.
+        echo "heavy.sh: --checks runs ${light_step[*]} in the light lane first" >&2
+        bash "$(dirname "$0")/light.sh" "${light_step[@]}"; light_status=$?
+        if [ "$light_status" -ne 0 ]; then
+            echo "heavy.sh: --checks: compile or fastTest failed in the light lane (status $light_status); nothing was queued" >&2
+            exit "$light_status"
+        fi
         set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$checks_file" ;;
     --batch)
         # Steps in one hold (n1209e-idea-heavy-batch): tools/heavy-batch.sh runs them, checked first so a bad file takes no ticket. The
