@@ -4,7 +4,8 @@ spread (lowest to highest, and the standard deviation), the change, and a verdic
 runs do not overlap at all, else "within noise". A side whose runs fall into two clusters is flagged "bimodal" (a run of 2026-12-15 read
 2.0 ms or 2.4 ms a tick in the 43-ship case, never between, and a mean of the two looked like a regression).
 
-    python3 tools/perf_ab.py OUT              OUT is perf-ab.sh's run folder: before/ and after/, each with bench-N.log and sweep-N/
+    python3 tools/perf_ab.py OUT              OUT is perf-ab.sh's run folder: before/ and after/, each with bench-N.log, sweep-N/
+                                              and stress-N/ (--stress: display-stress.sh's CASE-frame.txt tables)
     python3 tools/perf_ab.py --order N        the sides' order for N runs a side, one a line: before after after before before after ...
     python3 tools/perf_ab.py --from-history [--machine NAME] [--dirty] BEFORE AFTER [OUT]
                                               the bench half from the bench history (void-reclaimer-bench.jsonl, bench_report.py
@@ -19,10 +20,16 @@ The bench logs are read with tools/bench_report.py's parse() (tick, Sable physic
 and the sweeps with tools/client-test/perf_diff.py's read_run() (the game's drawing, ms a frame, not the whole frame, which holds the
 frame limiter's wait; and our code's share, µs a frame). The order (ABBA, then again) puts each side first as often as last, so a machine
 that warms up or slows down over the hour moves both sides alike.
+
+The display stress (perf-ab.sh --stress) is read from each case's /vrclient framecost table: the AR stage and its builds and uploads, mean
+and worst, µs a frame. A table without the AR stage (nothing drawn) leaves its case out of that run; builds or uploads that did not run in
+its frames count as 0 (the layer did not change), and a row that is 0 in every run of both sides is left out. Each case also has the game's drawing of the
+frame (ms, mean and worst), the whole cost the case adds.
 """
 import json
 import math
 import os
+import re
 import subprocess
 import statistics
 import sys
@@ -40,6 +47,12 @@ BENCH = (('tick_mean', 'tick', 'ms'), ('physics_mean', 'physics', 'ms'), ('layer
 # and at least GAP_TIMES each cluster's own spread.
 GAP_SHARE = 0.03
 GAP_TIMES = 2.0
+# The display stress's rows: (the path in a framecost table, the row's name). Each gives a mean and a worst row.
+STRESS = (('render/ar/ArRenderer stage', 'AR stage'), ('render/ar/ArRenderer builds in stage', 'AR builds'),
+          ('render/ar/ArRenderer uploads in stage', 'AR uploads'))
+STRESS_CASES = ('none', 'tris', 'shapes', 'moving')
+# The game's drawing of the frame (ms, the header's), kept beside the AR rows: the whole cost a case adds, the AR stage's included.
+DRAWING = 'drawing'
 
 
 def order(runs):
@@ -124,8 +137,44 @@ def runs_of(folder, prefix):
     return [path for _, path in sorted(named)]
 
 
+def stress_paths(text):
+    """{path: (mean µs, worst µs)} of a framecost table's path lines ('  render/x stage: 81.6 µs mean, 501.3 µs worst, ...'); a path
+    timed in ms is turned into µs. None when the text is no framecost table."""
+    if 'Frame cost over' not in text:
+        return None
+    paths = {}
+    drawing = re.search(r"the game's drawing of it ([0-9.]+) ms mean, ([0-9.]+) ms worst", text)
+    if drawing:
+        paths[DRAWING] = (float(drawing.group(1)), float(drawing.group(2)))
+    for line in text.splitlines():
+        match = re.match(r'^  (.+?): ([0-9.]+) (µs|ms) mean, ([0-9.]+) (µs|ms) worst', line)
+        if match:
+            scale = (1000.0 if match.group(3) == 'ms' else 1.0, 1000.0 if match.group(5) == 'ms' else 1.0)
+            paths[match.group(1)] = (float(match.group(2)) * scale[0], float(match.group(4)) * scale[1])
+    return paths
+
+
+def read_stress(folder):
+    """{case: {row name: (mean, worst)}} of one stress run's folder (CASE-frame.txt each). A case whose table has no AR stage drew
+    nothing and is left out; its builds and uploads count 0 when they did not run. `none` keeps its rows at 0."""
+    cases = {}
+    for case in STRESS_CASES:
+        path = os.path.join(folder, case + '-frame.txt')
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding='utf-8', errors='replace') as source:
+            paths = stress_paths(source.read())
+        if paths is None or (case != 'none' and STRESS[0][0] not in paths):
+            continue
+        cases[case] = {label: paths.get(key, (0.0, 0.0)) for key, label in STRESS}
+        if DRAWING in paths:
+            cases[case][DRAWING] = paths[DRAWING]
+    return cases
+
+
 def collect(out):
-    """{side: (bench runs, sweep runs)}: each bench run bench_report.parse()'s cases, each sweep run perf_diff.read_run()'s tables."""
+    """{side: (bench runs, sweep runs, stress runs)}: each bench run bench_report.parse()'s cases, each sweep run perf_diff.read_run()'s
+    tables, each stress run read_stress()'s cases."""
     data = {}
     for side in SIDES:
         folder = os.path.join(out, side)
@@ -136,7 +185,8 @@ def collect(out):
             if cases:
                 benches.append(cases)
         sweeps = [tables for tables in (perf_diff.read_run(path) for path in runs_of(folder, 'sweep')) if tables]
-        data[side] = (benches, sweeps)
+        stresses = [cases for cases in (read_stress(path) for path in runs_of(folder, 'stress') if os.path.isdir(path)) if cases]
+        data[side] = (benches, sweeps, stresses)
     return data
 
 
@@ -158,7 +208,7 @@ def report(data):
     def add(name, unit, before, after):
         pairs.append((before, after))
         out.append(row(name, unit, before, after))
-    (b_bench, b_sweep), (a_bench, a_sweep) = data['before'], data['after']
+    (b_bench, b_sweep, b_stress), (a_bench, a_sweep, a_stress) = data['before'], data['after']
     if b_bench or a_bench:
         out.append('Server ticks (tools/bench.sh), %d runs before, %d after:' % (len(b_bench), len(a_bench)))
         for case in names(b_bench + a_bench):
@@ -175,6 +225,17 @@ def report(data):
                 before = [get(run[scene]) for run in b_sweep if scene in run]
                 after = [get(run[scene]) for run in a_sweep if scene in run]
                 add('%s %s' % (scene, label), unit, before, after)
+    if b_stress or a_stress:
+        out.append('Display stress (display-stress.sh, /vrclient framecost), %d runs before, %d after; the AR rows µs a frame, the drawing ms:' % (
+            len(b_stress), len(a_stress)))
+        for case in [c for c in STRESS_CASES if any(c in run for run in b_stress + a_stress)]:
+            for label, unit in [(DRAWING, 'ms')] + [(label, 'µs') for _, label in STRESS]:
+                for index, kind in enumerate(('mean', 'worst')):
+                    before = [run[case][label][index] for run in b_stress if label in run.get(case, {})]
+                    after = [run[case][label][index] for run in a_stress if label in run.get(case, {})]
+                    # A path that ran in no frame on either side (no builds while nothing changes) is no row.
+                    if any(before + after):
+                        add('%s %s %s' % (case, label, kind), unit, before, after)
     measured = [(before, after) for before, after in pairs if len(before) >= 2 and len(after) >= 2]
     if measured:
         split = sum(1 for before, after in measured if verdict(before, after).startswith(('faster', 'slower')))
@@ -182,7 +243,7 @@ def report(data):
         out.append('%d of %d rows read faster or slower; chance alone makes about %.1f of them so: a lone one is a reason to run more, '
                    'not a finding' % (split, len(measured), expected))
     if not out:
-        out.append('nothing measured: no bench-N.log or sweep-N/ with numbers under before/ or after/')
+        out.append('nothing measured: no bench-N.log, sweep-N/ or stress-N/ with numbers under before/ or after/')
     return out
 
 
@@ -217,8 +278,8 @@ def from_history(path, machine, shas, dirty=False, out=None):
         if len(runs) < 2:
             lines.append('  too few runs to compare (two a side at least, three for a verdict worth reading): run tools/bench.sh in a clean '
                          'worktree at %s, or tools/perf-ab.sh --bench-only --runs 3 BEFORE AFTER, which adds its runs to the history' % sha[:10])
-    sweeps = collect(out) if out else {side: ([], []) for side in SIDES}
-    lines.extend(report({side: (benches[side], sweeps[side][1]) for side in SIDES}))
+    sweeps = collect(out) if out else {side: ([], [], []) for side in SIDES}
+    lines.extend(report({side: (benches[side], sweeps[side][1], sweeps[side][2]) for side in SIDES}))
     return lines
 
 
