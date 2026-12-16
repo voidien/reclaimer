@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Quaterniond;
+import org.joml.Quaternionfc;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -142,6 +143,11 @@ public final class ArRenderer {
         // In doubles until the camera is taken off, so a shape far out in the world keeps its place.
         Matrix4d toCamera = SHAPE.mulLocal(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
         DRAW.set(VIEW).mul(SHAPE_F.set(toCamera));
+        vertices(consumer, mesh, shape);
+    }
+
+    /** {@code mesh} through {@link #DRAW}, each triangle in the shape's colour, shaded. */
+    private static void vertices(VertexConsumer consumer, float[] mesh, ArShape shape) {
         float[] shade = ArMeshes.shade(mesh);
         int colour = shape.colour();
         float red = (colour >> 16 & 0xFF) / 255f;
@@ -170,6 +176,43 @@ public final class ArRenderer {
         font.drawInBatch(plain, -font.width(plain) / 2f, -LINE / 2f, argb, false, DRAW, out,
                 shape.through() ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         return true;
+    }
+
+    /**
+     * Draws {@code layer}'s shapes where {@code pose} puts the layer's own space, into a block entity renderer's {@code out}: a Holo
+     * Projector's scene ({@code display-holo}), with the same meshes, shades and text as the world's. {@code textScale} is how many blocks one
+     * block of the layer is drawn, for text, which turns to face the viewer ({@code camera}) wherever it stands.
+     */
+    public static void drawLayer(ArGroup layer, Matrix4f pose, double textScale, Quaternionfc camera, Font font, MultiBufferSource out) {
+        for (ArShape shape : layer.shapes().values()) {
+            if (shape.alpha() <= 0f) {
+                continue;
+            }
+            if (shape.form() instanceof ArShape.Text text) {
+                String plain = text.plain();
+                if (plain.isEmpty()) {
+                    continue;
+                }
+                pose.transformPosition((float) text.x(), (float) text.y(), (float) text.z(), CORNER);
+                float scale = (float) (text.size() * textScale / LINE);
+                DRAW.translation(CORNER).rotate(camera).scale(scale, -scale, scale);
+                int argb = Math.max(4, Math.round(shape.alpha() * 255)) << 24 | shape.colour();
+                font.drawInBatch(plain, -font.width(plain) / 2f, -LINE / 2f, argb, false, DRAW, out,
+                        shape.through() ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+                continue;
+            }
+            float[] mesh = ArMeshes.mesh(shape.kind());
+            if (mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
+                continue;
+            }
+            VertexConsumer consumer = out.getBuffer(shape.through() ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES);
+            DRAW.set(pose).mul(SHAPE_F.set(SHAPE));
+            vertices(consumer, mesh, shape);
+            if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
+                DRAW.set(pose).mul(SHAPE_F.set(SHAPE));
+                vertices(consumer, ArMeshes.CONE, shape);
+            }
+        }
     }
 
     /** A vessel's pose this frame, by its id as the Vessel Sensor gives it; false for one this client does not have. */

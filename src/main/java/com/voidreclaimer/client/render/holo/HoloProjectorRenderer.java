@@ -11,7 +11,10 @@ import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloGlobes;
 import com.voidreclaimer.display.HoloMapImage;
+import com.voidreclaimer.client.render.ar.ArRenderer;
 import com.voidreclaimer.display.HoloProjectorBlock;
+import com.voidreclaimer.marks.ar.ArGroup;
+import com.voidreclaimer.marks.ar.ArRebind;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.ship.Ships;
@@ -19,6 +22,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -108,6 +112,7 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         register.accept(HoloDisplay.Mode.GLOBE, builtIn(HoloProjectorRenderer::drawGlobe));
         register.accept(HoloDisplay.Mode.SHIP, builtIn(HoloProjectorRenderer::drawShip));
         register.accept(HoloDisplay.Mode.MAP, builtIn(HoloProjectorRenderer::drawMap));
+        register.accept(HoloDisplay.Mode.SCENE, builtIn(HoloProjectorRenderer::drawScene));
     }
 
     /** A built-in picture, drawn from the block entity and the whole display. */
@@ -353,6 +358,37 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         Quaternionf parent = pose.last().pose().getNormalizedRotation(new Quaternionf());
         return HoloTransform.billboard(parent, Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
     }
+
+    /**
+     * The scene computers drew through the {@code display} global (display-holo): every shown layer, in the projector's frame, which
+     * stands on the beam's top, faces the way the block does and grows with the projector's scale; drawn by the world display's renderer.
+     */
+    private static void drawScene(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloDisplay display = picture.display();
+        pose.pushPose();
+        pose.translate(0.5, 1, 0.5);
+        beam(pose, buffers, display.height(), picture.flicker());
+        pose.translate(0, display.height(), 0);
+        pose.mulPose(HoloTransform.fixed(picture.entity().getBlockState().getValue(HoloProjectorBlock.FACING)));
+        pose.scale(display.scale(), display.scale(), display.scale());
+        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        for (Map<String, ArGroup> layers : picture.entity().sceneLayers().values()) {
+            for (ArGroup layer : layers.values()) {
+                if (!layer.shown() || layer.shapes().isEmpty()) {
+                    continue;
+                }
+                SCENE_LAYER.identity().translate(layer.x(), layer.y(), layer.z()).rotate(ArRebind.turn(layer.yaw(), layer.pitch(), layer.roll()))
+                        .scale(layer.scale());
+                SCENE_POSE.set(pose.last().pose()).mul(SCENE_LAYER_F.set(SCENE_LAYER));
+                ArRenderer.drawLayer(layer, SCENE_POSE, layer.scale() * display.scale(), camera, picture.font(), buffers);
+            }
+        }
+        pose.popPose();
+    }
+
+    private static final org.joml.Matrix4d SCENE_LAYER = new org.joml.Matrix4d();
+    private static final org.joml.Matrix4f SCENE_LAYER_F = new org.joml.Matrix4f();
+    private static final org.joml.Matrix4f SCENE_POSE = new org.joml.Matrix4f();
 
     private static void beam(PoseStack pose, MultiBufferSource buffers, float height, float flicker) {
         if (height <= 0) {
