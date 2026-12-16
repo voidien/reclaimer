@@ -31,7 +31,15 @@ look_sleep() { [ -n "${LOOK_FAST:-}" ] || sleep "$1"; }
 
 # look_wait WHAT [ARGS...]: quick.sh wait (quick-wait): return as soon as a chat line, a screen, a still picture or the world comes, instead of
 # a look_sleep that guesses (`look_wait screen Anvil`, `look_wait still 1`, `look_wait chat "Built test scene"`). Exit 1 on its timeout.
-look_wait() { $Q wait "$@"; }
+# `look_wait chat` counts from the last `$Q cmd` sent (--since-cmd, quick-wait-since), so a reply that came before the wait is not missed;
+# a --since given is kept, and `$Q wait chat TEXT` counts only what comes after it.
+look_wait() {
+    if [ "${1:-}" = chat ] && [[ "${2:-}" != --since* ]]; then
+        $Q wait chat --since-cmd "${@:2}"
+    else
+        $Q wait "$@"
+    fi
+}
 
 # look_init [PREFIX]: the checkout's root as the working folder, the names, the facts file, and look_done on exit.
 look_init() {
