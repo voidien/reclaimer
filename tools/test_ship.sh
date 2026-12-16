@@ -5,7 +5,7 @@ set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
 # Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
 # (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
+unset SHIP_FOLD SHIP_DELETIONS_MEANT SHIP_UNCLOSED_MEANT SHIP_LOOKS LOOK_REGRESS_DIR SHIP_VERIFY_TIMEOUT VERIFY_DOES VR_WAIT_DIR VR_PAGE_ANSWERS GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
@@ -22,6 +22,8 @@ printf '#!/bin/sh\n[ -z "${VERIFY_DOES:-}" ] || eval "$VERIFY_DOES"\necho "verif
 printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $1 with $(cat "$3")"\n' > tools/land.sh
 printf 'print("ok")\n' > tools/progression.py
 cp "$here/progress_fold.py" tools/progress_fold.py
+cp "$here/closes_check.py" tools/closes_check.py
+cp "$here/look_guard.py" tools/look_guard.py
 chmod +x gradlew tools/*.sh
 printf 'build/\n' > .gitignore
 mkdir build
@@ -526,8 +528,9 @@ VR_VERIFY_DOES=unstray bash tools/real-verify.sh > /dev/null 2>&1 || fail "the r
 [ ! -e docs/stray.md ] || fail "the stand-in left the stray file"
 [ "$(lines)" = "$n" ] || fail "tools/verify.sh started in a dirty work tree recorded a tree"
 
-# A branch that builds an approved idea is hinted to name it on a Closes line (idea 12 of the Mission Control round 3, ship-closes-hint).
-# Warned, never stopped; whole words only; a struck line, a passing mention and an id inside a longer id do not count.
+# A branch that builds an approved idea and has no Closes line for it is refused before the commit (n1216b-idea-ship-closes-refuse;
+# it was a warning, idea 12 of the Mission Control round 3, ship-closes-hint). Whole words only; a struck line, a passing mention and
+# an id inside a longer id do not count; a Closes line in any note of the branch, or on main, does.
 git checkout -q -b approved-setup origin/main
 mkdir -p docs/progress docs/history
 cat > docs/approved-ideas.md <<'APPROVED'
@@ -553,48 +556,54 @@ cat > docs/history/running-decisions-answered.md <<'ANSWERED'
   Closes: n1204x-landed-idea
 ANSWERED
 g add -A && g commit -q -m "approved list" && git push -q origin HEAD:main
-hint="seems to build approved idea"
+refused="seems to build approved idea"
 note() { printf '%s\n' "$2" "- Said." > "docs/progress/$1.md"; }
 hinted() { git checkout -q -b "$1" origin/main; shift; note "$@"; }
+passes() { out=$(bash tools/ship.sh "$1" "$1" ../body.md 2>&1) || fail "$2 stops the ship: $out"; grep -q "$refused" <<< "$out" && fail "$2 is refused: $out"; true; }
 hinted open-idea open-idea "## Open idea (2026-12-04, open-idea)"
-out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a slug that matches an open id: $out"
-grep -q "$hint n1204x-open-idea; add \"Closes: n1204x-open-idea\"" <<< "$out" || fail "a slug that matches an open id is hinted: $out"
-grep -q "landed open-idea" <<< "$out" || fail "a hinted ship still lands: $out"
+before=$(git rev-parse HEAD)
+out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) && fail "a slug that matches an open id with no Closes line lands: $out"
+grep -q "$refused n1204x-open-idea (the branch is named open-idea), and no note closes it" <<< "$out" || fail "a slug that matches an open id is refused, naming it: $out"
+grep -qx "  - Closes: n1204x-open-idea" <<< "$out" || fail "the refusal gives the line to add: $out"
+grep -q "to docs/progress/open-idea.md and ship again" <<< "$out" || fail "the refusal names the note: $out"
+[ "$(git rev-parse HEAD)" = "$before" ] && [ -n "$(git status --porcelain)" ] || fail "a refused ship committed nothing"
+grep -q "landed" <<< "$out" && fail "a refused ship landed: $out"
+printf -- '- Closes: n1204x-open-idea\n' >> docs/progress/open-idea.md
+passes o "the line added to the uncommitted note"
+grep -q "landed open-idea" <<< "$out" || fail "a ship with its Closes line lands: $out"
+hinted meant-idea unrelated "## Builds n1204x-open-idea (2026-12-04, meant-idea)"
+out=$(SHIP_UNCLOSED_MEANT=1 bash tools/ship.sh "m" "M" ../body.md 2>&1) || fail "SHIP_UNCLOSED_MEANT=1 lets a branch through: $out"
+grep -q "landed meant-idea" <<< "$out" || fail "SHIP_UNCLOSED_MEANT=1 lands: $out"
 hinted closed-note unrelated "## Builds n1204x-closed-idea (2026-12-04, closed-note)"
-printf 'Closes: n1204x-closed-idea\n' >> docs/progress/unrelated.md
-out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a note with a Closes line: $out"
-grep -q "$hint" <<< "$out" && fail "a Closes line does not stop the hint: $out"
+printf '## Other (2026-12-04, closed-note)\n- Closes: n1204x-closed-idea\n' > docs/progress/closed-note.md
+passes c "a Closes line in another note of the branch"
 hinted landed-idea landed-idea "## Landed (2026-12-04, landed-idea)"
-out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "an idea closed on main already: $out"
-grep -q "$hint" <<< "$out" && fail "an idea whose Closes line is on main already is hinted: $out"
+passes l "an idea whose Closes line is on main already"
 hinted pen-idea pen-idea "## Part of a slug (2026-12-04, pen-idea)"
-out=$(bash tools/ship.sh "o" "O" ../body.md 2>&1) || fail "a slug that ends an id in the middle of a word: $out"
-grep -q "$hint" <<< "$out" && fail "a slug ending an id with no dash before it is hinted: $out"
-hinted by-heading unrelated "## Builds n1204x-open-idea (2026-12-04, by-heading)"
-out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "an id in the first heading: $out"
-grep -q "$hint n1204x-open-idea" <<< "$out" || fail "an id in the first heading is hinted: $out"
+passes p "a slug ending an id with no dash before it"
+hinted by-heading unrelated "## Builds n1204x-open-idea-x and n1204x-two-ids (2026-12-04, by-heading)"
+out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) && fail "an id in the first heading with no Closes line lands: $out"
+grep -q "$refused n1204x-two-ids (the first heading of docs/progress/unrelated.md names it)" <<< "$out" || fail "an id in the first heading is refused: $out"
+git checkout -q -- . 2>/dev/null; rm -f docs/progress/unrelated.md
 hinted in-passing unrelated "## Something else (2026-12-04, in-passing)"
 printf -- '- It follows n1204x-open-idea and i500 in passing.\n' >> docs/progress/unrelated.md
-out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "an id named in the body: $out"
-grep -q "$hint" <<< "$out" && fail "an id named only in the body is hinted: $out"
+passes p "an id named only in the body"
 hinted struck-idea struck "## Struck (2026-12-04, struck-idea)"
-out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "a struck line: $out"
-grep -q "$hint" <<< "$out" && fail "an id on a struck line is hinted: $out"
+passes s "an id on a struck line"
 hinted i036 i036 "## Art (2026-12-04, i036)"
-out=$(bash tools/ship.sh "i" "I" ../body.md 2>&1) || fail "an id inside a longer id: $out"
-grep -q "$hint" <<< "$out" && fail "i036 inside i0360 is hinted: $out"
+passes i "i036 inside i0360"
 hinted head-longer unrelated "## Builds n1204x-open-idea-two and i0360b (2026-12-04, head-longer)"
-out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) || fail "an open id inside a longer token of the heading: $out"
-grep -q "$hint" <<< "$out" && fail "an open id inside a longer token of the first heading is hinted (whole words only): $out"
+passes g "an open id inside a longer token of the first heading"
 hinted waiting waiting "## Waiting (2026-12-04, waiting)"
-out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "a line outside Build it: $out"
-grep -q "$hint" <<< "$out" && fail "an id outside Build it is hinted: $out"
+passes w "an id outside Build it"
 hinted two-ids two-ids "## Two (2026-12-04, two-ids)"
-out=$(bash tools/ship.sh "t" "T" ../body.md 2>&1) || fail "the second id of a bracket: $out"
-grep -q "$hint n1204x-two-ids" <<< "$out" || fail "the second id of a bracket is hinted: $out"
+out=$(bash tools/ship.sh "t" "T" ../body.md 2>&1) && fail "the second id of a bracket lands: $out"
+grep -q "$refused n1204x-two-ids" <<< "$out" || fail "the second id of a bracket is refused: $out"
+rm -f docs/progress/two-ids.md
 hinted answered-row answered-row "## Answered (2026-12-04, answered-row)"
-out=$(bash tools/ship.sh "a" "A" ../body.md 2>&1) || fail "an answered Build-it row: $out"
-grep -q "$hint n1204x-idea-answered-row" <<< "$out" || fail "an answered Build-it row is hinted: $out"
+out=$(bash tools/ship.sh "a" "A" ../body.md 2>&1) && fail "an answered Build-it row lands: $out"
+grep -q "$refused n1204x-idea-answered-row" <<< "$out" || fail "an answered Build-it row is refused: $out"
+rm -f docs/progress/answered-row.md
 
 # The merge title's opening is looked up in the branch's Mission Control section map, and a title no section knows is warned about, never stopped
 # (owner, 2026-12-04, n1204q-da-ship-area-word-1). Kind words, area words, a numbered part and a slug in front are quiet; a missing or broken map is quiet.
@@ -780,6 +789,75 @@ grep -q "has no 'Client look:' line" <<< "$out" || fail "the precheck says why: 
 [ -e "$LIGHT_RECORD" ] && fail "a precheck ran fastTest after a note check stopped it"
 git checkout -q main && git merge -q --ff-only origin/main
 unset LIGHT_RECORD
+
+# The look guard (n1216b-idea-look-guard): a branch that touches client rendering or assets runs the look check before it lands, a
+# change stops it, SHIP_LOOKS=accept takes changes the note names, the result is kept by src/'s tree, and the baseline moves on after.
+git checkout -q -b look-setup origin/main
+mkdir -p tools/client-test
+# The stand-in shoots LOOK_REPORT's looks (a row a line, as the report has them), each picture "now LOOK", and exits LOOK_EXIT.
+cat > tools/client-test/look-regress.sh <<'STANDIN'
+#!/bin/bash
+echo run >> "$LOOK_RUNS"
+rm -rf build/look-regress && mkdir -p build/look-regress/current
+printf '%s\n' "$LOOK_REPORT" | while read -r status look _; do
+    [ -n "$look" ] && [ "$status" != missing ] && echo "now $look" > "build/look-regress/current/$(echo "$look" | tr : -).png"
+done
+printf 'Look regression check against the baseline of x\nsummary\n\n%s\n' "$LOOK_REPORT" > build/look-regress/report.txt
+exit "${LOOK_EXIT:-0}"
+STANDIN
+chmod +x tools/client-test/look-regress.sh
+g add -A && g commit -q -m "look stand-in" && git push -q origin HEAD:main
+export LOOK_REGRESS_DIR=$dir/baseline LOOK_RUNS=$dir/look-runs
+mkdir -p "$LOOK_REGRESS_DIR" && : > "$LOOK_RUNS"
+echo old > "$LOOK_REGRESS_DIR/control.png" && echo old > "$LOOK_REGRESS_DIR/gone.png"
+printf 'control\ngone\n' > "$LOOK_REGRESS_DIR/looks.txt"
+echo '{"commit": "base", "looks": ["control", "gone"]}' > "$LOOK_REGRESS_DIR/manifest.json"
+runs() { wc -l < "$LOOK_RUNS"; }
+client() { git checkout -q -b "$1" origin/main; mkdir -p src/main/java/x/client; echo "$1" > src/main/java/x/client/A.java; }
+git checkout -q -b look-none origin/main
+mkdir -p src/main/java/x/server src/generated/resources/assets/x && echo s > src/main/java/x/server/S.java && echo m > src/generated/resources/assets/x/m.json
+out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a branch with no client file: $out"
+[ "$(runs)" = 0 ] || fail "a branch with no client file (server code, generated assets) ran the look check: $out"
+client look-pass
+export LOOK_REPORT=$'same     control\nnew      hud:x' LOOK_EXIT=0
+out=$(bash tools/ship.sh "p" "P" ../body.md 2>&1) || fail "a client branch whose looks are the same: $out"
+[ "$(runs)" = 1 ] || fail "a client branch runs the look check once: $out"
+grep -q "landed look-pass" <<< "$out" || fail "a client branch whose looks are the same lands: $out"
+[ "$(cat "$LOOK_REGRESS_DIR/control.png")" = old ] || fail "a look found the same keeps its baseline picture"
+[ "$(cat "$LOOK_REGRESS_DIR/hud-x.png" 2>/dev/null)" = "now hud:x" ] || fail "a new look joins the baseline after the landing"
+grep -q '"commit": "'"$(git log -1 --format=%h -- src)"'"' "$LOOK_REGRESS_DIR/manifest.json" || fail "the manifest names the landed code: $(cat "$LOOK_REGRESS_DIR/manifest.json")"
+git checkout -q -b look-asset origin/main
+mkdir -p src/main/resources/assets/x/textures && echo t > src/main/resources/assets/x/textures/t.png
+out=$(bash tools/ship.sh "t" "T" ../body.md 2>&1) || fail "an asset branch: $out"
+[ "$(runs)" = 2 ] || fail "a branch that changes an asset runs the look check: $out"
+client look-changed
+export LOOK_REPORT=$'changed  control  300 pixels\nmissing  gone  not shot now' LOOK_EXIT=1
+out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a changed look lands: $out"
+grep -q "^changed  control" <<< "$out" && grep -q "SHIP_LOOKS=accept" <<< "$out" || fail "a changed look is named, with the way through: $out"
+grep -q "landed" <<< "$out" && fail "a changed look landed: $out"
+printf '## Look (2026-12-16, look-changed)\n- Changed the panel.\n' > docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept whose note names no look lands: $out"
+grep -q "Looks changed: control gone" <<< "$out" || fail "an accept with no Looks changed line gives the line: $out"
+[ "$(runs)" = 3 ] || fail "a ship run again on the same src/ shoots again: $(runs) runs"
+printf -- '- Looks changed: `control` (the panel moved).\n' >> docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept that names one look of two lands: $out"
+grep -q "Looks changed: gone" <<< "$out" || fail "an accept names the look its note left out: $out"
+printf -- '- Looks changed: gone.\n' >> docs/progress/look-changed.md
+out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) || fail "an accept whose note names every look: $out"
+grep -q "landed look-changed" <<< "$out" || fail "an accepted change lands: $out"
+[ "$(runs)" = 3 ] || fail "the accepted ship shot again: $(runs) runs"
+[ "$(cat "$LOOK_REGRESS_DIR/control.png")" = "now control" ] || fail "an accepted look's picture joins the baseline"
+[ ! -e "$LOOK_REGRESS_DIR/gone.png" ] && ! grep -qx gone "$LOOK_REGRESS_DIR/looks.txt" || fail "an accepted missing look leaves the baseline"
+client look-broken
+export LOOK_EXIT=2 LOOK_REPORT=""
+out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a look check that could not run lands: $out"
+grep -q "could not run" <<< "$out" || fail "a look check that could not run says so: $out"
+out=$(SHIP_LOOKS=skip bash tools/ship.sh "b" "B" ../body.md 2>&1) || fail "SHIP_LOOKS=skip: $out"
+grep -q "warning: SHIP_LOOKS=skip" <<< "$out" && grep -q "landed look-broken" <<< "$out" || fail "SHIP_LOOKS=skip lands with a warning: $out"
+client look-nobase
+out=$(LOOK_REGRESS_DIR=$dir/no-baseline bash tools/ship.sh "x" "X" ../body.md 2>&1) || fail "a machine with no baseline: $out"
+grep -q "holds no look baseline" <<< "$out" && grep -q "landed look-nobase" <<< "$out" || fail "a machine with no baseline warns and lands: $out"
+unset LOOK_REGRESS_DIR LOOK_RUNS LOOK_REPORT LOOK_EXIT
 
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main

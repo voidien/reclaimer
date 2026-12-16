@@ -6,14 +6,24 @@ runs do not overlap at all, else "within noise". A side whose runs fall into two
 
     python3 tools/perf_ab.py OUT              OUT is perf-ab.sh's run folder: before/ and after/, each with bench-N.log and sweep-N/
     python3 tools/perf_ab.py --order N        the sides' order for N runs a side, one a line: before after after before before after ...
+    python3 tools/perf_ab.py --from-history [--machine NAME] [--dirty] BEFORE AFTER [OUT]
+                                              the bench half from the bench history (void-reclaimer-bench.jsonl, bench_report.py
+                                              --record), every run of this machine (or NAME) at each commit; OUT's sweeps beside it
+
+--from-history costs nothing: every tools/bench.sh run (perf-ab's, CI's, the weekly bench's) lands in the history under its commit, so two
+commits that both have runs compare at once. A run is the lines of one bench.sh run (one time, one commit); runs made with uncommitted
+changes under src/ or tools/ ("dirty") are left out unless --dirty. A side with fewer than two runs is named, with how to add runs. The
+history's runs were made at different times, not in turns, so drift over days is not cancelled as perf-ab.sh's ABBA order cancels it.
 
 The bench logs are read with tools/bench_report.py's parse() (tick, Sable physics, ship layer and the parked case's held ticks, ms a tick)
 and the sweeps with tools/client-test/perf_diff.py's read_run() (the game's drawing, ms a frame, not the whole frame, which holds the
 frame limiter's wait; and our code's share, µs a frame). The order (ABBA, then again) puts each side first as often as last, so a machine
 that warms up or slows down over the hour moves both sides alike.
 """
+import json
 import math
 import os
+import subprocess
 import statistics
 import sys
 
@@ -176,7 +186,84 @@ def report(data):
     return out
 
 
+def history_runs(path, machine, sha, dirty=False):
+    """(runs, left out): the history's bench runs of one machine at one commit, oldest first, each {case: numbers} as parse() gives a
+    log's, with the times; and how many dirty runs were left out. A history line's sha is a short hash: it matches a full one it begins."""
+    runs, dropped = {}, set()
+    for row in bench_report.read_history(path, machine):
+        short = str(row.get('sha', ''))
+        if not short or not sha.startswith(short):
+            continue
+        key = (row.get('time', ''), short)
+        if row.get('dirty') and not dirty:
+            dropped.add(key)
+            continue
+        numbers = {name: row[name] for name in bench_report.NUMBERS if isinstance(row.get(name), (int, float))}
+        runs.setdefault(key, {})[row.get('case', '?')] = numbers
+    return [(key[0], runs[key]) for key in sorted(runs)], len(dropped)
+
+
+def from_history(path, machine, shas, dirty=False, out=None):
+    """The table's lines for two commits' history runs, with OUT's sweeps when given; a line first for each side, and a hint for a side
+    with too few runs."""
+    benches, lines = {}, []
+    for side, sha in zip(SIDES, shas):
+        runs, dropped = history_runs(path, machine, sha, dirty)
+        benches[side] = [cases for _, cases in runs]
+        when = ' (%s to %s)' % (runs[0][0][:16], runs[-1][0][:16]) if runs else ''
+        left = ', %d dirty left out (--dirty counts them)' % dropped if dropped else ''
+        lines.append('%s %s: %d bench run%s in the history on %s%s%s' % (side, sha[:10], len(runs), '' if len(runs) == 1 else 's',
+                                                                       machine, when, left))
+        if len(runs) < 2:
+            lines.append('  too few runs to compare (two a side at least, three for a verdict worth reading): run tools/bench.sh in a clean '
+                         'worktree at %s, or tools/perf-ab.sh --bench-only --runs 3 BEFORE AFTER, which adds its runs to the history' % sha[:10])
+    sweeps = collect(out) if out else {side: ([], []) for side in SIDES}
+    lines.extend(report({side: (benches[side], sweeps[side][1]) for side in SIDES}))
+    return lines
+
+
+def resolve(ref):
+    """The full hash of a git ref, or None."""
+    done = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True, text=True, cwd=HERE)
+    return done.stdout.strip() or None
+
+
+def history_main(argv):
+    machine, dirty, rest = bench_report.machine(), False, []
+    args = list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg == '--machine' and args:
+            machine = args.pop(0)
+        elif arg == '--dirty':
+            dirty = True
+        elif arg.startswith('-'):
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        else:
+            rest.append(arg)
+    if len(rest) not in (2, 3):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    shas = []
+    for ref in rest[:2]:
+        sha = resolve(ref)
+        if sha is None:
+            print('no commit %s' % ref, file=sys.stderr)
+            return 2
+        shas.append(sha)
+    if shas[0] == shas[1]:
+        print('%s and %s are the same commit' % tuple(rest[:2]), file=sys.stderr)
+        return 2
+    lines = from_history(bench_report.history_path(), machine, shas, dirty, rest[2] if len(rest) == 3 else None)
+    for line in lines:
+        print(line)
+    return 2 if any(line.startswith('nothing measured') for line in lines) else 0
+
+
 def main(argv):
+    if argv and argv[0] == '--from-history':
+        return history_main(argv[1:])
     if len(argv) == 2 and argv[0] == '--order' and argv[1].isdigit() and int(argv[1]) > 0:
         print('\n'.join(order(int(argv[1]))))
         return 0

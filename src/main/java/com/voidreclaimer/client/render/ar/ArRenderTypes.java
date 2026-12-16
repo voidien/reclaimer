@@ -5,7 +5,8 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * The render types of the AR shapes ({@link ArRenderer}): vanilla's own states, no texture and no shader of ours (Iris is unsupported),
+ * The render types of the AR shapes ({@link ArRenderer}): vanilla's own states and no texture (Iris is unsupported); a kept layer draws
+ * with our instanced shader in their place ({@link ArInstanced}), the per-frame shapes with their {@code position_color},
  * drawn after the translucent blocks so chunk rendering is untouched (Sodium). Coloured triangles, see-through by their alpha, back faces
  * culled (each mesh is closed and wound outward, {@link ArMeshes}), writing no depth, so a see-through shape never hides what is drawn after
  * it. Each type sets its states and puts them back as it draws.
