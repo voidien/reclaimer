@@ -146,7 +146,7 @@ public final class HudTables {
         throw new Bad();
     }
 
-    /** The HUD's own colour left out; a number or text as {@code hud}'s calls read a colour ({@link HoloText#color}). */
+    /** The HUD's own colour left out; a number or text as the Holo Projector reads a colour ({@link HoloText#color}). */
     private static int colour(@Nullable Object value) throws Bad {
         if (value == null) {
             return ProgramPanel.NO_COLOUR;

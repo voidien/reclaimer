@@ -526,18 +526,6 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getWhyNot() -> string or nil: What stopped it at the last pass, as a name (`"not_formed"`,...
 - isFormed() -> boolean: Whether its 3 x 3 x 3 casing is formed
 
-## hud-api: The hud API
-- addWaypoint(...) -> values: `addWaypoint(name, x, y, z[, colour])`
-- clear() -> values: Takes this computer's whole panel off the HUD
-- getLimits() -> table: The limits
-- getWaypoints() -> values: Every waypoint of the player, theirs and every computer's
-- isLinked() -> values: `true`, or `false` and why this computer cannot draw
-- removeWaypoint(name: string) -> values: Removes a waypoint this computer made
-- setGauge(...) -> values: `setGauge(n, label, value[, colour])`
-- setLine(...) -> values: `setLine(n, text[, colour])`
-- setLines(...) -> values: `setLines({ 
-- showWaypoint(name: string, shown: boolean) -> values: Shows or hides a waypoint this computer made on the HUD
-
 ## display-api: The display API
 - get(name: string) -> values: A handle on the display `name`, or `nil, "no_display"` when this...
 - list() -> list: The names of the displays this computer can reach now, as a list

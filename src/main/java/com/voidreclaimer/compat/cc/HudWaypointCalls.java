@@ -14,8 +14,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The waypoint calls the {@code hud} global and the {@code "hud"} display's handle share (docs/CC_PERIPHERALS.md, "The hud API" and "The
- * display API"; the {@code display-hud2d} PR): the same arguments, returns and refusal words, over {@link ProgramHud}. Server thread.
+ * The waypoint calls on the {@code "hud"} display's handle (docs/CC_PERIPHERALS.md, "The hud display"; the {@code display-hud2d} PR,
+ * which moved them from the {@code hud} global, gone since {@code display-hud-retire}): the arguments, returns and refusal words the global
+ * had, over {@link ProgramHud}. Server thread.
  */
 final class HudWaypointCalls {
     private HudWaypointCalls() {}
