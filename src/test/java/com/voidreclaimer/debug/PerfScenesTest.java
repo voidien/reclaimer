@@ -47,7 +47,7 @@ class PerfScenesTest {
     @Test
     void thePerfScenesHaveAnAreaOfTheirOwn() {
         List<Scene> perf = List.of(Scene.values()).stream().filter(Scene::perf).toList();
-        assertEquals(7, perf.size(), "hatches, holo, solar, items, parked, cloud and all");
+        assertEquals(8, perf.size(), "hatches, holo, solar, items, parked, cloud, all and display");
         for (Scene scene : Scene.values()) {
             for (Scene other : Scene.values()) {
                 if (scene == other || !scene.perf()) {

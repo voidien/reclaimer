@@ -1061,6 +1061,10 @@ public final class ModCommands {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
             }
+            // The display API's perf load, put up for perf_display and taken off the client by every other scene.
+            for (String line : com.voidreclaimer.debug.PerfDisplay.show(player, which, view)) {
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
             // A perf scene says what it built and which readout to run there.
             for (String line : com.voidreclaimer.debug.PerfScenes.notes(space, which, origin, player)) {
                 source.sendSuccess(() -> Component.literal(line), false);
