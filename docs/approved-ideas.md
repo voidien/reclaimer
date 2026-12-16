@@ -187,6 +187,15 @@ The debug and development-speed tools among these that are not built yet, ranked
 - ~~(n1212c-idea-mp-check-pick) **`mp.sh check-pick`:** the dampener-frame-pick LAN check (`pick_lan.py`: a guest under `mp.sh lag 150` presses the dampener key six times, the server's pull-backs counted) as one command, for any later change to flight frames.~~ **Built (2026-12-13, `mp-check-pick`).**
   - *Moved 2026-12-13 from "Ideas for the owner":* the owner's answer on the Running page (`n1212c-idea-mp-check-pick`): `mp.sh check-pick`: the LAN dampener-pick check as one command: **Build it** A go: queued, in docs/approved-ideas.md until it is built.
 
+### Moved from "Ideas for the owner" on 2026-12-16
+
+- (n1215l-idea-checks-light-first) **`tools/heavy.sh --checks` runs compile and fastTest in the light lane first.** A branch waited behind three ships in the heavy queue before its compile and fastTest ran; running those two in the light lane first, and queueing only the faults and verify, would show a compile error about 20 minutes sooner and keep no place in the queue (the display-hud-retire builder's idea). Why later: a tool change; saves queue time when ships stack up. (section: cc)
+  - *Moved 2026-12-16 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-checks-light-first`): <code>tools/heavy.sh --checks</code> runs compile and fastTest in the light lane first: **Build it** Build it: queued as the next tool work (12-16).
+- (n1215l-idea-ci-wait-helper) **A GameTest wait for what the client was last sent.** A real-computer HUD test went red on main because it read the panel the client was sent a tick before the program's last put arrived (realhud-wait); a `TestPlayers` wait that holds until the last payload of a type matches would make that race hard to write again. Why later: a test helper; fewer timing flakes in CC GameTests. (section: cc)
+  - *Moved 2026-12-16 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-ci-wait-helper`): A GameTest helper that waits for what the client was last sent: **Build it** Build it: queued as the next tool work (12-16).
+- (n1215l-idea-look-scene-camera) **A client look aims at a scene, not at its block.** A holo look stood low and close, so the goggle tooltip covered the scene and its arrow and label were out of frame, and a second client run was needed; `look_lib.sh` could give a "scene shot" that stands 3 blocks back and 2 up and turns the goggle tooltip off (the display-holo builder's idea). Why later: a test-client tool; saves a client run on each holo look. (section: cc)
+  - *Moved 2026-12-16 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-look-scene-camera`): A client look aims at a scene, not at its block: **Build it** Build it: queued as the next tool work (12-16).
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).

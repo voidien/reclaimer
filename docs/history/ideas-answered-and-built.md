@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-16: 1 idea(s)
+
+### Built
+
+- (n1215l-idea-fault-file-separator) **`tools/fault.py --file` names a missing `--` line.** A faults file with two faults on consecutive lines and no `--` between them is read as one fault, and fault.py prints only its usage text with no error; it cost a whole heavy-queue slot twice this stretch (display-holo's ship and the display-events-world builder). It could split on each line that starts a new target, or say "a -- line is missing before line N". Why later: a tool change; saves a heavy run each time a faults file is written by hand. (section: tests)
+  - *Moved 2026-12-16 from "Ideas for the owner":* built as tools/fault.py --check, run by ship.sh (dd695d3f7)
+
 ## Moved 2026-12-13: 1 idea(s)
 
 ### Built
