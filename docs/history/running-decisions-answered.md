@@ -2,6 +2,53 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-15: 5 answers
+
+- `n1215l-da-mk2core-words` The Replicator's lines: **Keep (recommended)** Kept as built.
+- `n1215l-da-mk2core-place` The core it came from: **Keep (recommended)** Kept as built.
+- `n1215l-da-mk2core-ingredient` Any recipe may take the fitted Link: **Keep (recommended)** Kept as built.
+- `n1215l-mk2-core-cancel` A cancelled Mk II job: **Keep: back in the core when free (recommended)** Kept as built.
+- `n1215l-mk2-core-fit` Where the finished Mk II goes: **Keep: fitted in that core when free (recommended)** Kept as built.
+
+## Moved 2026-12-15: 36 answers
+
+- `n1215l-idea-ship-refuse-wip` <code>tools/ship.sh</code> refuses a WIP commit: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-debug-hudscene` A <code>debug hudscene</code> readout: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-lua-parse-check` A fastTest check that parses every GameTest's Lua: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-holo-scene-cmd` A <code>holo &lt;pos&gt; scene</code> readout: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-fault-lint` <code>tools/fault.py --lint</code>: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-monitor-readout` A monitor readout debug command: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-display-rate-scene` A perf scene for the display rate: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-fault-diff-line` <code>tools/fault.py</code> prints the first differing line: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-vrclient-ar` A <code>/vrclient ar</code> readout: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-display-frames-cmd` A <code>/vrclient display frames</code> debug command: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-display-getlayer` A read-only <code>getLayer(name)</code> on display handles: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-display-stopped` An API hook <code>DisplayTarget.stopped(id)</code>: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-body-swap-fitat` Route the Body tab's Link swap through <code>HudLinks.fitAt</code>: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-replicator-jobs-cmd` A <code>replicator jobs &lt;player&gt;</code> debug command: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-idea-lua-note-helper` A shared Lua note() recorder for the real-computer GameTests: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- `n1215l-da-dputall-unsupported-first` unsupported in a batch: **Keep (recommended)** Kept as built.
+- `n1215l-da-dputall-rollback` How a batch is checked whole: **Keep (recommended)** Kept as built.
+- `n1215l-da-dputall-world-bundle` How a world batch goes on the wire: **Keep (recommended)** Kept as built.
+- `n1215l-display-putall-swap` A HUD batch that swaps two rows: **Keep: placed one by one (recommended)** Kept as built.
+- `n1215l-display-putall-api` putAll for an addon's display: **Default puts one by one (recommended)** Kept as built.
+- `n1215l-display-putall-keys` A putAll table with number keys or a non-table value: **Lua error (recommended)** Kept as built.
+- `n1215l-display-putall-most` How many objects one putAll may carry: **The display's limit, too_many_objects (recommended)** Kept as built.
+- `n1215l-display-putall-empty` An empty putAll: **true, uncounted (recommended)** Kept as built.
+- `n1215l-display-putall-id` What a refused batch says: **false, why, first id (recommended)** Kept as built.
+- `n1215l-display-putall-atomic` A batch with one refused object: **Nothing changes (recommended)** Kept as built.
+- `n1215l-display-putall-rate` What a putAll costs toward the rate: **One change (recommended)** Kept as built.
+- `n1215l-display-putall-name` The batched put's name and shape: **putAll(layer, {id = obj}) (recommended)** Kept as built.
+- `n1215l-ar-render-vessel-coords` What a vessel layer's x, y, z mean: **Vessel's own block coordinates, no scale (recommended)** Kept as built.
+- `n1215l-ar-render-text-charge` What a text costs in cc.arTriangles: **Keep: 2 for the label (recommended)** Kept as built.
+- `n1215l-hud2d-batch` A one-call form of hud.setLines before hud goes: **Keep: putAll first, then retire (recommended)** Kept as built.
+- `n1215l-hud2d-y` What y means on the HUD: **Keep: y orders lines (recommended)** Kept as built.
+- `n1215l-hud2d-islinked` What replaces hud.isLinked(): **Keep: as built (recommended)** Kept as built.
+- `n1215l-hud2d-waypoints` Waypoints on the HUD display: **Keep: as built (recommended)** Kept as built.
+- `n1215l-hud2d-limits` The HUD display's limits: **Keep: as built (recommended)** Kept as built.
+- `n1215l-hud2d-layers` Layers on the HUD: **Keep: as built (recommended)** Kept as built.
+- `n1215l-hud2d-rows` How a program places a line or gauge: **Keep: as built (recommended)** Kept as built.
+
 ## Moved 2026-12-15: 12 answers
 
 - `n1215l-hud2d-kinds` What a text and a gauge are on the HUD: **Keep: as built (recommended)** kept as built

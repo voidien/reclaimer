@@ -1,4 +1,0 @@
-## Tests: the real computer's HUD test waits for the whole panel (2026-12-15, realhud-wait)
-- Main's GitHub run on d4343888f went red on `CCHudLinkGameTests.aRealComputerDrawsOnItsPlacersHudAndARebootTakesOnlyItsPanel`: "the client got the panel" with 3 lines and 1 gauge of its 2. Root cause: a test race, not a lost update. The program's puts run as main-thread tasks and return to CC's thread, which writes `drawn.txt` at once; the panel goes to the client at the end of the tick it changed in (`ProgramHud.onTick`), so the test could see `drawn.txt` and read the panel sent a tick before the last put reached the client. The test now waits until the client holds the whole panel (both gauges) before it checks it; a put that never reaches the client still fails it, by the wait's message. The other waits in the file already wait for the state they check.
-- 1 fault (a change that keeps the number of panels is not sent), caught.
-- Not seen in a client: a test only.
