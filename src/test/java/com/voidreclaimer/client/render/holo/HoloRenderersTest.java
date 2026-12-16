@@ -50,7 +50,7 @@ class HoloRenderersTest {
             }
         });
         Set<ResourceLocation> modes = builtInModes();
-        assertEquals(7, modes.size(), "the scan of HoloDisplay.Mode found " + modes);
+        assertEquals(8, modes.size(), "the scan of HoloDisplay.Mode found " + modes);
         assertEquals(modes, found.keySet());
     }
 

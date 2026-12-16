@@ -24,14 +24,18 @@ import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.cc.CCRealComputerGameTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModRegistries;
+import dan200.computercraft.api.ComputerCraftAPI;
+import dan200.computercraft.api.filesystem.WritableMount;
 import de.nightstudio.light_bulb_addon_create_crafts_and__addions.blockentity.ComputerBlockEntity;
 import de.nightstudio.light_bulb_addon_create_crafts_and__addions.computer.ComputerOS;
 import de.nightstudio.light_bulb_addon_create_crafts_and__addions.computer.Terminal;
 import de.nightstudio.light_bulb_addon_create_crafts_and__addions.computer.script.Interpreter;
 import de.nightstudio.light_bulb_addon_create_crafts_and__addions.computer.script.ScriptError;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
@@ -935,6 +939,99 @@ public final class HoloGameTests {
             helper.assertTrue(projector.subject().isEmpty(), "a mode with no setting kept " + projector.subject());
             level.removeBlock(pos, false);
             helper.succeed();
+        });
+    }
+
+    /** The real computer of {@link #aRealComputerDrawsAPublicSceneOnTheProjectorBesideItAndIsRefusedAPrivateLayer}. */
+    private static final int REAL_HOLO_SCENE = 1_281_001;
+
+    /**
+     * A real computer with a Holo Projector on its top (display-holo): {@code display.list()} names it {@code "top"}, its handle says it is a
+     * public 3D display in the {@code projector} frame, a layer made without {@code public = true} is refused {@code private}, a public
+     * one takes a box and a text, and a frame or kind it lacks is {@code unsupported}. The layer is kept while the projector shows text and
+     * drawn once the program sets {@code scene}; it rides the block's update tag. The computer goes, and the scene with it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_holo")
+    public static void aRealComputerDrawsAPublicSceneOnTheProjectorBesideItAndIsRefusedAPrivateLayer(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_281_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos above = at.above();
+            level.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(above, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                WritableMount own = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REAL_HOLO_SCENE, 1_000_000L);
+                CCRealComputerGameTests.forgetWhole(own, "drawn.txt");
+                folder = CCRealComputerGameTests.startComputerWith(helper, level, at, REAL_HOLO_SCENE, CCRealComputerGameTests.WRITE_WHOLE + """
+                        local said = {}
+                        local function note(...)
+                          local got = table.pack(...)
+                          local out = {}
+                          for i = 1, got.n do out[i] = tostring(got[i]) end
+                          said[#said + 1] = table.concat(out, " ")
+                        end
+                        note(table.concat(display.list(), ","))
+                        local holo = display.get("top")
+                        note(holo.getType())
+                        local caps = holo.getCapabilities()
+                        note(caps.dimensions, table.concat(caps.kinds, ","), table.concat(caps.frames, ","), caps.public)
+                        note(holo.setLayer("hidden", { y = 1 }))
+                        note(holo.setLayer("shown", { public = true, frame = "projector", y = 1 }))
+                        note(holo.put("shown", "box", { kind = "box", w = 0.5, h = 0.5, d = 0.5 }))
+                        note(holo.put("shown", "label", { kind = "text", text = "HELLO", y = 1 }))
+                        note(holo.setLayer("shown", { frame = "world" }))
+                        note(holo.put("shown", "mesh", { kind = "mesh" }))
+                        note(holo.setLayer("shown", { public = false }))
+                        local projector = peripheral.wrap("top")
+                        note(projector.getMode())
+                        note(projector.setMode("scene"))
+                        note(projector.getMode())
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        try {
+                            helper.assertTrue(written.exists("drawn.txt"), "the program has not drawn yet");
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        String said;
+                        try {
+                            said = CCRealComputerGameTests.read(written, "drawn.txt").strip();
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                            return;
+                        }
+                        helper.assertTrue(said.equals(String.join("\n", "top", "void_reclaimer:holo_projector",
+                                        "3 box,sphere,cylinder,line,arrow,text projector true", "false private", "true", "true", "true",
+                                        "false unsupported", "false unsupported", "false private", "text", "true", "scene")),
+                                "the program's calls said:\n" + said);
+                        HoloProjectorBlockEntity projector = (HoloProjectorBlockEntity) level.getBlockEntity(above);
+                        var layers = projector.scene().layers().get(REAL_HOLO_SCENE);
+                        helper.assertTrue(layers != null && layers.keySet().equals(java.util.Set.of("shown")),
+                                "the projector keeps only the public layer: " + projector.scene().layers());
+                        helper.assertTrue(layers.get("shown").shapes().keySet().equals(java.util.Set.of("box", "label")),
+                                "the public layer holds " + layers.get("shown").shapes().keySet());
+                        helper.assertTrue(projector.display().shows(HoloDisplay.Mode.SCENE), "the projector shows " + projector.display().modeName());
+                        byte[] sent = projector.getUpdateTag(level.registryAccess()).getByteArray("scene");
+                        helper.assertTrue(com.voidreclaimer.display.HoloScene.decode(sent).equals(projector.scene().layers()),
+                                "the update tag carries another scene: " + com.voidreclaimer.display.HoloScene.decode(sent));
+                        helper.assertTrue(!projector.saveWithoutMetadata(level.registryAccess()).contains("scene"), "the scene was saved");
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(((HoloProjectorBlockEntity) level.getBlockEntity(above)).scene().isEmpty(),
+                            "the scene outlived its computer"))
+                    .thenExecute(() -> level.setBlock(above, Blocks.AIR.defaultBlockState(), 3))
+                    .thenSucceed();
         });
     }
 }
