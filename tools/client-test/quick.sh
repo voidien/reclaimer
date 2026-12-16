@@ -26,6 +26,9 @@
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh pseudo on|off|status  every line of ours 40% longer (language vr_long, tools/client-test/pseudo_locale.py): stop the game, run `pseudo on`, `start`; `off` puts English back
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt (NAME first: a state as NAME is refused)
+#   tools/client-test/quick.sh wait WHAT [T]   return as soon as WHAT happens, exit 1 after T seconds (30; 150 for world): `chat TEXT` (a new chat line
+#                                              holding TEXT), `screen [NAME]` (a screen open, its title holding NAME), `still [S]` (the picture unchanged
+#                                              for S seconds, 1), `world` (the world on screen, as `start` waits for)
 #   tools/client-test/quick.sh ccput FILE [NAME] [ID]  put a program on a CC computer in the test world, to run by typing NAME (FILE's name without
 #                                              .lua by default): long code typed key by key is slow. With a computer's shell prompt open it finds the
 #                                              computer by typing a marker `mkdir`; or give its ID. VR_WORLD names a world other than vrtest
@@ -114,8 +117,10 @@ hashes() { find build/classes/java/main -name '*.class' -exec md5sum {} + | LC_A
 loading_text() { import -window root -crop 260x28+510+207 +repage png:- 2>/dev/null | convert - -threshold 96% -format '%[fx:mean*1000]' info: 2>/dev/null; }
 
 # A picture with many colours and without the loading line: the world is on screen.
+# WAIT_WORLD_SECONDS sets the limit (150); WAIT_WORLD_STRICT=1 makes a world that never settles a failure, not "going on".
 wait_world() {
-    local deadline=$((SECONDS + 150)) colours text
+    local limit=${WAIT_WORLD_SECONDS:-150} deadline colours text
+    deadline=$((SECONDS + limit))
     # Joining a server (VR_JOIN), the line is in the server's log (VR_JOIN_LOG), not the client's. That log keeps the last join's
     # line, so only lines past JOIN_FROM (its length when this start began) count: a rejoin waits for its own (quick-rejoin-wait).
     until tail -n +$((${JOIN_FROM:-0} + 1)) "${VR_JOIN_LOG:-$LOG}" 2>/dev/null | grep -q "joined the game"; do
@@ -126,7 +131,7 @@ wait_world() {
             echo "the client crashed while starting, see run/crash-reports; run start again if this is the start-up race in docs/machine.md" >&2
             return 1
         fi
-        [ $SECONDS -lt $deadline ] || { echo "no 'joined the game' after 150 s; a first run needs tools/client-test/bootstrap_world.sh" >&2; return 1; }
+        [ $SECONDS -lt $deadline ] || { echo "no 'joined the game' after $limit s; a first run needs tools/client-test/bootstrap_world.sh" >&2; return 1; }
         sleep 0.5
     done
     until [ $SECONDS -ge $deadline ]; do
@@ -135,8 +140,26 @@ wait_world() {
         if [ "${colours:-0}" -gt 50 ] && awk "BEGIN { exit !(${text:-999} < 5) }"; then return 0; fi
         sleep 0.5
     done
-    echo "the world did not settle in 150 s, going on" >&2
+    if [ -n "${WAIT_WORLD_STRICT:-}" ]; then echo "the world did not settle in $limit s" >&2; return 1; fi
+    echo "the world did not settle in $limit s, going on" >&2
 }
+
+# The open screen's list in run/debug/gui.txt, rewritten now: F6 twice leaves the outlines as they were and writes the list for the screen open
+# now, whichever way round they started. With no screen open neither press writes anything (the file keeps the last screen's list), and the
+# two presses stepped the HUD two modes on (hud-mode-key); the modes go round in four (full, no hints, minimal, hidden), so two more put it
+# back. Exit status 0 when a screen is open (its list is in the file), 1 when none is.
+screen_now() {
+    local report=run/debug/gui.txt before after
+    before=$(stat -c %y "$report" 2>/dev/null || echo none)
+    $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
+    after=$(stat -c %y "$report" 2>/dev/null || echo none)
+    [ "$after" != "$before" ] && return 0
+    $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
+    return 1
+}
+
+# A small picture of the screen, for `wait still`: a quarter of the window each way is enough to see a thing move, and quick to compare.
+grab_small() { import -window root -resize 320x180! "$1" 2>/dev/null; }
 
 # A copied world can have been saved with its player dead (a look on 2026-11-19 lost every shot to the death screen): press Respawn.
 # The server says whether the player is dead. The death screen opens seconds after the world shows (after "Loading terrain", then a
@@ -341,20 +364,89 @@ compare)
     echo "$ROOT/$SHOTS/compare.png"
     ;;
 gui)
-    # F6 twice leaves the outlines as they were and writes the list for the screen open now, whichever way round they started.
-    # With no screen open neither press writes anything, and the file still holds the last screen's list: it is printed only if the presses rewrote it.
-    report=run/debug/gui.txt
-    before=$(stat -c %y "$report" 2>/dev/null || echo none)
-    $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
-    after=$(stat -c %y "$report" 2>/dev/null || echo none)
-    if [ "$after" = "$before" ]; then
-        # With no screen open F6 is the HUD mode key (hud-mode-key): the two presses stepped the HUD two modes on. The modes go round
-        # in four (full, no hints, minimal, hidden), so two more put it back where it was.
-        $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
-        echo "no screen open: F6 wrote no list (the file $report is from an earlier screen, if there is one); the HUD mode is as it was"
+    # With no screen open the file still holds the last screen's list: it is printed only if the presses rewrote it.
+    if ! screen_now; then
+        echo "no screen open: F6 wrote no list (the file run/debug/gui.txt is from an earlier screen, if there is one); the HUD mode is as it was"
         exit 1
     fi
-    cat "$report"
+    cat run/debug/gui.txt
+    ;;
+wait)
+    # Waits for a thing instead of sleeping a guess (quick-wait): a fixed pause is too long on a fast run and too short on a busy machine.
+    # The last word is the limit in seconds when it is a number; past it, exit 1 and say what never came.
+    what=${2:-}
+    shift 2 2>/dev/null || shift $#
+    num() { [[ "${1:-}" =~ ^[0-9]+([.][0-9]+)?$ ]]; }
+    # Whether the clock (EPOCHREALTIME, to the microsecond, in the C locale's dot) has reached $1: SECONDS counts whole seconds, so a 2 s
+    # limit could end after 1.1 s.
+    export LC_ALL=C
+    past() { awk -v n="$EPOCHREALTIME" -v e="$1" 'BEGIN { exit !(n >= e) }'; }
+    limit=30
+    case "$what" in
+    chat)
+        text=${1:-}
+        [ -n "$text" ] || { echo "usage: quick.sh wait chat TEXT [TIMEOUT]" >&2; exit 2; }
+        num "${2:-}" && limit=$2
+        # Only what the log gained since this call began: the log keeps every earlier line, and one from an earlier check must not count.
+        mark=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
+        end=$(awk -v n="$EPOCHREALTIME" -v l="$limit" 'BEGIN { printf "%.3f", n + l }')
+        while :; do
+            line=$(tail -c +"$((mark + 1))" "$LOG" 2>/dev/null | grep -a '\[CHAT\]' | grep -aF -m1 -- "$text")
+            [ -z "$line" ] || { echo "${line#*\[CHAT\] }"; exit 0; }
+            past "$end" && { echo "wait chat: no chat line with \"$text\" in ${limit}s" >&2; exit 1; }
+            sleep 0.2
+        done
+        ;;
+    screen)
+        name=${1:-}
+        if [ $# -eq 1 ] && num "$name"; then limit=$name; name=; elif num "${2:-}"; then limit=$2; fi
+        title=
+        end=$(awk -v n="$EPOCHREALTIME" -v l="$limit" 'BEGIN { printf "%.3f", n + l }')
+        while :; do
+            if screen_now; then
+                title=$(head -1 run/debug/gui.txt)
+                if [ -z "$name" ] || grep -qiF -- "$name" <<< "$title"; then echo "${title%% in a *}"; exit 0; fi
+            fi
+            past "$end" && { echo "wait screen: no screen${name:+ with \"$name\" in its title} open in ${limit}s${title:+ (the last open: ${title%% in a *})}" >&2; exit 1; }
+            sleep 0.3
+        done
+        ;;
+    still)
+        hold=1
+        if num "${1:-}"; then hold=$1; num "${2:-}" && limit=$2; fi
+        # A few pixels may change for ever (a blinking cursor, a meter's flicker): VR_STILL_PIXELS of the 320x180 picture are allowed (20).
+        allow=${VR_STILL_PIXELS:-20}
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        start=$(date +%s.%N)
+        grab_small "$dir/a.png" || { echo "wait still: no picture of display :99: is the client running?" >&2; exit 1; }
+        since=$(date +%s.%N)
+        while :; do
+            sleep 0.25
+            grab_small "$dir/b.png" || { echo "wait still: no picture of display :99" >&2; exit 1; }
+            now=$(date +%s.%N)
+            diff=$(magick compare -metric AE -fuzz 3% "$dir/a.png" "$dir/b.png" null: 2>&1 | awk '{printf "%d", $1}')
+            if [ "${diff:-0}" -gt "$allow" ]; then since=$now; mv "$dir/b.png" "$dir/a.png"; fi
+            if awk -v n="$now" -v s="$since" -v h="$hold" 'BEGIN { exit !(n - s >= h) }'; then
+                echo "still for ${hold}s after $(awk -v n="$now" -v s="$start" 'BEGIN { printf "%.1f", n - s }')s"
+                exit 0
+            fi
+            awk -v n="$now" -v s="$start" -v l="$limit" 'BEGIN { exit !(n - s >= l) }' \
+                && { echo "wait still: the picture kept changing (last by $diff pixels of 320x180) for ${limit}s" >&2; exit 1; }
+        done
+        ;;
+    world)
+        limit=150
+        num "${1:-}" && limit=$1
+        # What `start` waits for: "joined the game" in this run's log, then a picture with many colours and no "Loading terrain".
+        WAIT_WORLD_SECONDS=$limit WAIT_WORLD_STRICT=1 wait_world || exit 1
+        echo "in the world"
+        ;;
+    *)
+        echo "usage: quick.sh wait chat TEXT [T] | screen [NAME] [T] | still [SECONDS] [T] | world [T]" >&2
+        exit 2
+        ;;
+    esac
     ;;
 test)
     # Slower than tools/gametest.sh and for the odd look only. Tests at far coordinates need the camera there: /vrphoto focus x y z.
