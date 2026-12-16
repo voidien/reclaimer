@@ -106,7 +106,7 @@ public final class BlueprintGameTests {
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
                 String owner = player.getGameProfile().getName();
                 ItemStack empty = AllItems.EMPTY_SCHEMATIC.asStack();
-                List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+                TestPlayers.Recorder sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
                 useOn(player, space, deckAt, empty);
 
                 ItemStack written = findSchematic(player);
@@ -143,9 +143,9 @@ public final class BlueprintGameTests {
                 helper.assertTrue(data != null, "no blueprint file at " + path);
                 helper.assertTrue(emptyUsed, "the Empty Schematic was not used up");
                 // The client's Create reads only its own folder, so the file goes to the player with the Schematic (BlueprintFiles).
-                helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof BlueprintFilePayload.Data told && told.owner().equals(owner)
+                helper.assertTrue(sent.count(BlueprintFilePayload.Data.class) == 1 && sent.lastSent(BlueprintFilePayload.Data.class) instanceof BlueprintFilePayload.Data told && told.owner().equals(owner)
                         && told.file().equals(file) && Arrays.equals(told.bytes(), raw),
-                        "the saver's client was sent " + sent.stream().map(BlueprintGameTests::describe).toList() + ", not the blueprint's " + file);
+                        "the saver's client was sent " + sent.all(BlueprintFilePayload.Data.class).stream().map(BlueprintGameTests::describe).toList() + ", not the blueprint's " + file);
                 // Create read the file to give the Schematic its size: the 5 x 5 deck and the chest on it.
                 helper.assertTrue(new Vec3i(5, 2, 5).equals(bounds), "Create read the blueprint's size as " + bounds);
                 ListTag blocks = data.getList("blocks", Tag.TAG_COMPOUND);
@@ -220,15 +220,15 @@ public final class BlueprintGameTests {
                 throw new IllegalStateException(e);
             }
             player.getInventory().setItem(20, schematic(owner, file));
-            List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
             BlueprintFilePayload.ask(player, owner, file);
             BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
             BlueprintFilePayload.ask(player, owner, "gone_544500.nbt");
             BlueprintFilePayload.ask(player, owner, file);
-            int atOnce = sent.size();
+            int atOnce = sent.count(BlueprintFilePayload.Data.class);
             int window = BlueprintFilePayload.ANSWER_TICKS;
             helper.runAfterDelay(window * 4L, () -> {
-                List<String> told = sent.stream().map(BlueprintGameTests::describe).toList();
+                List<String> told = sent.all(BlueprintFilePayload.Data.class).stream().map(BlueprintGameTests::describe).toList();
                 try {
                     Files.deleteIfExists(path);
                 } catch (IOException e) {
@@ -266,23 +266,23 @@ public final class BlueprintGameTests {
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
-            List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
             BlueprintFiles.answer(player, owner, file);
-            String notCarried = sent.stream().map(BlueprintGameTests::describe).toList().toString();
+            String notCarried = sent.all(BlueprintFilePayload.Data.class).stream().map(BlueprintGameTests::describe).toList().toString();
             sent.clear();
             // Anywhere in the inventory, not only the hand.
             player.getInventory().setItem(20, schematic(owner, file));
             BlueprintFiles.answer(player, owner, file);
-            boolean carriedSent = sent.size() == 1 && sent.get(0) instanceof BlueprintFilePayload.Data told && Arrays.equals(told.bytes(), raw);
-            String carried = sent.stream().map(BlueprintGameTests::describe).toList().toString();
+            boolean carriedSent = sent.count(BlueprintFilePayload.Data.class) == 1 && sent.lastSent(BlueprintFilePayload.Data.class) instanceof BlueprintFilePayload.Data told && Arrays.equals(told.bytes(), raw);
+            String carried = sent.all(BlueprintFilePayload.Data.class).stream().map(BlueprintGameTests::describe).toList().toString();
             sent.clear();
             // Carried, but naming a file outside the owner's folder, or one that isn't there.
             player.getInventory().setItem(21, schematic(owner, "../" + owner + "/" + file));
             BlueprintFiles.answer(player, owner, "../" + owner + "/" + file);
             player.getInventory().setItem(22, schematic(owner, "gone_544000.nbt"));
             BlueprintFiles.answer(player, owner, "gone_544000.nbt");
-            String others = sent.stream().map(BlueprintGameTests::describe).toList().toString();
-            boolean othersRefused = sent.size() == 2 && sent.stream().allMatch(told -> ((BlueprintFilePayload.Data) told).bytes().length == 0);
+            String others = sent.all(BlueprintFilePayload.Data.class).stream().map(BlueprintGameTests::describe).toList().toString();
+            boolean othersRefused = sent.count(BlueprintFilePayload.Data.class) == 2 && sent.all(BlueprintFilePayload.Data.class).stream().allMatch(told -> told.bytes().length == 0);
             try {
                 Files.deleteIfExists(path);
             } catch (IOException e) {

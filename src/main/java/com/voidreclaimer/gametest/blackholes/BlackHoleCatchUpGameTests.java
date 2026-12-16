@@ -440,7 +440,7 @@ public final class BlackHoleCatchUpGameTests {
         Flight flight = withCircle(helper, new Vec3(0, 0, 1), 14);
         ServerLevel space = flight.space;
         ServerPlayer[] guest = new ServerPlayer[1];
-        List<?>[] kicks = new List<?>[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
         Vec3[] offset = new Vec3[1];
         double[] flown = new double[1];
         Vec3[] woke = new Vec3[1];
@@ -465,7 +465,7 @@ public final class BlackHoleCatchUpGameTests {
                     UUID id = flight.deck.ship().getUniqueId();
                     helper.assertTrue(ShipCatchUp.last(space, id).isEmpty() && ShipCatchUp.isBehind(space, id),
                             "the deck was caught up while its armed guest's client had not confirmed where it is: " + ShipCatchUp.last(space, id));
-                    helper.assertTrue(kicks[0].isEmpty(), "the guest's client was sent a kick before it confirmed where it is");
+                    helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 0, "the guest's client was sent a kick before it confirmed where it is");
                     flown[0] = middle(flight.deck).distanceTo(woke[0]);
                     TestPlayers.acceptTeleports(guest[0]);
                 })
@@ -475,7 +475,7 @@ public final class BlackHoleCatchUpGameTests {
                     try {
                         ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
                         helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
-                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
                         // The guest, at rest while the deck flew on through the wait, keeps their place to it as it woke (rejoin-dampener-frame).
                         helper.assertTrue(flown[0] > 3, String.format(Locale.ROOT, "the deck flew only %.1f blocks while it waited, too little to tell", flown[0]));
                         Vec3 off = guest[0].position().subtract(middle(flight.deck));
@@ -725,7 +725,7 @@ public final class BlackHoleCatchUpGameTests {
         ServerLevel space = flight.space;
         MinecraftServer server = space.getServer();
         ServerPlayer[] guest = new ServerPlayer[1];
-        List<?>[] kicks = new List<?>[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
         double r = 12 * flight.hole.edge();
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         helper.startSequence()
@@ -761,10 +761,10 @@ public final class BlackHoleCatchUpGameTests {
                     try {
                         ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
                         helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
-                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
                         // A block a tick: the deck's speed after the catch-up, all of it, as the guest's client holds none of it.
                         Vec3 hull = speed(flight.deck).scale(1 / 20.0);
-                        Vec3 kick = ((AddSpeedPayload) kicks[0].get(0)).speed();
+                        Vec3 kick = kicks[0].all(AddSpeedPayload.class).get(0).speed();
                         helper.assertTrue(kick.distanceTo(hull) < 0.1 * hull.length() + 0.005, String.format(Locale.ROOT,
                                 "the guest's client, back at rest, was sent %s blocks a tick to add, not the deck's speed %s", kick, hull));
                     } finally {
@@ -793,7 +793,7 @@ public final class BlackHoleCatchUpGameTests {
         Vec3[] offset = new Vec3[1];
         Vec3[] left = new Vec3[1];
         Vec3[] woke = new Vec3[1];
-        List<?>[] kicks = new List<?>[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
         double r = 12 * flight.hole.edge();
         long halfLap = Math.round(Math.PI * r / OrbitMath.circularSpeed(flight.hole.strength(), r) * 20);
         Runnable end = () -> {
@@ -895,7 +895,7 @@ public final class BlackHoleCatchUpGameTests {
                         helper.assertTrue(off.distanceTo(offset[0]) < 1.5, String.format(Locale.ROOT,
                                 "the hovering guest is %.2f blocks from where they flew to the deck as it woke, which moved %.1f blocks",
                                 off.distanceTo(offset[0]), moved));
-                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
                         helper.assertTrue(flight.deck.ship().getUniqueId().equals(com.voidreclaimer.flight.ShipFrame.carried(back[0])),
                                 "the carried guest does not keep the deck's frame: " + com.voidreclaimer.flight.ShipFrame.readout(back[0]));
                     } finally {
@@ -935,7 +935,7 @@ public final class BlackHoleCatchUpGameTests {
         Vec3[] plot = new Vec3[1];
         Vec3[] lookInHull = new Vec3[1];
         Vec3[] left = new Vec3[1];
-        List<?>[] kicks = new List<?>[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
         Runnable end = () -> {
             if (back[0] != null) {
                 TestPlayers.stopRecording(back[0]);
@@ -999,7 +999,7 @@ public final class BlackHoleCatchUpGameTests {
                         if (gone) {
                             helper.assertTrue(back[0].position().distanceTo(left[0]) < 0.01,
                                     "the guest whose deck is gone did not come back where they logged out: " + back[0].position() + ", left at " + left[0]);
-                            helper.assertTrue(kicks[0].isEmpty(), "the guest whose deck is gone was sent " + kicks[0].size() + " added speeds");
+                            helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 0, "the guest whose deck is gone was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds");
                             helper.assertFalse(com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]),
                                     "the guest whose deck is gone waits to be put back on it");
                         }
@@ -1015,8 +1015,8 @@ public final class BlackHoleCatchUpGameTests {
                     }
                     try {
                         // Past the 20 ticks after which the server sends an unconfirmed teleport again: still waiting, still where they logged out.
-                        helper.assertTrue(kicks[0].isEmpty() && com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]),
-                                "the guest was put back on the deck before their client confirmed where it is: " + kicks[0].size()
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 0 && com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]),
+                                "the guest was put back on the deck before their client confirmed where it is: " + kicks[0].count(AddSpeedPayload.class)
                                         + " added speeds, waiting " + com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]));
                         helper.assertTrue(back[0].position().distanceTo(left[0]) < 0.01,
                                 "the unconfirmed guest moved from where they logged out: " + back[0].position() + ", left at " + left[0]);
@@ -1026,7 +1026,7 @@ public final class BlackHoleCatchUpGameTests {
                         throw failed;
                     }
                 })
-                .thenWaitUntil(() -> helper.assertTrue(gone || !kicks[0].isEmpty(), "the confirmed guest is not put back on the deck yet"))
+                .thenWaitUntil(() -> helper.assertTrue(gone || kicks[0].count(AddSpeedPayload.class) > 0, "the confirmed guest is not put back on the deck yet"))
                 .thenExecute(() -> {
                     try {
                         if (gone) {
@@ -1043,9 +1043,9 @@ public final class BlackHoleCatchUpGameTests {
                         Vec3 look = com.voidreclaimer.ship.motion.ShipKinematics.lookAtHull(lookInHull[0], pose.orientation());
                         helper.assertTrue(back[0].getLookAngle().distanceTo(look) < 0.05,
                                 "the guest does not look the way they looked in the turned deck: " + back[0].getLookAngle() + ", not " + look);
-                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
                         helper.assertFalse(com.voidreclaimer.ship.motion.RejoinPlace.waiting(id[0]), "the guest put back still waits");
-                        AddSpeedPayload kick = (AddSpeedPayload) kicks[0].get(0);
+                        AddSpeedPayload kick = kicks[0].all(AddSpeedPayload.class).get(0);
                         helper.assertTrue(kick.speed().distanceTo(hull) < 0.1 * hull.length() + 0.005, String.format(Locale.ROOT,
                                 "the guest's client was sent %s blocks a tick to add, not the deck's speed there %s", kick.speed(), hull));
                         helper.assertTrue(kick.frame().filter(frame -> frame.vessel().equals(flight.deck.ship().getUniqueId())).isPresent(),
@@ -1087,7 +1087,7 @@ public final class BlackHoleCatchUpGameTests {
         Vec3[] woke = new Vec3[1];
         Vec3[] before = new Vec3[1];
         Vec3[] own = new Vec3[1];
-        List<?>[] kicks = new List<?>[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
         List<?>[] sent = new List<?>[1];
         helper.onEachTick(() -> {
             // Left at rest where they came back, as a guest back from a logout is, while the deck flies on: they keep their place to it as
@@ -1138,8 +1138,8 @@ public final class BlackHoleCatchUpGameTests {
                         Vec3 change = speed(flight.deck).subtract(before[0]).scale(1 / 20.0);
                         helper.assertTrue(change.length() > 0.02, String.format(Locale.ROOT,
                                 "the deck's speed changed only %.3f blocks a tick, too little for this test to read a kick", change.length()));
-                        helper.assertTrue(kicks[0].size() == 1, "the guest's client was sent " + kicks[0].size() + " added speeds, not one");
-                        Vec3 kick = ((AddSpeedPayload) kicks[0].get(0)).speed();
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
+                        Vec3 kick = kicks[0].all(AddSpeedPayload.class).get(0).speed();
                         // An armed guest came back to a client at rest: the hull's speed now less their own as the server sees it (bh5-rejoin-kick).
                         Vec3 owed = speed(flight.deck).scale(1 / 20.0).subtract(own[0]);
                         helper.assertTrue(kick.distanceTo(owed) < 0.1 * owed.length() + 0.005, String.format(Locale.ROOT,
@@ -1154,8 +1154,8 @@ public final class BlackHoleCatchUpGameTests {
                         // Sable tracks the guest to nothing, so their dampener keeps the deck's frame until they first steer, on their
                         // client by the kick's vessel and on the server alike (the owner's answer n1212b-q-rejoin-dampener-frame).
                         UUID deckId = flight.deck.ship().getUniqueId();
-                        helper.assertTrue(((AddSpeedPayload) kicks[0].get(0)).frame().map(AddSpeedPayload.Frame::vessel).equals(Optional.of(deckId)),
-                                "the kick does not name the deck whose frame the guest keeps: " + ((AddSpeedPayload) kicks[0].get(0)).frame());
+                        helper.assertTrue(kicks[0].all(AddSpeedPayload.class).get(0).frame().map(AddSpeedPayload.Frame::vessel).equals(Optional.of(deckId)),
+                                "the kick does not name the deck whose frame the guest keeps: " + kicks[0].all(AddSpeedPayload.class).get(0).frame());
                         com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
                         helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(guest[0]) == flight.deck.ship(),
                                 "the carried guest, not steering, does not keep the deck's frame: " + com.voidreclaimer.flight.ShipFrame.readout(guest[0]));

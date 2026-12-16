@@ -22,7 +22,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -247,7 +246,7 @@ public final class AnchorBlackHoleGameTests {
         helper.assertTrue(other == null || Vec3.atCenterOf(far).distanceTo(other.centre()) > other.reach() + 50,
                 "the far station is in a black hole's reach after all");
         ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, near.getX() + 4.5, near.getY() + 6, near.getZ() + 0.5);
-        List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
+        TestPlayers.Recorder sent = TestPlayers.record(owner, NoticePayload.TYPE);
         StationAnchorBlockEntity[] fed = new StationAnchorBlockEntity[2];
         // The decks, and how far out the near one was the tick its owner was first told of losing: it goes on falling (capped) after.
         HeldDecks.Deck[] decks = new HeldDecks.Deck[2];
@@ -346,8 +345,8 @@ public final class AnchorBlackHoleGameTests {
     }
 
     /** The losing toasts {@code sent} so far, in order. */
-    private static List<TranslatableContents> losingToasts(List<CustomPacketPayload> sent) {
-        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
+    private static List<TranslatableContents> losingToasts(TestPlayers.Recorder sent) {
+        return sent.all(NoticePayload.class).stream().map(payload -> payload.body().getContents())
                 .filter(contents -> contents instanceof TranslatableContents told && told.getKey().startsWith("toast.void_reclaimer.station_anchor.losing"))
                 .map(contents -> (TranslatableContents) contents).toList();
     }
@@ -374,7 +373,7 @@ public final class AnchorBlackHoleGameTests {
             anchor.setOwner(owner.getUUID());
             int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * anchor.energyCapacity());
             anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
-            List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(owner, NoticePayload.TYPE);
             // Past the second in which it caught its falling deck: the cost of late is the pull's alone.
             helper.runAfterDelay(30, () -> {
                 double cost = anchor.holdCostPerTick();

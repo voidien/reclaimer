@@ -24,7 +24,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -84,7 +83,7 @@ public final class HelmStandingGameTests {
                     helper.fail("the pilot could not sit at the Helm at " + helm.getBlockPos() + " (player at " + pilot.position() + ")");
                     return;
                 }
-                List<CustomPacketPayload> flown = TestPlayers.record(pilot, HelmReadoutPayload.TYPE);
+                TestPlayers.Recorder flown = TestPlayers.record(pilot, HelmReadoutPayload.TYPE);
                 boolean[] once = new boolean[1];
                 // Past orbitEnterSeconds of looks: the station has been judged, and held, for a while.
                 helper.runAfterDelay(70, () -> {
@@ -112,10 +111,10 @@ public final class HelmStandingGameTests {
                         helper.assertTrue(told.getString("standing").equals("held") && Math.abs(told.getInt("hole_distance") - out) <= 1.0
                                 && told.getString("band").equals(band), "the update tag does not carry the standing a client shows: " + seen);
                         // What the pilot was last sent, not what the Helm holds: an empty Helm works its readout out too.
-                        OrbitReadout orbit = flown.isEmpty() ? null : ((HelmReadoutPayload) flown.get(flown.size() - 1)).readout().orbit();
-                        String sent = orbit == null ? flown.size() + " readouts sent, the last with no orbit" : String.format(Locale.ROOT,
+                        OrbitReadout orbit = flown.lastSent(HelmReadoutPayload.class) == null ? null : flown.lastSent(HelmReadoutPayload.class).readout().orbit();
+                        String sent = orbit == null ? flown.count(HelmReadoutPayload.class) + " readouts sent, the last with no orbit" : String.format(Locale.ROOT,
                                 "%d readouts sent, the last: %s, %.2f r out, closest %.2f r, farthest %.2f r, lap %.1f s, inner band %.2f r, reach %.1f r, bound %s",
-                                flown.size(), orbit.standing(), orbit.depth(), orbit.periapsis(), orbit.apoapsis(), orbit.lap(), orbit.innerBand(), orbit.reach(), orbit.bound());
+                                flown.count(HelmReadoutPayload.class), orbit.standing(), orbit.depth(), orbit.periapsis(), orbit.apoapsis(), orbit.lap(), orbit.innerBand(), orbit.reach(), orbit.bound());
                         VoidReclaimer.LOGGER.info("HELM readout orbit: {} ({})", sent, seen);
                         // Held still, it would fall straight in were it let go: its farthest pass is where it is.
                         helper.assertTrue(orbit != null && orbit.standing() == VesselStanding.Standing.HELD && Math.abs(orbit.depth() - out / hole.edge()) <= 0.2

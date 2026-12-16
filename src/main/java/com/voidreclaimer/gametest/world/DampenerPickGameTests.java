@@ -75,14 +75,14 @@ public final class DampenerPickGameTests {
             // Through the key's payload: the server answers with its verdict, from which alone the client takes the frame.
             var farHeard = TestPlayers.record(far, DampenerFrameVerdictPayload.TYPE);
             PickDampenerFramePayload.rule(far, new PickDampenerFramePayload(java.util.Optional.of(vessel)));
-            helper.assertTrue(farHeard.equals(java.util.List.of(new DampenerFrameVerdictPayload(false, java.util.Optional.empty()))),
+            helper.assertTrue(farHeard.all(DampenerFrameVerdictPayload.class).equals(java.util.List.of(new DampenerFrameVerdictPayload(false, java.util.Optional.empty()))),
                     "a vessel past the key's reach was not refused to the client: heard " + farHeard + "; " + facts);
             ShipFrame.tick(far);
             helper.assertTrue(ShipFrame.ship(far) == null, "a refused pick changed the frame: " + ShipFrame.readout(far));
 
             var nearHeard = TestPlayers.record(near, DampenerFrameVerdictPayload.TYPE);
             PickDampenerFramePayload.rule(near, new PickDampenerFramePayload(java.util.Optional.of(vessel)));
-            helper.assertTrue(nearHeard.equals(java.util.List.of(new DampenerFrameVerdictPayload(true, java.util.Optional.of(vessel)))),
+            helper.assertTrue(nearHeard.all(DampenerFrameVerdictPayload.class).equals(java.util.List.of(new DampenerFrameVerdictPayload(true, java.util.Optional.of(vessel)))),
                     "a vessel within the key's reach was not taken for the client: heard " + nearHeard + "; " + facts);
             ShipFrame.tick(near);
             helper.assertTrue(ShipFrame.ship(near) == deck.ship(), "the picked vessel is not the frame past the frame's own range: " + ShipFrame.readout(near));

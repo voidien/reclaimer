@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -48,7 +47,7 @@ public final class SyncCountGameTests {
     public static void aWindowCountsEachSyncWithItsBytesAndNothingAfter(GameTestHelper helper) {
         clearLeftovers(helper);
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 649_000.5, 230, 3_000.5);
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         List<SyncCount.Result> reports = new ArrayList<>();
         String refused = SyncCount.begin(player.getServer(), 1, reports::add);
         if (refused != null) {
@@ -65,7 +64,7 @@ public final class SyncCountGameTests {
     }
 
     /** Inside the window: sets the energy {@link #SETS} times, each a change, and keeps what the player was sent. */
-    private static void inWindow(GameTestHelper helper, ServerPlayer player, List<CustomPacketPayload> got, List<SyncCount.Result> reports) {
+    private static void inWindow(GameTestHelper helper, ServerPlayer player, TestPlayers.Recorder got, List<SyncCount.Result> reports) {
         if (!SyncCount.counting()) {
             TestPlayers.remove(player);
             helper.fail("the window wasn't open the tick after it was asked for");
@@ -78,8 +77,8 @@ public final class SyncCountGameTests {
         }
         long sends = 0;
         long bytes = 0;
-        for (CustomPacketPayload payload : got) {
-            if (payload instanceof SyncAttachmentsPayload sync && sync.types().contains(ModAttachments.ENERGY.get())) {
+        for (SyncAttachmentsPayload sync : got.all(SyncAttachmentsPayload.class)) {
+            if (sync.types().contains(ModAttachments.ENERGY.get())) {
                 sends++;
                 bytes += sync.syncPayload().length;
             }

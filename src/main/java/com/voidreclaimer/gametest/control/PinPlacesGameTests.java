@@ -21,7 +21,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -56,14 +55,13 @@ public final class PinPlacesGameTests {
         }
     }
 
-    private static List<PinPlacesPayload> placesSent(List<CustomPacketPayload> got) {
-        return got.stream().filter(PinPlacesPayload.class::isInstance).map(PinPlacesPayload.class::cast).toList();
+    private static List<PinPlacesPayload> placesSent(TestPlayers.Recorder got) {
+        return got.all(PinPlacesPayload.class);
     }
 
     /** How many syncs of the pins ({@code hud_marks}) the player was sent; other attachments' are not counted. */
-    private static long syncsSent(List<CustomPacketPayload> got) {
-        return got.stream().filter(SyncAttachmentsPayload.class::isInstance).map(SyncAttachmentsPayload.class::cast)
-                .filter(sync -> sync.types().contains(ModAttachments.HUD_MARKS.get())).count();
+    private static long syncsSent(TestPlayers.Recorder got) {
+        return got.all(SyncAttachmentsPayload.class).stream().filter(sync -> sync.types().contains(ModAttachments.HUD_MARKS.get())).count();
     }
 
     private static HudMarks.Pin onlyPin(ServerPlayer player) {
@@ -81,7 +79,7 @@ public final class PinPlacesGameTests {
      * A deck with a chest, its player and the chest pinned by id at its world point; {@code body} gets the player, the deck, the chest's
      * plot place and the recording of what the player is sent ({@link PinPlacesPayload} and attachment syncs).
      */
-    private record Rig(ServerPlayer player, HeldDecks.Deck deck, BlockPos plot, List<CustomPacketPayload> got) {}
+    private record Rig(ServerPlayer player, HeldDecks.Deck deck, BlockPos plot, TestPlayers.Recorder got) {}
 
     private static void withPinnedDeck(GameTestHelper helper, BlockPos pos, Consumer<Rig> body) {
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -105,7 +103,7 @@ public final class PinPlacesGameTests {
             HudMarks.Pin pin = new HudMarks.Pin(GlobalPos.of(space.dimension(), plot), Optional.of(id),
                     Optional.of(Ships.worldCentre(space, plot)), Optional.of(BuiltInRegistries.BLOCK.getKey(Blocks.CHEST)));
             player.setData(ModAttachments.HUD_MARKS, new HudMarks(List.of(pin), List.of(), com.voidreclaimer.marks.Waypoints.NONE));
-            List<CustomPacketPayload> got = TestPlayers.record(player, PinPlacesPayload.TYPE, SyncAttachmentsPayload.TYPE);
+            TestPlayers.Recorder got = TestPlayers.record(player, PinPlacesPayload.TYPE, SyncAttachmentsPayload.TYPE);
             body.accept(new Rig(player, deck, plot, got));
         });
     }

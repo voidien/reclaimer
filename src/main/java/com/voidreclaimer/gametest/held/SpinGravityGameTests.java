@@ -261,7 +261,7 @@ public final class SpinGravityGameTests {
                 }
             });
             net.minecraft.server.level.ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 12.0, pos.getZ() + 0.5);
-            java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told = TestPlayers.record(near, com.voidreclaimer.network.HeldStatePayload.TYPE);
+            TestPlayers.Recorder told = TestPlayers.record(near, com.voidreclaimer.network.HeldStatePayload.TYPE);
             helper.runAfterDelay(5, () -> {
                 Vec3 start = deck.world(deck.local(2.0, 1.5, 0.0));
                 var pig = net.minecraft.world.entity.EntityType.PIG.create(space);
@@ -272,7 +272,7 @@ public final class SpinGravityGameTests {
                     HeldDecks.setMoving(deck, 2.5, Vec3.ZERO);
                     helper.runAfterDelay(100, () -> {
                         com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(pig);
-                        java.util.List<com.voidreclaimer.network.HeldStatePayload> about = told.stream().map(com.voidreclaimer.network.HeldStatePayload.class::cast)
+                        java.util.List<com.voidreclaimer.network.HeldStatePayload> about = told.all(com.voidreclaimer.network.HeldStatePayload.class).stream()
                                 .filter(payload -> payload.entity() == pig.getId()).toList();
                         com.voidreclaimer.network.HeldStatePayload last = about.isEmpty() ? null : about.get(about.size() - 1);
                         boolean marked = hold != null && hold.spin && !hold.boots;
@@ -514,7 +514,7 @@ public final class SpinGravityGameTests {
                 var player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
                 var told = TestPlayers.record(player, com.voidreclaimer.network.ShipSpinsPayload.TYPE);
                 java.util.function.Function<Integer, java.util.List<com.voidreclaimer.space.SpinSync.Spin>> list =
-                        index -> ((com.voidreclaimer.network.ShipSpinsPayload) told.get(index)).spins();
+                        index -> told.all(com.voidreclaimer.network.ShipSpinsPayload.class).get(index).spins();
                 Runnable clean = () -> {
                     TestPlayers.remove(player);
                     deck.remove(space);
@@ -526,21 +526,21 @@ public final class SpinGravityGameTests {
                     }
                 };
                 helper.runAfterDelay(3, () -> {
-                    check.accept(told.size() == 1 && list.apply(0).isEmpty(), "a player near a deck at rest was not sent one empty list: " + told);
+                    check.accept(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) == 1 && list.apply(0).isEmpty(), "a player near a deck at rest was not sent one empty list: " + told);
                     Vec3 aboard = deck.world(deck.local(3.0, 0.5, 0.0));
                     com.voidreclaimer.debug.SpinReadout.set(space, aboard, 0.6, net.minecraft.core.Direction.Axis.Y);
                     helper.runAfterDelay(3, () -> {
-                        check.accept(told.size() == 2 && list.apply(1).size() == 1, "set turning, the player was sent " + told.subList(1, told.size()));
-                        int sent = told.size();
+                        check.accept(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) == 2 && list.apply(1).size() == 1, "set turning, the player was sent " + told.all(com.voidreclaimer.network.ShipSpinsPayload.class).subList(1, told.count(com.voidreclaimer.network.ShipSpinsPayload.class)));
+                        int sent = told.count(com.voidreclaimer.network.ShipSpinsPayload.class);
                         helper.runAfterDelay(10, () -> {
-                            check.accept(!list.apply(told.size() - 1).isEmpty(), "the deck turning at 0.6 was left out of the last list: " + told.subList(sent, told.size()));
-                            var spin = list.apply(told.size() - 1).get(0);
+                            check.accept(!list.apply(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) - 1).isEmpty(), "the deck turning at 0.6 was left out of the last list: " + told.all(com.voidreclaimer.network.ShipSpinsPayload.class).subList(sent, told.count(com.voidreclaimer.network.ShipSpinsPayload.class)));
+                            var spin = list.apply(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) - 1).get(0);
                             org.joml.Vector3d real = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getAngularVelocity(new org.joml.Vector3d());
                             var middle = deck.ship().getMassTracker().getCenterOfMass();
                             Vec3 at = deck.world(deck.local(3.0, 0.5, 0.0));
                             Vec3 servers = com.voidreclaimer.space.SpinFields.pull(space, at);
                             Vec3 clients = com.voidreclaimer.space.SpinFields.fromSent(spin, deck.ship(), at, com.voidreclaimer.Config.SPIN_GRAVITY_THRESHOLD.get());
-                            check.accept(told.size() == sent, "a steady spin was sent " + (told.size() - sent) + " more times in 10 ticks: " + told.subList(sent, told.size()));
+                            check.accept(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) == sent, "a steady spin was sent " + (told.count(com.voidreclaimer.network.ShipSpinsPayload.class) - sent) + " more times in 10 ticks: " + told.all(com.voidreclaimer.network.ShipSpinsPayload.class).subList(sent, told.count(com.voidreclaimer.network.ShipSpinsPayload.class)));
                             check.accept(spin.ship().equals(deck.ship().getUniqueId()) && spin.spin().distanceTo(new Vec3(real.x, real.y, real.z)) < 0.01,
                                     "the deck was sent as " + spin + ", Sable's spin is " + real);
                             check.accept(spin.centre().equals(new Vec3(middle.x(), middle.y(), middle.z())), "the centre sent " + spin.centre() + " is not the centre of mass " + middle);
@@ -549,8 +549,8 @@ public final class SpinGravityGameTests {
                             com.voidreclaimer.debug.SpinReadout.set(space, at, 0.05, net.minecraft.core.Direction.Axis.Y);
                             helper.runAfterDelay(3, () -> {
                                 clean.run();
-                                helper.assertTrue(told.size() == sent + 1 && list.apply(sent).isEmpty(),
-                                        "turning too slowly to pull, the deck was not left out of one more list: " + told.subList(sent, told.size()));
+                                helper.assertTrue(told.count(com.voidreclaimer.network.ShipSpinsPayload.class) == sent + 1 && list.apply(sent).isEmpty(),
+                                        "turning too slowly to pull, the deck was not left out of one more list: " + told.all(com.voidreclaimer.network.ShipSpinsPayload.class).subList(sent, told.count(com.voidreclaimer.network.ShipSpinsPayload.class)));
                                 helper.succeed();
                             });
                         });

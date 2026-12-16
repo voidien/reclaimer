@@ -199,12 +199,12 @@ public final class BackupCoreGameTests {
                 helper.assertTrue(placed == Nanites.Result.BUILT, "the core was not placed: " + placed + ", at " + space.getBlockState(pos));
                 var told = TestPlayers.record(player, com.voidreclaimer.network.DeathCoresPayload.TYPE);
                 core(space, pos).setCharges(1);
-                helper.assertTrue(told.isEmpty(), "alive, the owner was sent the list besides the sync: " + told);
+                helper.assertTrue(told.count(com.voidreclaimer.network.DeathCoresPayload.class) == 0, "alive, the owner was sent the list besides the sync: " + told);
                 player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
                 helper.assertTrue(player.isDeadOrDying(), "player did not die");
                 core(space, pos).setCharges(CoreCharging.MAX_CHARGES);
-                helper.assertTrue(told.size() == 1, "dead, the owner was sent " + told.size() + " lists for one core's change: " + told);
-                var sent = ((com.voidreclaimer.network.DeathCoresPayload) told.get(0)).list();
+                helper.assertTrue(told.count(com.voidreclaimer.network.DeathCoresPayload.class) == 1, "dead, the owner was sent " + told.count(com.voidreclaimer.network.DeathCoresPayload.class) + " lists for one core's change: " + told);
+                var sent = told.all(com.voidreclaimer.network.DeathCoresPayload.class).get(0).list();
                 helper.assertTrue(sent.cores().equals(BackupCores.list(player).cores()) && sent.cores().get(0).charges() == CoreCharging.MAX_CHARGES,
                         "dead, the owner was sent " + sent + " for a core charged to " + CoreCharging.MAX_CHARGES);
                 helper.succeed();

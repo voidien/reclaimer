@@ -14,7 +14,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -29,8 +28,8 @@ public final class AnchorScreenGameTests {
     private static final String WARNINGS = "toast.void_reclaimer.station_anchor.";
 
     /** The Anchor's warnings among {@code sent}, by the end of their keys: "low" or "empty". */
-    private static List<String> warnings(List<CustomPacketPayload> sent) {
-        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
+    private static List<String> warnings(TestPlayers.Recorder sent) {
+        return sent.all(NoticePayload.class).stream().map(payload -> payload.body().getContents())
                 .filter(contents -> contents instanceof TranslatableContents told && told.getKey().startsWith(WARNINGS))
                 .map(contents -> ((TranslatableContents) contents).getKey().substring(WARNINGS.length())).toList();
     }
@@ -39,8 +38,8 @@ public final class AnchorScreenGameTests {
      * The time left the first low warning among {@code sent} says, as its lang key's end and amount ("minutes 2"), or what it carries
      * in its place (a bare number of seconds was the old warning).
      */
-    public static String lowTime(List<CustomPacketPayload> sent) {
-        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
+    public static String lowTime(TestPlayers.Recorder sent) {
+        return sent.all(NoticePayload.class).stream().map(payload -> payload.body().getContents())
                 .filter(contents -> contents instanceof TranslatableContents told && told.getKey().equals(WARNINGS + "low"))
                 .map(contents -> {
                     Object time = ((TranslatableContents) contents).getArgs()[1];
@@ -72,7 +71,7 @@ public final class AnchorScreenGameTests {
             int capacity = anchor.energyCapacity();
             int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
             anchor.energy().receiveEnergy(capacity, false);
-            List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(owner, NoticePayload.TYPE);
             Runnable end = () -> {
                 TestPlayers.stopRecording(owner);
                 TestPlayers.remove(owner);
@@ -176,7 +175,7 @@ public final class AnchorScreenGameTests {
             int capacity = anchor.energyCapacity();
             int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
             setReserve(space, anchor, capacity);
-            List<CustomPacketPayload> toasts = TestPlayers.record(owner, NoticePayload.TYPE);
+            TestPlayers.Recorder toasts = TestPlayers.record(owner, NoticePayload.TYPE);
             List<List<String>> seen = new java.util.ArrayList<>();
             List<ServerPlayer> back = new java.util.ArrayList<>();
             helper.startSequence()
@@ -214,8 +213,8 @@ public final class AnchorScreenGameTests {
                         TestPlayers.stopRecording(owner);
                         String name = anchor.stationName();
                         deck.remove(space);
-                        List<String> told = toasts.stream().map(payload -> ((NoticePayload) payload).title().getString() + ": "
-                                + ((TranslatableContents) ((NoticePayload) payload).body().getContents()).getKey()).toList();
+                        List<String> told = toasts.all(NoticePayload.class).stream().map(payload -> payload.title().getString() + ": "
+                                + ((TranslatableContents) payload.body().getContents()).getKey()).toList();
                         String facts = "seen " + seen + ", toasts at login " + told;
                         helper.assertTrue(seen.size() == 8, "the test did not look eight times: " + facts);
                         helper.assertTrue(seen.get(0).isEmpty(), "a full Anchor wrote to an absent owner: " + facts);

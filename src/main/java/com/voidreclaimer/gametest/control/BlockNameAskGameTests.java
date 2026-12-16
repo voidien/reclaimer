@@ -11,7 +11,6 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -53,9 +52,9 @@ public final class BlockNameAskGameTests {
             try {
                 helper.assertTrue(player.canInteractWithBlock(named, AskBlockNamePayload.SLACK)
                         && !player.canInteractWithBlock(far, AskBlockNamePayload.SLACK + 2), "the test's places are not in and out of reach");
-                List<CustomPacketPayload> got = TestPlayers.record(player, BlockNamePayload.TYPE);
+                TestPlayers.Recorder got = TestPlayers.record(player, BlockNamePayload.TYPE);
                 AskBlockNamePayload.ask(player, named);
-                helper.assertTrue(got.equals(List.of(new BlockNamePayload(named, Optional.of("Ore locker")))),
+                helper.assertTrue(got.all(BlockNamePayload.class).equals(List.of(new BlockNamePayload(named, Optional.of("Ore locker")))),
                         "the renamed chest in reach was answered " + got);
                 got.clear();
                 helper.assertTrue(AskBlockNamePayload.read(player, plain).equals(Optional.of(new BlockNamePayload(plain, Optional.empty()))),
@@ -82,9 +81,9 @@ public final class BlockNameAskGameTests {
         try {
             helper.assertFalse(space.getChunkSource().hasChunk(chunkX, chunkZ), "the far place's chunk was loaded before the ask");
             helper.assertTrue(player.canInteractWithBlock(UNLOADED_SPOT, AskBlockNamePayload.SLACK), "the far place is out of the player's reach");
-            List<CustomPacketPayload> got = TestPlayers.record(player, BlockNamePayload.TYPE);
+            TestPlayers.Recorder got = TestPlayers.record(player, BlockNamePayload.TYPE);
             AskBlockNamePayload.ask(player, UNLOADED_SPOT);
-            helper.assertTrue(got.isEmpty(), "a place not loaded was answered " + got);
+            helper.assertTrue(got.count(BlockNamePayload.class) == 0, "a place not loaded was answered " + got);
             helper.assertFalse(space.getChunkSource().hasChunk(chunkX, chunkZ), "the ask loaded the place's chunk");
         } finally {
             TestPlayers.remove(player);
@@ -113,12 +112,12 @@ public final class BlockNameAskGameTests {
                 }
                 chests.forEach(pos -> space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3));
             };
-            List<CustomPacketPayload> got = TestPlayers.record(player, BlockNamePayload.TYPE);
+            TestPlayers.Recorder got = TestPlayers.record(player, BlockNamePayload.TYPE);
             BlockNamePayload first = new BlockNamePayload(chests.get(0), Optional.of("Locker 0"));
             try {
                 AskBlockNamePayload.ask(player, chests.get(0));
                 AskBlockNamePayload.ask(player, chests.get(1));
-                helper.assertTrue(got.equals(List.of(first)), "two asks in one tick were answered " + got);
+                helper.assertTrue(got.all(BlockNamePayload.class).equals(List.of(first)), "two asks in one tick were answered " + got);
             } catch (RuntimeException | Error failed) {
                 done.run();
                 throw failed;
@@ -126,7 +125,7 @@ public final class BlockNameAskGameTests {
             helper.runAfterDelay(1, () -> {
                 try {
                     chests.subList(2, chests.size()).forEach(pos -> AskBlockNamePayload.ask(player, pos));
-                    helper.assertTrue(got.equals(List.of(first)), "asks inside the window were answered at once: " + got);
+                    helper.assertTrue(got.all(BlockNamePayload.class).equals(List.of(first)), "asks inside the window were answered at once: " + got);
                 } catch (RuntimeException | Error failed) {
                     done.run();
                     throw failed;
@@ -134,7 +133,7 @@ public final class BlockNameAskGameTests {
                 helper.runAfterDelay(AskBlockNamePayload.ANSWER_TICKS + 1, () -> {
                     try {
                         int last = chests.size() - 1;
-                        helper.assertTrue(got.equals(List.of(first, new BlockNamePayload(chests.get(last), Optional.of("Locker " + last)))),
+                        helper.assertTrue(got.all(BlockNamePayload.class).equals(List.of(first, new BlockNamePayload(chests.get(last), Optional.of("Locker " + last)))),
                                 "the window's end did not answer the last place alone: " + got);
                         helper.assertTrue(AskBlockNamePayload.held(player.getUUID()), "the limit forgot an open window");
                         TestPlayers.remove(player);

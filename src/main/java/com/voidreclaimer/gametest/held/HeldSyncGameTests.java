@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -32,8 +31,8 @@ import org.joml.Quaterniond;
 public final class HeldSyncGameTests {
     private HeldSyncGameTests() {}
 
-    private static List<HeldStatePayload> about(List<CustomPacketPayload> told, Entity entity) {
-        return told.stream().map(HeldStatePayload.class::cast).filter(payload -> payload.entity() == entity.getId()).toList();
+    private static List<HeldStatePayload> about(TestPlayers.Recorder told, Entity entity) {
+        return told.all(HeldStatePayload.class).stream().filter(payload -> payload.entity() == entity.getId()).toList();
     }
 
     /** A pig held to a wall: a player beside it is told its frame, kept up to date, and told when it is let go. */
@@ -44,7 +43,7 @@ public final class HeldSyncGameTests {
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
             ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 6.0, pos.getZ() - 8.5);
-            List<CustomPacketPayload> told = TestPlayers.record(near, HeldStatePayload.TYPE);
+            TestPlayers.Recorder told = TestPlayers.record(near, HeldStatePayload.TYPE);
             helper.runAfterDelay(5, () -> {
                 Entity pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(1, 0.5, 0));
                 helper.runAfterDelay(20, () -> {

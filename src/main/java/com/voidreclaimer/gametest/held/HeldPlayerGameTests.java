@@ -27,7 +27,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -391,7 +390,7 @@ public final class HeldPlayerGameTests {
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(-1.5, 0.0, -3.5));
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 Vec3 along = new Vec3(0, 0, 0.175);
                 for (int i = 1; i <= 40; i++) {
@@ -404,17 +403,17 @@ public final class HeldPlayerGameTests {
                 }
                 double off = hold.feet.distanceTo(last);
                 double worldOff = player.position().distanceTo(deck.world(last));
-                int sentBack = told.size();
+                int sentBack = told.count(HeldStatePayload.class);
                 boolean stood = hold.grounded;
 
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, last.add(0, -0.5, 0), Vec3.ZERO));
                 double afterCheat = deck.above(player);
-                int afterCheatBack = told.size() - sentBack;
+                int afterCheatBack = told.count(HeldStatePayload.class) - sentBack;
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.NORTH, last.add(0, 0, 0.1), Vec3.ZERO));
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, last.add(0, 0, 6.0), Vec3.ZERO));
                 double afterRefused = hold.feet.distanceTo(last);
                 Vec3 feetAfterRefused = hold.feet;
-                int refusedBack = told.size() - sentBack - afterCheatBack;
+                int refusedBack = told.count(HeldStatePayload.class) - sentBack - afterCheatBack;
 
                 Vec3 elsewhere = deck.world(last.add(0, 0, -2.0));
                 TestPlayers.acceptTeleports(player);
@@ -422,7 +421,7 @@ public final class HeldPlayerGameTests {
                 double afterPacket = hold.feet.distanceTo(last);
                 helper.runAfterDelay(1, () -> {
                     double backOn = player.position().distanceTo(deck.world(last));
-                    HeldStatePayload correction = told.isEmpty() ? null : (HeldStatePayload) told.get(told.size() - 1);
+                    HeldStatePayload correction = told.lastSent(HeldStatePayload.class);
                     String facts = String.format(Locale.ROOT, "after forty moves and five of its own ticks %.4f off the claim (%.4f in the world), standing %s, %d sent back; a claim into "
                             + "the deck leaves the feet %.4f off it, %d sent back; another frame's and a long claim leave them %.4f off, %d sent back; a world "
                             + "move packet %.4f off, and a tick later %.4f from the deck in the world; last sent back %s",
@@ -794,14 +793,14 @@ public final class HeldPlayerGameTests {
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(3.5, 0.0, 0.0));
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 // The world's block will stand just off the deck's edge, on its level: the player walks up to where its box is 0.1 into it.
                 double deep = 0.1;
                 Vec3 beside = deck.local(4.5 + deep - player.getBbWidth() / 2.0, 0.0, 0.0);
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, beside, Vec3.ZERO));
                 double walkedOff = hold.feet.distanceTo(beside);
-                int walkedBack = told.size();
+                int walkedBack = told.count(HeldStatePayload.class);
 
                 BlockPos block = pos.offset(5, 1, 0);
                 space.setBlock(block, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
@@ -809,12 +808,12 @@ public final class HeldPlayerGameTests {
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, pushed, Vec3.ZERO));
                 double off = hold.feet.distanceTo(pushed);
                 double out = beside.x - hold.feet.x;
-                int back = told.size() - walkedBack;
+                int back = told.count(HeldStatePayload.class) - walkedBack;
                 // The next tick's claim, a step away from the block: nothing is left to push.
                 Vec3 on = pushed.add(-0.1, 0.0, 0.0);
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, on, new Vec3(-0.1, 0.0, 0.0)));
                 double onOff = hold.feet.distanceTo(on);
-                int onBack = told.size() - walkedBack - back;
+                int onBack = told.count(HeldStatePayload.class) - walkedBack - back;
                 space.setBlock(block, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
 
                 String facts = String.format(Locale.ROOT, "the walk to the edge ended %.4f off its claim, %d sent back; with its box %.2f in a world block, the claim from "
@@ -847,7 +846,7 @@ public final class HeldPlayerGameTests {
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(3.5, 0.0, 0.0));
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 // The world's block will stand just off the deck's edge: the player walks up to where its box is 0.4 into it, more than a push.
                 double deep = 0.4;
@@ -855,7 +854,7 @@ public final class HeldPlayerGameTests {
                 Vec3 beside = deck.local(4.5 + deep - player.getBbWidth() / 2.0, 0.0, 0.0);
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, beside, Vec3.ZERO));
                 double walkedOff = hold.feet.distanceTo(beside);
-                int walkedBack = told.size();
+                int walkedBack = told.count(HeldStatePayload.class);
 
                 BlockPos block = pos.offset(5, 1, 0);
                 space.setBlock(block, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
@@ -863,7 +862,7 @@ public final class HeldPlayerGameTests {
                 Vec3 pushed = beside.add(-push, 0.0, 0.0);
                 Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, pushed, Vec3.ZERO));
                 double off = hold.feet.distanceTo(pushed);
-                int back = told.size() - walkedBack;
+                int back = told.count(HeldStatePayload.class) - walkedBack;
                 space.setBlock(block, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
 
                 String facts = String.format(Locale.ROOT, "the walk to the edge ended %.4f off its claim, %d sent back; with its box %.2f in a world block, a claim one push (%.2f) out "
@@ -915,13 +914,13 @@ public final class HeldPlayerGameTests {
                         }
                     }
                     posts.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
-                    List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                     // What its client does: one tick's push out of the blocks, then no move of its own.
                     double push = com.voidreclaimer.body.BodyBoxes.MOST_PUSH;
                     Vec3 pushed = rest.add(0.0, 0.0, -push);
                     Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, pushed, Vec3.ZERO));
                     double off = hold.feet.distanceTo(pushed);
-                    int back = told.size();
+                    int back = told.count(HeldStatePayload.class);
                     posts.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
                     String facts = String.format(Locale.ROOT, "big %s, yaw %.2f; it rested %.4f along the deck (put at %.4f), standing %s; with its nacelles %.2f in "
                             + "world blocks, a claim one push (%.2f) out ended %.4f off, %d sent back; %d corrections", taken.big(), taken.yaw, rest.z - deck.top().z,
@@ -954,7 +953,7 @@ public final class HeldPlayerGameTests {
                 Vec3 start = deck.local(0.0, 0.0, 0.0);
                 ServerPlayer player = playerAt(helper, deck, start);
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 double width = player.getBbWidth();
                 double height = player.getBbHeight();
@@ -985,10 +984,10 @@ public final class HeldPlayerGameTests {
                 double off = hold.feet.distanceTo(feet);
                 double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, hold.feet, width, height).bounds().minY - deck.top().y;
                 String facts = String.format(Locale.ROOT, "turned each time %s, pushed %.4f in all; the server's feet %.6f off the last claim, its box's "
-                        + "bottom %.4f above the deck, standing %s, %d sent back", allTurned, pushed, off, bottom, hold.grounded, told.size());
+                        + "bottom %.4f above the deck, standing %s, %d sent back", allTurned, pushed, off, bottom, hold.grounded, told.count(HeldStatePayload.class));
                 VoidReclaimer.LOGGER.info("HOLD turned claims: {}", facts);
                 helper.assertTrue(allTurned && pushed > 0.1, "the client's box did not turn as the test meant: " + facts);
-                helper.assertTrue(off <= 1.0E-6 && told.isEmpty(), "the server did not take the turned claims as they came: " + facts);
+                helper.assertTrue(off <= 1.0E-6 && told.count(HeldStatePayload.class) == 0, "the server did not take the turned claims as they came: " + facts);
                 helper.assertTrue(bottom > -0.01 && bottom < 0.01 && hold.grounded, "the server's box does not stand on the deck: " + facts);
                 Holds.release(player);
                 TestPlayers.remove(player);
@@ -1013,7 +1012,7 @@ public final class HeldPlayerGameTests {
                 Vec3 start = deck.local(0.0, 0.0, 0.0);
                 ServerPlayer player = playerAt(helper, deck, start);
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 double width = player.getBbWidth();
                 double height = player.getBbHeight();
@@ -1044,8 +1043,8 @@ public final class HeldPlayerGameTests {
                 }
                 double off = hold.feet.distanceTo(feet);
                 String facts = String.format(Locale.ROOT, "turned each time %s, pushed %.4f in all; the server's feet %.6f off the last claim, standing %s, "
-                        + "%d sent back", allTurned, pushed, off, hold.grounded, told.size());
-                boolean taken = off <= 1.0E-6 && told.isEmpty() && hold.grounded;
+                        + "%d sent back", allTurned, pushed, off, hold.grounded, told.count(HeldStatePayload.class));
+                boolean taken = off <= 1.0E-6 && told.count(HeldStatePayload.class) == 0 && hold.grounded;
                 // An up 30 degrees from the server's own: not taken.
                 Vec3 far = new Vec3(0.0, Math.cos(lean(hold.exactUp) + 0.52), Math.sin(lean(hold.exactUp) + 0.52));
                 Vec3 exact = hold.exactUp;
@@ -1094,7 +1093,7 @@ public final class HeldPlayerGameTests {
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(-1.5, 0.0, -3.5));
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 Vec3 startWorld = player.position();
                 Quaterniond startTurn = new Quaterniond(deck.ship().logicalPose().orientation());
@@ -1133,14 +1132,14 @@ public final class HeldPlayerGameTests {
                     Vec3 claim = deck.local(-1.5, 0.0, -3.5 + n * step);
                     HeldMovePayload walk = new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, claim, new Vec3(0, 0, step));
                     if (n == cheatAt) {
-                        int before = told.size();
+                        int before = told.count(HeldStatePayload.class);
                         Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, hold.feet.add(0, -0.5, 0), Vec3.ZERO));
                         cheatAbove[0] = deck.above(player);
-                        cheat[0] = told.size() - before;
+                        cheat[0] = told.count(HeldStatePayload.class) - before;
                     }
-                    int before = told.size();
+                    int before = told.count(HeldStatePayload.class);
                     Holds.acceptMove(player, walk);
-                    cheat[1] += told.size() - before;
+                    cheat[1] += told.count(HeldStatePayload.class) - before;
                     worst[0] = Math.max(worst[0], hold.feet.distanceTo(claim));
                     worst[1] = Math.max(worst[1], player.position().distanceTo(deck.world(hold.feet)));
                     // The player's own tick on the server, as the game runs it between moves.
@@ -2079,7 +2078,7 @@ public final class HeldPlayerGameTests {
             ServerPlayer[] players = new ServerPlayer[ways.length];
             Vec3[] spots = new Vec3[ways.length];
             @SuppressWarnings("unchecked")
-            List<CustomPacketPayload>[] told = new List[ways.length];
+            TestPlayers.Recorder[] told = new TestPlayers.Recorder[ways.length];
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
@@ -2121,7 +2120,7 @@ public final class HeldPlayerGameTests {
                             StringBuilder facts = new StringBuilder();
                             for (int i = 0; i < ways.length; i++) {
                                 int id = players[i].getId();
-                                List<HeldStatePayload> words = told[i].stream().map(HeldStatePayload.class::cast)
+                                List<HeldStatePayload> words = told[i].all(HeldStatePayload.class).stream()
                                         .filter(word -> word.entity() == id && word.held() && !word.markOnly()).toList();
                                 facts.append(String.format(Locale.ROOT, "%n  %s: held %s, %d hold words, marked %s", ways[i], Holds.isHeld(players[i]),
                                         words.size(), words.stream().map(HeldStatePayload::placed).toList()));
@@ -2129,7 +2128,7 @@ public final class HeldPlayerGameTests {
                             VoidReclaimer.LOGGER.info("HOLD placed by the server: {}", facts);
                             for (int i = 0; i < ways.length; i++) {
                                 int id = players[i].getId();
-                                List<HeldStatePayload> words = told[i].stream().map(HeldStatePayload.class::cast)
+                                List<HeldStatePayload> words = told[i].all(HeldStatePayload.class).stream()
                                         .filter(word -> word.entity() == id && word.held() && !word.markOnly()).toList();
                                 helper.assertTrue(Holds.isHeld(players[i]) && !words.isEmpty(), "the Mech " + ways[i] + " was not held: " + facts);
                                 boolean want = marked[i];
@@ -2633,7 +2632,7 @@ public final class HeldPlayerGameTests {
                 ServerPlayer player = playerAt(helper, deck, start);
                 player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(1.2);
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
-                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                 Hold hold = Holds.of(player);
                 double width = player.getBbWidth();
                 double height = player.getBbHeight();
@@ -2687,10 +2686,10 @@ public final class HeldPlayerGameTests {
                 double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, hold.feet, width, height).bounds().minY - deck.top().y;
                 String facts = String.format(Locale.ROOT, "met the blocks %s, in the air to the server before the step %s, the client's highest move rose "
                         + "%.3f; the server's feet at most %.6f off a claim, now %s, its box's bottom %.4f above the deck, standing %s, %d sent back", met,
-                        inAir, highest, worst, hold.feet.subtract(deck.top()), bottom, hold.grounded, told.size());
+                        inAir, highest, worst, hold.feet.subtract(deck.top()), bottom, hold.grounded, told.count(HeldStatePayload.class));
                 VoidReclaimer.LOGGER.info("HOLD step claims: {}", facts);
                 helper.assertTrue(met && inAir && highest > 0.7, "the client's walk did not land and climb the step in one move as the test meant: " + facts);
-                helper.assertTrue(worst <= 1.0E-6 && told.isEmpty(), "the server did not take the claims up the step as they came: " + facts);
+                helper.assertTrue(worst <= 1.0E-6 && told.count(HeldStatePayload.class) == 0, "the server did not take the claims up the step as they came: " + facts);
                 helper.assertTrue(bottom > 0.99 && bottom < 1.01 && hold.grounded, "the server's box does not stand on the blocks: " + facts);
                 Holds.release(player);
                 TestPlayers.remove(player);
@@ -2750,20 +2749,20 @@ public final class HeldPlayerGameTests {
                     VoidReclaimer.LOGGER.info("HOLD parked Shuttle: {}", facts);
                     // A real player's moves reach the server as claims, which it measures with the same boxes: four back from the posts
                     // are taken as they come, four toward them end against them, and a fifth, through them, is cut short and sent back.
-                    List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                    TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
                     Vec3 from = hold.feet;
                     for (int i = 1; i <= 4; i++) {
                         Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, from.add(0, 0, -0.175 * i), Vec3.ZERO));
                     }
                     double back = hold.feet.z - from.z;
-                    int backTold = told.size();
+                    int backTold = told.count(HeldStatePayload.class);
                     boolean backStood = hold.grounded;
                     for (int i = 1; i <= 5; i++) {
                         Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, from.add(0, 0, -0.7 + 0.175 * i), Vec3.ZERO));
                     }
                     double again = hold.feet.z - from.z;
-                    int againTold = told.size() - backTold;
-                    HeldStatePayload word = told.isEmpty() ? null : (HeldStatePayload) told.get(told.size() - 1);
+                    int againTold = told.count(HeldStatePayload.class) - backTold;
+                    HeldStatePayload word = told.lastSent(HeldStatePayload.class);
                     String claims = String.format(Locale.ROOT, "four claims back took it %.4f, %d sent back, standing %s; five toward the posts left it %.4f from "
                             + "them, %d sent back, standing %s, the word's yaw %s", back, backTold, backStood, again, againTold, hold.grounded,
                             word == null ? "none" : word.yaw());

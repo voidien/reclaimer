@@ -33,7 +33,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -367,17 +366,17 @@ public final class PerfScenesGameTests {
         BlockPos at = new BlockPos(1_290_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            List<CustomPacketPayload> sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
             TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(at), 0f, 0f);
             List<String> said = PerfDisplay.show(player, Scene.PERF_DISPLAY, view);
-            List<DisplayChange> changes = sent.stream().map(payload -> ((DisplayScenePayload) payload).change()).toList();
+            List<DisplayChange> changes = sent.all(DisplayScenePayload.class).stream().map(DisplayScenePayload::change).toList();
             helper.assertTrue(changes.size() == 2 + PerfDisplay.SPHERES + PerfDisplay.BOXES && changes.get(0).equals(PerfDisplay.clear())
                     && changes.get(1) instanceof DisplayChange.Layer && changes.stream().skip(2).allMatch(change -> change instanceof DisplayChange.Put),
                     "the display scene sent " + changes.size() + " changes, first " + changes.stream().limit(2).toList());
             helper.assertTrue(said.size() == 1 && said.get(0).startsWith("Drew 42 spheres"), "the display scene said " + said);
             sent.clear();
             List<String> other = PerfDisplay.show(player, Scene.PERF_SOLAR, view);
-            List<DisplayChange> after = sent.stream().map(payload -> ((DisplayScenePayload) payload).change()).toList();
+            List<DisplayChange> after = sent.all(DisplayScenePayload.class).stream().map(DisplayScenePayload::change).toList();
             helper.assertTrue(other.isEmpty() && after.equals(List.of(PerfDisplay.clear())), "another scene sent " + after + " and said " + other);
             TestPlayers.remove(player);
             helper.succeed();

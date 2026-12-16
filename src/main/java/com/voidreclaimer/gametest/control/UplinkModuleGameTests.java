@@ -637,8 +637,7 @@ public final class UplinkModuleGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aBodyLeftOnAMovingShipTurnedOverWakesAtRestOnItsDeck(GameTestHelper helper) {
-        java.util.concurrent.atomic.AtomicReference<java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload>> told =
-                new java.util.concurrent.atomic.AtomicReference<>(java.util.List.of());
+        java.util.concurrent.atomic.AtomicReference<TestPlayers.Recorder> told = new java.util.concurrent.atomic.AtomicReference<>();
         wakeOnTurnedShip(helper, new BlockPos(183_200, 300, 7_600), BuiltinBodies.SHIP, turnedX(180.0), true, new Vec3(0.0, 0.0, 3.0), deck -> {}, (player, link, deck) -> {
             told.set(TestPlayers.record(player, com.voidreclaimer.network.HeldStatePayload.TYPE));
             // Where the spot is now: the link may already trail it by the step the ship took since the ride.
@@ -653,7 +652,7 @@ public final class UplinkModuleGameTests {
             helper.assertTrue(hold != null && hold.ship.equals(deck.ship().getUniqueId()), "the body woken on a moving ship is not held to it: " + hold);
             helper.assertTrue(hold.velocity.length() < 0.01, "it was held moving at " + hold.velocity + " blocks a tick in the ship's frame, not at rest on the deck");
             helper.assertTrue(hold.feet.distanceTo(spot) < 0.02, "it is held at " + hold.feet + " in the ship, not carried to its spot " + spot);
-            java.util.List<com.voidreclaimer.network.HeldStatePayload> words = told.get().stream().map(com.voidreclaimer.network.HeldStatePayload.class::cast)
+            java.util.List<com.voidreclaimer.network.HeldStatePayload> words = (told.get() == null ? java.util.List.<com.voidreclaimer.network.HeldStatePayload>of() : told.get().all(com.voidreclaimer.network.HeldStatePayload.class)).stream()
                     .filter(word -> word.entity() == player.getId() && word.held() && !word.markOnly()).toList();
             TestPlayers.stopRecording(player);
             helper.assertTrue(!words.isEmpty() && words.stream().allMatch(com.voidreclaimer.network.HeldStatePayload::placed),

@@ -26,7 +26,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -274,10 +273,10 @@ public final class StationGameTests {
             core.setStationName("TwoStep");
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() - 2.5);
             try {
-                List<CustomPacketPayload> sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
+                TestPlayers.Recorder sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
                 long now = space.getGameTime();
                 helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "the first use did more than preview");
-                helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof StationPreviewPayload outline && outline.cells().size() == 4
+                helper.assertTrue(sent.count(StationPreviewPayload.class) == 1 && sent.lastSent(StationPreviewPayload.class) instanceof StationPreviewPayload outline && outline.cells().size() == 4
                         && outline.problems().isEmpty() && !outline.setDown(), "the outline sent: " + sent);
                 helper.assertTrue(PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, now), "the preview did not arm");
 
@@ -294,7 +293,7 @@ public final class StationGameTests {
                 PreviewArming.SERVER.arm(player.getUUID(), core.id(), false, now - PreviewArming.TICKS - 1);
                 helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a run-out preview went ahead");
                 helper.assertTrue(StationAssembly.use(core, player) == StationAssembly.Result.ASSEMBLED, "the second use did not assemble");
-                helper.assertTrue(sent.get(sent.size() - 1) instanceof StationPreviewPayload last && last.clears(), "going ahead left the outline: " + sent);
+                helper.assertTrue(sent.lastSent(StationPreviewPayload.class) instanceof StationPreviewPayload last && last.clears(), "going ahead left the outline: " + sent);
                 helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, space.getGameTime()), "still armed after going ahead");
 
                 // The words for a landing in the way name how many and where the nearest is, from where the player looks.
@@ -1272,7 +1271,7 @@ public final class StationGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aPoweredClampLetGoByHandDoesNotTakeTheShipBack(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(103_000, 200, 7_000);
+        BlockPos pos = new BlockPos(103_700, 200, 7_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
