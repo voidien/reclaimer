@@ -2,6 +2,14 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-15: 5 answers
+
+- `n1215l-da-mk2core-words` The Replicator's lines: **Keep (recommended)** Kept as built.
+- `n1215l-da-mk2core-place` The core it came from: **Keep (recommended)** Kept as built.
+- `n1215l-da-mk2core-ingredient` Any recipe may take the fitted Link: **Keep (recommended)** Kept as built.
+- `n1215l-mk2-core-cancel` A cancelled Mk II job: **Keep: back in the core when free (recommended)** Kept as built.
+- `n1215l-mk2-core-fit` Where the finished Mk II goes: **Keep: fitted in that core when free (recommended)** Kept as built.
+
 ## Moved 2026-12-15: 36 answers
 
 - `n1215l-idea-ship-refuse-wip` <code>tools/ship.sh</code> refuses a WIP commit: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
