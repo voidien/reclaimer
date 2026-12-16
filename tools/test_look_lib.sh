@@ -150,6 +150,53 @@ check "after a cd nothing is written in the other folder" "0" "$(find "$tmp/else
 
 check "quick.sh and xt.py are called by absolute paths (look_done may run after a cd)" "/ /" "$( ( cd "$work"; unset LOOK_Q LOOK_XT; source tools/client-test/look_lib.sh; look_init lkq >/dev/null; printf '%.1s %.1s' "$Q" "${XT#python3 }"; LOOK_TMP="" ) )"
 
+# A scene shot (look-scene-camera): where it stands and aims, the tp it sends, the goggles panel hidden only for the shot.
+place() { ( cd "$work"; source tools/client-test/look_lib.sh; look_scene_place "$@" 2>/dev/null; echo "rc=$?" ) | paste -sd' '; }
+check "a scene shot stands 3 south and 2 up, aimed 1.5 over the centre" "10.5 66 -1.5 10.5 66 -4.5 rc=0" "$(place 10 64 -5)"
+check "from the north" "0.5 2 -2.5 0.5 2 0.5 rc=0" "$(place 0 0 0 north)"
+check "from the east" "3.5 2 0.5 0.5 2 0.5 rc=0" "$(place 0 0 0 east)"
+check "from the west" "-2.5 2 0.5 0.5 2 0.5 rc=0" "$(place 0 0 0 west)"
+check "the distances are set by LOOK_SCENE_*" "0.5 4 5.5 0.5 3.5 0.5 rc=0" "$(LOOK_SCENE_BACK=5 LOOK_SCENE_UP=4 LOOK_SCENE_AIM=3 place 0 0 0)"
+check "a bad side is refused" "rc=1" "$(place 0 0 0 up)"
+check "a coordinate with a ~ is refused" "rc=1" "$(place '~' 0 0)"
+toml=$work/run/config/void_reclaimer-client.toml
+for start in '[]' '["dust_meter"]'; do
+    printf '[hud]\n\thiddenLayers = %s\n\tgogglesAtHelm = false\n' "$start" > "$toml"
+    cp "$toml" "$tmp/toml-before"
+    : > "$CALLS"
+    (
+        cd "$work"
+        source tools/client-test/look_lib.sh
+        look_init lks >/dev/null
+        # The quick.sh stand-in notes the config's hiddenLayers line as each shot is taken.
+        look_shot() { grep hiddenLayers "$toml" | tr -d '\t' > "$tmp/during"; echo "q shot $LOOK_PREFIX-$1" >> "$CALLS"; }
+        look_scene holo 10 64 -5
+        echo "rc=$?" > "$tmp/scene-rc"
+        look_done
+    )
+    check "a scene shot ran ($start)" "rc=0" "$(cat "$tmp/scene-rc")"
+    check "the tp aims from the eyes at the scene ($start)" "q cmd /execute anchored eyes run tp @s 10.5 66 -1.5 facing 10.5 66 -4.5" "$(grep '^q cmd' "$CALLS")"
+    case "$start" in '[]') want='["create:goggle_info"]' ;; *) want='["create:goggle_info", "dust_meter"]' ;; esac
+    check "the goggles panel was hidden for the shot, the list kept ($start)" "hiddenLayers = $want" "$(cat "$tmp/during")"
+    check "the config is back after the shot ($start)" "same" "$(cmp -s "$toml" "$tmp/toml-before" && echo same)"
+    check "the shot has the prefix ($start)" "1" "$(grep -c '^q shot lks-holo$' "$CALLS")"
+    check "Jade's panel is toggled off for the shot and back ($start)" "q key KP_1,q shot lks-holo,q key KP_1" "$(grep -E '^q (key|shot)' "$CALLS" | paste -sd,)"
+done
+# The config goes back at look_done when a look stops with the goggles off.
+printf '[hud]\n\thiddenLayers = []\n' > "$toml"
+: > "$CALLS"
+( cd "$work"; source tools/client-test/look_lib.sh; look_init lks >/dev/null; look_goggles off; look_goggles off; grep -c goggle_info "$toml" > "$tmp/twice"; look_done )
+check "twice off names the layer once" "1" "$(cat "$tmp/twice")"
+check "twice off presses Jade's key once" "1" "$(grep -c '^q key KP_1$' "$CALLS")"
+: > "$CALLS"
+( cd "$work"; export LOOK_JADE_KEY=; source tools/client-test/look_lib.sh; look_init lks >/dev/null; look_goggles off; look_goggles on; look_done )
+check "an empty LOOK_JADE_KEY presses nothing" "0" "$(grep -c '^q key' "$CALLS")"
+check "look_done puts a config left with the goggles off back" "hiddenLayers = []" "$(grep hiddenLayers "$toml" | tr -d '\t')"
+printf '[hud]\n' > "$toml"
+( cd "$work"; source tools/client-test/look_lib.sh; look_init lks >/dev/null; : > "$CALLS"; look_scene holo 0 0 0 2>/dev/null; echo "rc=$?" > "$tmp/scene-rc"; look_done )
+check "no hiddenLayers line: the scene shot fails without a shot" "rc=1 0" "$(cat "$tmp/scene-rc") $(grep -c '^q shot' "$CALLS")"
+rm -f "$toml"
+
 # look.sh: a call with no screen, and a bad option, are refused; one with screens runs the library.
 "$work/tools/client-test/look.sh" 2>/dev/null; check "look.sh with no screen is refused" 2 $?
 "$work/tools/client-test/look.sh" --nope x 2>/dev/null; check "look.sh with a bad option is refused" 2 $?
