@@ -124,6 +124,9 @@ shots + docs.
 - Unit-testable: `HoloTextLayout`, `SphereMesh`, `HoloMesh`, `HoloMapImage`, `HoloTransform`.
 - Placeholders: `textures/holo/panel.png`, `glow.png`, `globe_*.png`, the cyan constants.
 
+## The scene mode (display-holo, 2026-12-15)
+Built as PR 6 of the display scene API (docs/design/ui.md, "Display scene API"): a projector on a side of a computer is a display of the `display` global (`display/HoloSceneTarget`, `void_reclaimer:holo_projector` in `display_target`), named by the side. Its scene (`display/HoloScene`: each computer's layers of 3D objects, under the world display's limits and rate) is kept on the block entity in any mode, drawn only in the new mode `scene` by `HoloProjectorRenderer` with the AR renderer's shapes (`ArRenderer.drawLayer`), in the projector's frame (the beam's top, the block's facing, its scale). Public only: a layer needs `public = true` (`private`). Never saved; sent whole in the block's update on each change; gone when its computer stops or the projector leaves its side. Calls: docs/CC_PERIPHERALS.md, "A Holo Projector as a display".
+
 ## Open decisions for the owner
 
 - Refresh cadence, line/char caps, the 16-block CogScript range, last-writer-wins: all reversible defaults above.

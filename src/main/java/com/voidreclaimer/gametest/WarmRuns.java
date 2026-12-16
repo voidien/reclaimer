@@ -76,6 +76,7 @@ public final class WarmRuns {
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.marks.ProgramHud",
             "com.voidreclaimer.marks.ar.ProgramAr",
+            "com.voidreclaimer.display.HoloSceneTarget",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.OrbitBurn",

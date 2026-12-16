@@ -10,6 +10,7 @@ import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -73,6 +74,10 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
      */
     @Nullable
     private Vec3i pin;
+    /** What computers beside it drew on it through the {@code display} global (the server's; never saved). */
+    private final HoloScene scene = new HoloScene();
+    /** The scene's layers as this client was sent them, by computer. */
+    private Map<Integer, Map<String, com.voidreclaimer.marks.ar.ArGroup>> sceneLayers = Map.of();
 
     public HoloProjectorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HOLO_PROJECTOR.get(), pos, state);
@@ -432,7 +437,43 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         }
     }
 
+    /** The scene computers drew on it (the server's): read by the {@code display} global's projector target. */
+    public HoloScene scene() {
+        return scene;
+    }
+
+    /** The scene's layers by computer: on the server its own, on a client what it was sent. Drawn only in the {@code scene} mode. */
+    public Map<Integer, Map<String, com.voidreclaimer.marks.ar.ArGroup>> sceneLayers() {
+        return level != null && level.isClientSide() ? sceneLayers : scene.layers();
+    }
+
+    /** One change to the scene: {@code change}'s refusal, or null when done, then sent to every client near. */
+    public @Nullable String editScene(java.util.function.Function<HoloScene, String> change) {
+        String why = change.apply(scene);
+        // A rebooted computer's first call lets its old layers go even when the call is refused: clients must stop drawing them.
+        if ((scene.takeDropped() | why == null) && level instanceof ServerLevel server) {
+            syncs++;
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+        return why;
+    }
+
+    /** Lets go of each computer's scene once it stops, reboots or no longer has this projector on a side; once a second. */
+    private void checkScene(ServerLevel server) {
+        if (scene.isEmpty() || (server.getGameTime() + worldPosition.asLong()) % 20 != 0) {
+            return;
+        }
+        scene.boots().forEach((id, boot) -> {
+            if (!HoloSceneTarget.reaches(server.getServer(), id, boot, this)) {
+                editScene(held -> held.clear(id) ? null : "");
+            }
+        });
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, HoloProjectorBlockEntity projector) {
+        if (level instanceof ServerLevel server) {
+            projector.checkScene(server);
+        }
         HoloMode mode = HoloModes.get(projector.display.mode());
         if (mode != null && mode.due(level.getGameTime() + pos.asLong())) {
             mode.refresh().refresh(projector);
@@ -460,6 +501,9 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         int[] saved = tag.contains("pin", Tag.TAG_INT_ARRAY) ? tag.getIntArray("pin") : new int[0];
         pin = saved.length == 3 ? new Vec3i(saved[0], saved[1], saved[2]) : null;
+        if (tag.contains("scene", Tag.TAG_BYTE_ARRAY)) {
+            sceneLayers = HoloScene.decode(tag.getByteArray("scene"));
+        }
         if (tag.contains("map")) {
             mapImage = tag.getByteArray("map");
             mapRadius = tag.getInt("mapRadius");
@@ -470,6 +514,8 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
+        // The scene rides every update and is never saved: a program redraws it (display-holo).
+        tag.putByteArray("scene", scene.encode());
         if (display.shows(HoloDisplay.Mode.MAP)) {
             tag.putByteArray("map", mapImage);
             tag.putInt("mapRadius", mapRadius);

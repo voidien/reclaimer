@@ -1004,7 +1004,7 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `setContactMap()` | shows a map of what a Vessel Sensor sees: its reach and the vessels in it, those holding others at their Docking Clamps in green. It reads the sensor `pin` points at, or else the nearest, and each picture takes one scan's energy from it; unpowered, the reach goes dark and no vessel is drawn. It needs no computer to keep going |
 | `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"`, or an addon's mode by its whole id (`"addon:radar"`) |
 | `getModes()` | every mode the projector can show, by the names `getMode()` gives, sorted |
-| `setMode(mode[, subject])` | shows a registered mode from now on (a bare id means ours), an addon's too: `setMode("addon:radar", "east")` hands `"east"` to that mode as its setting (256 characters at most). Ours are set up as their own functions set them: `"model"` needs a model id, `"globe"` a globe's name, `"map"` takes `"network"`, `"contacts"` or nothing, the others no subject. `true`, or `false` and why: `"unknown_mode"`, `"bad_subject"`, `"unknown_globe"` |
+| `setMode(mode[, subject])` | shows a registered mode from now on (a bare id means ours), an addon's too: `setMode("addon:radar", "east")` hands `"east"` to that mode as its setting (256 characters at most). Ours are set up as their own functions set them: `"model"` needs a model id, `"globe"` a globe's name, `"map"` takes `"network"`, `"contacts"` or nothing, the others no subject; `"scene"` draws what computers put on it through the `display` API ("A Holo Projector as a display"). `true`, or `false` and why: `"unknown_mode"`, `"bad_subject"`, `"unknown_globe"` |
 | `getSource()` | the chosen readout kind's id |
 | `setSource(id)` | shows a readout from now on (a bare id means ours); `true`, or `false, "unknown_source"` |
 | `getSources()` | every readout kind's id, sorted |
@@ -1170,7 +1170,7 @@ A handle keeps working once got: if the display can no longer be reached (the Mk
 
 | Function | Returns |
 |---|---|
-| `getType()` | its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"` |
+| `getType()` | its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`, `"void_reclaimer:holo_projector"` |
 | `getCapabilities()` | `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = {}` (none yet), `public = false` |
 | `getSize()` | its size, or `nil` where it has none: the world's is `nil`, the HUD's `{ rows, gauges }` |
 | `getLimits()` | the world's: `{ objects, triangles, layers, rate, distance }`; the HUD's below |
@@ -1203,6 +1203,26 @@ local ok, why = world.put("port", "label", { kind = "text", y = 2.5, text = "Doc
 if not ok then print("AR: " .. why) end
 -- Docked: the marker follows the body from here on, without a jump
 world.setLayer("port", { frame = "body", keepWorld = true })
+```
+
+### A Holo Projector as a display
+A Holo Projector on a side of the computer is a display named by that side, as `peripheral.getNames()` gives it (`"top"`, `"left"`, ...): `display.list()` lists it and `display.get("top")` gives its handle (one reached through a wired modem is not listed yet). Its scene is seen by everyone near, so it is **public**: a layer is made only with `public = true`, and a `setLayer` that would make or keep a private one is `false, "private"`. The projector's own functions and modes stay as they are: the scene is drawn only while its mode is `scene` (`setMode("scene")`); layers put in another mode are kept and drawn once it is.
+
+| Function | Returns |
+|---|---|
+| `getType()` | `"void_reclaimer:holo_projector"` |
+| `getCapabilities()` | `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true` |
+| `getSize()` | `{ x = 4, y = 4, z = 4, scale }`: the box a scene is meant for, in the projector's blocks, and the projector's scale; `nil` once the projector has left the computer's side |
+| `getLimits()` | `{ objects, triangles, layers, rate }`, the world's numbers (`cc.arShapes`, `cc.arTriangles`, `cc.arGroups`, `cc.arRate`): objects, triangles and layers for each computer on each projector, the rate for each computer over all its projectors |
+
+A layer's frame is `"projector"` (the only one; any other is `"unsupported"`): its `x, y, z` are blocks from the top of the projector's beam (`setHeight`), turned with the block's facing and grown with `setScale`. `yaw`, `pitch`, `roll`, `scale` and `shown` are the world's. The scene is never saved: it goes when the computer stops or reboots, when the projector leaves its side or unloads, and with `clear()`; a program redraws it.
+
+```lua
+local holo = display.get("top")
+holo.setLayer("sign", { public = true, y = 1 })
+holo.put("sign", "box", { kind = "box", w = 0.6, h = 0.6, d = 0.6, colour = "cyan", alpha = 0.6 })
+holo.put("sign", "label", { kind = "text", text = "Dock 3", y = 0.8, size = 0.3 })
+peripheral.wrap("top").setMode("scene")
 ```
 
 ### The `hud` display

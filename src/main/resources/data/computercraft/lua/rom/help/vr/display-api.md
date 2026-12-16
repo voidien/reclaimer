@@ -7,7 +7,7 @@ Every computer, turtle and pocket computer has a global `display` (no block besi
 
 A handle keeps working once got: if the display can no longer be reached (the Mk II left the core), each change says why. Every handle has the same core:
 
-- `getType()`: its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`
+- `getType()`: its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`, `"void_reclaimer:holo_projector"`
 - `getCapabilities()`: `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = {}` (none yet), `public = false`
 - `getSize()`: its size, or `nil` where it has none: the world's is `nil`, the HUD's `{ rows, gauges }`
 - `getLimits()`: the world's: `{ objects, triangles, layers, rate, distance }`; the HUD's below
@@ -40,6 +40,24 @@ local ok, why = world.put("port", "label", { kind = "text", y = 2.5, text = "Doc
 if not ok then print("AR: " .. why) end
 -- Docked: the marker follows the body from here on, without a jump
 world.setLayer("port", { frame = "body", keepWorld = true })
+```
+
+## A Holo Projector as a display
+A Holo Projector on a side of the computer is a display named by that side, as `peripheral.getNames()` gives it (`"top"`, `"left"`, ...): `display.list()` lists it and `display.get("top")` gives its handle (one reached through a wired modem is not listed yet). Its scene is seen by everyone near, so it is public: a layer is made only with `public = true`, and a `setLayer` that would make or keep a private one is `false, "private"`. The projector's own functions and modes stay as they are: the scene is drawn only while its mode is `scene` (`setMode("scene")`); layers put in another mode are kept and drawn once it is.
+
+- `getType()`: `"void_reclaimer:holo_projector"`
+- `getCapabilities()`: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true`
+- `getSize()`: `{ x = 4, y = 4, z = 4, scale }`: the box a scene is meant for, in the projector's blocks, and the projector's scale; `nil` once the projector has left the computer's side
+- `getLimits()`: `{ objects, triangles, layers, rate }`, the world's numbers (`cc.arShapes`, `cc.arTriangles`, `cc.arGroups`, `cc.arRate`): objects, triangles and layers for each computer on each projector, the rate for each computer over all its projectors
+
+A layer's frame is `"projector"` (the only one; any other is `"unsupported"`): its `x, y, z` are blocks from the top of the projector's beam (`setHeight`), turned with the block's facing and grown with `setScale`. `yaw`, `pitch`, `roll`, `scale` and `shown` are the world's. The scene is never saved: it goes when the computer stops or reboots, when the projector leaves its side or unloads, and with `clear()`; a program redraws it.
+
+```lua
+local holo = display.get("top")
+holo.setLayer("sign", { public = true, y = 1 })
+holo.put("sign", "box", { kind = "box", w = 0.6, h = 0.6, d = 0.6, colour = "cyan", alpha = 0.6 })
+holo.put("sign", "label", { kind = "text", text = "Dock 3", y = 0.8, size = 0.3 })
+peripheral.wrap("top").setMode("scene")
 ```
 
 ## The hud display
