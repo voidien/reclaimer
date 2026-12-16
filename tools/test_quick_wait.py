@@ -220,6 +220,21 @@ class WaitWorld(unittest.TestCase):
             self.assertIn("no 'joined the game' after 1 s", result.stderr)
 
 
+class WaitFile(unittest.TestCase):
+    def test_a_file_that_comes_ends_the_wait(self):
+        with Folder() as f:
+            f.later(0.6, 'done.txt', 'ok')
+            result = f.wait('file', 'done.txt', '10')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertLess(result.took, 5)
+
+    def test_no_file_times_out(self):
+        with Folder() as f:
+            result = f.wait('file', 'done.txt', '1')
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn('no done.txt in 1s', result.stderr)
+
+
 class WaitUsage(unittest.TestCase):
     def test_an_unknown_thing_is_a_usage_error(self):
         with Folder() as f:
