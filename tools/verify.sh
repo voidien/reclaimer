@@ -218,6 +218,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/xt|test_xt_keys)'; then
     run xt-keys python3 tools/test_xt_keys.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
+    run perf-ab python3 tools/test_perf_ab.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
 fi
