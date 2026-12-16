@@ -116,6 +116,7 @@ jobs:
           python3 tools/test_region_stats.py
           python3 tools/test_pseudo_locale.py
           python3 tools/test_quick_gui.py
+          python3 tools/test_xt_keys.py
           python3 tools/test_reachability.py
           python3 tools/test_run_log.py
           python3 tools/test_verify_order.py
