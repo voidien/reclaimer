@@ -26,6 +26,9 @@
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh pseudo on|off|status  every line of ours 40% longer (language vr_long, tools/client-test/pseudo_locale.py): stop the game, run `pseudo on`, `start`; `off` puts English back
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt (NAME first: a state as NAME is refused)
+#   tools/client-test/quick.sh ccput FILE [NAME] [ID]  put a program on a CC computer in the test world, to run by typing NAME (FILE's name without
+#                                              .lua by default): long code typed key by key is slow. With a computer's shell prompt open it finds the
+#                                              computer by typing a marker `mkdir`; or give its ID. VR_WORLD names a world other than vrtest
 #   tools/client-test/quick.sh stop            close the game
 #   tools/client-test/quick.sh crash           kill the game at once (kill -9), nothing saved: `start` on the same world loads what reached the disk
 #
@@ -453,6 +456,31 @@ hud)
     magick montage ${font:+-font "$font"} -pointsize 14 -background '#1b1b1f' -fill '#e0e0e0' "${sheet[@]}" \
         -tile 4x -geometry '640x360>+4+4' "$SHOTS/hud-$2.png"
     echo "$ROOT/$SHOTS/hud-$2.png"
+    ;;
+ccput)
+    file=${2:-}
+    [ -f "$file" ] || { echo "usage: quick.sh ccput FILE [NAME] [ID]: FILE is the program to put on the computer" >&2; exit 1; }
+    name=${3:-$(basename "$file" .lua)}
+    computers=run/saves/${VR_WORLD:-vrtest}/computercraft/computer
+    id=${4:-}
+    if [ -z "$id" ]; then
+        # The open computer has no folder of its own until it writes something: a marker folder made at its prompt names it.
+        mark=vrput$$
+        $XT type "mkdir $mark" || exit 1
+        $XT key Return
+        found=""
+        for _ in $(seq 1 20); do
+            found=$(ls -d "$computers"/*/"$mark" 2>/dev/null | head -n 1)
+            [ -n "$found" ] && break
+            sleep 0.25
+        done
+        [ -n "$found" ] || { echo "quick.sh ccput: no computer made the folder $mark in $computers: open a computer's shell prompt (not the lua prompt) first, or give its ID" >&2; exit 1; }
+        id=$(basename "$(dirname "$found")")
+        rmdir "$found"
+    fi
+    mkdir -p "$computers/$id"
+    cp "$file" "$computers/$id/$name"
+    echo "put $file on computer $id as $name: type $name at its prompt"
     ;;
 crash)
     # A crash, as the world sees it (i029): the game dies at once, with nothing saved since its last save, and `start` with the same world
