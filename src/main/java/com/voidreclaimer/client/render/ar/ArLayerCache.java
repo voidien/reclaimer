@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -15,6 +14,10 @@ import org.joml.Vector3d;
  * of the frame. A layer's mesh is built again only when its shapes change: the same map, or an equal one (the mirror copies a layer's
  * shapes when the layer only moves), keeps it. A mesh no frame asked for since the last {@link #sweep} (its layer or computer gone, the
  * layer hidden or its vessel not here) is freed. Pure: what a mesh is and how it is freed are handed in, so a test counts builds and frees.
+ *
+ * <p>A layer is built at most once a frame however many changes came in since the last ({@link #get} is asked at draw time with the
+ * mirror's shapes of the moment), and a changed layer's build is handed its old mesh ({@link Build#build}) to fill again rather than freed:
+ * a layer a program changes every tick keeps the same buffers on the graphics card (the {@code ar-cache-rebuilds} PR).
  *
  * @param <B> a built mesh
  */
@@ -40,12 +43,23 @@ public final class ArLayerCache<B> {
     }
 
     private final Map<Key, Entry<B>> entries = new HashMap<>();
-    private final Function<Map<String, ArShape>, B> build;
+    private final Build<B> build;
     private final Consumer<B> free;
     private int builds;
+    private int refills;
+
+    /** How a layer's mesh is made. */
+    @FunctionalInterface
+    public interface Build<B> {
+        /**
+         * The mesh of {@code shapes}; {@code previous} is the layer's old mesh when its shapes changed (null for a first build), which this
+         * build takes over: it fills it again or frees it, and the cache does not free it.
+         */
+        B build(Map<String, ArShape> shapes, @Nullable B previous);
+    }
 
     /** A cache that makes a layer's mesh with {@code build} and frees one with {@code free}. */
-    public ArLayerCache(Function<Map<String, ArShape>, B> build, Consumer<B> free) {
+    public ArLayerCache(Build<B> build, Consumer<B> free) {
         this.build = build;
         this.free = free;
     }
@@ -59,11 +73,12 @@ public final class ArLayerCache<B> {
             entry.asked = true;
             return entry.built;
         }
-        if (entry != null) {
-            free.accept(entry.built);
+        B previous = entry == null ? null : entry.built;
+        if (previous != null) {
+            refills++;
         }
         builds++;
-        Entry<B> made = new Entry<>(shapes, build.apply(shapes));
+        Entry<B> made = new Entry<>(shapes, build.build(shapes, previous));
         entries.put(key, made);
         return made.built;
     }
@@ -95,6 +110,11 @@ public final class ArLayerCache<B> {
     /** How many meshes were built since this cache was made: for a test. */
     public int builds() {
         return builds;
+    }
+
+    /** How many of those builds were handed a changed layer's old mesh: for a test. */
+    public int refills() {
+        return refills;
     }
 
     /**

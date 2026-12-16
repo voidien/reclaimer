@@ -1,9 +1,12 @@
 package com.voidreclaimer.client.render.ar;
 
 import com.voidreclaimer.marks.ar.ArShape;
+import java.nio.ByteBuffer;
 import javax.annotation.Nullable;
 import org.joml.Matrix4d;
+import org.joml.Matrix4fc;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 /**
  * The triangles each kind of AR shape is drawn with (the {@code ar-render} PR): unit shapes made once, each a flat list of nine numbers a
@@ -59,6 +62,36 @@ public final class ArMeshes {
             case CYLINDER -> CYLINDER;
             default -> null;
         };
+    }
+
+    /** A {@code POSITION_COLOR} vertex's bytes (three floats, then red, green, blue and alpha bytes) and where its colour starts in them. */
+    public static final int STRIDE = 16;
+    public static final int COLOUR = 12;
+
+    /**
+     * Writes {@code mesh} through {@code draw} into {@code out} from byte {@code at} as {@code POSITION_COLOR} vertices, each triangle in
+     * {@code colour} (RGB) shaded by {@link #shade}, with {@code alpha}: the same bytes a {@code BufferBuilder} writes for
+     * {@code addVertex(x, y, z).setColor(red * light, green * light, blue * light, alpha)}, without its checks for each vertex (the
+     * {@code ar-cache-rebuilds} PR). {@code out} is in the machine's byte order; {@code corner} is scratch. Returns the vertices written.
+     */
+    public static int write(ByteBuffer out, int at, float[] mesh, Matrix4fc draw, int colour, float alpha, Vector3f corner) {
+        float[] shade = shade(mesh);
+        float red = (colour >> 16 & 0xFF) / 255f;
+        float green = (colour >> 8 & 0xFF) / 255f;
+        float blue = (colour & 0xFF) / 255f;
+        byte a = (byte) (int) (alpha * 255.0F);
+        for (int t = 0, i = 0; t < shade.length; t++) {
+            float light = shade[t];
+            byte r = (byte) (int) (red * light * 255.0F);
+            byte g = (byte) (int) (green * light * 255.0F);
+            byte b = (byte) (int) (blue * light * 255.0F);
+            for (int c = 0; c < 3; c++, i += 3, at += STRIDE) {
+                draw.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], corner);
+                out.putFloat(at, corner.x).putFloat(at + 4, corner.y).putFloat(at + 8, corner.z);
+                out.put(at + COLOUR, r).put(at + COLOUR + 1, g).put(at + COLOUR + 2, b).put(at + COLOUR + 3, a);
+            }
+        }
+        return shade.length * 3;
     }
 
     /** Each triangle's shade of {@code mesh}, from 0.6 facing down to 1 facing up. */

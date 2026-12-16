@@ -674,5 +674,39 @@ assert len(real) > 5 and all('.' in name for name in real), ('fastTest\'s exclud
 assert fault.lane([f'unit *{real[0].rsplit(".", 1)[1]}', 'A.java', 'o', 'n'])[0] == 'heavy', 'the real exclude list is read'
 assert fault.unit_folder().name == 'test', 'a heavy unit fault reads the test task\'s results'
 
+# --check reads a faults file as a run would and runs nothing: an old text not there once, or an unknown target, is exit 2; a fault line
+# with no "--" before it is exit 1, naming its line; a file a run would take is exit 0 (n1215m-da-fault-check).
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root)
+    a, b = root / 'A.java', root / 'B.java'
+    a.write_text('one two\n')
+    b.write_text('three\nthree\n')
+    good = root / 'good.txt'
+    good.write_text(f"# two faults\nsame-test: main aTest\n{a} 'one' 'won' --\n{a} 'two\n' ''\n")
+    joined = root / 'joined.txt'
+    joined.write_text(f"same-test: main aTest\n{a} 'one' 'x'\n\n# a comment between\n{a} 'two' 'y' --\n{a} 'one' 'z'\n")
+    shaped = root / 'shaped.txt'
+    shaped.write_text(f"\"main aTest\" {a} 'one' 'x'\n\"main aTest\" {a} 'two' 'y'\n")
+    broken = root / 'broken.txt'
+    broken.write_text(f"\"main aTest\" {b} 'three' 'x' --\n\"main aTest\" {a} 'gone' 'x' --\n\"bogus\" {a} 'one' 'x'\n")
+
+    def checked(path):
+        return subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--check', '--file', str(path)], capture_output=True, text=True)
+
+    said = checked(good)
+    assert (said.returncode, said.stdout) == (0, '2 faults, each can go in.\n'), ('a good file passes', said.returncode, said.stdout, said.stderr)
+    assert fault.unseparated(good) == [], 'a fault whose quote runs on to the next line is one fault'
+    said = checked(joined)
+    assert said.returncode == 1 and f'{joined}:5:' in said.stdout and f'{joined}:6:' not in said.stdout, \
+        ('a fault line with no -- before it is named, a comment and blank line between are no --', said.returncode, said.stdout)
+    said = checked(shaped)
+    assert said.returncode == 2 and f'{shaped}:2:' in said.stdout, ('a missing -- between faults that name their tests is named too', said.stdout)
+    said = checked(broken)
+    assert said.returncode == 2 and '[1, 2, 3]' in said.stderr and 'there 2 times' in said.stderr and 'there 0 times' in said.stderr \
+        and 'Run what?' in said.stderr, ('every fault that cannot go in is named', said.returncode, said.stderr)
+    assert a.read_text() == 'one two\n' and b.read_text() == 'three\nthree\n', '--check writes nothing'
+    said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--check', 'main aTest', str(a), 'one', 'x'], capture_output=True, text=True)
+    assert (said.returncode, said.stdout) == (0, '1 faults, each can go in.\n'), ('a command line is checked too', said.stdout, said.stderr)
+
 sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')
