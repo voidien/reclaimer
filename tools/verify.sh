@@ -221,11 +221,17 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_regress|test_look_regress)'; then
     run look-regress python3 tools/test_look_regress.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
+    run perf-ab python3 tools/test_perf_ab.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(parked_report|test_parked_report)'; then
     run parked-report python3 tools/test_parked_report.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
     run quick-gui python3 tools/test_quick_gui.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_measure)'; then
+    run quick-measure python3 tools/test_quick_measure.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_wait)'; then
     run quick-wait python3 tools/test_quick_wait.py

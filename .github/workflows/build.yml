@@ -112,10 +112,12 @@ jobs:
           python3 tools/test_mods_refusals.py
           python3 tools/test_perf_diff.py
           python3 tools/test_ab_swap.py
+          python3 tools/test_perf_ab.py
           python3 tools/test_progression.py
           python3 tools/test_region_stats.py
           python3 tools/test_pseudo_locale.py
           python3 tools/test_quick_gui.py
+          python3 tools/test_quick_measure.py
           python3 tools/test_quick_wait.py
           python3 tools/test_quick_ccput.py
           python3 tools/test_xt_keys.py
