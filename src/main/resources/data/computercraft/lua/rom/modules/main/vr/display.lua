@@ -216,8 +216,9 @@ end
 --- The cells of a scene drawn on a monitor `width` by `height`: three lists of `height` strings (text, text colour, background,
 --- as blit takes them). Layers in the order made, objects in the order put (one put in place of another keeps its place);
 --- a hidden layer is left out. The ground is black. `palette` is sixteen 0xRRGGBB (CC's default when nil). The fourth value is how
---- many cells the draw visited, on the monitor or off it: what a draw costs, whatever its objects' sizes.
-function M.draw(scene, width, height, palette)
+--- many cells the draw visited, on the monitor or off it: what a draw costs, whatever its objects' sizes. When `at` ({ x, y }) is
+--- given, at.layer and at.id are set to the last object drawn on that cell: the topmost one there, as the monitor shows it.
+function M.draw(scene, width, height, palette, at)
   palette = palette or PALETTE
   local chars, fgs, bgs = {}, {}, {}
   for y = 1, height do
@@ -225,15 +226,18 @@ function M.draw(scene, width, height, palette)
     for x = 1, width do chars[y][x], fgs[y][x], bgs[y][x] = " ", "0", "f" end
   end
   local walked = 0
+  local layerName, id
   local function set(x, y, char, fg, bg)
     walked = walked + 1
+    if at and x == at.x and y == at.y then at.layer, at.id = layerName, id end
     if x >= 1 and x <= width and y >= 1 and y <= height then
       if char then chars[y][x] = char end
       if fg then fgs[y][x] = fg end
       if bg then bgs[y][x] = bg end
     end
   end
-  for _, layerName in ipairs(scene.order) do
+  for _, eachLayer in ipairs(scene.order) do
+    layerName = eachLayer
     local layer = scene.layers[layerName]
     if layer.shown then
       local fraction = layer.units == "0..1"
@@ -251,7 +255,8 @@ function M.draw(scene, width, height, palette)
       local function row(y) return cell(y, layer.y, height) end
       local function across(w) if fraction then return math.max(1, math.floor(w * width + 0.5)) end return math.max(1, math.floor(w + 0.5)) end
       local function down(h) if fraction then return math.max(1, math.floor(h * height + 0.5)) end return math.max(1, math.floor(h + 0.5)) end
-      for _, id in ipairs(layer.order) do
+      for _, eachId in ipairs(layer.order) do
+        id = eachId
         local o = layer.objects[id]
         local x, y = col(o.x), row(o.y)
         if o.kind == "text" then
@@ -309,7 +314,16 @@ function M.draw(scene, width, height, palette)
   return text, fg, bg, walked
 end
 
---- A handle on the monitor `name` through `peripherals` (CC's peripheral API): the display core, with a scene kept here.
+--- The layer and id of the object on the cell x, y of a monitor `width` by `height` showing `scene`, or nil when none is: the
+--- topmost, as M.draw stacks them (a hidden layer is left out; a rect without fill is only its edge).
+function M.hit(scene, width, height, x, y)
+  local at = { x = x, y = y }
+  M.draw(scene, width, height, nil, at)
+  return at.layer, at.id
+end
+
+--- A handle on the monitor `name` through `peripherals` (CC's peripheral API): the display core, with a scene kept here. The second
+--- value is hit(x, y): the layer and id of the object on that cell of the monitor now, or nil (the handle does not carry it).
 function M.monitor(name, peripherals)
   local scene = { layers = {}, order = {}, objects = 0 }
   local handle = {}
@@ -374,7 +388,7 @@ function M.monitor(name, peripherals)
   function handle.getType() return M.TYPE end
 
   function handle.getCapabilities()
-    return { dimensions = 2, kinds = copy(M.KINDS), frames = copy(M.FRAMES), units = copy(M.UNITS), events = {}, public = true }
+    return { dimensions = 2, kinds = copy(M.KINDS), frames = copy(M.FRAMES), units = copy(M.UNITS), events = { "display_click" }, public = true }
   end
 
   function handle.getSize()
@@ -521,7 +535,16 @@ function M.monitor(name, peripherals)
     return true
   end
 
-  return handle
+  local function hit(x, y)
+    if type(x) ~= "number" or type(y) ~= "number" then return nil end
+    local monitor = attached()
+    if not monitor then return nil end
+    local ok, width, height = pcall(monitor.getSize)
+    if not ok or type(width) ~= "number" or type(height) ~= "number" then return nil end
+    return M.hit(scene, width, height, x, y)
+  end
+
+  return handle, hit
 end
 
 --- The names of the monitors attached now, in `peripherals.getNames()`'s order.
@@ -538,9 +561,11 @@ end
 --- Adds the monitors to `api` (the global display table): list() names them after the displays it gave, and get(name) gives a
 --- monitor's handle (the same one each time, so its scene lasts until the computer stops) where the core reaches no display by the
 --- name; otherwise what the core gave, its third value (why) too. Installing twice changes nothing a program sees: the second asks the first, and names are listed once.
-function M.install(api, peripherals)
+--- With `system` (CC's os), a touch on a monitor's object also becomes a display_click (M.clicks).
+function M.install(api, peripherals, system)
   local coreList, coreGet = api.list, api.get
-  local handles = {}
+  local handles, hits = {}, {}
+  if type(system) == "table" then M.clicks(system, hits) end
   api.list = function()
     local names, seen = {}, {}
     for _, name in ipairs(coreList()) do
@@ -556,11 +581,34 @@ function M.install(api, peripherals)
     local got = table.pack(coreGet(name))
     if got[1] then return got[1] end
     if contains(M.monitors(peripherals), name) then
-      handles[name] = handles[name] or M.monitor(name, peripherals)
+      if not handles[name] then handles[name], hits[name] = M.monitor(name, peripherals) end
       return handles[name]
     end
     if got[2] == nil then return nil, M.NO_DISPLAY end
     return table.unpack(got, 1, got.n)
+  end
+end
+
+--- Wraps system.pullEventRaw (CC's os) so that a monitor_touch on an object a monitor of `hits` (name to hit(x, y)) shows also queues
+--- display_click, name, layer, id, player (nil: a monitor cannot know who touched it), x, y, after it. The touch itself is handed on
+--- unchanged. Every coroutine that pulls sees the same touch (the shell and rednet both pull), so one touch is turned into a click
+--- once: a touch the same as the last, in the same tick (os.clock), is the same touch. A touch on no object queues nothing.
+function M.clicks(system, hits)
+  local pull, queue = system.pullEventRaw, system.queueEvent
+  if type(pull) ~= "function" or type(queue) ~= "function" then return end
+  local last
+  system.pullEventRaw = function(...)
+    local event = table.pack(pull(...))
+    if event[1] == "monitor_touch" and hits[event[2]] then
+      local name, x, y = event[2], event[3], event[4]
+      local tick = system.clock and system.clock()
+      if not (last and last.name == name and last.x == x and last.y == y and last.tick == tick) then
+        last = { name = name, x = x, y = y, tick = tick }
+        local ok, layer, id = pcall(hits[name], x, y)
+        if ok and layer ~= nil then queue("display_click", name, layer, id, nil, x, y) end
+      end
+    end
+    return table.unpack(event, 1, event.n)
   end
 end
 

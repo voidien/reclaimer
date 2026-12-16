@@ -743,7 +743,8 @@ public final class CCDisplayGameTests {
      * A real computer with CC's own Advanced Monitor beside it, and no player (a monitor is public, so it needs none): the ROM's autorun
      * file has added the monitor to {@code display.list()} by its peripheral name, and its handle says what it draws. A private layer is
      * refused; a public one takes a rect and text, which the monitor's own terminal holds, cell by cell, as CC keeps it; a circle is
-     * {@code unsupported}.
+     * {@code unsupported}. A touch on the text is a {@code display_click} of the text, one on the rect's far corner one of the rect, each
+     * once, queued after the touches (the {@code display-events-monitor} PR; the touches are queued by the program, as CC queues them).
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
     public static void aRealComputerDrawsOnTheMonitorBesideItThroughTheRomsAdapter(GameTestHelper helper) {
@@ -772,6 +773,21 @@ public final class CCDisplayGameTests {
                         note(screen.put("hello", "ground", { kind = "rect", w = 7, h = 5, colour = "blue" }))
                         note(screen.put("hello", "word", { kind = "text", x = 2, y = 2, text = "VR", colour = "yellow" }))
                         note(screen.put("hello", "ring", { kind = "circle" }))
+                        os.queueEvent("monitor_touch", name, 3, 2)
+                        os.queueEvent("monitor_touch", name, 7, 5)
+                        local timer, clicks = os.startTimer(5), 0
+                        while clicks < 2 do
+                          local e = table.pack(os.pullEvent())
+                          if e[1] == "timer" and e[2] == timer then note("no click") break end
+                          if e[1] == "monitor_touch" then note(e[1], e[2] == name, e[3], e[4]) end
+                          if e[1] == "display_click" then clicks = clicks + 1 note(e[1], e[2] == name, e[3], e[4], e[5], e[6], e[7], e.n) end
+                        end
+                        os.queueEvent("vr_done")
+                        while true do
+                          local e = os.pullEvent()
+                          if e == "vr_done" then break end
+                          if e == "display_click" then note("one more click") end
+                        end
                         writeWhole("drawn.txt", table.concat(said, "\\n"))
                         """);
             } catch (IOException e) {
@@ -786,8 +802,10 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        helper.assertTrue(said.equals(String.join("\n", "true", "computercraft:monitor", "2 text,rect,line,gauge cells cells,0..1 0 true",
-                                        "7 5", "false private", "true", "true", "true", "false unsupported")),
+                        helper.assertTrue(said.equals(String.join("\n", "true", "computercraft:monitor", "2 text,rect,line,gauge cells cells,0..1 1 true",
+                                        "7 5", "false private", "true", "true", "true", "false unsupported",
+                                        "monitor_touch true 3 2", "monitor_touch true 7 5",
+                                        "display_click true hello word nil 3 2 7", "display_click true hello ground nil 7 5 7")),
                                 "the program's calls said:\n" + said);
                         List<String> rows = monitorRows(helper, level.getBlockEntity(at.east()));
                         helper.assertTrue(rows.equals(List.of(

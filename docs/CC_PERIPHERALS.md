@@ -1255,7 +1255,7 @@ CC: Tweaked's own Monitors and Advanced Monitors are displays too: `display.list
 | Function | Returns |
 |---|---|
 | `getType()` | `"computercraft:monitor"` |
-| `getCapabilities()` | `dimensions = 2`, `kinds = { "text", "rect", "line", "gauge" }`, `frames = { "cells" }`, `units = { "cells", "0..1" }`, `events = {}`, `public = true` |
+| `getCapabilities()` | `dimensions = 2`, `kinds = { "text", "rect", "line", "gauge" }`, `frames = { "cells" }`, `units = { "cells", "0..1" }`, `events = { "display_click" }`, `public = true` |
 | `getSize()` | `{ width, height }` in cells now (after the monitor's own `setTextScale`), or `nil` once it is gone |
 | `getLimits()` | `{ objects = 256, layers = 64 }`, for each computer's scene on each monitor; no rate |
 | `setLayer(name, options)` | as above, with `public = true` needed to make a layer (`false, "private"` without it, and for `public = false` on one made public); `frame` (`"cells"` only), `units` (`"cells"`, the default, or `"0..1"`), `x, y` (the layer's offset, in its units), `shown` |
@@ -1269,6 +1269,22 @@ Places in `"cells"` count from `1, 1` at the top left, as `term.setCursorPos` do
 - Colours are CC's sixteen: a number from `colours` (`colours.red`), its name or the dye's (`"lightBlue"`, `"light_blue"`, `"grey"`), and any other `0xRRGGBB` or `"#RRGGBB"` is drawn as the nearest colour of the monitor's palette. Unlike on `hud` and `world`, a number from `colours` is CC's colour here (`colours.red`, 16384, is red, where they read it as `0x004000`), and `"lightBlue"` and `"grey"` are names only here. A `circle`, `marker` or any 3D kind is `"unsupported"`.
 
 Layers stack in the order they were made, objects in the order they were put (one put in place of another keeps its place); the ground is black. The refusals are the core's words (`"unsupported"`, `"bad_layer"`, `"bad_object"`, `"unnamed"`, `"bad_name"`, `"no_such_layer"`, `"no_such_object"`, `"full"`, `"too_many_layers"`), with `"private"` and `"detached"`: a change to a monitor no longer attached, or to one that goes away or re-forms while it is drawn, is refused and its scene is forgotten. A computer's scenes last until it stops or reboots; the monitor keeps the last picture drawn. Two computers drawing on one monitor each draw their own scene over the other's.
+
+**A touch is a `display_click`.** When a player right-clicks a monitor, CC queues its own `monitor_touch` as always; when the touched cell shows an object this computer put on that monitor, a `display_click` is queued after it: `display_click, name, layer, id, player, x, y`, with the monitor's peripheral name, the layer and id of the object on that cell, `player` always `nil` (a monitor cannot know who touched it) and the cell. The object is the topmost on the cell, as drawn: the last layer made over earlier ones, the last object put over earlier ones; a hidden layer is not there to touch, and a `rect` with `fill = false` is only its edge. A touch on no object, or on a monitor this computer never drew on, is only the `monitor_touch`. One touch is one click, however many of the computer's programs and coroutines are waiting for events. A program waiting for `os.pullEvent("display_click")` hears it too.
+
+```lua
+-- A button: the monitor beside this computer turns its light on and off
+local name = peripheral.getName(peripheral.find("monitor"))
+local board = display.get(name)
+board.setLayer("buttons", { public = true })
+local on = false
+local function button() board.put("buttons", "light", { kind = "text", x = 2, y = 2, text = on and "[ ON ]" or "[ OFF ]", colour = on and "lime" or "red" }) end
+button()
+while true do
+  local _, touched, _, id = os.pullEvent("display_click")
+  if touched == name and id == "light" then on = not on button() end
+end
+```
 
 ```lua
 -- A status board on the monitor beside this computer
