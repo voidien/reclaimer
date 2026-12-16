@@ -218,6 +218,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/xt|test_xt_keys)'; then
     run xt-keys python3 tools/test_xt_keys.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
+    run perf-ab python3 tools/test_perf_ab.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(parked_report|test_parked_report)'; then
     run parked-report python3 tools/test_parked_report.py
 fi
