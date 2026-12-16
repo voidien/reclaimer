@@ -67,6 +67,11 @@ messages differ only near their end can be told apart (n1201d-fault-full-line); 
 order. It changes only what is printed, not a verdict. In a chain without it, a caught fault whose cut lines are the same as an earlier
 caught fault's prints both faults' lines whole under them, so no rerun with `--full` is needed (n1201g-fault-full-on-differ).
 
+`--check` as the first argument runs nothing and takes no lock: it reads the rest as a run would (`--check --file FAULTS.txt` for a
+faults file) and says whether every fault can go in, each old text there once and each target known (exit 2 if not), and in a file
+whether a "--" stands before each fault line (exit 1 when one is missing: the two would run as one fault). tools/ship.sh --faults runs
+it before committing (n1215m-da-fault-check).
+
 `--lane` as the first argument runs nothing: it reads the rest as a run would (the flags, the faults, each target) and prints `light` when
 every fault is a "unit" or "tool" one, else `heavy` ("main", "aero", "restart" and "datagen" start a game, and a unit filter that may
 match a class on fastTest's exclude list in build.gradle would leave that class unrun in the light lane), then a line `tool CMD...` for
@@ -252,6 +257,59 @@ def lane(args, excluded=None):
     kind = "light" if all(target[0] in LIGHT_KINDS and not (target[0] == "unit" and off_fast(target[1], excluded))
                           for target, _ in faults) else "heavy"
     return kind, [target[1:] for target, _ in faults if target[0] == "tool"]
+
+
+def unseparated(path):
+    """The line numbers of a faults file where a fault starts right after another with no "--" between them, so a run would take the
+    two as one fault with every edit in at once (a missing "--" cost a landing on 2026-12-15). A fault written over several lines on
+    purpose shows here too, which is why a ship only warns of it. Lines are read as file_args reads them: shell quoting that may run on
+    to the next line, "#" comments, a "same-test:" head."""
+    found, buf, start, open_fault = [], "", 0, False
+    for number, line in enumerate(open(path).read().split("\n"), 1):
+        if not buf:
+            start = number
+        buf += ("\n" if buf else "") + line
+        try:
+            words = shlex.split(buf, comments=True)
+        except ValueError:
+            continue  # a quote still open: the fault goes on to the next line
+        buf = ""
+        if not words or words[0].startswith("same-test:"):
+            continue
+        parts = split(words)
+        if parts[0] and open_fault:
+            found.append(start)
+        open_fault = bool(parts[-1])
+    return found
+
+
+def check(args):
+    """`--check`: reads a fault command line as a run would, and runs nothing and takes no lock. Each target is one a run knows, each
+    edit's file is there with its old text in it once, and in a faults file a "--" stands before each fault. Exit 2 when a fault cannot
+    go in, 1 when only a "--" may be missing, 0 when a run would start (n1215m-da-fault-check)."""
+    rest = list(args)
+    while rest[:1] and rest[0] in FLAGS:
+        rest = rest[1:]
+    path = rest[1] if rest[:1] == ["--file"] and len(rest) == 2 else None
+    # The lines first: with each fault naming its own test, a missing "--" makes a fault of the wrong shape, which faults_of refuses.
+    joined = unseparated(path) if path else []
+    for line in joined:
+        print(f'{path}:{line}: a fault starts here with no "--" after the one before it, so a run takes the two as one fault')
+    _, _, _, rest = options(expand(args))
+    faults = faults_of(rest)
+    bad = []
+    for number, (target, edits) in enumerate(faults, 1):
+        try:
+            command(target)
+            plan(edits)
+        except SystemExit:
+            bad.append(number)
+            print(f"  (that was fault {number} of {len(faults)})", file=sys.stderr)
+    if bad:
+        fail(f"{len(faults)} faults; cannot go in: {bad}.", 2)
+    if joined:
+        fail(f'{len(faults)} faults, each can go in; {len(joined)} without a "--" before it.', 1)
+    print(f"{len(faults)} faults, each can go in.")
 
 
 def fast_excluded(root=ROOT):
@@ -594,6 +652,9 @@ def main():
         print(kind)
         for words in tools:
             print("tool " + " ".join(words))
+        return
+    if sys.argv[1:2] == ["--check"]:
+        check(sys.argv[2:])
         return
     global FULL, LIGHT, BASELINE_RAN
     LIGHT = os.environ.get("VR_LIGHT_LANE") == "1"

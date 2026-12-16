@@ -80,11 +80,18 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
         mapfile -d '' -t fault_args < "$split_to"
         rm -f "$split_to"
         [ "${#fault_args[@]}" -gt 0 ] || { echo "tools/ship.sh: '$faults' lists no faults. Nothing was committed." >&2; exit 2; }
-        # Fault lines with no "--" between them are one fault with every edit at once: two fault checks of a stretch proved half of
-        # what they meant to that way (2026-12-10). A warning only, for one fault may well span lines.
-        if ! grep -Eq '(^|[[:space:]])--([[:space:]]|$)' "$faults" \
-            && [ "$(grep -Ev '^[[:space:]]*(#|same-test:|$)' "$faults" | wc -l)" -gt 1 ]; then
-            echo "tools/ship.sh: warning: '$faults' has several fault lines and no \"--\", so fault.py runs them as one fault with every edit at once; put \"--\" between faults." >&2
+        # tools/fault.py --check reads the file as the run will, runs nothing and takes no lock (n1215m-da-fault-check): a fault whose
+        # old text is not in its file once is refused here, not after fastTest in the heavy hold. A fault line with no "--" before it
+        # runs as one fault with the one before (two fault checks of a stretch proved half of what they meant that way, 2026-12-10):
+        # a warning only, for one fault may well span lines.
+        local checked cstatus=0
+        checked=$(python3 tools/fault.py --check --file "$faults" 2>&1) || cstatus=$?
+        if [ "$cstatus" = 2 ]; then
+            printf '%s\n' "$checked" | tail -8 >&2
+            echo "tools/ship.sh: a fault in '$faults' cannot go in (above). Nothing was committed." >&2
+            exit 2
+        elif [ "$cstatus" != 0 ]; then
+            printf '%s\n' "$checked" | grep -F 'no "--"' | head -8 | sed 's/^/tools\/ship.sh: warning: /' >&2
         fi
     fi
     # git add -A below would commit a tools/fault.py fault that a kill left in.
@@ -128,6 +135,17 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
         echo "These lines name a model (CLAUDE.md, the owner's standing rules, "Docs": no model names in commits, PRs or code):" >&2
         printf '%s\n' "$named" | head -8 >&2
         echo "Take them out of the body, or reword the commits (git rebase with 'reword', or git commit --amend for the last)." >&2
+        echo "Nothing was merged or pushed." >&2
+        exit 1
+    fi
+    # No half-done commit reaches main (n1215m-da-ship-no-wip): three "WIP:" commits did on 2026-12-15, from a branch landed unsquashed.
+    # A branch commit whose subject starts "WIP", "fixup!" or "squash!" stops the ship; merges are not read.
+    local unfinished
+    unfinished=$(git log --no-merges --format='%h %s' origin/main..HEAD | grep -iE '^[0-9a-f]+ (wip\b|fixup!|squash!)' | head -8 | cut -c1-160)
+    if [ -n "$unfinished" ]; then
+        echo "These commits on the branch are marked unfinished:" >&2
+        printf '%s\n' "$unfinished" >&2
+        echo "Squash them (git reset --soft \$(git merge-base origin/main HEAD), read git diff --cached --stat for stray deletions, then git commit) or reword them." >&2
         echo "Nothing was merged or pushed." >&2
         exit 1
     fi
