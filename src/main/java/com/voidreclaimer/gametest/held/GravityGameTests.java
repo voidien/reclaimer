@@ -579,7 +579,7 @@ public final class GravityGameTests {
             };
             helper.runAfterDelay(2, () -> {
                 // Gravity sync PR 2: a player is sent the list once on coming, even with no field near, so its game goes by the server's.
-                check.accept(told.size() == 1 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0)).fields().isEmpty(),
+                check.accept(told.count(com.voidreclaimer.network.GravityFieldsPayload.class) == 1 && told.all(com.voidreclaimer.network.GravityFieldsPayload.class).get(0).fields().isEmpty(),
                         "a player come where no field reaches was not sent one empty list: " + told);
                 level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
                 helper.runAfterDelay(10, () -> {
@@ -590,18 +590,18 @@ public final class GravityGameTests {
                             && spots.stream().anyMatch(spot -> field.centre().distanceTo(spot) <= field.radius() + near + keep)).toList();
                     check.accept(strays.isEmpty(), "another source is in reach of the test's spots: " + strays);
                     check.accept(server.size() == 1, "the server has no field of the Dense Core: " + fields);
-                    check.accept(told.size() == 2, "the player was sent " + (told.size() - 1) + " lists in 10 ticks of the field, not one: " + told);
-                    var sent = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(1)).fields();
+                    check.accept(told.count(com.voidreclaimer.network.GravityFieldsPayload.class) == 2, "the player was sent " + (told.count(com.voidreclaimer.network.GravityFieldsPayload.class) - 1) + " lists in 10 ticks of the field, not one: " + told);
+                    var sent = told.all(com.voidreclaimer.network.GravityFieldsPayload.class).get(1).fields();
                     check.accept(sent.equals(java.util.List.of(com.voidreclaimer.space.GravitySync.Sent.of(server.get(0)))) && sent.get(0).ship().isEmpty(),
                             "the player was sent " + sent + " for the Dense Core's field " + server.get(0));
                     player.teleportTo(spots.get(1).x, spots.get(1).y, spots.get(1).z);
                     helper.runAfterDelay(5, () -> {
-                        check.accept(told.size() == 2, "a player 4 blocks past NEAR of the field it was sent was sent " + told.subList(2, told.size())
+                        check.accept(told.count(com.voidreclaimer.network.GravityFieldsPayload.class) == 2, "a player 4 blocks past NEAR of the field it was sent was sent " + told.all(com.voidreclaimer.network.GravityFieldsPayload.class).subList(2, told.count(com.voidreclaimer.network.GravityFieldsPayload.class))
                                 + ": it keeps the field KEEP blocks further");
                         player.teleportTo(spots.get(2).x, spots.get(2).y, spots.get(2).z);
                         helper.runAfterDelay(5, () -> {
                             clean.run();
-                            helper.assertTrue(told.size() == 3 && ((com.voidreclaimer.network.GravityFieldsPayload) told.get(2)).fields().isEmpty(),
+                            helper.assertTrue(told.count(com.voidreclaimer.network.GravityFieldsPayload.class) == 3 && told.all(com.voidreclaimer.network.GravityFieldsPayload.class).get(2).fields().isEmpty(),
                                     "a player gone past KEEP too was not sent an empty list: " + told);
                             helper.succeed();
                         });
@@ -712,9 +712,9 @@ public final class GravityGameTests {
         });
     }
 
-    private static long sends(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> got,
+    private static long sends(TestPlayers.Recorder got,
             net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
-        return got.stream().filter(payload -> payload.type() == type).count();
+        return got.everySent().stream().filter(payload -> payload.type() == type).count();
     }
 
     /** What {@code debug gravsync <player>} prints, run as a command, one entry a line. */
@@ -779,7 +779,7 @@ public final class GravityGameTests {
                     java.util.List<String> lines = gravsync(player);
                     long now = level.getServer().getTickCount();
                     clean.run();
-                    helper.assertTrue(told.size() == 2, "the player was sent " + told.size() + " lists, not the empty one and the core's");
+                    helper.assertTrue(told.count(com.voidreclaimer.network.GravityFieldsPayload.class) == 2, "the player was sent " + told.count(com.voidreclaimer.network.GravityFieldsPayload.class) + " lists, not the empty one and the core's");
                     java.util.regex.Matcher head = java.util.regex.Pattern.compile("Last sent to " + player.getScoreboardName()
                             + " on tick (\\d+) \\((\\d+) ticks ago\\), in void_reclaimer:deep_space: 1 field, 0 far vessel places\\. 2 lists since tick (\\d+), one every ")
                             .matcher(lines.isEmpty() ? "" : lines.get(0));
@@ -1214,8 +1214,9 @@ public final class GravityGameTests {
 
     /** The far places in the last gravity fields list {@code player} was sent, or null for none sent yet. */
     @org.jetbrains.annotations.Nullable
-    private static java.util.List<com.voidreclaimer.space.GravitySync.Far> lastFar(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told) {
-        return told.isEmpty() ? null : ((com.voidreclaimer.network.GravityFieldsPayload) told.get(told.size() - 1)).far();
+    private static java.util.List<com.voidreclaimer.space.GravitySync.Far> lastFar(TestPlayers.Recorder told) {
+        com.voidreclaimer.network.GravityFieldsPayload last = told.lastSent(com.voidreclaimer.network.GravityFieldsPayload.class);
+        return last == null ? null : last.far();
     }
 
     /**
@@ -1232,7 +1233,7 @@ public final class GravityGameTests {
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         GravityGeneratorBlockEntity[] generator = new GravityGeneratorBlockEntity[1];
         net.minecraft.server.level.ServerPlayer[] player = new net.minecraft.server.level.ServerPlayer[1];
-        java.util.List<java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload>> told = new java.util.ArrayList<>();
+        java.util.List<TestPlayers.Recorder> told = new java.util.ArrayList<>();
         java.util.UUID[] ship = new java.util.UUID[1];
         int[] sends = new int[1];
         Runnable clean = () -> {
@@ -1293,28 +1294,28 @@ public final class GravityGameTests {
                         Vec3 at = shipAt.get();
                         check.accept(!player[0].getChunkTrackingView().contains(net.minecraft.core.SectionPos.blockToSectionCoord(at.x),
                                 net.minecraft.core.SectionPos.blockToSectionCoord(at.z)), "the ship's chunk is among those the test player is sent: nothing here is far");
-                        var fields = ((com.voidreclaimer.network.GravityFieldsPayload) told.get(0).get(told.get(0).size() - 1)).fields();
+                        var fields = told.get(0).lastSent(com.voidreclaimer.network.GravityFieldsPayload.class).fields();
                         check.accept(fields.size() == 1 && fields.get(0).ship().equals(java.util.Optional.of(ship[0])), "the far vessel's field was not sent: " + fields);
-                        sends[0] = told.get(0).size();
+                        sends[0] = told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class);
                     })
                     .thenIdle(10)
                     .thenExecute(() -> {
-                        check.accept(told.get(0).size() == sends[0], "a still far vessel's place was sent " + (told.get(0).size() - sends[0]) + " more times in 10 ticks");
+                        check.accept(told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class) == sends[0], "a still far vessel's place was sent " + (told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class) - sends[0]) + " more times in 10 ticks");
                         var pose = theShip.get().logicalPose();
                         dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of((dev.ryanhcode.sable.sublevel.ServerSubLevel) theShip.get())
                                 .teleport(new org.joml.Vector3d(pose.position()).add(0.0, 3.0, 0.0), new org.joml.Quaterniond(pose.orientation()));
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).size() > sends[0] && sentAt.apply(shipAt.get()),
+                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class) > sends[0] && sentAt.apply(shipAt.get()),
                             "the far vessel moved 3 blocks to " + shipAt.get() + " and its place was not sent again: " + lastFar(told.get(0))))
                     // A vessel creeping a tenth of a block a tick is sent again once its creep from the place last sent adds up, at the third.
-                    .thenExecute(() -> sends[0] = told.get(0).size())
+                    .thenExecute(() -> sends[0] = told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class))
                     .thenExecute(creep)
                     .thenIdle(1)
                     .thenExecute(creep)
                     .thenIdle(1)
-                    .thenExecute(() -> check.accept(told.get(0).size() == sends[0], "a far vessel crept 0.2 blocks and its place was sent again"))
+                    .thenExecute(() -> check.accept(told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class) == sends[0], "a far vessel crept 0.2 blocks and its place was sent again"))
                     .thenExecute(creep)
-                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).size() > sends[0] && sentAt.apply(shipAt.get()),
+                    .thenWaitUntil(() -> helper.assertTrue(told.get(0).count(com.voidreclaimer.network.GravityFieldsPayload.class) > sends[0] && sentAt.apply(shipAt.get()),
                             "the far vessel crept 0.3 blocks, a tenth a tick, to " + shipAt.get() + " and its place was not sent again: " + lastFar(told.get(0))))
                     .thenExecute(() -> {
                         check.accept(generator[0] != null, "no generator to stand by");

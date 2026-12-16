@@ -27,7 +27,6 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -172,13 +171,13 @@ public final class HintGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 191_000.5, 80, 0.5);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         onlyLeave(player, DONE_BY_POWER);
-        List<CustomPacketPayload> sent = TestPlayers.record(player, HintPayload.TYPE);
+        TestPlayers.Recorder sent = TestPlayers.record(player, HintPayload.TYPE);
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
         Hints.check(player);
-        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true))), "not told to show it: " + sent);
+        helper.assertTrue(sent.all(HintPayload.class).equals(List.of(new HintPayload(DONE_BY_POWER, true))), "not told to show it: " + sent);
         Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
         Hints.check(player);
-        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true), new HintPayload(DONE_BY_POWER, false))),
+        helper.assertTrue(sent.all(HintPayload.class).equals(List.of(new HintPayload(DONE_BY_POWER, true), new HintPayload(DONE_BY_POWER, false))),
                 "not told it is done: " + sent);
 
         sent.clear();
@@ -186,7 +185,7 @@ public final class HintGameTests {
         Hints.force(player, DONE_BY_POWER);
         player.setData(ModAttachments.HINT_SHOWING, new Hints.Showing(DONE_BY_POWER, player.server.getTickCount() - 1L));
         Hints.check(player);
-        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true))), "told to take down a card whose time was up: " + sent);
+        helper.assertTrue(sent.all(HintPayload.class).equals(List.of(new HintPayload(DONE_BY_POWER, true))), "told to take down a card whose time was up: " + sent);
         TestPlayers.stopRecording(player);
         helper.succeed();
     }

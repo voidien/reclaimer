@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,19 +36,19 @@ public final class AttachmentSyncBench {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 648_000.5, 230, 3_000.5);
         float capacity = player.getData(ModAttachments.ENERGY).capacity();
         Energy.update(player, new EnergyData(capacity, capacity, false), true);
-        List<CustomPacketPayload> got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, SyncAttachmentsPayload.TYPE);
         boolean[] done = {false};
         tick(helper, player, done);
         TickCostBench.window(helper, player.serverLevel(), name, () -> {
             done[0] = true;
             int ticks = com.voidreclaimer.debug.ShipCost.Window.SIZE + 2;
             TickCostBench.log(name, String.format(Locale.ROOT, "over %d ticks at a full charge: %d sends of its energy, %d of its dust, %d of its Replicator, %d in all",
-                    ticks, sends(got, ModAttachments.ENERGY.get()), sends(got, ModAttachments.DUST.get()), sends(got, ModAttachments.REPLICATOR.get()), got.size()));
+                    ticks, sends(got, ModAttachments.ENERGY.get()), sends(got, ModAttachments.DUST.get()), sends(got, ModAttachments.REPLICATOR.get()), got.count(SyncAttachmentsPayload.class)));
             ReplicatorData data = Replicator.data(player);
-            int before = got.size();
+            int before = got.count(SyncAttachmentsPayload.class);
             double[] store = TickCostBench.time(200, () -> Replicator.store(player, data));
             TickCostBench.log(name, String.format(Locale.ROOT, "a store of its Replicator: %.4f ms mean, %.4f ms worst, %.2f sends a store",
-                    store[0], store[1], (got.size() - before) / 205.0));
+                    store[0], store[1], (got.count(SyncAttachmentsPayload.class) - before) / 205.0));
             TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
             helper.succeed();
@@ -65,7 +64,7 @@ public final class AttachmentSyncBench {
         helper.runAfterDelay(1, () -> tick(helper, player, done));
     }
 
-    private static long sends(List<CustomPacketPayload> got, AttachmentType<?> type) {
-        return got.stream().filter(payload -> payload instanceof SyncAttachmentsPayload sync && sync.types().contains(type)).count();
+    private static long sends(TestPlayers.Recorder got, AttachmentType<?> type) {
+        return got.all(SyncAttachmentsPayload.class).stream().filter(sync -> sync.types().contains(type)).count();
     }
 }

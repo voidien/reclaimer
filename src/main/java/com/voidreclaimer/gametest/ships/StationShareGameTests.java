@@ -163,8 +163,8 @@ public final class StationShareGameTests {
             space.setBlock(pos, state, 3);
             state.getBlock().setPlacedBy(space, pos, state, builder, new ItemStack(ModBlocks.STATION_ANCHOR.get()));
             var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) space.getBlockEntity(pos);
-            List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> toBuilder = TestPlayers.record(builder, StationSharesPayload.TYPE);
-            List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> toFriend = TestPlayers.record(friend, StationSharesPayload.TYPE);
+            TestPlayers.Recorder toBuilder = TestPlayers.record(builder, StationSharesPayload.TYPE);
+            TestPlayers.Recorder toFriend = TestPlayers.record(friend, StationSharesPayload.TYPE);
             builder.openMenu(anchor);
             friend.openMenu(anchor);
             helper.runAfterDelay(2, () -> {
@@ -174,8 +174,8 @@ public final class StationShareGameTests {
                     friend.closeContainer();
                     List.of(builder, friend).forEach(TestPlayers::remove);
                     space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                    List<StationSharesPayload> builderGot = toBuilder.stream().map(StationSharesPayload.class::cast).toList();
-                    List<StationSharesPayload> friendGot = toFriend.stream().map(StationSharesPayload.class::cast).toList();
+                    List<StationSharesPayload> builderGot = toBuilder.all(StationSharesPayload.class);
+                    List<StationSharesPayload> friendGot = toFriend.all(StationSharesPayload.class);
                     helper.assertTrue(builderGot.size() == 2 && builderGot.get(0).mayEdit() && builderGot.get(0).shared().isEmpty()
                             && builderGot.get(0).builder().equals(java.util.Optional.of(builder.getUUID()))
                             && builderGot.get(1).shared().equals(List.of(new StationSharesPayload.Named(friend.getUUID(), "vr_share_told"))),

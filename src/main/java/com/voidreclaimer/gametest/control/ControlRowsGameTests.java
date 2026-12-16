@@ -45,7 +45,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -118,10 +117,10 @@ public final class ControlRowsGameTests {
 
     /** {@code player}'s one answer to one ask, as the client is sent it. */
     private static ControlRowsPayload asked(GameTestHelper helper, ServerPlayer player) {
-        List<CustomPacketPayload> got = TestPlayers.record(player, ControlRowsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, ControlRowsPayload.TYPE);
         AskControlRowsPayload.ask(player);
-        helper.assertTrue(got.size() == 1, "one ask was answered " + got.size() + " times");
-        return (ControlRowsPayload) got.get(0);
+        helper.assertTrue(got.count(ControlRowsPayload.class) == 1, "one ask was answered " + got.count(ControlRowsPayload.class) + " times");
+        return got.all(ControlRowsPayload.class).get(0);
     }
 
     @Nullable
@@ -404,7 +403,7 @@ public final class ControlRowsGameTests {
     public static void twoAsksInATickGetOneAnswer(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 798_000.5, 80, 0.5);
         player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
-        List<CustomPacketPayload> got = TestPlayers.record(player, ControlRowsPayload.TYPE);
+        TestPlayers.Recorder got = TestPlayers.record(player, ControlRowsPayload.TYPE);
         int window = AskControlRowsPayload.ANSWER_TICKS;
         Runnable leave = () -> {
             if (player.getServer().getPlayerList().getPlayer(player.getUUID()) == player) {
@@ -414,19 +413,19 @@ public final class ControlRowsGameTests {
         try {
             AskControlRowsPayload.ask(player);
             AskControlRowsPayload.ask(player);
-            helper.assertTrue(got.size() == 1, "two asks in one tick were answered " + got.size() + " times");
-            helper.assertTrue(((ControlRowsPayload) got.get(0)).sections().size() == 1
-                    && ((ControlRowsPayload) got.get(0)).sections().get(0).kind().equals(ControlRowsPayload.REMOTE),
-                    "a player on no grid was not sent Remote alone: " + got.get(0));
+            helper.assertTrue(got.count(ControlRowsPayload.class) == 1, "two asks in one tick were answered " + got.count(ControlRowsPayload.class) + " times");
+            helper.assertTrue(got.all(ControlRowsPayload.class).get(0).sections().size() == 1
+                    && got.all(ControlRowsPayload.class).get(0).sections().get(0).kind().equals(ControlRowsPayload.REMOTE),
+                    "a player on no grid was not sent Remote alone: " + got.all(ControlRowsPayload.class).get(0));
         } catch (RuntimeException | Error failed) {
             leave.run();
             throw failed;
         }
         helper.runAfterDelay(window + 2, () -> {
             try {
-                helper.assertTrue(got.size() == 1, "the second ask of an answer's tick got an answer of its own as the window ended");
+                helper.assertTrue(got.count(ControlRowsPayload.class) == 1, "the second ask of an answer's tick got an answer of its own as the window ended");
                 AskControlRowsPayload.ask(player);
-                helper.assertTrue(got.size() == 2, "an ask after the window was not answered at once");
+                helper.assertTrue(got.count(ControlRowsPayload.class) == 2, "an ask after the window was not answered at once");
                 helper.assertTrue(AskControlRowsPayload.held(player.getUUID()), "the limit forgot an open window");
                 leave.run();
                 helper.assertTrue(!AskControlRowsPayload.held(player.getUUID()), "the limit still holds a player who logged out");

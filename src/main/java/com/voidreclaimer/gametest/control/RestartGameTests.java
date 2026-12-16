@@ -2658,8 +2658,8 @@ public final class RestartGameTests {
             var left = com.voidreclaimer.station.AnchorMissed.of(server, MISSED_OWNER);
             TestPlayers.stopRecording(MISSED_OWNER);
             TestPlayers.remove(back);
-            var told = toasts.stream().map(payload -> ((com.voidreclaimer.network.NoticePayload) payload).title().getString() + ": "
-                    + ((net.minecraft.network.chat.contents.TranslatableContents) ((com.voidreclaimer.network.NoticePayload) payload).body().getContents()).getKey()).toList();
+            var told = toasts.all(com.voidreclaimer.network.NoticePayload.class).stream().map(payload -> payload.title().getString() + ": "
+                    + ((net.minecraft.network.chat.contents.TranslatableContents) payload.body().getContents()).getKey()).toList();
             StationGameTests.remove(server, space, MISSED_SPOT, name);
             helper.assertTrue(waiting.size() == 1 && !waiting.get(0).ranOut() && "AnchorMissedCrash".equals(waiting.get(0).station())
                     && waiting.get(0).percent() > 0 && waiting.get(0).percent() <= 25, "the absent owner's line did not come back as saved: " + waiting);

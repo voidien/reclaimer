@@ -557,17 +557,17 @@ public final class JumpGoGameTests {
                     helper.assertTrue(Jumps.spooling(id) == null, "the cancel did not stop the spool");
                     var settling = com.voidreclaimer.ship.jump.JumpList.payloadFor(pilot, null);
                     helper.assertTrue(settling.rows().get(0).reason().equals("resting"), "the list after a cancel reads " + settling.rows());
-                    List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(pilot,
+                    TestPlayers.Recorder sent = TestPlayers.record(pilot,
                             com.voidreclaimer.network.JumpListPayload.TYPE);
                     try {
                         com.voidreclaimer.ship.jump.JumpList.mark(pilot, "  Here ", false, null);
-                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isPresent() && sent.size() == 1
-                                && ((com.voidreclaimer.network.JumpListPayload) sent.get(0)).rows().stream()
+                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isPresent() && sent.count(com.voidreclaimer.network.JumpListPayload.class) == 1
+                                && sent.all(com.voidreclaimer.network.JumpListPayload.class).get(0).rows().stream()
                                         .anyMatch(row -> row.name().equals("Here") && row.distance() < 0.01 && row.kind().equals("mark")),
                                 "a mark made from the list is not there at the vessel's middle, or the list was not sent again: " + sent);
                         com.voidreclaimer.ship.jump.JumpList.mark(pilot, "here", true, null);
-                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isEmpty() && sent.size() == 2
-                                && ((com.voidreclaimer.network.JumpListPayload) sent.get(1)).rows().stream().noneMatch(row -> row.name().equals("Here")),
+                        helper.assertTrue(com.voidreclaimer.marks.PlayerWaypoints.of(pilot).named("Here").isEmpty() && sent.count(com.voidreclaimer.network.JumpListPayload.class) == 2
+                                && sent.all(com.voidreclaimer.network.JumpListPayload.class).get(1).rows().stream().noneMatch(row -> row.name().equals("Here")),
                                 "the mark forgotten from the list is still there: " + com.voidreclaimer.marks.PlayerWaypoints.of(pilot).list());
                     } finally {
                         TestPlayers.stopRecording(pilot);

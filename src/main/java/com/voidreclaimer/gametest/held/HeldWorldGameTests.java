@@ -543,17 +543,17 @@ public final class HeldWorldGameTests {
                 net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5);
                 // A Mech on foot, as the lap test's: the rule holds no flying body, and a bare test player is a Drone on its thrusters.
                 com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
-                java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told = TestPlayers.record(player,
+                TestPlayers.Recorder told = TestPlayers.record(player,
                         com.voidreclaimer.network.HeldStatePayload.TYPE);
                 tickThen(helper, player, 40, () -> {
                     Hold before = Holds.of(player);
                     double pullBefore = before == null ? Double.NaN : before.pull;
-                    int toldBefore = told.size();
+                    int toldBefore = told.count(com.voidreclaimer.network.HeldStatePayload.class);
                     generator.setStrength(0.5);
                     tickThen(helper, player, 20, () -> {
                         Hold hold = Holds.of(player);
-                        java.util.List<com.voidreclaimer.network.HeldStatePayload> since = told.subList(toldBefore, told.size()).stream()
-                                .map(com.voidreclaimer.network.HeldStatePayload.class::cast).filter(payload -> payload.entity() == player.getId()).toList();
+                        java.util.List<com.voidreclaimer.network.HeldStatePayload> since = told.all(com.voidreclaimer.network.HeldStatePayload.class).stream().skip(toldBefore)
+                                .filter(payload -> payload.entity() == player.getId()).toList();
                         double pullNow = hold == null ? Double.NaN : hold.pull;
                         boolean toldNow = since.stream().anyMatch(payload -> payload.held() && payload.markOnly() && Math.abs(payload.pull() - pullNow) < 1.0E-9);
                         String facts = String.format(Locale.ROOT, "held before %s (pull %.4f), held now %s (pull %.4f, frame %s, up %s), told since: %s",
