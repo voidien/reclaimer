@@ -4,6 +4,7 @@
 - **Not reused:** `tools/ship.sh --precheck` runs fastTest in the light lane too, but it also commits, checks the note and merges main, which `--checks` must not do, so `--checks` calls `tools/light.sh` directly.
 - **Tests:** `tools/test_heavy.sh`: the print shows the light step; a passing run runs gradlew outside the hold (the stand-in notes `held` inside it) and the batch holds no compile step; a failing compile exits with its status, queues no job and says so; with the light lock held, the step waits on it. Seen to fail: 6 of 6 faults caught (the light step dropped, run outside the light lane, a failure let through, its status lost, the print, a compile step left in the batch).
 - Not seen in a client: a tool change.
+- Closes: n1215l-idea-checks-light-first
 
 ## Decisions pending (for the owner)
 - (n1216a-da-checks-light-direct) Decided alone: `--checks` calls `tools/light.sh` itself, not `tools/ship.sh --precheck`: the precheck commits and merges main, which a check run must not do.
