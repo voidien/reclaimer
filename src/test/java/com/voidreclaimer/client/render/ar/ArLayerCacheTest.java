@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.voidreclaimer.marks.ar.ArShape;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /** When a layer's kept mesh is built again or freed, and the distance cut of a whole layer (the {@code ar-render-cache} PR). */
 class ArLayerCacheTest {
     private final List<String> freed = new ArrayList<>();
-    private final ArLayerCache<String> cache = new ArLayerCache<>(shapes -> "mesh of " + shapes.keySet(), freed::add);
+    private final ArLayerCache<String> cache = new ArLayerCache<>((shapes, previous) -> "mesh of " + shapes.keySet(), freed::add);
 
     private static Map<String, ArShape> shapes(double sphereX) {
         Map<String, ArShape> shapes = new LinkedHashMap<>();
@@ -36,12 +37,36 @@ class ArLayerCacheTest {
     }
 
     @Test
-    void changedShapesBuildAgainAndFreeTheOld() {
-        String first = cache.get(1, "a", shapes(1));
-        cache.get(1, "a", shapes(2));
-        assertEquals(2, cache.builds());
-        assertEquals(List.of(first), freed, "the old mesh is freed");
-        assertEquals(1, cache.size());
+    void changedShapesBuildAgainHandingOverTheOld() {
+        List<String> handed = new ArrayList<>();
+        ArLayerCache<String> refilling = new ArLayerCache<>((shapes, previous) -> {
+            handed.add(previous);
+            return "mesh " + handed.size();
+        }, freed::add);
+        String first = refilling.get(1, "a", shapes(1));
+        String second = refilling.get(1, "a", shapes(2));
+        refilling.get(1, "a", shapes(3));
+        assertEquals(Arrays.asList(null, first, second), handed, "a first build gets nothing, a change its layer's old mesh");
+        assertEquals(List.of(), freed, "the build took the old mesh over: the cache frees none");
+        assertEquals(3, refilling.builds());
+        assertEquals(2, refilling.refills());
+        assertEquals(1, refilling.size());
+    }
+
+    @Test
+    void aLayerFreedBySweepStartsAgainWithNothingHanded() {
+        List<String> handed = new ArrayList<>();
+        ArLayerCache<String> refilling = new ArLayerCache<>((shapes, previous) -> {
+            handed.add(previous);
+            return "mesh " + handed.size();
+        }, freed::add);
+        refilling.get(1, "a", shapes(1));
+        refilling.sweep();
+        refilling.sweep();
+        refilling.get(1, "a", shapes(1));
+        assertEquals(Arrays.asList(null, null), handed, "a mesh freed by a sweep is not handed to a later build");
+        assertEquals(List.of("mesh 1"), freed);
+        assertEquals(0, refilling.refills());
     }
 
     @Test
