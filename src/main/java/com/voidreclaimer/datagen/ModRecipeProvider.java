@@ -75,6 +75,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 java.util.stream.Stream.concat(componentInputs(cameraTake).stream(),
                         java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
                 cameraBase, cameraTake), null);
+        // The Feed Card, at the Helm's step beside the camera (cam-recipe): a circuit, at the Sensor Card's placeholder price.
+        replicator(output, "feed_card", ModItems.FEED_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), Take.none().cells(1).circuits(2), 120,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
