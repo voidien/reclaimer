@@ -1107,6 +1107,47 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A Hull Camera's peripheral: its id is the block's, its name is set and read and a name over 32 characters refused, its facing is
+     * the block's, and its range starts at the config's default and is clamped to 1 and the config's limit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHullCameraIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_950, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.HullCameraPeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.HULL_CAMERA.get().defaultBlockState().setValue(com.voidreclaimer.shipcam.HullCameraBlock.FACING,
+                    net.minecraft.core.Direction.WEST), 3);
+            var camera = (com.voidreclaimer.shipcam.HullCameraBlockEntity) level.getBlockEntity(pos);
+            requireMethods(helper, Lookup.of(level, pos), "Hull Camera", "getId", "getLabel", "setLabel", "getFacing", "getRange", "setRange");
+            int id = lua.getId(camera);
+            helper.assertTrue(id > 0 && id == camera.id(), "getId reads " + id + ", the camera holds " + camera.id());
+            helper.assertTrue("west".equals(lua.getFacing(camera)), "getFacing reads " + lua.getFacing(camera) + " for a camera looking west");
+            helper.assertTrue(lua.getLabel(camera) == null, "a new camera has no name: " + lua.getLabel(camera));
+            try {
+                helper.assertTrue(lua.setLabel(camera, "  Port bow  ") && "Port bow".equals(lua.getLabel(camera)), "setLabel names it: " + lua.getLabel(camera));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("setLabel(\"Port bow\") was refused: " + e.getMessage());
+            }
+            try {
+                lua.setLabel(camera, "x".repeat(com.voidreclaimer.control.BlockNames.MAX_LENGTH + 1));
+                helper.fail("a name over " + com.voidreclaimer.control.BlockNames.MAX_LENGTH + " characters should be an error");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.assertTrue("Port bow".equals(lua.getLabel(camera)), "a refused name leaves the old one: " + lua.getLabel(camera));
+            }
+            int limit = com.voidreclaimer.Config.CAMERA_RANGE_LIMIT.get();
+            helper.assertTrue(lua.getRange(camera) == com.voidreclaimer.Config.CAMERA_DEFAULT_RANGE.get(), "a new camera sees " + lua.getRange(camera) + " blocks, not the default");
+            helper.assertTrue(lua.setRange(camera, 10) == 10 && lua.getRange(camera) == 10, "setRange(10) gives 10: " + lua.getRange(camera));
+            helper.assertTrue(lua.setRange(camera, limit + 100) == limit && lua.getRange(camera) == limit, "setRange over the limit gives the limit " + limit + ": " + lua.getRange(camera));
+            helper.assertTrue(lua.setRange(camera, 0) == 1 && lua.getRange(camera) == 1, "setRange(0) gives 1: " + lua.getRange(camera));
+            helper.assertTrue(lua.getId(camera) == id, "the id stays " + id + ": " + lua.getId(camera));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A ship light reads its power and state, and a script switches it off and on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {

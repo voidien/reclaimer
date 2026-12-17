@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-220 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+221 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
 
 ## Replicator
 
@@ -202,6 +202,7 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |  |
 | `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate | 30 / 20 / 40 / 20 |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit | 40 / 30 / 20 / 50 |  |  |
+| `hull_camera` | Hull Camera | blocks | 14 / 12 / 10 / 20 | 30 s | 1 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/plate, 1 #c:glass_blocks/colorless | 20 / 20 / 10 / 20 |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 50 / 50 / 40 / 30 |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 90 / 65 / 20 / 70 |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |  |
