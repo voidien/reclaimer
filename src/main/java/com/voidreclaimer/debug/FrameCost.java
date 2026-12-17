@@ -353,6 +353,8 @@ public final class FrameCost {
         private long frameWorst;
         private long renderTotal;
         private long renderWorst;
+        /** The game's drawing of each frame, in nanoseconds, in order: the spread and the hitches a mean hides. */
+        private final List<Long> renders = new ArrayList<>();
         private long oursTotal;
         private long oursThisFrame;
         private long oursWorst;
@@ -387,6 +389,33 @@ public final class FrameCost {
             frameWorst = Math.max(frameWorst, frameNanos);
             renderTotal += renderNanos;
             renderWorst = Math.max(renderWorst, renderNanos);
+            renders.add(renderNanos);
+        }
+
+        /** The {@code fraction} (0 to 1) point of the game's drawing of a frame, in nanoseconds, by nearest rank; 0 with no frames. */
+        public long renderAt(double fraction) {
+            if (renders.isEmpty()) {
+                return 0L;
+            }
+            List<Long> sorted = new ArrayList<>(renders);
+            sorted.sort(null);
+            int rank = (int) Math.ceil(fraction * sorted.size());
+            return sorted.get(Math.max(0, Math.min(sorted.size() - 1, rank - 1)));
+        }
+
+        /**
+         * The file's last two lines (sable-ab-1217): the drawing's median and 99th percentile, with the frames that took over twice the
+         * median, then every frame's drawing in microseconds, in order, so a run's hitches can be counted and two runs paired.
+         */
+        public List<String> spread() {
+            long median = renderAt(0.5);
+            long hitches = renders.stream().filter(nanos -> nanos > 2 * median).count();
+            StringBuilder each = new StringBuilder("Each frame's drawing, µs, in order:");
+            for (long nanos : renders) {
+                each.append(' ').append(Math.round(nanos / 1.0E3));
+            }
+            return List.of(String.format(Locale.ROOT, "The game's drawing of a frame: %.2f ms median, %.2f ms at the 99th percentile, %d of %d frames"
+                    + " over twice the median", median / 1.0E6, renderAt(0.99) / 1.0E6, hitches, renders.size()), each.toString());
         }
 
         public int frames() {
@@ -433,7 +462,10 @@ public final class FrameCost {
                     row.worstMicros(), row.callsPerFrame(), percent(row.share()));
         }
 
-        /** The report: the heading, the {@code most} largest paths (all of them when it is below 0), and the covered ones that did not run. */
+        /**
+         * The report: the heading, the {@code most} largest paths (all of them when it is below 0), and the covered ones that did not run;
+         * in the file (all paths) the drawing's {@link #spread} too.
+         */
         public List<String> lines(Collection<String> covered, int most) {
             List<Row> rows = rows();
             List<String> out = new ArrayList<>();
@@ -454,6 +486,9 @@ public final class FrameCost {
             if (!idle.isEmpty()) {
                 out.add(most < 0 ? "Not run in these frames (" + idle.size() + "): " + String.join(", ", idle)
                         : "Not run in these frames: " + idle.size() + " of the " + covered.size() + " covered");
+            }
+            if (most < 0 && !renders.isEmpty()) {
+                out.addAll(spread());
             }
             return out;
         }
