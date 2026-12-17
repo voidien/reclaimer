@@ -13,6 +13,15 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 public final class ScreenPlane {
     private ScreenPlane() {}
 
+    /**
+     * Whether a screen hanging by ({@code face}, {@code facing}) shows the same picture plane as one hanging by ({@code otherFace},
+     * {@code otherFacing}), so that the two may join into one picture: both must hang the same way on the same face. Any other pair
+     * numbers its cells in another plane or another order, so a join across it would cut a picture from cells that do not line up.
+     */
+    public static boolean samePicture(AttachFace face, Direction facing, AttachFace otherFace, Direction otherFacing) {
+        return face == otherFace && facing == otherFacing;
+    }
+
     /** The way to the right of a viewer in front of the picture: the way its columns count. */
     public static Direction right(AttachFace face, Direction facing) {
         return face == AttachFace.FLOOR ? facing.getClockWise() : facing.getCounterClockWise();

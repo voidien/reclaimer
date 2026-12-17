@@ -1,6 +1,8 @@
 package com.voidreclaimer.shipcam;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -73,5 +75,35 @@ class ScreenPlaneTest {
                 assertEquals(o, Direction.fromDelta(x, y, z), face + " facing " + facing);
             }
         }
+    }
+
+    @Test
+    void aFloorAndACeilingHungTheSameWayStayApart() {
+        // Their rows count the same way, so only the face keeps them from joining.
+        assertEquals(ScreenPlane.up(AttachFace.FLOOR, Direction.NORTH), ScreenPlane.up(AttachFace.CEILING, Direction.NORTH));
+        assertFalse(ScreenPlane.samePicture(AttachFace.FLOOR, Direction.NORTH, AttachFace.CEILING, Direction.NORTH));
+    }
+
+    @Test
+    void twoWallsOnTheSameFaceButFacingApartStayApart() {
+        // Their rows both count up, so only the facing keeps them from joining.
+        assertEquals(ScreenPlane.up(AttachFace.WALL, Direction.NORTH), ScreenPlane.up(AttachFace.WALL, Direction.SOUTH));
+        assertFalse(ScreenPlane.samePicture(AttachFace.WALL, Direction.NORTH, AttachFace.WALL, Direction.SOUTH));
+    }
+
+    @Test
+    void onlyAScreenHungExactlyTheSameWayShowsTheSamePicture() {
+        for (AttachFace face : AttachFace.values()) {
+            for (Direction facing : AROUND) {
+                for (AttachFace otherFace : AttachFace.values()) {
+                    for (Direction otherFacing : AROUND) {
+                        boolean same = face == otherFace && facing == otherFacing;
+                        assertEquals(same, ScreenPlane.samePicture(face, facing, otherFace, otherFacing),
+                                face + " " + facing + " against " + otherFace + " " + otherFacing);
+                    }
+                }
+            }
+        }
+        assertTrue(ScreenPlane.samePicture(AttachFace.CEILING, Direction.WEST, AttachFace.CEILING, Direction.WEST));
     }
 }
