@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
@@ -20,6 +21,7 @@ import com.voidreclaimer.space.ModDimensions;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,6 +48,7 @@ public final class ShipBalanceGameTests {
     private static final BlockPos MIDDLE = new BlockPos(108_400, 230, 6_400);
     private static final BlockPos OVER = new BlockPos(108_800, 230, 6_100);
     private static final BlockPos PROPULSION = new BlockPos(108_800, 230, 6_400);
+    private static final BlockPos HELM = new BlockPos(109_200, 230, 6_100);
 
     private ShipBalanceGameTests() {}
 
@@ -213,12 +216,90 @@ public final class ShipBalanceGameTests {
         });
     }
 
+    /**
+     * A Helm's computer reads its ship's balance ({@link HelmPeripheral#getBalance}, {@code balance-cc}): a deck with the Helm in the middle,
+     * two thrusters pushing south from 2 blocks east and west and two pushing up from 2 blocks north and south. Each thruster misses the
+     * centre on its own (off centre, amber); the up pair's combined line runs through the centre (not red), and the south pair's, on top
+     * of the deck, passes over it (red). The table is the read's, field by field. A Helm on no ship reads nil.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_balance")
+    public static void aHelmsComputerReadsItsShipsBalanceAndItsRedLines(GameTestHelper helper) {
+        BlockPos pos = HELM;
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        TestAreas.inEntityTickingArea(helper, space, pos, 1, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+                level.setBlock(top.east(2), thruster(Direction.NORTH), 3);
+                level.setBlock(top.west(2), thruster(Direction.NORTH), 3);
+                level.setBlock(top.north(2), thruster(Direction.DOWN), 3);
+                level.setBlock(top.south(2), thruster(Direction.DOWN), 3);
+            });
+            BlockPos alone = pos.above(8);
+            space.setBlock(alone, ModBlocks.HELM.get().defaultBlockState(), 3);
+            helper.runAfterDelay(20, () -> {
+                HelmPeripheral lua = new HelmPeripheral();
+                Map<String, Object> none = lua.getBalance((HelmBlockEntity) space.getBlockEntity(alone));
+                space.removeBlock(alone, false);
+                BlockPos helmPos = BlockPos.containing(deck.top().add(0, 0.5, 0));
+                if (!(space.getBlockEntity(helmPos) instanceof HelmBlockEntity helm)) {
+                    deck.remove(space);
+                    helper.fail("no Helm aboard the deck at " + helmPos.toShortString());
+                    return;
+                }
+                Map<String, Object> table = lua.getBalance(helm);
+                ShipBalance read = ShipBalances.read(space, deck.ship());
+                String facts = facts(read) + " | table " + table;
+                VoidReclaimer.LOGGER.info("SHIPBALANCE helm {}", facts);
+                helper.assertTrue(none == null, "a Helm on no ship read a balance: " + none);
+                helper.assertTrue(table != null && read != null, "no balance read for the deck: " + facts);
+                helper.assertTrue(deck.ship().getUniqueId().toString().equals(table.get("ship")) && table.get("mass") instanceof Double mass
+                        && mass == read.mass() && mass > 0.0, "the ship or mass is not the read's: " + facts);
+                helper.assertTrue(point(table.get("centre"), read.centreLocal()) && point(table.get("centreWorld"), read.centreWorld()),
+                        "the centres are not the read's: " + facts);
+                List<?> thrusters = (List<?>) table.get("thrusters");
+                helper.assertTrue(thrusters.size() == 4, "not four thrusters listed: " + facts);
+                for (int i = 0; i < thrusters.size(); i++) {
+                    Map<?, ?> row = (Map<?, ?>) thrusters.get(i);
+                    ShipBalance.Thruster thruster = read.thrusters().get(i);
+                    BlockPos block = thruster.pos();
+                    helper.assertTrue(Map.of("x", block.getX(), "y", block.getY(), "z", block.getZ()).equals(row.get("pos"))
+                                    && space.getBlockState(block).is(ModBlocks.CHEMICAL_THRUSTER.get()) && point(row.get("at"), thruster.at())
+                                    && point(row.get("push"), thruster.push()) && Double.valueOf(thruster.miss()).equals(row.get("miss")),
+                            "thruster " + (i + 1) + " is not the read's thruster on its block: " + facts);
+                    helper.assertTrue(Boolean.TRUE.equals(row.get("offCentre")) && thruster.miss() > 1.5,
+                            "thruster " + (i + 1) + ", 2 blocks out, does not read off centre: " + facts);
+                }
+                Map<String, Map<?, ?>> ways = new java.util.HashMap<>();
+                for (Object row : (List<?>) table.get("combined")) {
+                    ways.put((String) ((Map<?, ?>) row).get("way"), (Map<?, ?>) row);
+                }
+                helper.assertTrue(ways.keySet().equals(java.util.Set.of("up", "south")), "the combined ways are not up and south: " + facts);
+                Map<?, ?> up = ways.get("up");
+                Map<?, ?> south = ways.get("south");
+                helper.assertTrue(up.get("miss") instanceof Double upMiss && upMiss < 0.05 && Boolean.FALSE.equals(up.get("offCentre")),
+                        "the balanced up pair's combined line is red or misses: " + facts);
+                // By hand: the south pair's line runs along z through the deck's middle column at the thrusters' height.
+                Vec3 at = Vec3.atCenterOf(read.thrusters().get(0).pos());
+                double byHand = Math.hypot(deck.top().x - read.centreLocal().x, at.y - read.centreLocal().y);
+                helper.assertTrue(south.get("miss") instanceof Double southMiss && Math.abs(southMiss - byHand) < 1.0e-6 && byHand > ShipBalance.OFF_CENTRE
+                        && Boolean.TRUE.equals(south.get("offCentre")), "the south pair's line over the centre is not red (" + byHand + " by hand): " + facts);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static boolean point(Object table, Vec3 expected) {
+        return table instanceof Map<?, ?> at && at.get("x") instanceof Double x && at.get("y") instanceof Double y && at.get("z") instanceof Double z
+                && new Vec3(x, y, z).distanceTo(expected) < 1.0e-9;
+    }
+
     /** Nobody's view stays on into another batch, and no deck stays loaded, even after a failure. */
     @AfterBatch(batch = "ship_balance")
     public static void afterBalance(ServerLevel level) {
         level.getServer().getPlayerList().getPlayers().forEach(player -> BalanceSync.view(player, false));
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
-        for (BlockPos pos : List.of(EDGE, MIDDLE, OVER, PROPULSION)) {
+        for (BlockPos pos : List.of(EDGE, MIDDLE, OVER, PROPULSION, HELM)) {
             HeldDecks.removeShipsNear(space, pos, 12.0);
         }
     }

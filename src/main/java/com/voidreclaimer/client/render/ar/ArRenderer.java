@@ -82,6 +82,15 @@ public final class ArRenderer {
     private static final ByteBuffer[] STAGING = new ByteBuffer[2];
     private static final int[] COUNTS = new int[2];
     private static final int[] VERTICES = new int[2];
+    /**
+     * The balance view's layer ({@link BalanceView}) is kept as a layer of no computer: a computer's id is never below 0.
+     */
+    private static final int BALANCE_COMPUTER = -1;
+    private static final String BALANCE_LAYER = "balance";
+    /** This frame's running state while its layers are walked: whether a shape went to the buffer source, kept meshes queued, instancing. */
+    private static boolean drew;
+    private static int queued;
+    private static boolean instanced;
 
     static {
         ClientResets.register("ar meshes on the graphics card", CACHE::size, ArRenderer::freeAll);
@@ -94,7 +103,7 @@ public final class ArRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
-        if (ArClientScenes.mirror().computers().isEmpty()) {
+        if (ArClientScenes.mirror().computers().isEmpty() && BalanceView.shown() == null) {
             if (CACHE.size() > 0) {
                 CACHE.clear();
             }
@@ -122,47 +131,17 @@ public final class ArRenderer {
         VIEW.set(event.getPoseStack().last().pose());
         double distance = Config.CC_AR_DISTANCE.get();
         MultiBufferSource.BufferSource out = buffers();
-        boolean drew = false;
-        boolean instanced = ArInstanced.ready();
-        int queued = 0;
+        drew = false;
+        instanced = ArInstanced.ready();
+        queued = 0;
         for (Map.Entry<Integer, Map<String, ArGroup>> computer : ArClientScenes.mirror().computers().entrySet()) {
             for (Map.Entry<String, ArGroup> named : computer.getValue().entrySet()) {
-                ArGroup layer = named.getValue();
-                if (!layer.shown() || layer.shapes().isEmpty() || !ArSpace.toWorld(layer, view, vessels, LAYER)) {
-                    continue;
-                }
-                LayerMesh mesh = CACHE.get(computer.getKey(), named.getKey(), layer.shapes());
-                int reach = mesh.reach(LAYER, layer.scale(), distance);
-                if (reach == ArLayerCache.ALL && !instanced) {
-                    // No instancing here: drawn shape by shape, each checked, as before the cache.
-                    reach = ArLayerCache.SOME;
-                }
-                if (reach == ArLayerCache.ALL && mesh.drawn()) {
-                    if (queued == POSES.size()) {
-                        POSES.add(new Matrix4f());
-                        QUEUED.add(null);
-                    }
-                    // In doubles until the camera is taken off, so a layer far out in the world keeps its place.
-                    Matrix4d toCamera = SHAPE.set(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
-                    POSES.get(queued).set(RenderSystem.getModelViewMatrix()).mul(VIEW).mul(SHAPE_F.set(toCamera));
-                    QUEUED.set(queued++, mesh);
-                }
-                if (reach != ArLayerCache.SOME && !mesh.text()) {
-                    continue;
-                }
-                for (ArShape shape : layer.shapes().values()) {
-                    boolean text = shape.form() instanceof ArShape.Text;
-                    if (shape.alpha() <= 0f || !text && reach != ArLayerCache.SOME
-                            || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
-                        continue;
-                    }
-                    if (text) {
-                        drew |= text(mc.font, camera, cam, (ArShape.Text) shape.form(), shape, layer.scale(), out);
-                    } else {
-                        drew |= shape(shape, cam, out);
-                    }
-                }
+                layer(mc, camera, cam, view, vessels, distance, out, computer.getKey(), named.getKey(), named.getValue());
             }
+        }
+        ArGroup balance = BalanceView.shown();
+        if (balance != null) {
+            layer(mc, camera, cam, view, vessels, distance, out, BALANCE_COMPUTER, BALANCE_LAYER, balance);
         }
         CACHE.sweep();
         // The order the buffer source drew in before the cache: every shape behind blocks, then every one over them, then the text.
@@ -177,6 +156,45 @@ public final class ArRenderer {
         }
         for (int i = 0; i < queued; i++) {
             QUEUED.set(i, null);
+        }
+    }
+
+    /** One shown layer this frame: queued whole when it is kept and all within reach, else drawn shape by shape; its text by the font. */
+    private static void layer(Minecraft mc, Camera camera, Vec3 cam, ArSpace.View view, ArSpace.Vessels vessels, double distance,
+            MultiBufferSource.BufferSource out, int computer, String name, ArGroup layer) {
+        if (!layer.shown() || layer.shapes().isEmpty() || !ArSpace.toWorld(layer, view, vessels, LAYER)) {
+            return;
+        }
+        LayerMesh mesh = CACHE.get(computer, name, layer.shapes());
+        int reach = mesh.reach(LAYER, layer.scale(), distance);
+        if (reach == ArLayerCache.ALL && !instanced) {
+            // No instancing here: drawn shape by shape, each checked, as before the cache.
+            reach = ArLayerCache.SOME;
+        }
+        if (reach == ArLayerCache.ALL && mesh.drawn()) {
+            if (queued == POSES.size()) {
+                POSES.add(new Matrix4f());
+                QUEUED.add(null);
+            }
+            // In doubles until the camera is taken off, so a layer far out in the world keeps its place.
+            Matrix4d toCamera = SHAPE.set(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
+            POSES.get(queued).set(RenderSystem.getModelViewMatrix()).mul(VIEW).mul(SHAPE_F.set(toCamera));
+            QUEUED.set(queued++, mesh);
+        }
+        if (reach != ArLayerCache.SOME && !mesh.text()) {
+            return;
+        }
+        for (ArShape shape : layer.shapes().values()) {
+            boolean text = shape.form() instanceof ArShape.Text;
+            if (shape.alpha() <= 0f || !text && reach != ArLayerCache.SOME
+                    || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
+                continue;
+            }
+            if (text) {
+                drew |= text(mc.font, camera, cam, (ArShape.Text) shape.form(), shape, layer.scale(), out);
+            } else {
+                drew |= shape(shape, cam, out);
+            }
         }
     }
 
