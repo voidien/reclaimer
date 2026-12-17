@@ -23,6 +23,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_RANGE;
+    public static final ModConfigSpec.IntValue CAMERA_DEFAULT_RANGE;
+    public static final ModConfigSpec.IntValue CAMERA_RANGE_LIMIT;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_CLOSE_SPEED;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_PULL;
     public static final ModConfigSpec.IntValue MAG_CLAMP_FE_BUFFER;
@@ -824,6 +826,14 @@ public final class Config {
                 .defineInRange("helmHoldDamping", PositionHold.Rules.DEFAULT.damping(), 0.5, 64.0);
         DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
                 .defineInRange("dockingRange", DockingApproach.DEFAULT_RANGE, 1.0, 512.0);
+        BUILDER.pop();
+
+        // The owner's numbers (cam-range, 2026-12-16): "64 default up to 96".
+        BUILDER.comment("The Hull Camera (shipcam/HullCameraBlockEntity): how far each camera sees, in blocks. A computer sets a camera's own range with setRange, up to the limit.").push("hullCamera");
+        CAMERA_DEFAULT_RANGE = BUILDER.comment("How far a camera sees, in blocks, until a computer sets its own range. Never more than cameraRangeLimit.")
+                .defineInRange("cameraDefaultRange", 64, 1, 512);
+        CAMERA_RANGE_LIMIT = BUILDER.comment("The most range a computer may give a camera, in blocks. Lowering it shortens every camera set above it.")
+                .defineInRange("cameraRangeLimit", 96, 1, 512);
         BUILDER.pop();
 
         BUILDER.comment("Stations.").push("station");

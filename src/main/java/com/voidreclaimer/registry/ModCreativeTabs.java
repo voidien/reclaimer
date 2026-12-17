@@ -203,6 +203,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.JUMP_DRIVE.get());
                 output.accept(ModItems.MATTER_EXTRACTOR.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
+                output.accept(ModItems.HULL_CAMERA.get());
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());

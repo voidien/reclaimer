@@ -493,6 +493,10 @@ public final class ModBlocks {
     /** A ship light as a thin panel on any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
             com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
+    /** The Hull Camera: a small camera on any face, looking out from it (ship cameras, docs/design/ships-and-stations.md). */
+    public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
+            com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)
+                    .sound(SoundType.METAL).noOcclusion());
 
     /** A hull plate with a wire in it: carries Forge Energy through a ship's hull to what touches it (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredPlateBlock> WIRED_HULL_PLATE = BLOCKS.registerBlock("wired_hull_plate",

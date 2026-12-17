@@ -401,6 +401,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> JUMP_DRIVE = ITEMS.registerSimpleBlockItem(ModBlocks.JUMP_DRIVE);
     public static final DeferredItem<BlockItem> MATTER_EXTRACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_EXTRACTOR);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
+    public static final DeferredItem<BlockItem> HULL_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_CAMERA);
 
     /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
     public static final Map<String, DeferredItem<BlockItem>> HULL = hull();
