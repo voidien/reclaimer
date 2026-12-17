@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -26,29 +25,35 @@ public final class ScreenJoin {
 
     private ScreenJoin() {}
 
-    /** The plane column of {@code pos} for a screen in {@code state}: counting to the viewer's right. */
+    /** The plane column of {@code pos} for a screen in {@code state}: counting to the viewer's right ({@link ScreenPlane#column}). */
     static int column(BlockState state, BlockPos pos) {
-        Direction right = VideoScreenBlock.right(state);
-        return pos.get(right.getAxis()) * right.getAxisDirection().getStep();
+        return ScreenPlane.column(state.getValue(VideoScreenBlock.FACE), state.getValue(VideoScreenBlock.FACING), pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The plane row of {@code pos} for a screen in {@code state}: counting toward the picture's up edge ({@link ScreenPlane#row}). */
+    static int row(BlockState state, BlockPos pos) {
+        return ScreenPlane.row(state.getValue(VideoScreenBlock.FACE), state.getValue(VideoScreenBlock.FACING), pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** The joined screen {@code screen} says it is part of, in plane cells. */
     static ScreenRules.Rect rectOf(VideoScreenBlockEntity screen) {
         BlockPos pos = screen.getBlockPos();
-        return new ScreenRules.Rect(column(screen.getBlockState(), pos) - screen.column(), pos.getY() - screen.row(), screen.wide(), screen.high());
+        BlockState state = screen.getBlockState();
+        return new ScreenRules.Rect(column(state, pos) - screen.column(), row(state, pos) - screen.row(), screen.wide(), screen.high());
     }
 
     /** The place of plane cell ({@code column}, {@code row}) in the plane of the screen at {@code from}. */
     static BlockPos at(BlockState state, BlockPos from, int column, int row) {
-        return from.relative(VideoScreenBlock.right(state), column - column(state, from)).atY(row);
+        return from.relative(VideoScreenBlock.right(state), column - column(state, from)).relative(VideoScreenBlock.up(state), row - row(state, from));
     }
 
-    /** The screen at {@code pos} in the same plane, facing the same way as {@code state}, if its chunk is loaded now; else null. */
+    /** The screen at {@code pos}, hanging and facing the same way as {@code state}, if its chunk is loaded now; else null. */
     @Nullable
     static VideoScreenBlockEntity screenAt(Level level, BlockPos pos, BlockState state) {
         if (LoadedNow.blockEntity(level, pos) instanceof VideoScreenBlockEntity screen
                 && screen.getBlockState().getBlock() == state.getBlock()
-                && screen.getBlockState().getValue(VideoScreenBlock.FACING) == state.getValue(VideoScreenBlock.FACING)) {
+                && screen.getBlockState().getValue(VideoScreenBlock.FACING) == state.getValue(VideoScreenBlock.FACING)
+                && screen.getBlockState().getValue(VideoScreenBlock.FACE) == state.getValue(VideoScreenBlock.FACE)) {
             return screen;
         }
         return null;
@@ -107,7 +112,7 @@ public final class ScreenJoin {
         if (rect.area() == 1) {
             return;
         }
-        recut(level, gone.getBlockState(), pos, rect, gone.feed(), Set.of(ScreenRules.key(column(gone.getBlockState(), pos), pos.getY())));
+        recut(level, gone.getBlockState(), pos, rect, gone.feed(), Set.of(ScreenRules.key(column(gone.getBlockState(), pos), row(gone.getBlockState(), pos))));
     }
 
     /**

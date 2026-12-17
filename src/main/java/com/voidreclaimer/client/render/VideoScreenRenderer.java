@@ -1,7 +1,6 @@
 package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.shipcam.CameraRules;
 import com.voidreclaimer.shipcam.VideoScreenBlock;
@@ -12,8 +11,12 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 
 /**
  * A joined Video Screen's placeholder picture (ship cameras PR 4, {@code cam-screen}), drawn once, by its bottom-left screen, across the
@@ -44,14 +47,23 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         int wide = screen.wide(), high = screen.high();
         float scale = Math.min(TEXT_HIGH * Math.min(wide, high) / font.lineHeight, TEXT_WIDE * wide / Math.max(1, font.width(text)));
         pose.pushPose();
-        // Into the face's own frame: x to a viewer's right, y up, z out of the face; then to the middle of the joined face.
+        // Into the face's own frame: x to a viewer's right, y toward the picture's up edge, z out of the face (a wall, a floor seen from
+        // above or a ceiling seen from below alike); then to the middle of the joined face.
         pose.translate(0.5, 0.5, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-screen.getBlockState().getValue(VideoScreenBlock.FACING).toYRot()));
+        pose.mulPose(frame(screen.getBlockState()));
         pose.translate(-0.5 + wide / 2.0, -0.5 + high / 2.0, 0.5 + LIFT);
         pose.scale(scale, -scale, scale);
         font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight / 2f, TEXT_COLOUR, false, pose.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
+    }
+
+    /** The turn from the block's own axes to the face's frame: its columns are the face's right, up edge and way out. */
+    static Quaternionf frame(BlockState state) {
+        Direction right = VideoScreenBlock.right(state), up = VideoScreenBlock.up(state), out = VideoScreenBlock.out(state);
+        Matrix3f turn = new Matrix3f(right.getStepX(), right.getStepY(), right.getStepZ(), up.getStepX(), up.getStepY(), up.getStepZ(),
+                out.getStepX(), out.getStepY(), out.getStepZ());
+        return new Quaternionf().setFromNormalized(turn);
     }
 
     /**

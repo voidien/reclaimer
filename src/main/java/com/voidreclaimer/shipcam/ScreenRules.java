@@ -8,7 +8,7 @@ import java.util.Set;
  * How Video Screens join into one picture (ship cameras PR 4, {@code cam-screen}; the plan's {@code cam-screen-size}), with no game in
  * it (unit-tested in {@code ScreenRulesTest}). A joined screen is a rectangle of screens in one plane, at most {@link #MOST_WIDE} by
  * {@link #MOST_HIGH}, in the plane's own cells: a cell's column counts to the right as a viewer in front of the screens sees it, its row
- * counts up. Each screen keeps its rectangle and its own place in it ({@link VideoScreenBlockEntity}), as a CC: Tweaked monitor does.
+ * counts toward the picture's up edge ({@link ScreenPlane}: up on a wall, the screen's facing on a floor or a ceiling). Each screen keeps its rectangle and its own place in it ({@link VideoScreenBlockEntity}), as a CC: Tweaked monitor does.
  *
  * <p>A screen placed by a player joins the rectangle beside it when the two make one rectangle within the cap ({@link #merge}), again and
  * again while one does. A screen that goes leaves the rest of its rectangle cut into the fewest rectangles the greedy cut of
