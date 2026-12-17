@@ -35,8 +35,12 @@ public final class ItemRestGameTests {
 
     private ItemRestGameTests() {}
 
+    /**
+     * A test item: a nautilus shell, which the GameTest pack puts in {@code #void_reclaimer:stays_awake}, so it never goes on to sleep
+     * ({@code space/ItemSleep}) and these tests watch the rest alone, however long they run.
+     */
     private static ItemEntity item(ServerLevel level, Vec3 at, Vec3 speed) {
-        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.COBBLESTONE));
+        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.NAUTILUS_SHELL));
         item.setPickUpDelay(32_767);
         level.addFreshEntity(item);
         item.setDeltaMovement(speed);

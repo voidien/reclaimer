@@ -13,12 +13,12 @@ import net.minecraft.world.phys.Vec3;
  * four only while it is on the ground and slow, and in zero-G nothing is ever on the ground, so every floating item paid a full move each
  * tick, a move that changes nothing for an item this slow ({@code Entity.move} sets no position for a step under about 0.0003 blocks).
  *
- * <p>An item rests only when all of these hold: it is in deep space, slower than {@link #STILL_SPEED} in total, in any direction, nothing holds it in a frame
+ * <p>An item rests only when all of these hold: it is in zero-G ({@link ZeroGravity#isZeroG(net.minecraft.world.entity.Entity)}, the places {@link ItemSleep} covers too), slower than {@link #STILL_SPEED} in total, in any direction, nothing holds it in a frame
  * ({@code space.hold}: its frame moves it), and no ship's box comes within {@link #SHIP_MARGIN} of it. The last keeps everything aboard
  * or beside a vessel moving every tick, as before: a deck moving into a still item pushes it, and then Sable carries it on its own moves
  * ({@code ItemRestGameTests}). An item a field, a black hole, a spinning ship or a Tractor Beam pulls is faster than the floor by the next
  * check, so it moves every tick too; so does one under a pull it can stand under once it lies on a floor (vanilla's own rule, since it is
- * on the ground there).
+ * on the ground there). An item still for longer goes on to sleep ({@link ItemSleep}).
  */
 public final class ItemRest {
     /**
@@ -54,18 +54,19 @@ public final class ItemRest {
 
     /**
      * Whether {@code item} counts as lying still this tick, for vanilla's test of whether it moves. False on the tick of four it moves
-     * anyway, so the ships near it are asked only on the ticks it may skip.
+     * anyway, so the ships near it are asked only on the ticks it may skip, and false for a sleeping item ({@link ItemSleep}), which
+     * reaches vanilla's tick only on its full tick and moves on it.
      */
     public static boolean rests(ItemEntity item) {
         if (!still(item.getDeltaMovement()) || !ModDimensions.isDeepSpace(item.level()) || com.voidreclaimer.space.hold.Holds.isHeld(item)
-                || movesAnyway(item.tickCount, item.getId())) {
+                || movesAnyway(item.tickCount, item.getId()) || ItemSleep.asleep(item)) {
             return false;
         }
-        return !nearShip(item);
+        return !nearShip(item) && ZeroGravity.isZeroG(item);
     }
 
     /** Whether a ship Sable has not removed has its box within {@link #SHIP_MARGIN} of {@code item}'s, on either side. */
-    private static boolean nearShip(ItemEntity item) {
+    static boolean nearShip(ItemEntity item) {
         for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(item.level(),
                 new BoundingBox3d(item.getBoundingBox().inflate(SHIP_MARGIN)))) {
             if (!(ship instanceof SubLevel subLevel) || !subLevel.isRemoved()) {

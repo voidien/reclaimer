@@ -62,6 +62,8 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.BELT_HOLDERS).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "deployer"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"));
         // What a Spout of Liquid Silicon casts a Quartz Wafer in, on a Depot (machine/SpoutCasting).
+        // Empty by default: a pack or an addon adds the items that must tick every tick as loose items in zero-G (space/ItemSleep).
+        tag(ModTags.STAYS_AWAKE);
         tag(ModTags.WAFER_MOULDS).add(com.voidreclaimer.registry.ModMaterials.WAFER_MOULD.get());
         tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());

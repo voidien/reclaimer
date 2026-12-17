@@ -253,6 +253,8 @@ public final class FrameCost {
     public static final String AMBIENCE_SOUNDS_TICK = "sound/AmbienceSounds tick";
     /** The entity tick of {@code space/ZeroGravity} on the client's own entities. */
     public static final String ZERO_GRAVITY = "space/ZeroGravity on the client";
+    /** {@code space/ItemSleep}'s pass over the client's moving ships, waking the items they may reach. */
+    public static final String ITEM_SLEEP_SHIPS = "space/ItemSleep ships on the client";
 
     // Common handlers of an entity, player or level tick (or a living thing's breath, once a tick), timed when they run on the client's
     // own thread: for the client's player, its entities and its level. Their calls on the integrated server's thread are not counted.
@@ -302,7 +304,7 @@ public final class FrameCost {
             RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
             FLIGHT_ROLL_TICK, G_FORCE_TICK, INVENTORY_CONTROLLER_TICK, LINK_CONTROLLER_TICK, PILOT_TICK_START, PILOT_INPUT,
             REPLICATOR_CONTROLLER_TICK, SENSOR_CONTROLLER_TICK, HUD_MODES_TICK, TETHER_CONTROLLER_TICK, KEY_MOVES_TICK, ACID_DRIZZLE_TICK, ACID_DROP_TICK,
-            CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, AMBIENCE_SOUNDS_TICK, ZERO_GRAVITY,
+            CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, AMBIENCE_SOUNDS_TICK, ZERO_GRAVITY, ITEM_SLEEP_SHIPS,
             PHOTO_MODE_SCREEN, ARTIFICIAL_MASS_SCREEN, ASSEMBLY_SCREEN, BACKUP_CORE_SCREEN, BODY_INVENTORY_SCREEN, CONTROL_SCREEN,
             FABRICATOR_SCREEN, GRAVITY_GENERATOR_SCREEN, HUD_SETTINGS_SCREEN, JUMP_LIST_SCREEN, MATTER_EXTRACTOR_SCREEN, MODULE_WHEEL_SCREEN, MONOLITH_SCREEN,
             PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,

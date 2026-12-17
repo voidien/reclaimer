@@ -25,6 +25,11 @@ public final class ModTags {
      * says so ({@code hint/HintConditions}, n1123j-held-hint).
      */
     public static final TagKey<Item> BELT_HOLDERS = ItemTags.create(VoidReclaimer.id("belt_holders"));
+    /**
+     * Loose items that never sleep in zero-G ({@code space/ItemSleep}): a stack in it takes every tick, as an item an addon gives its own
+     * {@code onEntityItemUpdate} may need. Empty by default.
+     */
+    public static final TagKey<Item> STAYS_AWAKE = ItemTags.create(VoidReclaimer.id("stays_awake"));
     /** Items a Spout of Liquid Silicon casts a Quartz Wafer in, lying on a Depot (n1126a-spout-casts-on-empty). */
     public static final TagKey<Item> WAFER_MOULDS = ItemTags.create(VoidReclaimer.id("wafer_moulds"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */

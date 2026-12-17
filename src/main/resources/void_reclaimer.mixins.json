@@ -6,6 +6,8 @@
   "mixins": [
     "FallingBlockMixin",
     "ItemRestMixin",
+    "ItemSleepMixin",
+    "EntityInsideBlocksInvoker",
     "AttachmentSyncCountMixin",
     "TeleportCommandLockMixin",
     "PlayerListSaveMixin",
