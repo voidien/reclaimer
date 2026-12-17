@@ -155,6 +155,54 @@ public final class VideoScreenGameTests {
         });
     }
 
+    /**
+     * A wall facing north, whose right is west (the other walls face south, right east), joins with each cell where it is, so a sign
+     * slip in the plane's columns shows; screens facing opposite ways side by side in one plane never join, either placed first; and a
+     * screen facing east never joins one facing north under it, though the two count the same column there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWallFacingNorthJoinsAndOppositeScreensInOnePlaneDoNot(GameTestHelper helper) {
+        // x equals z here, so a screen facing north and one facing east count their columns alike (-x and -z): only the facing check
+        // keeps the two in the same column apart.
+        BlockPos pos = new BlockPos(927_000, 120, 927_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos corner = pos.east(6);
+            clear(level, pos, 8, 3);
+            for (int r = 0; r < 2; r++) {
+                for (int c = 0; c < 3; c++) {
+                    place(level, corner.west(c).above(r), Direction.NORTH);
+                }
+            }
+            for (int c = 0; c < 3; c++) {
+                for (int r = 0; r < 2; r++) {
+                    assertCell(helper, level, corner.west(c).above(r), 3, 2, c, r, CameraRules.NO_ID, "in a 3 x 2 wall facing north");
+                }
+            }
+            helper.assertTrue(screen(level, corner).drawsPicture() && !screen(level, corner.west(2)).drawsPicture(),
+                    "a wall facing north is drawn by its east end, its bottom-left seen from the front");
+
+            place(level, pos.east(1), Direction.NORTH);
+            place(level, pos, Direction.SOUTH);
+            assertCell(helper, level, pos, 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing south placed beside one facing north");
+            assertCell(helper, level, pos.east(1), 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing north beside one facing south placed after it");
+            place(level, pos.above(2), Direction.SOUTH);
+            place(level, pos.east(1).above(2), Direction.NORTH);
+            assertCell(helper, level, pos.east(1).above(2), 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing north placed beside one facing south");
+            assertCell(helper, level, pos.above(2), 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing south beside one facing north placed after it");
+
+            BlockPos corner2 = pos.west(2).north(2);
+            place(level, corner2, Direction.NORTH);
+            place(level, corner2.above(), Direction.EAST);
+            assertCell(helper, level, corner2.above(), 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing east placed on one facing north, in one column");
+            assertCell(helper, level, corner2, 1, 1, 0, 0, CameraRules.NO_ID, "a screen facing north under one facing east, in one column");
+            level.setBlock(corner2, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(corner2.above(), Blocks.AIR.defaultBlockState(), 3);
+            clear(level, pos, 8, 3);
+            helper.succeed();
+        });
+    }
+
     /** The place of plane cell ({@code column}, {@code row}) of a wall facing south whose bottom-left screen is at {@code pos}. */
     static BlockPos at(BlockPos pos, int column, int row) {
         return pos.east(column).above(row);

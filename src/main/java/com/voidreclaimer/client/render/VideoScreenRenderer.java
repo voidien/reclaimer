@@ -54,6 +54,16 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         pose.popPose();
     }
 
+    /**
+     * Always drawn from the global list, not only from its own chunk section: the bottom-left screen draws the whole joined face, which
+     * stays in view when that screen's section is not (a tall screen seen from near its top). Always true, not {@code drawsPicture()}:
+     * the global list is fixed when the section compiles, and a cut does not compile it again. {@link #getRenderBoundingBox} still culls.
+     */
+    @Override
+    public boolean shouldRenderOffScreen(VideoScreenBlockEntity screen) {
+        return true;
+    }
+
     @Override
     public AABB getRenderBoundingBox(VideoScreenBlockEntity screen) {
         return screen.pictureBox();
