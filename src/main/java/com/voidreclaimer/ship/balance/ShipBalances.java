@@ -25,6 +25,20 @@ import net.minecraft.world.phys.Vec3;
 public final class ShipBalances {
     private ShipBalances() {}
 
+    /**
+     * {@code ship}'s centre of mass in the world now (the mass tracker's centre through the ship's logical pose, as {@link #read} gives it),
+     * or null while Sable has no mass worked out for it. Cheap: it walks no blocks, so the Vessel Sensor reads it for every vessel it lists.
+     */
+    @Nullable
+    public static Vec3 centreWorld(ServerSubLevel ship) {
+        var tracker = ship.getMassTracker();
+        if (tracker == null || tracker.isInvalid()) {
+            return null;
+        }
+        var centre = tracker.getCenterOfMass();
+        return ship.logicalPose().transformPosition(new Vec3(centre.x(), centre.y(), centre.z()));
+    }
+
     /** {@code ship}'s balance now, or null while Sable has no mass worked out for it. */
     @Nullable
     public static ShipBalance read(ServerLevel level, ServerSubLevel ship) {

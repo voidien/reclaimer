@@ -8,6 +8,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.balance.ShipBalances;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
@@ -141,6 +142,13 @@ public final class CCVesselSensorGameTests {
                     helper.assertTrue(deck.ship().getName().equals(table.get("name")), "the name is " + table.get("name") + ", not " + deck.ship().getName());
                     helper.assertTrue(table.get("speed") instanceof Double speed && speed < 0.5, "a deck at rest has speed " + table.get("speed"));
                     helper.assertTrue(table.get("mass") instanceof Double mass && mass > 0, "mass is " + table.get("mass"));
+                    // The balance view's centre of mass (balance-cc), as the Helm's getBalance gives it, from the sensor.
+                    var balance = ShipBalances.read(level, deck.ship());
+                    helper.assertTrue(balance != null, "no balance read for " + table.get("name"));
+                    Vec3 com = balance.centreWorld().subtract(from);
+                    helper.assertTrue(near(table.get("comX"), com.x) && near(table.get("comY"), com.y) && near(table.get("comZ"), com.z),
+                            "the centre of mass of " + table.get("name") + " is " + table.get("comX") + ", " + table.get("comY") + ", " + table.get("comZ")
+                                    + " from the sensor, not " + com);
                 }
                 // The bigger deck is bigger: 5 across to the others' 3.
                 Map<String, Object> big = contact(scan, farDeck.ship().getUniqueId().toString());

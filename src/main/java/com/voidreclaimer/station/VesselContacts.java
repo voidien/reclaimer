@@ -2,6 +2,7 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.balance.ShipBalances;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -21,14 +23,20 @@ import org.joml.Vector3d;
 public final class VesselContacts {
     /**
      * One vessel as the sensor sees it: Sable's id for it, its name (empty if it has none), where it is, how fast it goes, how big it is, and
-     * the names of the vessels docked at its Docking Clamps (empty when none; a docked vessel with no name is an empty name).
+     * the names of the vessels docked at its Docking Clamps (empty when none; a docked vessel with no name is an empty name), and its centre
+     * of mass in the world (null while Sable has no mass worked out for it; {@code ShipBalances.centreWorld}).
      */
-    public record Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass, List<String> docked) {
+    public record Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass, List<String> docked, @Nullable Vec3 centre) {
         public Contact {
             docked = List.copyOf(docked);
         }
 
-        /** A contact with nothing docked at it. */
+        /** A contact with no centre of mass known. */
+        public Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass, List<String> docked) {
+            this(id, name, at, velocity, size, mass, docked, null);
+        }
+
+        /** A contact with nothing docked at it and no centre of mass known. */
         public Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass) {
             this(id, name, at, velocity, size, mass, List.of());
         }
@@ -66,7 +74,8 @@ public final class VesselContacts {
                     var box = ship.boundingBox();
                     contacts.add(new Contact(ship.getUniqueId().toString(), ship.getName() == null ? "" : ship.getName(), where,
                             new Vec3(speed.x, speed.y, speed.z), new Vec3(box.maxX() - box.minX(), box.maxY() - box.minY(), box.maxZ() - box.minZ()),
-                            ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass(), docked.getOrDefault(ship, List.of())));
+                            ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass(), docked.getOrDefault(ship, List.of()),
+                            ShipBalances.centreWorld(ship)));
                 }
             }
         }
