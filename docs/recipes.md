@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-221 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+222 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
 
 ## Replicator
 
@@ -199,6 +199,7 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `blueprint_printer` | Blueprint Printer | blocks | 34 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit | 50 / 40 / 20 / 60 |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 40 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 60 / 40 / 30 / 40 |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 28 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 10 / 60 |  |  |
+| `feed_card` | Feed Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit | 10 / 10 / 0 / 5 |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |  |
 | `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate | 30 / 20 / 40 / 20 |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit | 40 / 30 / 20 / 50 |  |  |
