@@ -14,6 +14,7 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PropulsionThrusters;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.balance.BalanceSync;
+import com.voidreclaimer.ship.balance.BlockMass;
 import com.voidreclaimer.ship.balance.ShipBalance;
 import com.voidreclaimer.ship.balance.ShipBalances;
 import com.voidreclaimer.ship.motion.ShipHistory;
@@ -49,6 +50,7 @@ public final class ShipBalanceGameTests {
     private static final BlockPos OVER = new BlockPos(108_800, 230, 6_100);
     private static final BlockPos PROPULSION = new BlockPos(108_800, 230, 6_400);
     private static final BlockPos HELM = new BlockPos(109_200, 230, 6_100);
+    private static final BlockPos WEIGH = new BlockPos(109_200, 230, 6_400);
 
     private ShipBalanceGameTests() {}
 
@@ -294,12 +296,51 @@ public final class ShipBalanceGameTests {
                 && new Vec3(x, y, z).distanceTo(expected) < 1.0e-9;
     }
 
+    /**
+     * The advanced tooltip's mass ({@link BlockMass#of}, the {@code mass-tooltip} line) is the mass Sable's tracker gives a ship of that
+     * one block: stone, an iron block and a light alloy hull slab (half its block), each made a ship on its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_balance")
+    public static void aBlocksTooltipMassIsWhatSableWeighsItsShipAt(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        List<net.minecraft.world.level.block.state.BlockState> states = List.of(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),
+                ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.LIGHT_ALLOY.name()).slab().get().defaultBlockState());
+        TestAreas.inEntityTickingArea(helper, space, WEIGH, 3, () -> {
+            List<dev.ryanhcode.sable.sublevel.ServerSubLevel> ships = new java.util.ArrayList<>();
+            for (int i = 0; i < states.size(); i++) {
+                BlockPos at = WEIGH.offset(i * 8 - 8, 0, 0);
+                space.setBlock(at, states.get(i), 2);
+                var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 10, null);
+                ships.add(dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox()));
+            }
+            helper.runAfterDelay(5, () -> {
+                StringBuilder seen = new StringBuilder();
+                boolean same = true;
+                for (int i = 0; i < states.size(); i++) {
+                    double tooltip = BlockMass.of(states.get(i));
+                    double sable = ships.get(i) == null ? Double.NaN : ships.get(i).getMassTracker().getMass();
+                    seen.append(states.get(i)).append(": tooltip ").append(tooltip).append(", Sable's ship ").append(sable).append("; ");
+                    same &= Math.abs(tooltip - sable) < 1.0e-6;
+                }
+                double stone = BlockMass.of(states.get(0));
+                double slab = BlockMass.of(states.get(2));
+                ships.stream().filter(java.util.Objects::nonNull).forEach(ship ->
+                        dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
+                VoidReclaimer.LOGGER.info("MASSTIP: {}", seen);
+                helper.assertTrue(same, "the tooltip's mass is not Sable's: " + seen);
+                helper.assertTrue(stone > 0.0 && Math.abs(slab - stone) > 1.0e-6, "the blocks should weigh apart: " + seen);
+                helper.succeed();
+            });
+        });
+    }
+
     /** Nobody's view stays on into another batch, and no deck stays loaded, even after a failure. */
     @AfterBatch(batch = "ship_balance")
     public static void afterBalance(ServerLevel level) {
         level.getServer().getPlayerList().getPlayers().forEach(player -> BalanceSync.view(player, false));
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
-        for (BlockPos pos : List.of(EDGE, MIDDLE, OVER, PROPULSION, HELM)) {
+        for (BlockPos pos : List.of(EDGE, MIDDLE, OVER, PROPULSION, HELM, WEIGH)) {
             HeldDecks.removeShipsNear(space, pos, 12.0);
         }
     }

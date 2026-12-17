@@ -2921,6 +2921,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Frigate.");
         add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Frigate.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
+        add("tooltip.void_reclaimer.block_mass", "Mass: %s kg");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
         add("tooltip.void_reclaimer.module.thruster", "Thrust %s · top speed %s b/s");
