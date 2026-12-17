@@ -130,6 +130,27 @@ public final class PerfScenes {
     public static final BlockPos HOLO_LATTICE = new BlockPos(-LATTICE_X / 2, 0, 8);
     public static final BlockPos HOLO_PROJECTORS = new BlockPos(0, 0, -6);
 
+    /** The collide scene: three pushers leaning on a bedrock wall, a pair leaning on each other, three crates resting touching. */
+    public static final int PUSHERS = 3;
+    public static final int PUSHER_SIDE = 5;
+    public static final int CRATES = 3;
+    public static final int CRATE_SIDE = 3;
+    /** The wall's west face, from the scene's middle: two blocks of bedrock thick, which no crash can break. */
+    public static final int WALL_X = 8;
+    /** The middle block's z of the pair's lane and the crates' row, from the scene's middle. */
+    public static final int PAIR_Z = 12;
+    public static final int CRATE_Z = 24;
+    public static final int COLLIDE_RADIUS = 4;
+
+    /** The fly-by scene's ship: a hollow hull 21 long, 7 high and 9 wide, flying {@link #RUN} blocks each way of the middle, {@link #PASS} off you. */
+    public static final String CRUISER = "cruiser";
+    public static final int HULL_X = 21;
+    public static final int HULL_Y = 7;
+    public static final int HULL_Z = 9;
+    public static final int RUN = 50;
+    public static final int PASS = 16;
+    public static final int FLYBY_RADIUS = 6;
+
     private static final int MOST_BLOCKS = 60_000;
 
     private PerfScenes() {}
@@ -152,7 +173,7 @@ public final class PerfScenes {
     /** Whether {@code scene} makes ships, so the {@code scene} command takes its old ones away and waits for them to settle first. */
     public static boolean hasShips(Scene scene) {
         return switch (scene) {
-            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL -> true;
+            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY -> true;
             default -> false;
         };
     }
@@ -162,6 +183,8 @@ public final class PerfScenes {
         return switch (scene) {
             case PERF_PARKED -> PARKED_RADIUS;
             case PERF_ALL -> ALL_RADIUS;
+            case PERF_COLLIDE -> COLLIDE_RADIUS;
+            case PERF_FLYBY -> FLYBY_RADIUS;
             default -> SceneArrival.RADIUS;
         };
     }
@@ -200,6 +223,14 @@ public final class PerfScenes {
             }
             // Nothing in the world: the scene command puts the display's load up in front of the view (PerfDisplay.show), facing south.
             case PERF_DISPLAY -> new TestScenes.View(Vec3.atCenterOf(origin.above(4)), 0f, 0f);
+            case PERF_COLLIDE -> {
+                collide(level, origin, scene);
+                yield look(origin.offset(-24, 14, -46), Vec3.atCenterOf(origin.offset(0, 2, -6)));
+            }
+            case PERF_FLYBY -> {
+                flyby(level, origin, scene);
+                yield look(origin.offset(0, HULL_Y / 2 - 1, PASS), Vec3.atCenterOf(origin.offset(0, HULL_Y / 2, 0)));
+            }
             default -> throw new IllegalArgumentException(scene + " is no perf scene");
         };
     }
@@ -236,6 +267,7 @@ public final class PerfScenes {
             case PERF_SOLAR -> List.of(solarBox(origin));
             case PERF_ITEMS -> List.of(fieldBox(origin.offset(FIELD_AT, -2, 0)));
             case PERF_ALL -> List.of(fieldBox(origin.offset(ALL_ITEMS).offset(FIELD_AT, -2, 0)), projectorsBox(origin.offset(ALL_PROJECTORS)), solarBox(origin.offset(ALL_SOLAR)));
+            case PERF_COLLIDE -> List.of(wallBox(origin));
             default -> List.of();
         };
     }
@@ -685,6 +717,95 @@ public final class PerfScenes {
                 .orElse(new TestScenes.View(Vec3.atCenterOf(origin), 0f, 0f));
     }
 
+    // ---- collide ----
+
+    /** The middle block's z of pusher {@code lane}'s lane, from the scene's middle: 12 apart, so two sliding pushers never touch. */
+    public static int pusherLaneZ(int lane) {
+        return -30 + 12 * lane;
+    }
+
+    /**
+     * {@value #PUSHERS} pushers, solid {@value #PUSHER_SIDE}-block cubes a block west of the wall, a pair of them a block apart west of it,
+     * and {@value #CRATES} crates of {@value #CRATE_SIDE} side by side, touching, the first against the wall; then the wall, last, so no
+     * ship is assembled with it. {@link PerfDrive} drives the pushers and the pair; the crates are left to rest.
+     */
+    static void collide(ServerLevel level, BlockPos at, Scene scene) {
+        clear(level, at.offset(-4, 2, -5), 18, 9, 38);
+        BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
+        BlockState copper = Blocks.CUT_COPPER.defaultBlockState();
+        int half = PUSHER_SIDE / 2;
+        for (int lane = 0; lane < PUSHERS; lane++) {
+            cube(level, at.offset(WALL_X - 2 - half, 0, pusherLaneZ(lane)), PUSHER_SIDE, iron);
+            assemble(level, at.offset(WALL_X - 2 - half, 0, pusherLaneZ(lane)), prefix(scene) + "pusher " + lane);
+        }
+        cube(level, at.offset(-14, 0, PAIR_Z), PUSHER_SIDE, iron);
+        assemble(level, at.offset(-14, 0, PAIR_Z), prefix(scene) + "pair west");
+        cube(level, at.offset(-14 + PUSHER_SIDE + 1, 0, PAIR_Z), PUSHER_SIDE, copper);
+        assemble(level, at.offset(-14 + PUSHER_SIDE + 1, 0, PAIR_Z), prefix(scene) + "pair east");
+        for (int i = 0; i < CRATES; i++) {
+            BlockPos middle = at.offset(WALL_X - 1 - CRATE_SIDE / 2 - i * CRATE_SIDE, 0, CRATE_Z);
+            cube(level, middle, CRATE_SIDE, i % 2 == 0 ? copper : iron);
+            assemble(level, middle, prefix(scene) + "crate " + i);
+        }
+        BoundingBox wall = wallBox(at);
+        for (BlockPos pos : BlockPos.betweenClosed(wall.minX(), wall.minY(), wall.minZ(), wall.maxX(), wall.maxY(), wall.maxZ())) {
+            set(level, pos, Blocks.BEDROCK.defaultBlockState());
+        }
+    }
+
+    /** A solid cube of {@code side} blocks of {@code state}, {@code middle} the middle of its bottom layer. */
+    private static void cube(ServerLevel level, BlockPos middle, int side, BlockState state) {
+        int half = side / 2;
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-half, 0, -half), middle.offset(half, side - 1, half))) {
+            set(level, pos, state);
+        }
+    }
+
+    /** The bedrock wall: two blocks thick, past every lane's slide and the crates' row, a few blocks over and under the ships. */
+    public static BoundingBox wallBox(BlockPos at) {
+        int half = PUSHER_SIDE / 2;
+        return new BoundingBox(at.getX() + WALL_X, at.getY() - 3, at.getZ() + pusherLaneZ(0) - half - (int) PerfDrive.SLIDE - 3,
+                at.getX() + WALL_X + 1, at.getY() + PUSHER_SIDE + 3, at.getZ() + CRATE_Z + CRATE_SIDE / 2 + 3);
+    }
+
+    // ---- flyby ----
+
+    /** Whether a block of the cruiser's hull stands at {@code x}, {@code y}, {@code z} from its corner: on its shell. */
+    public static boolean hullCell(int x, int y, int z) {
+        return x == 0 || y == 0 || z == 0 || x == HULL_X - 1 || y == HULL_Y - 1 || z == HULL_Z - 1;
+    }
+
+    /** How many blocks the cruiser has. */
+    public static int hullBlocks() {
+        return HULL_X * HULL_Y * HULL_Z - (HULL_X - 2) * (HULL_Y - 2) * (HULL_Z - 2);
+    }
+
+    /** About how long one leg of the fly-by takes, end to end and turning back, in seconds. */
+    public static double flybyLegSeconds() {
+        return 2.0 * RUN / PerfDrive.FLYBY_SPEED + 2.0 * PerfDrive.FLYBY_SPEED / PerfDrive.FLYBY_PUSH;
+    }
+
+    /**
+     * The cruiser: a hollow iron hull with a copper band round its middle, its middle at the run's west end, on the line through the
+     * scene's middle along x, every block within its turns cleared first (an asteroid on the line would be hit at each pass).
+     */
+    static void flyby(ServerLevel level, BlockPos at, Scene scene) {
+        clear(level, at.offset(0, HULL_Y / 2, 0), RUN + HULL_X + 6, HULL_Y / 2 + 3, HULL_Z / 2 + 3);
+        BlockPos corner = at.offset(-RUN - HULL_X / 2, 0, -HULL_Z / 2);
+        BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
+        BlockState copper = Blocks.CUT_COPPER.defaultBlockState();
+        for (int x = 0; x < HULL_X; x++) {
+            for (int y = 0; y < HULL_Y; y++) {
+                for (int z = 0; z < HULL_Z; z++) {
+                    if (hullCell(x, y, z)) {
+                        set(level, corner.offset(x, y, z), y == HULL_Y / 2 ? copper : iron);
+                    }
+                }
+            }
+        }
+        assemble(level, corner, prefix(scene) + CRUISER);
+    }
+
     // ---- what each says ----
 
     /** What {@code scene} built and what to run there, in chat after it is built; nothing for a scene that is no perf scene. */
@@ -714,6 +835,10 @@ public final class PerfScenes {
                     DOORS * DOOR * DOOR + AIRLOCKS * AIRLOCK * AIRLOCK, SHIP_PROJECTORS + BODY_PROJECTORS, PANELS, TRACKERS, LOOSE_ITEMS + SPIN_ITEMS + FIELD_ITEMS, LOOSE_ROCKS),
                     frames + "; " + ticks + ".");
             case PERF_DISPLAY -> List.of(frames + "; it draws only while you look at the shapes.");
+            case PERF_COLLIDE -> List.of(String.format(Locale.ROOT, "Built %d ships of %d blocks leaning on a bedrock wall at %.1f blocks a second squared and sliding along it, a pair pushed into each other (one sliding), and %d crates resting touching: the contact never rests, and at under %.1f blocks a second no block breaks or wears.",
+                    PUSHERS, PUSHER_SIDE * PUSHER_SIDE * PUSHER_SIDE, PerfDrive.LEAN, CRATES, PerfDrive.PRESS), ticks + " 200 (the physics step is in it); " + frames + ".");
+            case PERF_FLYBY -> List.of(String.format(Locale.ROOT, "Built a hull of %d blocks flying east and west at %.0f blocks a second, %d blocks each way of the middle, turning back past each end, passing %d blocks in front of you: a pass about every %.0f seconds. Stay still.",
+                    hullBlocks(), PerfDrive.FLYBY_SPEED, RUN, PASS, flybyLegSeconds()), ticks + " 200; " + frames + " (a 30 s window sees two or three passes).");
             default -> List.of();
         };
     }
