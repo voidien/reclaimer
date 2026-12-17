@@ -50,6 +50,19 @@ class VesselReadingsTest {
         assertEquals(List.of(), out.get(1).get("dockedNames"));
     }
 
+    /** The balance view's {@code comX}, {@code comY}, {@code comZ}: the centre of mass as an offset from the sensor, left out when unknown. */
+    @Test
+    void aContactsCentreOfMassIsAnOffsetFromTheSensorAndLeftOutWhenUnknown() {
+        VesselContacts.Contact known = new VesselContacts.Contact("k", "Known", SENSOR.add(10, 0, 0), Vec3.ZERO, new Vec3(3, 1, 5), 120.0,
+                List.of(), SENSOR.add(11.25, -2, 3.5));
+        List<Map<String, Object>> out = VesselReadings.contacts(List.of(known, vessel("u", "Unknown", SENSOR.add(20, 0, 0), Vec3.ZERO)), SENSOR, 512);
+        assertEquals(11.25, (Double) out.get(0).get("comX"), 1e-9);
+        assertEquals(-2.0, (Double) out.get(0).get("comY"), 1e-9);
+        assertEquals(3.5, (Double) out.get(0).get("comZ"), 1e-9);
+        assertTrue(!out.get(1).containsKey("comX") && !out.get(1).containsKey("comY") && !out.get(1).containsKey("comZ"),
+                "a vessel with no centre worked out has com fields: " + out.get(1));
+    }
+
     @Test
     void contactsComeNearestFirstAndOnlyThoseInRange() {
         List<VesselContacts.Contact> all = List.of(
