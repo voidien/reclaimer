@@ -359,6 +359,29 @@ public final class PropulsionThrusters {
         return new Held(adapter.thruster().getFuelAmountMb(), adapter.thruster().getFuelCapacityMb(), 0, 0);
     }
 
+    /**
+     * {@code thruster} as the Mk II's balance view reads it ({@code ship/balance/ShipBalances}), changing nothing: it is not taken from
+     * redstone, not stamped, and its learned full force is only looked up, never learned here ({@link Adapter#maxForce} learns from what
+     * it pushes, and a read just after a redstone change would learn a wrong full force that the Helm then flies by). Its block is the
+     * controller's, the cube's lowest corner in a multiblock; it pushes from the cube's middle ({@code width} blocks a side, 1 for a
+     * single block), the way Propulsion gives it now (a vector thruster at its current swing, not turned to the nearest face as the Helm
+     * flies it), with its force now and its learned full force (0 until a Helm has learned it) in our units, as the Helm counts them.
+     */
+    public static com.voidreclaimer.ship.balance.ShipBalance.Read balanceRead(AbstractThrusterBlockEntity thruster) {
+        BlockPos pos = thruster.getBlockPos();
+        double side = Math.max(1, thruster.width);
+        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atLowerCornerOf(pos).add(side * 0.5, side * 0.5, side * 0.5);
+        Vector3d push = thruster.getThrustDirectionLocal();
+        Learned learned = LEARNED.get(thruster);
+        return new com.voidreclaimer.ship.balance.ShipBalance.Read(pos, at, new net.minecraft.world.phys.Vec3(push.x, push.y, push.z),
+                new Adapter(thruster).force(), learned == null ? 0.0 : learned.full);
+    }
+
+    /** Whether a full force has been learned for {@code thruster}, or one is being learned: for a test that a read learns nothing. */
+    public static boolean learning(AbstractThrusterBlockEntity thruster) {
+        return LEARNED.containsKey(thruster);
+    }
+
     /** A Propulsion thruster as the Helm sees it: its push in the ship's frame, its force in our units, its throttle its digital input. */
     private record Adapter(AbstractThrusterBlockEntity thruster) implements ThrusterLike {
         @Override
