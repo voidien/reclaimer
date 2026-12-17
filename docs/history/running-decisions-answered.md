@@ -2,6 +2,16 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-17: 7 answers
+
+- `n1217h-idea-look-clean-progress` Clear the test player's progress before the look check: **Build it** To build: the look check clears the test player's progress first.
+- `n1217h-idea-fault-plane-pairs` A pure test over the screen plane instead of hunting coordinates: **Build it** To build: a pure test over ScreenPlane.
+- `n1217h-idea-screen-own-frame` Place a flat screen by the placer's own frame: **Build it** To build: a flat screen placed by the placer's own frame.
+- `n1217h-da-screenplane-helper` The screen plane's maths is one pure helper shared by joining and drawing: **Keep (recommended)** Kept.
+- `n1217h-camscreen-ceiling-up` A ceiling screen's top edge points toward you, not the way you look: **Keep: toward the placer (recommended)** Kept as built (2c8c3e1a1).
+- `n1217h-camscreen-place-by-look` A flat screen is placed by how steeply you look, not by the face you click: **Keep: by look pitch (recommended); By the face clicked only while sneaking** Both: by look pitch, and by the face clicked while sneaking; the sneaking rule to build next.
+- `n1217h-camscreen-state-shape` The Video Screen's block state for floors and ceilings: **Keep: face beside facing (recommended)** Kept as built (2c8c3e1a1).
+
 ## Moved 2026-12-17: 79 answers
 
 - `n1217f-idea-agentwatch-counts` agent-watch keeps its call counts across /clear: **Later (recommended)** Later: stays in "Ideas for the owner".

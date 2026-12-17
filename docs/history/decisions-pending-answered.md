@@ -7,6 +7,15 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-17: 4 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1217h-camscreen-state-shape) The Video Screen's block state for floors and ceilings (saved data): **`face` (wall, floor, ceiling) beside the horizontal `facing`, as vanilla's buttons (recommended, built: every saved screen loads as a wall, unchanged)**; or one six-way `facing` plus an `up` property for the flat ones (a save change for every screen); or six-way `facing` with the up edge fixed to north (no way to turn a flat picture).
+- (n1217h-camscreen-place-by-look) How a player places a flat screen (a gameplay rule): **by the look's pitch past 66.5 degrees, as CC monitors (recommended, built: a wall is built up by clicking the top of the screen below)**; or by the face clicked, as the task first said (clicking a screen's top to stack a wall would lay a floor screen instead); or by the face clicked only while sneaking.
+- (n1217h-camscreen-ceiling-up) Which way a ceiling screen's up edge points: **toward the placer, the top of their view looking up, so it reads the right way round (recommended, built)**; or the way they look, as a floor's does (it then reads upside down to the placer).
+- (n1217h-da-screenplane-helper) Decided alone: the plane's maths is a pure `ScreenPlane` beside `ScreenRules`, unit-tested, and the renderer builds its turn from the same three ways, so the join and the picture cannot disagree.
+
 ## Moved 2026-12-17: 123 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
