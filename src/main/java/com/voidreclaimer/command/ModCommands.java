@@ -1043,7 +1043,10 @@ public final class ModCommands {
             // The base scene says what is where and how to fly its vessel.
             com.voidreclaimer.debug.BaseScene.Built base = which == com.voidreclaimer.debug.TestScenes.Scene.BASE
                     ? com.voidreclaimer.debug.BaseScene.build(space, origin, player) : null;
-            var view = look != null ? look.view() : base != null ? base.view()
+            // The Mk II scene fits the Link and says what its computer draws.
+            com.voidreclaimer.debug.Mk2Scene.Built mk2 = which == com.voidreclaimer.debug.TestScenes.Scene.MK2
+                    ? com.voidreclaimer.debug.Mk2Scene.build(space, origin, player) : null;
+            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view()
                     : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
@@ -1053,6 +1056,11 @@ public final class ModCommands {
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
             if (base != null) {
                 for (String line : base.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
+            if (mk2 != null) {
+                for (String line : mk2.lines()) {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
             }

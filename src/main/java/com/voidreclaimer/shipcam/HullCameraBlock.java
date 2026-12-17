@@ -65,12 +65,15 @@ public class HullCameraBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, context.getClickedFace());
     }
 
-    /** A camera placed by a player has its id at once, so its goggles and readout show it before anything asks. */
+    /**
+     * A camera placed from an item gets a new id at once, so its goggles and readout show it before anything asks, and an item carrying
+     * another camera's saved data does not make a second camera with its id.
+     */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HullCameraBlockEntity camera) {
-            camera.id();
+            camera.giveNewId();
         }
     }
 

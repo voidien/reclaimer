@@ -92,6 +92,17 @@ public final class HullCameraGameTests {
             moved.loadWithComponents(saved, registries);
             helper.assertTrue(moved.id() == idA, "a copy of camera " + idA + "'s saved data reads id " + moved.id());
             helper.assertTrue(CameraIds.last(level) == before, "copying a camera gave a new id: the counter went from " + before + " to " + CameraIds.last(level));
+            ModBlocks.HULL_CAMERA.get().setPlacedBy(level, copy, state, null, new ItemStack(ModItems.HULL_CAMERA.get()));
+            int placedCopy = moved.id();
+            helper.assertTrue(placedCopy != idA && placedCopy > before,
+                    "a camera placed from an item carrying camera " + idA + "'s data kept an old id: " + placedCopy + " (counter was " + before + ")");
+
+            CompoundTag ahead = a.saveWithFullMetadata(registries);
+            int far = CameraIds.last(level) + 50;
+            ahead.putInt("camera_id", far);
+            moved.loadWithComponents(ahead, registries);
+            helper.assertTrue(CameraIds.last(level) >= far, "a camera loaded with id " + far + " left the counter behind it, at " + CameraIds.last(level));
+            before = CameraIds.last(level);
 
             level.setBlock(first, Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(first, state, 3);
@@ -101,6 +112,44 @@ public final class HullCameraGameTests {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * A camera read from disk with an id past the world's counter (its chunk written before a crash lost the counter's last steps)
+     * raises the counter once it is in the level, so a new camera is past it; and one counter covers every dimension.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCameraLoadedPastTheCounterRaisesItForEveryDimension(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(923_000, 120, 80);
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var registries = level.registryAccess();
+            BlockState state = ModBlocks.HULL_CAMERA.get().defaultBlockState();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, state, 3);
+            CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata(registries);
+            int far = CameraIds.last(level) + 40;
+            saved.putInt("camera_id", far);
+            // As a chunk read from disk makes it: loaded with no level, then added to the level, which calls onLoad before its next tick.
+            HullCameraBlockEntity fromDisk = (HullCameraBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, saved, registries);
+            level.setBlockEntity(fromDisk);
+            helper.runAfterDelay(2, () -> {
+                int counter = CameraIds.last(level);
+                BlockPos here = helper.absolutePos(new BlockPos(1, 2, 1));
+                helper.getLevel().setBlock(here, state, 3);
+                int overworldId = ((HullCameraBlockEntity) helper.getLevel().getBlockEntity(here)).id();
+                level.setBlock(pos.east(2), state, 3);
+                int deepSpaceId = ((HullCameraBlockEntity) level.getBlockEntity(pos.east(2))).id();
+                helper.getLevel().setBlock(here, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.east(2), Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(fromDisk.existingId() == far, "the camera read from disk holds " + fromDisk.existingId() + ", not " + far);
+                helper.assertTrue(counter >= far, "a camera read from disk with id " + far + " left the counter at " + counter);
+                helper.assertTrue(overworldId > far && deepSpaceId > far && overworldId != deepSpaceId,
+                        "cameras in two dimensions after it: " + overworldId + " and " + deepSpaceId + " (past " + far + ", and apart)");
+                helper.succeed();
+            });
         });
     }
 }
