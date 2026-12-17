@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+The Helm counts a multiblock Create Propulsion thruster as pushing from its controller block, the cube's lowest corner, not the cube's middle where Propulsion pushes (its `width`): `HelmBlockEntity` builds each `ThrustAllocator.Thruster` at `getBlockPos()` plus 0.5 (the flight model near line 1103, the readout's `look` near 1416 and `acceleration` near 1485), so the lever arms it steers and turns by are off by up to `(width - 1) / 2` blocks a side, about 1.4 for a 3-cube. The balance view reads the cube's middle (`PropulsionThrusters.balanceRead`); the Helm's fix is its own PR (found in the `balance-data` review, 2026-12-16). (`balance-data`, 2026-12-16)
