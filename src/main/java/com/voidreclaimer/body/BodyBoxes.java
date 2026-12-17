@@ -208,10 +208,13 @@ public final class BodyBoxes {
      * its boxes are {@link Kind#EXTRA}, beside that box, standing upright and turned by its heading's yaw only.
      */
     public static Kind kind(Chassis chassis) {
-        if (chassis.sockets().stream().allMatch(socket -> socket.boxes().isEmpty())) {
-            return Kind.VANILLA;
+        // A plain loop, not a stream: every debris rock asks it of each body near its path, each tick (perf-debris-query, 2026-12-16).
+        for (Socket socket : chassis.sockets()) {
+            if (!socket.boxes().isEmpty()) {
+                return chassis.walks() ? Kind.EXTRA : Kind.BOXES;
+            }
         }
-        return chassis.walks() ? Kind.EXTRA : Kind.BOXES;
+        return Kind.VANILLA;
     }
 
     /** How far {@code chassis}'s furthest box reaches from its feet, at scale 1. */

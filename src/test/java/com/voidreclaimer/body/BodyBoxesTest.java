@@ -288,6 +288,7 @@ class BodyBoxesTest {
         Socket arm = socket("arm", box(2, 0, 0));
         assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(chassis(bare)), "no boxes: its vanilla box alone");
         assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(chassis(bare, arm)), "boxes and no legs: a big body");
+        assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(chassis(arm, bare)), "boxes on the first socket only: still a big body");
         Chassis walker = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(bare, arm), Optional.empty(), Optional.empty(), true);
         assertEquals(BodyBoxes.Kind.EXTRA, BodyBoxes.kind(walker), "boxes and legs: extra boxes beside its vanilla box");
         Chassis legs = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(bare), Optional.empty(), Optional.empty(), true);
