@@ -75,6 +75,9 @@ scene() {
         arena-drone) $Q cmd "/void_reclaimer body preset @s drone" >/dev/null ;;
         arena-mech) $Q cmd "/void_reclaimer body preset @s mech full" >/dev/null ;;
     esac
+    # The body turned to the scene's view at once: a standing Mech faces by its body yaw, which keeps up to 50 degrees of the turns
+    # before, and the sheet stands in front of it, so the picture moved from run to run (look-arena-mech-stable).
+    $Q cmd "/vrphoto face 0 0 body" >/dev/null
     look_sleep 3
     $Q photo look-regress-now >/dev/null && mv build/client-shots/look-regress-now.png "$now/$2"
     $Q key F1
