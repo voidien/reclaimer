@@ -204,6 +204,34 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 
 ## Later
 
+### The night stretch of 2026-12-16 to 17 (12-16d)
+
+Raised by the night's builders and reviewers; the owner's answer on the Running page, 2026-12-17: Later, each as recommended.
+
+- (n1217f-idea-debug-cameras) **Read-only `debug cameras` and `debug camera <id>`** (cam-block's and cam-feed-card's reviewers: list the loaded Hull Cameras (id, dimension, place, ship, range, label), the world's counter, duplicates and ids past the counter; for one id, which loaded screens and cards point at it. Would make the camera PRs' checks one command.)
+
+- (n1217f-idea-debug-videoscreen) **Read-only `debug videoscreen`** (the cam-screen reviewer: for the screen you look at, the size it saves, which cells stand and agree with it and which do not; makes a stale join visible in a play test, and PR 5's feed checks could use it.)
+
+- (n1217f-idea-hud-waypoints) **Draw saved waypoints on the HUD** (the scene-mk2 builder: the waypoint list and `addWaypoint` exist on the server, but nothing shows them, so a script must draw its own pins. A player feature (a HUD mark): needs your yes and a design pass in ui.md, "Waypoints".)
+
+- (n1217f-idea-native-samples) **Profile Sable by native method samples** (the perf-collide-flyby builder: `jdk.NativeMethodSample` instead of Java top frames; the top-frame share misses the native physics and swings run to run, so the A/B's "Sable share" was unusable.)
+
+- (n1217f-idea-rundata-light) **Let `runData` run in the light lane** (the cam-block builder: 13 s of datagen waited 45-60 min behind client checks in the heavy queue.)
+
+- (n1217f-idea-ccwiki-precheck) **ship.sh's light precheck runs `test_cc_wiki.py` when CC_PERIPHERALS.md changes** (the balance-cc builder: stale ROM help pages were found only in verify, costing a whole second ship.)
+
+- (n1217f-idea-look-reshoot) **The look guard re-shoots a changed look once on origin/main before blaming the branch** (the balance-view builder: the arena-mech drift took extra client runs (~1.5 h over the night). The root cause is fixed (`look-arena-mech-stable`, 77a5f9ede); this would catch the next unstable look early.)
+
+- (n1217f-idea-look-camera-line) **The look report names each changed look's camera line** (the look-arena-mech-stable builder: add the sheet's camera position and yaw (from `NAME_front.txt`) to each changed look in `look-regress.sh`'s report; the arena-mech shift was a 19-degree yaw readable in one line, which would have saved the re-shoots.)
+
+- (n1217f-idea-note-precheck) **Check the progress note before a heavy verify** (the cam-screen builder: run `progress_fold.py --check` on the branch's note in the light lane first; a verify failed after about 16 minutes of queue and run only because the note still had a placeholder.)
+
+- (n1217f-idea-debug-balance) **`debug balance [ship]`** (carried from 12-16: the balance view's numbers (mass, centre, thrusters' lines) as chat text, for a check with no client.)
+
+- (n1217f-idea-agentwatch-mod) **Move agent-watch into `tools/claude-mods/`** (carried from 12-16: so it is installed and kept with the other mods (rule 11).)
+
+- (n1217f-idea-agentwatch-counts) **agent-watch keeps its call counts across /clear** (carried from 12-16: the counts reset at every handoff, so a stretch's agent spend cannot be read from it.)
+
 ### Mission Control (2026-12-07)
 
 - (n1207a-encyclopedia) **A page per system: the 17 sections grow** (the owner's ideas file, IDEA-002; answered 2026-12-07 on https://claude.ai/artifact/XReHfnNPGRGPjB9tNjmiS6: "Extend the 17 sections, way later"). Each section of `tools/mission/sections.json` gains "how it works" and "what it touches" beside what its panel already says (recent changes, known issues, plans, verified or not); no separate system of sub-pages. Waits until Mission work resumes and a lane is picked.
