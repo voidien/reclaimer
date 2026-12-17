@@ -87,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE,
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE, BALANCE,
         PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL, PERF_DISPLAY;
 
         public String id() {
@@ -139,6 +139,7 @@ public final class TestScenes {
             case PORTAL_LOOSE -> PortalScene.build(space, origin, true);
             case OWED -> LookWorld.build(space, origin, owner).view();
             case BASE -> BaseScene.build(space, origin, owner == null ? null : space.getServer().getPlayerList().getPlayer(owner)).view();
+            case BALANCE -> BalanceScene.build(space, origin);
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {
@@ -168,6 +169,7 @@ public final class TestScenes {
             case ORBIT -> OrbitScene.PREFIX;
             case BOOTS -> BootsScene.PREFIX;
             case PORTAL, PORTAL_LOOSE -> PortalScene.PREFIX;
+            case BALANCE -> BalanceScene.PREFIX;
             default -> null;
         };
     }
@@ -193,6 +195,7 @@ public final class TestScenes {
             case ORBIT -> OrbitScene.removeAll(space);
             case BOOTS -> BootsScene.remove(space, origin);
             case PORTAL, PORTAL_LOOSE -> PortalScene.remove(space);
+            case BALANCE -> BalanceScene.remove(space, origin);
             default -> { }
         }
         return old;

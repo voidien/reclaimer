@@ -114,6 +114,9 @@ public final class ModKeyMappings {
     /** Hides or shows the found black holes' HUD marks (black holes Phase 3). Unbound: most players never need it. */
     public static final KeyMapping TOGGLE_BLACK_HOLE_MARKS = new KeyMapping("key.void_reclaimer.toggle_black_hole_marks",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+    /** Shows or hides the HUD Link Mk II's balance view (docs/design/ui.md, "The balance view"). Unbound, and off each launch. */
+    public static final KeyMapping TOGGLE_BALANCE_VIEW = new KeyMapping("key.void_reclaimer.toggle_balance_view",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
 
     /**
      * Hold to open the module wheel. The key under Esc (grave accent): it was Left Alt until 2026-11-13, but the wheel's screen stopped
@@ -255,6 +258,7 @@ public final class ModKeyMappings {
         event.register(PROSPECTOR_ORE);
         event.register(RELIC_SCAN);
         event.register(TOGGLE_BLACK_HOLE_MARKS);
+        event.register(TOGGLE_BALANCE_VIEW);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(FAR_SCREENS);

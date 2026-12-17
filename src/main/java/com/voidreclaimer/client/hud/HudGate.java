@@ -154,7 +154,7 @@ public final class HudGate {
     }
 
     /** Whether the local player's synced body carries a HUD Link that draws AR ({@link HudLink#drawsAr}), worked out with {@link #fitted}. */
-    static boolean drawsAr() {
+    public static boolean drawsAr() {
         return seen() && seenAr;
     }
 
