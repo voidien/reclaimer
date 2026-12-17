@@ -88,7 +88,7 @@ public final class TestScenes {
     /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
         ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE,
-        PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL, PERF_DISPLAY;
+        PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL, PERF_DISPLAY, PERF_COLLIDE, PERF_FLYBY;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
