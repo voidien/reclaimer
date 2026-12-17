@@ -2,6 +2,105 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-16: 96 answers
+
+- `n1216f-idea-many-ships-scene` Idea: a perf scene with many ships: **Later** Later: stays on the ideas list.
+- `n1216f-da-hold-ground-none-exact` No code for the held body's ground check: no cheaper version is exact: **Keep** Kept as built.
+- `n1216f-da-ship-snapshot-from-sable` If it lands: the copy comes from Sable's own query and box test: **Keep** Kept as built.
+- `n1216f-da-ship-snapshot-two-callers` If it lands: only loose items and spin fields read the copy: **Keep** Kept as built.
+- `n1216f-da-ship-snapshot-loop-only` If it lands: the ship-box copy is used only inside the entity loop: **Keep** Kept as built.
+- `n1216f-da-ship-snapshot-parked` The once-a-tick copy of ship boxes is parked, not merged: no measured gain: **Keep** Kept as built.
+- `n1216f-da-debris-query-keep-query` A rock's body check stays one entity query a rock a tick: **Keep** Kept as built.
+- `n1216c-da-camcost-no-sodium-mixin` No Sodium mixin for the still view's extra graph search: **Keep** Kept as built.
+- `n1216c-da-camcost-fog` The camera's range is applied as fog, not a Sodium mixin: **Keep** Kept as built.
+- `n1216c-da-camcost-range-default` camtest range defaults to full: **Keep** Kept as built.
+- `n1216c-da-camcost-rate` camtest rate: the benchmark's updates a second: **Keep** Kept as built.
+- `n1216b-da-recorder-all-copy` recorder all() returns a copy, not a live view: **Keep** Kept as built.
+- `n1216b-da-recorder-raw-list` TestPlayers recorder keeps a raw everySent() reader: **Keep** Kept as built.
+- `n1216b-da-perfabstress-place` the stress script lives in tools/client-test/: **Keep** Kept as built.
+- `n1216b-da-perfabstress-notdrawn` a stress case that drew nothing is left out: **Keep** Kept as built.
+- `n1216b-da-perfabstress-drawing` perf-ab --stress adds the game's drawing row per case: **Keep** Kept as built.
+- `n1216b-da-perfabstress-copy` perf-ab --stress plays a throwaway copy of vrtest: **Keep** Kept as built.
+- `n1216b-da-perfabstress-only` perf-ab --stress runs only the stress: **Keep** Kept as built.
+- `n1216b-da-cambench-gpu-query` camera benchmark: GPU time from a GL timer query: **Keep** Kept as built.
+- `n1216b-da-cambench-overlay` camera benchmark: three pictures top left: **Keep** Kept as built.
+- `n1216b-da-cambench-sensor-range` camera benchmark: sensor sampling out to 64 blocks: **Keep** Kept as built.
+- `n1216b-da-cambench-not-detached` camera benchmark: the local player is left out of the picture: **Keep** Kept as built.
+- `n1216b-da-cambench-accessor` camera benchmark: the camera is placed through an accessor mixin: **Keep** Kept as built.
+- `n1216b-da-cambench-frame-start` camera benchmark: the real picture draws before the main view: **Keep** Kept as built.
+- `n1216b-da-cambench-debug-camera` camera benchmark: a debug camera, not a placeholder block: **Keep** Kept as built.
+- `n1216b-da-instancing-fallback` AR: without GL 3.3, layers draw shape by shape as before: **Keep** Kept as built.
+- `n1216b-da-instancing-padded-table` AR: one instanced draw per layer over a padded mesh table: **Keep** Kept as built.
+- `n1216b-da-instancing-every-layer` AR: every kept layer is drawn instanced: **Keep** Kept as built.
+- `n1216b-da-waitsince-since-past-end` --since past the log's end exits 2: **Keep** Kept as built.
+- `n1216b-da-waitsince-no-mark` --since-cmd with no mark counts from now, not an error: **Keep** Kept as built.
+- `n1216b-da-waitsince-look-default` look_wait chat counts from the last cmd by default: **Keep** Kept as built.
+- `n1216b-da-waitsince-mark-file` quick.sh cmd keeps its log offset in a file: **Keep** Kept as built.
+- `n1216b-da-perfabhist-two-runs` a side under two runs reads "too few runs" with a hint: **Keep** Kept as built.
+- `n1216b-da-perfabhist-machine` --from-history counts only this machine's runs by default: **Keep** Kept as built.
+- `n1216b-da-perfabhist-dirty` --from-history leaves out runs of uncommitted code: **Keep** Kept as built.
+- `n1216b-da-perfabhist-sweep-only` perf-ab.sh --from-history runs only the sweep: **Keep** Kept as built.
+- `n1216b-da-lookguard-skip` SHIP_LOOKS=skip, or no baseline, lands with a warning: **Keep** Kept as built.
+- `n1216b-da-lookguard-accept` SHIP_LOOKS=accept needs a Looks changed line for each look: **Keep** Kept as built.
+- `n1216b-da-lookguard-keep-same` after a pass the baseline keeps pictures found the same: **Keep** Kept as built.
+- `n1216b-da-lookguard-globs` the look check is due on client code and assets, not src/generated: **Keep** Kept as built.
+- `n1216b-da-lookguard-in-ship` the look check runs inside ship.sh, before landing: **Keep** Kept as built.
+- `n1216b-da-closesref-any-note` a Closes line in any of the branch's notes counts: **Keep** Kept as built.
+- `n1216b-da-closesref-meant` SHIP_UNCLOSED_MEANT=1 lets a name shared by chance through: **Keep** Kept as built.
+- `n1216b-da-closesref-before-commit` the Closes refusal runs before the commit and before a ticket: **Keep** Kept as built.
+- `n1216a-da-lookscene-panels` scene shot hides Jade's and Create's panels with no game code: **Keep** Kept as built.
+- `n1216a-da-lookscene-place` scene shot: 3 back, 2 up, aimed 1.5 over the block: **Keep** Kept as built.
+- `n1216a-da-ciwait-class` the last-sent wait picks payloads by class: **Keep** Kept as built.
+- `n1216a-da-ciwait-timeout` the moved client waits get 100 ticks once the server side holds: **Keep** Kept as built.
+- `n1216a-da-checks-light-print` VR_CHECKS_PRINT shows the light step as a first line: **Keep** Kept as built.
+- `n1216a-da-checks-light-status` a failed light step keeps gradle's status and queues nothing: **Keep** Kept as built.
+- `n1216a-da-checks-light-direct` heavy.sh --checks calls light.sh itself, not ship.sh --precheck: **Keep** Kept as built.
+- `n1215m-da-ccrun-wait-file` quick.sh wait file waits for the file to exist: **Keep** Kept as built.
+- `n1215m-da-ccrun-wait` ccrun: 30 s limit, a timed-out program is left running: **Keep** Kept as built.
+- `n1215m-da-ccrun-files` ccrun: the runner and its files stay on the computer: **Keep** Kept as built.
+- `n1215m-da-ccrun-runner` quick.sh ccrun reads output through a small runner on the computer: **Keep** Kept as built.
+- `n1215m-da-measure-limit` framecost/tickcost: the time limit grows with the measure: **Keep** Kept as built.
+- `n1215m-da-measure-log` quick.sh tickcost reads the client's console log: **Keep** Kept as built.
+- `n1215m-da-measure-defaults` quick.sh framecost/tickcost: the game's own defaults with no N: **Keep** Kept as built.
+- `n1215m-da-wait-chat-new` quick.sh wait chat counts only new lines: **Keep** Kept as built.
+- `n1215m-da-wait-still` quick.sh wait still: 3% fuzz, 20 changed pixels allowed: **Keep** Kept as built.
+- `n1215m-da-wait-screen` quick.sh wait screen checks with gui's F6 pair once a second: **Keep** Kept as built.
+- `n1215m-da-wait-args` quick.sh wait: the limit is the last word when a number: **Keep** Kept as built.
+- `n1215m-da-lookreg-commit` look-regress: the baseline names the last commit that changed src/: **Keep** Kept as built.
+- `n1215m-da-lookreg-tolerance` look-regress: 0.02% tolerance, 0.1% for live body models: **Keep** Kept as built.
+- `n1215m-da-lookreg-scenes` look-regress: two arena scenes only: **Keep** Kept as built.
+- `n1215m-da-lookreg-list` look-regress: every listed screen, whole window, one GUI scale: **Keep** Kept as built.
+- `n1215m-da-perfscene-last` perf_display goes last among the scenes: **Keep** Kept as built.
+- `n1215m-da-perfscene-standin` perf_display: sent straight to the player as a stand-in computer: **Keep** Kept as built.
+- `n1215m-da-perfscene-static` perf_display: a static load: **Keep** Kept as built.
+- `n1215m-da-perfab-whole` perf-ab: the whole check holds the machine once: **Keep** Kept as built.
+- `n1215m-da-perfab-worktrees` perf-ab: reuses or keeps a worktree per commit: **Keep** Kept as built.
+- `n1215m-da-perfab-bimodal` perf-ab: when a side is flagged bimodal: **Keep** Kept as built.
+- `n1215m-da-perfab-verdict` perf-ab: faster or slower only when runs do not overlap, with the odds: **Keep** Kept as built.
+- `n1215m-da-parked-landed` parked report: a branch whose heading is on main reads as landed, listed last: **Keep** Kept as built.
+- `n1215m-da-parked-report` parked_report.py only reports, never removes: **Keep** Kept as built.
+- `n1215m-da-ship-no-wip` ship.sh refuses wip, fixup! and squash! commits: **Keep** Kept as built.
+- `n1215m-da-fault-check` fault.py --check: a missing -- warns in ship.sh, a fault that cannot go in is refused: **Keep** Kept as built.
+- `n1215m-da-arrebuild-rows` AR rebuilds: two new framecost rows (builds, uploads) stay: **Keep** Kept as built.
+- `n1215m-da-arrebuild-write` AR rebuilds: vertices written straight into memory: **Keep** Kept as built.
+- `n1215m-da-arrebuild-dynamic` AR rebuilds: a changed layer keeps DYNAMIC buffers: **Keep** Kept as built.
+- `n1215m-da-arcache-order` AR cache: kept meshes draw before per-frame shapes of the same kind: **Keep** Kept as built.
+- `n1215m-da-arcache-sweep` AR cache: a mesh is freed the first frame its layer is not drawn: **Keep** Kept as built.
+- `n1215m-da-arcache-cull` AR cache: the distance cut works per layer, shape by shape only at the edge: **Keep** Kept as built.
+- `n1215m-da-arcache-change` AR cache: a layer change is seen by comparing its shapes: **Keep** Kept as built.
+- `n1215m-da-ccput-marker` quick.sh ccput finds the open computer by a marker folder: **Keep** Kept as built.
+- `n1215m-da-xt-precheck` xt type refuses text it cannot type whole: **Keep** Kept as built.
+- `n1216e-da-spawnchunks-keep-chosen` A spawn-chunk radius chosen on the create-world screen is kept; only vanilla's default 2 goes to 0: **Keep** Kept as built.
+- `n1216e-da-ambient-sticky` Once a loaded chunk holds a biome with ambient particles, the level looks up biomes as vanilla does until it closes: **Keep** Kept as built.
+- `n1216e-da-balance-combined-weights` The combined line weighs each thruster by its full force: **Keep** Kept as built.
+- `n1216e-da-balance-learned-force` A Propulsion thruster's full force in the balance is only what a Helm has learned: **Keep** Kept as built.
+- `n1216e-da-balance-computer-held` Thrusters a computer holds are listed in the balance too: **Keep** Kept as built.
+- `n1216e-da-balance-protocol` Network protocol goes from 16 to 17 for the balance payloads: **Keep** Kept as built.
+- `n1216e-da-balance-whole-sends` The balance is sent whole 4 times a second while the view is on: **Keep** Kept as built.
+- `n1216e-da-balance-propulsion` Create Propulsion thrusters count in the balance, read at their real push direction: **Keep** Kept as built.
+- `n1216e-da-balance-threshold-const` The 0.5-block off-centre limit is a constant, not a config value: **Keep** Kept as built.
+- `n1216e-da-balance-reach` The balance view shows the ship you look at within your own block reach: **Keep** Kept as built.
+
 ## Moved 2026-12-16: 47 answers
 
 - `n1215l-display-evmon-hollow` What counts as on an object: **Keep as built (recommended)** Kept as built.
