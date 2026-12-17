@@ -82,6 +82,7 @@
     "PropulsionMultiblockDeadManMixin"
   ],
   "client": [
+    "AmbientBiomesMixin",
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
