@@ -19,21 +19,23 @@ import net.minecraft.world.level.Level;
 /**
  * The Feed Card (ship cameras PR 3, {@code cam-feed-card}): used on a Hull Camera it keeps that camera's id ({@link CameraLink}), so it
  * still names the camera after the camera's ship moves or is reassembled; used on another camera it is linked to that one instead, and
- * used in the air while sneaking it forgets its camera. A Video Screen takes the camera from it in PR 4.
+ * used in the air while sneaking it forgets its camera. Used on a Video Screen it gives the screen a copy of its camera as the feed
+ * ({@link #show}; PR 4, {@code cam-screen}).
  */
 public class FeedCardItem extends Item {
     public FeedCardItem(Properties properties) {
         super(properties);
     }
 
-    /** First, so the camera's own right-click (its readout) does not take the click. */
+    /** First, so the camera's or the screen's own right-click (its readout) does not take the click. */
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
-        if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof HullCameraBlockEntity camera)) {
+        var target = context.getLevel().getBlockEntity(context.getClickedPos());
+        if (!(target instanceof HullCameraBlockEntity) && !(target instanceof VideoScreenBlockEntity)) {
             return InteractionResult.PASS;
         }
         if (!context.getLevel().isClientSide()) {
-            Component said = link(stack, camera);
+            Component said = target instanceof HullCameraBlockEntity camera ? link(stack, camera) : show(stack, (VideoScreenBlockEntity) target);
             if (context.getPlayer() != null) {
                 context.getPlayer().displayClientMessage(said, true);
             }
@@ -65,6 +67,21 @@ public class FeedCardItem extends Item {
         return (outcome.equals(CameraRules.RELINKED)
                 ? Component.translatable("message.void_reclaimer.feed_card.relinked", id, had.camera())
                 : Component.translatable("message.void_reclaimer.feed_card." + outcome, id)).withStyle(ChatFormatting.AQUA);
+    }
+
+    /**
+     * Gives the Video Screen {@code screen} (its whole joined screen) a copy of the card's camera as its feed, and what to tell the player;
+     * the card keeps its camera, so one card sets up many screens. A card with no camera changes nothing and says how to link it.
+     */
+    public static Component show(ItemStack card, VideoScreenBlockEntity screen) {
+        CameraLink link = card.get(ModDataComponents.CAMERA_LINK.get());
+        if (link == null || !link.linked()) {
+            return Component.translatable("message.void_reclaimer.feed_card.screen_empty").withStyle(ChatFormatting.GRAY);
+        }
+        boolean same = screen.feed() == link.camera();
+        ScreenJoin.setFeed(screen, link.camera());
+        return Component.translatable(same ? "message.void_reclaimer.feed_card.screen_same" : "message.void_reclaimer.feed_card.screen", link.camera())
+                .withStyle(ChatFormatting.AQUA);
     }
 
     /** Forgets the card's camera; false when it had none. */

@@ -528,6 +528,17 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add(ModItems.HULL_CAMERA.get(), "Hull Camera");
         add(ModItems.FEED_CARD.get(), "Feed Card");
+        add(ModItems.VIDEO_SCREEN.get(), "Video Screen");
+        add("message.void_reclaimer.feed_card.screen", "Screen shows camera %s");
+        add("message.void_reclaimer.feed_card.screen_same", "Screen already shows camera %s");
+        add("message.void_reclaimer.feed_card.screen_empty", "Link the Feed Card to a Hull Camera first");
+        add("message.void_reclaimer.video_screen.readout", "Screen %s by %s: camera %s");
+        add("message.void_reclaimer.video_screen.readout_none", "Screen %s by %s: no feed. Use a linked Feed Card on it");
+        add("goggles.void_reclaimer.video_screen.feed", "Shows camera %s");
+        add("goggles.void_reclaimer.video_screen.no_feed", "No feed");
+        add("goggles.void_reclaimer.video_screen.size", "Size: %s by %s");
+        add("screen.void_reclaimer.video_screen.no_feed", "NO FEED");
+        add("screen.void_reclaimer.video_screen.camera", "CAMERA %s");
         add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
         add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
         add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");
@@ -3237,6 +3248,7 @@ public final class ModLangProvider extends LanguageProvider {
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
         add("replicator.void_reclaimer.description.feed_card", "Carries a Hull Camera's number: use it on a camera to link it. It keeps the camera when its vessel moves or is rebuilt.");
+        add("replicator.void_reclaimer.description.video_screen", "Shows a Hull Camera's picture: use a linked Feed Card on it. Screens side by side join into one picture, up to 8 wide and 6 high.");
         add("replicator.void_reclaimer.description.hull_camera", "A small camera for any face of a vessel, station or rock, looking out from it. Each has a number of its own, and a computer can name it and set how far it sees.");
         add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy. What it draws comes out in it, the black hole's materials and its dust, and it pauses while it is full. It works only while its vessel is loaded: far from you a lit Relay aboard keeps it loaded.");
         add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
@@ -3522,6 +3534,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates.");
         blockLine("hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis.");
         blockLine("hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it.");
+        blockLine("video_screen");
         blockLine("viewport", "A steel-framed window for a hull, sturdier than glass.");
         blockLine("deck_grating", "An open steel floor you can see through, a third of a plate's weight.");
         blockLine("hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door.");

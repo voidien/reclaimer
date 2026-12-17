@@ -72,11 +72,22 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         }
     }
 
-    /** A camera loaded with an id (from disk, or a copy) raises the world's counter past it ({@link CameraIds#atLeast}). */
+    /**
+     * A camera loaded with an id (from disk, or a copy) raises the world's counter past it ({@link CameraIds#atLeast}); every loaded camera
+     * is listed for a Video Screen's computer ({@link LoadedCameras}).
+     */
     @Override
     public void onLoad() {
         super.onLoad();
         raiseCounter();
+        LoadedCameras.add(this);
+    }
+
+    /** Broken or unloaded: it leaves the list a Video Screen's computer reads ({@link LoadedCameras}). */
+    @Override
+    public void setRemoved() {
+        LoadedCameras.remove(this);
+        super.setRemoved();
     }
 
     private void raiseCounter() {

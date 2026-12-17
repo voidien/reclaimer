@@ -302,6 +302,8 @@ block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('hull_camera', 'block/hull_camera.png', 'small camera lens: a cyan glass lens in a dark steel ring, seen head on',
       tile='no', notes='Placeholder: the Sky Sensor texture copied; the model shows its middle 6 x 6 as the lens, hull plating round it.')
+block('video_screen', 'block/video_screen.png', 'dark blue-black glass screen face with faint scanlines, no border',
+      tile='yes', notes='Placeholder: plain dark scanlines, no border, so joined screens look like one face; the other faces are hull plating.')
 block('survey_scanner', 'block/survey_scanner.png', 'dark green-grey sensor block with a lime-green ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it.')
 block('matter_extractor_front', 'block/matter_extractor_front.png', 'heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside', tile='no',

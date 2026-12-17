@@ -289,6 +289,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setLabel(name: string) -> boolean: Names it (an empty name clears it), as any rename of a block does...
 - setRange(blocks: number) -> number: Sets how far it sees, in blocks
 
+## video-screen: Video Screen (void_reclaimer:video_screen)
+- getCameras() -> list: The Hull Cameras loaded now in the screen's dimension, by id, each a...
+- getFeed() -> number or nil: The id of the camera the joined screen shows, or nil when it shows none
+- setFeed([id: number]): Sets the camera the joined screen shows, by its id; nil, 0 or below...
+
 ## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer

@@ -75,6 +75,15 @@ public final class ModRecipeProvider extends RecipeProvider {
                 java.util.stream.Stream.concat(componentInputs(cameraTake).stream(),
                         java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
                 cameraBase, cameraTake), null);
+        // The Video Screen, at the Helm's step beside the camera (cam-recipe): two circuits and glass, at a placeholder price; the glass an
+        // input of its own, as the camera's.
+        DustCost screenBase = DustCost.of(30, 20, 10, 20);
+        Take screenTake = Take.none().circuits(2);
+        output.accept(VoidReclaimer.id("replicator/video_screen"), twoPrices(new ReplicatorRecipe(List.of(new ItemStack(ModItems.VIDEO_SCREEN.get())),
+                ComponentPrices.swap(screenBase, screenTake), 30 * 20, ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                java.util.stream.Stream.concat(componentInputs(screenTake).stream(),
+                        java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
+                screenBase, screenTake), null);
         // The Feed Card, at the Helm's step beside the camera (cam-recipe): a circuit, at the Sensor Card's placeholder price.
         replicator(output, "feed_card", ModItems.FEED_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
