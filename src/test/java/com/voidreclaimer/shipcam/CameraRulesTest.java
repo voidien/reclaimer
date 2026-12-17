@@ -26,6 +26,8 @@ class CameraRulesTest {
         assertEquals(500, CameraRules.raised(3, 500), "a structure's camera far ahead: raised to it");
         assertEquals(20, CameraRules.raised(20, 7), "an id behind the counter leaves it");
         assertEquals(13, CameraRules.nextId(CameraRules.raised(11, 12)), "the next camera after it is past it");
+        assertEquals(CameraRules.MOST_RAISED, CameraRules.raised(3, Integer.MAX_VALUE), "an edited save's huge id: raised only to the cap");
+        assertTrue(CameraRules.nextId(CameraRules.raised(3, Integer.MAX_VALUE)) > 0, "so the next id never wraps round below 1");
     }
 
     @Test
