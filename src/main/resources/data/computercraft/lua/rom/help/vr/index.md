@@ -281,6 +281,14 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setColor(name: string): Dyes it, as a dye does but free
 - setOn(on: boolean): Switches it on or off
 
+## hull-camera: Hull Camera (void_reclaimer:hull_camera)
+- getFacing() -> string: The way it looks, as a side's name (`"up"`, `"north"` and so on)
+- getId() -> number: Its id
+- getLabel() -> string or nil: Its name, or nil when it has none
+- getRange() -> number: How far it sees, in blocks
+- setLabel(name: string) -> boolean: Names it (an empty name clears it), as any rename of a block does...
+- setRange(blocks: number) -> number: Sets how far it sees, in blocks
+
 ## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer

@@ -25,7 +25,7 @@ class BlockItemTooltipsTest {
     private static final List<String> BLOCKS = List.of("airship_envelope", "airship_propeller", "artificial_mass", "asteroid_tug", "backup_core", "bio_engine", "blueprint_printer",
             "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "data_monolith", "deck_grating", "docking_clamp", "dust_tank",
             "electrolyzer", "fabricator", "gondola_hull", "gravity_generator", "greenhouse", "hazard_plating", "heater", "helm", "holo_projector",
-            "hull_battery", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_plating", "hull_truss", "ion_thruster", "iris_hatch",
+            "hull_battery", "hull_camera", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_plating", "hull_truss", "ion_thruster", "iris_hatch",
             "jump_drive", "kinetic_drive_base", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "matter_extractor", "monolith_stone", "payload_chamber",
             "portal_frame", "probe_launcher", "pylon_stone", "quantum_receiver", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
             "relay", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",

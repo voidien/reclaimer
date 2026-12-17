@@ -37,3 +37,4 @@ aero aWornVesselOutlivesARestart
 aero aShipSavedUnderAScriptIsHeld
 aero aVesselSavedMidFlightIsHeldOnItsPropulsion
 aero aBlockIdOutlivesAssemblyAndARestart
+aero aCameraIdOutlivesAssemblyAndARestart
