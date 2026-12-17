@@ -63,20 +63,27 @@ public final class ItemSleepReadoutGameTests {
                     throw new GameTestAssertException("waiting for the still item to sleep");
                 }
             }).thenExecute(() -> {
-                String facts = "still " + ItemSleepReadout.state(still) + " (at tick 5 " + early[0] + "), moving " + ItemSleepReadout.state(moving)
-                        + " (" + moving.getDeltaMovement().length() + " a tick, floor " + ItemRest.STILL_SPEED + "), held " + ItemSleepReadout.state(held)
-                        + ", shell " + ItemSleepReadout.state(shell) + ", overworld " + ItemSleepReadout.state(overworld);
+                // Every state is read once, here, before the held item is let go and the items are discarded: read after that, the
+                // held one no longer reads held.
+                String stillNow = ItemSleepReadout.state(still);
+                String movingNow = ItemSleepReadout.state(moving);
+                String heldNow = ItemSleepReadout.state(held);
+                String shellNow = ItemSleepReadout.state(shell);
+                String overworldNow = ItemSleepReadout.state(overworld);
+                String facts = "still " + stillNow + " (at tick 5 " + early[0] + "), moving " + movingNow
+                        + " (" + moving.getDeltaMovement().length() + " a tick, floor " + ItemRest.STILL_SPEED + "), held " + heldNow
+                        + ", shell " + shellNow + ", overworld " + overworldNow;
                 Map<String, Integer> counts = ItemSleepReadout.counts(all);
                 boolean wasHeld = Holds.isHeld(held);
                 Holds.release(held);
                 all.forEach(ItemEntity::discard);
                 VoidReclaimer.LOGGER.info("ITEMSLEEPREADOUT {} | {}", facts, counts);
                 helper.assertTrue(wasHeld, "the held item was let go of its frame: the test shows nothing");
-                helper.assertTrue(early[0].equals(ItemSleepReadout.WAITING) && ItemSleepReadout.state(still).equals(ItemSleepReadout.ASLEEP),
+                helper.assertTrue(early[0].equals(ItemSleepReadout.WAITING) && stillNow.equals(ItemSleepReadout.ASLEEP),
                         "the still item does not read waiting and then asleep: " + facts);
-                helper.assertTrue(ItemSleepReadout.state(moving).equals(ItemSleepReadout.MOVING) && ItemSleepReadout.state(held).equals(ItemSleepReadout.HELD),
+                helper.assertTrue(movingNow.equals(ItemSleepReadout.MOVING) && heldNow.equals(ItemSleepReadout.HELD),
                         "the moving or the held item reads wrong: " + facts);
-                helper.assertTrue(ItemSleepReadout.state(shell).equals(ItemSleep.KEPT_BY_TAG) && ItemSleepReadout.state(overworld).equals(ItemSleep.KEPT_NOT_ZERO_G),
+                helper.assertTrue(shellNow.equals(ItemSleep.KEPT_BY_TAG) && overworldNow.equals(ItemSleep.KEPT_NOT_ZERO_G),
                         "the shell or the Overworld item is not kept awake by its reason: " + facts);
                 helper.assertTrue(counts.get(ItemSleepReadout.ASLEEP) == 1 && counts.get(ItemSleepReadout.MOVING) == 1 && counts.get(ItemSleepReadout.HELD) == 1
                         && counts.get(ItemSleep.KEPT_BY_TAG) == 1 && counts.get(ItemSleep.KEPT_NOT_ZERO_G) == 1 && counts.get(ItemSleepReadout.WAITING) == 0,
