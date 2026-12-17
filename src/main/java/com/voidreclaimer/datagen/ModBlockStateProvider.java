@@ -514,6 +514,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR);
         simpleBlockItem(ModBlocks.LIGHT_STRIP.get(), strip);
+        // The Hull Camera: a small box on the face it was placed on, its lens on the face away from it, turned as the strip is.
+        var camera = hullCamera();
+        getVariantBuilder(ModBlocks.HULL_CAMERA.get()).forAllStates(state -> {
+            net.minecraft.core.Direction facing = state.getValue(com.voidreclaimer.shipcam.HullCameraBlock.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(camera)
+                    .rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
+        });
+        simpleBlockItem(ModBlocks.HULL_CAMERA.get(), camera);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
@@ -530,6 +539,26 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     }
 
     /** A light strip's model: a panel 2 px thick on the floor, its face up (tint index 0, for a dye), its edges in hull plate. */
+    /** The Hull Camera's model, looking up: a 6 x 6 x 6 px box on the floor, the lens on its top, plating round it. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder hullCamera() {
+        var lens = modLoc("block/hull_camera");
+        var edge = modLoc("block/hull_plating");
+        return models().getBuilder("hull_camera").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", edge).texture("lens", lens).texture("edge", edge)
+                .element().from(5, 0, 5).to(11, 6, 11)
+                .allFaces((direction, builder) -> {
+                    builder.texture(direction == net.minecraft.core.Direction.UP ? "#lens" : "#edge");
+                    if (direction == net.minecraft.core.Direction.UP) {
+                        builder.uvs(5, 5, 11, 11);
+                    } else if (direction == net.minecraft.core.Direction.DOWN) {
+                        builder.uvs(5, 5, 11, 11).cullface(net.minecraft.core.Direction.DOWN);
+                    } else {
+                        builder.uvs(5, 10, 11, 16);
+                    }
+                })
+                .end();
+    }
+
     private net.neoforged.neoforge.client.model.generators.BlockModelBuilder lightStrip(String name, net.minecraft.resources.ResourceLocation face) {
         var edge = modLoc("block/hull_plating");
         return models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
