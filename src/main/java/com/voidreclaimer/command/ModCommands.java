@@ -2159,6 +2159,15 @@ public final class ModCommands {
                                             lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                                             return lines.size();
                                         })))
+                        // The loose items loaded here by where each stands in its sleep (item sleep's census; read only).
+                        .then(Commands.literal("itemsleep")
+                                .executes(ctx -> {
+                                    java.util.List<String> lines = com.voidreclaimer.debug.ItemSleepReadout.lines(ctx.getSource().getLevel());
+                                    for (String line : lines) {
+                                        ctx.getSource().sendSuccess(() -> Component.literal(line), false);
+                                    }
+                                    return lines.size();
+                                }))
                         // Every entity standing in a vessel's plot, which no box search reaches (row n1128o-debug-plot-entities; read only).
                         .then(Commands.literal("plot")
                                 .then(Commands.literal("entities")

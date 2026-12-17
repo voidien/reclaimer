@@ -140,10 +140,33 @@ public final class ItemSleep {
                 item.getId(), Config.ITEM_SLEEP_AFTER_TICKS.get(), Config.ITEM_SLEEP_WAKE_EVERY.get(), () -> canSleep(item));
     }
 
+    /** What keeps a still item awake: its stack is in {@code #void_reclaimer:stays_awake}. */
+    public static final String KEPT_BY_TAG = "the stays_awake tag";
+    /** What keeps a still item awake: it is not in zero-G. */
+    public static final String KEPT_NOT_ZERO_G = "not zero-G";
+    /** What keeps a still item awake: a ship's box is within {@link ItemRest#SHIP_MARGIN} of it. */
+    public static final String KEPT_NEAR_SHIP = "near a ship";
+
     /** The slower facts: not kept awake by its tag, in zero-G, no ship near. The cheap ones first. */
     private static boolean canSleep(ItemEntity item) {
-        return !item.getItem().is(ModTags.STAYS_AWAKE) && ModDimensions.isDeepSpace(item.level()) && !ItemRest.nearShip(item)
-                && ZeroGravity.isZeroG(item);
+        return keptAwakeBy(item) == null;
+    }
+
+    /**
+     * Which of the slower facts keeps {@code item} awake ({@link #KEPT_BY_TAG}, {@link #KEPT_NOT_ZERO_G}, {@link #KEPT_NEAR_SHIP}), the
+     * first in the order they are read, or null when none does. The sleep reads it, and so does {@code debug itemsleep}.
+     */
+    public static String keptAwakeBy(ItemEntity item) {
+        if (item.getItem().is(ModTags.STAYS_AWAKE)) {
+            return KEPT_BY_TAG;
+        }
+        if (!ModDimensions.isDeepSpace(item.level())) {
+            return KEPT_NOT_ZERO_G;
+        }
+        if (ItemRest.nearShip(item)) {
+            return KEPT_NEAR_SHIP;
+        }
+        return ZeroGravity.isZeroG(item) ? null : KEPT_NOT_ZERO_G;
     }
 
     @SubscribeEvent
