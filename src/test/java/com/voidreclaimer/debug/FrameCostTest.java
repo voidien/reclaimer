@@ -87,7 +87,29 @@ class FrameCostTest {
                         + " 6.00 ms worst; ours 300.0 µs mean (2.00% of the frame), 450.0 µs worst, in 2 paths",
                 "  big: 200.0 µs mean, 400.0 µs worst, 1.00 calls a frame, 1.33% of the frame",
                 "  small: 100.0 µs mean, 150.0 µs worst, 1.00 calls a frame, 0.67% of the frame",
-                "Not run in these frames (2): idle, asleep"), twoFrames().lines(List.of("small", "idle", "big", "asleep"), -1));
+                "Not run in these frames (2): idle, asleep",
+                "The game's drawing of a frame: 4.00 ms median, 6.00 ms at the 99th percentile, 0 of 2 frames over twice the median",
+                "Each frame's drawing, µs, in order: 4000 6000"), twoFrames().lines(List.of("small", "idle", "big", "asleep"), -1));
+    }
+
+    @Test
+    void theDrawingsMedianAndNinetyNinthPercentileAreByNearestRankAndAHitchIsOverTwiceTheMedian() {
+        FrameCost.Tally tally = new FrameCost.Tally();
+        for (int i = 1; i <= 100; i++) {
+            tally.endFrame(16_000_000L, i == 50 ? 30_000_000L : i * 100_000L);
+        }
+        // Drawings 0.1 to 10.0 ms but the 50th, 30 ms: sorted, the 50th is 5.1 ms and the 99th 10.0 ms.
+        assertEquals(5_100_000L, tally.renderAt(0.5));
+        assertEquals(10_000_000L, tally.renderAt(0.99));
+        assertEquals("The game's drawing of a frame: 5.10 ms median, 10.00 ms at the 99th percentile, 1 of 100 frames over twice the median",
+                tally.spread().get(0));
+        assertTrue(tally.spread().get(1).startsWith("Each frame's drawing, µs, in order: 100 200 300"), tally.spread().get(1));
+        assertEquals(0L, new FrameCost.Tally().renderAt(0.5));
+    }
+
+    @Test
+    void chatKeepsItsLinesWithoutTheSpread() {
+        assertTrue(twoFrames().lines(List.of("small"), 1).stream().noneMatch(line -> line.startsWith("Each frame")));
     }
 
     @Test
