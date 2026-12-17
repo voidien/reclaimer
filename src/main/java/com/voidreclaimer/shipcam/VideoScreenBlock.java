@@ -2,12 +2,16 @@ package com.voidreclaimer.shipcam;
 
 import com.mojang.serialization.MapCodec;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.hold.FrameLook;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -81,53 +85,52 @@ public class VideoScreenBlock extends BaseEntityBlock {
     }
 
     /**
-     * Placed by a player looking down more steeply than {@link #FLAT_PITCH}, it lies on a floor, its up edge the way they look, as a map on
-     * a table in front of them; looking up as steeply, it hangs on a ceiling, its up edge toward them, which is the top of their view
-     * looking up; else it stands on a wall facing them. By the look, not the face clicked, so a wall is built up by clicking the top of
-     * the screen below, as CC monitors are. A sneaking player places it by the face clicked instead (the owner's answer to
+     * Placed by a player, it lies by the player's own frame (the owner's idea {@code n1217h-idea-screen-own-frame}), where their up is
+     * their hold's (mag boots on a ship's wall or ceiling) or else the frame's: looking down more steeply than {@link #FLAT_PITCH} it
+     * lies on their floor, its up edge the way they look, as a map on a table in front of them; looking up as steeply, it hangs on their
+     * ceiling, its up edge toward them, which is the top of their view looking up; else it stands on the wall ahead, facing them
+     * ({@link ScreenPlane#outByLook}, {@link ScreenPlane#hanging}). By the look, not the face clicked, so a wall is built up by clicking
+     * the top of the screen below, as CC monitors are. A sneaking player places it by the face clicked instead (the owner's answer to
      * {@code n1217h-camscreen-place-by-look}): on the top of a block it lies on a floor, under one it hangs on a ceiling, on a side it
-     * stands on that wall facing out of it; a floor's or a ceiling's up edge still comes from the look, as above.
+     * stands on that wall facing out of it; a floor's or a ceiling's up edge still comes from the look, as above. All in the frame of the
+     * ship the clicked block is on (the world's for none), so a deck tilted or rolled gets the screen its crew means.
      */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction look = context.getHorizontalDirection();
-        AttachFace face;
-        Direction wall = look.getOpposite();
         Player player = context.getPlayer();
-        if (player != null && player.isSecondaryUseActive()) {
-            Direction clicked = context.getClickedFace();
-            face = clicked == Direction.UP ? AttachFace.FLOOR : clicked == Direction.DOWN ? AttachFace.CEILING : AttachFace.WALL;
-            if (face == AttachFace.WALL) {
-                wall = clicked;
-            }
-        } else {
-            float pitch = pitchInFrame(context);
-            face = pitch > FLAT_PITCH ? AttachFace.FLOOR : pitch < -FLAT_PITCH ? AttachFace.CEILING : AttachFace.WALL;
+        if (player == null) {
+            return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         }
-        return switch (face) {
-            case FLOOR -> defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look);
-            case CEILING -> defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look.getOpposite());
-            case WALL -> defaultBlockState().setValue(FACING, wall);
-        };
+        SubLevel ship = Ships.shipAt(context.getLevel(), context.getClickedPos());
+        Vec3 view = inFrame(ship, player.getViewVector(1.0f));
+        Vec3 viewTop = inFrame(ship, viewTopInWorld(player));
+        Vec3 worldUp = Holds.worldUp(player);
+        Direction up = worldUp == null ? Direction.UP : Direction.getNearest(inFrame(ship, worldUp));
+        Direction out = player.isSecondaryUseActive() ? context.getClickedFace()
+                : ScreenPlane.outByLook(view, up, Math.sin(Math.toRadians(FLAT_PITCH)));
+        ScreenPlane.Hanging hanging = ScreenPlane.hanging(out, view, up, viewTop);
+        return defaultBlockState().setValue(FACE, hanging.face()).setValue(FACING, hanging.facing());
+    }
+
+    /** {@code world}, a way in the world, in the frame of {@code ship} (the world's own for none). */
+    private static Vec3 inFrame(@Nullable SubLevel ship, Vec3 world) {
+        return ship == null ? world : ship.logicalPose().transformNormalInverse(world);
     }
 
     /**
-     * How far down {@code context}'s player looks, in degrees, in the frame of the ship the clicked block is on (the world's for none):
-     * Sable already turns {@link BlockPlaceContext#getHorizontalDirection} into that frame, so floor, wall or ceiling is chosen in the
-     * same frame as the up edge, and a deck tilted or rolled gets the screen its crew means.
+     * The top of {@code player}'s view in the world: a held player's from its look in its hold's frame ({@link FrameLook#viewUp}), as
+     * its camera rolls to it; any other's vanilla's, square to its look and up at a level one.
      */
-    static float pitchInFrame(BlockPlaceContext context) {
-        Player player = context.getPlayer();
-        if (player == null) {
-            return 0;
+    static Vec3 viewTopInWorld(Player player) {
+        Hold hold = Holds.of(player);
+        Pose3dc pose = hold == null || hold.look == null ? null : Holds.pose(player.level(), hold.ship);
+        if (pose == null) {
+            return player.getUpVector(1.0f);
         }
-        Vec3 view = player.getViewVector(1.0f);
-        SubLevel ship = Ships.shipAt(context.getLevel(), context.getClickedPos());
-        if (ship != null) {
-            view = ship.logicalPose().transformNormalInverse(view);
-        }
-        return (float) Math.toDegrees(Math.asin(Mth.clamp(-view.y, -1.0, 1.0)));
+        Vec3 top = FrameLook.viewUp(Holds.lookBasis(hold), hold.look.yaw(), hold.look.pitch());
+        Vector3d world = pose.orientation().transform(new Vector3d(top.x, top.y, top.z));
+        return new Vec3(world.x, world.y, world.z);
     }
 
     /** Placed by a player: it joins the screens beside it ({@link ScreenJoin#placed}). */
