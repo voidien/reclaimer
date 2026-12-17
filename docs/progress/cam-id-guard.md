@@ -1,0 +1,11 @@
+## Ship cameras: no two cameras share an id (2026-12-17, cam-id-guard)
+- Fixes the two id issues cam-block's review found (Opus, 2026-12-17), before `cam-screen` finds cameras by id; deletes `docs/known-issues/camera-counter-behind-disk.md` and `camera-id-copied-on-place.md`.
+- **The counter catches up with ids already in the world:** a camera that turns up holding an id (read from disk, or data loaded into one already in a level: a copy, Sable setting a ship down) raises the world's counter to at least it (`CameraIds.atLeast`, pure `CameraRules.raised`; `HullCameraBlockEntity.onLoad` and `loadAdditional`). A camera whose chunk was written before a crash lost the counter's last steps, or one a structure brought in with a far id, can no longer share its id with a new camera.
+- **A camera placed from an item gets a new id** even when the item carried another camera's saved data (a creative copy, a schematic printed in creative): `setPlacedBy` now gives one (`giveNewId`). Sable's assembly, contraptions and the portal crossing load data with no placing, so they keep theirs (`aCameraIdOutlivesAssemblyAndARestart`).
+- **`existingId()`**: the id without giving one, for later readers that only list cameras (the screen's `getCameras`, a Control Panel row), as the review's nit asked.
+- Tests: `CameraRulesTest.aCounterIsRaisedPastAnIdAlreadyInTheWorld`; `eachHullCameraHasAnIdOfItsOwnAndACopyKeepsIt` now also places a camera from an item over copied data (a new id) and loads a far id into one (the counter follows); new `aCameraLoadedPastTheCounterRaisesItForEveryDimension` (a camera read from disk through `loadStatic` raises the counter by its `onLoad`; cameras in the Overworld and deep space after it get ids past it and apart, the review's nit on one counter for every dimension). Faults: `~/Projects/reclaimer-audit/cameras-1216/cam-id-guard/faults.txt` (5).
+- Left: `/clone` keeps a camera's id (no placing), so a cloned camera shares its source's; a creative tool, left as is.
+- Not seen in a client: nothing a player sees changes.
+
+## Decisions pending (for the owner)
+- (n1217a-da-camid-placed-new) Decided alone: a camera placed from an item always gets a new id, even when the item carries another camera's data: a placed camera is a new camera (as `n1216i-da-camblock-new-id`), and a copy that kept its id would make two cameras with one id.

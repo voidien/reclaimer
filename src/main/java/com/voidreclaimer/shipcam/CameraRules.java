@@ -19,6 +19,15 @@ public final class CameraRules {
     }
 
     /**
+     * The counter after a camera with id {@code seen} turned up (loaded from disk, copied in by a structure): at least {@code seen}, so
+     * the next id given is past every id already in the world, whatever was saved when (the counter is written with the level, a
+     * camera's chunk as soon as it unloads).
+     */
+    public static int raised(int last, int seen) {
+        return Math.max(Math.max(last, NO_ID), seen);
+    }
+
+    /**
      * The range a script's {@code asked} becomes: at least {@link #MIN_RANGE} and at most {@code limit} (itself at least
      * {@link #MIN_RANGE}).
      */

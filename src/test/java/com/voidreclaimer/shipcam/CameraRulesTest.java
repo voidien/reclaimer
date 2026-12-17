@@ -21,6 +21,14 @@ class CameraRulesTest {
     }
 
     @Test
+    void aCounterIsRaisedPastAnIdAlreadyInTheWorld() {
+        assertEquals(12, CameraRules.raised(11, 12), "a camera written before a crash lost the counter's step: raised to it");
+        assertEquals(500, CameraRules.raised(3, 500), "a structure's camera far ahead: raised to it");
+        assertEquals(20, CameraRules.raised(20, 7), "an id behind the counter leaves it");
+        assertEquals(13, CameraRules.nextId(CameraRules.raised(11, 12)), "the next camera after it is past it");
+    }
+
+    @Test
     void aRangeIsClampedToTheLimitAndToOneBlock() {
         assertEquals(96, CameraRules.clampRange(200, 96), "over the limit: the limit");
         assertEquals(40, CameraRules.clampRange(40, 96), "within it: as asked");
