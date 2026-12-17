@@ -527,6 +527,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.waypoint.too_far", "No waypoint made: that point is too far away");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add(ModItems.HULL_CAMERA.get(), "Hull Camera");
+        add(ModItems.FEED_CARD.get(), "Feed Card");
+        add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
+        add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
+        add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");
+        add("message.void_reclaimer.feed_card.cleared", "Feed Card cleared");
+        add("tooltip.void_reclaimer.feed_card.empty", "Use it on a Hull Camera to link it");
+        add("tooltip.void_reclaimer.feed_card.linked", "Linked to camera %s");
+        add("tooltip.void_reclaimer.feed_card.linked_named", "Linked to camera %s: %s");
+        add("tooltip.void_reclaimer.feed_card.clear", "Sneak and use it in the air to clear it");
         add("message.void_reclaimer.hull_camera.readout", "Camera %s: sees %s blocks");
         add("message.void_reclaimer.hull_camera.readout_one", "Camera %s: sees %s block");
         add("goggles.void_reclaimer.hull_camera.id", "Camera %s");
@@ -3226,6 +3235,7 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
+        add("replicator.void_reclaimer.description.feed_card", "Carries a Hull Camera's number: use it on a camera to link it. It keeps the camera when its vessel moves or is rebuilt.");
         add("replicator.void_reclaimer.description.hull_camera", "A small camera for any face of a vessel, station or rock, looking out from it. Each has a number of its own, and a computer can name it and set how far it sees.");
         add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy. What it draws comes out in it, the black hole's materials and its dust, and it pauses while it is full. It works only while its vessel is loaded: far from you a lit Relay aboard keeps it loaded.");
         add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
