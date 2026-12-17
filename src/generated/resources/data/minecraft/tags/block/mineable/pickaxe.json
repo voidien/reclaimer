@@ -83,6 +83,7 @@
     "void_reclaimer:deck_grating_slab",
     "void_reclaimer:hull_lamp",
     "void_reclaimer:hull_camera",
+    "void_reclaimer:video_screen",
     "void_reclaimer:light_strip",
     "void_reclaimer:wired_hull_plate",
     "void_reclaimer:wired_conduit",

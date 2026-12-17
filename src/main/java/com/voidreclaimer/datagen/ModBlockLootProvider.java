@@ -100,6 +100,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelfCarryingUnread(ModBlocks.MATTER_EXTRACTOR.get());
         dropSelf(ModBlocks.LIGHT_STRIP.get());
         dropSelf(ModBlocks.HULL_CAMERA.get());
+        dropSelf(ModBlocks.VIDEO_SCREEN.get());
         dropSelf(ModBlocks.CARGO_RAILGUN.get());
         dropSelf(ModBlocks.RAILGUN_CATCHER.get());
         dropSelfCarryingUnread(ModBlocks.DATA_MONOLITH.get());

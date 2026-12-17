@@ -610,6 +610,15 @@ A small camera on any face of a vessel, station or rock, looking out from the fa
 | `getRange()` | how far it sees, in blocks: its own range, or the config's `hullCamera.cameraDefaultRange` (64) until one is set |
 | `setRange(blocks)` | sets how far it sees, kept between 1 and the config's `hullCamera.cameraRangeLimit` (96); returns the range it took |
 
+## Video Screen (`VideoScreenPeripheral`)
+A plain screen that shows a Hull Camera's picture. Screens placed side by side in one plane, facing the same way, join into one screen up to 8 wide by 6 high, as CC monitors do, and the joined screen shows one camera, its feed; any screen of it answers for all of it. A linked Feed Card used on it sets the feed too. Until the camera plan's `cam-feeds` brings the video, it shows only the camera's number, or NO FEED.
+
+| Function | Returns |
+|---|---|
+| `getFeed()` | the id of the camera the joined screen shows, or nil when it shows none |
+| `setFeed(id)` | sets the camera the joined screen shows, by its id; nil, 0 or below clears it. The camera need not be loaded |
+| `getCameras()` | the Hull Cameras loaded now in the screen's dimension, by id: a list of tables `{id=, label=, x=, y=, z=}`, `label` nil when it has none and `x`, `y`, `z` the block the camera is in in the world (aboard a vessel, where the vessel holds it now). A camera with no id yet (set by a command) is left out |
+
 ## Wired Hull Plate and Wired Conduit (`WiredPlatePeripheral`)
 A hull plate with a wire in it, and the thin conduit that is the same wire in a pipe (it is the same block entity, so one set of functions reads both): Forge Energy put into one runs on through the wired blocks it touches and into any lamp, Relay or battery that touches them. It carries power and never drains a machine.
 

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "void_reclaimer:block/video_screen",
+    "side": "void_reclaimer:block/hull_plating",
+    "top": "void_reclaimer:block/hull_plating"
+  }
+}

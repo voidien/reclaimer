@@ -497,6 +497,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
             com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)
                     .sound(SoundType.METAL).noOcclusion());
+    /** The Video Screen: shows a Hull Camera's feed; screens side by side join into one picture up to 8 by 6 (ship cameras PR 4). */
+    public static final DeferredBlock<com.voidreclaimer.shipcam.VideoScreenBlock> VIDEO_SCREEN = BLOCKS.registerBlock("video_screen",
+            com.voidreclaimer.shipcam.VideoScreenBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5f, 6.0f)
+                    .sound(SoundType.METAL));
 
     /** A hull plate with a wire in it: carries Forge Energy through a ship's hull to what touches it (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredPlateBlock> WIRED_HULL_PLATE = BLOCKS.registerBlock("wired_hull_plate",
