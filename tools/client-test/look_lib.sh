@@ -14,6 +14,8 @@
 # before look_init (look.sh sets them from its flags):
 #   LOOK_PREFIX=NAME      the shots' prefix (default: the branch name, so two PRs never overwrite each other's shots)
 #   LOOK_SAVE=WORLD       copy run/saves/WORLD aside now and put it back when the client has stopped (a look at a LIVE screen changes the save)
+#   LOOK_WORLD=DIR        with LOOK_SAVE: play in a copy of the world in DIR instead of the checkout's own save, which goes back after
+#                         (the look check's pinned world: a checkout's own milestones and hints never show; n1217h-idea-look-clean-progress)
 #   LOOK_KEEP="FILE ..."  copy these files aside and put them back at the end (a config a look edits)
 #   LOOK_NOJEI=1          start with JEI's item list and bookmarks off (its config's overlaysEnabled, put back at the end)
 #   LOOK_WINDOW=WxH       a smaller window than 1280x720 (it ends with the client); the crops and points follow it. A failed resize stops the look
@@ -68,6 +70,12 @@ look_init() {
         [ -d "$LOOK_ROOT/run/saves/$LOOK_SAVE" ] || { echo "look_init: no save run/saves/$LOOK_SAVE to copy aside" >&2; return 1; }
         cp -a "$LOOK_ROOT/run/saves/$LOOK_SAVE" "$LOOK_TMP/save" || return 1
         LOOK_SAVE_KEPT=1
+    fi
+    if [ -n "${LOOK_WORLD:-}" ]; then
+        [ -n "$LOOK_SAVE_KEPT" ] || { echo "look_init: LOOK_WORLD needs LOOK_SAVE, so the checkout's own save goes back" >&2; return 1; }
+        [ -d "$LOOK_WORLD" ] || { echo "look_init: no world $LOOK_WORLD" >&2; return 1; }
+        rm -rf "$LOOK_ROOT/run/saves/$LOOK_SAVE" && cp -a "$LOOK_WORLD" "$LOOK_ROOT/run/saves/$LOOK_SAVE" \
+            && rm -f "$LOOK_ROOT/run/saves/$LOOK_SAVE/session.lock" || return 1
     fi
     for f in ${LOOK_KEEP:-}; do look_keep "$f"; done
     trap look_done EXIT
