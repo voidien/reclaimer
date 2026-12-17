@@ -260,6 +260,16 @@ public final class VideoScreenGameTests {
                 looking = placed(player, 30, pos.above(8));
                 helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL && looking.getValue(VideoScreenBlock.FACING) == Direction.NORTH,
                         "looking south and a little down, the screen is " + looking + ", not a wall one facing north");
+                player.setShiftKeyDown(true);
+                looking = placed(player, 0, pos.above(8), Direction.UP);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.FLOOR && looking.getValue(VideoScreenBlock.FACING) == Direction.SOUTH,
+                        "sneaking, looking level south at a block's top, the screen is " + looking + ", not a floor one with its up edge south");
+                looking = placed(player, 80, pos.above(8), Direction.DOWN);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.CEILING && looking.getValue(VideoScreenBlock.FACING) == Direction.NORTH,
+                        "sneaking, looking south and down at a block's underside, the screen is " + looking + ", not a ceiling one with its up edge north");
+                looking = placed(player, 80, pos.above(8), Direction.EAST);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL && looking.getValue(VideoScreenBlock.FACING) == Direction.EAST,
+                        "sneaking, looking south and down at a block's east side, the screen is " + looking + ", not a wall one facing east");
             } finally {
                 TestPlayers.remove(player);
             }
@@ -350,9 +360,14 @@ public final class VideoScreenGameTests {
 
     /** The state a Video Screen placed by {@code player}, looking {@code pitch} degrees down, against the top of {@code against} takes. */
     private static BlockState placed(ServerPlayer player, float pitch, BlockPos against) {
+        return placed(player, pitch, against, Direction.UP);
+    }
+
+    /** The state a Video Screen placed by {@code player}, looking {@code pitch} degrees down, against {@code side} of {@code against} takes. */
+    private static BlockState placed(ServerPlayer player, float pitch, BlockPos against, Direction side) {
         player.setXRot(pitch);
         ItemStack stack = new ItemStack(ModItems.VIDEO_SCREEN.get());
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(against), Direction.UP, against, false);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(against).relative(side, 0.5), side, against, false);
         return ModBlocks.VIDEO_SCREEN.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit));
     }
 

@@ -84,16 +84,32 @@ public class VideoScreenBlock extends BaseEntityBlock {
      * Placed by a player looking down more steeply than {@link #FLAT_PITCH}, it lies on a floor, its up edge the way they look, as a map on
      * a table in front of them; looking up as steeply, it hangs on a ceiling, its up edge toward them, which is the top of their view
      * looking up; else it stands on a wall facing them. By the look, not the face clicked, so a wall is built up by clicking the top of
-     * the screen below, as CC monitors are.
+     * the screen below, as CC monitors are. A sneaking player places it by the face clicked instead (the owner's answer to
+     * {@code n1217h-camscreen-place-by-look}): on the top of a block it lies on a floor, under one it hangs on a ceiling, on a side it
+     * stands on that wall facing out of it; a floor's or a ceiling's up edge still comes from the look, as above.
      */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction look = context.getHorizontalDirection();
-        float pitch = pitchInFrame(context);
-        return pitch > FLAT_PITCH ? defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look)
-                : pitch < -FLAT_PITCH ? defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look.getOpposite())
-                : defaultBlockState().setValue(FACING, look.getOpposite());
+        AttachFace face;
+        Direction wall = look.getOpposite();
+        Player player = context.getPlayer();
+        if (player != null && player.isSecondaryUseActive()) {
+            Direction clicked = context.getClickedFace();
+            face = clicked == Direction.UP ? AttachFace.FLOOR : clicked == Direction.DOWN ? AttachFace.CEILING : AttachFace.WALL;
+            if (face == AttachFace.WALL) {
+                wall = clicked;
+            }
+        } else {
+            float pitch = pitchInFrame(context);
+            face = pitch > FLAT_PITCH ? AttachFace.FLOOR : pitch < -FLAT_PITCH ? AttachFace.CEILING : AttachFace.WALL;
+        }
+        return switch (face) {
+            case FLOOR -> defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look);
+            case CEILING -> defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look.getOpposite());
+            case WALL -> defaultBlockState().setValue(FACING, wall);
+        };
     }
 
     /**
