@@ -10,6 +10,12 @@
 - **Known issue (for the screen PR):** a copy of a camera's saved data (a creative pick-block copy with its data, a Create schematic printed in creative) keeps its id, so two cameras can share one; which a feed shows is for `cam-screen` or `cam-feeds` to settle.
 - Not seen in a client: the model, the placeholder texture, the right-click line and the goggle lines were not looked at; the camera's picture comes in PR 5, and a look then covers all of it.
 
+- Review (Opus, 2026-12-17): no must-fix. Left (each fixed in a follow-up before `cam-screen`):
+  - Left: the counter can fall behind an id already on disk (a crash before autosave, or a structure's id): `docs/known-issues/camera-counter-behind-disk.md`.
+  - Left: a camera placed from an item carrying a camera's data keeps its id: `docs/known-issues/camera-id-copied-on-place.md`.
+  - Left (nit): no test places cameras in two dimensions to show the one counter covers both.
+  - Left (nit, for later PRs): `HullCameraBlockEntity.id()` may give an id when read; a reader that must not (the screen's `getCameras`, a Control Panel row) needs a getter that gives none, as `BlockIdentity.existing()` does.
+
 ## Decisions pending (for the owner)
 - (n1216i-da-camblock-config-ids) The config's ids: section `hullCamera`, options `cameraDefaultRange` (64, 1 to 512) and `cameraRangeLimit` (96, 1 to 512). Config ids are the owner's call; these are clear and leave `camera` to the client config's camera section.
 - (n1216i-da-camblock-min-range) `setRange` below 1 block (0, negative) gives 1, not an error: a script that clamps to nothing still gets a working camera.
