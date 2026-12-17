@@ -104,6 +104,8 @@ item(G, 'cutting_torch', 'a long industrial cutting torch with a blue flame tip'
 item(G, 'minds_eye', 'a single round dark lens in a brass ring, a faint blue point at its centre')
 item(G, 'seed_vault', 'a sealed frosted steel canister with a small green seedling stamped on it')
 item(G, 'sensor_card', 'a flat dark card with a cyan circuit line and a brass contact strip')
+item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',
+     notes='Placeholder: the Sensor Card texture copied.')
 item(G, 'probe_casing', 'a narrow dark capsule shell with fins, empty')
 item(G, 'launcher_coil', 'a heavy ring of copper windings on a dark core')
 item(G, 'data_core', 'small dark crystal block in a scarred metal cage, faint cyan glow')
@@ -300,6 +302,8 @@ block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('hull_camera', 'block/hull_camera.png', 'small camera lens: a cyan glass lens in a dark steel ring, seen head on',
       tile='no', notes='Placeholder: the Sky Sensor texture copied; the model shows its middle 6 x 6 as the lens, hull plating round it.')
+block('video_screen', 'block/video_screen.png', 'dark blue-black glass screen face with faint scanlines, no border',
+      tile='yes', notes='Placeholder: plain dark scanlines, no border, so joined screens look like one face; the other faces are hull plating.')
 block('survey_scanner', 'block/survey_scanner.png', 'dark green-grey sensor block with a lime-green ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it.')
 block('matter_extractor_front', 'block/matter_extractor_front.png', 'heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside', tile='no',

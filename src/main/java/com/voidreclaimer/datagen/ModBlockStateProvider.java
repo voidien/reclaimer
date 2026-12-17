@@ -523,6 +523,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
         });
         simpleBlockItem(ModBlocks.HULL_CAMERA.get(), camera);
+        // The Video Screen: a cube in hull plate, its dark screen on the face toward the viewer; joined screens draw one picture over
+        // their faces (client/render/VideoScreenRenderer).
+        var screen = models().orientable("video_screen", modLoc("block/hull_plating"), modLoc("block/video_screen"), modLoc("block/hull_plating"));
+        horizontalBlock(ModBlocks.VIDEO_SCREEN.get(), screen);
+        simpleBlockItem(ModBlocks.VIDEO_SCREEN.get(), screen);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

@@ -355,6 +355,9 @@ jobs:
       - name: A Hull Camera's id outlives its ship's assembly and a restart
         run: tools/restart-test.sh aero aCameraIdOutlivesAssemblyAndARestart
 
+      - name: A Video Screen's feed and join outlive its ship's assembly and a restart
+        run: tools/restart-test.sh aero aScreenKeepsItsFeedAndJoinThroughAssemblyAndARestart
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

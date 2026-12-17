@@ -30,7 +30,7 @@ class BlockItemTooltipsTest {
             "portal_frame", "probe_launcher", "pylon_stone", "quantum_receiver", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
             "relay", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
             "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "storage_link_cable", "survey_scanner", "swarm_dish", "terraforming_spire", "tether_anchor",
-            "uplink_seat", "vessel_sensor", "viewport", "wired_conduit", "wired_hull_plate");
+            "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
     private static final String BLOCK = "block.void_reclaimer.fabricator";

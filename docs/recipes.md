@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-221 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+223 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
 
 ## Replicator
 
@@ -199,6 +199,7 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `blueprint_printer` | Blueprint Printer | blocks | 34 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit | 50 / 40 / 20 / 60 |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 40 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 60 / 40 / 30 / 40 |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 28 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 10 / 60 |  |  |
+| `feed_card` | Feed Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit | 10 / 10 / 0 / 5 |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |  |
 | `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate | 30 / 20 / 40 / 20 |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit | 40 / 30 / 20 / 50 |  |  |
@@ -214,6 +215,7 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 80 / 60 / 40 / 100 |  |  |
 | `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 60 / 10 / 30 |  |  |
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell | 60 / 50 / 40 / 50 |  |  |
+| `video_screen` | Video Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
 | `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Ship up |
 | `orbital_computer` | Orbital Computer | modules | 40 / 50 / 20 / 40 | 90 s | 1 #?, 1 Void Alloy |  | 1 |  |

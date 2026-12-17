@@ -38,3 +38,4 @@ aero aShipSavedUnderAScriptIsHeld
 aero aVesselSavedMidFlightIsHeldOnItsPropulsion
 aero aBlockIdOutlivesAssemblyAndARestart
 aero aCameraIdOutlivesAssemblyAndARestart
+aero aScreenKeepsItsFeedAndJoinThroughAssemblyAndARestart

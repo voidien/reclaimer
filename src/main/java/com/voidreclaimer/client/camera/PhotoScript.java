@@ -191,9 +191,15 @@ public final class PhotoScript {
                 .then(Commands.literal("face").then(Commands.argument("yaw", FloatArgumentType.floatArg())
                         .then(Commands.argument("pitch", FloatArgumentType.floatArg(-90f, 90f)).executes(c -> {
                             float yaw = FloatArgumentType.getFloat(c, "yaw"), pitch = FloatArgumentType.getFloat(c, "pitch");
-                            face(Minecraft.getInstance(), yaw, pitch);
+                            face(Minecraft.getInstance(), yaw, pitch, false);
                             return 1;
-                        }))))
+                        })
+                        // `face <yaw> <pitch> body`: the body and head turned to it too, at once. Standing still, a body that faces by its
+                        // body yaw (the Mech) keeps up to 50 degrees of whatever turn came before, so a sheet's front was not the same twice.
+                        .then(Commands.literal("body").executes(c -> {
+                            face(Minecraft.getInstance(), FloatArgumentType.getFloat(c, "yaw"), FloatArgumentType.getFloat(c, "pitch"), true);
+                            return 1;
+                        })))))
                 .then(Commands.literal("particles").executes(c -> particles()))
                 // The held item's tooltip as text, or any item's ("minecraft:stick", or with components in brackets as /give takes).
                 .then(Commands.literal("tooltip").executes(c -> tooltip(null))
@@ -307,12 +313,18 @@ public final class PhotoScript {
     }
 
     /** Turns the player's own view, as the mouse would: a {@code /tp} to turn would also move a body in flight back to where the server last had it. */
-    private static void face(Minecraft mc, float yaw, float pitch) {
+    private static void face(Minecraft mc, float yaw, float pitch, boolean body) {
         if (mc.player != null) {
             mc.player.setYRot(yaw);
             mc.player.setXRot(pitch);
             mc.player.yRotO = yaw;
             mc.player.xRotO = pitch;
+            if (body) {
+                mc.player.yBodyRot = yaw;
+                mc.player.yBodyRotO = yaw;
+                mc.player.yHeadRot = yaw;
+                mc.player.yHeadRotO = yaw;
+            }
         }
     }
 

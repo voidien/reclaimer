@@ -1148,6 +1148,74 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A Video Screen reads and sets its joined screen's feed (nil, 0 and below clear it), and lists the loaded cameras of its dimension
+     * that have an id, with their names and places: never one of another dimension, never one with no id yet, and listing gives none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theVideoScreenIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(277_050, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.VideoScreenPeripheral();
+            BlockPos named = pos.west(2), unread = pos.west(4), overworld = helper.absolutePos(new BlockPos(1, 2, 1));
+            for (BlockPos p : new BlockPos[] {pos, pos.east(), named, unread}) {
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            for (BlockPos p : new BlockPos[] {pos, pos.east()}) {
+                var state = ModBlocks.VIDEO_SCREEN.get().defaultBlockState();
+                level.setBlock(p, state, 3);
+                state.getBlock().setPlacedBy(level, p, state, null, new net.minecraft.world.item.ItemStack(ModBlocks.VIDEO_SCREEN.get()));
+            }
+            var screen = (com.voidreclaimer.shipcam.VideoScreenBlockEntity) level.getBlockEntity(pos);
+            var other = (com.voidreclaimer.shipcam.VideoScreenBlockEntity) level.getBlockEntity(pos.east());
+            helper.assertTrue(screen.wide() == 2, "the two screens did not join: " + screen.wide() + " wide");
+            requireMethods(helper, Lookup.of(level, pos), "Video Screen", "getFeed", "setFeed", "getCameras");
+            helper.assertTrue(lua.getFeed(screen) == null, "a new screen's feed is " + lua.getFeed(screen) + ", not nil");
+            lua.setFeed(screen, java.util.Optional.of(31));
+            helper.assertTrue(Integer.valueOf(31).equals(lua.getFeed(other)) && other.feed() == 31, "setFeed(31) on one screen; the other screen of it reads " + lua.getFeed(other));
+            lua.setFeed(other, java.util.Optional.empty());
+            helper.assertTrue(lua.getFeed(screen) == null, "setFeed(nil) left " + lua.getFeed(screen));
+            lua.setFeed(screen, java.util.Optional.of(31));
+            lua.setFeed(screen, java.util.Optional.of(0));
+            helper.assertTrue(lua.getFeed(other) == null, "setFeed(0) left " + lua.getFeed(other));
+
+            level.setBlock(named, ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3);
+            var camera = (com.voidreclaimer.shipcam.HullCameraBlockEntity) level.getBlockEntity(named);
+            int id = camera.id();
+            helper.assertTrue(com.voidreclaimer.control.BlockNames.rename(camera, "Aft", null), "the camera took no name");
+            level.setBlock(unread, ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3);
+            var noId = (com.voidreclaimer.shipcam.HullCameraBlockEntity) level.getBlockEntity(unread);
+            helper.getLevel().setBlock(overworld, ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3);
+            int elsewhere = ((com.voidreclaimer.shipcam.HullCameraBlockEntity) helper.getLevel().getBlockEntity(overworld)).id();
+            // A block entity set this tick is loaded (onLoad, which lists a camera) at the level's next tick, as NeoForge adds it.
+            helper.runAfterDelay(2, () -> {
+                try {
+                    java.util.List<java.util.Map<String, Object>> cameras = lua.getCameras(screen);
+                    java.util.Map<String, Object> row = cameras.stream().filter(c -> Integer.valueOf(id).equals(c.get("id"))).findFirst().orElse(null);
+                    helper.assertTrue(row != null, "camera " + id + " is not listed: " + cameras);
+                    helper.assertTrue("Aft".equals(row.get("label")) && Integer.valueOf(named.getX()).equals(row.get("x"))
+                            && Integer.valueOf(named.getY()).equals(row.get("y")) && Integer.valueOf(named.getZ()).equals(row.get("z")),
+                            "camera " + id + " at " + named + " named Aft is listed as " + row);
+                    helper.assertTrue(cameras.stream().noneMatch(c -> Integer.valueOf(elsewhere).equals(c.get("id"))), "camera " + elsewhere + " in the overworld is listed: " + cameras);
+                    helper.assertTrue(noId.existingId() == com.voidreclaimer.shipcam.CameraRules.NO_ID, "listing gave the camera set by a command id " + noId.existingId());
+                    helper.assertTrue(cameras.stream().allMatch(c -> c.get("id") instanceof Integer n && n > 0), "a camera with no id is listed: " + cameras);
+                    for (int i = 1; i < cameras.size(); i++) {
+                        helper.assertTrue((Integer) cameras.get(i - 1).get("id") <= (Integer) cameras.get(i).get("id"), "the cameras are not listed by id: " + cameras);
+                    }
+                    level.removeBlock(named, false);
+                    helper.assertTrue(lua.getCameras(screen).stream().noneMatch(c -> Integer.valueOf(id).equals(c.get("id"))), "a broken camera is still listed");
+                } finally {
+                    for (BlockPos p : new BlockPos[] {pos, pos.east(), named, unread}) {
+                        level.removeBlock(p, false);
+                    }
+                    helper.getLevel().removeBlock(overworld, false);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     /** A ship light reads its power and state, and a script switches it off and on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {

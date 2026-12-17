@@ -46,4 +46,18 @@ public final class CameraRules {
     public static int range(int set, int fallback, int limit) {
         return clampRange(set > 0 ? set : fallback, limit);
     }
+
+    /** What a Feed Card says when used on a camera: it had no link, it was linked to another camera, or to this one already. */
+    public static final String LINKED = "linked", RELINKED = "relinked", SAME = "same";
+
+    /**
+     * Which of {@link #LINKED}, {@link #RELINKED} and {@link #SAME} a Feed Card linked to camera {@code had} ({@link #NO_ID} for none)
+     * gives when used on camera {@code id}. The card holds {@code id} afterwards in every case.
+     */
+    public static String cardLink(int had, int id) {
+        if (had == NO_ID) {
+            return LINKED;
+        }
+        return had == id ? SAME : RELINKED;
+    }
 }

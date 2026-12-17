@@ -402,6 +402,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MATTER_EXTRACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_EXTRACTOR);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
     public static final DeferredItem<BlockItem> HULL_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_CAMERA);
+    public static final DeferredItem<BlockItem> VIDEO_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.VIDEO_SCREEN);
+    public static final DeferredItem<com.voidreclaimer.shipcam.FeedCardItem> FEED_CARD = ITEMS.registerItem("feed_card",
+            com.voidreclaimer.shipcam.FeedCardItem::new, new Item.Properties().stacksTo(1));
 
     /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
     public static final Map<String, DeferredItem<BlockItem>> HULL = hull();
