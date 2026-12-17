@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 76 | 62 | 0 | 12 | 2 | 0 |
+| Tools & modules | 77 | 63 | 0 | 12 | 2 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 183 | 172 | 0 | 3 | 8 | 0 |
+| Blocks | 184 | 173 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 17 | 6 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -101,7 +101,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (76)
+### Tools & modules (77)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -144,6 +144,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | minds_eye | `item/minds_eye.png` | 16x16 | no | placeholder | a single round dark lens in a brass ring, a faint blue point at its centre |  |
 | seed_vault | `item/seed_vault.png` | 16x16 | no | placeholder | a sealed frosted steel canister with a small green seedling stamped on it |  |
 | sensor_card | `item/sensor_card.png` | 16x16 | no | placeholder | a flat dark card with a cyan circuit line and a brass contact strip |  |
+| feed_card | `item/feed_card.png` | 16x16 | no | placeholder | a flat dark card with a small camera lens printed on it and a brass contact strip | Placeholder: the Sensor Card texture copied. |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | placeholder | a narrow dark capsule shell with fins, empty |  |
 | launcher_coil | `item/launcher_coil.png` | 16x16 | no | placeholder | a heavy ring of copper windings on a dark core |  |
 | data_core | `item/data_core.png` | 16x16 | no | placeholder | small dark crystal block in a scarred metal cage, faint cyan glow |  |
@@ -304,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (183)
+### Blocks (184)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -317,6 +318,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | vessel_sensor | `block/vessel_sensor.png` | 16x16 | no | placeholder | dark violet-grey sensor block with an orange-red ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it. |
 | tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
 | sky_sensor | `block/sky_sensor.png` | 16x16 | no | placeholder | blue-grey steel sensor block with a cyan glass lens ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it. |
+| hull_camera | `block/hull_camera.png` | 16x16 | no | placeholder | small camera lens: a cyan glass lens in a dark steel ring, seen head on | Placeholder: the Sky Sensor texture copied; the model shows its middle 6 x 6 as the lens, hull plating round it. |
 | survey_scanner | `block/survey_scanner.png` | 16x16 | no | placeholder | dark green-grey sensor block with a lime-green ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it. |
 | matter_extractor_front | `block/matter_extractor_front.png` | 16x16 | no | placeholder | heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside | Placeholder: drawn by hand, a brass-rimmed frame round a teal ring. The face toward the casing it stands in front of. |
 | matter_extractor_side | `block/matter_extractor_side.png` | 16x16 | no | placeholder | dark-violet riveted machine casing with a brass band across it | Placeholder: drawn by hand, the frame with a brass band. |

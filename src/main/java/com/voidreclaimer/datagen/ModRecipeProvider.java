@@ -66,6 +66,18 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, "key.forward", "key.left", "key.back", "key.right", "key.jump",
                 "key.sneak", "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.pitch_up",
                 "key.void_reclaimer.pitch_down", "key.void_reclaimer.yaw_left", "key.void_reclaimer.yaw_right", "key.void_reclaimer.free_look");
+        // The Hull Camera, at the Helm's step (the owner's call cam-recipe, 2026-12-16): a circuit, a plate and glass, at a placeholder
+        // price. The glass is an input of its own beside the components; the dust-only price stands for all three.
+        DustCost cameraBase = DustCost.of(20, 20, 10, 20);
+        Take cameraTake = Take.none().circuits(1).plates(1);
+        output.accept(VoidReclaimer.id("replicator/hull_camera"), twoPrices(new ReplicatorRecipe(List.of(new ItemStack(ModItems.HULL_CAMERA.get())),
+                ComponentPrices.swap(cameraBase, cameraTake), 30 * 20, ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                java.util.stream.Stream.concat(componentInputs(cameraTake).stream(),
+                        java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
+                cameraBase, cameraTake), null);
+        // The Feed Card, at the Helm's step beside the camera (cam-recipe): a circuit, at the Sensor Card's placeholder price.
+        replicator(output, "feed_card", ModItems.FEED_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), Take.none().cells(1).circuits(2), 120,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,

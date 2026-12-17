@@ -93,6 +93,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.HullCameraBlockEntity>> HULL_CAMERA = BLOCK_ENTITIES.register("hull_camera",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.HullCameraBlockEntity::new, ModBlocks.HULL_CAMERA.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.WiredPlateBlockEntity>> WIRED_PLATE = BLOCK_ENTITIES.register("wired_plate",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullBatteryBlockEntity>> HULL_BATTERY = BLOCK_ENTITIES.register("hull_battery",

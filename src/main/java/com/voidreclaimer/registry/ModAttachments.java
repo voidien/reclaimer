@@ -616,5 +616,12 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.debug.DebugAttractor.Attractor.CODEC.listOf())
                     .build());
 
+    /**
+     * Overworld only: the last id the world gave a Hull Camera ({@code shipcam/CameraIds}), 0 before the first. Saved with the level,
+     * so no id is given twice, even after a restart. The server's alone.
+     */
+    public static final Supplier<AttachmentType<Integer>> CAMERA_IDS = ATTACHMENT_TYPES.register("camera_ids",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+
     private ModAttachments() {}
 }

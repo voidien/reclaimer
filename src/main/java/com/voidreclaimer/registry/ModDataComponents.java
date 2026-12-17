@@ -86,6 +86,9 @@ public final class ModDataComponents {
     /** The Railgun Catcher a Sensor Card has read. */
     public static final Supplier<DataComponentType<com.voidreclaimer.railgun.SensorLink>> SENSOR_LINK = COMPONENTS.registerComponentType("sensor_link",
             builder -> builder.persistent(com.voidreclaimer.railgun.SensorLink.CODEC).networkSynchronized(com.voidreclaimer.railgun.SensorLink.STREAM_CODEC));
+    /** The Hull Camera a Feed Card is linked to: its id, and its name at link time for the tooltip ({@code shipcam/CameraLink}). */
+    public static final Supplier<DataComponentType<com.voidreclaimer.shipcam.CameraLink>> CAMERA_LINK = COMPONENTS.registerComponentType("camera_link",
+            builder -> builder.persistent(com.voidreclaimer.shipcam.CameraLink.CODEC).networkSynchronized(com.voidreclaimer.shipcam.CameraLink.STREAM_CODEC));
     /** The Cargo Railgun and Railgun Catcher a Cargo Relay item is for, as it noted them. */
     public static final Supplier<DataComponentType<com.voidreclaimer.railgun.CargoRelayLink>> CARGO_RELAY_LINK = COMPONENTS.registerComponentType("cargo_relay_link",
             builder -> builder.persistent(com.voidreclaimer.railgun.CargoRelayLink.CODEC).networkSynchronized(com.voidreclaimer.railgun.CargoRelayLink.STREAM_CODEC));

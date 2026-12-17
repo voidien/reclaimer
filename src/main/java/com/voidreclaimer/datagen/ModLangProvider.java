@@ -526,6 +526,22 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.waypoint.full", "No waypoint made: you have %s, the most. Remove one first");
         add("message.void_reclaimer.waypoint.too_far", "No waypoint made: that point is too far away");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
+        add(ModItems.HULL_CAMERA.get(), "Hull Camera");
+        add(ModItems.FEED_CARD.get(), "Feed Card");
+        add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
+        add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
+        add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");
+        add("message.void_reclaimer.feed_card.cleared", "Feed Card cleared");
+        add("tooltip.void_reclaimer.feed_card.empty", "Use it on a Hull Camera to link it");
+        add("tooltip.void_reclaimer.feed_card.linked", "Linked to camera %s");
+        add("tooltip.void_reclaimer.feed_card.linked_named", "Linked to camera %s: %s");
+        add("tooltip.void_reclaimer.feed_card.clear", "Sneak and use it in the air to clear it");
+        add("message.void_reclaimer.hull_camera.readout", "Camera %s: sees %s blocks");
+        add("message.void_reclaimer.hull_camera.readout_one", "Camera %s: sees %s block");
+        add("goggles.void_reclaimer.hull_camera.id", "Camera %s");
+        add("goggles.void_reclaimer.hull_camera.no_id", "No number yet");
+        add("goggles.void_reclaimer.hull_camera.range", "Sees %s blocks");
+        add("goggles.void_reclaimer.hull_camera.range_one", "Sees %s block");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
         add("goggles.void_reclaimer.ship_light.off", "Switched off");
@@ -2926,6 +2942,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Frigate.");
         add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Frigate.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
+        add("tooltip.void_reclaimer.block_mass", "Mass: %s kg");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
         add("tooltip.void_reclaimer.module.thruster", "Thrust %s · top speed %s b/s");
@@ -3219,6 +3236,8 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
+        add("replicator.void_reclaimer.description.feed_card", "Carries a Hull Camera's number: use it on a camera to link it. It keeps the camera when its vessel moves or is rebuilt.");
+        add("replicator.void_reclaimer.description.hull_camera", "A small camera for any face of a vessel, station or rock, looking out from it. Each has a number of its own, and a computer can name it and set how far it sees.");
         add("replicator.void_reclaimer.description.matter_extractor", "Draws matter out of a black hole for a station in orbit round it or held near it: a 3 x 3 x 3 casing of frame blocks with this in the middle of one face, on Forge Energy. What it draws comes out in it, the black hole's materials and its dust, and it pauses while it is full. It works only while its vessel is loaded: far from you a lit Relay aboard keeps it loaded.");
         add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
@@ -3484,6 +3503,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
         blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
+        blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
         blockLine("ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Nozzle out; redstone opens the throttle.");
         blockLine("iris_hatch", "Lay iris segments in a square on a floor, ceiling or wall, up to 16 by 16, and they open as one iris: by hand, redstone or a computer.");
