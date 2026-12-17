@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.joml.Quaterniond;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -310,6 +312,38 @@ public final class VideoScreenGameTests {
             assertCell(helper, level, pos, 1, 1, 0, 0, CameraRules.NO_ID, "a floor screen, up edge east, placed beside one with its up edge north");
             assertCell(helper, level, pos.north(), 1, 1, 0, 0, CameraRules.NO_ID, "a floor screen, up edge north, beside one with its up edge east");
             clearCube(level, pos, 4);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * On a deck turned a quarter about east-west (its up toward the world's north), a player north of it looking level south looks
+     * straight down at it and gets a floor screen; looking straight down in the world they look along the deck and get a wall screen: the
+     * floor, wall or ceiling is chosen in the ship's frame, as the up edge is, not by the world's pitch (the review of
+     * cam-screen-six-faces).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScreenOnATurnedDeckIsPlacedByTheLookInTheShipsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(929_500, 150, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond().rotateX(Math.toRadians(-90)), (level, top) -> {});
+            Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0));
+            helper.assertTrue(up.z < -0.99, "the turned deck's up is " + up + ", not the world's north");
+            BlockPos against = BlockPos.containing(deck.top()).below();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() - 3.5);
+            try {
+                player.setYRot(0);
+                BlockState looking = placed(player, 0, against);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.FLOOR,
+                        "looking level south (view " + player.getViewVector(1.0f) + ") at a deck whose up is north, the screen is " + looking + ", not a floor one");
+                looking = placed(player, 89, against);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL,
+                        "looking straight down in the world, along a deck whose up is north, the screen is " + looking + ", not a wall one");
+            } finally {
+                TestPlayers.remove(player);
+                HeldDecks.removeShipsNear(space, pos, 16);
+            }
             helper.succeed();
         });
     }

@@ -1,10 +1,13 @@
 package com.voidreclaimer.shipcam;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The Video Screen (ship cameras PR 4, {@code cam-screen}): a plain screen block, its picture on one face. On a wall ({@link #FACE} WALL)
@@ -86,10 +90,28 @@ public class VideoScreenBlock extends BaseEntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction look = context.getHorizontalDirection();
-        float pitch = context.getPlayer() == null ? 0 : context.getPlayer().getXRot();
+        float pitch = pitchInFrame(context);
         return pitch > FLAT_PITCH ? defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look)
                 : pitch < -FLAT_PITCH ? defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look.getOpposite())
                 : defaultBlockState().setValue(FACING, look.getOpposite());
+    }
+
+    /**
+     * How far down {@code context}'s player looks, in degrees, in the frame of the ship the clicked block is on (the world's for none):
+     * Sable already turns {@link BlockPlaceContext#getHorizontalDirection} into that frame, so floor, wall or ceiling is chosen in the
+     * same frame as the up edge, and a deck tilted or rolled gets the screen its crew means.
+     */
+    static float pitchInFrame(BlockPlaceContext context) {
+        Player player = context.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        Vec3 view = player.getViewVector(1.0f);
+        SubLevel ship = Ships.shipAt(context.getLevel(), context.getClickedPos());
+        if (ship != null) {
+            view = ship.logicalPose().transformNormalInverse(view);
+        }
+        return (float) Math.toDegrees(Math.asin(Mth.clamp(-view.y, -1.0, 1.0)));
     }
 
     /** Placed by a player: it joins the screens beside it ({@link ScreenJoin#placed}). */
