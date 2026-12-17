@@ -3187,6 +3187,7 @@
   "toast.void_reclaimer.station_anchor.seconds": "%1$s s",
   "tooltip.void_reclaimer.archive.core": "Decodes into a log at a Data Monolith",
   "tooltip.void_reclaimer.archive.shard": "%s shards of one kind decode into a log at a Data Monolith",
+  "tooltip.void_reclaimer.block_mass": "Mass: %s kg",
   "tooltip.void_reclaimer.cargo_relay.catcher": "Catcher: %s, %s, %s in %s",
   "tooltip.void_reclaimer.cargo_relay.catcher.none": "Catcher: none yet",
   "tooltip.void_reclaimer.cargo_relay.one_world": "Its railgun and Catcher are in one world: a relay links two worlds",
