@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** The plane a Video Screen's picture lies in ({@link ScreenPlane}): walls as before, floors seen from above, ceilings from below. */
@@ -105,5 +106,66 @@ class ScreenPlaneTest {
             }
         }
         assertTrue(ScreenPlane.samePicture(AttachFace.CEILING, Direction.WEST, AttachFace.CEILING, Direction.WEST));
+    }
+
+    private static final double FLAT = Math.sin(Math.toRadians(66.5));
+
+    /** The look along vanilla's yaw and pitch. */
+    private static Vec3 view(float yaw, float pitch) {
+        return Vec3.directionFromRotation(pitch, yaw);
+    }
+
+    /** Vanilla's top of the view along {@code yaw} and {@code pitch}. */
+    private static Vec3 top(float yaw, float pitch) {
+        return Vec3.directionFromRotation(pitch - 90, yaw);
+    }
+
+    private static ScreenPlane.Hanging byLook(Vec3 view, Direction up, Vec3 top) {
+        return ScreenPlane.hanging(ScreenPlane.outByLook(view, up, FLAT), view, up, top);
+    }
+
+    @Test
+    void anUprightViewerPlacesByPitchAsBefore() {
+        // Facing north (yaw 180): steeply down a floor screen topped north, steeply up a ceiling one topped south, else a wall facing back.
+        assertEquals(new ScreenPlane.Hanging(AttachFace.FLOOR, Direction.NORTH), byLook(view(180, 80), Direction.UP, top(180, 80)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.CEILING, Direction.SOUTH), byLook(view(180, -80), Direction.UP, top(180, -80)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.WALL, Direction.SOUTH), byLook(view(180, 60), Direction.UP, top(180, 60)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.WALL, Direction.SOUTH), byLook(view(180, -60), Direction.UP, top(180, -60)));
+    }
+
+    @Test
+    void lookingStraightDownTheTopOfTheViewSaysWhichEdgeIsUp() {
+        // Facing east (yaw -90), straight down: the look has no way across the floor, so the top of the view (east) is the up edge.
+        assertEquals(new ScreenPlane.Hanging(AttachFace.FLOOR, Direction.EAST), byLook(view(-90, 90), Direction.UP, top(-90, 90)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.CEILING, Direction.WEST), byLook(view(-90, -90), Direction.UP, top(-90, -90)));
+    }
+
+    @Test
+    void aViewerStandingOnAWallLaysItsFloorScreenOnThatWall() {
+        // Up east (mag boots on a wall that faces east): looking west, at its feet, the screen lies on its floor, that wall.
+        Vec3 feet = new Vec3(-0.95, 0, -0.31);
+        assertEquals(new ScreenPlane.Hanging(AttachFace.WALL, Direction.EAST), byLook(feet, Direction.EAST, new Vec3(0, 0, -1)));
+        // Looking level along the frame's up, the screen stands on the frame's ceiling, its up edge toward the viewer's head (east).
+        assertEquals(new ScreenPlane.Hanging(AttachFace.CEILING, Direction.EAST), byLook(new Vec3(0, 1, 0), Direction.EAST, new Vec3(1, 0, 0)));
+        // And level along the frame's down, on its floor, topped east the same way.
+        assertEquals(new ScreenPlane.Hanging(AttachFace.FLOOR, Direction.EAST), byLook(new Vec3(0, -1, 0), Direction.EAST, new Vec3(1, 0, 0)));
+    }
+
+    @Test
+    void aViewerStandingOnACeilingLaysItsFloorScreenThere() {
+        // Up down (on a ceiling), looking at its feet ahead to the north: the frame's ceiling, its far edge (north) up.
+        Vec3 feet = new Vec3(0, 0.95, -0.31);
+        assertEquals(new ScreenPlane.Hanging(AttachFace.CEILING, Direction.NORTH), byLook(feet, Direction.DOWN, new Vec3(0, -0.31, -0.95)));
+        // Looking at its own ceiling (the frame's floor) ahead to the north: the near edge (south) up, the top of a view looking up.
+        Vec3 overhead = new Vec3(0, -0.95, -0.31);
+        assertEquals(new ScreenPlane.Hanging(AttachFace.FLOOR, Direction.SOUTH), byLook(overhead, Direction.DOWN, new Vec3(0, -0.31, 0.95)));
+    }
+
+    @Test
+    void aClickedFaceKeepsItsWallAndTakesItsUpEdgeFromTheLook() {
+        // Sneaking: the clicked face is the way out. A side is a wall facing out of it; a top, looking level south, a floor topped south.
+        assertEquals(new ScreenPlane.Hanging(AttachFace.WALL, Direction.EAST), ScreenPlane.hanging(Direction.EAST, view(0, 30), Direction.UP, top(0, 30)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.FLOOR, Direction.SOUTH), ScreenPlane.hanging(Direction.UP, view(0, 0), Direction.UP, top(0, 0)));
+        assertEquals(new ScreenPlane.Hanging(AttachFace.CEILING, Direction.NORTH), ScreenPlane.hanging(Direction.DOWN, view(0, 80), Direction.UP, top(0, 80)));
     }
 }
