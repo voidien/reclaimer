@@ -54,6 +54,37 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         return cameraId;
     }
 
+    /** Its id if it has one, {@link CameraRules#NO_ID} if not: unlike {@link #id()} it never gives one, for a reader that only lists. */
+    public int existingId() {
+        return cameraId;
+    }
+
+    /**
+     * Gives it a new id whatever it held: a camera placed from an item is a new camera, even when the item carried another's saved data
+     * (a creative copy, a printed schematic). Sable's assembly, a contraption and the portal crossing set the block and load its data
+     * with no placing, so they keep theirs.
+     */
+    void giveNewId() {
+        if (level instanceof ServerLevel server) {
+            cameraId = CameraIds.next(server);
+            setChanged();
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** A camera loaded with an id (from disk, or a copy) raises the world's counter past it ({@link CameraIds#atLeast}). */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        raiseCounter();
+    }
+
+    private void raiseCounter() {
+        if (cameraId != CameraRules.NO_ID && level instanceof ServerLevel server) {
+            CameraIds.atLeast(server, cameraId);
+        }
+    }
+
     /** The way it looks, in the frame of what it is on (a ship's own, aboard a ship). */
     public Direction facing() {
         return getBlockState().getValue(HullCameraBlock.FACING);
@@ -124,5 +155,8 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         super.loadAdditional(tag, registries);
         cameraId = Math.max(CameraRules.NO_ID, tag.getInt(CAMERA_ID));
         range = Math.max(0, tag.getInt(RANGE));
+        // Data loaded into a camera already in a level (a copy, Sable setting a ship down) raises the counter now; one read from disk
+        // has no level yet and does it in onLoad.
+        raiseCounter();
     }
 }
