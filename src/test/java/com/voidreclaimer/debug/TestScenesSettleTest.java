@@ -17,6 +17,7 @@ class TestScenesSettleTest {
         assertEquals("Portal ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PORTAL));
         assertEquals("Portal ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PORTAL_LOOSE));
         assertEquals("Balance ", TestScenes.replacedShipsPrefix(TestScenes.Scene.BALANCE));
+        assertEquals("Mk II ", TestScenes.replacedShipsPrefix(TestScenes.Scene.MK2));
         assertEquals("Perf hatches: ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PERF_HATCHES));
         assertEquals("Perf holo: ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PERF_HOLO));
         assertEquals("Perf items: ", TestScenes.replacedShipsPrefix(TestScenes.Scene.PERF_ITEMS));
@@ -30,7 +31,7 @@ class TestScenesSettleTest {
     void theOtherScenesWaitForTheirOwnShipsOrHaveNoneToTake() {
         for (TestScenes.Scene other : TestScenes.Scene.values()) {
             switch (other) {
-                case HEAVY, FRAMES, ORBIT, BOOTS, PORTAL, PORTAL_LOOSE, BALANCE, PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY -> { }
+                case HEAVY, FRAMES, ORBIT, BOOTS, PORTAL, PORTAL_LOOSE, BALANCE, MK2, PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY -> { }
                 default -> assertNull(TestScenes.replacedShipsPrefix(other), other + " waits for its own ships or has none to take: the ring builds after its own settle, the ship scene leaves its old ships");
             }
         }
