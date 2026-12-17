@@ -2861,6 +2861,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("black_hole_kind.void_reclaimer.large", "Large");
         add("key.void_reclaimer.relic_scan", "Relic Scanner: Ping");
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
+        add("key.void_reclaimer.toggle_balance_view", "Balance View (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
         // The kinds of signal a wreck's beacon sends (relic-signal-kinds), named as the owner did (n1207d-signal-kinds).
@@ -2887,6 +2888,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.black_hole_mark", "Black hole %s b");
         add("message.void_reclaimer.black_hole_marks_hidden", "Black hole marks hidden");
         add("message.void_reclaimer.black_hole_marks_shown", "Black hole marks shown");
+        add("message.void_reclaimer.balance_view_on", "Balance view on: centre of mass and thruster lines; red means the vessel turns");
+        add("message.void_reclaimer.balance_view_off", "Balance view off");
+        add("message.void_reclaimer.balance_view_needs_mk2", "The balance view needs a HUD Link Mk II in your core");
+        add("message.void_reclaimer.balance_view_no_ship", "Balance view: no vessel aboard or in reach");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
