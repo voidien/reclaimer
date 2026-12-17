@@ -51,7 +51,8 @@ final class VesselReadings {
      * One table a contact within {@code range} of {@code from}, nearest first: {@code id}, {@code name}, {@code x}, {@code y}, {@code z}
      * (blocks from {@code from} to the vessel's position), {@code vx}, {@code vy}, {@code vz} and {@code speed} (blocks a second), {@code
      * distance}, {@code sizeX}, {@code sizeY}, {@code sizeZ} (the vessel's bounding box in the world's axes, in blocks), {@code mass}, {@code
-     * docked} (whether a vessel is docked at one of its Docking Clamps) and {@code dockedNames} (those vessels' names, in no set order).
+     * docked} (whether a vessel is docked at one of its Docking Clamps), {@code dockedNames} (those vessels' names, in no set order) and
+     * {@code comX}, {@code comY}, {@code comZ} (blocks from {@code from} to its centre of mass; left out while Sable has none worked out).
      */
     static List<Map<String, Object>> contacts(List<Contact> contacts, Vec3 from, double range) {
         List<Contact> near = new ArrayList<>(contacts.size());
@@ -81,6 +82,12 @@ final class VesselReadings {
             table.put("mass", contact.mass());
             table.put("docked", !contact.docked().isEmpty());
             table.put("dockedNames", contact.docked());
+            if (contact.centre() != null) {
+                Vec3 centre = contact.centre().subtract(from);
+                table.put("comX", centre.x);
+                table.put("comY", centre.y);
+                table.put("comZ", centre.z);
+            }
             out.add(table);
         }
         return out;
