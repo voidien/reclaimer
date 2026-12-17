@@ -108,6 +108,11 @@ public final class VideoScreenShipGameTests {
             }
             columns |= 1 << screen.column();
         }
-        return columns == 0b11 ? null : "the two screens do not hold columns 0 and 1: " + Integer.toBinaryString(columns);
+        if (columns != 0b11) {
+            return "the two screens do not hold columns 0 and 1: " + Integer.toBinaryString(columns);
+        }
+        // Each column where its joined screen says it is: a swapped or mirrored pair finds no partner there.
+        int found = com.voidreclaimer.shipcam.ScreenJoin.screensOf(screens.get(0)).size();
+        return found == 2 ? null : "from one screen its joined screen finds " + found + " screens where it counts them, not 2";
     }
 }
