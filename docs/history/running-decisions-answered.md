@@ -2,6 +2,18 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-17: 9 answers
+
+- `n1216f-idea-sleep-skip-fields` Idea: sleeping items feel black holes and fields only on full ticks: **Later (recommended)** (2026-12-17)
+- `n1216f-da-rest-tests-shells` The rest's GameTests use nautilus shells, kept awake: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-probes` The ships' wake pass has its own tickcost and frame-cost rows: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-light-tick` A light tick still runs an item's own update, as vanilla's: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-slow-facts` Zero-G, the tag and a near ship are read once a second while asleep: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-config-gravity` The two sleep numbers sit in the config's gravity section: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-merge-each-full-tick` A sleeping item looks to merge on each full tick (once a second): **Keep (recommended)** (2026-12-17)
+- `n1216f-da-rest-zero-g` Resting items now follow zero-G, not deep space: **Keep (recommended)** (2026-12-17)
+- `n1216f-da-sleep-ship-pass` Moving ships wake sleeping items by a pass over each moving ship: **Keep (recommended)** (2026-12-17)
+
 ## Moved 2026-12-16: 96 answers
 
 - `n1216f-idea-many-ships-scene` Idea: a perf scene with many ships: **Later** Later: stays on the ideas list.
