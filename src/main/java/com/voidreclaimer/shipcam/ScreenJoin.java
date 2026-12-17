@@ -52,8 +52,8 @@ public final class ScreenJoin {
     static VideoScreenBlockEntity screenAt(Level level, BlockPos pos, BlockState state) {
         if (LoadedNow.blockEntity(level, pos) instanceof VideoScreenBlockEntity screen
                 && screen.getBlockState().getBlock() == state.getBlock()
-                && screen.getBlockState().getValue(VideoScreenBlock.FACING) == state.getValue(VideoScreenBlock.FACING)
-                && screen.getBlockState().getValue(VideoScreenBlock.FACE) == state.getValue(VideoScreenBlock.FACE)) {
+                && ScreenPlane.samePicture(screen.getBlockState().getValue(VideoScreenBlock.FACE), screen.getBlockState().getValue(VideoScreenBlock.FACING),
+                        state.getValue(VideoScreenBlock.FACE), state.getValue(VideoScreenBlock.FACING))) {
             return screen;
         }
         return null;
