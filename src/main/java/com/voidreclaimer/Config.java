@@ -313,6 +313,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SPIN_GRAVITY_THRESHOLD;
     public static final ModConfigSpec.DoubleValue SPIN_HOLD_SHARE;
     public static final ModConfigSpec.DoubleValue HOLD_LET_GO_SLACK;
+    public static final ModConfigSpec.IntValue ITEM_SLEEP_AFTER_TICKS;
+    public static final ModConfigSpec.IntValue ITEM_SLEEP_WAKE_EVERY;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
@@ -1150,6 +1152,10 @@ public final class Config {
                 .defineInRange("spinHoldShare", 0.25, 0.0, 1.0);
         HOLD_LET_GO_SLACK = BUILDER.comment("Just after a field lets a player go, its client still places it by its own copy of the vessel, which lags the server's. Its first moves, back along the way the vessel carried it, are spared vanilla's \"moved too quickly\" check once: this is how far off that line, in blocks, one may be. Larger forgives more lag on a turning vessel; smaller lets a modified client gain less. 0: none off the line.")
                 .defineInRange("letGoSlack", 4.0, 0.0, 10.0);
+        ITEM_SLEEP_AFTER_TICKS = BUILDER.comment("A loose item still this many ticks in a row in zero-G sleeps (space/ItemSleep): it takes a full tick only once every itemSleepWakeEvery ticks, until anything moves it or a vessel comes near. Items in #void_reclaimer:stays_awake never sleep.")
+                .defineInRange("itemSleepAfterTicks", 40, 1, 72_000);
+        ITEM_SLEEP_WAKE_EVERY = BUILDER.comment("A sleeping loose item takes a full tick (its move, drag and merge) once every this many ticks; its other ticks only count its age and pickup delay. 1: sleeping items tick fully every tick.")
+                .defineInRange("itemSleepWakeEvery", 20, 1, 1_200);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
