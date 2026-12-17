@@ -196,6 +196,15 @@ The debug and development-speed tools among these that are not built yet, ranked
 - ~~(n1215l-idea-look-scene-camera) **A client look aims at a scene, not at its block.** A holo look stood low and close, so the goggle tooltip covered the scene and its arrow and label were out of frame, and a second client run was needed; `look_lib.sh` could give a "scene shot" that stands 3 blocks back and 2 up and turns the goggle tooltip off (the display-holo builder's idea). Why later: a test-client tool; saves a client run on each holo look. (section: cc)~~ **Built (2026-12-16, `look-scene-camera`).**
   - *Moved 2026-12-16 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-look-scene-camera`): A client look aims at a scene, not at its block: **Build it** Build it: queued as the next tool work (12-16).
 
+### Moved from "Ideas for the owner" on 2026-12-17
+
+- (n1217h-idea-screen-own-frame) **Place a flat screen by the placer's own frame** (the reviewer): the look-pitch rule assumes a player upright in its frame; a crew member in mag boots on a ship's wall or ceiling, or one flying rolled, still gets a screen turned wrong for them. Taking floor, wall or ceiling and the up edge from their hold's up (or their flight roll when free) would fix that.
+  - *Moved 2026-12-17 from "Ideas for the owner":* the owner's answer on the Running page (`n1217h-idea-screen-own-frame`): Build it.
+- (n1217h-idea-fault-plane-pairs) **Find the spot where one check alone keeps two screens apart** (the builder): twice tonight most of a join test's work was hunting coordinates where the check under test is the only thing that matters; a small pure test over `ScreenPlane` would catch the same faults with no hunt.
+  - *Moved 2026-12-17 from "Ideas for the owner":* the owner's answer on the Running page (`n1217h-idea-fault-plane-pairs`): Build it.
+- (n1217h-idea-look-clean-progress) **Clear the player's progress before the look check** (found on the way): each worktree keeps its own test save, so milestones and hints done in a client check show up in the codex and journal looks and fail an unrelated branch's ship; the check could reset the test player's milestones and seen hints (as it already empties the inventory) before shooting.
+  - *Moved 2026-12-17 from "Ideas for the owner":* the owner's answer on the Running page (`n1217h-idea-look-clean-progress`): Build it.
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
