@@ -2,6 +2,88 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-17: 79 answers
+
+- `n1217f-idea-agentwatch-counts` agent-watch keeps its call counts across /clear: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-agentwatch-mod` Move agent-watch into <code>tools/claude-mods/</code>: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-debug-balance` <code>debug balance [ship]</code>: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-note-precheck` Check the progress note before a heavy verify: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-look-camera-line` The look report names each changed look's camera line: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-look-reshoot` The look guard re-shoots a changed look once on origin/main before blaming the branch: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-ccwiki-precheck` ship.sh's light precheck runs <code>test_cc_wiki.py</code> when CC_PERIPHERALS.md changes: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-rundata-light` Let <code>runData</code> run in the light lane: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-native-samples` Profile Sable by native method samples: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-hud-waypoints` Draw saved waypoints on the HUD: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-debug-videoscreen` Read-only <code>debug videoscreen</code>: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217f-idea-debug-cameras` Read-only <code>debug cameras</code> and <code>debug camera &lt;id&gt;</code>: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1217g-da-screenguard-offscreen` A Video Screen wall is drawn even when its first screen's chunk section is out of view: **Keep (recommended)** Kept as built.
+- `n1217d-da-camscreen-no-far` Not a far screen: **Keep (recommended)** Kept as built.
+- `n1217d-da-camscreen-loaded-list` The loaded-camera list is in memory: **Keep (recommended)** Kept as built.
+- `n1217d-da-camscreen-recheck` A two-tick recheck when a neighbour changes: **Keep (recommended)** Kept as built.
+- `n1217d-da-camscreen-wording` The screen's wording: **Keep (recommended)** Kept as built.
+- `n1217e-da-arenalook-accept` The square-on Mech is the baseline: **Keep (recommended)** Kept as built.
+- `n1217e-da-arenalook-face-body` The body is turned by the look script, not by <code>scene</code>: **Keep (recommended)** Kept as built.
+- `n1216k-da-camcard-art` Placeholder texture: **Keep (recommended)** Kept as built.
+- `n1216k-da-camcard-messages` The card's action-bar and tooltip wording: **Keep (recommended)** Kept as built.
+- `n1217b-da-masstip-no-cache` No cache for the mass: **Keep (recommended)** Kept as built.
+- `n1217b-da-masstip-default-state` The mass is the block's default state's: **Keep (recommended)** Kept as built.
+- `n1217b-da-masstip-place` Where the mass line sits: **Keep (recommended)** Kept as built.
+- `n1217b-da-masstip-format` The mass's rounding: **Keep (recommended)** Kept as built.
+- `n1217c-da-scenemk2-program` The sample program <code>mk2demo</code>: **Keep (recommended)** Kept as built.
+- `n1217c-da-scenemk2-layout` The scene's layout: **Keep (recommended)** Kept as built.
+- `n1217c-da-scenemk2-fixed-id` The scene's computer keeps one id (5230017): **Keep (recommended)** Kept as built.
+- `n1217c-da-scenemk2-fits-link` The scene fits a Mk II and leaves the body's preset alone: **Keep (recommended)** Kept as built.
+- `n1217a-da-camid-placed-new` A camera placed from an item always gets a new id: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-ponder` No Ponder scene yet: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-look-accept` cam-block took the unstable arena-mech look into the baseline: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-art` Placeholder art: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-package` Camera code in a new package <code>shipcam/</code>: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-readout` Right-click: "Camera N: sees R blocks": **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-lazy-id` A camera set by a command or structure gets its id on first read: **Keep (recommended)** Kept as built.
+- `n1216i-da-camblock-new-id` A camera broken and placed again gets a new id: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-mass-text` No mass label in the world; the mass is the tooltip's: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-scene-keel` scene balance has a fourth thruster on the keel, so white shows: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-no-icon` No toggle icon for the balance view in the body's cluster: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-action-bar` The balance view's action-bar lines, the no-vessel line said once: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-line-length` Balance view arrow lengths and widths, drawn over blocks: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-colours` Balance view colours: cyan centre, amber, red, and green for a line through the centre: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-needs-mk2` The balance view key does nothing without a HUD Link Mk II, and says why: **Keep (recommended)** Kept as built.
+- `n1216h-da-balance-key-id` The balance view's key id is key.void_reclaimer.toggle_balance_view: **Keep (recommended)** Kept as built.
+- `n1216g-da-flyby-size` The fly-by is a 658-block hull at 12 b/s over a 100-block run: **Keep (recommended)** Kept as built.
+- `n1216g-da-collide-slide` The perf_collide pushers keep sliding along the wall: **Keep (recommended)** Kept as built.
+- `n1216g-da-collide-unbreakable` Nothing can break in perf_collide: **Keep (recommended)** Kept as built.
+- `n1216g-da-perfdrive-by-name` Which perf ship does what comes from its name, with nothing saved: **Keep (recommended)** Kept as built.
+- `n1216g-da-perfdrive-layer-step` The perf scenes' ships are pushed by a debug step of the ship layer, not by a Helm: **Keep (recommended)** Kept as built.
+- `n1216f-da-sleep-census` Item sleep's count is a read-only debug itemsleep command: **Keep (recommended)** Kept as built.
+- `n1217b-masstip-unit` The mass tooltip's unit: **kg, as the other readouts (recommended)** As recommended: built that way.
+- `n1216j-cc-balance-sensor-com` The Vessel Sensor's comX/comY/comZ: **Keep: offsets from the sensor, nil when unknown (recommended)** Kept as built.
+- `n1216j-cc-balance-limit` getBalance() also gives the 0.5-block limit: **Keep: offCentreLimit in the table (recommended)** Kept as built.
+- `n1216j-cc-balance-red` What a combined line's red is called: **Keep: offCentre (recommended)** Kept as built.
+- `n1216j-cc-balance-thruster-fields` Each thruster's fields in getBalance(): **Keep: pos, at, push, force, maxForce, miss, offCentre (recommended)** Kept as built.
+- `n1216j-cc-balance-points` How getBalance() gives a point: **Keep: nested {x, y, z} tables (recommended)** Kept as built.
+- `n1216j-cc-balance-names` getBalance()'s top-level names: **Keep: ship, mass, centre, centreWorld, thrusters, combined (recommended)** Kept as built.
+- `n1216i-camblock-facing` CC getFacing's frame: **Keep: the ship's frame (recommended)** Kept as built.
+- `n1216i-camblock-label` CC getLabel: **Keep: the block's name, nil when none (recommended)** Kept as built.
+- `n1216i-camblock-min-range` CC setRange below 1 block: **Keep: clamp to 1 (recommended)** Kept as built.
+- `n1216i-camblock-price` The Hull Camera's placeholder price: **Keep this placeholder (recommended)** Kept as built.
+- `n1216i-camblock-config-ids` The camera's config ids: **Keep: hullCamera.cameraDefaultRange / cameraRangeLimit (recommended)** Kept as built.
+- `n1216k-camcard-no-cc` No CC peripheral for the card: **Keep: no peripheral (recommended)** Kept as built.
+- `n1216k-camcard-sneak-link` A sneaking use on a camera still links: **Keep: links either way (recommended)** Kept as built.
+- `n1216k-camcard-clear` Sneak-use in the air clears the card: **Keep: sneak-use in the air clears (recommended)** Kept as built.
+- `n1216k-camcard-stack` The card stacks to 1: **Keep: stacks to 1 (recommended)** Kept as built.
+- `n1216k-camcard-price` The Feed Card's placeholder price: **Keep this placeholder (recommended)** Kept as built.
+- `n1216k-camcard-component-id` The card's data component id: **Keep: camera_link (recommended)** Kept as built.
+- `n1216k-camcard-label` The card keeps the camera's name beside its id: **Keep: id and a copy of the name (recommended)** Kept as built.
+- `n1217d-camscreen-art` The Video Screen's placeholder art: **Keep the placeholder for now (recommended)** Kept as built.
+- `n1217d-camscreen-price` The Video Screen's placeholder price: **Keep this placeholder (recommended)** Kept as built.
+- `n1217d-camscreen-cc-setfeed` CC <code>setFeed(id)</code>: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-cc-cameras` CC <code>getCameras()</code>: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-saved` The screen's saved data: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-card-empty` An unlinked Feed Card on a screen: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-feed-join` Which feed a join keeps: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-join-rules` How screens join and cut: **Keep (recommended)** Kept as built.
+- `n1217d-camscreen-facing` Screens face the four ways round only: **All six, the up edge from the placer's look** Changed: a Video Screen will face all six ways, a floor or ceiling screen taking its up edge from where the placer looks; built next as `cam-screen-six-faces`.
+
 ## Moved 2026-12-17: 9 answers
 
 - `n1216f-idea-sleep-skip-fields` Idea: sleeping items feel black holes and fields only on full ticks: **Later (recommended)** (2026-12-17)
