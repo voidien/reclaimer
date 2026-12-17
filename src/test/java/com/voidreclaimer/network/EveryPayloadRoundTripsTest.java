@@ -171,6 +171,11 @@ class EveryPayloadRoundTripsTest {
         s.put("HeldStatePayload", () -> HeldStatePayload.held(42, SHIP, Direction.WEST, 0.0625, new Vec3(20_481_032.5, 2.0, 20_481_036.25),
                 new Vec3(0.01, -0.08, 0.3), true, new Vec3(0.6, 0.0, -0.8), true, false, -137.5f).placedByServer());
         s.put("GForceStatePayload", () -> new GForceStatePayload(2.5f, 0.75f, 6.25f, 12.5f));
+        s.put("BalanceViewPayload", () -> new BalanceViewPayload(true));
+        s.put("ShipBalancePayload", () -> new ShipBalancePayload(Optional.of(new com.voidreclaimer.ship.balance.ShipBalance(SHIP, 1234.5,
+                new Vec3(1.5e7 + 0.25, 70.125, -3.0e7 - 0.5), new Vec3(-310.75, 88.5, 1_204.0625), List.of(
+                        new com.voidreclaimer.ship.balance.ShipBalance.Thruster(THERE, new Vec3(1_500_017.5, -38.5, -5.5), new Vec3(0.0, 0.6, -0.8), 12.5, 40.0, 0.75, true),
+                        new com.voidreclaimer.ship.balance.ShipBalance.Thruster(AT, new Vec3(-2.5, 70.5, 12.5), new Vec3(1.0, 0.0, 0.0), 0.0, 8.25, 0.125, false))))));
         s.put("CrewTurnPayload", () -> new CrewTurnPayload(new org.joml.Quaternionf(0.125f, -0.5f, 0.25f, 0.8125f), true));
         s.put("DebugAttractorPayload", () -> new DebugAttractorPayload(true, 10.5, -20.25, 30.125, 7.5f));
         s.put("BlackHoleNearPayload", () -> new BlackHoleNearPayload(1.5, 2.5, 3.5, 40.0, 0.125, 900.0, 80.0));

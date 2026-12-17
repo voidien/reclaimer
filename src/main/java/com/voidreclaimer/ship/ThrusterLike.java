@@ -2,10 +2,19 @@ package com.voidreclaimer.ship;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 /** What the Helm needs from any thruster block entity: where it pushes from and to, and a throttle it can set. */
 public interface ThrusterLike {
     BlockPos getBlockPos();
+
+    /**
+     * Where it pushes from (ship frame): its block's middle. A multiblock pushes from the middle of its whole cube, not from the block
+     * that holds it, so the Helm's lever arms are measured from there.
+     */
+    default Vec3 pushPoint() {
+        return Vec3.atCenterOf(getBlockPos());
+    }
 
     /** The way it pushes the ship (ship frame): away from its nozzle. */
     Direction pushDirection();

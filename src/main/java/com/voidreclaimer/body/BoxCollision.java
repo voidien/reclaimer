@@ -307,9 +307,15 @@ public final class BoxCollision {
         double nearest = Double.MAX_VALUE;
         for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, line.inflate(longestReach(level.registryAccess())), found -> isBody(found) && wanted.test(found))) {
             List<BodyBoxes.Box> boxes = boxes(body);
-            List<AABB> shapes = boxes.isEmpty() ? List.of(body.getBoundingBox()) : boxes.stream().map(BodyBoxes.Box::bounds).toList();
-            for (AABB shape : shapes) {
-                double along = shape.contains(from) ? 0.0 : shape.clip(from, to).map(from::distanceToSqr).orElse(Double.MAX_VALUE);
+            if (boxes.isEmpty()) {
+                double along = along(body.getBoundingBox(), from, to);
+                if (along < nearest) {
+                    nearest = along;
+                    first = body;
+                }
+            }
+            for (BodyBoxes.Box box : boxes) {
+                double along = along(box.bounds(), from, to);
                 if (along < nearest) {
                     nearest = along;
                     first = body;
@@ -317,6 +323,11 @@ public final class BoxCollision {
             }
         }
         return first;
+    }
+
+    /** How far along the line from {@code from} to {@code to}, squared, it first meets {@code shape}: 0 from inside, the most a double holds if never. */
+    private static double along(AABB shape, Vec3 from, Vec3 to) {
+        return shape.contains(from) ? 0.0 : shape.clip(from, to).map(from::distanceToSqr).orElse(Double.MAX_VALUE);
     }
 
     /** Every box of the big bodies near {@code at}, as plain bounds: what something small should keep out of. */

@@ -359,11 +359,50 @@ public final class PropulsionThrusters {
         return new Held(adapter.thruster().getFuelAmountMb(), adapter.thruster().getFuelCapacityMb(), 0, 0);
     }
 
+    /**
+     * {@code thruster} as the Mk II's balance view reads it ({@code ship/balance/ShipBalances}), changing nothing: it is not taken from
+     * redstone, not stamped, and its learned full force is only looked up, never learned here ({@link Adapter#maxForce} learns from what
+     * it pushes, and a read just after a redstone change would learn a wrong full force that the Helm then flies by). Its block is the
+     * controller's, the cube's lowest corner in a multiblock; it pushes from the cube's middle ({@code width} blocks a side, 1 for a
+     * single block), the way Propulsion gives it now (a vector thruster at its current swing, not turned to the nearest face as the Helm
+     * flies it), with its force now and its learned full force (0 until a Helm has learned it) in our units, as the Helm counts them.
+     */
+    public static com.voidreclaimer.ship.balance.ShipBalance.Read balanceRead(AbstractThrusterBlockEntity thruster) {
+        BlockPos pos = thruster.getBlockPos();
+        net.minecraft.world.phys.Vec3 at = middle(thruster);
+        Vector3d push = thruster.getThrustDirectionLocal();
+        Learned learned = LEARNED.get(thruster);
+        return new com.voidreclaimer.ship.balance.ShipBalance.Read(pos, at, new net.minecraft.world.phys.Vec3(push.x, push.y, push.z),
+                new Adapter(thruster).force(), learned == null ? 0.0 : learned.full);
+    }
+
+    /** The middle of {@code thruster}'s cube, where Propulsion pushes it from: {@code width} blocks a side from its controller's corner. */
+    static net.minecraft.world.phys.Vec3 middle(AbstractThrusterBlockEntity thruster) {
+        double side = Math.max(1, thruster.width);
+        return net.minecraft.world.phys.Vec3.atLowerCornerOf(thruster.getBlockPos()).add(side * 0.5, side * 0.5, side * 0.5);
+    }
+
+    /** {@code thruster} as the Helm flies it, for a test: it takes nothing from redstone and stamps nothing. */
+    public static ThrusterLike asFlown(AbstractThrusterBlockEntity thruster) {
+        return new Adapter(thruster);
+    }
+
+    /** Whether a full force has been learned for {@code thruster}, or one is being learned: for a test that a read learns nothing. */
+    public static boolean learning(AbstractThrusterBlockEntity thruster) {
+        return LEARNED.containsKey(thruster);
+    }
+
     /** A Propulsion thruster as the Helm sees it: its push in the ship's frame, its force in our units, its throttle its digital input. */
     private record Adapter(AbstractThrusterBlockEntity thruster) implements ThrusterLike {
         @Override
         public BlockPos getBlockPos() {
             return thruster.getBlockPos();
+        }
+
+        /** The middle of its whole cube, where Propulsion pushes it from, not its controller's block. */
+        @Override
+        public net.minecraft.world.phys.Vec3 pushPoint() {
+            return middle(thruster);
         }
 
         /** Where it pushes now: a vector thruster counts at its current swing (owner's default, {@code n1115f-i100-vector}). */

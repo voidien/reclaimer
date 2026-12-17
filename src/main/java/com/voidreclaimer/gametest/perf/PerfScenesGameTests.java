@@ -149,6 +149,78 @@ public final class PerfScenesGameTests {
         });
     }
 
+    /**
+     * The collide scene: three pushers, a pair and three crates, once over though built twice; the pushers lean on the wall and slide along
+     * it, the pair lean on each other, and they still do five seconds later, with every block of every ship still there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_perf_collide")
+    public static void thePerfCollideScenesShipsKeepLeaningOnTheWallAndEachOther(GameTestHelper helper) {
+        builtTwice(helper, Scene.PERF_COLLIDE, 100, (space, done) -> {
+            List<ServerSubLevel> ships = PerfScenes.ships(space, Scene.PERF_COLLIDE);
+            int wanted = PerfScenes.PUSHERS + 2 + PerfScenes.CRATES;
+            helper.assertTrue(ships.size() == wanted, "the collide scene has " + ships.size() + " ships, not " + wanted + ": " + names(ships));
+            List<Double> first = checkLeaning(helper, space, ships);
+            helper.runAfterDelay(100, () -> {
+                List<Double> later = checkLeaning(helper, space, ships);
+                double slid = 0;
+                for (int i = 0; i < first.size(); i++) {
+                    slid = Math.max(slid, Math.abs(later.get(i) - first.get(i)));
+                }
+                helper.assertTrue(slid > 1.0, "no pusher slid along the wall in five seconds: at most " + slid + " blocks");
+                for (ServerSubLevel ship : ships) {
+                    int side = ship.getName().contains("crate") ? PerfScenes.CRATE_SIDE : PerfScenes.PUSHER_SIDE;
+                    int blocks = com.voidreclaimer.station.StationAssembly.countOf(space, ship);
+                    helper.assertTrue(blocks == side * side * side, ship.getName() + " has " + blocks + " blocks, not " + side * side * side + ": a push broke some");
+                }
+                done.run();
+            });
+        });
+    }
+
+    /** Each pusher against the wall and the pair against each other, within a fraction of a block; gives the pushers' middles along z. */
+    private static List<Double> checkLeaning(GameTestHelper helper, ServerLevel space, List<ServerSubLevel> ships) {
+        double wall = TestScenes.origin(Scene.PERF_COLLIDE).getX() + PerfScenes.WALL_X;
+        List<Double> along = new ArrayList<>();
+        for (int lane = 0; lane < PerfScenes.PUSHERS; lane++) {
+            net.minecraft.world.phys.AABB box = com.voidreclaimer.ship.motion.ShipCatchUp.box(named(helper, ships, "pusher " + lane));
+            helper.assertTrue(Math.abs(box.maxX - wall) < 0.6, String.format(Locale.ROOT, "pusher %d's east side is %.2f blocks off the wall, not leaning on it", lane, wall - box.maxX));
+            along.add(box.getCenter().z);
+        }
+        // By their middles: the one sliding against the other tilts it a little, which widens a box but not the gap between middles.
+        Vector3d west = named(helper, ships, "pair west").logicalPose().position();
+        Vector3d east = named(helper, ships, "pair east").logicalPose().position();
+        double apart = east.x - west.x - PerfScenes.PUSHER_SIDE;
+        helper.assertTrue(Math.abs(apart) < 0.6, String.format(Locale.ROOT, "the pair are %.2f blocks apart, not leaning on each other (middles %s and %s)", apart, west, east));
+        return along;
+    }
+
+    /**
+     * The fly-by scene: one hull of its size, which five seconds after it is built flies east at its cruise on its line, and has turned back
+     * past the run's east end eight seconds later.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_perf_flyby")
+    public static void thePerfFlybysCruiserFliesItsLineAndTurnsBack(GameTestHelper helper) {
+        builtTwice(helper, Scene.PERF_FLYBY, 100, (space, done) -> {
+            List<ServerSubLevel> ships = PerfScenes.ships(space, Scene.PERF_FLYBY);
+            helper.assertTrue(ships.size() == 1, "the fly-by scene has " + ships.size() + " ships, not one cruiser: " + names(ships));
+            ServerSubLevel cruiser = named(helper, ships, PerfScenes.CRUISER);
+            int blocks = com.voidreclaimer.station.StationAssembly.countOf(space, cruiser);
+            helper.assertTrue(blocks == PerfScenes.hullBlocks(), "the cruiser has " + blocks + " blocks, not " + PerfScenes.hullBlocks());
+            BlockPos origin = TestScenes.origin(Scene.PERF_FLYBY);
+            Vec3 middle = com.voidreclaimer.ship.motion.ShipCatchUp.box(cruiser).getCenter();
+            Vec3 line = new Vec3(origin.getX() + 0.5, origin.getY() + PerfScenes.HULL_Y / 2.0, origin.getZ() + 0.5);
+            Vector3d going = RigidBodyHandle.of(cruiser).getLinearVelocity(new Vector3d());
+            helper.assertTrue(middle.x - (line.x - PerfScenes.RUN) > 30 && Math.abs(going.x - com.voidreclaimer.debug.PerfDrive.FLYBY_SPEED) < 1.0,
+                    String.format(Locale.ROOT, "five seconds on, the cruiser is %.1f blocks from where it started going %.2f b/s east, not on its way at its cruise", middle.x - (line.x - PerfScenes.RUN), going.x));
+            helper.assertTrue(Math.abs(middle.y - line.y) < 1.0 && Math.abs(middle.z - line.z) < 1.0, "the cruiser is off its line: " + middle + " for " + line);
+            helper.runAfterDelay(155, () -> {
+                double back = RigidBodyHandle.of(cruiser).getLinearVelocity(new Vector3d()).x;
+                helper.assertTrue(back < -6.0, String.format(Locale.ROOT, "past the east end the cruiser goes %.2f b/s along x: it has not turned back", back));
+                done.run();
+            });
+        });
+    }
+
     // ---- what each part has ----
 
     /** One hangar ship: two whole shut 16 x 16 Sliding Hatch doors and four shut 3 x 3 Iris Hatches, each one iris. */
@@ -401,6 +473,16 @@ public final class PerfScenesGameTests {
     @AfterBatch(batch = "scene_perf_all")
     public static void afterAll(ServerLevel level) {
         takeDownAfter(level, Scene.PERF_ALL);
+    }
+
+    @AfterBatch(batch = "scene_perf_collide")
+    public static void afterCollide(ServerLevel level) {
+        takeDownAfter(level, Scene.PERF_COLLIDE);
+    }
+
+    @AfterBatch(batch = "scene_perf_flyby")
+    public static void afterFlyby(ServerLevel level) {
+        takeDownAfter(level, Scene.PERF_FLYBY);
     }
 
     private static void takeDownAfter(ServerLevel level, Scene scene) {
