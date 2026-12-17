@@ -164,6 +164,40 @@ public final class WeatherGameTests {
         });
     }
 
+    /**
+     * A rock's line takes the first body along it, whichever way each meets the world: from one end a Titan's hit boxes, well before its
+     * vanilla box; from the other a Mech's vanilla box (it has no boxes); and a line that stops short of both takes none
+     * (perf-debris-query, 2026-12-16: the boxes are walked by a plain loop now, with the same answers).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRocksLineTakesTheFirstBodyByItsBoxesOrItsVanillaBox(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(756_000, 300, 9_000);
+        TestAreas.inEntityTickingArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer titan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            titan.setYRot(0f);
+            titan.setXRot(0f);
+            ServerPlayer mech = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() + 12.5, origin.getZ() - 29.5);
+            com.voidreclaimer.body.Bodies.store(mech, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+            double y = origin.getY() + 13.0;
+            double x = origin.getX() + 0.5;
+            net.minecraft.world.phys.Vec3 north = new net.minecraft.world.phys.Vec3(x, y, origin.getZ() + 44.0);
+            net.minecraft.world.phys.Vec3 south = new net.minecraft.world.phys.Vec3(x, y, origin.getZ() - 44.0);
+            helper.runAfterDelay(2, () -> {
+                var fromNorth = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, north, south);
+                var fromSouth = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, south, north);
+                var short_ = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, south, new net.minecraft.world.phys.Vec3(x, y, origin.getZ() - 32.0));
+                TestPlayers.remove(titan);
+                TestPlayers.remove(mech);
+                helper.assertTrue(fromNorth == titan, "from the north the line took " + fromNorth + ", not the Titan's boxes");
+                helper.assertTrue(fromSouth == mech, "from the south the line took " + fromSouth + ", not the Mech's vanilla box");
+                helper.assertTrue(short_ == null, "a line stopping short of both took " + short_);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A rock breaks a weak block and stops at a strong one, and leaves no block of its own. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDebrisRockBreaksGlassAndStopsAtStone(GameTestHelper helper) {
