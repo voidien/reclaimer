@@ -209,5 +209,15 @@ rm -f "$toml"
 check "look.sh made its sheet under its prefix" "1" "$(ls "$work/shots" | grep -c '^lk2-sheet.png$')"
 check "look.sh set the scales" "0" "$(grep -c '^q scale 3$' "$CALLS")"
 
+# LOOK_WORLD: the client plays in a copy of the pinned world, and the checkout's own save is back after.
+echo level > "$work/run/saves/vrtest/level.dat"
+mkdir -p "$tmp/pinned" && echo pinned > "$tmp/pinned/level.dat" && echo lock > "$tmp/pinned/session.lock"
+: > "$CALLS"
+( cd "$work"; export LOOK_SAVE=vrtest LOOK_WORLD=$tmp/pinned; source tools/client-test/look_lib.sh; look_init lkp >/dev/null; look_start; look_done )
+check "LOOK_WORLD: the client starts in the pinned world" "1" "$(grep -c '^saves: pinned$' "$CALLS")"
+check "LOOK_WORLD: the checkout's own save is back after" "level" "$(cat "$work/run/saves/vrtest/level.dat")"
+check "LOOK_WORLD: the pinned world is left as it was" "pinned" "$(cat "$tmp/pinned/level.dat")"
+check "LOOK_WORLD without LOOK_SAVE is refused" "1" "$( ( cd "$work"; unset LOOK_SAVE; export LOOK_WORLD=$tmp/pinned; source tools/client-test/look_lib.sh; look_init lkp2 >/dev/null 2>&1; echo $? ) )"
+
 [ "$fails" -eq 0 ] && echo "all look_lib tests passed"
 exit "$fails"

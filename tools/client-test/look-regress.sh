@@ -6,7 +6,7 @@
 #   tools/heavy.sh tools/client-test/look-regress.sh record [--dir DIR] [PATTERN...]
 #   tools/heavy.sh tools/client-test/look-regress.sh check  [--dir DIR] [--tolerance T] [PATTERN...]
 #
-# record keeps the pictures as the baseline in DIR (default ~/Projects/reclaimer-audit/look-baselines, or $LOOK_REGRESS_DIR; never in git),
+# record keeps the pictures as the baseline in DIR, and the world they were shot in as DIR/world when it has none (every check plays in a copy of it) (default ~/Projects/reclaimer-audit/look-baselines, or $LOOK_REGRESS_DIR; never in git),
 # with manifest.json naming the commit they came from (the last that changed src/); recording a part of the list (PATTERN) keeps the
 # rest of the baseline. check shoots the same looks here and writes build/look-regress/report.txt: each look same, changed (its marked picture and how many pixels), missing or
 # new; it exits 1 when one changed beyond the tolerance (default 0.02% of the picture; "T" is pixels, "T%" a share) or went missing.
@@ -40,6 +40,16 @@ rm -rf "$now" && mkdir -p "$now" || exit 1
 started=$SECONDS
 
 export LOOK_NOJEI=1
+# The world the baseline was shot in, kept beside it (DIR/world): every check plays in a copy of it, so a checkout's own milestones and
+# hints never change a look (n1217h-idea-look-clean-progress). A checkout with no save yet starts from it too.
+if [ -d "$dir/world" ]; then
+    [ -d run/saves/vrtest ] || { mkdir -p run/saves && cp -a "$dir/world" run/saves/vrtest; } || exit 1
+    # quick.sh's seed copies the options only with a world, and this checkout has its world now: with no options the client stops at
+    # the first-launch screen and never joins. The primary checkout's, as seed would take.
+    primary=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+    [ -e run/options.txt ] || [ "$primary" = "$PWD" ] || cp "$primary/run/options.txt" run/options.txt || exit 1
+    export LOOK_WORLD="$dir/world"
+fi
 # The save put back after; a checkout with none yet gets a copy from quick.sh start, which may then stay.
 [ -d run/saves/vrtest ] && export LOOK_SAVE=vrtest
 # shellcheck source=look_lib.sh
@@ -106,6 +116,11 @@ if [ "$mode" = record ]; then
     [ -f "$dir/looks.txt" ] && [ ${#patterns[@]} -gt 0 ] && grep -vxFf "$now/looks.txt" "$dir/looks.txt" > "$now/kept.txt"
     cat "$now/kept.txt" "$now/looks.txt" 2>/dev/null > "$dir/looks.txt"
     $PY manifest "$dir" "$(git log -1 --format=%h -- src)$(git diff --quiet HEAD -- src || echo '+changes')" || exit 1
+    # A baseline with no world pins the one it was shot in: this checkout's save, put back as it was before the run.
+    if [ ! -d "$dir/world" ] && [ -d run/saves/vrtest ]; then
+        rm -rf "$dir/world.new" && cp -a run/saves/vrtest "$dir/world.new" && rm -f "$dir/world.new/session.lock" && mv "$dir/world.new" "$dir/world" \
+            && echo "pinned this checkout's world as the baseline's: $dir/world"
+    fi
     echo "recorded $(wc -l < "$dir/looks.txt") looks in $dir"
     exit 0
 fi
