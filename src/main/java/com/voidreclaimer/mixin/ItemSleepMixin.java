@@ -14,8 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * A sleeping loose item ({@link ItemSleep}) takes a light tick in place of vanilla's, but on its full ticks: its age counts, so it despawns
  * on time and a client's spin keeps turning, its pickup delay counts down, and the despawn check runs (NeoForge's expiry event included).
- * Its move, drag, merge and base tick, and an item's own {@code onEntityItemUpdate}, wait for the full tick; an item that needs every tick
- * goes in {@code #void_reclaimer:stays_awake}. Both sides, as vanilla's tick. Also keeps each item's sleep, never saved.
+ * An item's own {@code onEntityItemUpdate} still runs first each tick, as in vanilla's, so an addon item that works there is not slowed,
+ * and so does the check of the blocks it is in ({@code entityInside}), which a move would run: a funnel, a belt, a pressure plate or a
+ * portal reached by a sleeping item takes it at once. Its move, drag, merge and base tick wait for the full tick; an item that needs every
+ * tick goes in {@code #void_reclaimer:stays_awake}. Both sides, as vanilla's tick. Also keeps each item's sleep, never saved.
  */
 @Mixin(ItemEntity.class)
 abstract class ItemSleepMixin implements ItemSleep.Sleeper {
@@ -48,6 +50,9 @@ abstract class ItemSleepMixin implements ItemSleep.Sleeper {
             return;
         }
         ci.cancel();
+        if (self.getItem().onEntityItemUpdate(self)) {
+            return;
+        }
         if (self.getItem().isEmpty()) {
             self.discard();
             return;
@@ -63,7 +68,9 @@ abstract class ItemSleepMixin implements ItemSleep.Sleeper {
             self.lifespan = Mth.clamp(self.lifespan + net.neoforged.neoforge.event.EventHooks.onItemExpire(self), 0, Short.MAX_VALUE - 1);
             if (age >= self.lifespan) {
                 self.discard();
+                return;
             }
         }
+        ((EntityInsideBlocksInvoker) self).void_reclaimer$tryCheckInsideBlocks();
     }
 }

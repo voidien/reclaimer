@@ -36,8 +36,10 @@ import org.joml.Vector3dc;
  * wakes it at the next tick's head (a push, an explosion, a Tractor Beam, a black hole, a field's pull: each sets its speed), and so does
  * a ship coming at it ({@link #wakeNearMovingShips}). The count is not saved: after a reload an item takes the wait again to sleep.
  *
- * <p>Picking an item up never needs its tick: a player touches it in the player's own tick and a hopper or a Create funnel looks it up in
- * its own, so a sleeping item is taken as soon as one reaches it ({@code ItemSleepGameTests}).
+ * <p>Picking an item up never needs its tick: a player touches it in the player's own tick and a hopper looks it up in its own. A Create
+ * funnel or belt, a pressure plate or a portal takes an item through the blocks the item is in ({@code entityInside}), which vanilla
+ * checks after a move: a sleeping item runs that check on its light ticks too ({@code ItemSleepMixin}), so each takes it at once
+ * ({@code ItemSleepGameTests}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ItemSleep {

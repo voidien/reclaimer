@@ -26,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -368,6 +369,42 @@ public final class ItemSleepGameTests {
                 space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 helper.assertTrue(asleepBefore[0] && gone && took <= 2, "the hopper took the item " + took + " ticks after it was let work, the item "
                         + (gone ? "gone" : "still there") + ", asleep before " + asleepBefore[0]);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A block a sleeping item lies in acts on it at once, though the item takes no move on its light ticks: a wooden pressure plate set
+     * into its place is pressed within 2 ticks, never on the item's next full tick. Funnels, belts and portals take items the same way
+     * ({@code entityInside}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPressurePlateSetUnderASleepingItemIsPressedAtOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(703_000, 230, 14_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 6, () -> {
+            space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+            ItemEntity item = item(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.05, 0.0), Vec3.ZERO, Items.COBBLESTONE);
+            int[] setAt = {-1};
+            helper.startSequence().thenWaitUntil(() -> {
+                if (!ItemSleep.asleep(item) || nextIsFull(item) || ItemSleep.fullTick(item.tickCount + 2, item.getId(), every())) {
+                    throw new GameTestAssertException("waiting for the item to sleep");
+                }
+            }).thenExecute(() -> {
+                setAt[0] = item.tickCount;
+                space.setBlock(pos, Blocks.OAK_PRESSURE_PLATE.defaultBlockState(), 3);
+            }).thenWaitUntil(() -> {
+                if (!space.getBlockState(pos).getValue(PressurePlateBlock.POWERED)) {
+                    throw new GameTestAssertException("waiting for the plate to be pressed");
+                }
+            }).thenExecute(() -> {
+                int took = item.tickCount - setAt[0];
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 3);
+                item.discard();
+                helper.assertTrue(took <= 2, "the plate was pressed " + took + " ticks after it was set under the sleeping item (want 2 or fewer)");
                 helper.succeed();
             });
         });
