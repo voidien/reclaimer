@@ -9,6 +9,7 @@ import com.voidreclaimer.network.ShipBalancePayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.ChemicalThrusterBlock;
+import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PropulsionThrusters;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.balance.BalanceSync;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.joml.Vector3dc;
 
 /**
  * The Mk II's balance view on the server ({@code ship/balance}, docs/design/ui.md, "The balance view"): a real ship's mass, centre of
@@ -158,6 +160,7 @@ public final class ShipBalanceGameTests {
      * north and a 2-cube of them facing up, which Propulsion makes one multiblock with its controller at the cube's lowest corner. Both
      * are listed once, pushing the way Propulsion pushes them; the cube's line runs through the cube's middle, not its corner block's.
      * The read changes nothing: each stays in {@code NORMAL} mode with its input, no Helm's stamp and no full force learned.
+     * The Helm steers by the same points ({@link HelmBlockEntity#modelOf}).
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_balance")
     public static void propulsionThrustersAreReadFromTheirCubesMiddleAndLeftAsTheyWere(GameTestHelper helper) {
@@ -197,6 +200,12 @@ public final class ShipBalanceGameTests {
                             "the cube's miss is not measured from its middle: " + facts);
                     helper.assertTrue(before.equals(after) && after.contains("mode NORMAL") && !after.contains("stamped") && !after.contains("learning"),
                             "the read changed a thruster: " + facts);
+                    // The Helm steers by the same points: its lever arms run from the cube's middle too (it was the corner block's).
+                    Vector3dc cubeAt = HelmBlockEntity.modelOf(PropulsionThrusters.asFlown(cube)).at();
+                    Vector3dc loneAt = HelmBlockEntity.modelOf(PropulsionThrusters.asFlown(lone)).at();
+                    helper.assertTrue(new Vec3(cubeAt.x(), cubeAt.y(), cubeAt.z()).distanceTo(middle) < 1.0e-9
+                                    && new Vec3(loneAt.x(), loneAt.y(), loneAt.z()).distanceTo(Vec3.atCenterOf(single)) < 1.0e-9,
+                            "the Helm counts a thruster's push from " + cubeAt + " and " + loneAt + ", not its cube's middle " + middle + ": " + facts);
                     deck.remove(space);
                     helper.succeed();
                 });

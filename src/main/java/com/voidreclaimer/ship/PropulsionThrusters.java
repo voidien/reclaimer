@@ -369,12 +369,22 @@ public final class PropulsionThrusters {
      */
     public static com.voidreclaimer.ship.balance.ShipBalance.Read balanceRead(AbstractThrusterBlockEntity thruster) {
         BlockPos pos = thruster.getBlockPos();
-        double side = Math.max(1, thruster.width);
-        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atLowerCornerOf(pos).add(side * 0.5, side * 0.5, side * 0.5);
+        net.minecraft.world.phys.Vec3 at = middle(thruster);
         Vector3d push = thruster.getThrustDirectionLocal();
         Learned learned = LEARNED.get(thruster);
         return new com.voidreclaimer.ship.balance.ShipBalance.Read(pos, at, new net.minecraft.world.phys.Vec3(push.x, push.y, push.z),
                 new Adapter(thruster).force(), learned == null ? 0.0 : learned.full);
+    }
+
+    /** The middle of {@code thruster}'s cube, where Propulsion pushes it from: {@code width} blocks a side from its controller's corner. */
+    static net.minecraft.world.phys.Vec3 middle(AbstractThrusterBlockEntity thruster) {
+        double side = Math.max(1, thruster.width);
+        return net.minecraft.world.phys.Vec3.atLowerCornerOf(thruster.getBlockPos()).add(side * 0.5, side * 0.5, side * 0.5);
+    }
+
+    /** {@code thruster} as the Helm flies it, for a test: it takes nothing from redstone and stamps nothing. */
+    public static ThrusterLike asFlown(AbstractThrusterBlockEntity thruster) {
+        return new Adapter(thruster);
     }
 
     /** Whether a full force has been learned for {@code thruster}, or one is being learned: for a test that a read learns nothing. */
@@ -387,6 +397,12 @@ public final class PropulsionThrusters {
         @Override
         public BlockPos getBlockPos() {
             return thruster.getBlockPos();
+        }
+
+        /** The middle of its whole cube, where Propulsion pushes it from, not its controller's block. */
+        @Override
+        public net.minecraft.world.phys.Vec3 pushPoint() {
+            return middle(thruster);
         }
 
         /** Where it pushes now: a vector thruster counts at its current swing (owner's default, {@code n1115f-i100-vector}). */

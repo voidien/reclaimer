@@ -1100,8 +1100,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         PilotAxes input = script != null ? script.axes() : PilotAxes.of(pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE);
         List<ThrustAllocator.Thruster> model = new ArrayList<>(thrusters.size());
         for (ThrusterLike t : thrusters) {
-            model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
-                    Ships.unit(t.pushDirection()), t.maxForce()));
+            model.add(modelOf(t));
         }
         ThrustAllocator.Frame frame = helm.frame(ship);
         // The ship's velocity and spin are in the world; the frame is the ship's own, so they are turned into it first.
@@ -1408,13 +1407,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return new Vector3d[] {velocity, spin};
     }
 
+    /**
+     * {@code t} as the steering counts it: pushing from its {@link ThrusterLike#pushPoint} (a multiblock Propulsion thruster from its
+     * cube's middle, where Propulsion pushes, not its controller's corner block) along its push, at its full force.
+     */
+    public static ThrustAllocator.Thruster modelOf(ThrusterLike t) {
+        Vec3 at = t.pushPoint();
+        return new ThrustAllocator.Thruster(new Vector3d(at.x, at.y, at.z), Ships.unit(t.pushDirection()), t.maxForce());
+    }
+
     private Readout look(ServerLevel server, ServerSubLevel ship, List<ThrusterLike> thrusters, Vector3d velocityShipFrame, Vector3d spinShipFrame) {
         List<ThrustAllocator.Thruster> model = new ArrayList<>();
         double fuel = 0, fuelCapacity = 0;
         int energy = 0, energyCapacity = 0;
         for (ThrusterLike t : thrusters) {
-            model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
-                    Ships.unit(t.pushDirection()), t.maxForce()));
+            model.add(modelOf(t));
             if (t instanceof ChemicalThrusterBlockEntity chemical) {
                 fuel += chemical.tank().getFluidAmount();
                 fuelCapacity += chemical.tank().getCapacity();
@@ -1482,8 +1489,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         List<ThrustAllocator.Thruster> model = new ArrayList<>();
         for (ThrusterLike t : flown(Ships.thrustersOf(server, ship))) {
-            model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
-                    Ships.unit(t.pushDirection()), t.maxForce()));
+            model.add(modelOf(t));
         }
         return acceleration(ThrustAllocator.strongestPush(model, frame(ship)), ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass());
     }
