@@ -47,7 +47,7 @@ class PerfScenesTest {
     @Test
     void thePerfScenesHaveAnAreaOfTheirOwn() {
         List<Scene> perf = List.of(Scene.values()).stream().filter(Scene::perf).toList();
-        assertEquals(8, perf.size(), "hatches, holo, solar, items, parked, cloud, all and display");
+        assertEquals(10, perf.size(), "hatches, holo, solar, items, parked, cloud, all, display, collide and flyby");
         for (Scene scene : Scene.values()) {
             for (Scene other : Scene.values()) {
                 if (scene == other || !scene.perf()) {
@@ -67,7 +67,7 @@ class PerfScenesTest {
 
     @Test
     void theScenesThatMakeShipsTakeThemAwayFirst() {
-        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_PARKED, Scene.PERF_ALL)) {
+        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_PARKED, Scene.PERF_ALL, Scene.PERF_COLLIDE, Scene.PERF_FLYBY)) {
             assertEquals(PerfScenes.prefix(scene), TestScenes.replacedShipsPrefix(scene));
         }
         Set<String> prefixes = new HashSet<>();
@@ -168,5 +168,67 @@ class PerfScenesTest {
             Optional<PerfScenes.CloudSpot> elsewhere = PerfScenes.cloudSpot(field, from, -2032, 2032, any -> any.distanceTo(at) > 1.0);
             assertTrue(elsewhere.isEmpty() || elsewhere.get().at().distanceTo(at) > 1.0, "seed " + seed + ": a spot it was told not to take was taken");
         }
+    }
+
+    @Test
+    void theCollideScenesShipsStartApartFromEachOtherAndTheWallAndSlideInLanesOfTheirOwn() {
+        int half = PerfScenes.PUSHER_SIDE / 2;
+        for (int lane = 0; lane + 1 < PerfScenes.PUSHERS; lane++) {
+            int gap = PerfScenes.pusherLaneZ(lane + 1) - PerfScenes.pusherLaneZ(lane) - PerfScenes.PUSHER_SIDE;
+            assertTrue(gap > 2 * PerfDrive.SLIDE, "two pushers sliding toward each other would touch: a gap of " + gap);
+        }
+        int lastLane = PerfScenes.pusherLaneZ(PerfScenes.PUSHERS - 1) + half + (int) Math.ceil(PerfDrive.SLIDE);
+        assertTrue(lastLane < PerfScenes.PAIR_Z - half, "the last pusher slides into the pair's lane");
+        assertTrue(PerfScenes.PAIR_Z + half < PerfScenes.CRATE_Z - PerfScenes.CRATE_SIDE / 2, "the pair's lane runs into the crates");
+        BoundingBox wall = PerfScenes.wallBox(BlockPos.ZERO);
+        assertEquals(PerfScenes.WALL_X, wall.minX());
+        assertTrue(wall.minZ() <= PerfScenes.pusherLaneZ(0) - half - PerfDrive.SLIDE && wall.maxZ() >= PerfScenes.CRATE_Z + PerfScenes.CRATE_SIDE / 2,
+                "a lane slides past the wall's end: " + wall);
+        assertEquals(List.of(wall), PerfScenes.worldBlocks(Scene.PERF_COLLIDE, BlockPos.ZERO));
+        int reach = PerfScenes.COLLIDE_RADIUS * 16;
+        assertTrue(-wall.minZ() <= reach && wall.maxZ() < reach + 16, "the wall lies past the chunks the scene waits for: " + wall);
+        assertEquals(PerfScenes.COLLIDE_RADIUS, SceneArrival.radiusFor("perf_collide"));
+    }
+
+    @Test
+    void theFlybysHullIsAShipOfRealisticSizeAndItsRunLiesInTheChunksWaitedFor() {
+        int count = 0;
+        for (int x = 0; x < PerfScenes.HULL_X; x++) {
+            for (int y = 0; y < PerfScenes.HULL_Y; y++) {
+                for (int z = 0; z < PerfScenes.HULL_Z; z++) {
+                    count += PerfScenes.hullCell(x, y, z) ? 1 : 0;
+                }
+            }
+        }
+        assertEquals(658, count);
+        assertEquals(count, PerfScenes.hullBlocks());
+        // Past each end it turns back at its push: its middle goes speed squared over twice the push further, its bow half a hull more.
+        double far = PerfScenes.RUN + PerfDrive.FLYBY_SPEED * PerfDrive.FLYBY_SPEED / (2 * PerfDrive.FLYBY_PUSH) + PerfScenes.HULL_X / 2.0;
+        assertTrue(far < PerfScenes.FLYBY_RADIUS * 16, "the cruiser turns back past the chunks the scene waits for: " + far);
+        assertTrue(PerfScenes.PASS - PerfScenes.HULL_Z / 2.0 >= 10 && PerfScenes.PASS <= 20, "the cruiser passes you not 10 to 20 blocks off");
+        assertTrue(30.0 / PerfScenes.flybyLegSeconds() >= 2.0, "a 30 s window sees fewer than two passes: a leg is " + PerfScenes.flybyLegSeconds() + " s");
+        assertEquals(PerfScenes.FLYBY_RADIUS, SceneArrival.radiusFor("perf_flyby"));
+    }
+
+    @Test
+    void theDriveTurnsBackPastEachEndAndKeepsOnBetween() {
+        assertEquals(-1.0, PerfDrive.way(51, 50, 12));
+        assertEquals(1.0, PerfDrive.way(-51, 50, -12));
+        assertEquals(1.0, PerfDrive.way(40, 50, 12), "it turned back before the end");
+        assertEquals(-1.0, PerfDrive.way(-40, 50, -12), "it turned back before the end");
+        assertEquals(1.0, PerfDrive.way(-50, 50, 0), "from rest at the west end it does not head east");
+        assertEquals(-1.0, PerfDrive.way(10, 50, 0.1));
+        Vec3 change = PerfDrive.step(new Vec3(12, 0, 0), new Vec3(-12, 0, 0), new Vec3(0.4, 0.4, 0.4));
+        assertTrue(Math.abs(change.x + 0.4) < 1e-9 && change.y == 0 && change.z == 0, "a turn is not capped at the push: " + change);
+        // A lean is capped on its own axis, so a slide across it keeps its whole push.
+        Vec3 lean = PerfDrive.step(Vec3.ZERO, new Vec3(1.5, 0, 1.0), new Vec3(0.05, 0.2, 0.2));
+        assertTrue(Math.abs(lean.x - 0.05) < 1e-9 && Math.abs(lean.z - 0.2) < 1e-9, "the lean took the slide's push: " + lean);
+        // A pusher against the wall, going nowhere, asks for its whole press each step: it leans with all of its push.
+        Vec3 wanted = PerfDrive.wanted(PerfScenes.prefix(Scene.PERF_COLLIDE) + "pusher 1",
+                Vec3.atBottomCenterOf(PerfScenes.origin(Scene.PERF_COLLIDE).offset(5, 2, PerfScenes.pusherLaneZ(1))).add(0, 0.5, 0), Vec3.ZERO);
+        assertEquals(PerfDrive.PRESS, wanted.x, 1e-9);
+        assertTrue(Math.abs(wanted.y) < 1e-9 && Math.abs(Math.abs(wanted.z) - PerfDrive.SLIDE_SPEED) < 1e-9, "a pusher in its lane does not slide along it: " + wanted);
+        assertEquals(null, PerfDrive.wanted(PerfScenes.prefix(Scene.PERF_COLLIDE) + "crate 0", Vec3.ZERO, Vec3.ZERO), "a crate is driven");
+        assertEquals(null, PerfDrive.wanted("Perf hatches: hangar", Vec3.ZERO, Vec3.ZERO), "another scene's ship is driven");
     }
 }

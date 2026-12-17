@@ -59,6 +59,8 @@ public final class TickCost {
 
     public static final String ENERGY = "energy/EnergyTicker";
     public static final String ZERO_GRAVITY = "space/ZeroGravity";
+    /** {@code space/ItemSleep}'s pass over the level's moving ships, waking the items they may reach. */
+    public static final String ITEM_SLEEP_SHIPS = "space/ItemSleep ships";
     public static final String RELAYS = "link/Relays";
     public static final String RELAY_MODEMS = "compat/cc/RelayModems";
     public static final String GHOSTS = "blockwear/Ghosts";
@@ -111,7 +113,7 @@ public final class TickCost {
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
             CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
-            HELD_TRAVEL, JUMPS, LINK_SIGNAL, SIGNAL_MAPPER, LINK_MOVES);
+            HELD_TRAVEL, JUMPS, LINK_SIGNAL, SIGNAL_MAPPER, LINK_MOVES, ITEM_SLEEP_SHIPS);
 
     /** What a row of one of our block entity types' ticks starts with, before the type's id. */
     public static final String BLOCK_ENTITY_ROW = "block entity ";
