@@ -8,6 +8,8 @@ import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.balance.ShipBalance;
+import com.voidreclaimer.ship.balance.ShipBalances;
 import com.voidreclaimer.ship.motion.ShipG;
 import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.station.DockingClampBlockEntity;
@@ -688,6 +690,27 @@ public final class HelmPeripheral implements GenericPeripheral {
         count.missing().forEach((id, n) -> missing.put(id.toString(), n));
         out.put("missing", missing);
         return out;
+    }
+
+    /**
+     * The balance of the vessel the Helm is built into (docs/design/ui.md, "The balance view"), as the HUD Link Mk II's balance view shows
+     * it, with no view or Mk II needed: its mass, centre of mass and each thruster's push line, and for each way it pushes, the combined
+     * line, {@code offCentre} when the ship turns as it pushes that way. The fields: {@code BalanceReadings.table}, and
+     * docs/CC_PERIPHERALS.md. Nil for a Helm on no vessel, and while Sable has no mass worked out for it. On the server's thread:
+     * {@code ShipBalances.read} walks the ship's blocks and reads Sable's tracker.
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getBalance(HelmBlockEntity helm) {
+        if (!(helm.getLevel() instanceof ServerLevel level)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(level, helm.getBlockPos());
+        if (ship == null) {
+            return null;
+        }
+        ShipBalance balance = ShipBalances.read(level, ship);
+        return balance == null ? null : BalanceReadings.table(balance);
     }
 
     private static Map<String, Double> named(String[] names, double[] values) {
