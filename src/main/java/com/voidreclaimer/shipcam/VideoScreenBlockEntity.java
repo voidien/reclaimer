@@ -97,10 +97,11 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
     /** The box the joined screen's picture fills, for the client's renderer: every screen of it, from this one. */
     public AABB pictureBox() {
         var right = VideoScreenBlock.right(getBlockState());
-        BlockPos origin = worldPosition.relative(right, -column).below(row);
-        BlockPos far = origin.relative(right, wide - 1).above(high - 1);
-        return new AABB(Math.min(origin.getX(), far.getX()), origin.getY(), Math.min(origin.getZ(), far.getZ()),
-                Math.max(origin.getX(), far.getX()) + 1, far.getY() + 1, Math.max(origin.getZ(), far.getZ()) + 1);
+        var up = VideoScreenBlock.up(getBlockState());
+        BlockPos origin = worldPosition.relative(right, -column).relative(up, -row);
+        BlockPos far = origin.relative(right, wide - 1).relative(up, high - 1);
+        return new AABB(Math.min(origin.getX(), far.getX()), Math.min(origin.getY(), far.getY()), Math.min(origin.getZ(), far.getZ()),
+                Math.max(origin.getX(), far.getX()) + 1, Math.max(origin.getY(), far.getY()) + 1, Math.max(origin.getZ(), far.getZ()) + 1);
     }
 
     @Override

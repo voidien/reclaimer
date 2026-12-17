@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public final class ModBlockStateProvider extends BlockStateProvider {
@@ -526,7 +527,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         // The Video Screen: a cube in hull plate, its dark screen on the face toward the viewer; joined screens draw one picture over
         // their faces (client/render/VideoScreenRenderer).
         var screen = models().orientable("video_screen", modLoc("block/hull_plating"), modLoc("block/video_screen"), modLoc("block/hull_plating"));
-        horizontalBlock(ModBlocks.VIDEO_SCREEN.get(), screen);
+        // A wall's picture faces FACING (the model's front is north); a floor's or a ceiling's faces up or down, its up edge (the
+        // front's top) turned to FACING (cam-screen-six-faces).
+        getVariantBuilder(ModBlocks.VIDEO_SCREEN.get()).forAllStates(state -> {
+            int yaw = (int) state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACING).toYRot();
+            return switch (state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACE)) {
+                case WALL -> ConfiguredModel.builder().modelFile(screen).rotationY((yaw + 180) % 360).build();
+                case FLOOR -> ConfiguredModel.builder().modelFile(screen).rotationX(270).rotationY(yaw).build();
+                case CEILING -> ConfiguredModel.builder().modelFile(screen).rotationX(90).rotationY((yaw + 180) % 360).build();
+            };
+        });
         simpleBlockItem(ModBlocks.VIDEO_SCREEN.get(), screen);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));

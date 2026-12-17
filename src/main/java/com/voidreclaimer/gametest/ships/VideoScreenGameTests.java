@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -19,11 +20,17 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.joml.Quaterniond;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -203,6 +210,161 @@ public final class VideoScreenGameTests {
         });
     }
 
+    /**
+     * A 3 x 2 floor and a 3 x 2 ceiling, both with their up edge east, placed screen by screen, are one screen each with every cell where it
+     * is: a floor counts its columns south (its right seen from above), a ceiling north (seen from below), and both count rows east, so a
+     * mirror or a row slip shows. The floor's picture box covers it, and a floor screen taken as a piston takes it, whose only neighbour
+     * lies along the up edge, still leaves the rest cut a moment later. A player looking steeply down places a floor screen with its up
+     * edge the way they look; steeply up, a ceiling one with its up edge toward them; else a wall one facing them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFloorAndACeilingJoinWithEachCellWhereItIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(927_000, 120, 200);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos ceiling = pos.above(3).south(2);
+            BlockPos pair = pos.above(6);
+            clearCube(level, pos, 8);
+            for (int r = 0; r < 2; r++) {
+                for (int c = 0; c < 3; c++) {
+                    place(level, pos.south(c).east(r), AttachFace.FLOOR, Direction.EAST);
+                    place(level, ceiling.north(c).east(r), AttachFace.CEILING, Direction.EAST);
+                }
+            }
+            for (int r = 0; r < 2; r++) {
+                for (int c = 0; c < 3; c++) {
+                    assertCell(helper, level, pos.south(c).east(r), 3, 2, c, r, CameraRules.NO_ID, "in a 3 x 2 floor, its up edge east");
+                    assertCell(helper, level, ceiling.north(c).east(r), 3, 2, c, r, CameraRules.NO_ID, "in a 3 x 2 ceiling, its up edge east");
+                }
+            }
+            helper.assertTrue(screen(level, pos).drawsPicture() && screen(level, ceiling).drawsPicture(),
+                    "the floor is drawn from its north-west screen, the ceiling from its south-west one");
+            AABB box = screen(level, pos.south(2).east(1)).pictureBox();
+            AABB want = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 2, pos.getY() + 1, pos.getZ() + 3);
+            helper.assertTrue(box.equals(want), "the floor's picture box is " + box + ", not " + want);
+
+            place(level, pair, AttachFace.FLOOR, Direction.EAST);
+            place(level, pair.east(), AttachFace.FLOOR, Direction.EAST);
+            assertCell(helper, level, pair, 1, 2, 0, 0, CameraRules.NO_ID, "a floor screen with another east of it, its up edge east");
+            level.setBlock(pair.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_MOVE_BY_PISTON);
+
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 9, pos.getZ() + 0.5);
+            try {
+                player.setYRot(0);
+                BlockState looking = placed(player, 80, pos.above(8));
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.FLOOR && looking.getValue(VideoScreenBlock.FACING) == Direction.SOUTH,
+                        "looking south and down, the screen is " + looking + ", not a floor one with its up edge south");
+                looking = placed(player, -80, pos.above(8));
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.CEILING && looking.getValue(VideoScreenBlock.FACING) == Direction.NORTH,
+                        "looking south and up, the screen is " + looking + ", not a ceiling one with its up edge north");
+                looking = placed(player, 30, pos.above(8));
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL && looking.getValue(VideoScreenBlock.FACING) == Direction.NORTH,
+                        "looking south and a little down, the screen is " + looking + ", not a wall one facing north");
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.runAfterDelay(5, () -> {
+                assertCell(helper, level, pair, 1, 1, 0, 0, CameraRules.NO_ID, "a moment after the floor screen east of it was taken");
+                clearCube(level, pos, 8);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A floor screen beside a wall screen in one block row never joins it, nor a ceiling screen beside a wall one, all facing north. At
+     * these spots the plane's numbers of the two match (a wall's row is its height, 1,900, and a floor's or ceiling's is its distance
+     * north, z = -1,900; a floor's column, x, matches a wall's, -x, only at x = 1 beside x = 0), so only the check on where a screen
+     * hangs keeps each pair apart.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFloorOrCeilingScreenBesideAWallScreenDoesNotJoin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1_900, -1_900);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clearCube(level, pos, 7);
+            place(level, pos.west(), AttachFace.WALL, Direction.NORTH);
+            place(level, pos, AttachFace.FLOOR, Direction.NORTH);
+            assertCell(helper, level, pos, 1, 1, 0, 0, CameraRules.NO_ID, "a floor screen placed beside a wall screen in its row");
+            assertCell(helper, level, pos.west(), 1, 1, 0, 0, CameraRules.NO_ID, "a wall screen beside a floor screen placed after it");
+            BlockPos ceiling = pos.east(4);
+            place(level, ceiling.west(), AttachFace.WALL, Direction.NORTH);
+            place(level, ceiling, AttachFace.CEILING, Direction.NORTH);
+            assertCell(helper, level, ceiling, 1, 1, 0, 0, CameraRules.NO_ID, "a ceiling screen placed beside a wall screen in its row");
+            assertCell(helper, level, ceiling.west(), 1, 1, 0, 0, CameraRules.NO_ID, "a wall screen beside a ceiling screen placed after it");
+            clearCube(level, pos, 7);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Two floor screens side by side, one with its up edge north and one east, never join. Near x = 0, z = 0 the two count the same
+     * cells (north's column x and row -z; east's column z and row x), so only the facing check keeps them apart.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void twoFloorScreensFacingDifferentWaysDoNotJoin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1_900, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clearCube(level, pos, 4);
+            place(level, pos.north(), AttachFace.FLOOR, Direction.NORTH);
+            place(level, pos, AttachFace.FLOOR, Direction.EAST);
+            assertCell(helper, level, pos, 1, 1, 0, 0, CameraRules.NO_ID, "a floor screen, up edge east, placed beside one with its up edge north");
+            assertCell(helper, level, pos.north(), 1, 1, 0, 0, CameraRules.NO_ID, "a floor screen, up edge north, beside one with its up edge east");
+            clearCube(level, pos, 4);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * On a deck turned a quarter about east-west (its up toward the world's north), a player north of it looking level south looks
+     * straight down at it and gets a floor screen; looking straight down in the world they look along the deck and get a wall screen: the
+     * floor, wall or ceiling is chosen in the ship's frame, as the up edge is, not by the world's pitch (the review of
+     * cam-screen-six-faces).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScreenOnATurnedDeckIsPlacedByTheLookInTheShipsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(929_500, 150, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond().rotateX(Math.toRadians(-90)), (level, top) -> {});
+            Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0));
+            helper.assertTrue(up.z < -0.99, "the turned deck's up is " + up + ", not the world's north");
+            BlockPos against = BlockPos.containing(deck.top()).below();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() - 3.5);
+            try {
+                player.setYRot(0);
+                BlockState looking = placed(player, 0, against);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.FLOOR,
+                        "looking level south (view " + player.getViewVector(1.0f) + ") at a deck whose up is north, the screen is " + looking + ", not a floor one");
+                looking = placed(player, 89, against);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL,
+                        "looking straight down in the world, along a deck whose up is north, the screen is " + looking + ", not a wall one");
+            } finally {
+                TestPlayers.remove(player);
+                HeldDecks.removeShipsNear(space, pos, 16);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The state a Video Screen placed by {@code player}, looking {@code pitch} degrees down, against the top of {@code against} takes. */
+    private static BlockState placed(ServerPlayer player, float pitch, BlockPos against) {
+        player.setXRot(pitch);
+        ItemStack stack = new ItemStack(ModItems.VIDEO_SCREEN.get());
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(against), Direction.UP, against, false);
+        return ModBlocks.VIDEO_SCREEN.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit));
+    }
+
+    /** Clears every block within {@code reach} of {@code pos}, each way. */
+    static void clearCube(ServerLevel level, BlockPos pos, int reach) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-reach, -reach, -reach), pos.offset(reach, reach, reach))) {
+            if (!level.getBlockState(at).isAir()) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+    }
+
     /** The place of plane cell ({@code column}, {@code row}) of a wall facing south whose bottom-left screen is at {@code pos}. */
     static BlockPos at(BlockPos pos, int column, int row) {
         return pos.east(column).above(row);
@@ -210,7 +372,12 @@ public final class VideoScreenGameTests {
 
     /** Places a screen facing {@code facing} at {@code pos} as a player does, so it joins those beside it. */
     static VideoScreenBlockEntity place(ServerLevel level, BlockPos pos, Direction facing) {
-        BlockState state = ModBlocks.VIDEO_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, facing);
+        return place(level, pos, AttachFace.WALL, facing);
+    }
+
+    /** Places a screen hanging on {@code face}, its {@code facing} as {@link VideoScreenBlock#FACING} says, as a player does. */
+    static VideoScreenBlockEntity place(ServerLevel level, BlockPos pos, AttachFace face, Direction facing) {
+        BlockState state = ModBlocks.VIDEO_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, facing).setValue(VideoScreenBlock.FACE, face);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, state, 3);
         state.getBlock().setPlacedBy(level, pos, state, null, new ItemStack(ModItems.VIDEO_SCREEN.get()));
