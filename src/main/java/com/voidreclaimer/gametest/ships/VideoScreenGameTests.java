@@ -7,6 +7,8 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.space.hold.HoldRule;
+import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.shipcam.CameraLink;
 import com.voidreclaimer.shipcam.CameraRules;
 import com.voidreclaimer.shipcam.FeedCardItem;
@@ -270,7 +272,26 @@ public final class VideoScreenGameTests {
                 looking = placed(player, 80, pos.above(8), Direction.EAST);
                 helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.WALL && looking.getValue(VideoScreenBlock.FACING) == Direction.EAST,
                         "sneaking, looking south and down at a block's east side, the screen is " + looking + ", not a wall one facing east");
+                // Held by the world's blocks, the screen lies by the player's own frame (n1217h-idea-screen-own-frame).
+                player.setShiftKeyDown(false);
+                Holds.holdInWorld(player, Direction.EAST, 0.08, HoldRule.axis(Direction.EAST));
+                player.setYRot(90);
+                looking = placed(player, 53, pos.above(8));
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.FLOOR && looking.getValue(VideoScreenBlock.FACING) == Direction.EAST,
+                        "standing on a wall, up east, looking west and down across the world's floor, the screen is " + looking
+                                + ", not a floor one with its up edge toward the player's head, east");
+                Holds.release(player);
+                Holds.holdInWorld(player, Direction.DOWN, 0.08, HoldRule.axis(Direction.DOWN));
+                looking = placed(player, -80, pos.above(8));
+                // A held player's view comes from its hold's look, not the yaw set here: its far edge is the way it really looks.
+                Vec3 view = player.getViewVector(1.0f);
+                Direction ahead = Direction.getNearest(view.x, 0, view.z);
+                helper.assertTrue(view.y > 0.9, "standing on a ceiling, the player looks at its feet, up in the world, not along " + view);
+                helper.assertTrue(looking.getValue(VideoScreenBlock.FACE) == AttachFace.CEILING && looking.getValue(VideoScreenBlock.FACING) == ahead,
+                        "standing on a ceiling, looking " + ahead + " at the floor under its feet, the screen is " + looking
+                                + ", not a ceiling one with its far edge, " + ahead + ", up");
             } finally {
+                Holds.release(player);
                 TestPlayers.remove(player);
             }
             helper.runAfterDelay(5, () -> {
