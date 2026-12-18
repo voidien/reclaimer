@@ -344,6 +344,17 @@ slot_two_line() {
 }
 
 # tools/heavy.sh --queue. Read only: no ticket is made, none is dropped (oldest() drops, so it is not called), the lock is not taken.
+# Whether job shell PID is still in the wait for the Android build below: an Android build runs, and the shell's child is that
+# loop's "sleep 15" (n1201d-queue-android-wait).
+android_wait() { # PID
+    local p
+    pgrep -f "[a]nvil/gradle/wrapper" >/dev/null || return 1
+    for p in $(pgrep -P "$1" 2>/dev/null); do
+        [ "$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null)" = "sleep 15 " ] && return 0
+    done
+    return 1
+}
+
 show_queue() {
     local table holder child took now_ns t pid ns mtime why line tickets="" pids=" " n=0 live=0 dropped=0 loose=0 loose_lines=""
     local held_s=0 key k_kind k_med k_runs ahead=0 ahead2=0 start unsure=0 stats_in="" can_tell=1 table2 holder2 whole
@@ -388,6 +399,11 @@ show_queue() {
                 if [ -n "$took" ]; then took="(held for no longer than its process has run, $(span "$took"))"; else took="(for a time it cannot tell)"; fi
             fi
             echo "lock:   HELD ($lock) by pid $holder $took, $(job "$holder")"
+            # Still in the wait for the Android build (n1201d-queue-android-wait): its shell's one child is that loop's "sleep 15",
+            # not the command, so a long hold is not taken for a slow job.
+            if [ -n "$child" ] && android_wait "$child"; then
+                echo "        waiting for the Android build in the other session: its command has not started"
+            fi
             # When it ends: its kind's median less the time it has held the lock, or now when it has run past that.
             if [ -n "${med_of[$holder]:-}" ]; then
                 ahead=$((med_of[$holder] - held_s)); [ "$ahead" -ge 0 ] || ahead=0
