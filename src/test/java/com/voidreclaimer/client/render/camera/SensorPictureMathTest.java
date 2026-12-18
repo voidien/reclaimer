@@ -42,10 +42,15 @@ class SensorPictureMathTest {
         List<CameraBenchMath.Point> unturned = new ArrayList<>();
         SensorPictureMath.hull(view, NORTH, 64, SensorPictureMathTest::slab, bounds, localEye, p -> {}, unturned);
         assertTrue(unturned.isEmpty(), "the plot itself is not in the world");
-        // Out of range in the vessel's own frame: none read at all.
+        // Just out of range in the vessel's own frame (the nearest block 9.53 away), though inside the box round the eye: none read at all.
         List<CameraBenchMath.Point> short_ = new ArrayList<>();
-        SensorPictureMath.hull(view, NORTH, 8, SensorPictureMathTest::slab, bounds, localEye, p -> p.sub(1002, 66, 5010), short_);
+        int[] turned = {0};
+        SensorPictureMath.hull(view, NORTH, 9.5, SensorPictureMathTest::slab, bounds, localEye, p -> {
+            turned[0]++;
+            p.sub(1002, 66, 5010);
+        }, short_);
         assertTrue(short_.isEmpty(), "past the range");
+        assertEquals(0, turned[0], "a block past the range in the vessel's own frame is not even turned into the world");
     }
 
     @Test
