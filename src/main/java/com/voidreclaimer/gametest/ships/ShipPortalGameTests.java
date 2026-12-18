@@ -707,6 +707,7 @@ public final class ShipPortalGameTests {
         double[] lookOff = {Double.NaN};
         boolean[] inHull = new boolean[1];
         boolean[] inWorld = new boolean[1];
+        String[] record = new String[1];
         RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1), new Vector3d());
         // The first tick the arrived hull shows its turn: the body's spot in its frame then, and whether its box is in a block.
         helper.startSequence().thenWaitUntil(() -> {
@@ -734,6 +735,13 @@ public final class ShipPortalGameTests {
                 }
             }
             inWorld[0] = !earth.noCollision(box);
+            // debug portal crew's record of this crossing (n1201d-portal-crew-readout): held before, no move and no turn in the ship's frame.
+            var crossing = com.voidreclaimer.earth.PortalCrew.newestFirst().stream().filter(c -> c.ship().equals(name)).findFirst().orElse(null);
+            var member = crossing == null || crossing.crew().size() != 1 ? null : crossing.crew().get(0);
+            record[0] = crossing == null ? "no record of the crossing" : String.join(" / ", com.voidreclaimer.earth.PortalCrewRecord.lines(java.util.List.of(crossing), 1));
+            if (member == null || !(member.moved() < 0.3 && member.turned() < 1.0 && member.heldBefore())) {
+                record[0] = "off: " + record[0];
+            }
             seen[0] = String.format(java.util.Locale.ROOT, "the hull turned %.1f°; the body %.2f blocks off its spot in the ship's frame (%s from the gold block, "
                     + "%s before), at %s; its box in the hull %b, in a world block %b; its look %.2f° off where it looked in the ship's frame",
                     Math.toDegrees(turnOf(out)), off[0], after, before, now.position(), inHull[0], inWorld[0], lookOff[0]);
@@ -760,6 +768,7 @@ public final class ShipPortalGameTests {
             helper.assertTrue(off[0] < 0.3, "the crew did not turn with its tilted hull: " + report);
             helper.assertTrue(lookOff[0] < 1.0, "the crew's view did not come through with its tilted hull: " + report);
             helper.assertTrue(!inHull[0] && !inWorld[0], "the crew's box is in a block once the hull turned: " + report);
+            helper.assertTrue(record[0] != null && !record[0].startsWith("off: "), "debug portal crew's record does not read a held body that kept its place: " + record[0]);
             helper.succeed();
         });
     }

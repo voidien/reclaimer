@@ -393,15 +393,18 @@ public final class ShipPortalTravel {
         leaveTheTooBig(from, crew);
         List<Vec3> crewLocal = new ArrayList<>();
         List<BlockPos> crewHelm = new ArrayList<>();
+        List<PortalCrewRecord.Member> crewRecord = new ArrayList<>();
         for (ServerPlayer player : crew) {
             // A held body's spot is where a let-go would set it, lifted clear along its up: one held on a wall or underside would
             // otherwise land with its upright box in the arrived hull (known issue held-crew-off-the-deck-crosses-into-the-hull).
             crewLocal.add(ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player)));
+            crewRecord.add(PortalCrew.before(ship, player, crewLocal.get(crewLocal.size() - 1)));
             crewHelm.add(player.getVehicle() instanceof HelmSeat seat ? seat.helmPos() : null);
             if (player.getVehicle() != null) {
                 player.stopRiding();
             }
         }
+        PortalCrewRecord.Crossing record = PortalCrew.crossing(ship, from, to, turns, crewRecord);
         SubLevelContainer.getContainer(from).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         net.minecraft.world.level.block.Rotation rotation = StationMath.blockRotation(turns);
         for (int i = 0; i < blocks.size(); i++) {
@@ -454,6 +457,7 @@ public final class ShipPortalTravel {
             }
         }
         if (arrived == null) {
+            record.settled("never settled: the far side could not assemble the ship");
             for (ServerPlayer player : crew) {
                 ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
                 if (now2 != null) {
@@ -473,6 +477,11 @@ public final class ShipPortalTravel {
                 newBody.teleport(new Vector3d(arrived.logicalPose().position()), exact);
                 newBody.addLinearAndAngularVelocity(movingAt, spinningAt);
                 turnCrew(server, to, crew, arrived.getUniqueId(), before, exact);
+                Pose3d after = new Pose3d(before);
+                after.orientation().set(exact);
+                PortalCrew.settled(server, to, record, crew, arrived, after, turns);
+            } else {
+                record.settled("never settled: the arrived ship was gone before the settle");
             }
         }));
         for (ServerPlayer player : crew) {
