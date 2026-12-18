@@ -681,6 +681,10 @@ public final class CCPeripheralGameTests {
             }
             helper.assertTrue(lua.getPower(propeller) == 5.0 && Math.abs(propeller.getThrust() - full / 3.0) < 1e-9 * Math.abs(full),
                     "setPower 5: power " + lua.getPower(propeller) + ", thrust " + propeller.getThrust() + " of " + full);
+            // The client's copy reads the share from the block's update packet, so the goggles' thrust line scales too (prop-share-client).
+            var client = new com.voidreclaimer.ship.AirshipPropellerBlockEntity(pos, level.getBlockState(pos));
+            client.handleUpdateTag(propeller.getUpdateTag(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(Math.abs(client.share() - 1.0 / 3.0) < 1e-9, "the client's copy was not sent the share: it reads " + client.share());
             helper.assertTrue(lua.release(propeller, first) && lua.getPower(propeller) == 15.0 && propeller.getThrust() == full,
                     "released: power " + lua.getPower(propeller) + ", thrust " + propeller.getThrust());
             try {
