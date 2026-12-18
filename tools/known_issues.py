@@ -10,9 +10,11 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
     python3 tools/known_issues.py --stale [--names-only] [AREA]
                                              read-only: the names an issue gives that are gone, and the commits since its date
                                              that touched the files it names, most-moved first (n1201c, n1130g, t1123b)
-    python3 tools/known_issues.py --sweep [AREA]
+    python3 tools/known_issues.py --sweep [--fixable] [AREA]
                                              read-only: the open issues to work next, never-checked first, then oldest-checked,
-                                             with an age in days; status blocked or answered is skipped (n1130y-ki-waits-line)
+                                             with an age in days; status blocked or answered is skipped (n1130y-ki-waits-line);
+                                             --fixable also skips one with a "waits:" field or naming an owner's row that is not
+                                             in docs/history/running-decisions-answered.md yet (n1217q-idea-sweep-fixable)
 
 An issue's file may carry four optional fields, each a line right under the area line, in any order: "status: " and one of open,
 narrowing, blocked, answered (open when left out); "waits: " and what it waits on (an owner's row id, a mod update, another issue);
@@ -587,13 +589,28 @@ def stale(argv):
     return 0
 
 
+# A page row's id as an issue names it (n1213a-idea-known-issue-reachable, t1123b-...); a trailing '-' or '*' cut is a prefix.
+ROW_ID = re.compile(r'\b[nt]1[0-2][0-9]{2}[a-z]?-[a-z0-9-]*[a-z0-9]')
+ANSWERED = os.path.join(ROOT, 'docs', 'history', 'running-decisions-answered.md')
+
+def open_rows(text, answered):
+    """The page rows TEXT names that the answered archive does not hold yet: the issue waits on the owner's answer to them."""
+    return sorted({row for row in ROW_ID.findall(text) if row not in answered})
+
 def sweep(argv):
-    """--sweep [AREA]: the open issues to work next, never-checked first (oldest issue date first among them), then oldest-checked
-    first, with an age column in days; those with status blocked or answered are skipped and counted. Returns 0, or 2 for a wrong
-    argument."""
+    """--sweep [--fixable] [AREA]: the open issues to work next, never-checked first (oldest issue date first among them), then
+    oldest-checked first, with an age column in days; those with status blocked or answered are skipped and counted. --fixable
+    (n1217q-idea-sweep-fixable: a triage pass reads only these) also skips and counts those with a "waits:" field and those naming
+    an owner's row not yet in the answered archive. Returns 0, or 2 for a wrong argument."""
+    fixable = '--fixable' in argv
+    argv = [a for a in argv if a != '--fixable']
     if len(argv) > 1 or any(a.startswith('-') for a in argv):
-        print('known_issues: --sweep takes one AREA at most', file=sys.stderr)
+        print('known_issues: --sweep takes --fixable and one AREA at most', file=sys.stderr)
         return 2
+    answered = ''
+    if fixable and os.path.exists(ANSWERED):
+        with open(ANSWERED, encoding='utf-8') as f:
+            answered = f.read()
     kinds = area_kinds()
     if argv:
         wanted_areas = {a for a in open_areas() if argv[0].lower() in a.lower()}
@@ -603,7 +620,7 @@ def sweep(argv):
             return 2
     today = datetime.date.fromisoformat(os.environ.get('VR_TODAY') or datetime.date.today().isoformat())
     rows = []
-    skipped = {word: [] for word in SKIPPED}
+    skipped = {word: [] for word in SKIPPED + (('waiting', 'on an open row') if fixable else ())}
     for area, listed in issues().items():
         if kinds.get(area, False) or (argv and area not in wanted_areas):
             continue
@@ -612,14 +629,20 @@ def sweep(argv):
             if status in SKIPPED:
                 skipped[status].append(name)
                 continue
+            if fixable and fields.get('waits'):
+                skipped['waiting'].append(name)
+                continue
+            if fixable and open_rows(text, answered):
+                skipped['on an open row'].append(name)
+                continue
             checked = fields.get('checked')
             rows.append((checked or '', issue_date(text) or '', order(name + '.md'), name, area, status, checked, fields.get('waits')))
     # A never-checked one ('' sorts first) before any checked one; among those, the oldest issue date first, then by name.
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
     where = f' under "{argv[0]}"' if argv else ''
     never = sum(1 for r in rows if not r[6])
-    print(f'known issues to sweep{where}: {len(rows)} open, {never} never checked; skipped: '
-          + ', '.join(f'{len(skipped[w])} {w}' for w in SKIPPED))
+    print(f'known issues to sweep{where}: {len(rows)} {"fixable" if fixable else "open"}, {never} never checked; skipped: '
+          + ', '.join(f'{len(names)} {w}' for w, names in skipped.items()))
     print(f'{"age":>5}  {"status":<9}  issue (area, its date): waits')
     for _, dated, _, name, area, status, checked, waits in rows:
         age = str((today - datetime.date.fromisoformat(checked)).days) if checked else 'never'
