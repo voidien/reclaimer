@@ -41,7 +41,8 @@ the candidates. It prints what went where.
 The fold works out first, in memory, the sizes it would leave PROGRESS.md's two lists at (after the move of answered bullets below),
 and refuses, writing and deleting nothing, when either would be over its cap in ContextSizeTest (IDEAS_MOST, PENDING_MOST), naming
 the list, its size and cap, and what to run to make room (--move-answered or --prune-ideas; --answers counts the page's answers in
-that plan too, so the waiting notes' answered bullets do not count against the cap): until then the fold wrote it and the failure
+that plan too, so the waiting notes' answered bullets do not count against the cap; --archive-ideas and --archive-pending,
+below, move the oldest out by age): until then the fold wrote it and the failure
 showed only at a later verify (the owner, 2026-12-03, n1203s-i-fold-refuses). The caps are read from
 src/test/java/com/voidreclaimer/ContextSizeTest.java, the one place they are written, and a cap not found there is refused. python3
 tools/progress_fold.py --sizes [--answers ANSWERS_DIR] writes nothing and prints, a line each, the two lists' sizes now and after
@@ -61,10 +62,20 @@ n1210s-q-ideas-cap: the list was at 133,924 of its 140,000 characters, and most 
 An idea's day is that of the page row id it starts with, else the earliest day written in it; the list is in the order its ideas
 were folded, so one with no day goes with the ideas above it, and the move stops at the first idea dated on or after the day.
 
+python3 tools/progress_fold.py --archive-pending [YYYY-MM-DD] does the same for "Decisions pending (for the owner)" (the owner,
+2026-12-18, n1218h-q-pending-archive: about 170 of its bullets named no row, or a row never answered, so --move-answered could
+never move them): the bullets at its top dated before that day (three weeks before today without one) go word for word, with the
+lines between them, to docs/history/decisions-pending-FIRST-to-LAST.md, and a line naming that file goes under the list's intro.
+A bullet's day is that of the first dated page row id it names anywhere in it (n1210x-...: 12-10), else the earliest day written
+in it; one with neither goes with the bullets above it, or at the top, with none above, takes the day of the first dated
+bullet below it (the list's first ten bullets were written before bullets named their rows; ideas instead stop there). Its
+row may still be open on the Running page, which is where open questions live. The fold's refusal over the cap, --sizes and
+--near-cap name it beside --move-answered.
+
 python3 tools/progress_fold.py --near-cap [NOTE...] [--answers ANSWERS_DIR] writes nothing and prints a warning line for each of the
 two lists the fold of the notes in docs/progress would leave within NEAR_CAP (1,000) characters of its cap or over it, naming its
 size after the fold, the cap, the characters the NOTEs (a branch's own notes) add to it, and what clears it (--move-answered or
---prune-ideas): tools/ship.sh runs it on the branch's notes and shows the line, never stopping (the owner, 2026-12-03,
+--archive-pending, --prune-ideas or --archive-ideas): tools/ship.sh runs it on the branch's notes and shows the line, never stopping (the owner, 2026-12-03,
 n1203s-i-ship-pending-warn: the notes waiting had already put "Decisions pending" about 13,600 characters over its cap, and the cap
 showed only at the fold). It prints nothing and exits 0 when both lists have more room, exits 1 after a warning, and 2 with a line
 when it can't count.
@@ -869,83 +880,165 @@ def archive_and_say(root, target, before, today):
 
 
 IDEAS_ARCHIVE_DAYS = 21
+# --archive-pending (the owner, 2026-12-18, n1218h-q-pending-archive): "Decisions pending" bullets older than three weeks leave as
+# old ideas do, since a bullet that names no row, or a row never answered, can't leave by --move-answered.
+PENDING_ARCHIVE_DAYS = 21
+DATED_ROW = re.compile(r"[nt](\d\d)(\d\d)[a-z]")
+
+
+def row_day(ident, today):
+    """The day of a page row id (n1118g-x is 11-18) in today's year (YYYY-MM-DD), or the year before when that would be after
+    today; None for an id with no day in it (p1116-x, i113)."""
+    m = DATED_ROW.match(ident) if ident else None
+    if not m:
+        return None
+    day = f"{today[:4]}-{m.group(1)}-{m.group(2)}"
+    return day if day <= today else f"{int(today[:4]) - 1}-{m.group(1)}-{m.group(2)}"
 
 
 def idea_date(idea, today):
-    """An idea's own day (its lines; today YYYY-MM-DD): the month and day of the page row id it starts with (idea_id: n1118g-x is
-    11-18), in today's year or the year before when that would be after today, else the earliest YYYY-MM-DD written in it, else None."""
-    ident = idea_id(idea[0])
-    m = re.match(r"[nt](\d\d)(\d\d)[a-z]", ident) if ident else None
-    if m:
-        day = f"{today[:4]}-{m.group(1)}-{m.group(2)}"
-        return day if day <= today else f"{int(today[:4]) - 1}-{m.group(1)}-{m.group(2)}"
+    """An idea's own day (its lines; today YYYY-MM-DD): that of the page row id it starts with (idea_id, row_day), else the
+    earliest YYYY-MM-DD written in it, else None."""
+    day = row_day(idea_id(idea[0]), today)
+    if day:
+        return day
     dates = DATE.findall(" ".join(idea))
     return min(dates) if dates else None
 
 
-def archive_ideas(lines, before, today):
-    """Takes out of "Ideas for the owner" the ideas at its top dated before the day before (YYYY-MM-DD), word for word with the
-    lines between them, and returns (their lines, how many ideas, the first and last of their days), or ([], 0, None, None). The
-    list is in the order its ideas were folded, so the run stops at the first idea dated on or after that day, and an idea with no
-    day of its own (idea_date) takes the latest day of the ideas above it (the owner, 2026-12-10, n1210s-q-ideas-cap: ideas older
-    than about three weeks leave for docs/history/). The lines before the first idea, the list's own intro, stay; lines after the
-    last idea taken stay, as the next idea's."""
-    start = lines.index(IDEAS)
+def pending_date(bullet, today):
+    """A "Decisions pending" bullet's own day (its lines; today YYYY-MM-DD): that of the first dated page row id it names anywhere
+    (row_day; a bullet names its row where it likes: "- (n1210x-da-y) ...", "Decided alone, yours to undo: n1204j-da-y"), else
+    the earliest YYYY-MM-DD written in it, else None."""
+    for ident in ROW_ID.findall(" ".join(bullet)):
+        day = row_day(ident, today)
+        if day:
+            return day
+    dates = DATE.findall(" ".join(bullet))
+    return min(dates) if dates else None
+
+
+def archive_top(lines, heading, before, dated, from_below=False):
+    """Takes out of the list under heading the bullets at its top dated before the day before (YYYY-MM-DD), word for word with the
+    lines between them, and returns (their lines, how many bullets, the first and last of their days), or ([], 0, None, None).
+    dated(bullet lines) gives a bullet's own day or None. The list is in the order its bullets were folded, so the run stops at the
+    first bullet dated on or after that day, and a bullet with no day of its own takes the latest day of the bullets above it; at
+    the top, with none above, it stops the move, or, given from_below, takes the day of the first dated bullet below it, as no
+    bullet folded before that one is newer than it. The lines before the first bullet, the list's own intro, stay; lines after the last bullet taken stay, as the next bullet's."""
+    start = lines.index(heading)
     end = start + 1
     while end < len(lines) and not lines[end].startswith("## "):
         end += 1
     at = start + 1
     while at < end and not lines[at].startswith(BULLETS):
         at += 1
-    first_idea, upto, count, latest, first = at, at, 0, None, None
+    first_bullet, upto, count, latest, first = at, at, 0, None, None
     while at < end:
         if not lines[at].startswith(BULLETS):
             at += 1
             continue
         stop = bullet_end(lines, at, end)
-        day = idea_date(lines[at:stop], today)
-        dated = max(latest, day) if latest and day else day or latest
-        if dated is None or dated >= before:
+        day = dated(lines[at:stop])
+        day = max(latest, day) if latest and day else day or latest
+        if day is None and from_below:
+            day = next_day(lines, stop, end, dated)
+        if day is None or day >= before:
             break
-        latest = dated
+        latest = day
         first = first or latest
         count += 1
         upto = at = stop
     if not count:
         return [], 0, None, None
-    taken = lines[first_idea:upto]
-    del lines[first_idea:upto]
+    taken = lines[first_bullet:upto]
+    del lines[first_bullet:upto]
     return taken, count, first, latest
 
 
-def archive_ideas_and_say(root, target, before, today):
-    """Moves the ideas archive_ideas takes from PROGRESS.md at target to docs/history/ideas-FIRST-to-LAST.md (their first and last
-    days; at its end if it is there), and leaves a line naming it under the list's intro. Returns how many ideas moved."""
+def next_day(lines, at, end, dated):
+    """The day dated() gives the first bullet from lines[at] on, before end, that has one, else None."""
+    while at < end:
+        if not lines[at].startswith(BULLETS):
+            at += 1
+            continue
+        stop = bullet_end(lines, at, end)
+        day = dated(lines[at:stop])
+        if day:
+            return day
+        at = stop
+    return None
+
+
+def archive_ideas(lines, before, today):
+    """archive_top() for "Ideas for the owner", an idea dated by idea_date (the owner, 2026-12-10, n1210s-q-ideas-cap: ideas older
+    than about three weeks leave for docs/history/)."""
+    return archive_top(lines, IDEAS, before, lambda idea: idea_date(idea, today))
+
+
+def archive_pending(lines, before, today):
+    """archive_top() for "Decisions pending (for the owner)", a bullet dated by pending_date (the owner, 2026-12-18,
+    n1218h-q-pending-archive: about 170 bullets named no row or one never answered, so --move-answered could never move them).
+    Its top ten bullets, written before bullets named their rows, have no day, so a bullet with none at the top takes the day of
+    the first dated one below it (from_below)."""
+    return archive_top(lines, PENDING, before, lambda bullet: pending_date(bullet, today), from_below=True)
+
+
+# What each --archive-* move writes: the history file's prefix, its title, its intro after "Moved out of ..." and the line left
+# under the list's intro, which starts with the word given.
+ARCHIVES = {
+    IDEAS: ("ideas", "Ideas for the owner", "--archive-ideas", "Ideas",
+            "which moves the ideas older than about three weeks (the owner, 2026-12-10, n1210s-q-ideas-cap), in the order they were "
+            "folded, with the lines between them. An idea has the day of its row id or the earliest day written in it; one with none "
+            "goes with the ideas above it. Grep here for an older idea; one answered or built since is in "
+            "`ideas-answered-and-built.md` or `docs/approved-ideas.md` too."),
+    PENDING: ("decisions-pending", "Decisions pending (for the owner)", "--archive-pending", "Decisions",
+              "which moves the bullets older than about three weeks (the owner, 2026-12-18, n1218h-q-pending-archive), in the order "
+              "they were folded, with the lines between them. A bullet has the day of the first dated row id it names or the "
+              "earliest day written in it; one with none goes with the bullets above it. Their rows may still be open on the "
+              "Running Decisions page, which is where open questions live; grep here for an older default, and "
+              "`decisions-pending-answered.md` for the answered ones."),
+}
+
+
+def archive_list_and_say(root, target, heading, before, today):
+    """Moves the bullets archive_top takes from PROGRESS.md's list under heading (IDEAS or PENDING) at target to
+    docs/history/PREFIX-FIRST-to-LAST.md (ARCHIVES; their first and last days; at its end if it is there), and leaves a line naming
+    it under the list's intro. Returns how many bullets moved."""
+    prefix, title, flag, word, about = ARCHIVES[heading]
     lines = target.read_text().splitlines()
-    taken, count, first, last = archive_ideas(lines, before, today)
+    taken, count, first, last = (archive_ideas if heading == IDEAS else archive_pending)(lines, before, today)
     if not count:
         return 0
     span = first if first == last else f"{first}-to-{last[8:] if first[:7] == last[:7] else last}"
-    name = f"ideas-{span}.md"
+    name = f"{prefix}-{span}.md"
     path = pathlib.Path(root) / "docs" / "history" / name
     if path.is_file():
         path.write_text(path.read_text().rstrip("\n") + "\n\n" + "\n".join(taken).rstrip("\n") + "\n")
     else:
-        head = (f"# Ideas for the owner: {first} to {last}\n\n"
-                f"Moved out of \"Ideas for the owner\" in `PROGRESS.md` word for word on {today} by "
-                f"`python3 tools/progress_fold.py --archive-ideas`, which moves the ideas older than about three weeks (the owner, "
-                "2026-12-10, n1210s-q-ideas-cap), in the order they were folded, with the lines between them. An idea has the day of "
-                "its row id or the earliest day written in it; one with none goes with the ideas above it. Grep here for an older "
-                "idea; one answered or built since is in `ideas-answered-and-built.md` or `docs/approved-ideas.md` too.\n\n")
+        head = (f"# {title}: {first} to {last}\n\n"
+                f"Moved out of \"{title}\" in `PROGRESS.md` word for word on {today} by "
+                f"`python3 tools/progress_fold.py {flag}`, {about}\n\n")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(head + "\n".join(taken).rstrip("\n") + "\n")
-    start = lines.index(IDEAS) + 1
+    start = lines.index(heading) + 1
     while start < len(lines) and lines[start].strip() and not lines[start].startswith(BULLETS) and not lines[start].startswith("## "):
         start += 1
-    lines[start:start] = [f"Ideas dated {first} to {last} ({count}) moved word for word to `docs/history/{name}` on {today}."]
+    lines[start:start] = [f"{word} dated {first} to {last} ({count}) moved word for word to `docs/history/{name}` on {today}."]
     target.write_text("\n".join(lines) + "\n")
-    print(f"moved {count} idea(s) dated {first} to {last} from \"{IDEAS[3:]}\" to docs/history/{name}")
+    print(f"moved {count} {'idea' if heading == IDEAS else 'bullet'}(s) dated {first} to {last} from \"{heading[3:]}\" to "
+          f"docs/history/{name}")
     return count
+
+
+def archive_ideas_and_say(root, target, before, today):
+    """archive_list_and_say() for "Ideas for the owner": to docs/history/ideas-FIRST-to-LAST.md. Returns how many ideas moved."""
+    return archive_list_and_say(root, target, IDEAS, before, today)
+
+
+def archive_pending_and_say(root, target, before, today):
+    """archive_list_and_say() for "Decisions pending (for the owner)": to docs/history/decisions-pending-FIRST-to-LAST.md. Returns
+    how many bullets moved."""
+    return archive_list_and_say(root, target, PENDING, before, today)
 
 
 # The caps ContextSizeTest holds parts of the repository to, read from that test, the one place they are written (the owner,
@@ -957,7 +1050,8 @@ CAPPED = (
                           "with a Closes: line in a note, or move the ideas older than three weeks with --archive-ideas"),
     (PENDING, "PENDING_MOST", "--move-answered ANSWERS_DIR (the Running page's answers, saved with export_answers), which moves the "
                               "answered rows' bullets to docs/history/ (the fold, --sizes and --near-cap "
-                              "take --answers ANSWERS_DIR for the bullets of the notes waiting)"),
+                              "take --answers ANSWERS_DIR for the bullets of the notes waiting), or move the bullets older than "
+                              "three weeks with --archive-pending"),
     ("CLAUDE.md", "ROOT_MOST", None),
     ("HANDOFF.md", "HANDOFF_MOST", None),
 )
@@ -1377,8 +1471,8 @@ def main(argv=None, root=None, today=None):
     """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, --check
     NOTE... reads notes without folding (check()), --sizes prints the capped parts' sizes without folding (say_sizes()), --room prints the room left under every cap in a line (say_room()),
     --near-cap [NOTE...] warns of a list the fold would leave near its cap, with NOTEs' share (say_near_cap()),
-    --move-answered [ANSWERS_DIR] moves answered bullets without folding, --archive-ideas [DAY] moves the oldest ideas out
-    (move_and_say()), --answers ANSWERS_DIR with the fold, --sizes or --near-cap reads the Running page's answers there too
+    --move-answered [ANSWERS_DIR] moves answered bullets without folding (move_and_say()), --archive-ideas [DAY] and
+    --archive-pending [DAY] move the oldest ideas or "Decisions pending" bullets out (archive_list_and_say()), --answers ANSWERS_DIR with the fold, --sizes or --near-cap reads the Running page's answers there too
     (answers_option()), and anything else is refused before a file is touched, as a fold run by mistake
     rewrites PROGRESS.md and deletes the notes."""
     args = sys.argv[1:] if argv is None else argv
@@ -1418,6 +1512,15 @@ def main(argv=None, root=None, today=None):
         if not archive_ideas_and_say(root, root / "PROGRESS.md", before, today):
             print(f"nothing to move: no idea at the top of \"{IDEAS[3:]}\" is dated before {before}")
         return 0
+    if args[:1] == ["--archive-pending"]:
+        if len(args) > 2 or len(args) == 2 and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args[1]):
+            print("progress_fold: --archive-pending takes one day, YYYY-MM-DD, or none for three weeks ago", file=sys.stderr)
+            return 2
+        before = args[1] if len(args) == 2 else (datetime.date.fromisoformat(today)
+                                                 - datetime.timedelta(days=PENDING_ARCHIVE_DAYS)).isoformat()
+        if not archive_pending_and_say(root, root / "PROGRESS.md", before, today):
+            print(f"nothing to move: no bullet at the top of \"{PENDING[3:]}\" is dated before {before}")
+        return 0
     if args[:1] == ["--prune-ideas"]:
         rest, built = args[1:], []
         if "--built" in rest:
@@ -1440,7 +1543,7 @@ def main(argv=None, root=None, today=None):
     if args:
         print(f"progress_fold.py takes no arguments but --answers ANSWERS_DIR, --check NOTE..., --sizes [--answers ANSWERS_DIR], --room, "
               f"--near-cap [NOTE...] [--answers ANSWERS_DIR], --move-answered [ANSWERS_DIR], --prune-ideas "
-              f"[ANSWERS_DIR] [--built FILE], --archive-before YYYY-MM-DD or --archive-ideas [YYYY-MM-DD] (got {' '.join(args)}); "
+              f"[ANSWERS_DIR] [--built FILE], --archive-before YYYY-MM-DD, --archive-ideas [YYYY-MM-DD] or --archive-pending [YYYY-MM-DD] (got {' '.join(args)}); "
               "-h prints how it works", file=sys.stderr)
         return 2
     files, texts = notes(root)
