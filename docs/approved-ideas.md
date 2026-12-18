@@ -415,6 +415,22 @@ Raised by the night's builders and reviewers; the owner's answer on the Running 
   - *Moved 2026-12-03 from "Ideas for the owner":* the owner's answer on the Running page (`n1202h-framecost-on-deck-scene`): **Later (recommended)**
 - (n1215l-idea-ship-refuse-wip) **`tools/ship.sh` refuses a WIP commit.** Three builder commits titled "WIP: ..." reached main unsquashed in the assist-cc-sheet merge (58f8abc6c); ship.sh could refuse a branch whose commits above main carry a "WIP:" subject, or squash them itself. Why later: a tool change; keeps main's history one commit a PR. (section: cc)
   - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-ship-refuse-wip`): <code>tools/ship.sh</code> refuses a WIP commit: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- (n1118a-ghosts-in-vessel) **Keep a vessel's ghosts in the vessel's own saved tag** rather than the level's, so they load, unload, travel through the portal and go with it, with no observer. Splits would need measuring first. (From the reviewer.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1118a-ghosts-in-vessel`): **Later (recommended)**
+- (t1119b-anchor-sound) **A sound with the toast an Anchor's owner gets**, at login for what they missed and in play for a low reserve, once there is a place for the mod's own sounds (the old known-issues line also said no sound plays). Not built (rule 10).
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`t1119b-anchor-sound`): **Later (recommended)**
+- (n1119k-titan-bay) **The Titan's unused `bay_open` animation and `bay_door` socket (and the Shuttle's `hatch_open`) for a later Frigate- or Shuttle-into-Titan dock**: the art is already there. (The modular body research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119k-titan-bay`): **Later (recommended)**
+- (n1119k-come-back-dock) **"Come back" plus auto-dock**: a recalled parked Mech flies to you and docks on arrival, built from the shell orders. (The modular body research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119k-come-back-dock`): **Later (recommended)**
+- (n1119l-joined-rule) **One joined-vessels rule for the portal and the jump drive** (refuse, or carry along): it would also settle the known issue of a station leaving its kept rock behind at the portal. (The jump drive research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119l-joined-rule`): **Later (recommended)**
+- (n1119m-tall-deck) **A tall-deck scene for walker checks** if `scene frames` and `scene boots` have under 10 blocks of headroom (not measured). (The Colossus research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119m-tall-deck`): **Later (recommended)**
+- (n1119n-mirror-in-ship) **The Uplink's mirror stands in the ship's own blocks**, at the spot the link keeps, as a seat's mirror does: Sable would carry and draw it with the ship's turn, which ends the per-tick move, the trailing a fast ship would show (the mirror is sent every 2 ticks) and the wrong facing (the reviewer).
+
+  `ShipG` already reads the vessel's load each tick, and the Helm readout (`HelmBlockEntity.Readout`) is sent each tick, so the readout needs only two more numbers.
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119n-mirror-in-ship`): **Later (recommended)**
 
 ### Tests and CI
 
@@ -542,6 +558,8 @@ Raised by the night's builders and reviewers; the owner's answer on the Running 
   - *Moved 2026-12-10 from "Ideas for the owner":* the owner's answer on the Running page (`n1210u-idea-circular-speed-hud`): HUD: the circle's speed where you are, near a black hole: **Later (recommended)** Later, with the note "Maybe a module or some block or item on a ship, or a computer upgrade to see and make orbits easier": a new item is a design question, so it is a new idea row, n1210w-idea-orbit-instrument.
 - (n1211d-idea-death-twin) A `/vrphoto screen death_cards` twin with made-up cores and shells. Today, looking at the death screen's cards takes 6 steps: place a core with `debug use`, right-click its screen, charge it twice, switch to survival and die. A twin would also show the "+N more" pages, which need 4 or more charged cores. (section: tooling)
   - *Moved 2026-12-11 from "Ideas for the owner":* the owner's answer on the Running page (`n1211d-idea-death-twin`): A /vrphoto screen death_cards twin with made-up cores and shells: **Later (recommended)** Later: moved to docs/approved-ideas.md, "Later".
+- (n1119l-waypoints-first) **"Mark here" as plain HUD waypoints first**: no player waypoints exist, and they help navigation long before a jump drive. (The jump drive research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119l-waypoints-first`): **Later (recommended)**
 
 ### Workflow and tools
 
@@ -736,6 +754,10 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-monitor-readout`): A monitor readout debug command: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
 - (n1215l-idea-debug-hudscene) **A `debug hudscene` readout.** A read-only command printing each computer's "hud" scene: layers (shown or hidden), each object's row or slot, used and limit counts, and its rate stamps in the last second, so a program ported off `hud` can see why it gets taken, too_many_lines or too_fast (the display-hud-retire reviewer's idea). Why later: read-only, a standing-yes candidate; ProgramHud.scene() already exists for it. (section: cc)
   - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-debug-hudscene`): A <code>debug hudscene</code> readout: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+- (n1119k-dock-debug) **`body dock <player> [shell]` and `body undock <player>` debug commands**, beside `body separate`, and `body get` printing a docked body and its core tier: tests and client checks of docking then need no flying, and a nested save is otherwise hard to see. (The modular body research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119k-dock-debug`): **Later (recommended)**
+- (n1119l-ship-jump-debug) **`debug shipjump <x y z>` and `debug jumppoints`**, running the drive's own code path with no charge, and **a far-teleport spike before any jump drive code** (a crewed ship moved 50,000 blocks, saved and restarted): Sable's keeping of a ship moved far is untested. (The jump drive research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119l-ship-jump-debug`): **Later (recommended)**
 
 ### Drones and machines
 
@@ -1137,6 +1159,20 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-display-rate-scene`): A perf scene for the display rate: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
 - (n1215l-idea-holo-scene-cmd) **A `holo <pos> scene` readout.** A read-only command under the existing holo commands: each computer that drew on the projector (id, boot, whether that boot is current), its layers, objects and triangles, and the update's encoded size (the display-holo reviewer's idea). Why later: read-only, a standing-yes candidate; shows a stale scene or a large update without a client. (section: cc)
   - *Moved 2026-12-15 from "Ideas for the owner":* the owner's answer on the Running page (`n1215l-idea-holo-scene-cmd`): A <code>holo &lt;pos&gt; scene</code> readout: **Later (recommended)** Later: not built; stays in PROGRESS.md's ideas.
+
+### Moved from "Ideas for the owner" on 2026-12-18
+
+- (n1118g-ox-co2) **The greenhouse could breathe TFMG's carbon dioxide** (from the oxygen research agent): the agent says TFMG makes carbon dioxide (not checked here); a greenhouse that takes it in and gives oxygen out would tie the two mods' chains together. For after the Oxygen Calls page.
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1118g-ox-co2`): **Later (recommended)**
+- (n1118g-ox-feed) **Greenhouse crops that feed the slurry chains** (the same agent): a crop grown under the dome as an input to the Silicon-Carbide Slurry or the Bio Engine's fuel, so the greenhouse is more than an oxygen tap.
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1118g-ox-feed`): **Later (recommended)**
+- (n1119f-overlay-two-colours) **The field overlay in two colours once PR 2 lands:** the server's fields and the client's own, so a mismatch shows as a ghost box rather than a number in chat. From the reviewer.
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119f-overlay-two-colours`): **Later (recommended)**
+- (n1119m-handling-walker) **Walker lines in `/vrphoto handling`**: eye height, reach to the ground ahead, step height, walk speed and half-turn time; the Colossus page's numbers are tuned by exactly these, and no readout shows them. (The Colossus research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119m-handling-walker`): **Later (recommended)**
+- (n1119m-showcase) **`showcase kit colossus`, a Colossus shell exhibit and a "Colossus frame online" Journal line**, as the other bodies have. (The Colossus research agent.)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119m-showcase`): **Later (recommended)**
+
 
 
 
