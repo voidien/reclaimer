@@ -8,7 +8,7 @@ Known issue `wake-clear-of-holes-2`: a body left aboard a vessel through its own
 
 Tests: the two away tests above (changed).
 
-Not seen in a client: a chat line; it goes in the stretch's batch client look.
+Client look: the line said in the test client with its real key (`/tellraw` of `message.void_reclaimer.link.vessel_lost`, since a lost vessel takes a black hole and a wake to stage) at GUI scale 2 and 3: it wraps to two chat lines just above the left meters, nothing cut off, readable at both (shots in `~/Projects/reclaimer-audit/solo-1217/look-vessel/`).
 
 ## Decisions pending
 - None.
