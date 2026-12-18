@@ -33,6 +33,15 @@ def main():
                         + str(graph.groups({'type': 'neoforge:tag', 'amount': 250, 'tag': 'void_reclaimer:coolant'})))
     if graph.groups({'tag': 'c:ingots'}) != [{'minecraft:iron_ingot'}]:
         problems.append('an item tag ingredient is not read as its items')
+    page = ('| Nothing | 4 of 4 | 3 of 3 | 438 |\n| A crafting grid | 4 of 4 | 2 of 3 | 438 |\n| Gone | 1 of 4 | 0 of 3 | 9 |\n')
+    if reachability.table(page) != {'Nothing': (4, 3, 438), 'A crafting grid': (4, 2, 438), 'Gone': (1, 0, 9)}:
+        problems.append('the table is not read: ' + str(reachability.table(page)))
+    fell = reachability.drops(page, page.replace('| Nothing | 4 of 4 | 3 of 3 | 438 |', '| Nothing | 4 of 4 | 3 of 3 | 437 |')
+                              .replace('| A crafting grid | 4 of 4 | 2 of 3 |', '| A crafting grid | 3 of 4 | 3 of 3 |').replace('| Gone |', '| Renamed |'))
+    if fell != ['"Nothing", Create items: 438 before, 437 now', '"A crafting grid", Starship items: 4 before, 3 now']:
+        problems.append('a count that fell is not named, or one that rose or a renamed row is (n1217q-idea-reach-count-verify): ' + str(fell))
+    if reachability.drops(page, page):
+        problems.append('the same page reads as a drop')
     lines = open(os.path.join(ROOT, 'docs/reachability.md')).read().split('\n')
     if len(lines) < 3 or lines[2] != reachability.HEADER:
         problems.append('docs/reachability.md\'s third line is not the tool\'s header: run python3 tools/reachability.py')
