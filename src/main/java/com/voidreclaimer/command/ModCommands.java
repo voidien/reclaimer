@@ -1059,7 +1059,10 @@ public final class ModCommands {
             // The Mk II scene fits the Link and says what its computer draws.
             com.voidreclaimer.debug.Mk2Scene.Built mk2 = which == com.voidreclaimer.debug.TestScenes.Scene.MK2
                     ? com.voidreclaimer.debug.Mk2Scene.build(space, origin, player) : null;
-            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view()
+            // The portal flyer scene makes the player its flyer and says how to roll its own view.
+            com.voidreclaimer.debug.PortalFlyerScene.Built flyer = which == com.voidreclaimer.debug.TestScenes.Scene.PORTAL_FLYER
+                    ? com.voidreclaimer.debug.PortalFlyerScene.build(space, origin, player) : null;
+            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view() : flyer != null ? flyer.view()
                     : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
@@ -1074,6 +1077,11 @@ public final class ModCommands {
             }
             if (mk2 != null) {
                 for (String line : mk2.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
+            if (flyer != null) {
+                for (String line : flyer.lines()) {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
             }
@@ -2062,6 +2070,11 @@ public final class ModCommands {
                                                                 java.util.stream.Stream.of(com.voidreclaimer.debug.UnreadableGive.OTHER_KEY)), builder))
                                                         .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                                                                 ResourceLocationArgument.getId(ctx, "block"), StringArgumentType.getString(ctx, "key"))))))
+                                .then(Commands.literal("plant")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> plantUnreadable(ctx, false, null))
+                                                .then(plantKind("id", false))
+                                                .then(plantKind("component", true))))
                                 .then(Commands.literal("effects")
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -3211,6 +3224,24 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> plantKind(String name, boolean component) {
+        return Commands.literal(name)
+                .executes(ctx -> plantUnreadable(ctx, component, null))
+                .then(Commands.argument("key", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ctx.getSource().getLevel().getBlockEntity(net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))
+                                        instanceof com.voidreclaimer.registry.KeepsUnread keeps
+                                        ? keeps.keptLists().stream().map(com.voidreclaimer.registry.KeepsUnread.KeptList::key).toList() : java.util.List.of(), builder))
+                        .executes(ctx -> plantUnreadable(ctx, component, StringArgumentType.getString(ctx, "key"))));
+    }
+
+    private static int plantUnreadable(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, boolean component, @javax.annotation.Nullable String key)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return com.voidreclaimer.debug.UnreadablePlant.plant(ctx.getSource(),
+                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), component, key);
     }
 
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {
