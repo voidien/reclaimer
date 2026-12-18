@@ -14,6 +14,7 @@ The display scene API's mirroring PR (`docs/design/ui.md`, "Display scene API", 
 - Left: a stale record can carry `public = true` past its display letting the layer go (in the known issue).
 - Left: every program keeps its layers' raw tables in the record, mirrored or not (a few MB at the triangle ceiling); keeping the parsed form, or recording only from a program's first `mirror`, would cut it.
 - Left (nits): an addon target's per-object `putAll` refused part-way leaves objects the record lacks; an addon target that throws mid-mirror is not rolled back; every unknown name says "(monitors take no mirrors yet)", typos and `no_mk2` too; `mirror("s", {"top","top"})` and `unmirror("s", {})` answer `true` doing nothing.
+- Old wording: none.
 
 Not seen in a client: the only new text is Lua error messages and the ROM help page, read on a computer's terminal; the messages are checked word for word by `DisplayMirrorsTest` and the GameTest, the page by `tools/cc_wiki.py --check`.
 
