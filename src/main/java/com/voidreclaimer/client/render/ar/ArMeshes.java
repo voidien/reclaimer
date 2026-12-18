@@ -1,6 +1,10 @@
 package com.voidreclaimer.client.render.ar;
 
+import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.marks.ar.ArShape;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
@@ -10,7 +14,9 @@ import org.joml.Vector3d;
  * triangle, wound counter-clockwise seen from outside so the back faces are culled, and a shade a triangle (lighter facing up), so a
  * solid shape reads as round or square without lighting. Each draws exactly the triangles its kind counts toward {@code cc.arTriangles}
  * ({@link ArShape.Kind#triangles}), so the limit means what it says. A shape is drawn as its unit mesh through {@link #shapeToLayer}.
- * Pure.
+ * A program's {@code mesh} is drawn as its own triangles in the layer's space, each from both sides (its winding is the program's, and the
+ * render types cull back faces), so it draws twice the triangles it counts ({@link #program}; the {@code ar-mesh} PR). Pure but for the
+ * program meshes {@link #program} keeps, on the render thread.
  */
 public final class ArMeshes {
     /** A sphere's slices around and stacks from pole to pole: 2 x 16 x (7 - 1) = 192 triangles. */
@@ -44,7 +50,61 @@ public final class ArMeshes {
     private static final Vector3d SIDE = new Vector3d();
     private static final Vector3d UP = new Vector3d();
 
+    /** The most floats of program meshes {@link #program} keeps before it forgets them all: four meshes at the ceiling, both sides. */
+    static final int MOST_KEPT = 4 * 2 * 9 * ArLimits.MOST_TRIANGLES;
+    /** Kept by the shape's own form, which the client holds unchanged until the program changes it. */
+    private static final Map<ArShape.Mesh, Program> PROGRAMS = new IdentityHashMap<>();
+    private static int keptFloats;
+
     private ArMeshes() {}
+
+    /** A program mesh as drawn: its triangles from both sides ({@link #twoSided}) and each one's shade. */
+    public record Program(float[] triangles, float[] shade) {}
+
+    /**
+     * {@code mesh} as drawn, made once and kept, so a frame reads no boxed list: forgotten past {@link #MOST_KEPT} floats, and with the
+     * layers as the player leaves the world. Render thread only.
+     */
+    public static Program program(ArShape.Mesh mesh) {
+        Program kept = PROGRAMS.get(mesh);
+        if (kept == null) {
+            float[] both = twoSided(mesh.triangles());
+            if (keptFloats + both.length > MOST_KEPT) {
+                forget();
+            }
+            kept = new Program(both, shades(both));
+            PROGRAMS.put(mesh, kept);
+            keptFloats += both.length;
+        }
+        return kept;
+    }
+
+    /** Forgets every kept program mesh. */
+    public static void forget() {
+        PROGRAMS.clear();
+        keptFloats = 0;
+    }
+
+    /** How many program meshes are kept: for a test. */
+    static int kept() {
+        return PROGRAMS.size();
+    }
+
+    /** {@code triangles} (nine numbers each) and then each of them again with its winding reversed, so it shows from both sides. */
+    static float[] twoSided(List<Float> triangles) {
+        int floats = triangles.size() / 9 * 9;
+        float[] out = new float[floats * 2];
+        for (int i = 0; i < floats; i++) {
+            out[i] = triangles.get(i);
+        }
+        for (int i = 0; i < floats; i += 9) {
+            int back = floats + i;
+            System.arraycopy(out, i, out, back, 3);
+            System.arraycopy(out, i + 6, out, back + 3, 3);
+            System.arraycopy(out, i + 3, out, back + 6, 3);
+        }
+        return out;
+    }
 
     /** Triangles in a mesh made here. */
     public static int triangles(float[] mesh) {
@@ -233,10 +293,12 @@ public final class ArMeshes {
         return out;
     }
 
-    private static float[] shades(float[] mesh) {
+    static float[] shades(float[] mesh) {
         float[] shade = new float[triangles(mesh)];
         for (int t = 0; t < shade.length; t++) {
             double ny = normal(mesh, t).y;
+            // A program's triangle of no area has no normal: shaded as one standing up.
+            ny = Double.isFinite(ny) ? ny : 0;
             shade[t] = (float) (0.8 + 0.2 * ny);
         }
         return shade;

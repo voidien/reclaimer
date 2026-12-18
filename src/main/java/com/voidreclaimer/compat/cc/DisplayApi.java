@@ -6,6 +6,7 @@ import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.display.DisplayTargets;
 import com.voidreclaimer.marks.HudDisplay;
 import com.voidreclaimer.marks.ProgramHud;
+import com.voidreclaimer.marks.display.DisplayMirrors;
 import com.voidreclaimer.marks.display.DisplayPoints;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IComputerSystem;
@@ -15,6 +16,8 @@ import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -33,6 +36,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  */
 final class DisplayApi implements ILuaAPI {
     private final IComputerSystem system;
+    /** The layers this computer mirrored ({@code display-mirror}): forgotten as it starts and stops, as its displays forget its layers. */
+    private final DisplayMirrors mirrors = new DisplayMirrors();
 
     private DisplayApi(IComputerSystem system) {
         this.system = system;
@@ -51,6 +56,7 @@ final class DisplayApi implements ILuaAPI {
     /** Lets the computer hear {@code display_look} and {@code display_click} while it runs ({@link DisplayEvents}). */
     @Override
     public void startup() {
+        mirrors.reset();
         DisplayEvents.started(system);
         // A rebooted computer's objects are new: forget the looks at the old ones, on the server thread that keeps them.
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -62,6 +68,7 @@ final class DisplayApi implements ILuaAPI {
 
     @Override
     public void shutdown() {
+        mirrors.reset();
         DisplayEvents.stopped(system);
     }
 
@@ -99,6 +106,60 @@ final class DisplayApi implements ILuaAPI {
     }
 
     /**
+     * {@code display.mirror(layer, { names })}: the layer of the first display named shown, live, on each of the others (docs/design/ui.md,
+     * "Mirroring"): {@code true}, or {@code false, "no_such_layer"} when the first has no such layer. A name this computer reaches no display
+     * by, a display of the other dimensions, a private layer and a public display, or a display that refuses the layer is a Lua error naming
+     * the display, and no new mirror is kept.
+     */
+    @LuaFunction
+    public final MethodResult mirror(ILuaContext context, IArguments args) throws LuaException {
+        String layer = args.getString(0);
+        List<String> names = DisplayMirrors.names(args.getTable(1));
+        if (names == null || names.size() < 2) {
+            throw new LuaException("bad argument #2 (a list of display names expected: the layer's own display first, then one or more)");
+        }
+        DisplayComputer computer = computer();
+        return answer(context, () -> {
+            List<DisplayMirrors.Display> displays = new ArrayList<>();
+            for (String name : names) {
+                DisplayTargets.Found found = DisplayTargets.find(computer, name);
+                if (found == null) {
+                    throw new DisplayMirrors.Refused("no display '" + name + "' to mirror on (monitors take no mirrors yet)");
+                }
+                displays.add(new DisplayMirrors.Display(found.name(), found.target()));
+            }
+            return mirrors.mirror(computer, layer, displays);
+        });
+    }
+
+    /**
+     * {@code display.unmirror(layer[, { names }])}: ends the layer's mirrors on the displays named, or on every display, taking the layer
+     * off each: {@code true}, or {@code false}, why and the display that kept it as its own.
+     */
+    @LuaFunction
+    public final MethodResult unmirror(ILuaContext context, IArguments args) throws LuaException {
+        String layer = args.getString(0);
+        Map<?, ?> given = args.optTable(1).orElse(null);
+        List<String> names = given == null ? null : DisplayMirrors.names(given);
+        if (given != null && names == null) {
+            throw new LuaException("bad argument #2 (a list of display names expected)");
+        }
+        DisplayComputer computer = computer();
+        return answer(context, () -> mirrors.unmirror(computer, layer, names == null ? null : new HashSet<>(names)));
+    }
+
+    /** Runs {@code call} on the server thread: its answer, or its {@link DisplayMirrors.Refused} as a Lua error. */
+    private static MethodResult answer(ILuaContext context, java.util.function.Supplier<DisplayMirrors.Answer> call) throws LuaException {
+        return context.executeMainThreadTask(() -> {
+            try {
+                return call.get().values().toArray();
+            } catch (DisplayMirrors.Refused refused) {
+                throw new LuaException(refused.getMessage());
+            }
+        });
+    }
+
+    /**
      * One display as a program holds it: the core every display shares. A handle stays a handle: once the display can no longer be reached
      * (the Mk II left the core), each change says why, and {@code display.get} gives {@code nil} again.
      */
@@ -107,17 +168,13 @@ final class DisplayApi implements ILuaAPI {
         private final DisplayTarget target;
         private final String name;
 
+        private final DisplayMirrors.Display display;
+
         Handle(ResourceLocation id, DisplayTarget target, String name) {
             this.id = id;
             this.target = target;
             this.name = name;
-        }
-
-        private MethodResult run(ILuaContext context, DisplayTarget.Edit edit) throws LuaException {
-            return context.executeMainThreadTask(() -> {
-                String why = edit.apply();
-                return (why == null ? MethodResult.of(true) : MethodResult.of(false, why)).getResult();
-            });
+            this.display = new DisplayMirrors.Display(name, target);
         }
 
         /** Its kind: the {@code display_target} id, {@code "void_reclaimer:world"}. */
@@ -147,7 +204,9 @@ final class DisplayApi implements ILuaAPI {
         /** Takes everything this computer drew on it away. */
         @LuaFunction
         public final MethodResult clear(ILuaContext context) throws LuaException {
-            return run(context, target.clear(computer(), name));
+            DisplayComputer computer = computer();
+            DisplayTarget.Edit edit = target.clear(computer, name);
+            return answer(context, () -> mirrors.clear(computer, display, edit));
         }
 
         /** {@code setLayer(name[, options])}: makes the layer or changes the options given; fields left out keep their values. */
@@ -159,7 +218,9 @@ final class DisplayApi implements ILuaAPI {
             if (unsupported != null) {
                 return MethodResult.of(false, unsupported);
             }
-            return run(context, target.setLayer(computer(), name, layer, options));
+            DisplayComputer computer = computer();
+            DisplayTarget.Edit edit = target.setLayer(computer, name, layer, options);
+            return answer(context, () -> mirrors.setLayer(computer, display, layer, options, edit));
         }
 
         /** {@code put(layer, id, object)}: puts the object in the layer, or in place of the one of that id. */
@@ -172,7 +233,9 @@ final class DisplayApi implements ILuaAPI {
             if (unsupported != null) {
                 return MethodResult.of(false, unsupported);
             }
-            return run(context, target.put(computer(), name, layer, object, table));
+            DisplayComputer computer = computer();
+            DisplayTarget.Edit edit = target.put(computer, name, layer, object, table);
+            return answer(context, () -> mirrors.put(computer, display, layer, object, table, edit));
         }
 
         /**
@@ -198,13 +261,9 @@ final class DisplayApi implements ILuaAPI {
             if (unsupported != null) {
                 return MethodResult.of(false, Displays.UNSUPPORTED, unsupported);
             }
-            DisplayTarget.Batch batch = target.putAll(computer(), name, layer, objects);
-            return context.executeMainThreadTask(() -> {
-                DisplayTarget.Refusal refused = batch.apply();
-                MethodResult result = refused == null ? MethodResult.of(true)
-                        : refused.id() == null ? MethodResult.of(false, refused.why()) : MethodResult.of(false, refused.why(), refused.id());
-                return result.getResult();
-            });
+            DisplayComputer computer = computer();
+            DisplayTarget.Batch batch = target.putAll(computer, name, layer, objects);
+            return answer(context, () -> mirrors.putAll(computer, display, layer, objects, batch));
         }
 
         /** {@code remove(layer, id)}: takes the object out of the layer. */
@@ -212,14 +271,18 @@ final class DisplayApi implements ILuaAPI {
         public final MethodResult remove(ILuaContext context, IArguments args) throws LuaException {
             String layer = args.getString(0);
             String object = args.getString(1);
-            return run(context, target.remove(computer(), name, layer, object));
+            DisplayComputer computer = computer();
+            DisplayTarget.Edit edit = target.remove(computer, name, layer, object);
+            return answer(context, () -> mirrors.remove(computer, display, layer, object, edit));
         }
 
         /** {@code removeLayer(name)}: takes the layer away with its objects. */
         @LuaFunction
         public final MethodResult removeLayer(ILuaContext context, IArguments args) throws LuaException {
             String layer = args.getString(0);
-            return run(context, target.removeLayer(computer(), name, layer));
+            DisplayComputer computer = computer();
+            DisplayTarget.Edit edit = target.removeLayer(computer, name, layer);
+            return answer(context, () -> mirrors.removeLayer(computer, display, layer, edit));
         }
     }
 

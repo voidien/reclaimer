@@ -55,6 +55,23 @@ while true do
 end
 ```
 
+## Mirroring a layer
+`display.mirror(layer, { names })` shows a layer of one display on others too: the first name is the display that owns the layer (it must have made it), the rest are its mirrors. From then on every `setLayer`, `put`, `putAll`, `remove` and `removeLayer` of the layer on its own display reaches each mirror as well; a frame a mirror does not take is left out there (a projector's layer in the world: at its `x, y, z` in the world frame), and `keepPlace`, `keepTurn` and `keepWorld` move the owner's layer only.
+
+- `display.mirror(layer, { names })`: `true`; a display already showing the layer is left as it is. `false, "no_such_layer"` when the first display has no such layer. A Lua error, naming the display, when a name reaches no display (monitors take no mirrors yet), a display has the other dimensions (a 3D layer on the HUD), the layer is private and the display public, the display already has its own layer of that name, or the display refuses the layer (a kind it does not draw, its limits, its rate): no new mirror is kept, nothing is left half shown
+- `display.unmirror(layer[, { names }])`: ends the layer's mirrors on the displays named, or on every display, taking the layer off each: `true`, or `false`, why and the display that kept it (its own layer from then on)
+
+A change through a mirror's own handle to the mirrored layer is `false, "mirrored"` (change it on its own display); a `removeLayer` there ends that mirror. A `clear()` of the owning display takes the layer off its mirrors too, and a `clear()` of a mirror ends the mirrors on it. When a mirror refuses a later change (its rate, a limit, a kind it does not draw), the owner keeps the change, the mirror ends and the layer leaves that display, and the call is a Lua error naming it. A display whose rate refuses that removal too (or a refused `mirror`'s roll-back) keeps the layer as its own, which the error says: the program can take it off there itself. A layer is private unless made with `public = true`, and a private layer never reaches a public display (a projector); a public one may reach a private one. A look or click on a mirrored object is the display's own event, naming the display the player looked at. Mirrors are never saved: a reboot forgets them, as it forgets the layers.
+
+```lua
+-- One status layer on the projector on top, mirrored on the player's world view
+local top = display.get("top")
+top.setLayer("status", { public = true, y = 1 })
+top.put("status", "fuel", { kind = "box", w = 0.2, h = 1, d = 0.2, colour = "lime" })
+display.mirror("status", { "top", "world" })
+top.put("status", "fuel", { kind = "box", w = 0.2, h = 0.5, d = 0.2, colour = "orange" }) -- both change
+```
+
 ## A Holo Projector as a display
 A Holo Projector on a side of the computer is a display named by that side, as `peripheral.getNames()` gives it (`"top"`, `"left"`, ...): `display.list()` lists it and `display.get("top")` gives its handle (one reached through a wired modem is not listed yet). Its scene is seen by everyone near, so it is public: a layer is made only with `public = true`, and a `setLayer` that would make or keep a private one is `false, "private"`. The projector's own functions and modes stay as they are: the scene is drawn only while its mode is `scene` (`setMode("scene")`); layers put in another mode are kept and drawn once it is.
 

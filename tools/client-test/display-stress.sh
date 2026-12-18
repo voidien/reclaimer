@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # The display API's worst cases timed in a checkout's test client (perf-ab --stress; the owner's yes of 2026-12-16, n1216b-idea-perfab-stress).
 #
-#   tools/client-test/display-stress.sh [--cases none,tris,shapes,moving] CHECKOUT OUT
+#   tools/client-test/display-stress.sh [--cases none,tris,shapes,mesh,moving] CHECKOUT OUT
 #
 # CHECKOUT is the checkout whose test client is timed (its own quick.sh drives it; perf-ab.sh passes a detached worktree at a commit).
 # The client plays a copy of the test world, never the world itself: CHECKOUT/run/saves/vrstress is made fresh from VR_STRESS_SAVE (by
 # default this checkout's run/saves/vrtest, else the primary checkout's), and is deleted at the end with the client stopped. The player
 # is made creative with the showcase kit and a HUD Link Mk II, and given an advanced pocket computer, which display-stress.lua is put on
 # (quick.sh ccput) and run from (quick.sh ccrun). Each case (tris, shapes, moving by default; `none` times the same scene with nothing
-# drawn) runs, the screen closes and `quick.sh framecost 300` writes OUT/CASE-frame.txt. They run in the order none, tris, shapes, moving:
+# drawn; `mesh` one mesh of 8192 triangles) runs, the screen closes, a shot goes to OUT/CASE.png and `quick.sh framecost 300` writes
+# OUT/CASE-frame.txt. They run in the order none, tris, shapes, mesh, moving:
 # moving never ends, so it goes last. A case whose program did not say "putAll true", or whose table does not hold the AR stage (nothing
 # was drawn), is said and its table is not kept. Exit status 1 when any case failed. The client starts with VR_GPU as set (perf-ab sets 1).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
-CASES_ALL="none tris shapes moving"
+CASES_ALL="none tris shapes mesh moving"
 cases="tris,shapes,moving"
 usage() { sed -n '2,/^set -u$/p' "$0" | sed '$d' | sed 's/^# \?//' >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -74,6 +75,8 @@ failed=0
 measure() {
     local table=$OUT/$1-frame.txt
     sleep 3
+    local shot
+    shot=$("$Q" shot "stress-$1" 2>/dev/null) && cp "$shot" "$OUT/$1.png"
     "$Q" framecost 300 "$table" > "$OUT/$1-framecost.out" 2>&1 || { echo "$1: framecost failed: $(tail -n 1 "$OUT/$1-framecost.out")"; rm -f "$table"; failed=1; return; }
     if [ "$2" = 1 ] && ! grep -q '^  render/ar/ArRenderer stage: ' "$table"; then
         echo "$1: the AR stage did not run in its frames (nothing drawn): table left out"
