@@ -67,7 +67,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Click, press a key, turn the view in the client | `quick.sh gclick X Y`, `quick.sh key KEYSYM [SECONDS]`, `quick.sh look YAW PITCH` | In the running game |
 | Look up a recipe in JEI, a Ponder scene | `vrphoto jei <item id>`, `ponder <id>`, `quick.sh ponder ITEM[#N] [SECONDS] [COUNT]` | Client commands, Looking things up |
 | Run one GameTest, or iterate on one fast | `tools/gametest.sh main\|aero [filter]`, `tools/gametest-warm.sh start\|run\|status\|stop main\|aero [filter]` | Tests and merging |
-| Make a test fail on purpose (fault check) | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Tests and merging |
+| Make a test fail on purpose (fault check) | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Tests and merging A run that proved nothing because it crashed (no test ran, or no result) names what it died of: "It died of NAME: message, at Class.method(File.java:N)", the exception with a frame in a faulted file first, else one of ours, else the first (n1217q-idea-fault-crash-cause, 2026-12-18, `fault-crash-cause`). |
 | Replay a CI run's shuffled order | `tools/gametest.sh --shuffle SEED main\|aero [filter]` | Tests and merging |
 | Run a restart test pair | `tools/restart-test.sh main\|aero <name>`, `tools/restart-batch.sh main\|aero [LIST]` | Tests and merging |
 | Is a heavy job running, wait in the queue | `tools/heavy.sh COMMAND [ARGS...]`, `quick.sh idle`, `tools/stretch-status.sh` | Tests and merging, In the running game |
