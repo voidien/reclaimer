@@ -87,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE, BALANCE, MK2, PORTAL_FLYER,
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE, BALANCE, MK2, PORTAL_FLYER, SHIP_ROCK,
         PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL, PERF_DISPLAY, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS;
 
         public String id() {
@@ -142,6 +142,7 @@ public final class TestScenes {
             case BALANCE -> BalanceScene.build(space, origin);
             case MK2 -> Mk2Scene.build(space, origin, owner == null ? null : space.getServer().getPlayerList().getPlayer(owner)).view();
             case PORTAL_FLYER -> PortalFlyerScene.build(space, origin, owner == null ? null : space.getServer().getPlayerList().getPlayer(owner)).view();
+            case SHIP_ROCK -> ShipRockScene.build(space, origin);
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {
@@ -174,6 +175,7 @@ public final class TestScenes {
             case BALANCE -> BalanceScene.PREFIX;
             case MK2 -> Mk2Scene.PREFIX;
             case PORTAL_FLYER -> PortalFlyerScene.PREFIX;
+            case SHIP_ROCK -> ShipRockScene.PREFIX;
             default -> null;
         };
     }
@@ -202,6 +204,7 @@ public final class TestScenes {
             case BALANCE -> BalanceScene.remove(space, origin);
             case MK2 -> Mk2Scene.remove(space, origin);
             case PORTAL_FLYER -> PortalFlyerScene.remove(space);
+            case SHIP_ROCK -> ShipRockScene.remove(space, origin);
             default -> { }
         }
         return old;
