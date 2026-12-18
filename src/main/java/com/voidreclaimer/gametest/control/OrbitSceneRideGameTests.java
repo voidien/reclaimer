@@ -247,6 +247,103 @@ public final class OrbitSceneRideGameTests {
         });
     }
 
+    /**
+     * {@code scene orbit shell take} (backlog n1201s-scene-orbit-shell-take): the scene's shell is taken over at once by the real link, so
+     * the player is linked into that shell (its row on the list, no shell of the scene left standing) and held standing on the 30 deck where
+     * the shell was set down, far below the view, and still is after {@link #RIDE_TICKS} ticks of orbit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "attractor_scene_take")
+    public static void theOrbitSceneShellTakeLinksThePlayerIntoItsShellOnTheMovingDeck(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos centre = TestScenes.origin(TestScenes.Scene.ORBIT);
+        List<long[]> forced = force(space, centre);
+        double drag = Config.SHIP_CLOUD_DRAG.get();
+        Vec3 above = Vec3.atCenterOf(centre).add(0, 90, -40);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
+        ServerSubLevel[] deck = new ServerSubLevel[1];
+        long[] linkedAt = {-1};
+        Vec3[] firstFeet = new Vec3[1];
+        Vector3d[] deckFrom = new Vector3d[1];
+        int[] waited = {0};
+        StringBuilder trace = new StringBuilder();
+        Runnable tidy = () -> {
+            Holds.release(player);
+            player.setData(com.voidreclaimer.registry.ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
+            TestPlayers.remove(player);
+            OrbitScene.removeAll(space);
+            DebugAttractor.set(space, null);
+            Config.SHIP_CLOUD_DRAG.set(drag);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        // At the test's top level, so it runs every tick: the player's tick, which a test player is not given, as a client's would run.
+        helper.onEachTick(() -> {
+            if (deck[0] == null || linkedAt[0] < 0 && !Links.state(player).linked() && ++waited[0] < MOST_WAIT) {
+                return;
+            }
+            if (linkedAt[0] < 0) {
+                var link = Links.state(player).link();
+                Hold hold = Holds.of(player);
+                if (link.isEmpty() || hold == null) {
+                    tidy.run();
+                    helper.fail("the scene did not link the player into its shell, held, within " + MOST_WAIT + " ticks: link " + link + ", hold "
+                            + hold + ", shells standing " + shells(space, player).size());
+                    return;
+                }
+                var row = Links.state(player).known(link.get().shell()).orElse(null);
+                if (row == null || row.gone() || !shells(space, player).isEmpty()) {
+                    tidy.run();
+                    helper.fail("the link is not to the scene's shell: its row " + row + ", " + shells(space, player).size() + " of the scene's shells still stand");
+                    return;
+                }
+                linkedAt[0] = space.getGameTime();
+                firstFeet[0] = hold.feet;
+                deckFrom[0] = new Vector3d(deck[0].logicalPose().position());
+            }
+            // The rule runs in the entity tick event, which a test player's own tick doesn't post; its move is its client's, run here.
+            Holds.decide(player);
+            player.doTick();
+            Holds.travel(player);
+            long ridden = space.getGameTime() - linkedAt[0];
+            if (ridden % 20 == 0) {
+                Hold hold = Holds.of(player);
+                trace.append(String.format(Locale.ROOT, "%n  t%d held %s%s", ridden, hold != null, hold == null ? " at " + player.position()
+                        : String.format(Locale.ROOT, " on %s feet %s standing %s", hold.ship.equals(deck[0].getUniqueId()) ? "the deck" : hold.ship, hold.feet, hold.grounded)));
+            }
+            if (ridden < RIDE_TICKS) {
+                return;
+            }
+            Hold hold = Holds.of(player);
+            ServerSubLevel ship = deck[0];
+            boolean linked = Links.state(player).linked();
+            double went = new Vector3d(ship.logicalPose().position()).distance(deckFrom[0]);
+            Vec3 local = ship.logicalPose().transformPositionInverse(player.position());
+            double off = hold == null ? Double.NaN : hold.feet.distanceTo(firstFeet[0]);
+            double placedOff = hold == null ? Double.NaN : local.distanceTo(hold.feet);
+            double fromView = player.position().distanceTo(above);
+            VoidReclaimer.LOGGER.info("Orbit scene shell take: the deck went {} blocks in {} ticks; the player is {} from where it was linked{}",
+                    String.format(Locale.ROOT, "%.1f", went), ridden, String.format(Locale.ROOT, "%.3f", off), trace);
+            tidy.run();
+            helper.assertTrue(linked, "the player is no longer linked after " + ridden + " ticks");
+            helper.assertTrue(fromView > 20.0, "the player is still by the view above, not on the deck: " + fromView + " blocks from it");
+            helper.assertTrue(went > 50.0, "the deck went only " + went + " blocks round in " + ridden + " ticks");
+            helper.assertTrue(hold != null && hold.ship.equals(ship.getUniqueId()), "the player is no longer held on " + ship.getName() + ": " + hold + trace);
+            helper.assertTrue(hold.grounded && off < 0.5, "the player did not stand where the shell stood on the deck: " + off + " blocks off, standing " + hold.grounded + trace);
+            helper.assertTrue(placedOff < 0.1, "the player is not placed in the world where its hold has it on the deck: " + placedOff + " blocks off");
+            helper.succeed();
+        });
+        helper.runAfterDelay(40, () -> {
+            Config.SHIP_CLOUD_DRAG.set(0.0);
+            OrbitScene.build(space, centre, new OrbitScene.Ride(true, RADIUS, false, true), player);
+            deck[0] = named(space, OrbitScene.deckName(RADIUS));
+            if (deck[0] == null) {
+                tidy.run();
+                helper.fail("the scene built no " + OrbitScene.deckName(RADIUS));
+            }
+        });
+    }
+
     /** The scene's shells owned by {@code player} standing in the level. */
     private static List<BodyHost> shells(ServerLevel space, ServerPlayer player) {
         List<BodyHost> found = new ArrayList<>();

@@ -389,6 +389,7 @@ public final class CCDataDiskGameTests {
             computer.setChanged();
 
             helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
                 String text;
                 try {
                     helper.assertTrue(folder.exists("out.txt"), "the computer has not written out.txt yet: it is not on, or the program is still running");

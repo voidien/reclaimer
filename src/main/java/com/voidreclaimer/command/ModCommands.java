@@ -1122,16 +1122,28 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the first when none is given). */
+    /**
+     * {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the
+     * first when none is given); {@code scene orbit shell [radius] take} takes that shell over at once by the real link (n1201s-scene-orbit-shell-take).
+     */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneRide(String word, boolean shell) {
-        return Commands.literal(word)
+        var radius = Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
                 .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])))
-                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
-                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                                new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"))));
+        var literal = Commands.literal(word)
+                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])));
+        if (shell) {
+            radius.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), false, true))));
+            literal.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.voidreclaimer.debug.OrbitScene.RADII[0], false, true))));
+        }
+        return literal.then(radius);
     }
 
     /** {@code scene orbit hole [aboard|shell [radius]]}: the orbit scene round the nearest small real black hole ({@code OrbitScene.goToHole}). */
