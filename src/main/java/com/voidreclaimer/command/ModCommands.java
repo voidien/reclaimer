@@ -1122,16 +1122,28 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the first when none is given). */
+    /**
+     * {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the
+     * first when none is given); {@code scene orbit shell [radius] take} takes that shell over at once by the real link (n1201s-scene-orbit-shell-take).
+     */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneRide(String word, boolean shell) {
-        return Commands.literal(word)
+        var radius = Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
                 .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])))
-                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
-                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                                new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"))));
+        var literal = Commands.literal(word)
+                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])));
+        if (shell) {
+            radius.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), false, true))));
+            literal.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.voidreclaimer.debug.OrbitScene.RADII[0], false, true))));
+        }
+        return literal.then(radius);
     }
 
     /** {@code scene orbit hole [aboard|shell [radius]]}: the orbit scene round the nearest small real black hole ({@code OrbitScene.goToHole}). */
@@ -2049,6 +2061,11 @@ public final class ModCommands {
                                                                 java.util.stream.Stream.of(com.voidreclaimer.debug.UnreadableGive.OTHER_KEY)), builder))
                                                         .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                                                                 ResourceLocationArgument.getId(ctx, "block"), StringArgumentType.getString(ctx, "key"))))))
+                                .then(Commands.literal("plant")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> plantUnreadable(ctx, false, null))
+                                                .then(plantKind("id", false))
+                                                .then(plantKind("component", true))))
                                 .then(Commands.literal("effects")
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -3198,6 +3215,24 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> plantKind(String name, boolean component) {
+        return Commands.literal(name)
+                .executes(ctx -> plantUnreadable(ctx, component, null))
+                .then(Commands.argument("key", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ctx.getSource().getLevel().getBlockEntity(net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))
+                                        instanceof com.voidreclaimer.registry.KeepsUnread keeps
+                                        ? keeps.keptLists().stream().map(com.voidreclaimer.registry.KeepsUnread.KeptList::key).toList() : java.util.List.of(), builder))
+                        .executes(ctx -> plantUnreadable(ctx, component, StringArgumentType.getString(ctx, "key"))));
+    }
+
+    private static int plantUnreadable(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, boolean component, @javax.annotation.Nullable String key)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return com.voidreclaimer.debug.UnreadablePlant.plant(ctx.getSource(),
+                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), component, key);
     }
 
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {

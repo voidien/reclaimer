@@ -138,6 +138,7 @@ public final class CCRealPocketGameTests {
             // Ticked in the check itself, which the test runs once a tick until it passes: onEachTick would add a hundred entries to the
             // test's own tick table from inside a call that table is running, and the framework then runs the delayed call that began it twice.
             helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
                 pocket.getItem().inventoryTick(pocket, level, player, 0, false);
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
                 Vec3 where = player.position();
@@ -188,6 +189,7 @@ public final class CCRealPocketGameTests {
             }
             player.getInventory().setItem(0, pocket);
             helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
                 pocket.getItem().inventoryTick(pocket, level, player, 0, false);
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
                 Vec3 where = player.position();
