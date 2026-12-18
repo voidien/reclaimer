@@ -56,6 +56,17 @@
 # is checked before a ticket is taken (no steps, or a step naming heavy.sh, is refused with status 2), and the batch is a whole-machine
 # job when any step's text names one.
 #
+#   tools/heavy.sh --chain 'STEP' 'STEP' ...
+#
+# runs the steps, each a shell command in one argument, one after another under one ticket and one hold, stopping at the first that
+# fails with its status (the owner's n1130y-heavy-chain: on 2026-11-30b a ship chained after another as `heavy.sh A && heavy.sh B`
+# took a new ticket at the back for B and waited behind eight jobs queued while A ran, about an hour). It is --batch with the steps
+# given on the line: they are written one a line to "$lock.chains/PID.batch" (old ones go after two days) and run by
+# tools/heavy-batch.sh, so a step may be "go GOFILE [MINUTES]" and a step naming heavy.sh is refused. A step that is empty, holds a
+# line break or starts with "#" is refused too (status 2, no ticket), as is a chain with no steps. The job log has one line for the
+# chain, its command "heavy-batch.sh chain: STEP && STEP ..." (its kind heavy-batch.sh, as a batch's), and the chain takes the whole
+# machine when any step's text names a whole-machine job.
+#
 #   tools/heavy.sh --checks [FAULTS_FILE]
 #
 # a branch's checks as one batch, one place in the queue (the owner's "Build it" on n1213a-idea-heavy-batch-verify, 2026-12-13: a
@@ -144,6 +155,8 @@ usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or 
         echo "                                          process id is TARGET, then says queued, running or done; joins nothing"
         echo "       tools/heavy.sh --batch FILE        runs FILE's steps (a command a line) one after another in one hold, stopping at the"
         echo "                                          first that fails (tools/heavy-batch.sh)"
+        echo "       tools/heavy.sh --chain 'STEP' 'STEP' ...   runs the steps (a shell command each) one after another under one ticket"
+        echo "                                          and one hold, stopping at the first that fails, as --batch does"
         echo "       tools/heavy.sh --checks [FAULTS]   a branch's checks: compile and fastTest in the light lane, then in one hold"
         echo "                                          fault.py --file FAULTS and tools/verify.sh, stopping at the first that fails"
         echo "       tools/heavy.sh -h | --help         this text"
@@ -722,6 +735,7 @@ wait_job() { # TARGET [SECONDS]
 
 # The options are handled before anything else, so they never make a ticket or wait; anything else is the command to run. A first
 # word starting with "-" is never a command: --help once joined the queue and ran "--help" as a job (2026-12-01).
+chain_text="" # the job log's command for a --chain, set below
 case "${1:-}" in
     --queue)
         [ $# -eq 1 ] || usage
@@ -777,6 +791,30 @@ case "${1:-}" in
         bash "$batch_runner" --check "$2" >/dev/null || exit 2
         if [ "$slots" -ge 2 ] && [[ " $(tr '\n' ' ' < "$2") " =~ $whole_re ]]; then export VR_HEAVY_WHOLE=1; fi
         set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
+    --chain)
+        # Steps given on the line, under one ticket (n1130y-heavy-chain): written as a batch file, then run as --batch runs one.
+        shift
+        [ $# -gt 0 ] || { echo "heavy.sh: --chain takes one or more steps, a shell command each in one argument" >&2; usage; }
+        chain_text=""
+        for step in "$@"; do
+            trimmed=${step#"${step%%[![:space:]]*}"}
+            case "$step" in *$'\n'* | *$'\r'*) echo "heavy.sh: --chain: a step holds a line break; give each step as one line: $step" >&2; exit 2 ;; esac
+            case "$trimmed" in
+                '') echo "heavy.sh: --chain: a step is empty" >&2; exit 2 ;;
+                '#'*) echo "heavy.sh: --chain: a step starts with '#', which a batch skips: $step" >&2; exit 2 ;;
+            esac
+            chain_text+="${chain_text:+ && }$trimmed"
+        done
+        chain_dir="$lock.chains"
+        mkdir -p "$chain_dir" || { echo "heavy.sh: --chain cannot make $chain_dir" >&2; exit 2; }
+        find "$chain_dir" -maxdepth 1 -type f -name '*.batch' -mmin +2880 -delete 2>/dev/null
+        chain_file="$chain_dir/$$.batch"
+        printf '%s\n' "$@" > "$chain_file" || { echo "heavy.sh: --chain cannot write $chain_file" >&2; exit 2; }
+        batch_runner=$(dirname "$0")/heavy-batch.sh
+        bash "$batch_runner" --check "$chain_file" >/dev/null || exit 2
+        if [ "$slots" -ge 2 ] && [[ " $(tr '\n' ' ' < "$chain_file") " =~ $whole_re ]]; then export VR_HEAVY_WHOLE=1; fi
+        chain_text="heavy-batch.sh chain: $chain_text"
+        set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$chain_file" ;;
     -h | --help) usage 0 ;;
     -*) echo "heavy.sh: unknown option $1" >&2; usage ;;
 esac
@@ -812,7 +850,7 @@ done
 # The job log's line is made here but for the times the job gets the lock and ends, and its status, which the shell under the lock
 # adds (below).
 printf -v asked '%(%s)T' -1
-jobtext="$*"
+jobtext="${chain_text:-$*}"
 jobtext=${jobtext//[$'\n\t\r']/ }
 jobtext="${PWD//[$'\n\t\r']/ }"$'\t'"${jobtext:0:200}"
 

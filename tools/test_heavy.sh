@@ -618,6 +618,37 @@ for bad in "go" "go $tmp/go 11" "go $tmp/go 0" "go $tmp/go soon" "go $tmp/go 5 m
 done
 unset VR_BATCH_GO_POLL
 
+# --chain 'STEP' 'STEP' ... runs the steps under one ticket and one hold (n1130y-heavy-chain): a job that asks while the first step runs
+# waits for the whole chain, not just that step, and a step that fails ends the chain with its status.
+: > "$tmp/order"
+rm -f "$tmp/c-started"
+bash "$heavy" --chain "touch '$tmp/c-started'; sleep 1; echo one >> '$tmp/order'" "  echo two >> '$tmp/order'" \
+    "echo \"\$VR_HEAVY_HELD\" >> '$tmp/order'" > "$tmp/chain-ok.out" 2>&1 &
+chain=$!
+appears "$tmp/c-started"
+bash "$heavy" bash -c "echo after >> '$tmp/order'" 2>/dev/null &
+later=$!
+wait "$chain"; status=$?
+wait "$later"
+check "--chain runs its steps in order, in the hold, and a job asking meanwhile waits for all of them" "one two 1 after" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "a chain that passes exits 0 and says each step" "0 3" "$status $(grep -c '^heavy-batch: step [0-9] of 3: ' "$tmp/chain-ok.out")"
+check "the chain is one job in the job log, its steps named" 1 "$(grep -c "heavy-batch\.sh chain: touch '$tmp/c-started'; sleep 1; echo one >> '$tmp/order' && echo two >> " "$tmp/heavy-jobs.log")"
+: > "$tmp/order"
+bash "$heavy" --chain "echo one >> '$tmp/order'" "echo two >> '$tmp/order'; exit 6" "echo three >> '$tmp/order'" > "$tmp/chain-stop.out" 2>&1; status=$?
+check "a chain stops at the first step that fails, with its status" "6 one two" "$status $(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+check "and names the steps not run" 1 "$(grep -c '^heavy-batch: step 2 of 3 failed (exit 6); steps 3 to 3 not run$' "$tmp/chain-stop.out")"
+for bad in "" "   " "# a comment" $'echo a\necho b' ": tools/heavy.sh true"; do
+    : > "$tmp/order"
+    check "a chain with the step '${bad//$'\n'/\\n}' is refused before anything runs" "2 " \
+        "$(bash "$heavy" --chain "echo ran >> '$tmp/order'" "$bad" >/dev/null 2>&1; echo $?) $(cat "$tmp/order")"
+done
+check "a chain with no steps is refused" 2 "$(bash "$heavy" --chain >/dev/null 2>&1; echo $?)"
+check "no ticket is left behind by a chain" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+: > "$tmp/order"
+VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --chain "echo x" ": tools/restart-test.sh; echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'" 2>/dev/null
+VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --chain "echo x" "echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'" 2>/dev/null
+check "a chain with a whole-machine step takes both slots, one without does not" "1 none" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+
 # --checks [FAULTS] runs a branch's checks: compile and fastTest in the light lane first (n1215l-idea-checks-light-first), then as one
 # batch, in one hold, the fault checks and verify, stopping at the first that fails (n1213a-idea-heavy-batch-verify). A checkout of
 # stand-ins: gradlew, fault.py and verify.sh each note that they ran; gradlew also notes "held" when it runs inside the heavy hold.
