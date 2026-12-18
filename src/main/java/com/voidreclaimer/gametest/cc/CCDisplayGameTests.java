@@ -26,7 +26,9 @@ import com.voidreclaimer.marks.display.DisplayChange;
 import com.voidreclaimer.marks.display.DisplayPoints;
 import com.voidreclaimer.marks.display.RayPick;
 import com.voidreclaimer.network.DisplayScenePayload;
+import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
@@ -74,6 +76,7 @@ public final class CCDisplayGameTests {
     private static final int REAL_HUD_BATCH = 1_274_001;
     private static final int REAL_REBIND = 1_265_001;
     private static final int REAL_POINT = 1_275_001;
+    private static final int REAL_MIRROR = 1_283_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -950,6 +953,173 @@ public final class CCDisplayGameTests {
         } catch (ReflectiveOperationException e) {
             helper.fail("CC's monitor can no longer be read by name (its classes changed): " + e);
             return List.of();
+        }
+    }
+
+    /** The scene's layers a projector keeps for {@link #REAL_MIRROR}, by name to their object ids; empty for none. */
+    private static Map<String, java.util.Set<String>> projected(ServerLevel level, BlockPos projector) {
+        Map<String, ArGroup> layers = level.getBlockEntity(projector) instanceof HoloProjectorBlockEntity holo
+                ? holo.scene().layers().getOrDefault(REAL_MIRROR, Map.of()) : Map.of();
+        Map<String, java.util.Set<String>> out = new TreeMap<>();
+        layers.forEach((name, layer) -> out.put(name, new java.util.TreeSet<>(layer.shapes().keySet())));
+        return out;
+    }
+
+    /** The world display's layers of {@link #REAL_MIRROR} for {@code player}, by name to their object ids; empty for none. */
+    private static Map<String, java.util.Set<String>> worldLayers(ServerPlayer player) {
+        ArScene scene = ProgramAr.scene(player.getUUID(), REAL_MIRROR);
+        Map<String, java.util.Set<String>> out = new TreeMap<>();
+        if (scene != null) {
+            scene.groups().forEach((name, layer) -> out.put(name, new java.util.TreeSet<>(layer.shapes().keySet())));
+        }
+        return out;
+    }
+
+    /**
+     * {@code display.mirror} on a real computer (display-mirror; the owner's answers {@code n1217m-mirror-*}): a public layer of the
+     * projector on its top, mirrored on the projector below it and on the placer's world, is copied whole and follows each later
+     * {@code put}; the mirror below takes no change of its own ({@code mirrored}); a private world layer is refused the public projector and
+     * a 3D layer the 2D HUD, each a Lua error naming the display. A look at the mirrored object on the world reports the world, the display
+     * looked at. {@code unmirror} takes the layer off the projector below and the next change misses it. A reboot forgets the mirrors: the
+     * remade layer's change reaches the projector on top alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerMirrorsALayerLiveOnTwoDisplaysAndForgetsItAtAReboot(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_283_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
+            BlockPos top = at.above();
+            BlockPos bottom = at.below();
+            for (BlockPos projector : List.of(top, bottom)) {
+                level.setBlock(projector, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(projector, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            }
+            Vec3 place = new Vec3(at.getX() + 0.5, at.getY() + 6, at.getZ() + 8.5);
+            WritableMount folder;
+            try {
+                CCRealComputerGameTests.forgetWhole(ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REAL_MIRROR, 1_000_000L),
+                        "heard.txt", "drawn2.txt", "after.txt", "rebooted", "go2");
+                folder = realComputer(helper, level, at, REAL_MIRROR, player, NOTE + """
+                        local function err(ok, message) note(ok, (tostring(message):gsub("^[^:]*:%d+: ", ""))) end
+                        local top, bottom, world = display.get("top"), display.get("bottom"), display.get("world")
+                        if fs.exists("rebooted") then
+                          note(top.setLayer("s", { public = true }))
+                          note(top.put("s", "c", { kind = "box" }))
+                          writeWhole("after.txt", table.concat(said, "\\n"))
+                          return
+                        end
+                        local fine, wrong = pcall(function()
+                        note(top.setLayer("s", { public = true, x = PX, y = PY, z = PZ }))
+                        note(top.put("s", "a", { kind = "box", w = 2, h = 2, d = 2, interact = true }))
+                        note(display.mirror("s", { "top", "bottom", "world" }))
+                        note(top.put("s", "b", { kind = "box", z = -20 }))
+                        note(bottom.put("s", "x", { kind = "box" }))
+                        note(world.setLayer("mine", {}))
+                        err(pcall(display.mirror, "mine", { "world", "top" }))
+                        err(pcall(display.mirror, "s", { "top", "hud" }))
+                        end)
+                        if not fine then said[#said + 1] = "error: " .. tostring(wrong) end
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        local heard = {}
+                        while not fs.exists("go") do
+                          local timer = os.startTimer(0.05)
+                          local e = table.pack(os.pullEvent())
+                          if e[1] == "display_look" then
+                            local out = {}
+                            for i = 1, e.n do
+                              out[i] = type(e[i]) == "number" and tostring(math.floor(e[i] * 10 + 0.5)) or tostring(e[i])
+                            end
+                            heard[#heard + 1] = table.concat(out, " ")
+                            writeWhole("heard.txt", table.concat(heard, "\\n"))
+                          end
+                        end
+                        said = {}
+                        note(display.unmirror("s", { "bottom" }))
+                        note(top.remove("s", "b"))
+                        writeWhole("drawn2.txt", table.concat(said, "\\n"))
+                        while not fs.exists("go2") do sleep(0.05) end
+                        writeWhole("rebooted", "")
+                        os.reboot()
+                        """.replace("PX", Double.toString(place.x)).replace("PY", Double.toString(place.y)).replace("PZ", Double.toString(place.z)));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            String name = player.getGameProfile().getName();
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        List<String> said = read(helper, written, "drawn.txt").lines().toList();
+                        List<String> expected = List.of("true", "true", "true", "true", "false mirrored", "true",
+                                "false layer 'mine' is private and display 'top' is public", "false layer 's' is 3D and display 'hud' is 2D");
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + String.join("\n", said));
+                        Map<String, java.util.Set<String>> both = Map.of("s", java.util.Set.of("a", "b"));
+                        helper.assertTrue(projected(level, top).equals(both), "the projector on top holds " + projected(level, top));
+                        helper.assertTrue(projected(level, bottom).equals(both), "the projector below holds " + projected(level, bottom));
+                        helper.assertTrue(worldLayers(player).equals(Map.of("s", java.util.Set.of("a", "b"), "mine", java.util.Set.of())),
+                                "the world holds " + worldLayers(player));
+                        rig.assertClientHolds(helper, REAL_MIRROR);
+                        Vec3 eye = player.getEyePosition();
+                        Vec3 to = place.subtract(eye);
+                        player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+                        player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z))));
+                        Vec3 look = player.getLookAngle();
+                        double t = RayPick.hit(new ArShape.Box(place.x, place.y, place.z, 2, 2, 2), eye.x, eye.y, eye.z, look.x, look.y, look.z);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_MIRROR, "s", "a", eye.add(look.scale(t)));
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "heard.txt"), "the program heard no look");
+                    })
+                    .thenExecute(() -> {
+                        String heard = read(helper, written, "heard.txt");
+                        helper.assertTrue(heard.equals("display_look world s a " + name + " 0 0 -10"), "the program heard " + heard);
+                        write(helper, written, "go");
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn2.txt"), "the program has not unmirrored yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn2.txt");
+                        helper.assertTrue(said.equals("true\ntrue"), "unmirror and the remove said " + said);
+                        helper.assertTrue(projected(level, bottom).isEmpty(), "the projector below still holds " + projected(level, bottom));
+                        helper.assertTrue(projected(level, top).equals(Map.of("s", java.util.Set.of("a"))), "the projector on top holds "
+                                + projected(level, top));
+                        helper.assertTrue(worldLayers(player).get("s").equals(java.util.Set.of("a")), "the world holds " + worldLayers(player));
+                        write(helper, written, "go2");
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "after.txt"), "the program has not run again after its reboot");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "after.txt");
+                        helper.assertTrue(said.equals("true\ntrue"), "after the reboot the calls said " + said);
+                        helper.assertTrue(projected(level, top).equals(Map.of("s", java.util.Set.of("c"))), "the projector on top holds "
+                                + projected(level, top));
+                        helper.assertTrue(worldLayers(player).isEmpty(), "the world kept a mirror past the reboot: " + worldLayers(player));
+                        helper.assertTrue(projected(level, bottom).isEmpty(), "the projector below holds " + projected(level, bottom));
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(bottom, Blocks.AIR.defaultBlockState(), 3);
+                        rig.end();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static void write(GameTestHelper helper, WritableMount folder, String file) {
+        try {
+            CCRealComputerGameTests.write(folder, file, "");
+        } catch (IOException e) {
+            helper.fail("writing the computer's folder: " + e);
         }
     }
 }
