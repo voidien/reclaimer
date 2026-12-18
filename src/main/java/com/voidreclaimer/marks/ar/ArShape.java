@@ -63,7 +63,8 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
         TEXT(2),
         MESH(0),
         BLOCK(12),
-        ITEM(2);
+        ITEM(2),
+        FEED(2);
 
         private final int triangles;
 
@@ -93,7 +94,7 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
     }
 
     /** What a shape is and where it lies, in its group's frame: one record a kind, its fields as Lua names them. */
-    public sealed interface Form permits Box, Sphere, Cylinder, Line, Text, Mesh, Block, Item {
+    public sealed interface Form permits Box, Sphere, Cylinder, Line, Text, Mesh, Block, Item, Feed {
         Kind kind();
 
         /** What it counts toward {@code cc.arTriangles}. */
@@ -244,6 +245,32 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
         }
     }
 
+    /**
+     * A camera feed ({@code cam-display-feed}, ship cameras PR 9): a Hull Camera's live picture on a flat panel centred on its place,
+     * {@code w} blocks wide and {@link #FEED_ASPECT} as high as wide (the picture's own 16 by 9), standing in its layer's x-y plane, the
+     * picture facing the layer's -z. The camera is named by its id ({@code camera}, a whole number from 1), never looked up here: a camera
+     * this game does not have shows its number, as a Video Screen does.
+     */
+    public record Feed(double x, double y, double z, int camera, double w) implements Form {
+        @Override
+        public Kind kind() {
+            return Kind.FEED;
+        }
+
+        /** Its height, in blocks. */
+        public double h() {
+            return w * FEED_ASPECT;
+        }
+
+        @Override
+        public boolean valid() {
+            return place(x, y, z) && sized(w) && camera >= 1;
+        }
+    }
+
+    /** A feed's height to its width: the camera picture's 160 by 90. */
+    public static final double FEED_ASPECT = 9.0 / 16.0;
+
     public ArShape {
         colour &= WHITE;
     }
@@ -330,6 +357,10 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
                 doubles(buf, item.x, item.y, item.z, item.size);
                 ResourceLocation.STREAM_CODEC.encode(buf, item.id);
             }
+            case Feed feed -> {
+                doubles(buf, feed.x, feed.y, feed.z, feed.w);
+                ByteBufCodecs.VAR_INT.encode(buf, feed.camera);
+            }
         }
         buf.writeInt(shape.colour);
         buf.writeFloat(shape.alpha);
@@ -387,6 +418,13 @@ public record ArShape(Form form, int colour, float alpha, boolean through, boole
                 double z = buf.readDouble();
                 double size = buf.readDouble();
                 yield new Item(x, y, z, ResourceLocation.STREAM_CODEC.decode(buf), size);
+            }
+            case FEED -> {
+                double x = buf.readDouble();
+                double y = buf.readDouble();
+                double z = buf.readDouble();
+                double w = buf.readDouble();
+                yield new Feed(x, y, z, ByteBufCodecs.VAR_INT.decode(buf), w);
             }
         };
         return new ArShape(form, buf.readInt(), buf.readFloat(), buf.readBoolean(), buf.readBoolean());

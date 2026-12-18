@@ -49,6 +49,16 @@ class RayPickTest {
     }
 
     @Test
+    void aFeedIsAPanelOfItsWidthAndItsPicturesHeight() {
+        ArShape.Feed feed = new ArShape.Feed(0, 0, 0, 1, 1.6);
+        assertEquals(9.95, RayPick.hit(feed, 0, 0, -10, 0, 0, 1), CLOSE, "at its centre, on its thin box's near face");
+        assertEquals(9.95, RayPick.hit(feed, 0.7, 0.4, -10, 0, 0, 1), CLOSE, "inside half its width and half its 0.9 height");
+        assertEquals(RayPick.MISS, RayPick.hit(feed, 0, 0.6, -10, 0, 0, 1), "inside half its width but above half its height");
+        assertEquals(RayPick.MISS, RayPick.hit(feed, 0.9, 0, -10, 0, 0, 1), "beside it");
+        assertEquals(9.2, RayPick.hit(feed, -10, 0, 0, 1, 0, 0), CLOSE, "a look along its face finds its edge");
+    }
+
+    @Test
     void aMeshIsHitOnEitherFaceOfATriangle() {
         ArShape.Mesh mesh = new ArShape.Mesh(List.of(-1f, -1f, 0f, 1f, -1f, 0f, 0f, 1f, 0f));
         assertEquals(10, along(mesh), CLOSE);

@@ -24,7 +24,7 @@ public final class HudDisplay implements DisplayTarget {
     /** The name a program reaches it by. */
     public static final String NAME = "hud";
 
-    private static final DisplayCapabilities CAPABILITIES = new DisplayCapabilities(2, List.of(HudTables.TEXT, HudTables.GAUGE),
+    private static final DisplayCapabilities CAPABILITIES = new DisplayCapabilities(2, List.of(HudTables.TEXT, HudTables.GAUGE, HudTables.FEED),
             List.of(HudTables.PANEL), List.of(HudTables.ROWS), List.of(), false);
 
     @Override

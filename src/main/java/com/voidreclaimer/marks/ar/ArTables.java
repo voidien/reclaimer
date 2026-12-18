@@ -29,6 +29,8 @@ public final class ArTables {
     public static final double TEXT_SIZE = 0.5;
     /** A ghost item's size left out, in blocks: about a held item's. */
     public static final double ITEM_SIZE = 0.5;
+    /** A feed's width left out, in blocks: 1.6 by 0.9, a small screen's. */
+    public static final double FEED_WIDTH = 1.6;
     /** The frames a layer can be in, by the word a program writes: the world, the player's body or head, a vessel. */
     public static final List<String> FRAMES = List.of("world", "body", "head", "vessel");
 
@@ -89,6 +91,13 @@ public final class ArTables {
             case MESH -> new ArShape.Mesh(corners(table.get("triangles")));
             case BLOCK -> new ArShape.Block(x, y, z, id(table.get("id")), state(table.get("state")));
             case ITEM -> new ArShape.Item(x, y, z, id(table.get("id")), number(table, "size", ITEM_SIZE));
+            case FEED -> {
+                int camera = camera(table.get("camera"));
+                if (camera < 1) {
+                    throw new Bad();
+                }
+                yield new ArShape.Feed(x, y, z, camera, number(table, "w", FEED_WIDTH));
+            }
         };
     }
 
@@ -228,6 +237,18 @@ public final class ArTables {
             throw new Bad();
         }
         return corners;
+    }
+
+    /**
+     * A feed's {@code camera} as a program gives it: a Hull Camera's id, a whole number from 1; -1 for anything else (left out, text, a
+     * fraction, 0 or below, past an int). Shared by the {@code "hud"} display's feed.
+     */
+    public static int camera(@Nullable Object value) {
+        if (!(value instanceof Number number)) {
+            return -1;
+        }
+        double d = number.doubleValue();
+        return d >= 1 && d <= Integer.MAX_VALUE && d == Math.rint(d) ? (int) d : -1;
     }
 
     private static ResourceLocation id(@Nullable Object value) throws Bad {

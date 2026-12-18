@@ -54,7 +54,8 @@ public final class ArGhosts {
      * mesh (not a unit mesh: {@link ArMeshes#program}).
      */
     public static boolean perFrame(ArShape.Form form) {
-        return form instanceof ArShape.Text || form instanceof ArShape.Block || form instanceof ArShape.Item || form instanceof ArShape.Mesh;
+        return form instanceof ArShape.Text || form instanceof ArShape.Block || form instanceof ArShape.Item || form instanceof ArShape.Mesh
+                || form instanceof ArShape.Feed;
     }
 
     /** How many answers are kept: for a test. */

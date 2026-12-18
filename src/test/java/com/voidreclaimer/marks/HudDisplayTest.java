@@ -49,7 +49,7 @@ class HudDisplayTest {
     void itsCapabilitiesAndLimits() {
         DisplayCapabilities caps = new HudDisplay().capabilities();
         assertEquals(2, caps.dimensions());
-        assertEquals(List.of("text", "gauge"), caps.kinds());
+        assertEquals(List.of("text", "gauge", "feed"), caps.kinds());
         assertEquals(List.of("panel"), caps.frames());
         assertEquals(List.of("rows"), caps.units());
         assertEquals(List.of(), caps.events());
@@ -94,6 +94,20 @@ class HudDisplayTest {
         assertEquals(1f, ((HudScene.Bar) item(table("kind", "gauge", "value", 7.0))).bar().value());
         assertEquals(0f, ((HudScene.Bar) item(table("kind", "gauge", "value", -2.0))).bar().value());
         assertEquals(ProgramPanel.LONGEST_LINE, ((HudScene.Text) item(table("kind", "text", "text", "x".repeat(80)))).line().text().length());
+    }
+
+    /**
+     * A camera feed ({@code cam-display-feed}): the panel's one picture, by its camera's id, a whole number from 1; it takes no row, slot
+     * or {@code y}, and one with no camera, or a camera that is no whole number from 1, is no object.
+     */
+    @Test
+    void aFeedIsThePanelsOnePictureByItsCamera() {
+        assertEquals(new HudScene.Feed(12), item(table("kind", "feed", "camera", 12.0)));
+        assertTrue(item(table("kind", "feed", "camera", 12.0, "row", 3.0)).feed(), "a row turned a feed into a line");
+        assertEquals(ArScene.BAD_SHAPE, refusal(table("kind", "feed")), "a feed with no camera");
+        assertEquals(ArScene.BAD_SHAPE, refusal(table("kind", "feed", "camera", 0.0)), "camera 0");
+        assertEquals(ArScene.BAD_SHAPE, refusal(table("kind", "feed", "camera", 2.5)), "a camera that is no whole number");
+        assertEquals(ArScene.BAD_SHAPE, refusal(table("kind", "feed", "camera", "12")), "a camera as text");
     }
 
     @Test

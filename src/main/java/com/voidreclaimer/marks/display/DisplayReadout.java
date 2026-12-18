@@ -93,7 +93,7 @@ public final class DisplayReadout {
                 + gauges + "/" + mostGauges);
         for (ProgramPanel panel : panels) {
             out.add("#" + panel.computer() + " \"" + panel.title() + "\": " + count(panel.lines().size(), "line") + ", "
-                    + count(panel.gauges().size(), "gauge"));
+                    + count(panel.gauges().size(), "gauge") + (panel.feed() == ProgramPanel.NO_FEED ? "" : ", feed camera " + panel.feed()));
         }
         return out;
     }

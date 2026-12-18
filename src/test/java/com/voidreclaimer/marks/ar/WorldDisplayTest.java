@@ -79,8 +79,8 @@ class WorldDisplayTest {
     @Test
     void theWorldSaysWhatItDraws() {
         DisplayCapabilities capabilities = new WorldDisplay().capabilities();
-        assertEquals(new DisplayCapabilities(3, List.of("box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item"),
-                List.of("world", "body", "head", "vessel"), List.of("blocks"), List.of("display_look", "display_click"), false), capabilities);
+        assertEquals(new DisplayCapabilities(3, List.of("box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item",
+                        "feed"), List.of("world", "body", "head", "vessel"), List.of("blocks"), List.of("display_look", "display_click"), false), capabilities);
         assertEquals(List.of("dimensions", "kinds", "frames", "units", "events", "public"), List.copyOf(capabilities.table().keySet()));
         assertEquals(false, capabilities.table().get("public"));
         assertEquals("void_reclaimer:world", Displays.WORLD_ID.toString());
@@ -187,6 +187,36 @@ class WorldDisplayTest {
         assertEquals(ArScene.BAD_GROUP, noOptions(table("vessel", 12)), "a vessel as a number");
         assertEquals(ArScene.BAD_GROUP, noOptions(table("x", "here")), "a place as text");
         assertEquals(ArScene.BAD_GROUP, noOptions(table("frame", 1)), "a frame as a number");
+    }
+
+    /**
+     * A camera feed ({@code cam-display-feed}): its camera's id, a whole number from 1, and its width (1.6 left out), its height the
+     * picture's 9 to 16; a feed with no camera, a camera that is no whole number from 1, or no width, is no object. It counts 2 triangles,
+     * and comes back through the payload whole.
+     */
+    @Test
+    void aFeedNamesItsCameraAndIsAsHighAsAPictureOfItsWidth() {
+        ArShape feed = shape(table("kind", "feed", "camera", 12, "z", 2));
+        assertEquals(ArShape.of(new ArShape.Feed(0, 0, 2, 12, ArTables.FEED_WIDTH)), feed);
+        assertEquals(0.9, ((ArShape.Feed) feed.form()).h(), 1e-9, "a feed 1.6 wide is not 0.9 high");
+        assertEquals(new ArShape(new ArShape.Feed(1, 2, 3, 7, 3.2), 0x55FF55, 0.5f, true, true),
+                shape(table("kind", "feed", "camera", 7, "x", 1, "y", 2, "z", 3, "w", 3.2, "colour", 0x55FF55, "alpha", 0.5, "through", true,
+                        "interact", true)));
+        assertEquals(1.8, ((ArShape.Feed) shape(table("kind", "feed", "camera", 7, "w", 3.2)).form()).h(), 1e-9);
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed")), "a feed with no camera");
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed", "camera", 0)), "camera 0, no camera's id");
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed", "camera", -3)), "a camera below 1");
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed", "camera", 1.5)), "a camera that is no whole number");
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed", "camera", "12")), "a camera as text");
+        assertEquals(ArScene.BAD_SHAPE, noShape(table("kind", "feed", "camera", 3e10)), "a camera past an int");
+        assertTrue(feed.valid(), "a feed read from its table is not valid");
+        assertFalse(new ArShape(new ArShape.Feed(0, 0, 0, 12, 0), ArShape.WHITE, 1f, false, false).valid(), "a feed of no width");
+        assertFalse(new ArShape(new ArShape.Feed(0, 0, 0, 0, 1), ArShape.WHITE, 1f, false, false).valid(), "a feed of camera 0");
+        assertFalse(new ArShape(new ArShape.Feed(0, 0, 0, 12, 600), ArShape.WHITE, 1f, false, false).valid(), "a feed past 512 wide");
+        assertEquals(2, feed.triangles(), "a feed counts other than its one quad");
+        DisplayChange put = new DisplayChange.Put(Displays.WORLD_ID, 3, "cam", "view",
+                new ArShape(new ArShape.Feed(1.5, -2, 3, 1_000_001, 2.4), 0x00FFAA, 0.8f, true, false));
+        assertEquals(put, roundTrip(put));
     }
 
     @Test

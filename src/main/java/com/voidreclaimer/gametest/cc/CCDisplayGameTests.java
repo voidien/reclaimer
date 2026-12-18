@@ -77,6 +77,7 @@ public final class CCDisplayGameTests {
     private static final int REAL_REBIND = 1_265_001;
     private static final int REAL_POINT = 1_275_001;
     private static final int REAL_MIRROR = 1_283_001;
+    private static final int REAL_FEED = 1_291_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -176,7 +177,7 @@ public final class CCDisplayGameTests {
                         List<String> said = read(helper, written, "drawn.txt").lines().toList();
                         ArLimits limits = ArLimits.current();
                         List<String> expected = List.of("world,hud", "void_reclaimer:world",
-                                "3 box,sphere,cylinder,line,arrow,text,mesh,block,item world,body,head,vessel blocks 2 false", "nil",
+                                "3 box,sphere,cylinder,line,arrow,text,mesh,block,item,feed world,body,head,vessel blocks 2 false", "nil",
                                 limits.shapes() + " " + limits.triangles() + " " + limits.groups() + " " + limits.rate() + " " + limits.distance(),
                                 "true", "true", "false unsupported", "false unsupported");
                         helper.assertTrue(said.equals(expected), "the program's calls said:\n" + String.join("\n", said));
@@ -562,7 +563,7 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        String expected = String.join("\n", "hud", "void_reclaimer:hud", "2 text,gauge panel rows 0 false", "16 8",
+                        String expected = String.join("\n", "hud", "void_reclaimer:hud", "2 text,gauge,feed panel rows 0 false", "16 8",
                                 "16 8 24 10 16 " + PlayerWaypoints.most(), "true", "true", "true", "true", "false unsupported", "false taken",
                                 "true", "true", "3", "true", "true", "true", "false no_such_waypoint", "1 Depot true", "true");
                         helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
@@ -585,6 +586,72 @@ public final class CCDisplayGameTests {
                                 "the handle's waypoint is " + depot);
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * A camera feed through the display API ({@code cam-display-feed}, ship cameras PR 9; the rules {@code docs/CC_PERIPHERALS.md} and
+     * {@code help vr/display-api} state): a real computer whose placer carries a Mk II puts a {@code feed} of camera 7 on the world, a flat
+     * panel 2.4 wide in a head layer, and the player's scene holds it and the client is sent it; a feed with no camera, camera 0 or a
+     * fraction is {@code bad_object}. On the HUD a feed is the panel's one picture: the first is {@code true}, a second {@code taken}, the
+     * first may change camera, and the panel sent to the player shows it, beside a full line, as no line of its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerShowsACameraFeedOnTheWorldAndTheHud(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_291_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
+            WritableMount folder;
+            try {
+                folder = realComputer(helper, level, at, REAL_FEED, player, NOTE + """
+                        local world = display.get("world")
+                        note(world.setLayer("cam", { frame = "head" }))
+                        note(world.put("cam", "view", { kind = "feed", camera = 7, z = 2, w = 2.4, alpha = 0.9 }))
+                        note(world.put("cam", "none", { kind = "feed" }))
+                        note(world.put("cam", "zero", { kind = "feed", camera = 0 }))
+                        note(world.put("cam", "half", { kind = "feed", camera = 1.5 }))
+                        local h = display.get("hud")
+                        note(h.setLayer("main"))
+                        note(h.put("main", "status", { kind = "text", row = 1, text = "Bridge" }))
+                        note(h.put("main", "view", { kind = "feed", camera = 7 }))
+                        note(h.put("main", "other", { kind = "feed", camera = 8 }))
+                        note(h.put("main", "view", { kind = "feed", camera = 9 }))
+                        note(h.getLimits().rowsUsed)
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        String said = read(helper, written, "drawn.txt");
+                        String expected = String.join("\n", "true", "true", "false bad_object", "false bad_object", "false bad_object", "true",
+                                "true", "true", "false taken", "true", "1");
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        ArScene scene = ProgramAr.scene(player.getUUID(), REAL_FEED);
+                        ArGroup group = scene == null ? null : scene.groups().get("cam");
+                        ArShape view = group == null ? null : group.shapes().get("view");
+                        helper.assertTrue(view != null && view.form().equals(new ArShape.Feed(0, 0, 2, 7, 2.4)) && view.alpha() == 0.9f
+                                        && group.shapes().size() == 1,
+                                "the player's scene holds " + (group == null ? null : group.shapes()));
+                        helper.assertTrue(rig.changes().contains(new DisplayChange.Put(Displays.WORLD_ID, REAL_FEED, "cam", "view", view)),
+                                "the client was not sent the feed: " + rig.changes());
+                        rig.assertClientHolds(helper, REAL_FEED);
+                        ProgramPanel panel = ProgramHud.panels(player.getUUID()).stream().filter(p -> p.computer() == REAL_FEED).findFirst().orElse(null);
+                        helper.assertTrue(panel != null && panel.feed() == 9 && panel.lines().size() == 1 && panel.gauges().isEmpty(),
+                                "the player's panel is " + panel);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        rig.end();
                     })
                     .thenSucceed();
         });

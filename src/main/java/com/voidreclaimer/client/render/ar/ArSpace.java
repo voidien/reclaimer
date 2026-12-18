@@ -75,6 +75,7 @@ public final class ArSpace {
             case ArShape.Block block -> out.set(block.x(), block.y(), block.z());
             case ArShape.Item item -> out.set(item.x(), item.y(), item.z());
             case ArShape.Mesh mesh -> out.set(0, 0, 0);
+            case ArShape.Feed feed -> out.set(feed.x(), feed.y(), feed.z());
         };
     }
 

@@ -61,6 +61,8 @@ class HoloSceneTest {
         assertEquals(Displays.UNSUPPORTED, Displays.unsupportedLayer(capabilities, Map.of("frame", "world")));
         assertNull(Displays.unsupportedLayer(capabilities, Map.of("frame", "projector")));
         assertEquals(Displays.UNSUPPORTED, Displays.unsupportedObject(capabilities, Map.of("kind", "mesh")));
+        // A camera feed on a public projector would show a camera's view to everyone near (cam-display-feed): refused.
+        assertEquals(Displays.UNSUPPORTED, Displays.unsupportedObject(capabilities, Map.of("kind", "feed", "camera", 1.0)));
         assertNull(Displays.unsupportedObject(capabilities, Map.of("kind", "text")));
     }
 

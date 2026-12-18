@@ -17,8 +17,9 @@ import net.minecraft.network.codec.StreamCodec;
  * @param title    the computer's label, plain; empty for none, when the HUD names it "Computer #id"
  * @param lines    its text lines, by index
  * @param gauges   its gauges, by index
+ * @param feed     the Hull Camera whose picture it shows under its gauges ({@code cam-display-feed}), or {@link #NO_FEED}
  */
-public record ProgramPanel(int computer, String title, List<Line> lines, List<Gauge> gauges) {
+public record ProgramPanel(int computer, String title, List<Line> lines, List<Gauge> gauges, int feed) {
     /** The longest line a program shows, in characters: a Holo Projector's. The HUD cuts it shorter where its room ends. */
     public static final int LONGEST_LINE = 48;
     /** The longest gauge label, in characters. */
@@ -29,6 +30,8 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
     public static final int MOST_ROWS = 64;
     /** A line or gauge with no colour of its own: the HUD's text colour, or its cyan for a gauge. */
     public static final int NO_COLOUR = -1;
+    /** A panel showing no camera feed: a camera's id is never 0 ({@code CameraRules.NO_ID}). */
+    public static final int NO_FEED = 0;
 
     /** One line: its index from 1, its plain text and its colour 0xRRGGBB or {@link #NO_COLOUR}. */
     public record Line(int index, String text, int colour) {
@@ -65,12 +68,19 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
             ByteBufCodecs.stringUtf8(LONGEST_TITLE * 2), ProgramPanel::title,
             LINE.apply(ByteBufCodecs.list(MOST_ROWS)), panel -> first(panel.lines()),
             GAUGE.apply(ByteBufCodecs.list(MOST_ROWS)), panel -> first(panel.gauges()),
+            ByteBufCodecs.VAR_INT, ProgramPanel::feed,
             ProgramPanel::new);
 
     public ProgramPanel {
         title = Waypoint.clean(title, LONGEST_TITLE);
         lines = lines.stream().sorted(Comparator.comparingInt(Line::index)).toList();
         gauges = gauges.stream().sorted(Comparator.comparingInt(Gauge::index)).toList();
+        feed = Math.max(feed, NO_FEED);
+    }
+
+    /** A panel with no feed. */
+    public ProgramPanel(int computer, String title, List<Line> lines, List<Gauge> gauges) {
+        this(computer, title, lines, gauges, NO_FEED);
     }
 
     /** An empty panel for the computer {@code computer} titled {@code title}. */
@@ -79,11 +89,11 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
     }
 
     public boolean isEmpty() {
-        return lines.isEmpty() && gauges.isEmpty();
+        return lines.isEmpty() && gauges.isEmpty() && feed == NO_FEED;
     }
 
     public ProgramPanel titled(String newTitle) {
-        return new ProgramPanel(computer, newTitle, lines, gauges);
+        return new ProgramPanel(computer, newTitle, lines, gauges, feed);
     }
 
     /** With line {@code index} set to {@code line}, or taken away for null. */
@@ -92,7 +102,7 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
         if (line != null) {
             next.add(line);
         }
-        return new ProgramPanel(computer, title, next, gauges);
+        return new ProgramPanel(computer, title, next, gauges, feed);
     }
 
     /** With gauge {@code index} set to {@code gauge}, or taken away for null. */
@@ -101,7 +111,12 @@ public record ProgramPanel(int computer, String title, List<Line> lines, List<Ga
         if (gauge != null) {
             next.add(gauge);
         }
-        return new ProgramPanel(computer, title, lines, next);
+        return new ProgramPanel(computer, title, lines, next, feed);
+    }
+
+    /** Showing camera {@code camera}'s feed, or none for {@link #NO_FEED}. */
+    public ProgramPanel withFeed(int camera) {
+        return new ProgramPanel(computer, title, lines, gauges, camera);
     }
 
     /** Whether line {@code index} is set. */

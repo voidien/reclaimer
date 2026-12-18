@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.client.render.camera.CameraFeeds;
+import com.voidreclaimer.client.render.camera.FeedPanel;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
@@ -38,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -206,7 +209,8 @@ public final class ArRenderer {
         if (reach != ArLayerCache.SOME && !mesh.perFrame()) {
             return;
         }
-        for (ArShape shape : layer.shapes().values()) {
+        for (Map.Entry<String, ArShape> object : layer.shapes().entrySet()) {
+            ArShape shape = object.getValue();
             boolean perFrame = ArGhosts.perFrame(shape.form());
             if (shape.alpha() <= 0f || !perFrame && reach != ArLayerCache.SOME
                     || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
@@ -216,6 +220,7 @@ public final class ArRenderer {
                 case ArShape.Text text -> text(mc.font, camera, cam, text, shape, layer.scale(), out);
                 case ArShape.Block block -> block(mc, block, shape, cam, out);
                 case ArShape.Item item -> item(mc, camera, item, shape, layer.scale(), cam, out);
+                case ArShape.Feed feed -> feed(new FeedOwner(computer, name, object.getKey()), feed, shape, cam, out);
                 default -> shape(shape, cam, out);
             };
         }
@@ -469,6 +474,36 @@ public final class ArRenderer {
         float green = (colour >> 8 & 0xFF) / 255f * (tint >> 8 & 0xFF) / 255f;
         float blue = (colour & 0xFF) / 255f * (tint & 0xFF) / 255f;
         consumer.putBulkData(pose, quad, red, green, blue, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Whose a feed in the world is ({@link CameraFeeds#watched}): the computer, its layer and the object's id. */
+    private record FeedOwner(int computer, String layer, String id) {}
+
+    /**
+     * A camera feed ({@code cam-display-feed}): a flat panel {@code w} wide in its layer's x-y plane, centred on its place, the picture
+     * facing the layer's -z, so a viewer looking along the layer's +z (a head layer's look) sees it the right way round; told to
+     * {@link CameraFeeds} as watched where it lies in the world, so it counts toward the cap as a Video Screen does.
+     */
+    private static boolean feed(FeedOwner owner, ArShape.Feed feed, ArShape shape, Vec3 cam, MultiBufferSource out) {
+        double halfW = feed.w() / 2, halfH = feed.h() / 2;
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            LAYER.transformPosition(PLACE.set(feed.x() + ((i & 1) == 0 ? -halfW : halfW), feed.y() + ((i & 2) == 0 ? -halfH : halfH), feed.z()));
+            minX = Math.min(minX, PLACE.x);
+            minY = Math.min(minY, PLACE.y);
+            minZ = Math.min(minZ, PLACE.z);
+            maxX = Math.max(maxX, PLACE.x);
+            maxY = Math.max(maxY, PLACE.y);
+            maxZ = Math.max(maxZ, PLACE.z);
+        }
+        LAYER.transformPosition(PLACE.set(feed.x(), feed.y(), feed.z()));
+        long key = CameraFeeds.watched(owner, feed.camera(), PLACE.x, PLACE.y, PLACE.z, new AABB(minX, minY, minZ, maxX, maxY, maxZ));
+        // In doubles until the camera is taken off; then turned half round, so x is a viewer's right and z comes out toward them.
+        Matrix4d toCamera = SHAPE.set(LAYER).translate(feed.x(), feed.y(), feed.z()).rotateY(Math.PI).translateLocal(-cam.x, -cam.y, -cam.z);
+        Matrix4f face = new Matrix4f(VIEW).mul(SHAPE_F.set(toCamera));
+        FeedPanel.drawWorld(face, key, feed.camera(), (float) feed.w(), (float) feed.h(), shape.colour(), shape.alpha(), shape.through(), out);
+        return true;
     }
 
     /** Text facing the viewer, centred on its place; false for text with nothing left to draw. */
