@@ -11,6 +11,7 @@ import com.voidreclaimer.marks.PlayerWaypoints;
 import com.voidreclaimer.marks.ProgramHud;
 import com.voidreclaimer.marks.ProgramPanel;
 import com.voidreclaimer.marks.ProgramPanels;
+import com.voidreclaimer.marks.ProgramRate;
 import com.voidreclaimer.marks.Waypoint;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
@@ -661,7 +662,7 @@ public final class CCDisplayGameTests {
      * The {@code "hud"} display's rate (the rule {@code docs/CC_PERIPHERALS.md} and {@code help vr/display-api} state): {@code cc.hudRate}
      * changes a second, over all the computer's layers; {@code clear()} and an {@code unsupported} kind are not counted. So after a clear, a
      * {@code setLayer}, an unsupported {@code put}, then a second {@code setLayer} and 8 {@code put}s over the two layers are the 10, and
-     * the next {@code put} is {@code too_fast}.
+     * the next {@code put} is {@code too_fast} when it lands within the second ({@link #pastTheRate}).
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
     public static void theHudDisplaysRateCountsEveryLayerButNoClearOrUnsupportedKind(GameTestHelper helper) {
@@ -669,6 +670,7 @@ public final class CCDisplayGameTests {
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
+            ProgramRate.Watch rate = ProgramRate.watch(REAL_HUD_RATE);
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_HUD_RATE, player, NOTE + """
@@ -677,7 +679,7 @@ public final class CCDisplayGameTests {
                         note(h.clear())
                         note(h.setLayer("rate"))
                         note(h.put("rate", "frame", { kind = "box" }))
-                        -- The other 10 at once (CC runs the queued calls in order, a tick or two), so the second never runs out in a slow run.
+                        -- The other 10 at once: CC runs the queued calls in order, in as many ticks as its main-thread budget takes.
                         local got, calls = {}, {}
                         local function say(ok, why) return why and (tostring(ok) .. " " .. why) or tostring(ok) end
                         calls[1] = function() got[1] = say(h.setLayer("other")) end
@@ -703,14 +705,33 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        String expected = String.join("\n", "10", "true", "true", "false unsupported", "true", "true", "true", "true", "true",
-                                "true", "true", "true", "true", "false too_fast");
-                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        List<ProgramRate.Check> checks = rate.checks();
+                        rate.close();
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.remove(player);
+                        String expected = String.join("\n", "10", "true", "true", "false unsupported", "true", "true", "true", "true", "true",
+                                "true", "true", "true", "true", pastTheRate(helper, checks, 11));
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said + "\nand the rate's checks were " + checks);
                     })
                     .thenSucceed();
         });
+    }
+
+    /**
+     * What a real computer's change past the rate said, read from when it was counted (fix-hud-putall-order): CC runs a program's queued
+     * calls on the server thread as its main-thread budget allows (5 ms a computer, 10 ms in all, a tick), so in a busy batch, or after one
+     * slow call, they spread over more ticks than a second's 20 and the window runs out between them (red {@code main} on afc93d99c). The
+     * rate must have been asked {@code counted} times (a {@code putAll} once), let all but the last through, and refused the last
+     * ({@code too_fast}) exactly when it came within {@link ProgramRate#WINDOW} ticks of the first: the rule, whatever the ticks were.
+     */
+    private static String pastTheRate(GameTestHelper helper, List<ProgramRate.Check> checks, int counted) {
+        helper.assertTrue(checks.size() == counted && checks.subList(0, counted - 1).stream().allMatch(ProgramRate.Check::allowed),
+                "the rate was asked " + checks.size() + " times, not " + counted + " with all but the last let through: " + checks);
+        ProgramRate.Check last = checks.get(counted - 1);
+        boolean within = last.tick() - checks.get(0).tick() < ProgramRate.WINDOW;
+        helper.assertTrue(last.allowed() != within, "the change " + (last.tick() - checks.get(0).tick()) + " ticks after the first of "
+                + (counted - 1) + " was " + (last.allowed() ? "let through" : "refused") + ": " + checks);
+        return within ? "false " + ProgramHud.TOO_FAST : "true";
     }
 
     /**
@@ -719,7 +740,7 @@ public final class CCDisplayGameTests {
      * toward the computer's 10 a second ({@code cc.hudRate}), never {@code too_fast}. A batch with one row another object holds is refused whole, naming that
      * id, and leaves the panel as it was; an unsupported kind names its id; an empty table and one past the display's 24 objects count
      * nothing. So the layer, the three refreshes and the refused batch are 5 of the 10, 5 {@code remove}s are the rest, and the next
-     * {@code putAll} is {@code too_fast}. All at once, so the second never runs out in a slow run.
+     * {@code putAll} is {@code too_fast} when it lands within the second ({@link #pastTheRate}).
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
     public static void aRealComputerRefreshesTwelveHudLinesWithPutAllAsOneChangeEach(GameTestHelper helper) {
@@ -727,6 +748,7 @@ public final class CCDisplayGameTests {
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK.get()));
+            ProgramRate.Watch rate = ProgramRate.watch(REAL_HUD_BATCH);
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL_HUD_BATCH, player, NOTE + """
@@ -775,20 +797,25 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         String said = read(helper, written, "drawn.txt");
-                        String expected = String.join("\n", "true", "true", "true", "true", "false " + ProgramPanels.TAKEN + " zz", "false unsupported b", "true",
-                                "false " + Displays.TOO_MANY_OBJECTS, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE,
-                                "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, "false too_fast");
-                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said);
+                        List<ProgramRate.Check> checks = rate.checks();
+                        rate.close();
                         ProgramPanel panel = ProgramHud.panels(player.getUUID()).stream().filter(p -> p.computer() == REAL_HUD_BATCH).findFirst()
                                 .orElse(null);
-                        List<String> shown = panel == null ? List.of() : panel.lines().stream().map(line -> line.index() + " " + line.text()).toList();
-                        List<String> wanted = java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> i + " c " + i).toList();
-                        helper.assertTrue(shown.equals(wanted), "the player's panel shows " + shown);
                         HudScene scene = ProgramHud.scene(player.getUUID(), REAL_HUD_BATCH);
-                        helper.assertTrue(scene != null && scene.layer("lines").objects().size() == 12,
-                                "the scene's layer holds " + (scene == null ? null : scene.layer("lines").objects().keySet()));
+                        String held = scene == null ? null : scene.layer("lines").objects().size() + " " + scene.layer("lines").objects().keySet();
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.remove(player);
+                        // A last putAll let through (a slow run) shows d, else the third refresh, c.
+                        String last = pastTheRate(helper, checks, 11);
+                        String expected = String.join("\n", "true", "true", "true", "true", "false " + ProgramPanels.TAKEN + " zz", "false unsupported b", "true",
+                                "false " + Displays.TOO_MANY_OBJECTS, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE,
+                                "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, "false " + ArScene.NO_SUCH_SHAPE, last);
+                        helper.assertTrue(said.equals(expected), "the program's calls said:\n" + said + "\nand the rate's checks were " + checks);
+                        String tag = last.equals("true") ? "d" : "c";
+                        List<String> shown = panel == null ? List.of() : panel.lines().stream().map(line -> line.index() + " " + line.text()).toList();
+                        List<String> wanted = java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> i + " " + tag + " " + i).toList();
+                        helper.assertTrue(shown.equals(wanted), "the player's panel shows " + shown);
+                        helper.assertTrue(held != null && held.startsWith("12 "), "the scene's layer holds " + held);
                     })
                     .thenSucceed();
         });
