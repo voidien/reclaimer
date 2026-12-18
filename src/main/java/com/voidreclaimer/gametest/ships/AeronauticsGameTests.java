@@ -4598,7 +4598,18 @@ public final class AeronauticsGameTests {
                 dockedAt[0] = ticks[0];
             }
             if (!docked) {
-                CCRealComputerGameTests.pace();
+                if (listening[0] < 0) {
+                    // Until its first boot listens, the computer gets the game's own pace (50 ms a tick), not the test's 3 ms: the flight
+                    // docks about 73 ticks in, and a slow CI runner's CC had not run startup.lua's helm.listen() in 73 x 3 ms (a red main,
+                    // 2026-12-18, run 50231673727). The server still ticks, so a call CC hands the main thread is served.
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else {
+                    CCRealComputerGameTests.pace();
+                }
             } else if (heardAt[0] < 0) {
                 if (logLines(folder[0], "done.log").stream().anyMatch(line -> line.startsWith("2 "))) {
                     heardAt[0] = ticks[0];
