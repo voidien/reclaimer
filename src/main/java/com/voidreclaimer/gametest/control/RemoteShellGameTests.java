@@ -43,6 +43,49 @@ public final class RemoteShellGameTests {
         item.use(player.level(), player, InteractionHand.MAIN_HAND);
     }
 
+    /**
+     * A flying body never sneaks: Shift is its down thruster and its client clears the sneak. With thrust down held, a click on its own
+     * shell scraps it and a Body Blueprint used in the air saves over its design, as a sneaking click and use do (known issue L22).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aFlyingBodyHoldingThrustDownScrapsAShellAndSavesOverABlueprint(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(149_800, 80, 1_600);
+        TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            var down = com.voidreclaimer.flight.FlightInput.of(false, false, false, false, false, true);
+            try {
+                player.setShiftKeyDown(false);
+                use(player, ModItems.MECH_SHELL.get());
+                List<BodyHost> found = shells(player);
+                helper.assertTrue(found.size() == 1, "found " + found.size() + " shells");
+                BodyHost shell = found.get(0);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.setData(ModAttachments.FLIGHT_INPUT, down);
+                boolean handUsable = shell.usedByHand(player);
+                shell.interact(player, InteractionHand.MAIN_HAND);
+                HostRole after = shell.role();
+                // The Blueprint: saved from a Mech, the body loses a hand, and a use with thrust down saves the new body over it.
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                ItemStack paper = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+                com.voidreclaimer.body.Blueprints.save(player, paper);
+                Bodies.store(player, com.voidreclaimer.body.BodyRules.removeSection(Bodies.view(player), "left_hand").body());
+                player.setItemInHand(InteractionHand.MAIN_HAND, paper);
+                paper.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+                var design = player.getMainHandItem().get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
+                helper.assertTrue(handUsable, "thrust down held, a click on the player's own shell is not the hand's");
+                helper.assertTrue(after == HostRole.WRECK, "thrust down held, a click did not scrap the shell: it is " + after);
+                helper.assertTrue(design != null && design.differsFrom(Bodies.data(player)).isEmpty(),
+                        "thrust down held, the Blueprint was not saved over: it differs in " + (design == null ? "everything" : design.differsFrom(Bodies.data(player))));
+                helper.succeed();
+            } finally {
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                shells(player).forEach(Entity::discard);
+                player.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aRemoteShellUnfoldsIntoItsBody(GameTestHelper helper) {
         BlockPos origin = new BlockPos(149_800, 80, 0);

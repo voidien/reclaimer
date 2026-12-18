@@ -265,7 +265,12 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
      */
     @Override
     public boolean usedByHand(Player player) {
-        return role() == HostRole.WRECK || role() == HostRole.SHELL && (player.isSecondaryUseActive() || docksBy(player));
+        return role() == HostRole.WRECK || role() == HostRole.SHELL && (sneaking(player) || docksBy(player));
+    }
+
+    /** A sneaking click, or a flying body's: in flight Shift is the down thruster and the client clears the sneak (known issue L22). */
+    private static boolean sneaking(Player player) {
+        return player.isSecondaryUseActive() || com.voidreclaimer.flight.FlightSneakUse.sneaking(player);
     }
 
     private boolean docksBy(Player player) {
@@ -275,7 +280,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        boolean scrap = role() == HostRole.SHELL && player.isSecondaryUseActive();
+        boolean scrap = role() == HostRole.SHELL && sneaking(player);
         if (hand != InteractionHand.MAIN_HAND || !usedByHand(player)) {
             return InteractionResult.PASS;
         }
