@@ -87,6 +87,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.DebugBurn",
             "com.voidreclaimer.debug.RingScene",
             "com.voidreclaimer.debug.SceneArrival",
+            "com.voidreclaimer.debug.RandomTickWatch",
             "com.voidreclaimer.debug.SectionWatch",
             "com.voidreclaimer.debug.SlowTicks",
             "com.voidreclaimer.debug.StaleSceneDecks",
