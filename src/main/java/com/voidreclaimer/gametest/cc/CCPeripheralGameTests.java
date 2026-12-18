@@ -1153,6 +1153,81 @@ public final class CCPeripheralGameTests {
     }
 
     /**
+     * A Hull Camera turned and zoomed from CC (cam-turn): each call keeps its numbers within 60 degrees each way and 1x to 4x and returns
+     * what it took; the target goes out to a player near it in the camera's update, and a client's camera loading that update holds the
+     * same turn; set back to its facing, the next update sets a client's back too; and the target is kept in the camera's saved data.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHullCameraTurnsAndZoomsFromCCAndItsTargetIsSent(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(278_400, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.HullCameraPeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.HULL_CAMERA.get().defaultBlockState().setValue(com.voidreclaimer.shipcam.HullCameraBlock.FACING,
+                    net.minecraft.core.Direction.NORTH), 3);
+            var camera = (com.voidreclaimer.shipcam.HullCameraBlockEntity) level.getBlockEntity(pos);
+            requireMethods(helper, Lookup.of(level, pos), "Hull Camera", "turn", "getTurn", "setZoom", "getZoom");
+            helper.assertTrue(turnOf(lua.getTurn(camera)).equals(List.of(0.0, 0.0)) && lua.getZoom(camera) == 1.0,
+                    "a new camera is turned " + turnOf(lua.getTurn(camera)) + " at zoom " + lua.getZoom(camera) + ", not straight at 1x");
+            helper.assertTrue(turnOf(lua.turn(camera, 90, -100)).equals(List.of(60.0, -60.0)) && turnOf(lua.getTurn(camera)).equals(List.of(60.0, -60.0)),
+                    "turn(90, -100) took " + turnOf(lua.getTurn(camera)) + ", not 60 and -60");
+            helper.assertTrue(lua.setZoom(camera, 10) == 4.0 && lua.setZoom(camera, 0.25) == 1.0 && lua.setZoom(camera, 2.5) == 2.5 && lua.getZoom(camera) == 2.5,
+                    "setZoom kept " + lua.getZoom(camera) + ", not within 1 to 4");
+            ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY(), pos.getZ() + 2.5);
+            List<net.minecraft.nbt.CompoundTag> sent = TestPlayers.blockEntityUpdates(near, pos);
+            helper.startSequence()
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        sent.clear();
+                        helper.assertTrue(turnOf(lua.turn(camera, 15, 10)).equals(List.of(15.0, 10.0)), "turn(15, 10) took " + turnOf(lua.getTurn(camera)));
+                    })
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        helper.assertTrue(sent.size() == 1, "turning the camera sent " + sent.size() + " updates: " + sent);
+                        var client = loaded(pos, camera.getBlockState(), sent.get(0), level);
+                        helper.assertTrue(client.turnYaw() == 15f && client.turnPitch() == 10f && client.zoom() == 2.5f,
+                                "a client's camera reads the update as " + client.turnYaw() + ", " + client.turnPitch() + " at " + client.zoom() + "x");
+                        var saved = loaded(pos, camera.getBlockState(), camera.saveWithoutMetadata(level.registryAccess()), level);
+                        helper.assertTrue(saved.turnYaw() == 15f && saved.turnPitch() == 10f && saved.zoom() == 2.5f,
+                                "the saved camera loads turned " + saved.turnYaw() + ", " + saved.turnPitch() + " at " + saved.zoom() + "x");
+                        sent.clear();
+                        lua.turn(camera, 0, 0);
+                        lua.setZoom(camera, 1);
+                    })
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        helper.assertTrue(!sent.isEmpty(), "setting the camera back sent no update");
+                        var fresh = loaded(pos, camera.getBlockState(), sent.get(sent.size() - 1), level);
+                        helper.assertTrue(fresh.turnYaw() == 0f && fresh.turnPitch() == 0f && fresh.zoom() == 1f,
+                                "the update back to the facing reads " + fresh.turnYaw() + ", " + fresh.turnPitch() + " at " + fresh.zoom() + "x");
+                        var turned = loaded(pos, camera.getBlockState(), camera.saveWithoutMetadata(level.registryAccess()), level);
+                        turned.turn(20, 20);
+                        // Read the way a client reads a later update (onDataPacket, which skips an empty tag), not loadWithComponents.
+                        turned.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(camera), level.registryAccess());
+                        helper.assertTrue(turned.turnYaw() == 0f && turned.turnPitch() == 0f, "a client's turned camera kept " + turned.turnYaw() + " after the update back");
+                        TestPlayers.remove(near);
+                        level.removeBlock(pos, false);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** A camera at {@code pos} with no level, as a client's is before its update, loaded from {@code tag}. */
+    private static com.voidreclaimer.shipcam.HullCameraBlockEntity loaded(BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.nbt.CompoundTag tag, ServerLevel level) {
+        var camera = new com.voidreclaimer.shipcam.HullCameraBlockEntity(pos, state);
+        camera.loadWithComponents(tag, level.registryAccess());
+        return camera;
+    }
+
+    /** A {@code turn} or {@code getTurn} result as two numbers. */
+    private static List<Double> turnOf(dan200.computercraft.api.lua.MethodResult result) {
+        Object[] values = result.getResult();
+        return List.of(((Number) values[0]).doubleValue(), ((Number) values[1]).doubleValue());
+    }
+
+    /**
      * A Video Screen reads and sets its joined screen's feed (nil, 0 and below clear it), and lists the loaded cameras of its dimension
      * that have an id, with their names and places: never one of another dimension, never one with no id yet, and listing gives none.
      */

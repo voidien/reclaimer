@@ -150,7 +150,17 @@ public final class CameraFeedRules {
      * straight up or down.
      */
     public static Quaternionf worldTurn(Quaternionf vessel, float yaw, float pitch) {
-        Quaternionf local = rotation(yaw, pitch, 0f);
+        return worldTurn(vessel, yaw, pitch, 0f, 0f);
+    }
+
+    /**
+     * As {@link #worldTurn(Quaternionf, float, float)}, the camera turned from its facing by a computer ({@code cam-turn}): first
+     * {@code turnYaw} degrees toward its picture's right, then {@code turnPitch} toward its top, about its own axes, so a camera on a
+     * floor or a ceiling turns the same way in its picture.
+     */
+    public static Quaternionf worldTurn(Quaternionf vessel, float yaw, float pitch, float turnYaw, float turnPitch) {
+        // The camera looks along its own -z with +x its right: a turn right is about its -y, a turn up about its +x.
+        Quaternionf local = rotation(yaw, pitch, 0f).rotateY(-(float) Math.toRadians(turnYaw)).rotateX((float) Math.toRadians(turnPitch));
         return vessel == null ? local : new Quaternionf(vessel).mul(local);
     }
 

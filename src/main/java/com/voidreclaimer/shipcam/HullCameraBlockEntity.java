@@ -32,10 +32,17 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
     /** The saved id's key: not "id", which a chunk's save writes over ({@code ReservedTagKeysTest}). */
     static final String CAMERA_ID = "camera_id";
     static final String RANGE = "camera_range";
+    static final String TURN_YAW = "camera_turn_yaw";
+    static final String TURN_PITCH = "camera_turn_pitch";
+    static final String ZOOM = "camera_zoom";
 
     private int cameraId = CameraRules.NO_ID;
     /** The range a computer set, in blocks; 0 until one does. */
     private int range;
+    /** The turn a computer set ({@link CameraTurn}): degrees right and up from its facing, and its zoom. Each game eases its picture toward it. */
+    private float turnYaw;
+    private float turnPitch;
+    private float zoom = CameraTurn.MIN_ZOOM;
 
     public HullCameraBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HULL_CAMERA.get(), pos, state);
@@ -119,6 +126,50 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         return range();
     }
 
+    /** Degrees it is turned right of its facing (left below 0): the target a computer set, which each game's picture eases toward. */
+    public float turnYaw() {
+        return turnYaw;
+    }
+
+    /** Degrees it is turned up from its facing (down below 0): the target, as {@link #turnYaw}. */
+    public float turnPitch() {
+        return turnPitch;
+    }
+
+    /** Its zoom, 1x to 4x: the target, as {@link #turnYaw}. */
+    public float zoom() {
+        return zoom;
+    }
+
+    /** Turns it to {@code yaw} right and {@code pitch} up of its facing, each kept within {@link CameraTurn#MOST_TURN}; every client in sight is told. */
+    public void turn(double yaw, double pitch) {
+        float newYaw = CameraTurn.clampTurn(yaw);
+        float newPitch = CameraTurn.clampTurn(pitch);
+        if (newYaw != turnYaw || newPitch != turnPitch) {
+            turnYaw = newYaw;
+            turnPitch = newPitch;
+            changed();
+        }
+    }
+
+    /** Sets its zoom, kept between {@link CameraTurn#MIN_ZOOM} and {@link CameraTurn#MAX_ZOOM}; returns the zoom it took. */
+    public float setZoom(double asked) {
+        float newZoom = CameraTurn.clampZoom(asked);
+        if (newZoom != zoom) {
+            zoom = newZoom;
+            changed();
+        }
+        return zoom;
+    }
+
+    /** The turn changed: saved, and every client in sight told in the camera's update (its sync: no payload of its own). */
+    private void changed() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     /** Its right-click line: the id and the range. */
     public Component readout() {
         int range = range();
@@ -142,7 +193,13 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        // The turn and zoom always go, even at the facing: a client skips an empty update (onDataPacket), so a camera set back to its
+        // facing with no id or range would otherwise stay turned there (the cam-turn review). The save stays sparse.
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putFloat(TURN_YAW, turnYaw);
+        tag.putFloat(TURN_PITCH, turnPitch);
+        tag.putFloat(ZOOM, zoom);
+        return tag;
     }
 
     @Override
@@ -159,6 +216,15 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         if (range > 0) {
             tag.putInt(RANGE, range);
         }
+        if (turnYaw != 0f) {
+            tag.putFloat(TURN_YAW, turnYaw);
+        }
+        if (turnPitch != 0f) {
+            tag.putFloat(TURN_PITCH, turnPitch);
+        }
+        if (zoom != CameraTurn.MIN_ZOOM) {
+            tag.putFloat(ZOOM, zoom);
+        }
     }
 
     @Override
@@ -166,6 +232,10 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         super.loadAdditional(tag, registries);
         cameraId = Math.max(CameraRules.NO_ID, tag.getInt(CAMERA_ID));
         range = Math.max(0, tag.getInt(RANGE));
+        // Missing reads as none (an old save, or one at its facing); an update always carries them (getUpdateTag).
+        turnYaw = CameraTurn.clampTurn(tag.getFloat(TURN_YAW));
+        turnPitch = CameraTurn.clampTurn(tag.getFloat(TURN_PITCH));
+        zoom = tag.contains(ZOOM) ? CameraTurn.clampZoom(tag.getFloat(ZOOM)) : CameraTurn.MIN_ZOOM;
         // Data loaded into a camera already in a level (a copy, Sable setting a ship down) raises the counter now; one read from disk
         // has no level yet and does it in onLoad.
         raiseCounter();

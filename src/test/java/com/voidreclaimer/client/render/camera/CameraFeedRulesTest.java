@@ -168,4 +168,29 @@ class CameraFeedRulesTest {
     private static void assertClose(Vector3f expected, Vector3f actual, String what) {
         assertTrue(expected.distance(actual) < 1e-3f, what + ": expected " + expected + " got " + actual);
     }
+
+    /**
+     * A camera turned by its computer (cam-turn) looks right and up of its facing in its own picture: one looking north turned 30
+     * degrees right looks east of north, then 20 up looks up; one on a ship turns with the ship; one looking straight up turns toward its
+     * picture's right (east: its top is south) and keeps its up along its own look.
+     */
+    @Test
+    void aTurnedCameraLooksRightAndUpOfItsFacingInItsOwnPicture() {
+        float[] north = CameraFeedRules.lookOf(0, 0, -1);
+        Quaternionf right = CameraFeedRules.worldTurn(null, north[0], north[1], 30f, 0f);
+        float s30 = (float) Math.sin(Math.toRadians(30)), c30 = (float) Math.cos(Math.toRadians(30));
+        assertClose(new Vector3f(s30, 0, -c30), right.transform(new Vector3f(0, 0, -1)), "north turned 30 right");
+        Quaternionf both = CameraFeedRules.worldTurn(null, north[0], north[1], 30f, 20f);
+        float s20 = (float) Math.sin(Math.toRadians(20)), c20 = (float) Math.cos(Math.toRadians(20));
+        assertClose(new Vector3f(s30 * c20, s20, -c30 * c20), both.transform(new Vector3f(0, 0, -1)), "north turned 30 right and 20 up");
+        Quaternionf ship = new Quaternionf().rotationY((float) Math.toRadians(90));
+        Quaternionf aboard = CameraFeedRules.worldTurn(ship, north[0], north[1], 30f, 20f);
+        assertClose(ship.transform(new Vector3f(s30 * c20, s20, -c30 * c20)), aboard.transform(new Vector3f(0, 0, -1)), "aboard a turned ship");
+        float[] up = CameraFeedRules.lookOf(0, 1, 0);
+        Quaternionf upRight = CameraFeedRules.worldTurn(null, up[0], up[1], 30f, 0f);
+        Vector3f rightOfPicture = CameraFeedRules.worldTurn(null, up[0], up[1], 0f, 0f).transform(new Vector3f(1, 0, 0));
+        Vector3f forward = upRight.transform(new Vector3f(0, 0, -1));
+        assertTrue(forward.y > 0.85f && forward.dot(rightOfPicture) > 0.45f, "looking up turned right looks " + forward + ", its picture's right " + rightOfPicture);
+        assertClose(new Vector3f(0, 0, -1), CameraFeedRules.worldTurn(null, north[0], north[1], 0f, 0f).transform(new Vector3f(0, 0, -1)), "no turn");
+    }
 }

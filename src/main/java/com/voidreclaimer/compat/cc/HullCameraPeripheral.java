@@ -2,15 +2,17 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.shipcam.CameraTurn;
 import com.voidreclaimer.shipcam.HullCameraBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import javax.annotation.Nullable;
 
 /**
- * Lua functions of the Hull Camera (CC: Tweaked generic peripheral; the plan's {@code cam-cc-api}): its id, name, facing and range.
- * Turn and zoom come with the camera's turn (the plan's PR 7).
+ * Lua functions of the Hull Camera (CC: Tweaked generic peripheral; the plan's {@code cam-cc-api}): its id, name, facing and range, and
+ * its turn and zoom ({@code cam-turn}): the server keeps the target, and each player's game eases the picture toward it.
  */
 public final class HullCameraPeripheral implements GenericPeripheral {
     @Override
@@ -59,5 +61,33 @@ public final class HullCameraPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final int setRange(HullCameraBlockEntity camera, int blocks) {
         return camera.setRange(blocks);
+    }
+
+    /**
+     * Turns it {@code yaw} degrees right of its facing (left below 0) and {@code pitch} up (down below 0), each kept within 60 degrees;
+     * the picture turns there at 30 degrees a second. Returns the yaw and pitch it took.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult turn(HullCameraBlockEntity camera, double yaw, double pitch) {
+        camera.turn(yaw, pitch);
+        return MethodResult.of(CameraTurn.forLua(camera.turnYaw()), CameraTurn.forLua(camera.turnPitch()));
+    }
+
+    /** The yaw and pitch it was last turned to, in degrees from its facing (0, 0 until turned). */
+    @LuaFunction(mainThread = true)
+    public final MethodResult getTurn(HullCameraBlockEntity camera) {
+        return MethodResult.of(CameraTurn.forLua(camera.turnYaw()), CameraTurn.forLua(camera.turnPitch()));
+    }
+
+    /** Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom it took. */
+    @LuaFunction(mainThread = true)
+    public final double setZoom(HullCameraBlockEntity camera, double zoom) {
+        return CameraTurn.forLua((float) camera.setZoom(zoom));
+    }
+
+    /** Its zoom, 1 to 4 (1 until set). */
+    @LuaFunction(mainThread = true)
+    public final double getZoom(HullCameraBlockEntity camera) {
+        return CameraTurn.forLua(camera.zoom());
     }
 }

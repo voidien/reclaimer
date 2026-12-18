@@ -42,7 +42,7 @@ public final class RealPicture {
     private static RealPicture drawing;
 
     private final ResourceLocation id;
-    private final double fov;
+    private double fov;
     private TextureTarget target;
     private PictureCamera camera;
     /** How far it sees, blocks, through its fog; 0: the whole render distance. */
@@ -52,6 +52,11 @@ public final class RealPicture {
     public RealPicture(ResourceLocation id, double fov) {
         this.id = id;
         this.fov = fov;
+    }
+
+    /** Sets the view's height in degrees for the next {@link #render} (a camera's zoom narrows it). */
+    public void fov(double degrees) {
+        this.fov = degrees;
     }
 
     /** The texture's name, for drawing it; its rows run bottom up, as a framebuffer's do. */
