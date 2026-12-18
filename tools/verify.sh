@@ -48,7 +48,7 @@ code=$(grep -Ev '^(docs/|art/|.*\.md$)' <<< "$changed" || true)
 
 # A default changed in the stale-config snapshot has its old value on ConfigStale's lists (known issue L218): ConfigStaleTest passes once
 # the snapshot's line is set, entry or not. Seconds, so before the build.
-if [ "${1:-}" = "all" ] || touches '^src/test/resources/config_defaults\.txt|^tools/(config_stale_check|test_config_stale_check)'; then
+if [ "${1:-}" = "all" ] || touches '^src/test/resources/(client_)?config_defaults\.txt|^tools/(config_stale_check|test_config_stale_check)'; then
     run config-stale bash -c "python3 tools/test_config_stale_check.py && python3 tools/config_stale_check.py $base"
 fi
 if [ "${1:-}" = "all" ] || [ -n "$code" ]; then

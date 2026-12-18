@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**179 open now** (written by the build): 173 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**178 open now** (written by the build): 172 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -187,7 +187,6 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A Video Screen's texts have no per-frame cost limit: every text goes through `Font.drawInBatch` each frame (and `plainSubstrByWidth` twice when it has a background), so at the default limits one joined screen can hold 16 by 256 texts of 64 characters, about 262,000 glyphs and a million vertices a frame, again in every camera pass that sees the screen; a projector is held by `cc.arTriangles`, a screen by nothing like it. A glyph budget, or the built quads kept between scene changes, would hold it. (cam-screen-display's review, 2026-12-18) ([screen-display-text-cost](known-issues/screen-display-text-cost.md))
 
 ## Earth (`earth/`, `terraform/`)
-- `debug portal why` can say a body is "in the pane ...: sent on alone" when the game never sends it: its pane line (`ShipPortalTravel.whyLines`, the loop over `BlockPos.betweenClosed` of the player's whole box) counts a block the box only touches at its face, while vanilla's `Entity.checkInsideBlocks`, which calls `AtmosphericPortalBlock.entityInside`, shrinks the box by a hair first. Seen in the test client on 2026-12-18 under `scene portal_flyer`: a Mech (box 0.72 wide) pushed below the opening came to rest against the frame's bottom beam at z 19999.64, its box's face flush on the pane's plane at z 20000 and its top 0.15 into the pane's row; it sat there at 0 b/s in deep_space for over a minute while the readout said "in the pane at 29736, 200, 20000: sent on alone". The readout should take the same shrunk box (`getBoundingBox().deflate(1.0E-5)` or vanilla's own 1.0E-7 inset) so it says what the pane will do. Not game logic: a body flush on the plane is not in the portal, and it was not sent, rightly. (`flyer-look`, 2026-12-18) (open; checked 2026-12-18; reachable in play: yes) ([flyer-look](known-issues/flyer-look.md))
 
 ## UI and HUD
 
