@@ -71,6 +71,7 @@ public final class WarmRuns {
             "com.voidreclaimer.compat.cc.CCEventBridge",
             "com.voidreclaimer.compat.cc.ListeningComputers",
             "com.voidreclaimer.dyson.SwarmDishes",
+            "com.voidreclaimer.earth.PortalCrew",
             "com.voidreclaimer.compat.cc.RelayModems",
             "com.voidreclaimer.compat.cc.VesselSensorWatch",
             "com.voidreclaimer.core.BackupCores",

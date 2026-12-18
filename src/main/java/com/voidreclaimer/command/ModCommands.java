@@ -445,6 +445,13 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** {@code debug portal crew [count]}: each crew member's spot in its ship's frame before and after the last crossings, and how it was aboard (read only). */
+    private static int portalCrew(CommandSourceStack source, int count) {
+        var lines = com.voidreclaimer.earth.PortalCrew.lines(count);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** {@code debug relief [player]}: read only, whether relief would move the player out of blocks and where to ({@code BodyHarm.reliefLines}). */
     private static int relief(CommandSourceStack source, ServerPlayer player) {
         var lines = com.voidreclaimer.body.BodyHarm.reliefLines(player);
@@ -1752,7 +1759,11 @@ public final class ModCommands {
                                 .then(Commands.literal("why")
                                         .executes(ctx -> portalWhy(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                         .then(Commands.argument("player", EntityArgument.player())
-                                                .executes(ctx -> portalWhy(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                                                .executes(ctx -> portalWhy(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                                .then(Commands.literal("crew")
+                                        .executes(ctx -> portalCrew(ctx.getSource(), 1))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, com.voidreclaimer.earth.PortalCrewRecord.KEPT))
+                                                .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count"))))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
                                 .then(Commands.literal("letgo")
