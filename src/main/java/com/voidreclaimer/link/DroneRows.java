@@ -96,6 +96,14 @@ public final class DroneRows {
      * either, and an old copy moves neither.
      */
     public static void moved(HelperDrone drone) {
+        moved(drone, false);
+    }
+
+    /**
+     * {@link #moved}, but where {@code exact}, the row and the outbox are written at the drone's very place even within their chunk: an
+     * unload's write, the last place it will have until it loads again (drone-index-3).
+     */
+    private static void moved(HelperDrone drone, boolean exact) {
         ServerPlayer owner = owner(drone);
         if (owner == null) {
             return;
@@ -107,18 +115,23 @@ public final class DroneRows {
         LinkState after = state;
         Optional<LinkState.Outbox> outbox = state.outbox(drone.getUUID())
                 .filter(found -> found.drone().isPresent() && found.epoch() <= drone.linkEpoch() && found.at().dimension() == drone.level().dimension());
-        if (outbox.isPresent() && !elsewhere(outbox.get().at(), drone)) {
+        if (outbox.isPresent() && !(exact ? !at(outbox.get().at(), drone) : elsewhere(outbox.get().at(), drone))) {
             outbox = Optional.empty();
         }
         if (outbox.isPresent()) {
             after = after.withOutbox(outbox.get().movedTo(drone.position()));
         }
-        if (state.known(drone.getUUID()).filter(row -> row.drone() && elsewhere(row.at(), drone)).isPresent()) {
+        if (state.known(drone.getUUID()).filter(row -> row.drone() && (exact ? !at(row.at(), drone) : elsewhere(row.at(), drone))).isPresent()) {
             after = noted(after, drone);
         }
         if (after != state) {
             owner.setData(ModAttachments.LINK, after);
         }
+    }
+
+    /** Whether {@code place} is exactly where {@code drone} is, in its level. */
+    private static boolean at(LinkState.Place place, HelperDrone drone) {
+        return place.dimension() == drone.level().dimension() && place.position().equals(drone.position());
     }
 
     /** Whether {@code drone} is out of the chunk {@code place} is in, or in another level. */
@@ -184,15 +197,20 @@ public final class DroneRows {
         }
     }
 
-    /** Only a removal that ends the drone for good: an unload or a change of dimension keeps its row, and the new level's arrival updates it. */
+    /**
+     * Only a removal that ends the drone for good: an unload or a change of dimension keeps its row, and the new level's arrival updates
+     * it. An unload writes the row at the drone's last place: a real chunk unload makes it leave with no removal reason yet (the chunk
+     * stops being visible first; {@code UNLOADED_TO_CHUNK} comes after), as {@code DroneIndex} reads it too (drone-index-3).
+     */
     @SubscribeEvent
     static void onEntityLeave(EntityLeaveLevelEvent event) {
         Entity entity = event.getEntity();
-        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone && entity.getRemovalReason() != null) {
-            if (entity.getRemovalReason().shouldDestroy()) {
+        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone) {
+            Entity.RemovalReason reason = entity.getRemovalReason();
+            if (reason != null && reason.shouldDestroy()) {
                 forget(drone);
-            } else if (entity.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-                moved(drone);
+            } else if (reason == null || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+                moved(drone, true);
             }
         }
     }
