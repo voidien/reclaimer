@@ -213,6 +213,36 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 
 ## Later
 
+### The stretch of 2026-12-17 to 18 (12-17)
+
+Raised by the stretch's lanes and reviewers; the owner's answer on the Running page, 2026-12-18: Later, each as recommended.
+
+- (n1217q-idea-mp-fresh) **`mp.sh server start --fresh` (or a debug reset that also drops vessels that are not loaded), so a two-player check never meets an earlier run's ships.** (`/sable remove @e` removes only loaded vessels; an earlier run's ships at the same coordinates made the login fix look broken for a day.)
+
+- (n1218b-idea-legacy-pending-page) **A decisions page for the 78 old "Decisions pending" bullets that name no row id (21,000 characters): each gets an id and a Keep / Change row, so your answers move them out.** (No fold can move them; they keep the list near its cap.)
+
+- (n1218b-idea-held-waiting-seats) **`debug held waiting` also lists Helm seats waiting for their vessel after a login: pilot, ship, ticks waited and the ticket chunk. Read-only.** (It lists held bodies only; a seat waiting after a login shows nowhere but the log.)
+
+- (n1217r-idea-ghost-buffer) **Keep each AR layer's ghost quads in a buffer on the graphics card, built again only when the layer changes, as the instanced cache keeps the other shapes.** (Ghosts cost about 1.2 ms a frame at 256 (4.6 µs each), twice the instanced shapes at their limit.)
+
+- (n1217p-idea-mirror-monitors) **Mirroring onto monitors, in the ROM adapter: "show my status layer on the monitor too".** (Monitors take no mirrors (their scenes are Lua in the ROM); it is also the only way to test private-never-reaches-public on CC's own public display.)
+
+- (n1218c-idea-mesh-buffer) **Keep an AR mesh on the graphics card: upload its triangles once, rebuilt only when the shape changes, drawn with the layer's matrix like the instanced kinds.** (One 8,192-triangle mesh costs about 1.0 ms a frame (49,152 vertices sent each frame); the instanced kinds at that size cost 0.04 ms.)
+
+- (n1218a-idea-debug-camera) **`/void_reclaimer debug camera &lt;pos&gt; turn &lt;yaw&gt; &lt;pitch&gt; [zoom]` and a `debug camera` readout of the target and each client's eased angle.** (Aiming a camera for a look takes `/data merge` with saved-field names or a CC computer in the scene; nothing shows whether a client's easing has caught up but pixels.)
+
+- (n1218a-idea-vrclient-camera) **A read-only `/vrclient camera` line (or in `camtest stats`): each watched camera's shown yaw, pitch and zoom beside the target the server sent.** (Whether a client's picture has caught up is read from pixels; a stale client turn (the cam-turn review's finding) would show as numbers at once.)
+
+- (n1218e-idea-scene-cam-helm) **`/void_reclaimer scene cam_helm`: a small vessel with a Helm and three numbered cameras, with you seated at the Helm.** (Each look at a Helm-and-camera feature takes about 12 hand-written setblock and assemble commands; `perf_cameras` has no Helm.)
+
+- (n1218d-idea-camfeeds-readout) **`/vrclient camfeeds`: a read-only list of every feed wanted this frame (Video Screens and program feeds), with its key, distance and whether it got live, SENSOR or nothing.** (A camera check tells live from SENSOR only by eye, by changing the cap and comparing shots.)
+
+- (n1218f-idea-report-ar-line) **`tools/playtest_report.py` prints each bundle's `ar.txt` head line (computers, layers and objects held) in its "Bundles" section.** (A display bug in a play test is seen only by unzipping each player's bundle.)
+
+- (n1218f-idea-checks-then-ship) **A ship whose branch just passed `tools/heavy.sh --checks` (unchanged since) skips running the same checks again.** (The spotfor ship waited about 30 minutes behind three other ships, each running its fault checks again.)
+
+- (n1218g-idea-heavy-android-self-match) **`tools/heavy.sh` looks for the Android build by its process's whole command line, and also by its parent: a shell whose command text merely names that build (a Claude shell, a grep) is no longer taken for it.** (Its `pgrep -f` matches any process whose command line holds the Android build's wrapper path, so a shell that only mentions it makes every heavy job wait forever (seen this stretch; worked around by never typing it).)
+
 ### The night stretch of 2026-12-16 to 17 (12-16d)
 
 Raised by the night's builders and reviewers; the owner's answer on the Running page, 2026-12-17: Later, each as recommended.

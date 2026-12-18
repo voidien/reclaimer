@@ -2,6 +2,86 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-18: 77 answers
+
+- `n1218f-da-spotfor-box` Each size's box is the player's standing box (0.6 x 1.8) times the size class's scale, not a parked big body's own hit boxes.: **Keep (recommended)** Kept as built.
+- `n1218f-da-spotfor-wording` A header naming the block and the order its sides are tried, then a line a size: "id (scale S, W x H): x, y, z, side, D blocks off"; no "within N", since only the block's six sides are tried.: **Keep (recommended)** Kept as built.
+- `n1218f-da-spotfor-args` <code>debug spotfor [size] [pos]</code>: no size lists every size class, a bare id takes our namespace; the place is the block looked at, as <code>debug blockid</code>, or a typed <code>pos</code> after a size.: **Keep (recommended)** Kept as built.
+- `n1218f-da-recar-empty` With no display held, <code>ar.txt</code> holds the readout's own "nothing held" lines; outside a world one line, "not in a world: no display readout"; a readout that throws writes one "could not read" line and the bundle is still made.: **Keep (recommended)** Kept as built.
+- `n1218f-da-recar-name` The play-test bundle's display readout is <code>ar.txt</code> at the top of the zip, beside <code>system.txt</code>, named for the command it copies.: **Keep (recommended)** Kept as built.
+- `n1218f-da-reach-drop-override` A reachable count that falls on purpose passes <code>reachability.py --check-drop</code> with <code>REACH_DROP_OK=1</code> in the environment, said in the PR note (not a line the tool reads in the note).: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-readout` <code>/vrclient ar</code> adds ", feed camera N" for a panel with a feed.: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-keys` Program feeds take viewer keys from <code>Long.MIN_VALUE</code> (one per camera for HUD feeds, one per shape for world feeds), so they never clash with a screen's.: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-tint` A feed's <code>colour</code> tints its picture and <code>alpha</code> fades it, as every other shape's.: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-hud-width` A HUD column with a feed is the full room wide (140 px at most), the picture 2 px under the gauges.: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-fallback` A feed past the cap or with no camera reuses the Video Screen's wording and lang keys: the SENSOR tag, or "CAMERA n".: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-ground` A world feed's picture lies on the dark panel ground, so the panel keeps its edge where the camera sees only sky (a camera's sky is see-through).: **Keep (recommended)** Kept as built.
+- `n1218d-da-feed-facing` A world feed's picture faces the layer's -z, and its back is dark.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-sound` No sound when stepping through the Helm's cameras.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-fov` The Helm's camera view uses the camera's 70 degrees narrowed by its zoom, not the player's FOV setting.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-esc` Esc ends the camera view only while it is held; a pause from losing window focus still opens, and the view stays.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-order` The Helm's view steps through cameras by number, then by place for copies sharing a number.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-hud` While watching, the top centre reads "CAMERA n, i of N: C next, Esc back" (the key as bound), in the ore line's place.: **Keep (recommended)** Kept as built.
+- `n1218e-da-helmview-key` The Helm's camera key defaults to C (vanilla's C acts only in creative with a number key, as X shares with the RCS lock).: **Keep (recommended)** Kept as built.
+- `n1218a-da-camturn-sync` A camera's turn and zoom reach players through the camera's block update, not a payload of their own (the range already syncs that way, and it works the same on vessels).: **Keep (recommended)** Kept as built.
+- `n1218d-da-camfeed-parallel` Camera PR 9 (<code>cam-display-feed</code>) is built beside PR 7 (<code>cam-turn</code>) in a second lane, landing after cam-turn and possibly before PR 8 (<code>cam-helm-view</code>), so more of the plan fits this stretch.: **Keep (recommended)** Kept as built.
+- `n1218c-da-stress-mesh` <code>display-stress.sh</code> gains a <code>mesh</code> case, run only when named in --cases (perf-ab's default unchanged), and keeps a shot of each case.: **Keep (recommended)** Kept as built.
+- `n1218c-da-mesh-noarea` A mesh triangle with no area is shaded as if it stood upright (0.8), not left unshaded.: **Keep (recommended)** Kept as built.
+- `n1218c-da-mesh-perframe` A mesh is drawn each frame from triangles kept per shape (at most four ceiling-size meshes kept), not kept on the graphics card: about 1 ms a frame for one 8,192-triangle mesh.: **Keep (recommended)** Kept as built.
+- `n1218c-da-mesh-two-sided` An AR <code>mesh</code> is drawn from both sides (a program's winding is unknown), each side shaded by its own normal; it counts its own triangles once toward cc.arTriangles.: **Keep (recommended)** Kept as built.
+- `n1217p-da-mirror-tests` One real-computer GameTest walks the mirror rules in order beside a unit test per rule, to keep the GameTest count and run time down.: **Keep (recommended)** Kept as built.
+- `n1217p-da-mirror-kept-copy` The display global keeps its own record of each layer the program made and replays it on a mirror, instead of a new DisplayTarget read method (no API change; its one gap is a known issue).: **Keep (recommended)** Kept as built.
+- `n1217p-da-mirror-messages` The mirror's Lua error wording, e.g. "layer 's' is 3D and display 'hud' is 2D", "layer 'p' is private and display 'top' is public", "no display 'x' to mirror on (monitors take no mirrors yet)".: **Keep (recommended)** Kept as built.
+- `n1217p-da-mirror-unmirror-word` The call that ends a mirror is <code>display.unmirror</code>, the word of your own row.: **Keep (recommended)** Kept as built.
+- `n1217r-da-ar-ghost-perframe` Ghosts are drawn each frame through the block atlas like text, not kept in the instanced cache (about 1.2 ms a frame at 256 ghosts).: **Keep (recommended)** Kept as built.
+- `n1217r-da-ar-ghost-light` Ghosts are lit full (no world light), as AR is a projection, shaded by the entity shader's light.: **Keep (recommended)** Kept as built.
+- `n1217r-da-ar-ghost-depth` Ghost blocks and items write no depth, like the other AR shapes, so a ghost never hides a shape or text drawn after it (its own faces may show through each other at low alpha).: **Keep (recommended)** Kept as built.
+- `n1218a-da-camscene-layout` <code>scene perf_cameras</code>'s layout: every screen on a wall facing you, the far one a 2 x 2 so it can be seen at 46 blocks, the world cameras free-standing, the rock and the target ship 20 blocks north of the cameras.: **Keep (recommended)** Kept as built.
+- `n1218b-da-pending-cap-60` <code>PROGRESS.md</code>'s "Decisions pending" may grow to 60,000 characters (<code>ContextSizeTest.PENDING_MOST</code>, was 45,000).: **Keep (recommended)** Kept as built.
+- `n1217m-da-sensor-hull-stride` The SENSOR picture samples a vessel's blocks every second block on a grid fixed to the vessel.: **Keep (recommended)** Kept as built.
+- `n1217m-da-sensor-hull-colour` In the SENSOR picture vessel blocks are cyan and rock amber; the "SENSOR" tag is amber on a dark strip, top left.: **Keep (recommended)** Kept as built.
+- `n1217m-da-sensor-far` A Video Screen too far for a live feed shows its camera's SENSOR picture at any distance the view draws it, so a screen never goes blank.: **Keep (recommended)** Kept as built.
+- `n1217m-da-join-deck-exception` The held-bodies rules (<code>space/hold/CLAUDE.md</code>) name <code>Holds.tellResumedPlace</code>'s vanilla teleport as the one exception to "a held body is never teleported".: **Keep (recommended)** Kept as built.
+- `n1218g-idea-heavy-android-self-match` <code>tools/heavy.sh</code> looks for the Android build by its process's whole command line, and also by its parent: a shell whose command text merely names that build (a Claude shell, a grep) is no longer taken for it.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218f-idea-checks-then-ship` A ship whose branch just passed <code>tools/heavy.sh --checks</code> (unchanged since) skips running the same checks again.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218f-idea-report-ar-line` <code>tools/playtest_report.py</code> prints each bundle's <code>ar.txt</code> head line (computers, layers and objects held) in its "Bundles" section.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218d-idea-camfeeds-readout` <code>/vrclient camfeeds</code>: a read-only list of every feed wanted this frame (Video Screens and program feeds), with its key, distance and whether it got live, SENSOR or nothing.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218e-idea-scene-cam-helm` <code>/void_reclaimer scene cam_helm</code>: a small vessel with a Helm and three numbered cameras, with you seated at the Helm.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218a-idea-vrclient-camera` A read-only <code>/vrclient camera</code> line (or in <code>camtest stats</code>): each watched camera's shown yaw, pitch and zoom beside the target the server sent.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218a-idea-debug-camera` <code>/void_reclaimer debug camera &lt;pos&gt; turn &lt;yaw&gt; &lt;pitch&gt; [zoom]</code> and a <code>debug camera</code> readout of the target and each client's eased angle.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218c-idea-mesh-buffer` Keep an AR mesh on the graphics card: upload its triangles once, rebuilt only when the shape changes, drawn with the layer's matrix like the instanced kinds.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1217p-idea-mirror-monitors` Mirroring onto monitors, in the ROM adapter: "show my status layer on the monitor too".: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1217r-idea-ghost-buffer` Keep each AR layer's ghost quads in a buffer on the graphics card, built again only when the layer changes, as the instanced cache keeps the other shapes.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218b-idea-held-waiting-seats` <code>debug held waiting</code> also lists Helm seats waiting for their vessel after a login: pilot, ship, ticks waited and the ticket chunk. Read-only.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1218b-idea-legacy-pending-page` A decisions page for the 78 old "Decisions pending" bullets that name no row id (21,000 characters): each gets an id and a Keep / Change row, so your answers move them out.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1217q-idea-mp-fresh` <code>mp.sh server start --fresh</code> (or a debug reset that also drops vessels that are not loaded), so a two-player check never meets an earlier run's ships.: **Later (recommended)** Later: kept in docs/approved-ideas.md, "Later".
+- `n1217r-ar-ghost-no-model` What should a ghost of a block or item that only its own renderer draws (a chest, a shield, a banner) show?: **Nothing (recommended)** Kept as built.
+- `n1217r-ar-ghost-item-facing` Should a ghost <code>item</code> face the viewer, or keep its layer's turn?: **Faces the viewer, like text (recommended)** Kept as built.
+- `n1217p-mirror-rate` Two projectors on one computer share its cc.arRate, so a layer mirrored between them counts each change twice. Change that?: **Leave the rate as it is (recommended)** Kept as built.
+- `n1217p-mirror-monitors` Should monitors take mirrors?: **Not yet; a follow-up PR in the adapter (recommended)** Kept as built.
+- `n1217p-mirror-unmirror-answers` What does unmirror answer?: **As built (recommended)** Kept as built.
+- `n1217p-mirror-clear` What does clear() do to mirrors?: **As built (recommended)** Kept as built.
+- `n1217p-mirror-frame` A frame the mirror display does not take (a projector's layer mirrored to the world):: **Left out, drawn in the world frame (recommended)** Kept as built.
+- `n1217p-mirror-name-taken` A display that already has its own layer of that name:: **Refused, never taken over (recommended)** Kept as built.
+- `n1217p-mirror-own-handle` A change through a mirror display's own handle to the mirrored layer:: **Refused as mirrored; removeLayer ends the mirror (recommended)** Kept as built.
+- `n1217p-mirror-later-refusal` When a mirror refuses a later change (its rate, a limit, a kind it lacks, or its reach lost: the placer gone, the Mk II off the core), what happens?: **Owner keeps it, that mirror ends, Lua error (recommended)** Kept as built.
+- `n1217p-mirror-owner-first` Which display owns a mirrored layer?: **The first name, which must have the layer (recommended)** Kept as built.
+- `n1218a-q-camturn-ease` How fast does a turned or zoomed picture move?: **As built (recommended)** Kept as built.
+- `n1218a-q-camturn-saved` Is a camera's turn and zoom saved with it?: **Saved (recommended)** Kept as built.
+- `n1218a-q-camturn-signs` Which way do a camera's turn and zoom calls count?: **As built (recommended)** Kept as built.
+- `n1218e-cam-helm-lost` A camera lost while the pilot watches it:: **Ends the view, with a line (recommended)** Kept as built.
+- `n1218e-cam-helm-turn` Can the pilot turn or zoom a camera while watching it from the Helm?: **No, only a computer turns it (recommended)** Kept as built.
+- `n1218e-cam-helm-range` How far does the Helm's full camera view see?: **The camera's range, as its screens (recommended)** Kept as built.
+- `n1218e-cam-helm-which` Which cameras does the Helm's view step through?: **The Helm's own vessel only (recommended)** Kept as built.
+- `n1217m-q-sensor-range` How far does a SENSOR picture see?: **The camera's own range (recommended)** Kept as built.
+- `n1217m-q-sensor-most` How many SENSOR pictures at once, and should it be a config option?: **Keep 8, one a frame, as constants (recommended)** Kept as built.
+- `n1218d-cam-feed-projector` May a Holo Projector show a feed?: **Yes, for its owner's cameras only** A change: built next in this stretch, for cameras on the projector's own vessel (the owner's briefing of 2026-12-18).
+- `n1218d-cam-feed-triangles` How much of the AR triangle budget does a world feed take?: **2 triangles (recommended)** Kept as built.
+- `n1218d-cam-feed-one-a-panel` How many feeds may a HUD panel show?: **One per panel (recommended)** Kept as built.
+- `n1218d-cam-feed-watched` When does a program's feed go live?: **As built: HUD first, world in view within 32, one shared cap (recommended)** Kept as built.
+- `n1218d-cam-feed-any-id` Which camera ids may a program name in a feed?: **Any id, as setFeed (recommended)** Kept as built.
+- `n1218d-cam-feed-fields` What does a <code>feed</code> shape take on a display?: **camera + w, height fixed at 9:16 (recommended)** Kept as built.
+
 ## Moved 2026-12-18: 11 answers
 
 - `n1217m-da-ar-debug-rig` A GameTest helper <code>DisplayRigs</code> (a set-up rig and a check that the client's copy is the server's scene) is used by three display tests; the other display tests move to it as they are touched.: **Keep (recommended)** Kept as built.
