@@ -2914,7 +2914,7 @@ public final class Holds {
     /**
      * A fall builds up along the frame's down while the body is off the ground, and on landing hurts as one from the height that reaches
      * the same speed at normal gravity: the distance times the pull's share of it. A body walking on the ground makes its steps' sounds,
-     * from the block under its feet in the frame.
+     * from the block under its feet in the frame, and one climbing a ladder from the ladder.
      */
     private static void fallAndStep(LivingEntity entity, Hold hold, Vec3 moved, boolean stoodBefore) {
         Vec3 up = fieldUp(hold);
@@ -2925,6 +2925,11 @@ public final class Holds {
                 hold.airSince = now;
             }
             hold.localFall += Math.max(0.0, -along);
+            if (climbing(entity, hold)) {
+                // A climber's steps are along its frame's up, and sound from the ladder at its feet, as vanilla's climbers do (L38).
+                hold.walked += Math.abs(along);
+                step(entity, hold, BlockPos.containing(hold.feet.add(up.scale(1.0E-3))));
+            }
         } else {
             if (!stoodBefore && hold.localFall > 0.0) {
                 // Before the fall hurts: a landing that ends the body is the hardest there is.
@@ -2960,15 +2965,19 @@ public final class Holds {
             hold.brought = Vec3.ZERO;
             hold.localFall = 0.0;
             hold.walked += moved.subtract(up.scale(along)).length();
-            if (hold.walked >= hold.nextStep) {
-                hold.nextStep = hold.walked + 1.0;
-                BlockPos under = BlockPos.containing(hold.feet.subtract(up.scale(0.2)));
-                BlockState state = entity.level().getBlockState(under);
-                if (!state.isAir() && !entity.isSilent()) {
-                    var sound = state.getSoundType(entity.level(), under, entity);
-                    entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound.getStepSound(), entity.getSoundSource(),
-                            sound.getVolume() * 0.15f, sound.getPitch());
-                }
+            step(entity, hold, BlockPos.containing(hold.feet.subtract(up.scale(0.2))));
+        }
+    }
+
+    /** A step's sound, from the block at {@code at}, once the body has gone a block since the last. */
+    private static void step(LivingEntity entity, Hold hold, BlockPos at) {
+        if (hold.walked >= hold.nextStep) {
+            hold.nextStep = hold.walked + 1.0;
+            BlockState state = entity.level().getBlockState(at);
+            if (!state.isAir() && !entity.isSilent()) {
+                var sound = state.getSoundType(entity.level(), at, entity);
+                entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound.getStepSound(), entity.getSoundSource(),
+                        sound.getVolume() * 0.15f, sound.getPitch());
             }
         }
     }
