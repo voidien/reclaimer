@@ -357,7 +357,7 @@ public final class BackupCores {
         store(player, list.withSelected(Optional.empty()));
         BackupCoreBlockEntity core = core(player, selected.get());
         ServerLevel level = player.server.getLevel(selected.get().dimension());
-        BlockPos spot = core == null || level == null ? null : Tether.freeSpotNear(level, core.getBlockPos());
+        BlockPos spot = core == null || level == null ? null : Tether.freeSpotNear(level, core.getBlockPos(), player);
         if (core == null || core.charges() <= 0 || spot == null) {
             reply(player, "message.void_reclaimer.core.unavailable");
             return null;
@@ -379,7 +379,7 @@ public final class BackupCores {
         for (BackupCoreList.Entry entry : list(player).cores()) {
             BackupCoreBlockEntity core = core(player, entry.pos());
             ServerLevel level = player.server.getLevel(entry.pos().dimension());
-            BlockPos spot = core == null || level == null ? null : Tether.freeSpotNear(level, core.getBlockPos());
+            BlockPos spot = core == null || level == null ? null : Tether.freeSpotNear(level, core.getBlockPos(), player);
             if (spot != null) {
                 places.add(new LinkState.Place(level.dimension(), inWorld(level, core, spot), player.getYRot(), 0f));
             }
