@@ -30,7 +30,6 @@ From "The rest", under the owner's standing yes: `/vrphoto fields` says what pla
 ## Next (the selector's order)
 
 - (n1124e-debug-held-jammed) **debug held says "jammed (no face)".** Left out of held-readout-lines on 2026-12-02: `TurnedSweep.Swept` does not say a jam was its answer, so it needs the jam bit first (idea n1202i-held-jam-bit, a space/hold change: set where the sweep gives up), then the line is one more in `HoldReadout`.
-- n1130y-heavy-chain (line 386): one ticket for chained steps; same heavy.sh as the job-log pick
 - n1201c-tickcost-all-handlers (line 451): ~40 handler classes, collides with any PR touching them; land alone
 - n1201d-rest-audit (line 473) and n1128f-debug-bodymove + n1124e-debug-sweep-contacts (419, 421): useful held/collision aids but they record in the parked-sweep and body-collision hot paths and touch ModCommands
 - n1201g-restart-hint-from-game (line 336): VR_FILTER_RESTART from the filter-check mixin; small, but gametest.sh's source grep already works
