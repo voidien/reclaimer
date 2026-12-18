@@ -107,6 +107,15 @@ class AbSwap(unittest.TestCase):
         self.assertEqual('class A { int cost 40; }\n', self.read(A))
         self.assertEqual('class B {}\n', self.read(B))
 
+    def test_too_few_rounds_for_a_verdict_are_said_before_the_run(self):
+        # framecost-ab's own try: two rounds a side, a row 18% lower in every round, still read as noise (n1218h-idea-ab-few-rounds).
+        status, said = self.run_main(['perf_x', 'Thing', '--rounds', '3', '--base', 'main', '--jitter', '0'])
+        self.assertEqual(0, status, said)
+        self.assertIn('3 round(s) a side is too few for a verdict', said)
+        status, said = self.run_main(['perf_x', 'Thing', '--rounds', '4', '--base', 'main', '--jitter', '0'])
+        self.assertEqual(0, status, said)
+        self.assertNotIn('too few for a verdict', said)
+
     def test_old_code_of_another_shape_is_refused_and_the_files_put_back(self):
         status, said = self.run_main(['perf_x', 'Thing', '--base', 'shaped', '--jitter', '0'])
         self.assertEqual(1, status)
@@ -144,6 +153,7 @@ class AbSwap(unittest.TestCase):
                                       '--jitter', '0'])
         self.assertEqual(0, status, said)
         self.assertIn('1 file(s) swapped between main and this checkout: ' + A + '\n', said)
+        self.assertIn('2 round(s) a side is too few for a verdict', said)
         self.assertEqual(['cost 100', 'cost 40', 'cost 40', 'cost 100', 'cost 40'], self.read('swaps.log').split('\n')[:-1])
         self.assertEqual(['120'] * 4, self.read('frames.log').split())
         self.assertEqual('class Gone { int mine; }\n', self.read('src/main/java/com/x/Gone.java'))
