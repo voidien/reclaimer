@@ -838,12 +838,51 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
             print(LIGHT_SKIPS, file=sys.stderr, flush=True)
         return say("NOT caught: every test passed with the fault in.", 1)
     if not ran:
-        return say("Proved nothing: no test ran. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+        return say("Proved nothing: no test ran." + died_of(output, changes) + " The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
     # A server that died on the fault ran its tests and never got to report them.
-    return say("Proved nothing it can read: the run ended with no result. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+    return say("Proved nothing it can read: the run ended with no result." + died_of(output, changes) + " The last lines were:\n"
+               + "\n".join(output.splitlines()[-6:]), 3)
 
 
 VERDICTS = {0: "caught", 1: "NOT caught", 3: "proved nothing"}
+
+EXCEPTION = re.compile(r"^(?:Caused by: |Exception in thread \"[^\"]*\" )?((?:[a-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)\b)(?::\s*(.*))?$")
+FRAME = re.compile(r"^\s+at (?:\S*/)?([\w$.<>]+)\(([\w$]+\.java):(\d+)\)")
+
+
+def crash_cause(output, files=()):
+    """The exception a run that proved nothing died of, and where (n1217q-idea-fault-crash-cause: a server that crashed on the
+    fault said only "no test ran", and finding the crash took a log hunt): the first exception with a stack frame in a faulted
+    file, else the first with a frame of ours, else the first, as "Name: message, at Class.method(File.java:N)". None when the
+    output names no exception."""
+    names = {Path(f).name for f in files}
+    blocks = []
+    for line in output.splitlines():
+        found = EXCEPTION.match(line.strip())
+        if found:
+            blocks.append([found.group(1), (found.group(2) or "").strip(), []])
+        elif blocks and FRAME.match(line):
+            frame = FRAME.match(line)
+            blocks[-1][2].append((frame.group(1), frame.group(2), frame.group(3)))
+    if not blocks:
+        return None
+
+    def said(block, frame):
+        name, message, _ = block
+        return cut(name + (f": {message}" if message else "")) + (f", at {frame[0]}({frame[1]}:{frame[2]})" if frame else "")
+
+    for keep in (lambda f: f[1] in names, lambda f: f[0].startswith("com.voidreclaimer.")):
+        for block in blocks:
+            frame = next((f for f in block[2] if keep(f)), None)
+            if frame:
+                return said(block, frame)
+    return said(blocks[0], blocks[0][2][0] if blocks[0][2] else None)
+
+
+def died_of(output, changes):
+    """The line naming what a run died of, or nothing."""
+    cause = crash_cause(output, list(changes))
+    return f"\nIt died of {cause}." if cause else ""
 
 
 def chained(number, target, edits, warm=False, run_one=None, logs=None):
