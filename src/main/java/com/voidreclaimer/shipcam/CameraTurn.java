@@ -37,6 +37,14 @@ public final class CameraTurn {
     }
 
     /** The view's height in degrees at {@code zoom}: {@code fov} at 1x, its half-angle's tangent shrunk by the zoom. */
+    /**
+     * A kept turn or zoom as CC hands it back: the shortest decimal that reads back as the same float, so {@code turn(15.3, 0)} answers
+     * 15.3 and not 15.300000190734863, and a script comparing {@code getZoom() == 1.1} holds (the cam-turn review).
+     */
+    public static double forLua(float value) {
+        return Double.parseDouble(Float.toString(value));
+    }
+
     public static double fov(double fov, double zoom) {
         double tan = Math.tan(Math.toRadians(fov) / 2.0) / Math.max(MIN_ZOOM, zoom);
         return Math.toDegrees(2.0 * Math.atan(tan));

@@ -64,4 +64,11 @@ class CameraTurnTest {
         assertEquals(4f, shown, 1e-4f);
         assertEquals(1f, CameraTurn.easeZoom(1.01f, 1f, 1.0), 1e-6f);
     }
+
+    @Test
+    void ccGetsBackTheNumberItGaveNotTheFloatsNearestDouble() {
+        assertEquals(15.3, CameraTurn.forLua(15.3f));
+        assertEquals(1.1, CameraTurn.forLua(CameraTurn.clampZoom(1.1f)));
+        assertEquals(-60.0, CameraTurn.forLua(CameraTurn.clampTurn(-75f)));
+    }
 }

@@ -2,6 +2,7 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.shipcam.CameraTurn;
 import com.voidreclaimer.shipcam.HullCameraBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -69,24 +70,24 @@ public final class HullCameraPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final MethodResult turn(HullCameraBlockEntity camera, double yaw, double pitch) {
         camera.turn(yaw, pitch);
-        return MethodResult.of(camera.turnYaw(), camera.turnPitch());
+        return MethodResult.of(CameraTurn.forLua(camera.turnYaw()), CameraTurn.forLua(camera.turnPitch()));
     }
 
     /** The yaw and pitch it was last turned to, in degrees from its facing (0, 0 until turned). */
     @LuaFunction(mainThread = true)
     public final MethodResult getTurn(HullCameraBlockEntity camera) {
-        return MethodResult.of(camera.turnYaw(), camera.turnPitch());
+        return MethodResult.of(CameraTurn.forLua(camera.turnYaw()), CameraTurn.forLua(camera.turnPitch()));
     }
 
     /** Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom it took. */
     @LuaFunction(mainThread = true)
     public final double setZoom(HullCameraBlockEntity camera, double zoom) {
-        return camera.setZoom(zoom);
+        return CameraTurn.forLua((float) camera.setZoom(zoom));
     }
 
     /** Its zoom, 1 to 4 (1 until set). */
     @LuaFunction(mainThread = true)
     public final double getZoom(HullCameraBlockEntity camera) {
-        return camera.zoom();
+        return CameraTurn.forLua(camera.zoom());
     }
 }

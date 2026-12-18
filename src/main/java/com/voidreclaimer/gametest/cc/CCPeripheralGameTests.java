@@ -1203,7 +1203,8 @@ public final class CCPeripheralGameTests {
                                 "the update back to the facing reads " + fresh.turnYaw() + ", " + fresh.turnPitch() + " at " + fresh.zoom() + "x");
                         var turned = loaded(pos, camera.getBlockState(), camera.saveWithoutMetadata(level.registryAccess()), level);
                         turned.turn(20, 20);
-                        turned.loadWithComponents(sent.get(sent.size() - 1), level.registryAccess());
+                        // Read the way a client reads a later update (onDataPacket, which skips an empty tag), not loadWithComponents.
+                        turned.onDataPacket(null, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(camera), level.registryAccess());
                         helper.assertTrue(turned.turnYaw() == 0f && turned.turnPitch() == 0f, "a client's turned camera kept " + turned.turnYaw() + " after the update back");
                         TestPlayers.remove(near);
                         level.removeBlock(pos, false);

@@ -172,7 +172,7 @@ class CameraFeedRulesTest {
     /**
      * A camera turned by its computer (cam-turn) looks right and up of its facing in its own picture: one looking north turned 30
      * degrees right looks east of north, then 20 up looks up; one on a ship turns with the ship; one looking straight up turns toward its
-     * picture's right (east: its top is north) and keeps its up along its own look.
+     * picture's right (east: its top is south) and keeps its up along its own look.
      */
     @Test
     void aTurnedCameraLooksRightAndUpOfItsFacingInItsOwnPicture() {
