@@ -31,6 +31,25 @@ public final class ArCheck {
                 .then(Commands.literal("pick").executes(c -> say(c, pick())));
     }
 
+    /**
+     * The text of a play-test bundle's {@link com.voidreclaimer.debug.PlaytestBundle#AR_READOUT}: the lines of {@code /vrclient ar}, then
+     * those of {@code /vrclient ar pick}, one a line. Read on the game thread. With no display held, the readout's own "nothing held"
+     * lines; outside a world, or when the readout cannot be read (the config gone), one line saying so.
+     */
+    public static String bundleText() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            return "not in a world: no display readout\n";
+        }
+        try {
+            List<String> lines = new ArrayList<>(held());
+            lines.addAll(pick());
+            return String.join("\n", lines) + "\n";
+        } catch (RuntimeException e) {
+            return "could not read the display readout: " + e + "\n";
+        }
+    }
+
     private static List<String> held() {
         Minecraft mc = Minecraft.getInstance();
         long now = mc.level == null ? 0 : mc.level.getGameTime();

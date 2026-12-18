@@ -144,12 +144,13 @@ public final class PlaytestRecorder {
         String player = mc.player == null ? "" : mc.player.getGameProfile().getName();
         Path zip = PlaytestBundle.freeZip(game.resolve(PlaytestBundle.OUT), PlaytestLines.stamp(LocalDateTime.now()), player);
         String system = systemText(mc, player);
+        Map<String, String> texts = Map.of(PlaytestBundle.AR_READOUT, ArCheck.bundleText());
         boolean recording = running();
         source.sendSuccess(() -> Component.literal("Making a bundle" + (recording ? " (still recording: the last few seconds may not be in it)" : "") + "..."), false);
         Thread thread = new Thread(() -> {
             Component line;
             try {
-                PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), system);
+                PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), system, texts);
                 String folder = zip.getParent().toString();
                 line = Component.literal(String.format(Locale.ROOT, "Bundle: %d files, %.1f MB%s, in ", made.files(), made.bytes() / 1_048_576.0,
                                 made.skipped().isEmpty() ? "" : ", " + made.skipped().size() + " could not be read"))
@@ -360,7 +361,8 @@ public final class PlaytestRecorder {
             Path game = mc.gameDirectory.toPath();
             String player = mc.getUser().getName();
             Path zip = PlaytestBundle.freeZip(game.resolve(PlaytestBundle.OUT), PlaytestLines.stamp(LocalDateTime.now()), player);
-            PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), systemText(mc, player));
+            PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, System.currentTimeMillis()), systemText(mc, player),
+                    Map.of(PlaytestBundle.AR_READOUT, ArCheck.bundleText()));
             VoidReclaimer.LOGGER.info("[playtest] bundle on leaving the world: {} files, {} bytes, in {}", made.files(), made.bytes(), zip);
         } catch (IOException | RuntimeException e) {
             VoidReclaimer.LOGGER.warn("[playtest] bundle on leaving the world failed", e);

@@ -2,12 +2,18 @@
 """What can a survival player actually get? Works it out from every recipe in the game and writes docs/reachability.md.
 
     python3 tools/reachability.py
+    python3 tools/reachability.py --check-drop [REF]
+        reads only docs/reachability.md: fails when a count of its table is lower than in REF's copy (origin/main by default), as
+        tools/verify.sh runs it when the page changes (n1217q-idea-reach-count-verify: a false hole sat on the page 8 days unnoticed).
+        A drop that is meant (an item taken out of the game) passes with REACH_DROP_OK=1 in the environment.
 
 Reads vanilla and every required mod from the Gradle cache and build/, so run ./gradlew build once first. It starts from what deep
 space gives (SOURCES), and repeats until nothing new turns up: a recipe counts once its inputs and machine are in hand. This is a
 paper result, not a played run. Add a scenario to SCENARIOS to ask "what would this change open?" before building it.
 """
 import glob
+import subprocess
+import sys
 import json
 import os
 import re
@@ -332,7 +338,47 @@ HEADER = ('Written by `tools/reachability.py` from every recipe in vanilla, Crea
           'It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.')
 
 
+ROW = re.compile(r'^\| (.+?) \| (\d+) of \d+ \| (\d+) of \d+ \| (\d+) \|$')
+COLUMNS = ('Starship items', 'Dust payloads and Catalyst', 'Create items')
+
+
+def table(text):
+    """The page's table: each scenario's name and its three reachable counts."""
+    return {m.group(1): tuple(int(m.group(i)) for i in (2, 3, 4)) for m in map(ROW.match, text.split('\n')) if m}
+
+
+def drops(old, new):
+    """A line for each count that is lower in NEW than in OLD, in a scenario both pages have (a new or renamed one has nothing to fall from)."""
+    before, after = table(old), table(new)
+    return [f'"{name}", {column}: {was} before, {now} now' for name in after if name in before
+            for column, was, now in zip(COLUMNS, before[name], after[name]) if now < was]
+
+
+def check_drop(ref):
+    """--check-drop: 0 when no count fell from REF's page, 1 when one did (unless REACH_DROP_OK=1), 2 when REF's page can't be read."""
+    shown = subprocess.run(['git', 'show', f'{ref}:docs/reachability.md'], cwd=ROOT, capture_output=True, text=True)
+    if shown.returncode != 0:
+        print(f'reachability: no docs/reachability.md at {ref} to compare with: {shown.stderr.strip()}', file=sys.stderr)
+        return 2
+    with open(os.path.join(ROOT, 'docs/reachability.md')) as file:
+        fell = drops(shown.stdout, file.read())
+    if not fell:
+        print(f'ok reachability: no count fell from {ref}')
+        return 0
+    print(f'reachability: {len(fell)} count(s) fell from {ref}:\n  ' + '\n  '.join(fell), file=sys.stderr)
+    if os.environ.get('REACH_DROP_OK') == '1':
+        print('REACH_DROP_OK=1: taken as meant.', file=sys.stderr)
+        return 0
+    print('A false hole sat on this page 8 days once: check the recipe or the tool. If the drop is meant (an item taken out of the game), '
+          'say so in the PR note and run again with REACH_DROP_OK=1.', file=sys.stderr)
+    return 1
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--check-drop':
+        if len(sys.argv) > 3:
+            raise SystemExit('reachability: --check-drop takes one REF at most')
+        raise SystemExit(check_drop(sys.argv[2] if len(sys.argv) == 3 else 'origin/main'))
     graph = Graph()
     short = missing(recipe_counts(graph.recipes))
     if short:
