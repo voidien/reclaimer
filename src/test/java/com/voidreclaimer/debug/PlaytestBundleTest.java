@@ -86,6 +86,21 @@ class PlaytestBundleTest {
     }
 
     @Test
+    void theArReadoutGoesInRightAfterSystemTextAndIsNotCountedAsAFile() throws IOException {
+        aWholeGameFolder();
+        Path zip = game.resolve(PlaytestBundle.OUT).resolve("ar.zip");
+        String readout = "world: 1 computer, 1 layer, 2 objects\npicker: looks at nothing; last look sent none\n";
+        PlaytestBundle.Result made = PlaytestBundle.write(game, zip, PlaytestBundle.pick(game, NOW), "s\n",
+                Map.of(PlaytestBundle.AR_READOUT, readout));
+        Map<String, String> read = read(zip);
+        assertEquals(List.of("system.txt", "ar.txt"), read.keySet().stream().limit(2).toList());
+        assertEquals(readout, read.get(PlaytestBundle.AR_READOUT));
+        assertEquals("t_ms\n1\n", read.get("void_reclaimer/playtest/20261212-090507-client.csv"));
+        assertEquals(9, read.size());
+        assertEquals(7, made.files());
+    }
+
+    @Test
     void aFileGoneSinceThePickIsListedAndTheRestStillGoIn() throws IOException {
         file("logs/latest.log", "the log\n");
         Path zip = game.resolve("out/b.zip");

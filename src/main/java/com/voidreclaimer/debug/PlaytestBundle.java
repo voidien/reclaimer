@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
@@ -36,6 +37,11 @@ public final class PlaytestBundle {
     public static final int EARLIER_LOGS = 2;
     /** Where the zips go, under the game folder. */
     public static final String OUT = "void_reclaimer/playtest-bundles";
+    /**
+     * The client bundle's {@code /vrclient ar} and {@code /vrclient ar pick} readout as the bundle was asked for (the world display's
+     * computers and layers, the hud display's panels, and the picker's state), so a display bug needs no command typed by the tester.
+     */
+    public static final String AR_READOUT = "ar.txt";
 
     /** What a bundle wrote: the zip, how many files went in (system.txt not counted), its size, and the files it could not read. */
     public record Result(Path zip, int files, long bytes, List<String> skipped) {
@@ -148,6 +154,14 @@ public final class PlaytestBundle {
      * is listed in {@code skipped.txt} and the rest still go in.
      */
     public static Result write(Path gameDir, Path zip, List<String> files, String system) throws IOException {
+        return write(gameDir, zip, files, system, Map.of());
+    }
+
+    /**
+     * As {@link #write(Path, Path, List, String)}, with TEXTS (a zip entry's name to its text, such as {@link #AR_READOUT}) written
+     * right after {@code system.txt}, in TEXTS' order. Like {@code system.txt}, they are not counted in {@link Result#files}.
+     */
+    public static Result write(Path gameDir, Path zip, List<String> files, String system, Map<String, String> texts) throws IOException {
         Files.createDirectories(zip.getParent());
         Path part = zip.resolveSibling(zip.getFileName() + ".part");
         List<String> skipped = new ArrayList<>();
@@ -156,6 +170,11 @@ public final class PlaytestBundle {
             out.putNextEntry(new ZipEntry("system.txt"));
             out.write(system.getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
+            for (Map.Entry<String, String> text : texts.entrySet()) {
+                out.putNextEntry(new ZipEntry(text.getKey()));
+                out.write(text.getValue().getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
             for (String file : files) {
                 byte[] bytes;
                 try {

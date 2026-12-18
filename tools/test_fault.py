@@ -708,5 +708,32 @@ with tempfile.TemporaryDirectory() as root:
     said = subprocess.run([sys.executable, os.path.join(here, 'fault.py'), '--check', 'main aTest', str(a), 'one', 'x'], capture_output=True, text=True)
     assert (said.returncode, said.stdout) == (0, '1 faults, each can go in.\n'), ('a command line is checked too', said.stdout, said.stderr)
 
+CRASH = (
+    "[12:00:01] [Server thread/ERROR] [minecraft/MinecraftServer]: Encountered an unexpected exception\n"
+    "java.lang.IllegalStateException: ticking the level\n"
+    "\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:900)\n"
+    "Caused by: java.lang.NullPointerException: Cannot invoke \"Object.toString()\" because \"held\" is null\n"
+    "\tat TRANSFORMER/void_reclaimer@0.1/com.voidreclaimer.space.hold.Holder.tick(Holder.java:42)\n"
+    "\tat TRANSFORMER/void_reclaimer@0.1/com.voidreclaimer.space.hold.Holds.tickAll(Holds.java:17)\n")
+assert fault.crash_cause(CRASH, ['src/main/java/com/voidreclaimer/space/hold/Holds.java']) == \
+    'java.lang.NullPointerException: Cannot invoke "Object.toString()" because "held" is null, at com.voidreclaimer.space.hold.Holds.tickAll(Holds.java:17)', \
+    ('the frame in the faulted file wins', fault.crash_cause(CRASH, ['x/Holds.java']))
+assert fault.crash_cause(CRASH, ['x/Other.java']).endswith(', at com.voidreclaimer.space.hold.Holder.tick(Holder.java:42)'), \
+    'no faulted frame: the first frame of ours'
+assert fault.crash_cause(CRASH.replace('com.voidreclaimer.', 'org.other.'), []) == \
+    'java.lang.IllegalStateException: ticking the level, at net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:900)', \
+    'no frame of ours: the first exception and its first frame'
+assert fault.crash_cause('Exception in thread "main" java.lang.StackOverflowError\n') == 'java.lang.StackOverflowError', 'a bare one'
+assert fault.crash_cause('BUILD FAILED\nno exception here\n') is None, 'no exception, no cause'
+with tempfile.TemporaryDirectory() as crashed:
+    holds = pathlib.Path(crashed) / 'Holds.java'
+    holds.write_text('int a = 1;\n')
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        verdict = fault.one(['main', 'aTest'], [(holds, 'a = 1', 'a = 2')], backup=pathlib.Path(crashed) / 'b.json',
+                            faulted=lambda run, changes, backup: (CRASH, 1))
+    assert verdict == 3 and 'It died of java.lang.NullPointerException' in err.getvalue() \
+        and '(Holds.java:17)' in err.getvalue(), ('a run that crashed names its exception and line', verdict, err.getvalue())
+
 sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')
