@@ -1,0 +1,3 @@
+area: CC: Tweaked
+
+`display.mirror` copies a layer from what the program made on its own display (the global's record in `marks/display/DisplayMirrors`), not from the display itself, which has nothing to read back. A layer the display let go of on its own while the computer ran (the Mk II left the core, the player left, a projector came off the computer's side) is still in that record until a `clear()` or a reboot, so mirroring it then shows the program's last layer on the mirror while its own display shows nothing, and a `setLayer` on it is passed on as a change. The fix: a `DisplayTarget` read of a layer, or the targets telling the global when they let a computer's layers go. (`display-mirror`, 2026-12-17)
