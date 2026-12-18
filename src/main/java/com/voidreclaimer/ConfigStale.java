@@ -13,20 +13,21 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * A warning in the log for each config value a file kept from an old default (the owner's idea n1118c-config-stale): NeoForge leaves a
  * value already in {@code void_reclaimer-common.toml} when its default changes, which happened three times (the spin numbers, the
  * Station Core's chest, {@code veinRicherMost}), on the owner's machine too. Read when the file loads and each time it is reloaded. A
- * default that changes from now on adds its old value to {@link #changed}.
+ * default that changes from now on adds its old value to {@link #changed}. The client config's lists are in
+ * {@code client/ClientConfigStale}, which only a client loads (backlog n1127d-client-config-snapshot).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ConfigStale {
     private ConfigStale() {}
 
     /** One option whose default changed: the default it had before, and the day it changed. */
-    record Changed(ModConfigSpec.ConfigValue<? extends Number> option, double was, String since) {}
+    public record Changed(ModConfigSpec.ConfigValue<? extends Number> option, double was, String since) {}
 
     /** One yes-or-no option whose default changed: the default it had before, and the day it changed. */
-    record ChangedFlag(ModConfigSpec.BooleanValue option, boolean was, String since) {}
+    public record ChangedFlag(ModConfigSpec.BooleanValue option, boolean was, String since) {}
 
     /** One option that is one of a fixed set of names, whose default changed: the name it had before, and the day it changed. */
-    record ChangedEnum(ModConfigSpec.EnumValue<?> option, String was, String since) {}
+    public record ChangedEnum(ModConfigSpec.EnumValue<?> option, String was, String since) {}
 
     /** Every named-choice option whose default has changed, with its old default: none yet ({@code link.shellPrices} is still PARTS). */
     static List<ChangedEnum> changedEnums() {
@@ -78,23 +79,31 @@ public final class ConfigStale {
         if (config.getSpec() != Config.SPEC || ConfigSync.fromServer()) {
             return;
         }
-        for (Changed changed : changed()) {
+        warnAll(changed(), changedFlags(), changedEnums(), COMMON_FILE);
+    }
+
+    /** The common config's file, named in its warnings. */
+    static final String COMMON_FILE = "void_reclaimer-common.toml";
+
+    /** Logs a warning for each option on the three lists still at its old default, naming {@code file} as the place of its line. */
+    public static void warnAll(List<Changed> numbers, List<ChangedFlag> flags, List<ChangedEnum> names, String file) {
+        for (Changed changed : numbers) {
             String warning = warning(String.join(".", changed.option().getPath()), changed.option().get().doubleValue(), changed.was(),
-                    changed.option().getDefault().doubleValue(), changed.since());
+                    changed.option().getDefault().doubleValue(), changed.since(), file);
             if (warning != null) {
                 VoidReclaimer.LOGGER.warn(warning);
             }
         }
-        for (ChangedFlag changed : changedFlags()) {
+        for (ChangedFlag changed : flags) {
             String warning = warning(String.join(".", changed.option().getPath()), changed.option().get(), changed.was(),
-                    changed.option().getDefault(), changed.since());
+                    changed.option().getDefault(), changed.since(), file);
             if (warning != null) {
                 VoidReclaimer.LOGGER.warn(warning);
             }
         }
-        for (ChangedEnum changed : changedEnums()) {
+        for (ChangedEnum changed : names) {
             String warning = warning(String.join(".", changed.option().getPath()), changed.option().get().name(), changed.was(),
-                    changed.option().getDefault().name(), changed.since());
+                    changed.option().getDefault().name(), changed.since(), file);
             if (warning != null) {
                 VoidReclaimer.LOGGER.warn(warning);
             }
@@ -104,33 +113,51 @@ public final class ConfigStale {
     /** The warning for an option whose value is {@code value}: null unless that is its old default {@code was}, and not today's {@code now}. */
     @Nullable
     static String warning(String path, double value, double was, double now, String since) {
+        return warning(path, value, was, now, since, COMMON_FILE);
+    }
+
+    /** The same, naming the config file {@code file}. */
+    @Nullable
+    public static String warning(String path, double value, double was, double now, String since, String file) {
         if (value != was || was == now) {
             return null;
         }
-        return told(path, number(value), since, number(now));
+        return told(path, number(value), since, number(now), file);
     }
 
     /** The same for a yes-or-no option. */
     @Nullable
     static String warning(String path, boolean value, boolean was, boolean now, String since) {
+        return warning(path, value, was, now, since, COMMON_FILE);
+    }
+
+    /** The same for a yes-or-no option, naming the config file {@code file}. */
+    @Nullable
+    public static String warning(String path, boolean value, boolean was, boolean now, String since, String file) {
         if (value != was || was == now) {
             return null;
         }
-        return told(path, Boolean.toString(value), since, Boolean.toString(now));
+        return told(path, Boolean.toString(value), since, Boolean.toString(now), file);
     }
 
     /** The same for a named choice. */
     @Nullable
     static String warning(String path, String value, String was, String now, String since) {
+        return warning(path, value, was, now, since, COMMON_FILE);
+    }
+
+    /** The same for a named choice, naming the config file {@code file}. */
+    @Nullable
+    public static String warning(String path, String value, String was, String now, String since, String file) {
         if (!value.equals(was) || was.equals(now)) {
             return null;
         }
-        return told(path, value, since, now);
+        return told(path, value, since, now, file);
     }
 
-    private static String told(String path, String value, String since, String now) {
+    private static String told(String path, String value, String since, String now, String file) {
         return "Config " + path + " is " + value + ", its default before " + since + "; the default now is " + now
-                + ". Delete its line in void_reclaimer-common.toml to take the new one.";
+                + ". Delete its line in " + file + " to take the new one.";
     }
 
     private static String number(double value) {
