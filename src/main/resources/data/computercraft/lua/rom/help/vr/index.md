@@ -543,5 +543,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## display-api: The display API
 - get(name: string) -> values: A handle on the display `name`, or `nil, "no_display"` when this...
 - list() -> list: The names of the displays this computer can reach now, as a list
+- mirror(...) -> values: `display.mirror(layer, { names })`
+- unmirror(...) -> values: `display.unmirror(layer[, { names }])`
 
 ## turtle-upgrades: Turtle upgrades
