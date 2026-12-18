@@ -247,8 +247,11 @@ public final class Tether {
         return freeSpotNear(level, pos, player.getDimensions(Pose.STANDING));
     }
 
-    /** Whether a body of {@code size} fits with its feet at the bottom middle of {@code feet}: no block in its box, no fire, no fluid but water. */
-    private static boolean fits(Level level, BlockPos feet, EntityDimensions size) {
+    /**
+     * Whether a body of {@code size} fits with its feet at the bottom middle of {@code feet}: no block in its box, no fire, no fluid but
+     * water. Public for {@code debug spotfor}, which says whether a spot fits the body or is the two-block fallback.
+     */
+    public static boolean fits(Level level, BlockPos feet, EntityDimensions size) {
         AABB box = size.makeBoundingBox(Vec3.atBottomCenterOf(feet));
         if (!level.noBlockCollision(null, box)) {
             return false;
