@@ -1,6 +1,7 @@
 package com.voidreclaimer.marks.ar;
 
 import com.voidreclaimer.api.display.DisplayCapabilities;
+import com.voidreclaimer.marks.display.DisplayPoints;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.ProgramHud;
@@ -29,7 +30,8 @@ public final class WorldDisplay implements DisplayTarget {
     public static final String BLOCKS = "blocks";
 
     private static final DisplayCapabilities CAPABILITIES = new DisplayCapabilities(3,
-            Arrays.stream(ArShape.Kind.values()).map(ArShape.Kind::id).toList(), ArTables.FRAMES, List.of(BLOCKS), List.of(), false);
+            Arrays.stream(ArShape.Kind.values()).map(ArShape.Kind::id).toList(), ArTables.FRAMES, List.of(BLOCKS),
+            List.of(DisplayPoints.Kind.LOOK.event(), DisplayPoints.Kind.CLICK.event()), false);
 
     @Override
     public DisplayCapabilities capabilities() {
