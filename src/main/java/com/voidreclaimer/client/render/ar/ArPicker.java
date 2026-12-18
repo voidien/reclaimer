@@ -6,6 +6,7 @@ import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArShape;
 import com.voidreclaimer.marks.display.DisplayPoints;
+import com.voidreclaimer.marks.display.DisplayReadout;
 import com.voidreclaimer.marks.display.Displays;
 import com.voidreclaimer.marks.display.RayPick;
 import com.voidreclaimer.network.DisplayPointPayload;
@@ -133,6 +134,33 @@ public final class ArPicker {
     }
 
     private static @Nullable Pick pick(Minecraft mc, LocalPlayer player) {
+        Found found = scan(mc, player, false);
+        return found == null ? null : found.pick;
+    }
+
+    /**
+     * For {@code /vrclient ar pick}: the nearest object of the world display on the eye ray, whether or not it is {@code interact} and
+     * whether or not a block stands nearer, as the picker would place it; null for none, or no player.
+     */
+    public static @Nullable DisplayReadout.Probe probe() {
+        Minecraft mc = Minecraft.getInstance();
+        Found found = mc.player == null || mc.level == null ? null : scan(mc, mc.player, true);
+        if (found == null) {
+            return null;
+        }
+        return new DisplayReadout.Probe(found.pick.computer, found.pick.layer, found.pick.id, found.shape.form().kind().id(), found.t,
+                found.shape.interact(), found.shape.through(), !found.shape.through() && found.t >= found.blocked);
+    }
+
+    /** The look last sent to the server, for {@code /vrclient ar pick}; null for nothing. */
+    public static @Nullable Pick sent() {
+        return sent;
+    }
+
+    private record Found(Pick pick, ArShape shape, double t, double blocked) {}
+
+    /** The nearest shape on the eye ray: with {@code everything} false only one the picker takes, else any within reach. */
+    private static @Nullable Found scan(Minecraft mc, LocalPlayer player, boolean everything) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1);
         Vec3 body = player.position();
@@ -146,7 +174,7 @@ public final class ArPicker {
             block = mc.level.clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         }
         double blocked = block.getType() == HitResult.Type.BLOCK ? block.getLocation().distanceTo(eye) : reach;
-        Pick best = null;
+        Found best = null;
         double bestT = reach;
         for (Map.Entry<Integer, Map<String, ArGroup>> computer : ArClientScenes.mirror().computers().entrySet()) {
             for (Map.Entry<String, ArGroup> layer : computer.getValue().entrySet()) {
@@ -158,13 +186,14 @@ public final class ArPicker {
                 LAYER.transformPosition(ORIGIN.set(eye.x, eye.y, eye.z));
                 LAYER.transformDirection(DIRECTION.set(look.x, look.y, look.z));
                 for (Map.Entry<String, ArShape> shape : group.shapes().entrySet()) {
-                    if (!shape.getValue().interact()) {
+                    if (!everything && !shape.getValue().interact()) {
                         continue;
                     }
                     double t = RayPick.hit(shape.getValue().form(), ORIGIN.x, ORIGIN.y, ORIGIN.z, DIRECTION.x, DIRECTION.y, DIRECTION.z);
-                    if (t < bestT && (shape.getValue().through() || t < blocked)) {
+                    if (t < bestT && (everything || shape.getValue().through() || t < blocked)) {
                         bestT = t;
-                        best = new Pick(computer.getKey(), layer.getKey(), shape.getKey(), eye.add(look.scale(t)));
+                        best = new Found(new Pick(computer.getKey(), layer.getKey(), shape.getKey(), eye.add(look.scale(t))), shape.getValue(),
+                                t, blocked);
                     }
                 }
             }
