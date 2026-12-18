@@ -1098,7 +1098,8 @@ public final class ModCommands {
             for (String line : com.voidreclaimer.debug.PerfScenes.notes(space, which, origin, player)) {
                 source.sendSuccess(() -> Component.literal(line), false);
             }
-            if ((which == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || which == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
+            if ((which == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || which == com.voidreclaimer.debug.TestScenes.Scene.BOOTS
+                    || which == com.voidreclaimer.debug.TestScenes.Scene.SHIP_ROCK) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
                 source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
             }
         };
@@ -1603,6 +1604,7 @@ public final class ModCommands {
                                         .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(com.voidreclaimer.debug.PlaytestRecorder.node())
                         .then(com.voidreclaimer.debug.VesselReadout.node())
+                        .then(com.voidreclaimer.debug.ShipRemoveAsEdge.node())
                         .then(Commands.literal("gforce")
                                 .executes(ctx -> gforce(ctx.getSource(), ctx.getSource().getEntityOrException()))
                                 .then(Commands.literal("ship")
