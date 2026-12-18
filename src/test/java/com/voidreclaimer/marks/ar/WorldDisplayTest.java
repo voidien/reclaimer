@@ -80,7 +80,7 @@ class WorldDisplayTest {
     void theWorldSaysWhatItDraws() {
         DisplayCapabilities capabilities = new WorldDisplay().capabilities();
         assertEquals(new DisplayCapabilities(3, List.of("box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item"),
-                List.of("world", "body", "head", "vessel"), List.of("blocks"), List.of(), false), capabilities);
+                List.of("world", "body", "head", "vessel"), List.of("blocks"), List.of("display_look", "display_click"), false), capabilities);
         assertEquals(List.of("dimensions", "kinds", "frames", "units", "events", "public"), List.copyOf(capabilities.table().keySet()));
         assertEquals(false, capabilities.table().get("public"));
         assertEquals("void_reclaimer:world", Displays.WORLD_ID.toString());
