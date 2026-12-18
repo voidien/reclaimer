@@ -201,7 +201,7 @@ public final class CCRealTurtleGameTests {
             }
             int scan = Config.PROSPECTOR_TURTLE_FUEL.get();
             helper.succeedWhen(() -> {
-                // REPRO CCRealComputerGameTests.pace();
+                CCRealComputerGameTests.pace();
                 List<String> lines = mined(helper, level, at, folder);
                 helper.assertTrue(lines.size() == 2, "mine printed " + lines.size() + " lines, not what it dug and where it ended: " + lines);
                 helper.assertTrue(lines.get(0).equals("Dug 1 block (1 asteroid_iron_ore) and turned for home: nothing more of it is in reach."), "what it dug: " + lines.get(0));
@@ -244,7 +244,7 @@ public final class CCRealTurtleGameTests {
             }
             int scan = Config.PROSPECTOR_TURTLE_FUEL.get();
             helper.succeedWhen(() -> {
-                // REPRO CCRealComputerGameTests.pace();
+                CCRealComputerGameTests.pace();
                 List<String> lines = mined(helper, level, at, folder);
                 helper.assertTrue(lines.size() == 2, "mine printed " + lines.size() + " lines, not what it dug and where it ended: " + lines);
                 helper.assertTrue(lines.get(0).equals("Dug 1 block (1 asteroid_iron_ore) and turned for home: nothing more of it is in reach."), "what it dug: " + lines.get(0));
