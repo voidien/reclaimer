@@ -148,17 +148,41 @@ public final class Ghosts {
     /**
      * Breaks the block at {@code pos}, as {@code destroyBlock} does (dropping its loot when {@code drop}, by {@code by}), and when it was
      * aboard a vessel, is gone, and the vessel is still there, leaves its ghost. A block in {@code #void_reclaimer:leaves_no_ghost} (rock)
-     * or one that can be replaced (fire, plants) leaves none. Every break by a crash, a debris rock, a black hole's tides or wear past
+     * or one that can be replaced (fire, plants) leaves none, and a block of the vessel beside it that the break pops off (a torch, a
+     * door's other half) leaves its own. Every break by a crash, a debris rock, a black hole's tides or wear past
      * failing goes through here.
      */
     public static void breakLeaving(ServerLevel level, BlockPos pos, boolean drop, @Nullable Entity by) {
         BlockState state = level.getBlockState(pos);
-        UUID vessel = state.isAir() || state.canBeReplaced() || state.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST) ? null : Ships.idAt(level, pos);
+        UUID vessel = ghostly(state) ? Ships.idAt(level, pos) : null;
+        // What the break may pop off with it (a torch on it, a door's half on it), each a block of the same vessel that would leave a ghost.
+        Map<BlockPos, BlockState> around = new LinkedHashMap<>();
+        if (vessel != null) {
+            for (Direction side : Direction.values()) {
+                BlockPos next = pos.relative(side);
+                BlockState there = level.getBlockState(next);
+                if (ghostly(there) && Ships.sameShipAt(level, next, vessel)) {
+                    around.put(next, there);
+                }
+            }
+        }
         level.destroyBlock(pos, drop, by);
         // A vessel the break emptied may be gone now: its ghost would outlive it.
         if (level.getBlockState(pos).isAir() && Ships.sameShipAt(level, pos, vessel)) {
             leave(level, vessel, pos, BlockWear.whole(state));
+            // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
+            // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
+            around.forEach((next, there) -> {
+                if (level.getBlockState(next).isAir() && !there.canSurvive(level, next)) {
+                    leave(level, vessel, next, BlockWear.whole(there));
+                }
+            });
         }
+    }
+
+    /** Whether a break of {@code state} aboard a vessel leaves a ghost: not air, rock ({@code #void_reclaimer:leaves_no_ghost}) or a block that can be replaced. */
+    private static boolean ghostly(BlockState state) {
+        return !(state.isAir() || state.canBeReplaced() || state.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST));
     }
 
     /** For a test, or a pack's own tool: leaves a ghost of a state as saved, which may be a block no mod here knows. */
