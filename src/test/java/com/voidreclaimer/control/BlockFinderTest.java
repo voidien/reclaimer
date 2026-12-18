@@ -1,6 +1,7 @@
 package com.voidreclaimer.control;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -21,6 +22,16 @@ class BlockFinderTest {
 
     private static BlockFinder.Seen<String> seen(String name, BlockPos place, Vec3 world) {
         return new BlockFinder.Seen<>(name, place, world);
+    }
+
+    @Test
+    void aLastPlaceInTheWorldWhoseChunkIsNotLoadedIsNotSearchedRound() {
+        // The block may still stand there: a copy nearby must not take its id meanwhile.
+        assertFalse(BlockFinder.searches(false, false));
+        assertTrue(BlockFinder.searches(false, true));
+        // Aboard, the plot's chunk is gone once the ship is set down, and the block is then in the world near the last point.
+        assertTrue(BlockFinder.searches(true, false));
+        assertTrue(BlockFinder.searches(true, true));
     }
 
     @Test
