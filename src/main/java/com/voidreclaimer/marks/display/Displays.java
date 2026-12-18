@@ -22,6 +22,8 @@ public final class Displays {
     public static final ResourceLocation HUD_ID = VoidReclaimer.id("hud");
     /** The Holo Projector's {@code display_target} id: a projector on a side of the computer, seen by everyone near. */
     public static final ResourceLocation HOLO_ID = VoidReclaimer.id("holo_projector");
+    /** The Video Screen's {@code display_target} id: a joined screen, by a screen of it on a side of the computer, seen by everyone near. */
+    public static final ResourceLocation SCREEN_ID = VoidReclaimer.id("video_screen");
     /** A kind of object or a frame the display does not draw: refused, never drawn as something else. */
     public static final String UNSUPPORTED = "unsupported";
     /** {@code display.get} of a name this computer reaches no display by. */

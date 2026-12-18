@@ -27,7 +27,8 @@ import org.joml.Quaternionf;
  * A joined Video Screen's picture, drawn once, by its bottom-left screen, across the whole joined face, lit as a screen is: its camera's
  * live picture ({@code cam-feeds}, PR 5; {@link CameraFeeds}) over the whole face; with none (over the cap, too far, not drawn yet) its
  * camera's SENSOR picture ({@code cam-stylized}, PR 6), tagged "SENSOR" in its top-left corner; with neither (no feed, the camera not
- * loaded) PR 4's text in the middle: "NO FEED", or the camera it shows.
+ * loaded) PR 4's text in the middle: "NO FEED", or the camera it shows. Over any of them, what programs drew on it through the
+ * {@code display} global ({@code cam-screen-display}, {@link ScreenSceneRenderer}).
  */
 public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlockEntity> {
     /** How far in front of the face the text floats, so it never fights the face's texture. */
@@ -56,6 +57,7 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
             } else {
                 draw(screen, pose, buffers);
             }
+            ScreenSceneRenderer.draw(screen, pose, buffers);
         }
         FrameCost.end(FrameCost.VIDEO_SCREEN, started);
     }
