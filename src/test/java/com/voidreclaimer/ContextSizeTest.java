@@ -102,11 +102,13 @@ class ContextSizeTest {
         String ideas = section(progress, "## Ideas for the owner");
         assertTrue(ideas.length() <= IDEAS_MOST, "PROGRESS.md's \"Ideas for the owner\" is " + ideas.length() + " characters, over "
                 + IDEAS_MOST + ": prune it with python3 tools/progress_fold.py --prune-ideas ANSWERS_DIR (the Running page's answers, saved"
-                + " with export_answers), and close built ideas with a Closes: line (docs/progress/README.md)");
+                + " with export_answers), close built ideas with a Closes: line, or move the ideas older than three weeks with"
+                + " --archive-ideas (docs/progress/README.md)");
         String pending = section(progress, "## Decisions pending (for the owner)");
         assertTrue(pending.length() <= PENDING_MOST, "PROGRESS.md's \"Decisions pending\" is " + pending.length() + " characters, over "
                 + PENDING_MOST + ": move the answered rows' bullets with python3 tools/progress_fold.py --move-answered ANSWERS_DIR,"
-                + " and put a default taken alone on the Running page as a row, its id in the bullet (docs/progress/README.md)");
+                + " move the bullets older than three weeks with --archive-pending, and put a default taken alone on the Running page"
+                + " as a row, its id in the bullet (docs/progress/README.md)");
     }
 
     @Test

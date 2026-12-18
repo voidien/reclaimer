@@ -13,6 +13,7 @@ import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.core.CoresGone;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.LinkState;
@@ -31,8 +32,11 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -755,6 +759,66 @@ public final class BlackHoleShipGameTests {
     }
 
     /** The black hole nearest spawn: the one these tests fly at. */
+    /**
+     * {@code debug ship remove-as-edge} (backlog item n1201d-debug-sable-remove) takes a vessel through the edge's own entry: a call with
+     * no such vessel, or with no player to look, is refused and leaves it; named, the vessel is asked about as a crossing
+     * ({@code ShipCrossedBlackHoleEvent}, by the black hole nearest it), removed as Sable's REMOVED with the chest aboard, and the pig held
+     * aboard is taken as a thing that crossed, as {@code takeNow} does. Three edges and 20 blocks out on +x and -z, apart from the others.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void removeAsEdgeTakesAVesselAsTheEdgeDoes(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double out = 3 * hole.edge() + 20;
+        BlockPos at = BlockPos.containing(hole.centre().add(out, 0, -out));
+        String name = "vr_test_edge_remove_cmd";
+        TestAreas.inEntityTickingArea(helper, space, at, 3, () -> {
+            platform(space, at);
+            space.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(at.above(), Blocks.CHEST.defaultBlockState(), 3);
+            ((ChestBlockEntity) space.getBlockEntity(at.above())).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            ServerSubLevel ship = assemble(helper, space, at, name);
+            Vec3 grazing = Vec3.atBottomCenterOf(at.above().south());
+            Pig pig = EntityType.PIG.create(space);
+            pig.moveTo(grazing.x, grazing.y, grazing.z, 0, 0);
+            pig.addTag(TestEventListeners.CREW_CHECK);
+            space.addFreshEntity(pig);
+            Holds.hold(pig, ship, Direction.UP, HeldDecks.PULL);
+            CommandSourceStack source = space.getServer().createCommandSourceStack().withLevel(space).withPosition(centre(ship))
+                    .withPermission(Commands.LEVEL_GAMEMASTERS);
+            try {
+                List<String> none = TestCommands.run(source, "void_reclaimer debug ship remove-as-edge vr_test_edge_no_such_vessel");
+                helper.assertTrue(none.size() == 1 && none.get(0).startsWith("No loaded vessel"), "a call naming no vessel was not refused: " + none);
+                List<String> unlooked = TestCommands.run(source, "void_reclaimer debug ship remove-as-edge");
+                helper.assertTrue(!unlooked.isEmpty() && unlooked.stream().noneMatch(line -> line.startsWith("Took")),
+                        "a call with no player to look took something: " + unlooked);
+                helper.assertTrue(!ship.isRemoved() && !TestEventListeners.SHIPS_AT_EDGE.contains(name), "a refused call took the vessel or asked about it");
+                List<String> lines = TestCommands.run(source, "void_reclaimer debug ship remove-as-edge " + name);
+                helper.assertTrue(ship.isRemoved(), "the vessel the command took is still there: " + lines);
+                helper.assertTrue(TestEventListeners.SHIPS_AT_EDGE.remove(name), "no ShipCrossedBlackHoleEvent asked of the vessel the command took");
+                helper.assertTrue(lines.size() == 2 && lines.get(0).startsWith("Took Vessel " + name) && lines.get(0).contains("the " + hole.kindId() + " at"),
+                        "the command did not say it took the vessel by the black hole nearest it: " + lines);
+                String heard = lines.get(1);
+                helper.assertTrue(heard.startsWith("Heard: ShipCrossedBlackHoleEvent, ") && heard.contains("Sable removal REMOVED")
+                                && heard.contains("BlackHoleCrossedEvent"),
+                        "the command did not hear the edge's event, a REMOVED removal and the pig's crossing: " + heard);
+                DamageSource pigLast = pig.getLastDamageSource();
+                helper.assertTrue(pig.isDeadOrDying() && pigLast != null && pigLast.is(ModDamageTypes.BLACK_HOLE),
+                        "the pig held aboard was not taken with the vessel: " + (pigLast == null ? "no damage" : pigLast.getMsgId()));
+                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(32.0)).isEmpty(), "items fell where the vessel was");
+            } finally {
+                TestEventListeners.SHIPS_AT_EDGE.remove(name);
+                if (!ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                if (!pig.isRemoved()) {
+                    pig.discard();
+                }
+            }
+            helper.succeed();
+        });
+    }
+
     private static BlackHoles.Hole hole(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);

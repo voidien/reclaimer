@@ -1156,6 +1156,7 @@ class Caps(unittest.TestCase):
         self.assertIn(f"\"Decisions pending (for the owner)\" at {self.pending} characters, 1 over its cap of {self.pending - 1} "
                       "(PENDING_MOST in ContextSizeTest.java)", said)
         self.assertIn("python3 tools/progress_fold.py --move-answered ANSWERS_DIR", said)
+        self.assertIn("or move the bullets older than three weeks with --archive-pending; then fold again", said)
         self.assertIn("Nothing was folded", said)
         self.assertNotIn("Ideas for the owner", said)
         self.untouched()
@@ -1204,6 +1205,7 @@ class Caps(unittest.TestCase):
         self.assertEqual(1, status)
         self.assertIn(f"cap {self.pending - 5} (PENDING_MOST), 5 OVER\n", out)
         self.assertIn("--move-answered", said)
+        self.assertIn("--archive-pending", said)
         self.untouched()
 
     def page_answers(self):
@@ -1322,7 +1324,8 @@ class Caps(unittest.TestCase):
                          f"{self.pending} characters, 1000 under its cap of {self.pending + 1000} (PENDING_MOST), and this branch's "
                          f"notes add {mine} of them. Clear it: python3 tools/progress_fold.py --move-answered ANSWERS_DIR (the Running "
                          "page's answers, saved with export_answers), which moves the answered rows' bullets to docs/history/ (the "
-                         "fold, --sizes and --near-cap take --answers ANSWERS_DIR for the bullets of the notes waiting)\n", out)
+                         "fold, --sizes and --near-cap take --answers ANSWERS_DIR for the bullets of the notes waiting), or move the bullets "
+                         "older than three weeks with --archive-pending\n", out)
         self.untouched()
 
     def test_near_cap_says_nothing_with_more_than_a_thousand_characters_of_room(self):
@@ -1557,6 +1560,125 @@ class ArchiveIdeasMain(unittest.TestCase):
         self.assertEqual(2, self.run_main(["--archive-ideas", "soon"])[0])
         self.assertEqual(2, self.run_main(["--archive-ideas", "2026-11-08", "more"])[0])
         self.assertEqual(ARCHIVE_IDEAS, (self.root / "PROGRESS.md").read_text())
+        self.assertFalse((self.root / "docs").exists())
+
+
+ARCHIVE_PENDING = """# Progress
+
+## Ideas for the owner
+- (n1101a-idea) **An old idea (2026-11-01):** stays, as only the pending list moves.
+
+## Decisions pending (for the owner)
+Choices taken alone, the list's intro, which stays.
+Older ones are in `docs/history/`: its second line, which stays too.
+- **An old default (2026-11-07):** words.
+  - its sub-line.
+- **No day of its own:** goes with the one above.
+
+Mods row: n1109a-da-mods
+- Decided alone, yours to undo: n1112a-da-named-late, its row named after the words. On 2026-12-01.
+- (n1125b-da-newer) A newer one, where the move stops.
+- (n1110c-da-folded-late) Older, but folded after the newer one: stays.
+
+## Archived entries
+"""
+
+
+class ArchivePending(unittest.TestCase):
+    """--archive-pending: the oldest "Decisions pending" bullets leave for docs/history/ word for word (n1218h-q-pending-archive)."""
+
+    def test_a_bullet_s_day_is_its_first_dated_row_id_s_anywhere_else_the_earliest_written(self):
+        self.assertEqual("2026-11-18", progress_fold.pending_date(["- (n1118g-da-x) Words. On 2026-11-20."], "2026-12-10"))
+        self.assertEqual("2026-12-04", progress_fold.pending_date(["- Decided alone, yours to undo: n1204j-da-x: words"], "2026-12-10"))
+        # A row id with no day (p1116-x) is passed over for the next one that has one.
+        self.assertEqual("2026-11-23", progress_fold.pending_date(["- p1116-fold-x, then", "  t1123b-y and n1201a-z."], "2026-12-10"))
+        self.assertEqual("2026-12-03", progress_fold.pending_date(["- (n1203s-da-x) words"], "2027-01-05"))
+        self.assertEqual("2026-11-07", progress_fold.pending_date(["- **Two days (2026-11-09):**", "  - and 2026-11-07."], "2026-12-10"))
+        self.assertIsNone(progress_fold.pending_date(["- **No day at all.**"], "2026-12-10"))
+
+    def test_the_top_run_before_the_day_leaves_with_the_lines_between(self):
+        lines = ARCHIVE_PENDING.splitlines()
+        taken, count, first, last = progress_fold.archive_pending(lines, "2026-11-20", "2026-12-10")
+        self.assertEqual(3, count)
+        self.assertEqual(("2026-11-07", "2026-11-12"), (first, last))
+        self.assertEqual(["- **An old default (2026-11-07):** words.", "  - its sub-line.", "- **No day of its own:** goes with the one "
+                          "above.", "", "Mods row: n1109a-da-mods", "- Decided alone, yours to undo: n1112a-da-named-late, its row "
+                          "named after the words. On 2026-12-01."], taken)
+        rest = "\n".join(lines)
+        self.assertIn("Older ones are in `docs/history/`: its second line, which stays too.\n- (n1125b-da-newer)", rest)
+        self.assertIn("(n1110c-da-folded-late)", rest)
+        self.assertIn("(n1101a-idea) **An old idea (2026-11-01):** stays", rest)
+
+    def test_undated_bullets_at_the_top_take_the_day_of_the_first_dated_one_below(self):
+        undated = ARCHIVE_PENDING.replace("- **An old default (2026-11-07):** words.", "- **An old default:** words.")
+        lines = undated.splitlines()
+        taken, count, first, last = progress_fold.archive_pending(lines, "2026-11-20", "2026-12-10")
+        self.assertEqual((3, "2026-11-12", "2026-11-12"), (count, first, last))
+        self.assertEqual("- **An old default:** words.", taken[0])
+        # The first dated one below is on or after the day: nothing moves.
+        lines = undated.splitlines()
+        self.assertEqual(([], 0, None, None), progress_fold.archive_pending(lines, "2026-11-10", "2026-12-10"))
+        self.assertEqual(undated, "\n".join(lines) + "\n")
+
+    def test_with_no_dated_bullet_at_all_nothing_moves(self):
+        text = "## Decisions pending (for the owner)\nThe intro.\n- **No day.**\n- **Nor here.**\n"
+        lines = text.splitlines()
+        self.assertEqual(([], 0, None, None), progress_fold.archive_pending(lines, "2026-11-20", "2026-12-10"))
+        self.assertEqual(text, "\n".join(lines) + "\n")
+
+
+class ArchivePendingMain(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        (self.root / "PROGRESS.md").write_text(ARCHIVE_PENDING)
+
+    def run_main(self, args, today="2026-12-10"):
+        said, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(err):
+            status = main(args, self.root, today=today)
+        return status, said.getvalue() + err.getvalue()
+
+    def test_three_weeks_ago_by_default_word_for_word_with_a_line_naming_the_file(self):
+        status, said = self.run_main(["--archive-pending"])
+        self.assertEqual(0, status)
+        self.assertIn("moved 3 bullet(s) dated 2026-11-07 to 2026-11-12 from \"Decisions pending (for the owner)\" to "
+                      "docs/history/decisions-pending-2026-11-07-to-12.md", said)
+        moved = (self.root / "docs" / "history" / "decisions-pending-2026-11-07-to-12.md").read_text()
+        self.assertTrue(moved.startswith("# Decisions pending (for the owner): 2026-11-07 to 2026-11-12\n\nMoved out of \"Decisions "
+                                         "pending (for the owner)\" in `PROGRESS.md` word for word on 2026-12-10 by `python3 "
+                                         "tools/progress_fold.py --archive-pending`"))
+        self.assertTrue(moved.endswith("\n\n- **An old default (2026-11-07):** words.\n  - its sub-line.\n- **No day of its own:** goes "
+                                       "with the one above.\n\nMods row: n1109a-da-mods\n- Decided alone, yours to undo: "
+                                       "n1112a-da-named-late, its row named after the words. On 2026-12-01.\n"))
+        progress = (self.root / "PROGRESS.md").read_text()
+        self.assertIn("its second line, which stays too.\nDecisions dated 2026-11-07 to 2026-11-12 (3) moved word for word to "
+                      "`docs/history/decisions-pending-2026-11-07-to-12.md` on 2026-12-10.\n- (n1125b-da-newer)", progress)
+        self.assertEqual(sorted(ARCHIVE_PENDING.splitlines()),
+                         sorted([line for line in progress.splitlines() if not line.startswith("Decisions dated ")]
+                                + moved.split("\n\n", 2)[2].splitlines()))
+        self.assertFalse((self.root / "docs" / "history" / "ideas-2026-11-01.md").exists())
+
+    def test_a_day_given_moves_up_to_it_a_second_run_adds_to_the_same_file_and_nothing_is_said_once_moved(self):
+        self.assertEqual(0, self.run_main(["--archive-pending", "2026-11-08"])[0])
+        path = self.root / "docs" / "history" / "decisions-pending-2026-11-07.md"
+        self.assertTrue(path.is_file())
+        self.assertIn("n1112a-da-named-late", (self.root / "PROGRESS.md").read_text())
+        status, said = self.run_main(["--archive-pending", "2026-11-08"])
+        self.assertEqual(0, status)
+        self.assertIn("nothing to move: no bullet at the top of \"Decisions pending (for the owner)\" is dated before 2026-11-08", said)
+        # The same span again (the list put back by hand): added at the file's end, under the one head.
+        (self.root / "PROGRESS.md").write_text(ARCHIVE_PENDING)
+        self.assertEqual(0, self.run_main(["--archive-pending", "2026-11-08"])[0])
+        moved = path.read_text()
+        self.assertEqual(1, moved.count("# Decisions pending (for the owner): "))
+        self.assertEqual(2, moved.count("- **No day of its own:** goes with the one above."))
+
+    def test_a_bad_day_is_refused_before_anything_is_written(self):
+        self.assertEqual(2, self.run_main(["--archive-pending", "soon"])[0])
+        self.assertEqual(2, self.run_main(["--archive-pending", "2026-11-08", "more"])[0])
+        self.assertEqual(ARCHIVE_PENDING, (self.root / "PROGRESS.md").read_text())
         self.assertFalse((self.root / "docs").exists())
 
 
