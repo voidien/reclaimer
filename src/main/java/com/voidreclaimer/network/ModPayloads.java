@@ -6,7 +6,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
     /** Bumped whenever a codec changes (the owner's cp-protocol call), so a client on an older jar is refused at login. */
-    private static final String PROTOCOL_VERSION = "17";
+    private static final String PROTOCOL_VERSION = "18";
 
     private ModPayloads() {}
 
@@ -23,6 +23,7 @@ public final class ModPayloads {
         registrar.playToClient(FabricatorOrdersPayload.TYPE, FabricatorOrdersPayload.STREAM_CODEC, FabricatorOrdersPayload::handle);
         registrar.playToClient(FabricatorFarBlockPayload.TYPE, FabricatorFarBlockPayload.STREAM_CODEC, FabricatorFarBlockPayload::handle);
         registrar.playToClient(GhostsPayload.TYPE, GhostsPayload.STREAM_CODEC, GhostsPayload::handle);
+        registrar.playToServer(DisplayPointPayload.TYPE, DisplayPointPayload.STREAM_CODEC, DisplayPointPayload::handle);
         registrar.playToClient(ShipBalancePayload.TYPE, ShipBalancePayload.STREAM_CODEC, ShipBalancePayload::handle);
         registrar.playToServer(BalanceViewPayload.TYPE, BalanceViewPayload.STREAM_CODEC, BalanceViewPayload::handle);
         registrar.playToServer(ProbeAimPayload.TYPE, ProbeAimPayload.STREAM_CODEC, ProbeAimPayload::handle);

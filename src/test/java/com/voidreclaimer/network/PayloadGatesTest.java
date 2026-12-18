@@ -33,6 +33,7 @@ class PayloadGatesTest {
 
     /** Payloads with no gate token, each with why a spamming or lying client gains nothing. */
     static final Map<String, String> NO_GATE = Map.ofEntries(
+            Map.entry("DisplayPointPayload", "rate-limited in marks/display/DisplayPoints.allow (5 looks and 5 clicks a second a player), and every look or click is checked against the server's own scene and look before a computer hears it"),
             Map.entry("BalanceViewPayload", "sets one flag in a set by the player's id; the sends stay at BalanceSync's fixed rate, Mk II gated, however often it comes"),
             Map.entry("ProbeAimPayload", "acts only through the Probe menu open at that launcher, checked with stillValid; spectators refused"),
             Map.entry("FabricatorActionPayload", "acts only through the Fabricator menu open at that block, checked with stillValid; spectators refused"),

@@ -26,6 +26,13 @@ def main():
     counts = reachability.recipe_counts([{'outputs': ['minecraft:stick']}, {'outputs': ['create:cogwheel']}, {'outputs': ['create:shaft']}, {'outputs': []}])
     if dict(counts) != {'minecraft': 1, 'create': 2, '?': 1}:
         problems.append('recipes are not counted by the namespace of their first output: ' + str(dict(counts)))
+    graph = reachability.Graph.__new__(reachability.Graph)
+    graph.tags = {('fluid', 'void_reclaimer:coolant'): {'void_reclaimer:coolant_fluid'}, ('item', 'c:ingots'): {'minecraft:iron_ingot'}}
+    if graph.groups({'type': 'neoforge:tag', 'amount': 250, 'tag': 'void_reclaimer:coolant'}) != [{'fluid:void_reclaimer:coolant_fluid'}]:
+        problems.append('a NeoForge fluid tag ingredient is not read as its fluids: '
+                        + str(graph.groups({'type': 'neoforge:tag', 'amount': 250, 'tag': 'void_reclaimer:coolant'})))
+    if graph.groups({'tag': 'c:ingots'}) != [{'minecraft:iron_ingot'}]:
+        problems.append('an item tag ingredient is not read as its items')
     lines = open(os.path.join(ROOT, 'docs/reachability.md')).read().split('\n')
     if len(lines) < 3 or lines[2] != reachability.HEADER:
         problems.append('docs/reachability.md\'s third line is not the tool\'s header: run python3 tools/reachability.py')
