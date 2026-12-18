@@ -7,6 +7,7 @@ import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.shipcam.CameraRules;
+import com.voidreclaimer.shipcam.CameraTurn;
 import com.voidreclaimer.shipcam.HullCameraBlockEntity;
 import com.voidreclaimer.shipcam.LoadedCameras;
 import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
@@ -68,6 +69,13 @@ public final class CameraFeeds {
     /** Each SENSOR camera's picture, by the camera's place, and when each was last drawn. */
     private static final Map<Long, SensorPicture> SENSORS = new HashMap<>();
     private static final Map<Long, Long> SENSOR_DRAWN_AT = new HashMap<>();
+    /**
+     * Each watched camera's turn as this game draws it ({@code cam-turn}): yaw, pitch and zoom, eased each frame toward the target the
+     * server sent ({@link CameraTurn}); a camera first seen starts at its target.
+     */
+    private static final Map<Long, float[]> SHOWN = new HashMap<>();
+    /** When the turns were last eased, nanoseconds; 0 before the first frame. */
+    private static long easedAt;
     /** Sensor pictures no camera holds now, kept for the next one (at most {@link CameraFeedRules#SENSOR_MOST} in all). */
     private static final Deque<SensorPicture> SPARE_SENSORS = new ArrayDeque<>();
     /** The camera whose SENSOR picture each screen not fed live shows this frame, by the screen's place. */
@@ -130,6 +138,10 @@ public final class CameraFeeds {
             return;
         }
         float partial = delta.getGameTimeDeltaPartialTick(true);
+        long nanos = System.nanoTime();
+        // A long gap (a pause, a world load) eases at most a second's worth.
+        double seconds = easedAt == 0 ? 0 : Math.min(1.0, (nanos - easedAt) / 1e9);
+        easedAt = nanos;
         int cap = ClientConfig.CAMERA_LIVE_FEEDS.get();
         Vec3 eye = mc.player.getEyePosition(partial);
         List<CameraFeedRules.Want> wants = wants(mc, level, eye, partial);
@@ -137,12 +149,14 @@ public final class CameraFeeds {
         Map<Long, HullCameraBlockEntity> byKey = new HashMap<>();
         if (!wants.isEmpty()) {
             for (HullCameraBlockEntity camera : LoadedCameras.in(level)) {
-                Vec3 at = eyeOf(level, camera, partial).position;
                 long key = camera.getBlockPos().asLong();
+                ease(key, camera, seconds);
+                Vec3 at = eyeOf(level, camera, partial).position;
                 cameras.add(new CameraFeedRules.Camera(key, camera.existingId(), at.x, at.y, at.z));
                 byKey.put(key, camera);
             }
         }
+        SHOWN.keySet().retainAll(byKey.keySet());
         CameraFeedRules.Choice choice = CameraFeedRules.choose(wants, cameras, cap, CameraFeedRules.SENSOR_MOST);
         CameraFeedRules.Live live = choice.live();
         shows = live.shows();
@@ -162,7 +176,7 @@ public final class CameraFeeds {
             long cost = FrameCost.start();
             HullCameraBlockEntity camera = byKey.get(key);
             Eye at = eyeOf(level, camera, partial);
-            SENSORS.computeIfAbsent(key, k -> sensor()).draw(mc, level, at.position, at.turn, FOV, camera.range(), partial);
+            SENSORS.computeIfAbsent(key, k -> sensor()).draw(mc, level, at.position, at.turn, CameraTurn.fov(FOV, at.zoom), camera.range(), partial);
             SENSOR_DRAWN_AT.put(key, now);
             FrameCost.end(FrameCost.CAMERA_SENSOR, cost);
         }
@@ -242,6 +256,7 @@ public final class CameraFeeds {
         Eye eye = eyeOf(level, camera, partial);
         mc.getProfiler().push("void_reclaimer_camera_feed");
         try {
+            picture.fov(CameraTurn.fov(FOV, eye.zoom));
             // The player shows in a camera's picture, as anyone else would.
             picture.render(mc, level, mc.player, eye.position.x, eye.position.y, eye.position.z, eye.turn, camera.range(), true, delta);
         } finally {
@@ -249,21 +264,34 @@ public final class CameraFeeds {
         }
     }
 
-    /** Where a camera looks from, and its turn: from its block's face, turned with the vessel it is on. */
-    private record Eye(Vec3 position, Quaternionf turn) {}
+    /** Where a camera looks from, its turn and its zoom: from its block's face, turned by its computer and with the vessel it is on. */
+    private record Eye(Vec3 position, Quaternionf turn, float zoom) {}
+
+    /** Eases the turn this game draws for {@code camera} toward the target the server sent, by {@code seconds}' worth. */
+    private static void ease(long key, HullCameraBlockEntity camera, double seconds) {
+        float[] shown = SHOWN.get(key);
+        if (shown == null) {
+            SHOWN.put(key, new float[] {camera.turnYaw(), camera.turnPitch(), camera.zoom()});
+            return;
+        }
+        shown[0] = CameraTurn.easeAngle(shown[0], camera.turnYaw(), seconds);
+        shown[1] = CameraTurn.easeAngle(shown[1], camera.turnPitch(), seconds);
+        shown[2] = CameraTurn.easeZoom(shown[2], camera.zoom(), seconds);
+    }
 
     private static Eye eyeOf(ClientLevel level, HullCameraBlockEntity camera, float partial) {
         BlockPos pos = camera.getBlockPos();
         Direction facing = camera.facing();
         Vec3 local = Vec3.atCenterOf(pos).add(facing.getStepX() * EYE_OUT, facing.getStepY() * EYE_OUT, facing.getStepZ() * EYE_OUT);
         float[] look = CameraFeedRules.lookOf(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+        float[] shown = SHOWN.getOrDefault(pos.asLong(), new float[] {camera.turnYaw(), camera.turnPitch(), camera.zoom()});
         Pose3dc pose = pose(level, pos, partial);
         if (pose == null) {
-            return new Eye(local, CameraFeedRules.worldTurn(null, look[0], look[1]));
+            return new Eye(local, CameraFeedRules.worldTurn(null, look[0], look[1], shown[0], shown[1]), shown[2]);
         }
         Quaterniondc turn = pose.orientation();
-        return new Eye(pose.transformPosition(local),
-                CameraFeedRules.worldTurn(new Quaternionf((float) turn.x(), (float) turn.y(), (float) turn.z(), (float) turn.w()), look[0], look[1]));
+        return new Eye(pose.transformPosition(local), CameraFeedRules.worldTurn(new Quaternionf((float) turn.x(), (float) turn.y(), (float) turn.z(),
+                (float) turn.w()), look[0], look[1], shown[0], shown[1]), shown[2]);
     }
 
     /** The drawn pose of the vessel the block at {@code pos} is on, or null off a vessel. */
@@ -295,6 +323,8 @@ public final class CameraFeeds {
     /** Lets go of everything at once (leaving the world, or the reset); the pictures' framebuffers are freed on the render thread. */
     private static void clear() {
         SEEN.clear();
+        SHOWN.clear();
+        easedAt = 0;
         shows = Map.of();
         sensorShows = Map.of();
         DRAWN_AT.clear();

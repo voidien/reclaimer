@@ -599,7 +599,7 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `getEnergyUse()` | Forge Energy it uses each tick while it shines |
 
 ## Hull Camera (`HullCameraPeripheral`)
-A small camera on any face of a vessel, station or rock, looking out from the face it sits on. Each has an id, a whole number unique in the world, given when it is placed and kept when its vessel is assembled or set down; a camera broken and placed again is a new one with a new id. Turn and zoom come later (the camera plan's `cam-turn`).
+A small camera on any face of a vessel, station or rock, looking out from the face it sits on. Each has an id, a whole number unique in the world, given when it is placed and kept when its vessel is assembled or set down; a camera broken and placed again is a new one with a new id. A computer turns it up to 60 degrees each way from the way it faces and zooms it 1x to 4x; the camera keeps what it was set to, and each player's picture turns there at 30 degrees a second.
 
 | Function | Returns |
 |---|---|
@@ -609,6 +609,10 @@ A small camera on any face of a vessel, station or rock, looking out from the fa
 | `getFacing()` | the way it looks, as a side's name (`up`, `north`, ...); aboard a vessel, in the vessel's own frame |
 | `getRange()` | how far it sees, in blocks: its own range, or the config's `hullCamera.cameraDefaultRange` (64) until one is set |
 | `setRange(blocks)` | sets how far it sees, kept between 1 and the config's `hullCamera.cameraRangeLimit` (96); returns the range it took |
+| `turn(yaw, pitch)` | turns it `yaw` degrees right of the way it faces (left below 0) and `pitch` up (down below 0), each kept between -60 and 60, as its picture sees right and up (aboard a vessel, with the vessel); returns the yaw and pitch it took |
+| `getTurn()` | the yaw and pitch it was last turned to (0, 0 until turned): what it was set to, which a picture may still be turning toward |
+| `setZoom(zoom)` | sets its zoom, kept between 1 (its whole view) and 4 (a quarter of it across); returns the zoom it took |
+| `getZoom()` | its zoom, 1 until set |
 
 ## Video Screen (`VideoScreenPeripheral`)
 A plain screen that shows a Hull Camera's picture. Screens placed side by side in one plane, facing the same way, join into one screen up to 8 wide by 6 high, as CC monitors do, and the joined screen shows one camera, its feed; any screen of it answers for all of it. A linked Feed Card used on it sets the feed too. Until the camera plan's `cam-feeds` brings the video, it shows only the camera's number, or NO FEED.
