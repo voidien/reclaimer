@@ -65,6 +65,12 @@ run known-issues python3 tools/known_issues.py --check
 if [ "${1:-}" = "all" ] || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
     run known-issues-tool python3 tools/test_known_issues.py
 fi
+# The index of the found CC scripts is built from the scripts and LuaProgramsTest, and CC_PERIPHERALS.md's table of them is held to it
+# (n1201c-found-scripts-index): a script added, moved or broken with the index not built again, or the table not told, fails here.
+run found-scripts python3 tools/found_scripts.py --check
+if [ "${1:-}" = "all" ] || touches '^tools/(found_scripts|test_found_scripts)'; then
+    run found-scripts-tool python3 tools/test_found_scripts.py
+fi
 # A warning, never a failure (the owner's answer n1201a-d-big-docs, 2026-12-01): a range read brings a long line in whole, so a design doc
 # line over 3,000 characters is named, in the design docs this branch changed, or in all of them for "all".
 design=$(grep -E '^docs/design/[^/]+\.md$' <<< "$changed" || true)

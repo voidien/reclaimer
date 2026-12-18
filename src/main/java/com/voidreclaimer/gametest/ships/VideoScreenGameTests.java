@@ -402,6 +402,119 @@ public final class VideoScreenGameTests {
     }
 
     /** The place of plane cell ({@code column}, {@code row}) of a wall facing south whose bottom-left screen is at {@code pos}. */
+    /** The real computer of {@link #aRealComputerDrawsOnTheJoinedScreenAboveItOverItsPicture}. */
+    private static final int REAL_SCREEN_SCENE = 1_296_001;
+
+    /**
+     * A real computer under the right-hand screen of a joined screen two wide (cam-screen-display): {@code display.list()} names it
+     * {@code "top"}, its handle is a public 2D display of the whole joined screen, 64 by 32 pixels; a layer made without
+     * {@code public = true} is {@code private}; a public one in shares takes a text and a gauge; a camera {@code feed}, a kind it lacks and
+     * a frame it lacks are {@code unsupported}; a batch with one bad object puts nothing. The scene is kept by the bottom-left screen, which
+     * draws the picture, and rides its update tag, never its save. Joining another screen lets it go; so does the computer going.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_screen")
+    public static void aRealComputerDrawsOnTheJoinedScreenAboveItOverItsPicture(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_296_000, 80, 0);
+        BlockPos left = at.above().west(), right = at.above(), third = at.above().east();
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, left, 3, 1);
+            place(level, left, Direction.SOUTH);
+            place(level, right, Direction.SOUTH);
+            assertCell(helper, level, right, 2, 1, 1, 0, CameraRules.NO_ID, "the right screen of two");
+            com.voidreclaimer.shipcam.ScreenJoin.setFeed(screen(level, right), 41);
+            dan200.computercraft.api.filesystem.WritableMount folder;
+            try {
+                dan200.computercraft.api.filesystem.WritableMount own = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(
+                        level.getServer(), "computer/" + REAL_SCREEN_SCENE, 1_000_000L);
+                com.voidreclaimer.gametest.cc.CCRealComputerGameTests.forgetWhole(own, "drawn.txt");
+                folder = com.voidreclaimer.gametest.cc.CCRealComputerGameTests.startComputerWith(helper, level, at, REAL_SCREEN_SCENE,
+                        com.voidreclaimer.gametest.cc.CCRealComputerGameTests.WRITE_WHOLE + """
+                        local said = {}
+                        local function note(...)
+                          local got = table.pack(...)
+                          local out = {}
+                          for i = 1, got.n do out[i] = tostring(got[i]) end
+                          said[#said + 1] = table.concat(out, " ")
+                        end
+                        note(table.concat(display.list(), ","))
+                        local screen = display.get("top")
+                        note(screen.getType())
+                        local caps = screen.getCapabilities()
+                        note(caps.dimensions, table.concat(caps.kinds, ","), table.concat(caps.frames, ","), table.concat(caps.units, ","), caps.public)
+                        local size = screen.getSize()
+                        note(size.width, size.height, size.wide, size.high)
+                        note(screen.setLayer("hidden", {}))
+                        note(screen.setLayer("ui", { public = true, units = "0..1" }))
+                        note(screen.put("ui", "title", { kind = "text", text = "DOCK 3", x = 0.05, y = 0.1, colour = "lime" }))
+                        note(screen.put("ui", "fuel", { kind = "gauge", x = 0.05, y = 0.6, w = 0.9, value = 0.5, label = "Fuel" }))
+                        note(screen.put("ui", "cam", { kind = "feed", camera = 41 }))
+                        note(screen.put("ui", "ring", { kind = "circle" }))
+                        note(screen.setLayer("ui", { frame = "world" }))
+                        note(screen.setLayer("ui", { units = "cells" }))
+                        note(screen.putAll("ui", { box = { kind = "rect", w = 0.5, h = 0.5, fill = false }, zz = { kind = "rect", w = -1 } }))
+                        note(screen.setLayer("ui", { public = false }))
+                        note(peripheral.wrap("top").getFeed())
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (java.io.IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            dan200.computercraft.api.filesystem.WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        com.voidreclaimer.gametest.cc.CCRealComputerGameTests.pace();
+                        try {
+                            helper.assertTrue(written.exists("drawn.txt"), "the program has not drawn yet");
+                        } catch (java.io.IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        String said;
+                        try {
+                            said = com.voidreclaimer.gametest.cc.CCRealComputerGameTests.read(written, "drawn.txt").strip();
+                        } catch (java.io.IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                            return;
+                        }
+                        helper.assertTrue(said.equals(String.join("\n", "top", "void_reclaimer:video_screen",
+                                        "2 text,rect,line,gauge screen pixels,0..1 true", "64 32 2 1", "false private", "true", "true", "true",
+                                        "false unsupported", "false unsupported", "false unsupported", "false unsupported", "false bad_object zz",
+                                        "false private", "41")),
+                                "the program's calls said:\n" + said);
+                        VideoScreenBlockEntity origin = screen(level, left);
+                        var layers = origin.scene().layers().get(REAL_SCREEN_SCENE);
+                        helper.assertTrue(layers != null && layers.keySet().equals(java.util.Set.of("ui")),
+                                "the bottom-left screen keeps only the public layer: " + origin.scene().layers());
+                        helper.assertTrue(java.util.List.copyOf(layers.get("ui").objects().keySet()).equals(java.util.List.of("title", "fuel")),
+                                "the public layer holds " + layers.get("ui").objects().keySet());
+                        helper.assertTrue(layers.get("ui").options().share(), "the layer is not in shares");
+                        helper.assertTrue(screen(level, right).scene().isEmpty(), "the screen beside the computer kept a scene of its own");
+                        byte[] sent = origin.getUpdateTag(level.registryAccess()).getByteArray("scene");
+                        helper.assertTrue(com.voidreclaimer.shipcam.ScreenScene.decode(sent).equals(origin.scene().layers()),
+                                "the update tag carries another scene: " + com.voidreclaimer.shipcam.ScreenScene.decode(sent));
+                        helper.assertTrue(!origin.saveWithoutMetadata(level.registryAccess()).contains("scene"), "the scene was saved");
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(screen(level, left).scene().isEmpty(), "the scene outlived its computer"))
+                    .thenExecute(() -> {
+                        // A scene a joined screen keeps goes when it joins another screen: its size and bottom-left screen change.
+                        VideoScreenBlockEntity origin = screen(level, left);
+                        origin.editScene(scene -> scene.setLayer(5, 0, "kept", com.voidreclaimer.shipcam.ScreenObjects.options(null).value(),
+                                new com.voidreclaimer.shipcam.ScreenScene.Limits(4, 4)));
+                        helper.assertTrue(!origin.scene().isEmpty(), "the scene took no layer");
+                        place(level, third, Direction.SOUTH);
+                        assertCell(helper, level, left, 3, 1, 0, 0, 41, "the left screen of three");
+                        helper.assertTrue(screen(level, left).scene().isEmpty(), "the scene outlived its joined screen's join: "
+                                + screen(level, left).scene().layers());
+                        clear(level, left, 3, 1);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     static BlockPos at(BlockPos pos, int column, int row) {
         return pos.east(column).above(row);
     }

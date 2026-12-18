@@ -79,6 +79,7 @@ public final class WarmRuns {
             "com.voidreclaimer.marks.ar.ProgramAr",
             "com.voidreclaimer.ship.balance.BalanceSync",
             "com.voidreclaimer.display.HoloSceneTarget",
+            "com.voidreclaimer.shipcam.ScreenDisplay",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.OrbitBurn",
