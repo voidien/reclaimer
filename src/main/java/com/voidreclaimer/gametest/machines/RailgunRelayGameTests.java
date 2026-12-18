@@ -261,4 +261,47 @@ public final class RailgunRelayGameTests {
         helper.assertTrue(!tag.contains("relay") && RailgunFlight.CODEC.parse(ops, tag).getOrThrow().relay().isEmpty(), "a flight through no relay saved as " + tag);
         helper.succeed();
     }
+
+    /**
+     * A settled flight dropped at a save leaves the disk with that save, not at the next one (relay-fail-saved-now): NeoForge fires the
+     * save event after the level's data is written, so the list on the disk still held it, and a crash after the crate was emptied made a
+     * full crate again. A batch of its own, since the save event it fires drops every settled flight in the level.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "railgun_settled_save")
+    public static void aSettledFlightLeavesTheDiskWithTheSaveThatDropsIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        UUID id = UUID.randomUUID();
+        RailgunFlight settled = new RailgunFlight(id, java.util.List.of(), new SensorLink(GlobalPos.of(space.dimension(), new BlockPos(0, 80, 0)), Vec3.ZERO),
+                Optional.empty(), Vec3.ZERO, 0L, 0L, Optional.empty(), 1L);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getGameTime() > 1L + 400L, "the game time has not passed a flight's settling yet"))
+                .thenExecute(() -> {
+                    java.util.List<RailgunFlight> flights = new java.util.ArrayList<>(RailgunFlights.of(space));
+                    flights.add(settled);
+                    space.setData(ModAttachments.RAILGUN_FLIGHTS, java.util.List.copyOf(flights));
+                    com.voidreclaimer.gametest.RestartTests.saveLevelData(space);
+                    helper.assertTrue(onDisk(space).contains(id), "the settled flight never reached the disk to be dropped from it");
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Save(space));
+                    helper.assertFalse(RailgunFlights.of(space).stream().anyMatch(flight -> flight.id().equals(id)), "the save did not drop the settled flight");
+                    helper.assertFalse(onDisk(space).contains(id), "the save dropped the settled flight, but the disk still holds it");
+                })
+                .thenSucceed();
+    }
+
+    /** The ids of the flights in {@code level}'s list on the disk. */
+    private static java.util.Set<UUID> onDisk(ServerLevel level) {
+        java.nio.file.Path file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(),
+                level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data/neoforge_data_attachments.dat");
+        try {
+            net.minecraft.nbt.CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            net.minecraft.nbt.Tag list = root.getCompound("data").get("void_reclaimer:railgun_flights");
+            if (list == null) {
+                return java.util.Set.of();
+            }
+            return RailgunFlight.CODEC.listOf().parse(net.minecraft.nbt.NbtOps.INSTANCE, list).getOrThrow().stream().map(RailgunFlight::id)
+                    .collect(java.util.stream.Collectors.toSet());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("could not read " + file, e);
+        }
+    }
 }

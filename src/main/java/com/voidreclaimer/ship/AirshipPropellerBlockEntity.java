@@ -17,8 +17,16 @@ import net.minecraft.world.level.block.state.BlockState;
 public class AirshipPropellerBlockEntity extends BasePropellerBlockEntity {
     /** A computer's share of the push, 0 to 1, while it holds it ({@code setPower}); not saved. */
     private final ComputerHold<Double> computer = new ComputerHold<>();
-    /** The share of the push it gives now: the holding computer's, else all of it. Set on the server, read by Sable's physics tick. */
+    /**
+     * The share of the push it gives now: the holding computer's, else all of it. Set on the server, read by Sable's physics tick; sent to
+     * the client in the block's update packet, so the goggles' thrust line, which reads {@link #getThrust} there, scales too (known issue
+     * {@code prop-share-client}).
+     */
     private volatile double share = 1.0;
+    /** Whether the share changed since the client was last told: the next server tick sends it. */
+    private volatile boolean shareChanged;
+    /** The update packet's key for the share; only in client packets, never saved. */
+    private static final String SHARE_KEY = "void_reclaimer_share";
 
     public AirshipPropellerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.AIRSHIP_PROPELLER.get(), pos, state);
@@ -42,15 +50,23 @@ public class AirshipPropellerBlockEntity extends BasePropellerBlockEntity {
         return computer.isHeld();
     }
 
-    /** The share of its push it gives now, 0 to 1: a computer's, else all of it. */
+    /** The share of its push it gives now, 0 to 1: a computer's, else all of it (on a client, the last share the server sent). */
     public double share() {
         refreshShare();
         return share;
     }
 
+    /** The server's share from its computer; a client's copy keeps what the server sent, as it holds no computer. */
     private void refreshShare() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
         Double held = computer.held();
-        share = held == null ? 1.0 : held;
+        double now = held == null ? 1.0 : held;
+        if (now != share) {
+            share = now;
+            shareChanged = true;
+        }
     }
 
     /** Each server tick, a computer that went gives the push back in full. */
@@ -59,6 +75,10 @@ public class AirshipPropellerBlockEntity extends BasePropellerBlockEntity {
         super.tick();
         if (level != null && !level.isClientSide) {
             refreshShare();
+            if (shareChanged) {
+                shareChanged = false;
+                sendData();
+            }
         }
     }
 
@@ -66,6 +86,22 @@ public class AirshipPropellerBlockEntity extends BasePropellerBlockEntity {
     @Override
     public double getThrust() {
         return super.getThrust() * share;
+    }
+
+    @Override
+    protected void write(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        if (clientPacket) {
+            tag.putDouble(SHARE_KEY, share);
+        }
+    }
+
+    @Override
+    protected void read(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(tag, registries, clientPacket);
+        if (clientPacket && tag.contains(SHARE_KEY)) {
+            share = Math.max(0.0, Math.min(1.0, tag.getDouble(SHARE_KEY)));
+        }
     }
 
     @Override

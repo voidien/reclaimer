@@ -160,6 +160,10 @@ class Graph:
             return [any_of] if any_of else []
         if 'item' in value:
             return [{value['item']}]
+        if value.get('type') == 'neoforge:tag':
+            # NeoForge's fluid tag ingredient (Coolant in the Dyson truss and the Quantum Receiver since heater-coke-coolant): an item
+            # tag has no type. Read as an item tag it found no item and the page showed a hole that was not there.
+            return [{'fluid:' + f for f in self.expand('fluid', value['tag'])} or {'#fluid:' + value['tag']}]
         if 'tag' in value:
             return [self.expand('item', value['tag']) or {'#' + value['tag']}]
         if 'fluid' in value:
