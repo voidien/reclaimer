@@ -77,11 +77,13 @@ top.put("status", "fuel", { kind = "box", w = 0.2, h = 0.5, d = 0.2, colour = "o
 A Holo Projector on a side of the computer is a display named by that side, as `peripheral.getNames()` gives it (`"top"`, `"left"`, ...): `display.list()` lists it and `display.get("top")` gives its handle (one reached through a wired modem is not listed yet). Its scene is seen by everyone near, so it is public: a layer is made only with `public = true`, and a `setLayer` that would make or keep a private one is `false, "private"`. The projector's own functions and modes stay as they are: the scene is drawn only while its mode is `scene` (`setMode("scene")`); layers put in another mode are kept and drawn once it is.
 
 - `getType()`: `"void_reclaimer:holo_projector"`
-- `getCapabilities()`: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true`: a `feed` is `"unsupported"`, as it would show a camera's view to everyone near
+- `getCapabilities()`: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "feed" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true`
 - `getSize()`: `{ x = 4, y = 4, z = 4, scale }`: the box a scene is meant for, in the projector's blocks, and the projector's scale; `nil` once the projector has left the computer's side
 - `getLimits()`: `{ objects, triangles, layers, rate }`, the world's numbers (`cc.arShapes`, `cc.arTriangles`, `cc.arGroups`, `cc.arRate`): objects, triangles and layers for each computer on each projector, the rate for each computer over all its projectors
 
 A layer's frame is `"projector"` (the only one; any other is `"unsupported"`): its `x, y, z` are blocks from the top of the projector's beam (`setHeight`), turned with the block's facing and grown with `setScale`. `yaw`, `pitch`, `roll`, `scale` and `shown` are the world's. The scene is never saved: it goes when the computer stops or reboots, when the projector leaves its side or unloads, and with `clear()`; a program redraws it.
+
+A `feed` (a Hull Camera's picture, as on the world) is shown only from a camera on the projector's own vessel (the ship or station grid it is built into), since everyone near sees it: `put` or `putAll` of one is `false, "no_vessel"` on a projector in the plain world and `false, "not_aboard"` for a camera on another vessel, in the plain world or not loaded (two cameras of one id, a copy: each must be aboard). A feed already put whose camera leaves the vessel (broken, unloaded, split off) shows "CAMERA n" on its dark panel until it is back. It counts toward the player's live feeds as a Video Screen does.
 
 ```lua
 local holo = display.get("top")
