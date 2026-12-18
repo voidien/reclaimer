@@ -160,4 +160,16 @@ class HatchMeshTest {
         assertFalse(mesh.hidden(Integer.MAX_VALUE));
         assertTrue(mesh.hidden(Integer.MIN_VALUE + SETTLE - 2));
     }
+
+    @Test
+    void framesSinceBuiltCountsOnlyABuildOfThePresentHandOff() {
+        HatchMesh mesh = new HatchMesh();
+        assertEquals(-1, mesh.framesSinceBuilt(50), "no build has read a new hatch");
+        mesh = inAMeshBuiltAt(40);
+        assertEquals(7, mesh.framesSinceBuilt(47));
+        assertTrue(mesh.leave(false, 100L));
+        assertEquals(-1, mesh.framesSinceBuilt(47), "the build read the hand-off before the door set off");
+        mesh.snapshot().built(60);
+        assertEquals(2, mesh.framesSinceBuilt(62));
+    }
 }
