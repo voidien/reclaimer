@@ -56,7 +56,7 @@ import org.lwjgl.system.MemoryUtil;
  * and AR"; the {@code ar-render} PR): {@link ArClientScenes#mirror()}'s shown layers, each in its frame ({@link ArSpace}), at
  * {@code AFTER_TRANSLUCENT_BLOCKS} through NeoForge's render event (no Sodium mixins). Boxes, spheres, cylinders, lines and arrows as their
  * unit meshes ({@link ArMeshes}), each in its colour and alpha, a {@code through} one over blocks; text by the font, facing the viewer. A
- * mesh draws nothing yet ({@code ar-mesh}). A ghost block draws as its block state's model and a ghost item as its item's model as in an
+ * mesh as its own triangles from both sides, each shaded by its normal ({@link ArMeshes#program}; the {@code ar-mesh} PR). A ghost block draws as its block state's model and a ghost item as its item's model as in an
  * inventory, facing the viewer, both on the block atlas in their colour and alpha ({@link ArGhosts}, {@link ArRenderTypes#GHOSTS}; the
  * {@code ar-ghosts} PR); an id this game does not know draws nothing. A shape whose place lies farther than
  * {@code cc.arDistance} from the player is not drawn. Hidden with the HUD (F1). Nothing is done while the mirror is empty, and a frame
@@ -68,7 +68,8 @@ import org.lwjgl.system.MemoryUtil;
  * draw a render type ({@link ArInstances}, {@link ArInstanced}; the {@code ar-instancing} PR), so a changed layer sends a few bytes a shape
  * and no vertices. A shape's shade comes from its unit mesh alone, so it keeps. The render types sort nothing, and instances are drawn in
  * the layer's order, so a kept layer draws its see-through shapes in the order the buffer source did. A layer the distance cuts through is drawn shape by shape, each checked, as
- * before; text is drawn by the font each frame, and ghost blocks and items by their models each frame. Render thread only.
+ * before; text is drawn by the font each frame, ghost blocks and items by their models each frame, and a mesh, not a unit mesh, from its
+ * kept triangles each frame. Render thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ArRenderer {
@@ -247,7 +248,7 @@ public final class ArRenderer {
      * A layer's shapes on the graphics card, in the layer's own space, as instances of the unit meshes ({@link ArInstances}): one buffer
      * (-1 for none) with the instances behind blocks first and those over them ({@code through}) after, how many of each and the vertices
      * each one's draw needs; the sphere round their places, for the distance cut; whether the layer has shapes drawn each frame and never
-     * kept: text, by the font, and ghost blocks and items, by their models. Freed on the render thread.
+     * kept: text, by the font, ghost blocks and items, by their models, and meshes, by their own triangles. Freed on the render thread.
      */
     private record LayerMesh(int buffer, int behind, int over, int behindVertices, int overVertices, @Nullable double[] bound,
             boolean perFrame) {
@@ -328,10 +329,12 @@ public final class ArRenderer {
         if (RenderSystem.isOnRenderThread()) {
             CACHE.clear();
             ArGhosts.clear();
+            ArMeshes.forget();
         } else {
             RenderSystem.recordRenderCall(() -> {
                 CACHE.clear();
                 ArGhosts.clear();
+                ArMeshes.forget();
             });
         }
     }
@@ -349,31 +352,36 @@ public final class ArRenderer {
         return buffers;
     }
 
-    /** Draws a shape from its unit mesh (an arrow's shaft and head); false for one drawn as nothing. */
+    /** Draws a shape from its unit mesh (an arrow's shaft and head), or a program's mesh as its own triangles; false for one drawn as nothing. */
     private static boolean shape(ArShape shape, Vec3 cam, MultiBufferSource out) {
+        if (shape.form() instanceof ArShape.Mesh program) {
+            ArMeshes.Program drawn = ArMeshes.program(program);
+            emit(out.getBuffer(shape.through() ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES), drawn.triangles(), drawn.shade(), cam, shape,
+                    SHAPE.identity());
+            return true;
+        }
         float[] mesh = ArMeshes.mesh(shape.kind());
         if (mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
             return false;
         }
         VertexConsumer consumer = out.getBuffer(shape.through() ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES);
-        emit(consumer, mesh, cam, shape);
+        emit(consumer, mesh, ArMeshes.shade(mesh), cam, shape, SHAPE);
         if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
-            emit(consumer, ArMeshes.CONE, cam, shape);
+            emit(consumer, ArMeshes.CONE, ArMeshes.shade(ArMeshes.CONE), cam, shape, SHAPE);
         }
         return true;
     }
 
-    /** {@code mesh} through {@link #LAYER} and {@link #SHAPE}, seen from {@code cam}. */
-    private static void emit(VertexConsumer consumer, float[] mesh, Vec3 cam, ArShape shape) {
+    /** {@code mesh} through {@link #LAYER} and {@code toLayer} ({@link #SHAPE}), seen from {@code cam}. */
+    private static void emit(VertexConsumer consumer, float[] mesh, float[] shade, Vec3 cam, ArShape shape, Matrix4d toLayer) {
         // In doubles until the camera is taken off, so a shape far out in the world keeps its place.
-        Matrix4d toCamera = SHAPE.mulLocal(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
+        Matrix4d toCamera = toLayer.mulLocal(LAYER).translateLocal(-cam.x, -cam.y, -cam.z);
         DRAW.set(VIEW).mul(SHAPE_F.set(toCamera));
-        vertices(consumer, mesh, shape);
+        vertices(consumer, mesh, shade, shape);
     }
 
-    /** {@code mesh} through {@link #DRAW}, each triangle in the shape's colour, shaded. */
-    private static void vertices(VertexConsumer consumer, float[] mesh, ArShape shape) {
-        float[] shade = ArMeshes.shade(mesh);
+    /** {@code mesh} through {@link #DRAW}, each triangle in the shape's colour, shaded by {@code shade}. */
+    private static void vertices(VertexConsumer consumer, float[] mesh, float[] shade, ArShape shape) {
         int colour = shape.colour();
         float red = (colour >> 16 & 0xFF) / 255f;
         float green = (colour >> 8 & 0xFF) / 255f;
@@ -502,16 +510,22 @@ public final class ArRenderer {
                         shape.through() ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
                 continue;
             }
+            if (shape.form() instanceof ArShape.Mesh program) {
+                ArMeshes.Program drawn = ArMeshes.program(program);
+                DRAW.set(pose);
+                vertices(out.getBuffer(shape.through() ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES), drawn.triangles(), drawn.shade(), shape);
+                continue;
+            }
             float[] mesh = ArMeshes.mesh(shape.kind());
             if (mesh == null || !ArMeshes.shapeToLayer(shape.form(), SHAPE)) {
                 continue;
             }
             VertexConsumer consumer = out.getBuffer(shape.through() ? ArRenderTypes.THROUGH : ArRenderTypes.SHAPES);
             DRAW.set(pose).mul(SHAPE_F.set(SHAPE));
-            vertices(consumer, mesh, shape);
+            vertices(consumer, mesh, ArMeshes.shade(mesh), shape);
             if (shape.form() instanceof ArShape.Line line && ArMeshes.headToLayer(line, SHAPE)) {
                 DRAW.set(pose).mul(SHAPE_F.set(SHAPE));
-                vertices(consumer, ArMeshes.CONE, shape);
+                vertices(consumer, ArMeshes.CONE, ArMeshes.shade(ArMeshes.CONE), shape);
             }
         }
     }

@@ -124,11 +124,12 @@ class ArLayerCacheTest {
     }
 
     @Test
-    void textAndGhostsAreDrawnEachFrameAndTheRestKept() {
+    void textGhostsAndMeshesAreDrawnEachFrameAndTheRestKept() {
         ResourceLocation stone = ResourceLocation.parse("minecraft:stone");
         assertTrue(ArGhosts.perFrame(new ArShape.Block(0, 0, 0, stone, Map.of())));
         assertTrue(ArGhosts.perFrame(new ArShape.Item(0, 0, 0, stone, 0.5)));
         assertTrue(ArGhosts.perFrame(new ArShape.Text(0, 0, 0, "hi", 1)));
+        assertTrue(ArGhosts.perFrame(new ArShape.Mesh(List.of(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f))), "a mesh is not a unit mesh");
         for (ArShape.Form kept : List.<ArShape.Form>of(new ArShape.Box(0, 0, 0, 1, 1, 1), new ArShape.Sphere(0, 0, 0, 1))) {
             assertFalse(ArGhosts.perFrame(kept));
         }
