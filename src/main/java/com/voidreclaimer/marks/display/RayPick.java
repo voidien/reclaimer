@@ -39,6 +39,8 @@ public final class RayPick {
             case ArShape.Cylinder c -> cylinder(c, ox, oy, oz, dx, dy, dz);
             case ArShape.Line l -> capsule(l.x(), l.y(), l.z(), l.x2(), l.y2(), l.z2(), Math.max(THINNEST, l.width()) / 2, ox, oy, oz, dx, dy, dz);
             case ArShape.Mesh m -> mesh(m.triangles(), ox, oy, oz, dx, dy, dz);
+            // A flat panel: a box as thin as the thinnest line, so a look along its face still finds it.
+            case ArShape.Feed f -> box(f.x(), f.y(), f.z(), f.w() / 2, f.h() / 2, THINNEST / 2, ox, oy, oz, dx, dy, dz);
         };
     }
 

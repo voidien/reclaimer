@@ -1,5 +1,7 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.client.render.camera.CameraFeeds;
+import com.voidreclaimer.client.render.camera.FeedPanel;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
 import com.voidreclaimer.client.ClientResets;
@@ -13,13 +15,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The program area (docs/design/ui.md, "HUD Link"; the {@code hud-link-cc} PR): what the player's computers draw on the {@code "hud"}
  * display (the {@code display} API), a panel each ({@link HudPanelsPayload}), in one column against the screen's right edge ({@link ProgramPanelsLayout}). It starts under
  * the top pieces that reach its column (the signal bars, the map, the swarm's lines, the top centre's; {@link HudKeepOut#topPiecesBottom})
  * and ends over the vessel's cluster and vanilla's stacks over the hotbar's right half, where nothing else of the HUD stands; each panel is
- * a dim plate with the computer's label in cyan over its lines and gauges. It claims its box, so the marks and their labels keep out of it.
+ * a dim plate with the computer's label in cyan over its lines and gauges, and the camera feed it shows under them ({@code cam-display-feed}:
+ * the live picture, else SENSOR, else "CAMERA n", as a Video Screen). It claims its box, so the marks and their labels keep out of it.
  * Shown only while the body's core carries a HUD Link (the server sends nothing without one, and clears what it sent when the Link comes
  * out); {@code program_panels} in {@code hud.hiddenLayers} hides it.
  */
@@ -72,6 +76,7 @@ public final class ProgramPanelsLayer {
             return;
         }
         int left = right - placed.width();
+        Vec3 eye = player.getEyePosition(deltaTracker.getGameTimeDeltaPartialTick(true));
         for (ProgramPanelsLayout.Plate plate : placed.plates()) {
             HudPlate.draw(graphics, left, plate.top(), right, plate.bottom());
         }
@@ -92,12 +97,23 @@ public final class ProgramPanelsLayer {
                         graphics.fill(left, barTop, left + filled, barTop + ProgramPanelsLayout.BAR, colour);
                     }
                 }
+                case FEED -> {
+                    // Watched on the HUD wherever its camera is: told each frame it is drawn, so it counts toward the cap.
+                    long key = CameraFeeds.watched(new HudFeed(row.camera()), row.camera(), eye.x, eye.y, eye.z, null);
+                    FeedPanel.drawGui(graphics, key, row.camera(), left, row.y() + ProgramPanelsLayout.FEED_GAP, right, row.y() + row.height());
+                }
             }
         }
         int first = placed.plates().getFirst().top();
-        int last = placed.rows().getLast().y() + ProgramPanelsLayout.GAUGE_ROW;
+        int last = placed.rows().getLast().y() + Math.max(ProgramPanelsLayout.GAUGE_ROW, placed.rows().getLast().height());
         HudKeepOut.claim("program_panels", graphics, left - HudPlate.PAD, first - HudPlate.PAD, guiWidth, last + HudPlate.PAD);
     }
+
+    /**
+     * Whose a feed on the HUD is ({@link CameraFeeds#watched}): one key a camera, so two panels showing one camera share its picture
+     * as two screens do.
+     */
+    private record HudFeed(int camera) {}
 
     /** A program's colour made solid, or {@code otherwise} for none. */
     private static int colour(int programs, int otherwise) {

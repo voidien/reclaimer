@@ -128,6 +128,39 @@ class ProgramPanelsTest {
         assertEquals(0, rate.remembered());
     }
 
+    /**
+     * A feed on the {@code "hud"} display ({@code cam-display-feed}): the panel's one picture, so a second feed object is {@code taken}
+     * while the first one may change camera; it counts toward no line or gauge, even with all 16 lines and 8 gauges used; hiding its layer
+     * takes it off the panel and showing puts it back; removing it leaves the panel with none; and the panel's feed goes to the client.
+     */
+    @Test
+    void aFeedIsThePanelsOnePictureAndCountsTowardNoLine() {
+        ProgramPanels panels = new ProgramPanels();
+        for (int i = 1; i <= LINES; i++) {
+            assertNull(line(panels, 1, 1, i, "line " + i));
+        }
+        for (int i = 1; i <= GAUGES; i++) {
+            assertNull(gauge(panels, 1, i, "g" + i, 0.5f));
+        }
+        assertNull(object(panels, 1, 1, "view", new HudScene.Feed(12)), "a feed counted toward the full lines or gauges");
+        assertEquals(12, panels.panels().getFirst().feed());
+        assertEquals(LINES, panels.lines(), "a feed took a line");
+        assertEquals(ProgramPanels.TAKEN, object(panels, 1, 1, "second", new HudScene.Feed(13)), "a second picture on one panel");
+        assertNull(object(panels, 1, 1, "view", new HudScene.Feed(14)), "the feed could not change camera");
+        assertEquals(14, panels.panels().getFirst().feed());
+        assertNull(panels.setLayer(1, 1, "", "main", false, LAYERS, LINES, GAUGES));
+        assertTrue(panels.panels().isEmpty(), "a hidden layer's feed stayed on the panel");
+        assertNull(panels.setLayer(1, 1, "", "main", true, LAYERS, LINES, GAUGES), "showing a layer with a feed was refused as a line too many");
+        assertEquals(14, panels.panels().getFirst().feed());
+        assertNull(panels.removeObject(1, 1, "", "main", "view"));
+        assertEquals(ProgramPanel.NO_FEED, panels.panels().getFirst().feed(), "a removed feed stayed");
+        ProgramPanel only = new ProgramPanel(2, "Cam", List.of(), List.of()).withFeed(1_000_001);
+        assertFalse(only.isEmpty(), "a panel with only a feed is empty and never sent");
+        ByteBuf buf = Unpooled.buffer();
+        HudPanelsPayload.STREAM_CODEC.encode(buf, new HudPanelsPayload(List.of(only)));
+        assertEquals(List.of(only), HudPanelsPayload.STREAM_CODEC.decode(buf).panels());
+    }
+
     @Test
     void thePayloadIsBounded() {
         List<ProgramPanel.Line> lines = new ArrayList<>();

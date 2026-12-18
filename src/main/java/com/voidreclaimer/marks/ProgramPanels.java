@@ -121,7 +121,7 @@ public final class ProgramPanels {
         if (shown != null && shown != found.shown) {
             if (shown) {
                 int newGauges = (int) found.objects.values().stream().filter(HudScene.Item::gauge).count();
-                int newLines = found.objects.size() - newGauges;
+                int newLines = (int) found.objects.values().stream().filter(item -> !item.gauge() && !item.feed()).count();
                 ProgramPanel old = stale(computer, boot);
                 if (newLines > 0 && lines() - old.lines().size() + newLines > mostLines) {
                     return TOO_MANY_LINES;
@@ -163,7 +163,9 @@ public final class ProgramPanels {
             HudScene.Item old = into.objects.get(id);
             ProgramPanel without = old == null ? panel : erased(panel, old);
             ProgramPanel stale = stale(computer, boot);
-            if (item.gauge()) {
+            if (item.feed()) {
+                // One picture a panel, held by one object (TAKEN above): it counts toward no row or gauge.
+            } else if (item.gauge()) {
                 if (!without.hasGauge(item.index())
                         && gauges() - stale.gauges().size() - panel.gauges().size() + without.gauges().size() >= mostGauges) {
                     return TOO_MANY_GAUGES;
@@ -251,10 +253,14 @@ public final class ProgramPanels {
         return switch (item) {
             case HudScene.Text text -> panel.withLine(text.index(), text.line());
             case HudScene.Bar bar -> panel.withGauge(bar.index(), bar.bar());
+            case HudScene.Feed feed -> panel.withFeed(feed.camera());
         };
     }
 
     private static ProgramPanel erased(ProgramPanel panel, HudScene.Item item) {
+        if (item.feed()) {
+            return panel.withFeed(ProgramPanel.NO_FEED);
+        }
         return item.gauge() ? panel.withGauge(item.index(), null) : panel.withLine(item.index(), null);
     }
 }

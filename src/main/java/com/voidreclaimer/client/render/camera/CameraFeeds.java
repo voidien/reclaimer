@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -80,6 +81,8 @@ public final class CameraFeeds {
     private static final Deque<SensorPicture> SPARE_SENSORS = new ArrayDeque<>();
     /** The camera whose SENSOR picture each screen not fed live shows this frame, by the screen's place. */
     private static Map<Long, Long> sensorShows = Map.of();
+    /** The feeds programs show on the HUD and in the world ({@code cam-display-feed}), wanted as screens are. */
+    private static final FeedViewers VIEWERS = new FeedViewers();
     private static long frame;
     private static int made;
     private static int madeSensors;
@@ -87,7 +90,8 @@ public final class CameraFeeds {
     private record Seen(VideoScreenBlockEntity screen, long frame) {}
 
     static {
-        ClientResets.register("camera feeds", () -> PICTURES.size() + SPARE.size() + SEEN.size() + SENSORS.size() + SPARE_SENSORS.size(),
+        ClientResets.register("camera feeds", () -> PICTURES.size() + SPARE.size() + SEEN.size() + SENSORS.size() + SPARE_SENSORS.size()
+                + VIEWERS.size(),
                 CameraFeeds::clear);
     }
 
@@ -105,7 +109,26 @@ public final class CameraFeeds {
      * shows its {@link #sensorPicture}, or its "CAMERA n" text without one. Never the picture being drawn this moment, which a screen inside its own camera's view would sample.
      */
     public static ResourceLocation picture(VideoScreenBlockEntity screen) {
-        Long camera = shows.get(screen.getBlockPos().asLong());
+        return picture(screen.getBlockPos().asLong());
+    }
+
+    /**
+     * A program's feed on the HUD or in the world ({@code cam-display-feed}) is drawn this frame by {@code owner} (a key of its own, kept
+     * while it is drawn: a HUD panel, a world object), showing camera {@code camera} at {@code x y z}; {@code box} is where it lies in the
+     * world, or null on the HUD, which is watched wherever its camera is. Its key, for {@link #picture(long)} and {@link #sensorPicture(long)};
+     * a picture's own render does not count. Wanted at the next frame's start beside the screens, so it counts toward the same cap.
+     */
+    public static long watched(Object owner, int camera, double x, double y, double z, @Nullable AABB box) {
+        if (RealPicture.drawingAny()) {
+            // A key no screen or feed has (x past the world's edge): its picture is none, as a screen's inside a camera's view.
+            return Long.MAX_VALUE;
+        }
+        return VIEWERS.watched(owner, camera, x, y, z, box, frame);
+    }
+
+    /** The live picture the feed or screen of key {@code key} shows now, or null; as {@link #picture(VideoScreenBlockEntity)}. */
+    public static ResourceLocation picture(long key) {
+        Long camera = shows.get(key);
         RealPicture picture = camera == null ? null : PICTURES.get(camera);
         return picture == null || !picture.drawn() || RealPicture.isDrawing(picture) ? null : picture.id();
     }
@@ -115,7 +138,12 @@ public final class CameraFeeds {
      * sensor pictures, or not drawn yet): then it keeps its "CAMERA n" text. Its rows run top down.
      */
     public static ResourceLocation sensorPicture(VideoScreenBlockEntity screen) {
-        Long camera = sensorShows.get(screen.getBlockPos().asLong());
+        return sensorPicture(screen.getBlockPos().asLong());
+    }
+
+    /** The SENSOR picture the feed or screen of key {@code key} shows when it has no live one, or null; rows top down. */
+    public static ResourceLocation sensorPicture(long key) {
+        Long camera = sensorShows.get(key);
         SensorPicture picture = camera == null ? null : SENSORS.get(camera);
         return picture == null || !picture.drawn() ? null : picture.id();
     }
@@ -124,7 +152,7 @@ public final class CameraFeeds {
     static void onFrameStart(RenderFrameEvent.Pre event) {
         long started = FrameCost.start();
         frame++;
-        if (!SEEN.isEmpty() || !PICTURES.isEmpty() || !SENSORS.isEmpty()) {
+        if (!SEEN.isEmpty() || !VIEWERS.isEmpty() || !PICTURES.isEmpty() || !SENSORS.isEmpty()) {
             update(event.getPartialTick());
         }
         FrameCost.end(FrameCost.CAMERA_FEEDS_FRAME_START, started);
@@ -207,6 +235,7 @@ public final class CameraFeeds {
             Vec3 middle = box.getCenter();
             wants.add(new CameraFeedRules.Want(entry.getKey(), screen.feed(), middle.x, middle.y, middle.z, distance));
         }
+        wants.addAll(VIEWERS.wants(frame, eye.x, eye.y, eye.z, box -> frustum == null || frustum.isVisible(box)));
         return wants;
     }
 
@@ -323,6 +352,7 @@ public final class CameraFeeds {
     /** Lets go of everything at once (leaving the world, or the reset); the pictures' framebuffers are freed on the render thread. */
     private static void clear() {
         SEEN.clear();
+        VIEWERS.clear();
         SHOWN.clear();
         easedAt = 0;
         shows = Map.of();
