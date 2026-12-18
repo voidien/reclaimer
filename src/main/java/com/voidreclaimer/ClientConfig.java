@@ -191,7 +191,7 @@ public final class ClientConfig {
         CAMERA_FEED_RATE = BUILDER.comment("How many times a second each live camera picture is drawn again.")
                 .defineInRange("feedRate", 5, 1, 20);
         CAMERA_LIVE_FEEDS = BUILDER.comment("The most cameras shown live at once, the nearest watched screens first; a screen past them shows its "
-                        + "camera's number. 0 shows no live picture.")
+                        + "camera's SENSOR picture. 0 shows no live picture.")
                 .defineInRange("liveFeeds", 4, 0, 16);
         CAMERA_FEEDS_PER_FRAME = BUILDER.comment("The most camera pictures drawn in one frame, so the live cameras take turns and no frame carries "
                         + "them all.")

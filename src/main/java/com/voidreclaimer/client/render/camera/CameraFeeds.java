@@ -40,7 +40,9 @@ import org.joml.Quaternionf;
  * the config's cap ({@code cameraFeeds.liveFeeds}), each showing the nearest loaded camera of its id; and at the start of each frame, before
  * the main view, at most {@code cameraFeeds.feedsPerFrame} live pictures are drawn again ({@link RealPicture}), each about
  * {@code cameraFeeds.feedRate} times a second, the longest waiting first. A camera on a Sable vessel looks from the vessel's drawn pose,
- * so its picture moves and turns with the ship. A screen not fed live keeps its "CAMERA n" text (PR 6 brings the sensor picture).
+ * so its picture moves and turns with the ship. A screen in sight not fed live (over the cap, farther than the watch range, not drawn
+ * yet) shows its camera's SENSOR picture ({@code cam-stylized}, PR 6; {@link SensorPicture}), up to {@link CameraFeedRules#SENSOR_MOST}
+ * cameras, the nearest screens first, one drawn again a frame at most at the same rate; past those it keeps its "CAMERA n" text.
  *
  * <p>Nothing is held while no screen is watched: a picture leaving the live set is kept for the next one, and freed past the cap.
  */
@@ -63,13 +65,22 @@ public final class CameraFeeds {
     private static final Deque<RealPicture> SPARE = new ArrayDeque<>();
     /** The camera each fed screen shows this frame, by the screen's place. */
     private static Map<Long, Long> shows = Map.of();
+    /** Each SENSOR camera's picture, by the camera's place, and when each was last drawn. */
+    private static final Map<Long, SensorPicture> SENSORS = new HashMap<>();
+    private static final Map<Long, Long> SENSOR_DRAWN_AT = new HashMap<>();
+    /** Sensor pictures no camera holds now, kept for the next one (at most {@link CameraFeedRules#SENSOR_MOST} in all). */
+    private static final Deque<SensorPicture> SPARE_SENSORS = new ArrayDeque<>();
+    /** The camera whose SENSOR picture each screen not fed live shows this frame, by the screen's place. */
+    private static Map<Long, Long> sensorShows = Map.of();
     private static long frame;
     private static int made;
+    private static int madeSensors;
 
     private record Seen(VideoScreenBlockEntity screen, long frame) {}
 
     static {
-        ClientResets.register("camera feeds", () -> PICTURES.size() + SPARE.size() + SEEN.size(), CameraFeeds::clear);
+        ClientResets.register("camera feeds", () -> PICTURES.size() + SPARE.size() + SEEN.size() + SENSORS.size() + SPARE_SENSORS.size(),
+                CameraFeeds::clear);
     }
 
     private CameraFeeds() {}
@@ -83,7 +94,7 @@ public final class CameraFeeds {
 
     /**
      * The live picture {@code screen} shows now, or null (no camera of its id loaded, over the cap, too far, or not drawn yet): then it
-     * keeps its "CAMERA n" text. Never the picture being drawn this moment, which a screen inside its own camera's view would sample.
+     * shows its {@link #sensorPicture}, or its "CAMERA n" text without one. Never the picture being drawn this moment, which a screen inside its own camera's view would sample.
      */
     public static ResourceLocation picture(VideoScreenBlockEntity screen) {
         Long camera = shows.get(screen.getBlockPos().asLong());
@@ -91,11 +102,21 @@ public final class CameraFeeds {
         return picture == null || !picture.drawn() || RealPicture.isDrawing(picture) ? null : picture.id();
     }
 
+    /**
+     * The SENSOR picture {@code screen} shows when it has no {@link #picture}, or null (none of its camera loaded, past the most
+     * sensor pictures, or not drawn yet): then it keeps its "CAMERA n" text. Its rows run top down.
+     */
+    public static ResourceLocation sensorPicture(VideoScreenBlockEntity screen) {
+        Long camera = sensorShows.get(screen.getBlockPos().asLong());
+        SensorPicture picture = camera == null ? null : SENSORS.get(camera);
+        return picture == null || !picture.drawn() ? null : picture.id();
+    }
+
     @SubscribeEvent
     static void onFrameStart(RenderFrameEvent.Pre event) {
         long started = FrameCost.start();
         frame++;
-        if (!SEEN.isEmpty() || !PICTURES.isEmpty()) {
+        if (!SEEN.isEmpty() || !PICTURES.isEmpty() || !SENSORS.isEmpty()) {
             update(event.getPartialTick());
         }
         FrameCost.end(FrameCost.CAMERA_FEEDS_FRAME_START, started);
@@ -111,7 +132,7 @@ public final class CameraFeeds {
         float partial = delta.getGameTimeDeltaPartialTick(true);
         int cap = ClientConfig.CAMERA_LIVE_FEEDS.get();
         Vec3 eye = mc.player.getEyePosition(partial);
-        List<CameraFeedRules.Want> wants = cap > 0 ? wants(mc, level, eye, partial) : List.of();
+        List<CameraFeedRules.Want> wants = wants(mc, level, eye, partial);
         List<CameraFeedRules.Camera> cameras = new ArrayList<>();
         Map<Long, HullCameraBlockEntity> byKey = new HashMap<>();
         if (!wants.isEmpty()) {
@@ -122,9 +143,12 @@ public final class CameraFeeds {
                 byKey.put(key, camera);
             }
         }
-        CameraFeedRules.Live live = CameraFeedRules.live(wants, cameras, cap);
+        CameraFeedRules.Choice choice = CameraFeedRules.choose(wants, cameras, cap, CameraFeedRules.SENSOR_MOST);
+        CameraFeedRules.Live live = choice.live();
         shows = live.shows();
+        sensorShows = choice.sensors().shows();
         keepOnly(live.cameras(), cap);
+        keepOnlySensors(choice.sensors().cameras());
         long now = System.nanoTime();
         for (Long key : CameraFeedRules.due(live.cameras(), DRAWN_AT, now, CameraFeedRules.period(ClientConfig.CAMERA_FEED_RATE.get()),
                 ClientConfig.CAMERA_FEEDS_PER_FRAME.get())) {
@@ -133,11 +157,20 @@ public final class CameraFeeds {
             DRAWN_AT.put(key, now);
             FrameCost.end(FrameCost.CAMERA_FEED, cost);
         }
+        long period = CameraFeedRules.period(ClientConfig.CAMERA_FEED_RATE.get());
+        for (Long key : CameraFeedRules.due(choice.sensors().cameras(), SENSOR_DRAWN_AT, now, period, CameraFeedRules.SENSORS_PER_FRAME)) {
+            long cost = FrameCost.start();
+            HullCameraBlockEntity camera = byKey.get(key);
+            Eye at = eyeOf(level, camera, partial);
+            SENSORS.computeIfAbsent(key, k -> sensor()).draw(mc, level, at.position, at.turn, FOV, camera.range(), partial);
+            SENSOR_DRAWN_AT.put(key, now);
+            FrameCost.end(FrameCost.CAMERA_SENSOR, cost);
+        }
     }
 
     /**
-     * Every picture watched this frame. A Video Screen the main view drew lately, with a feed, on the player's screen and within
-     * {@link CameraFeedRules#WATCH_RANGE}. The HUD, a Mk II panel and the Helm's full view (PRs 9, 10 and 8) add their wants here.
+     * Every picture watched this frame. A Video Screen the main view drew lately, with a feed, on the player's screen: within
+     * {@link CameraFeedRules#WATCH_RANGE} it may go live, beyond it it gets the SENSOR picture. The HUD, a Mk II panel and the Helm's full view (PRs 9, 10 and 8) add their wants here.
      */
     private static List<CameraFeedRules.Want> wants(Minecraft mc, ClientLevel level, Vec3 eye, float partial) {
         List<CameraFeedRules.Want> wants = new ArrayList<>();
@@ -154,7 +187,7 @@ public final class CameraFeeds {
             }
             AABB box = worldBox(level, screen.pictureBox(), partial);
             double distance = Math.sqrt(box.distanceToSqr(eye));
-            if (distance > CameraFeedRules.WATCH_RANGE || frustum != null && !frustum.isVisible(box)) {
+            if (frustum != null && !frustum.isVisible(box)) {
                 continue;
             }
             Vec3 middle = box.getCenter();
@@ -177,6 +210,27 @@ public final class CameraFeeds {
         while (PICTURES.size() + SPARE.size() > cap && !SPARE.isEmpty()) {
             SPARE.pop().free();
         }
+    }
+
+    /** As {@link #keepOnly} for the SENSOR pictures: those no sensor camera holds are kept for the next, up to the most, the rest freed. */
+    private static void keepOnlySensors(List<Long> held) {
+        for (Iterator<Map.Entry<Long, SensorPicture>> it = SENSORS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Long, SensorPicture> entry = it.next();
+            if (!held.contains(entry.getKey())) {
+                it.remove();
+                SENSOR_DRAWN_AT.remove(entry.getKey());
+                entry.getValue().forget();
+                SPARE_SENSORS.push(entry.getValue());
+            }
+        }
+        while (SENSORS.size() + SPARE_SENSORS.size() > CameraFeedRules.SENSOR_MOST && !SPARE_SENSORS.isEmpty()) {
+            SPARE_SENSORS.pop().free();
+        }
+    }
+
+    private static SensorPicture sensor() {
+        SensorPicture spare = SPARE_SENSORS.poll();
+        return spare != null ? spare : new SensorPicture(VoidReclaimer.id("camera_sensor/" + madeSensors++));
     }
 
     private static RealPicture picture() {
@@ -242,13 +296,22 @@ public final class CameraFeeds {
     private static void clear() {
         SEEN.clear();
         shows = Map.of();
+        sensorShows = Map.of();
         DRAWN_AT.clear();
+        SENSOR_DRAWN_AT.clear();
         List<RealPicture> held = new ArrayList<>(PICTURES.values());
         held.addAll(SPARE);
+        List<SensorPicture> sensors = new ArrayList<>(SENSORS.values());
+        sensors.addAll(SPARE_SENSORS);
         PICTURES.clear();
         SPARE.clear();
-        if (!held.isEmpty()) {
-            Runnable free = () -> held.forEach(RealPicture::free);
+        SENSORS.clear();
+        SPARE_SENSORS.clear();
+        if (!held.isEmpty() || !sensors.isEmpty()) {
+            Runnable free = () -> {
+                held.forEach(RealPicture::free);
+                sensors.forEach(SensorPicture::free);
+            };
             if (RenderSystem.isOnRenderThread()) {
                 free.run();
             } else {
