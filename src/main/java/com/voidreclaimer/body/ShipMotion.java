@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -143,6 +144,11 @@ public final class ShipMotion {
      * Every reading lies within the window's slowest and fastest steps. Pure, for unit tests.
      */
     static double steadyAxis(Fit fit, double[] times, double[] places) {
+        return steadyAxis(fit, times, places, null);
+    }
+
+    /** {@link #steadyAxis}, also putting the fit's held speed in {@code parts[0]} and its share in {@code parts[1]} when given. */
+    private static double steadyAxis(Fit fit, double[] times, double[] places, @Nullable double[] parts) {
         int last = times.length - 1;
         double span = times[last] - times[0];
         double average = (places[last] - places[0]) / span;
@@ -172,7 +178,85 @@ public final class ShipMotion {
         double share = clear >= FIT_WHOLE * error ? 1.0 : clear <= FIT_FROM * error ? 0.0 : (clear - FIT_FROM * error) / ((FIT_WHOLE - FIT_FROM) * error);
         share *= Math.min(1.0, (span - (FIT_POSES - 2)) / (FIT_SPAN - (FIT_POSES - 2)));
         // Not Math.clamp, which throws on a bound that is not a number: a pose that is not a number reads as one here, as it always did.
-        return average + share * (Math.max(slowest, Math.min(fastest, speed)) - average);
+        double held = Math.max(slowest, Math.min(fastest, speed));
+        if (parts != null) {
+            parts[0] = held;
+            parts[1] = share;
+        }
+        return average + share * (held - average);
+    }
+
+    /**
+     * What {@link #speedAt} read for a place on a ship, taken apart, for {@code debug frame}, {@code debug flight} and the photo facts
+     * (n1130y-debug-frame, n1201d-debug-frame-speeds): speeds in blocks a tick.
+     *
+     * @param poses   how many poses the window holds
+     * @param span    the ticks from its oldest pose to its newest
+     * @param newest  the game tick of the newest pose, which the reading is as of
+     * @param average the plain average over the window, (newest place - oldest) / span
+     * @param fit     the fit's speed now, held within the window's steps, or null with fewer than {@link #FIT_POSES} poses
+     * @param share   the fit's share of the reading on each axis, 0 without a fit
+     * @param read    what {@link #speedAt} gave: the average moved toward the fit by its share
+     * @param fastest the longest single step between poses in the window, blocks a tick
+     */
+    public record Reading(int poses, long span, long newest, Vec3 average, @Nullable Vec3 fit, Vec3 share, Vec3 read, double fastest) {}
+
+    /** The window {@link #speedAt} reads over and the poses {@link #FIT_POSES} a fit needs: for the readouts' wording. */
+    public static final int WINDOW = LONG_TICKS;
+    public static final int FIT_FROM_POSES = FIT_POSES;
+
+    /**
+     * {@link #speedAt} for {@code at}, a place in the world on {@code ship}, taken apart and read from the poses this side already holds,
+     * as of the newest: null for a ship with no history here. Read only: it adds no pose, so a debug readout never changes what flight reads.
+     */
+    @Nullable
+    public static Reading reading(Level level, SubLevelAccess ship, Vec3 at) {
+        ArrayDeque<Seen> seen = of(level).ships.get(ship.getUniqueId());
+        if (seen == null || seen.isEmpty()) {
+            return null;
+        }
+        List<Seen> kept = List.copyOf(seen);
+        Seen newest = kept.get(kept.size() - 1);
+        return read(kept, newest.tick(), newest.pose().transformPositionInverse(at));
+    }
+
+    /** {@link #reading} from poses {@code kept} (oldest first), as of game tick {@code tick}, for {@code point} in the ship's own coordinates. Pure. */
+    static Reading read(List<Seen> kept, long tick, Vec3 point) {
+        List<Seen> window = kept.stream().filter(seen -> seen.tick() >= tick - LONG_TICKS && seen.tick() <= tick).toList();
+        if (window.size() < 2) {
+            return new Reading(window.size(), 0L, tick, Vec3.ZERO, null, Vec3.ZERO, Vec3.ZERO, 0.0);
+        }
+        int last = window.size() - 1;
+        double[] times = new double[window.size()];
+        double[] x = new double[times.length];
+        double[] y = new double[times.length];
+        double[] z = new double[times.length];
+        Vec3 now = window.get(last).pose().transformPosition(point);
+        double fastest = 0.0;
+        Vec3 before = null;
+        for (int i = 0; i < times.length; i++) {
+            times[i] = window.get(i).tick() - tick;
+            Vec3 place = window.get(i).pose().transformPosition(point);
+            if (before != null) {
+                fastest = Math.max(fastest, place.subtract(before).length() / Math.max(1.0, times[i] - times[i - 1]));
+            }
+            before = place;
+            Vec3 from = place.subtract(now);
+            x[i] = from.x;
+            y[i] = from.y;
+            z[i] = from.z;
+        }
+        long span = (long) (times[last] - times[0]);
+        Vec3 average = new Vec3(x[last] - x[0], y[last] - y[0], z[last] - z[0]).scale(1.0 / Math.max(1L, span));
+        Fit fit = window.size() < FIT_POSES ? null : fit(times);
+        if (fit == null) {
+            return new Reading(window.size(), span, tick, average, null, Vec3.ZERO, average, fastest);
+        }
+        double[] px = new double[2];
+        double[] py = new double[2];
+        double[] pz = new double[2];
+        Vec3 read = new Vec3(steadyAxis(fit, times, x, px), steadyAxis(fit, times, y, py), steadyAxis(fit, times, z, pz));
+        return new Reading(window.size(), span, tick, average, new Vec3(px[0], py[0], pz[0]), new Vec3(px[1], py[1], pz[1]), read, fastest);
     }
 
     /**
