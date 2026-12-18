@@ -25,8 +25,9 @@ import org.joml.Quaternionf;
 
 /**
  * A joined Video Screen's picture, drawn once, by its bottom-left screen, across the whole joined face, lit as a screen is: its camera's
- * live picture ({@code cam-feeds}, PR 5; {@link CameraFeeds}) over the whole face, or, with no live picture (no feed, the camera not
- * loaded, over the cap or too far), PR 4's text in the middle: "NO FEED", or the camera it shows.
+ * live picture ({@code cam-feeds}, PR 5; {@link CameraFeeds}) over the whole face; with none (over the cap, too far, not drawn yet) its
+ * camera's SENSOR picture ({@code cam-stylized}, PR 6), tagged "SENSOR" in its top-left corner; with neither (no feed, the camera not
+ * loaded) PR 4's text in the middle: "NO FEED", or the camera it shows.
  */
 public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlockEntity> {
     /** How far in front of the face the text floats, so it never fights the face's texture. */
@@ -34,6 +35,9 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
     /** The text's height as a share of the joined screen's smaller side, and its most width as a share of its width. */
     private static final float TEXT_HIGH = 0.12f, TEXT_WIDE = 0.8f;
     private static final int TEXT_COLOUR = 0xFF7FD8E8;
+    /** The SENSOR tag: its height as a share of the joined screen's smaller side, its gap from the corner, its colours. */
+    private static final float TAG_HIGH = 0.08f, TAG_MARGIN = 0.04f;
+    private static final int TAG_COLOUR = 0xFFFFD070, TAG_BACKGROUND = 0xA0000000;
 
     public VideoScreenRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -43,8 +47,12 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         if (screen.drawsPicture()) {
             CameraFeeds.seen(screen);
             ResourceLocation picture = CameraFeeds.picture(screen);
+            ResourceLocation sensor = picture == null ? CameraFeeds.sensorPicture(screen) : null;
             if (picture != null) {
-                drawPicture(screen, picture, pose, buffers);
+                drawPicture(screen, picture, true, pose, buffers);
+            } else if (sensor != null) {
+                drawPicture(screen, sensor, false, pose, buffers);
+                drawSensorTag(screen, pose, buffers);
             } else {
                 draw(screen, pose, buffers);
             }
@@ -52,8 +60,12 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         FrameCost.end(FrameCost.VIDEO_SCREEN, started);
     }
 
-    /** The live picture stretched over the whole joined face, full bright; a framebuffer's rows run bottom up, so its v does too. */
-    private static void drawPicture(VideoScreenBlockEntity screen, ResourceLocation picture, PoseStack pose, MultiBufferSource buffers) {
+    /**
+     * A picture stretched over the whole joined face, full bright; a framebuffer's rows run bottom up ({@code bottomUp}, the live
+     * picture), so its v does too, and a plain texture's (the SENSOR picture) top down.
+     */
+    private static void drawPicture(VideoScreenBlockEntity screen, ResourceLocation picture, boolean bottomUp, PoseStack pose,
+            MultiBufferSource buffers) {
         int wide = screen.wide(), high = screen.high();
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
@@ -61,10 +73,28 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         Matrix4f at = pose.last().pose();
         float left = -0.5f, bottom = -0.5f, right = left + wide, top = bottom + high, out = 0.5f + LIFT;
         VertexConsumer quad = buffers.getBuffer(RenderType.text(picture));
-        quad.addVertex(at, left, bottom, out).setColor(-1).setUv(0f, 0f).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, right, bottom, out).setColor(-1).setUv(1f, 0f).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, right, top, out).setColor(-1).setUv(1f, 1f).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, left, top, out).setColor(-1).setUv(0f, 1f).setLight(LightTexture.FULL_BRIGHT);
+        float vBottom = bottomUp ? 0f : 1f, vTop = bottomUp ? 1f : 0f;
+        quad.addVertex(at, left, bottom, out).setColor(-1).setUv(0f, vBottom).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, bottom, out).setColor(-1).setUv(1f, vBottom).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, top, out).setColor(-1).setUv(1f, vTop).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, left, top, out).setColor(-1).setUv(0f, vTop).setLight(LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    /** "SENSOR" in the joined face's top-left corner, over the SENSOR picture, so a viewer knows it is not the camera's real view. */
+    private static void drawSensorTag(VideoScreenBlockEntity screen, PoseStack pose, MultiBufferSource buffers) {
+        Font font = Minecraft.getInstance().font;
+        Component text = Component.translatable("screen.void_reclaimer.video_screen.sensor");
+        int wide = screen.wide(), high = screen.high();
+        float scale = Math.min(TAG_HIGH * Math.min(wide, high) / font.lineHeight, TEXT_WIDE * wide / Math.max(1, font.width(text)));
+        float margin = TAG_MARGIN * Math.min(wide, high);
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.mulPose(frame(screen.getBlockState()));
+        pose.translate(-0.5 + margin, -0.5 + high - margin, 0.5 + 2 * LIFT);
+        pose.scale(scale, -scale, scale);
+        font.drawInBatch(text, 0f, 0f, TAG_COLOUR, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, TAG_BACKGROUND,
+                LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 

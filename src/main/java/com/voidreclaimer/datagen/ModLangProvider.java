@@ -539,6 +539,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.video_screen.size", "Size: %s by %s");
         add("screen.void_reclaimer.video_screen.no_feed", "NO FEED");
         add("screen.void_reclaimer.video_screen.camera", "CAMERA %s");
+        add("screen.void_reclaimer.video_screen.sensor", "SENSOR");
         add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
         add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
         add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");

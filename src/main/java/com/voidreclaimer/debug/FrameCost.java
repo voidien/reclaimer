@@ -72,6 +72,11 @@ public final class FrameCost {
     public static final String CAMERA_FEEDS_FRAME_START = "render/camera/CameraFeeds frame start";
     /** A live feed's picture: a second render of the loaded world from a Hull Camera, 160 by 90, CPU time; one a frame at most by default. */
     public static final String CAMERA_FEED = "render/camera/feed";
+    /**
+     * A ship camera's SENSOR picture ({@code cam-stylized}): its blocks, things and nearby vessels' own blocks sampled, drawn as depth
+     * bands at 80 by 45 and uploaded, CPU time; one a frame at most, for a screen not fed live.
+     */
+    public static final String CAMERA_SENSOR = "render/camera/sensor feed";
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
@@ -300,7 +305,7 @@ public final class FrameCost {
             AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
-            CAMERA_FEEDS_FRAME_START, CAMERA_FEED,
+            CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER, VIDEO_SCREEN,
