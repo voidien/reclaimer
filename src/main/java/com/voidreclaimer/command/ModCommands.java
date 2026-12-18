@@ -2049,6 +2049,11 @@ public final class ModCommands {
                                                                 java.util.stream.Stream.of(com.voidreclaimer.debug.UnreadableGive.OTHER_KEY)), builder))
                                                         .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                                                                 ResourceLocationArgument.getId(ctx, "block"), StringArgumentType.getString(ctx, "key"))))))
+                                .then(Commands.literal("plant")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> plantUnreadable(ctx, false, null))
+                                                .then(plantKind("id", false))
+                                                .then(plantKind("component", true))))
                                 .then(Commands.literal("effects")
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -3198,6 +3203,24 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> plantKind(String name, boolean component) {
+        return Commands.literal(name)
+                .executes(ctx -> plantUnreadable(ctx, component, null))
+                .then(Commands.argument("key", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ctx.getSource().getLevel().getBlockEntity(net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))
+                                        instanceof com.voidreclaimer.registry.KeepsUnread keeps
+                                        ? keeps.keptLists().stream().map(com.voidreclaimer.registry.KeepsUnread.KeptList::key).toList() : java.util.List.of(), builder))
+                        .executes(ctx -> plantUnreadable(ctx, component, StringArgumentType.getString(ctx, "key"))));
+    }
+
+    private static int plantUnreadable(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, boolean component, @javax.annotation.Nullable String key)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return com.voidreclaimer.debug.UnreadablePlant.plant(ctx.getSource(),
+                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), component, key);
     }
 
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {
