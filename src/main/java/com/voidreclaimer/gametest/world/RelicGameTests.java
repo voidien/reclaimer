@@ -353,7 +353,10 @@ public final class RelicGameTests {
         });
     }
 
-    /** A wreck in range blinks, one with its core out doesn't, and a coreless one stops when a locker is opened. */
+    /**
+     * A wreck in range blinks, one with its core out doesn't, and a coreless one stops when a locker of its own is opened, not when a
+     * derelict satellite's locker beside it is (derelict-locker-darkens-near-wreck).
+     */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aWreckGoesDarkWhenItsGivenUpItsCore(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -373,10 +376,13 @@ public final class RelicGameTests {
         helper.assertFalse(RelicBeacons.lit(space, cored.at().offset(Config.RELIC_BEACON_RANGE.get() + 1, 0, 0)).contains(cored.at()), "it blinks out of range");
         RelicBeacons.coreTaken(space, cored.at().east(30));
         helper.assertFalse(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "it blinks with its core out");
-        RelicBeacons.lockerOpened(space, open.at());
+        Relics.Entry openEntry = Relics.designOf(open, field.distance(open.at()), designs);
+        RelicBeacons.lockerOpened(space, open.at().east(20), com.voidreclaimer.relic.BuiltinRelics.DERELICT_SATELLITE_LOOT);
+        helper.assertTrue(RelicBeacons.lit(space, open.at()).contains(open.at()), "a derelict satellite's locker beside it put out a small wreck");
+        RelicBeacons.lockerOpened(space, open.at(), openEntry.design().loot());
         helper.assertFalse(RelicBeacons.lit(space, open.at()).contains(open.at()), "it blinks with a locker opened");
         space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
-        RelicBeacons.lockerOpened(space, cored.at());
+        RelicBeacons.lockerOpened(space, cored.at(), Relics.designOf(cored, field.distance(cored.at()), designs).design().loot());
         helper.assertTrue(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "a locker put out a wreck that still has its core");
         BlockPos far = cored.at().offset(600, 0, 0);
         RelicBeacons.coreTaken(space, far);
