@@ -42,7 +42,7 @@ public final class CCCompat {
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         if (isLoaded()) {
             event.enqueueWork(Sources::register);
-            com.voidreclaimer.display.HoloSceneTarget.computers(new com.voidreclaimer.display.HoloSceneTarget.Computers() {
+            com.voidreclaimer.display.HoloSceneTarget.Computers sides = new com.voidreclaimer.display.HoloSceneTarget.Computers() {
                 @Override
                 public java.util.Map<String, Object> sides(net.minecraft.server.MinecraftServer server, int id) {
                     return ComputerSides.of(server, id);
@@ -52,7 +52,9 @@ public final class CCCompat {
                 public boolean sameBoot(int id, long boot) {
                     return ComputerBoots.sameBoot(id, boot);
                 }
-            });
+            };
+            com.voidreclaimer.display.HoloSceneTarget.computers(sides);
+            com.voidreclaimer.shipcam.ScreenDisplay.computers(sides);
         }
     }
 

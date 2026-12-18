@@ -173,6 +173,24 @@ public final class ScreenJoin {
         return screens;
     }
 
+    /**
+     * The bottom-left screen of the joined screen {@code screen} is part of, the one that keeps and draws its scene, if it stands, is
+     * loaded and counts the same joined screen; else null.
+     */
+    @Nullable
+    public static VideoScreenBlockEntity origin(VideoScreenBlockEntity screen) {
+        if (screen.drawsPicture()) {
+            return screen;
+        }
+        Level level = screen.getLevel();
+        if (level == null) {
+            return null;
+        }
+        ScreenRules.Rect rect = rectOf(screen);
+        VideoScreenBlockEntity first = screenAt(level, at(screen.getBlockState(), screen.getBlockPos(), rect.column(), rect.row()), screen.getBlockState());
+        return first != null && rectOf(first).equals(rect) ? first : null;
+    }
+
     /** Sets the joined screen's feed ({@link ScreenRules#feed}: 0 or below clears it), in every screen of it. Server side. */
     public static void setFeed(VideoScreenBlockEntity screen, int asked) {
         int feed = ScreenRules.feed(asked);
