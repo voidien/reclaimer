@@ -14,6 +14,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.resources.ResourceKey;
 
 /**
  * A wreck's dim beacon, seen from far beyond the render distance. Every few seconds each body is told which wrecks in range still blink,
@@ -73,14 +75,23 @@ public final class RelicBeacons {
         }
     }
 
-    /** A locker at {@code pos} has been looked in: if its wreck has no core, that was the last of what it had to show for itself. */
-    public static void lockerOpened(ServerLevel level, BlockPos pos) {
+    /**
+     * A locker at {@code pos} holding loot table {@code table} has been looked in: if its wreck has no core, that was the last of what it
+     * had to show for itself. Only a locker of that wreck's own (its design's loot, prize or crawlspace cache): a derelict satellite come
+     * down beside a small wreck has its own table and leaves the wreck lit (derelict-locker-darkens-near-wreck).
+     */
+    public static void lockerOpened(ServerLevel level, BlockPos pos, ResourceKey<LootTable> table) {
         RelicField field = Relics.fieldOf(level);
         RelicField.Spot spot = field == null ? null : wreckAt(field, pos);
         Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), Relics.designs(level));
-        if (entry != null && !entry.design().palette().containsKey(RelicShape.CORE)) {
+        if (entry != null && !entry.design().palette().containsKey(RelicShape.CORE) && ownTable(entry.design(), table)) {
             level.setData(ModAttachments.RELICS_CLEARED, level.getData(ModAttachments.RELICS_CLEARED).with(spot.regionX(), spot.regionZ()));
         }
+    }
+
+    /** Whether {@code table} is one {@code design} puts in its lockers. */
+    private static boolean ownTable(com.voidreclaimer.api.relic.RelicDesign design, ResourceKey<LootTable> table) {
+        return table.equals(design.loot()) || design.prize().filter(table::equals).isPresent() || design.crawlspace().filter(table::equals).isPresent();
     }
 
     @SubscribeEvent
