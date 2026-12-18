@@ -73,10 +73,13 @@ public final class TopCentreLayer {
             // room for another row on a small screen (HudSlotsTest).
             boolean alert = HomeUnreadableLine.shown(mc);
             HomeUnreadableLine.piece(mc, most, out);
+            // The Helm's full camera view (cam-helm-view) names its camera; it too takes the ore line's place, so the stack grows no taller.
+            boolean watching = com.voidreclaimer.client.camera.HelmView.watching();
+            com.voidreclaimer.client.camera.HelmView.piece(mc, most, out);
             if (camera instanceof Player player) {
                 DustSensorLayer.pieces(mc, player, out);
             }
-            if (!alert) {
+            if (!alert && !watching) {
                 OreProspectorLayer.piece(mc, most, out);
             }
             WeatherLayer.piece(mc, most, out);
