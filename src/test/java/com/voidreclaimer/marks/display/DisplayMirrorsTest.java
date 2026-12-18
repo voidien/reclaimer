@@ -332,9 +332,44 @@ class DisplayMirrorsTest {
         assertTrue(program.mirror("marks", "world", "other").done());
         other.rate = 0;
         refused = assertThrows(DisplayMirrors.Refused.class, () -> program.put("world", "marks", "c", box()));
-        assertEquals("display 'other' refused layer 'marks' (too_fast), so it no longer mirrors it", refused.getMessage());
+        assertEquals("display 'other' refused layer 'marks' (too_fast), so it no longer mirrors it; it stays on 'other' as that display's own"
+                + " (its removal was refused)", refused.getMessage());
         assertTrue(program.displays.get("world").layers.get("marks").containsKey("c"));
         assertEquals(List.of(), program.mirrors.mirroredOn("world", "marks"));
+    }
+
+    @Test
+    void aDisplayThatRefusesToGiveTheLayerBackKeepsItAsItsOwnAndSaysSo() {
+        Program program = program();
+        program.setLayer("world", "marks", null);
+        program.put("world", "marks", "a", box());
+        Kept other = program.displays.get("other");
+        // Its rate takes the layer but not its objects, nor the roll-back's removal: the layer stays there, known as that display's own.
+        other.rate = 1;
+        DisplayMirrors.Refused refused = assertThrows(DisplayMirrors.Refused.class, () -> program.mirror("marks", "world", "other"));
+        assertEquals("display 'other' refused layer 'marks': too_fast; it stays on 'other' as that display's own (its removal was refused)",
+                refused.getMessage());
+        assertTrue(other.layers.containsKey("marks"));
+        assertEquals(List.of(), program.mirrors.mirroredOn("world", "marks"));
+        other.rate = 100;
+        refused = assertThrows(DisplayMirrors.Refused.class, () -> program.mirror("marks", "world", "other"));
+        assertEquals("display 'other' already has a layer 'marks'", refused.getMessage());
+        // The program can take it off itself, and then mirror it.
+        assertTrue(program.removeLayer("other", "marks").done());
+        assertFalse(other.layers.containsKey("marks"));
+        assertTrue(program.mirror("marks", "world", "other").done());
+        assertEquals(Map.of("a", box()), other.layers.get("marks"));
+
+        // A mirror whose removal is refused when the owner's layer goes stays known there too.
+        other.rate = 0;
+        assertTrue(program.removeLayer("world", "marks").done());
+        assertTrue(other.layers.containsKey("marks"));
+        other.rate = 100;
+        refused = assertThrows(DisplayMirrors.Refused.class, () -> {
+            program.setLayer("world", "marks", null);
+            program.mirror("marks", "world", "other");
+        });
+        assertEquals("display 'other' already has a layer 'marks'", refused.getMessage());
     }
 
     @Test
