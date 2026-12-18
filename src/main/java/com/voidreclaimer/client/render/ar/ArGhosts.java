@@ -49,9 +49,12 @@ public final class ArGhosts {
                 .filter(found -> found != Items.AIR).map(ArGhosts::one)).orElse(null);
     }
 
-    /** Whether a shape of {@code form} is drawn each frame and kept in no mesh: text, a ghost block or a ghost item. */
+    /**
+     * Whether a shape of {@code form} is drawn each frame and kept in no instance buffer: text, a ghost block, a ghost item, or a program's
+     * mesh (not a unit mesh: {@link ArMeshes#program}).
+     */
     public static boolean perFrame(ArShape.Form form) {
-        return form instanceof ArShape.Text || form instanceof ArShape.Block || form instanceof ArShape.Item;
+        return form instanceof ArShape.Text || form instanceof ArShape.Block || form instanceof ArShape.Item || form instanceof ArShape.Mesh;
     }
 
     /** How many answers are kept: for a test. */
