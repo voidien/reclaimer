@@ -1,0 +1,4 @@
+{
+  "order": 120,
+  "when": "void_reclaimer:holds_feed_card"
+}

@@ -99,7 +99,7 @@ public final class CameraFeeds {
 
     /** A joined screen's renderer drew it in the main view this frame: it is in sight. A picture's own render does not count. */
     public static void seen(VideoScreenBlockEntity screen) {
-        if (!RealPicture.drawingAny()) {
+        if (!RealPicture.drawingAny() && inWorld(screen)) {
             SEEN.put(screen.getBlockPos().asLong(), new Seen(screen, frame));
         }
     }
@@ -109,7 +109,15 @@ public final class CameraFeeds {
      * shows its {@link #sensorPicture}, or its "CAMERA n" text without one. Never the picture being drawn this moment, which a screen inside its own camera's view would sample.
      */
     public static ResourceLocation picture(VideoScreenBlockEntity screen) {
-        return picture(screen.getBlockPos().asLong());
+        return inWorld(screen) ? picture(screen.getBlockPos().asLong()) : null;
+    }
+
+    /**
+     * Whether {@code screen} stands in the player's own world: a screen in another level (Ponder's scene, cam-help) never asks for a feed,
+     * and never shows a picture of the world's screen at its block position.
+     */
+    private static boolean inWorld(VideoScreenBlockEntity screen) {
+        return screen.getLevel() == net.minecraft.client.Minecraft.getInstance().level;
     }
 
     /**
@@ -138,7 +146,7 @@ public final class CameraFeeds {
      * sensor pictures, or not drawn yet): then it keeps its "CAMERA n" text. Its rows run top down.
      */
     public static ResourceLocation sensorPicture(VideoScreenBlockEntity screen) {
-        return sensorPicture(screen.getBlockPos().asLong());
+        return inWorld(screen) ? sensorPicture(screen.getBlockPos().asLong()) : null;
     }
 
     /** The SENSOR picture the feed or screen of key {@code key} shows when it has no live one, or null; rows top down. */

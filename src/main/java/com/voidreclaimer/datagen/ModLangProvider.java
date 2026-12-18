@@ -2222,6 +2222,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.first_launch.text", "A Swarm Satellite Payload, made on a line: its Ponder scene shows the steps.\nA Launch Controller in the middle of one side of an empty 15 x 15 pad, ringed by 55 Scaffold or Portal Frame blocks.\nPower on its shaft: 64 RPM or more at 2,048 SU, which one Solar Tracker Mk II gives when geared up.\nThe payload loaded by hand, funnel or hopper.");
         add("hint.void_reclaimer.in_cloud.title", "Dust around me");
         add("hint.void_reclaimer.in_cloud.text", "My reserve fills on its own in a cloud, and far faster while I fly through it. The denser the dust, the more each block flown gives.");
+        add("hint.void_reclaimer.hull_camera.title", "A camera on the hull");
+        add("hint.void_reclaimer.hull_camera.text", "A Hull Camera looks out from the face I place it on, and each one has a number of its own. A Feed Card used on it keeps that number.");
+        add("hint.void_reclaimer.feed_card.title", "Feed Card");
+        add("hint.void_reclaimer.feed_card.text", "Used on a Hull Camera it keeps that camera; used on a Video Screen it shows the camera there. The card keeps its camera, so one card sets up many screens. Sneak-use it in the air to clear it.");
+        add("hint.void_reclaimer.video_screen.title", "A screen for a camera");
+        add("hint.void_reclaimer.video_screen.text", "A Video Screen shows the camera of a linked Feed Card used on it. Screens side by side join into one picture, up to 8 wide and 6\u00A0high.");
         // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
         add("codex_category.void_reclaimer.basics", "Basics");
         add("codex_category.void_reclaimer.making", "Making");
@@ -2448,6 +2454,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.camera_feed.header", "Watching a Hull Camera on a Video Screen");
+        add("void_reclaimer.ponder.camera_feed.text_1", "A Hull Camera looks out from the face it is placed on. Each one has a number of its own");
+        add("void_reclaimer.ponder.camera_feed.text_2", "Use a Feed Card on the camera to link the card to it");
+        add("void_reclaimer.ponder.camera_feed.text_3", "Video Screens side by side join into one picture, up to 8 wide and 6 high");
+        add("void_reclaimer.ponder.camera_feed.text_4", "Use the linked card on a screen to show its camera there. The card keeps its camera, so one card sets up many screens");
+        add("void_reclaimer.ponder.camera_feed.text_5", "With a HUD Link Mk II, the card used on a wall pins a panel of the feed there that only you see");
         add("void_reclaimer.ponder.swarm_dish.header", "Taking Power from the Dyson Swarm");
         add("void_reclaimer.ponder.swarm_dish.text_1", "The Swarm Dish takes Forge Energy from the Dyson swarm's light satellites while it sees the sun, in any dimension");
         add("void_reclaimer.ponder.swarm_dish.text_2", "Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad, and cables can pull from it");
