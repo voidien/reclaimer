@@ -233,6 +233,25 @@ class KnownIssuesTest(unittest.TestCase):
         self.assertEqual(2, self.run_sweep('nowhere')[0])
         self.assertEqual(2, self.run_sweep('a', 'b')[0])
 
+    def test_sweep_fixable_also_skips_an_issue_that_waits_or_names_a_row_not_yet_answered(self):
+        os.makedirs(os.path.join(self.root, 'docs', 'history'))
+        with open(os.path.join(self.root, 'docs', 'history', 'running-decisions-answered.md'), 'w', encoding='utf-8') as f:
+            f.write('- n1201a-old-row: Keep\n')
+        self.write('L1.md', 'area: World\n\nPlain. (a, 2026-11-01)\n')
+        self.write('L2.md', 'area: World\nwaits: L1\n\nWaits. (b, 2026-11-02)\n')
+        self.write('L3.md', 'area: World\n\nThe row n1209f-open-row asks. (c, 2026-11-03)\n')
+        self.write('L4.md', 'area: World\n\nThe row n1201a-old-row was answered. (d, 2026-11-04)\n')
+        self.write('L5.md', 'area: World\nstatus: blocked\n\nBlocked. (e, 2026-11-05)\n')
+        code, out, err = self.run_sweep('--fixable')
+        self.assertEqual((0, ''), (code, err))
+        lines = out.strip().split('\n')
+        self.assertEqual('known issues to sweep: 2 fixable, 2 never checked; skipped: 1 blocked, 0 answered, 1 waiting, '
+                         '1 on an open row', lines[0])
+        self.assertEqual(['L1', 'L4'], [line.split()[2] for line in lines[2:]])
+        code, out, _ = self.run_sweep('world', '--fixable')
+        self.assertEqual(['L1', 'L4'], [line.split()[2] for line in out.strip().split('\n')[2:]])
+        self.assertEqual(4, len(self.run_sweep()[1].strip().split('\n')[2:]))
+
     def run_new(self, *args):
         done = subprocess.run([sys.executable, '-I', os.path.join(self.root, 'tools', 'known_issues.py'), '--new', *args],
                               capture_output=True, text=True, env=dict(os.environ, VR_TODAY='2026-11-30'))
