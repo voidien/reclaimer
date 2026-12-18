@@ -125,6 +125,47 @@ public final class CCRealTurtleGameTests {
         return folder;
     }
 
+    /**
+     * What {@code mine} printed, once it has finished; until then a failure that says how far the turtle has got (where it stands from
+     * {@code at}, its facing and fuel, whether its computer is on), so a wait that runs out tells a computer that never came on from a
+     * program still on its way: red {@code main} on 1874ddc6c said only "has not written out.txt yet".
+     */
+    private static List<String> mined(GameTestHelper helper, ServerLevel level, BlockPos at, WritableMount folder) {
+        boolean done;
+        try {
+            done = folder.exists("out.txt");
+        } catch (IOException e) {
+            done = false;
+        }
+        if (!done) {
+            helper.fail("mine has not written out.txt yet: " + whereItIs(level, at));
+        }
+        return CCRealComputerGameTests.printed(helper, folder);
+    }
+
+    /** The turtle within the test's cleared cube round {@code at}: where, facing, fuel, and whether its computer is on. */
+    private static String whereItIs(ServerLevel level, BlockPos at) {
+        for (BlockPos spot : BlockPos.betweenClosed(at.offset(-4, -1, -4), at.offset(4, 1, 4))) {
+            if (!level.getBlockState(spot).is(turtleBlock())) {
+                continue;
+            }
+            BlockEntity entity = level.getBlockEntity(spot);
+            if (entity == null) {
+                return "the turtle at " + spot.subtract(at).toShortString() + " from its start has no block entity";
+            }
+            try {
+                Object computer = entity.getClass().getMethod("getServerComputer").invoke(entity);
+                Object on = computer == null ? "no computer made yet" : "on " + computer.getClass().getMethod("isOn").invoke(computer);
+                ITurtleAccess turtle = access(entity);
+                return "the turtle stands " + spot.subtract(at).toShortString() + " from its start, facing " + turtle.getDirection() + ", with "
+                        + turtle.getFuelLevel() + " fuel of " + FUEL + ", its computer " + on;
+            } catch (ReflectiveOperationException e) {
+                return "the turtle at " + spot.subtract(at).toShortString() + " from its start: " + e;
+            }
+        }
+        return "no turtle within 4 blocks of its start";
+    }
+
     /** What the turtle at {@code at} holds, counting every item in every slot. */
     private static int held(ITurtleAccess turtle) {
         int count = 0;
@@ -160,7 +201,8 @@ public final class CCRealTurtleGameTests {
             }
             int scan = Config.PROSPECTOR_TURTLE_FUEL.get();
             helper.succeedWhen(() -> {
-                List<String> lines = CCRealComputerGameTests.printed(helper, folder);
+                // REPRO CCRealComputerGameTests.pace();
+                List<String> lines = mined(helper, level, at, folder);
                 helper.assertTrue(lines.size() == 2, "mine printed " + lines.size() + " lines, not what it dug and where it ended: " + lines);
                 helper.assertTrue(lines.get(0).equals("Dug 1 block (1 asteroid_iron_ore) and turned for home: nothing more of it is in reach."), "what it dug: " + lines.get(0));
                 int left = FUEL - 2 * scan - 6;
@@ -202,7 +244,8 @@ public final class CCRealTurtleGameTests {
             }
             int scan = Config.PROSPECTOR_TURTLE_FUEL.get();
             helper.succeedWhen(() -> {
-                List<String> lines = CCRealComputerGameTests.printed(helper, folder);
+                // REPRO CCRealComputerGameTests.pace();
+                List<String> lines = mined(helper, level, at, folder);
                 helper.assertTrue(lines.size() == 2, "mine printed " + lines.size() + " lines, not what it dug and where it ended: " + lines);
                 helper.assertTrue(lines.get(0).equals("Dug 1 block (1 asteroid_iron_ore) and turned for home: nothing more of it is in reach."), "what it dug: " + lines.get(0));
                 int left = FUEL - 2 * scan - 3;
