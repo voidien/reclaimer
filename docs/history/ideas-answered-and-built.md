@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-18: 1 idea(s)
+
+### Built
+
+- (n1217j-idea-camfeeds-scene) **A `scene cameras` perf scene:** a ship with a camera and a joined screen plus four more screens and cameras, built in one command, so the feeds' cost is one `perf-sweep` row and the next camera PRs get their client look in seconds (this look took about 15 hand-typed commands, and a joined screen set by `setblock` cuts itself apart in two ticks unless placed with one `fill`). (section: ships)
+  - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1217j-idea-camfeeds-scene`): Idea: a scene cameras command that builds a camera test in one go: **Build it (recommended)** Queued: built after the camera plan's PRs.; built: named in 2aed411c2 Merge scene-cameras: Debug: scene-cameras
+
 ## Moved 2026-12-16: 1 idea(s)
 
 ### Built
