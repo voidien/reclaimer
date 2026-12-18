@@ -19,8 +19,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -187,7 +190,7 @@ public final class Tether {
             return;
         }
         BlockPos anchorPos = data.anchor().orElseThrow().pos();
-        BlockPos spot = freeSpotNear(player.level(), anchorPos);
+        BlockPos spot = freeSpotNear(player.level(), anchorPos, player);
         // A spot beside an anchor built into a ship is in the ship's own coordinates: this is where the ship has carried it.
         Vec3 feet = spot == null ? null : Ships.inWorld(player.level(), spot, Vec3.atBottomCenterOf(spot));
         if (feet == null) {
@@ -220,8 +223,49 @@ public final class Tether {
     }
 
     /**
+     * A free spot next to {@code pos} for a body of {@code size} standing up: above first, then the sides, then below, the first where
+     * the body's whole box, its feet at the bottom middle of the block, is clear of blocks (the cell under the feet included, a fence's
+     * top) and no block it covers holds fire or a fluid but water (relief-when-boxed-2). A body taller than two blocks would otherwise be
+     * set into a low ceiling and moved by relief a second later. With no such spot, the two-block-tall one of {@link #freeSpotNear(Level,
+     * BlockPos)}, so a tall body is never refused a spot a two-block body would get.
+     */
+    @Nullable
+    public static BlockPos freeSpotNear(Level level, BlockPos pos, EntityDimensions size) {
+        int tall = Math.max(2, net.minecraft.util.Mth.ceil(size.height()));
+        for (Direction direction : SPOT_ORDER) {
+            BlockPos feet = direction == Direction.DOWN ? pos.below(tall) : pos.relative(direction);
+            if (fits(level, feet, size)) {
+                return feet;
+            }
+        }
+        return freeSpotNear(level, pos);
+    }
+
+    /** The spot {@link #freeSpotNear(Level, BlockPos, EntityDimensions)} gives {@code player}'s body standing up. */
+    @Nullable
+    public static BlockPos freeSpotNear(Level level, BlockPos pos, Player player) {
+        return freeSpotNear(level, pos, player.getDimensions(Pose.STANDING));
+    }
+
+    /** Whether a body of {@code size} fits with its feet at the bottom middle of {@code feet}: no block in its box, no fire, no fluid but water. */
+    private static boolean fits(Level level, BlockPos feet, EntityDimensions size) {
+        AABB box = size.makeBoundingBox(Vec3.atBottomCenterOf(feet));
+        if (!level.noBlockCollision(null, box)) {
+            return false;
+        }
+        for (BlockPos cell : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX - 1.0E-7, box.maxY - 1.0E-7, box.maxZ - 1.0E-7))) {
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(cell);
+            if (state.is(net.minecraft.tags.BlockTags.FIRE) || !state.getFluidState().isEmpty() && !state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * A two-block-tall free spot next to {@code pos}: above first, then the sides, then below. A spot in fire, or in any fluid but water
-     * (lava, a mod's oil), is not free: a core's respawn, a wake and a recall put a player there (L135, narrowed).
+     * (lava, a mod's oil), is not free: a core's respawn, a wake and a recall put a player there (L135, narrowed). It sizes every body as
+     * two blocks tall; a body's own spot is {@link #freeSpotNear(Level, BlockPos, Player)}.
      */
     @Nullable
     public static BlockPos freeSpotNear(Level level, BlockPos pos) {
