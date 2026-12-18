@@ -161,7 +161,7 @@ public final class Ghosts {
             for (Direction side : Direction.values()) {
                 BlockPos next = pos.relative(side);
                 BlockState there = level.getBlockState(next);
-                if (ghostly(there) && vessel.equals(Ships.idAt(level, next))) {
+                if (ghostly(there) && Ships.sameShipAt(level, next, vessel)) {
                     around.put(next, there);
                 }
             }
