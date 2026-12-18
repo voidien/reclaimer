@@ -472,16 +472,12 @@ public final class LinkSwapGameTests {
     public static void anUnreadableMainBodyLeavesThePlayerInTheShell(GameTestHelper helper) {
         withShell(helper, new BlockPos(78_200, 80, 0), (player, shell) -> {
             helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
-            LinkState.Link link = Links.state(player).link().orElseThrow();
-            CompoundTag good = link.home();
-            CompoundTag damaged = good.copy();
-            damaged.remove("body");
-            player.setData(ModAttachments.LINK, LinkState.NONE.withLink(new LinkState.Link(link.shell(), link.epoch(), damaged, link.from())));
+            CompoundTag damaged = TestPlayers.breakHome(helper, player);
             Vec3 at = player.position();
             helper.assertTrue(Links.wake(player) == Links.Result.HOME_UNREADABLE, "woke into a damaged body");
             helper.assertTrue(Links.state(player).link().orElseThrow().home().equals(damaged), "the tag was touched");
             helper.assertTrue(player.position().distanceTo(at) < 0.01, "the player moved");
-            player.setData(ModAttachments.LINK, LinkState.NONE.withLink(link));
+            TestPlayers.mendHome(helper, player);
             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the good tag did not wake");
             helper.succeed();
         });
