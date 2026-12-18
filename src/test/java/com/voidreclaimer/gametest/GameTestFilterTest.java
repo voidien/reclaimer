@@ -41,6 +41,26 @@ class GameTestFilterTest {
                 "a restart phase or a bench only runs named whole, so a part of its name picks nothing");
     }
 
+    /**
+     * A generator's tests are named by it ({@code showcase_<id>}), not by a method, so its class is noted from the tests it added to the
+     * registry: a term naming the generator's class picks them and is not reported as matching nothing (n1218h-idea-gametest-generated-match),
+     * and the tests registered before it keep their own classes.
+     */
+    @Test
+    void aTermNamingAGeneratorsClassPicksItsTests() {
+        java.util.function.Function<String, net.minecraft.gametest.framework.TestFunction> test =
+                name -> new net.minecraft.gametest.framework.TestFunction(name, name, "void_reclaimer:empty", 100, 0L, true, helper -> { });
+        WarmRuns.note("EarlierGameTests", "anearliertest");
+        List<net.minecraft.gametest.framework.TestFunction> registry = List.of(test.apply("anearliertest"),
+                test.apply("showcase_gen_one"), test.apply("showcase_gen_two"));
+        WarmRuns.noteGenerated("ShowcaseGenGameTests", registry, 1);
+        List<Map.Entry<String, String>> named = registry.stream()
+                .map(each -> Map.entry(WarmRuns.classOf(each.testName()), each.testName())).toList();
+        assertEquals(List.of(), GameTestFilter.unmatched("ShowcaseGen", named), "the generator's class names its tests");
+        assertEquals("ShowcaseGenGameTests", WarmRuns.classOf("showcase_gen_two"));
+        assertEquals("EarlierGameTests", WarmRuns.classOf("anearliertest"), "a test registered before the generator keeps its class");
+    }
+
     @Test
     void chunkSavesAreSkippedOnlyWhenAskedAndNeverAcrossARestart() {
         assertTrue(GameTestFilter.skipsChunkSaves(true, null), "a full run");
