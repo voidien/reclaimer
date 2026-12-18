@@ -1,4 +1,0 @@
-## Ship cameras: one pure check keeps screens of other hangings apart (2026-12-17, screen-plane-pairs)
-- The owner's answer to `n1217h-idea-fault-plane-pairs` (Build it): the join's "same face and same facing" check moves from `ScreenJoin.screenAt` into a pure `ScreenPlane.samePicture(face, facing, otherFace, otherFacing)`, so a pure test reaches it with no hunt for coordinates where it is the only thing keeping two screens apart. No behaviour, saved data or networking changes.
-- Tests: three in `ScreenPlaneTest` (a floor and a ceiling hung the same way, whose rows count the same way, stay apart; two walls facing apart, whose rows both count up, stay apart; across all 12 hangings only an exact match joins). Faults: 2 of 2 caught (the face check and the facing check each dropped), in `~/Projects/reclaimer-audit/screen-plane-pairs/faults.txt`.
-- Not seen in a client: no text or look changes.

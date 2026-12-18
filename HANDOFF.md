@@ -10,8 +10,8 @@ Last updated 2026-12-15.
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from ab9a643b1: `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-ab9a643*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 15).
-- **Next (the owner, 12-15): the parked branches:** (1) `join-on-moving-deck` (w82): split off `hold-login-load`, the reviewer agent (it sends a world place, which `space/hold/CLAUDE.md` rules out), verify, land; (2) `hold-login-load` (w59; known issue `login-aboard-moved-vessel`): a seated pilot's seat must follow a later jump, then `mp.sh`; (3) `orbit-log` (w87; a Later). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
-- **Ship cameras (the owner's go, 12-16):** PRs 1-4 of 12 built (cam-design, cam-block, cam-feed-card, cam-screen; follow-ups cam-id-guard, cam-screen-guard). Next `cam-feeds` (PR 5: client video, the feed cap, following a vessel); the plan: `docs/design/ships-and-stations.md`, "Ship cameras: the system".
+- **Next (the owner, 12-15): the parked branch:** `orbit-log` (w87; a Later); `join-on-moving-deck` and `hold-login-load` landed 12-17 (edba45864, cfa26c448). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
+- **Ship cameras (the owner's go, 12-16):** PRs 1-6 of 12 built (to cam-feeds, cam-stylized); looks through `scene perf_cameras`. Next `cam-turn` (PR 7); the plan: `docs/design/ships-and-stations.md`, "Ship cameras: the system".
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
@@ -28,7 +28,7 @@ Last updated 2026-12-15.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on c1c7ae14c (2026-12-17, on GitHub Actions, 933 s: batch order seed 3251088916; run 50213775351). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on cfa26c448 (2026-12-18, on GitHub Actions, 1304 s: batch order seed 3483528260; run 50237336123). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
