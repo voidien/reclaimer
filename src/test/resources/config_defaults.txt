@@ -216,6 +216,7 @@ heater.fePerTick=40
 heater.fuelTicks=1600
 hullCamera.cameraDefaultRange=64
 hullCamera.cameraRangeLimit=96
+hullCamera.wallPinsMost=8
 helper.batteryCapacity=2400.0
 helper.batteryLow=0.1
 helper.blockedRetry=100

@@ -548,6 +548,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.feed_card.linked", "Linked to camera %s");
         add("tooltip.void_reclaimer.feed_card.linked_named", "Linked to camera %s: %s");
         add("tooltip.void_reclaimer.feed_card.clear", "Sneak and use it in the air to clear it");
+        add("tooltip.void_reclaimer.feed_card.pin", "With a HUD Link Mk II: use it on a wall to pin the feed there, sneak and use it there to take it down");
+        add("message.void_reclaimer.feed_card.pinned", "Camera %s pinned here: only you see it");
+        add("message.void_reclaimer.feed_card.pin_changed", "The panel here shows camera %s now");
+        add("message.void_reclaimer.feed_card.pin_same", "Camera %s is pinned here already");
+        add("message.void_reclaimer.feed_card.pins_full", "No room for another pinned panel (at most %s): sneak and use a Feed Card on one to take it down");
+        add("message.void_reclaimer.feed_card.pin_needs_mk2", "Pinning a camera's feed on a wall needs a HUD Link Mk II");
+        add("message.void_reclaimer.feed_card.unpinned", "The panel of camera %s is taken down");
+        add("message.void_reclaimer.feed_card.no_pin", "No panel is pinned here");
         add("message.void_reclaimer.hull_camera.readout", "Camera %s: sees %s blocks");
         add("message.void_reclaimer.hull_camera.readout_one", "Camera %s: sees %s block");
         add("goggles.void_reclaimer.hull_camera.id", "Camera %s");

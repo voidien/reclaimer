@@ -25,6 +25,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_RANGE;
     public static final ModConfigSpec.IntValue CAMERA_DEFAULT_RANGE;
     public static final ModConfigSpec.IntValue CAMERA_RANGE_LIMIT;
+    public static final ModConfigSpec.IntValue CAMERA_WALL_PINS;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_CLOSE_SPEED;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_PULL;
     public static final ModConfigSpec.IntValue MAG_CLAMP_FE_BUFFER;
@@ -834,6 +835,9 @@ public final class Config {
                 .defineInRange("cameraDefaultRange", 64, 1, 512);
         CAMERA_RANGE_LIMIT = BUILDER.comment("The most range a computer may give a camera, in blocks. Lowering it shortens every camera set above it.")
                 .defineInRange("cameraRangeLimit", 96, 1, 512);
+        // A default taken alone (cam-card-wall, 2026-12-18), a question for the owner: n1218h-cw-cap.
+        CAMERA_WALL_PINS = BUILDER.comment("The most camera panels one player may pin on walls with a Feed Card and a HUD Link Mk II. Lowering it keeps the panels already pinned.")
+                .defineInRange("wallPinsMost", 8, 1, com.voidreclaimer.shipcam.WallPins.MOST_SENT);
         BUILDER.pop();
 
         BUILDER.comment("Stations.").push("station");
