@@ -116,6 +116,46 @@ public final class DroneRowsGameTests {
     }
 
     /**
+     * A drone whose chunk really unloads (no removal reason when it leaves) has its row written at its last place (drone-index-3), not
+     * left where the once-a-second look last moved it from chunk to chunk: its owner is online far away, and the drone stepped 3 blocks
+     * within its chunk just before the unload.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDroneWhoseChunkUnloadsHasItsRowAtItsLastPlace(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(152_400, 80, 0);
+        BlockPos spot = new BlockPos(152_400, 80, 1_600);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            ServerLevel space = player.serverLevel();
+            TestAreas.inEntityTickingArea(helper, space, spot, 1, () -> {
+                HelperDrone drone = drone(player, Vec3.atCenterOf(spot), player.getUUID());
+                UUID id = drone.getUUID();
+                Vec3 last = Vec3.atCenterOf(spot).add(3.0, 0.0, 0.0);
+                helper.runAfterDelay(25, () -> {
+                    drone.setPos(last);
+                    net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(spot);
+                    for (long forced : space.getForcedChunks().toLongArray()) {
+                        net.minecraft.world.level.ChunkPos at = new net.minecraft.world.level.ChunkPos(forced);
+                        if (at.getChessboardDistance(chunk) <= 2) {
+                            space.setChunkForced(at.x, at.z, false);
+                        }
+                    }
+                    helper.startSequence()
+                            .thenWaitUntil(() -> helper.assertTrue(space.getEntity(id) == null && !space.areEntitiesLoaded(chunk.toLong()), "the drone's chunk has not unloaded"))
+                            .thenExecute(() -> {
+                                Optional<LinkState.KnownShell> row = row(player, id);
+                                helper.assertTrue(row.filter(LinkState.KnownShell::drone).isPresent(), "a drone whose chunk unloaded came off the list");
+                                helper.assertTrue(row.get().at().position().distanceTo(last) < 0.01,
+                                        "the unload did not write the drone's row at its last place " + last + ": " + row.get().at().position());
+                                done(helper, player);
+                            });
+                });
+            });
+        });
+    }
+
+    /**
      * Drone takeover 2c's picker rows (the owner's answers {@code n1117g-drone-numbers} and {@code n1117g-drone-death-list}): a drone is
      * numbered among the shells in the order they went on the list, and offered at a seat and in the hop picker as a drone; the death screen
      * leaves it out but keeps the numbers, and its choice can't name it. The rows cross
