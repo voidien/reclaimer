@@ -9863,6 +9863,34 @@ Client look: the line said in the test client with its real key (`/tellraw` of `
 ## Decisions pending
 - None.
 
+## Docs: fold of the 12-17/18 stretch's end (2026-12-18, fold-1218b)
+- Folded the stretch's notes into `PROGRESS.md`; the Running page's 11 answers (5 Build it, all built this stretch; 1 Later; 5 Keep) moved to `docs/history/running-decisions-answered.md`, their pending bullets to `docs/history/decisions-pending-answered.md`.
+- `HANDOFF.md`: the play-test pack line (rebuilt from 384697a7b, protocol 19), the camera line (PRs 1-9 built, next `cam-card-wall`) and the display API line (its PR plan built through `ar-mesh`; the follow-ups are page rows).
+
+Tests: none; docs only (the precheck's fastTest reads HANDOFF.md's size).
+Not seen in a client: docs only.
+Left: none.
+
+## Tools: the heavy-lock test asks the real kernel on btrfs (2026-12-18, heavy-test-real-btrfs)
+From the debug-tools backlog (n1201d-heavy-test-real-btrfs, approved Later; built under the standing yes for test helpers at a stretch's end, with no approved work left).
+
+- `tools/test_heavy.sh` now also holds a real lock under the checkout's `build/` when that is on btrfs or overlayfs and `/tmp` is not (the Omen: `/tmp` tmpfs, `build/` btrfs), and checks that `heavy.sh --queue`, reading the kernel's own `/proc/locks`, names the holder, and reads the lock free once it ends. The stand-in table above it copies that kernel's device split; this asks the kernel. Elsewhere it prints why it was skipped.
+- Tests and seen to fail: `lock_table` matching on the device alone (the bug of 2026-12-01): the new check failed ("a real lock on btrfs: the kernel's table names its holder"), as the stand-in's did.
+
+Closes: n1201d-heavy-test-real-btrfs
+Not seen in a client: a tool test only.
+Left: on a machine whose `/tmp` is btrfs too the check is skipped; the stand-in table covers it there.
+
+## Tools: `heavy.sh --queue` says when the holder still waits for the Android build (2026-12-18, queue-android-wait)
+From the debug-tools backlog (n1201d-queue-android-wait, approved Later; built under the standing yes for read-only debug tools at a stretch's end, with no approved work left).
+
+- `tools/heavy.sh --queue`: under the `lock:   HELD …` line, a holder whose job shell is still in the wait for the Android build (an Android build runs and the shell's child is that loop's `sleep 15`) gets `waiting for the Android build in the other session: its command has not started`, so a long hold there is not taken for a slow job. Read only, as before. Listed in `docs/debug-commands.md`.
+Tests: `tools/test_heavy.sh` starts a stand-in Android build, checks a holder in the wait says so and runs once the build ends, and checks a holder running its own command, with a stand-in build up, does not. Two faults, 2 of 2 caught, each by its own check: the child never taken for the wait's sleep, and any child taken for it.
+
+Closes: n1201d-queue-android-wait
+Not seen in a client: a tool only.
+Left: a job wrapped in more shells than the one heavy.sh starts is read the same way (only the job shell's direct child is looked at); `heavy.sh`'s own `pgrep -f` for the Android build still matches any process whose command line holds that text, a Claude shell included (an idea row).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
