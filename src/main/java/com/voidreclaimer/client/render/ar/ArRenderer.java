@@ -2,6 +2,7 @@ package com.voidreclaimer.client.render.ar;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -26,6 +27,16 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -45,7 +56,9 @@ import org.lwjgl.system.MemoryUtil;
  * and AR"; the {@code ar-render} PR): {@link ArClientScenes#mirror()}'s shown layers, each in its frame ({@link ArSpace}), at
  * {@code AFTER_TRANSLUCENT_BLOCKS} through NeoForge's render event (no Sodium mixins). Boxes, spheres, cylinders, lines and arrows as their
  * unit meshes ({@link ArMeshes}), each in its colour and alpha, a {@code through} one over blocks; text by the font, facing the viewer. A
- * mesh, ghost block or ghost item draws nothing yet ({@code ar-mesh}, {@code ar-ghosts}). A shape whose place lies farther than
+ * mesh draws nothing yet ({@code ar-mesh}). A ghost block draws as its block state's model and a ghost item as its item's model as in an
+ * inventory, facing the viewer, both on the block atlas in their colour and alpha ({@link ArGhosts}, {@link ArRenderTypes#GHOSTS}; the
+ * {@code ar-ghosts} PR); an id this game does not know draws nothing. A shape whose place lies farther than
  * {@code cc.arDistance} from the player is not drawn. Hidden with the HUD (F1). Nothing is done while the mirror is empty, and a frame
  * makes nothing new a shape: the buffers and matrices are kept.
  *
@@ -55,7 +68,7 @@ import org.lwjgl.system.MemoryUtil;
  * draw a render type ({@link ArInstances}, {@link ArInstanced}; the {@code ar-instancing} PR), so a changed layer sends a few bytes a shape
  * and no vertices. A shape's shade comes from its unit mesh alone, so it keeps. The render types sort nothing, and instances are drawn in
  * the layer's order, so a kept layer draws its see-through shapes in the order the buffer source did. A layer the distance cuts through is drawn shape by shape, each checked, as
- * before; text is drawn by the font each frame. Render thread only.
+ * before; text is drawn by the font each frame, and ghost blocks and items by their models each frame. Render thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ArRenderer {
@@ -68,10 +81,16 @@ public final class ArRenderer {
     private static final Matrix4f DRAW = new Matrix4f();
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f SHAPE_F = new Matrix4f();
+    private static final Matrix4f NORMAL_F = new Matrix4f();
     private static final Vector3d PLACE = new Vector3d();
     private static final Vector3d PLAYER = new Vector3d();
     private static final Vector3d EYE = new Vector3d();
     private static final Vector3f CORNER = new Vector3f();
+    /** A ghost's pose, kept from frame to frame. */
+    private static final PoseStack GHOST = new PoseStack();
+    private static final RandomSource RANDOM = RandomSource.create();
+    /** A model's quads by the side they face, and those facing none. */
+    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null};
     private static final Map<String, UUID> VESSEL_IDS = new HashMap<>();
     /** Each shown layer's shapes on the graphics card, built again only when they change. */
     private static final ArLayerCache<LayerMesh> CACHE = new ArLayerCache<>(ArRenderer::build, LayerMesh::free);
@@ -148,10 +167,12 @@ public final class ArRenderer {
         drawQueued(queued, false);
         if (drew) {
             out.endBatch(ArRenderTypes.SHAPES);
+            out.endBatch(ArRenderTypes.GHOSTS);
         }
         drawQueued(queued, true);
         if (drew) {
             out.endBatch(ArRenderTypes.THROUGH);
+            out.endBatch(ArRenderTypes.GHOSTS_THROUGH);
             out.endBatch();
         }
         for (int i = 0; i < queued; i++) {
@@ -181,20 +202,21 @@ public final class ArRenderer {
             POSES.get(queued).set(RenderSystem.getModelViewMatrix()).mul(VIEW).mul(SHAPE_F.set(toCamera));
             QUEUED.set(queued++, mesh);
         }
-        if (reach != ArLayerCache.SOME && !mesh.text()) {
+        if (reach != ArLayerCache.SOME && !mesh.perFrame()) {
             return;
         }
         for (ArShape shape : layer.shapes().values()) {
-            boolean text = shape.form() instanceof ArShape.Text;
-            if (shape.alpha() <= 0f || !text && reach != ArLayerCache.SOME
+            boolean perFrame = ArGhosts.perFrame(shape.form());
+            if (shape.alpha() <= 0f || !perFrame && reach != ArLayerCache.SOME
                     || !ArSpace.within(LAYER.transformPosition(ArSpace.place(shape.form(), PLACE)), PLAYER, distance)) {
                 continue;
             }
-            if (text) {
-                drew |= text(mc.font, camera, cam, (ArShape.Text) shape.form(), shape, layer.scale(), out);
-            } else {
-                drew |= shape(shape, cam, out);
-            }
+            drew |= switch (shape.form()) {
+                case ArShape.Text text -> text(mc.font, camera, cam, text, shape, layer.scale(), out);
+                case ArShape.Block block -> block(mc, block, shape, cam, out);
+                case ArShape.Item item -> item(mc, camera, item, shape, layer.scale(), cam, out);
+                default -> shape(shape, cam, out);
+            };
         }
     }
 
@@ -224,10 +246,11 @@ public final class ArRenderer {
     /**
      * A layer's shapes on the graphics card, in the layer's own space, as instances of the unit meshes ({@link ArInstances}): one buffer
      * (-1 for none) with the instances behind blocks first and those over them ({@code through}) after, how many of each and the vertices
-     * each one's draw needs; the sphere round their places, for the distance cut; whether the layer has text, drawn by the font each frame.
-     * Freed on the render thread.
+     * each one's draw needs; the sphere round their places, for the distance cut; whether the layer has shapes drawn each frame and never
+     * kept: text, by the font, and ghost blocks and items, by their models. Freed on the render thread.
      */
-    private record LayerMesh(int buffer, int behind, int over, int behindVertices, int overVertices, @Nullable double[] bound, boolean text) {
+    private record LayerMesh(int buffer, int behind, int over, int behindVertices, int overVertices, @Nullable double[] bound,
+            boolean perFrame) {
         private boolean drawn() {
             return behind + over > 0;
         }
@@ -260,10 +283,10 @@ public final class ArRenderer {
 
     private static LayerMesh fill(Map<String, ArShape> shapes, @Nullable LayerMesh previous) {
         RenderSystem.assertOnRenderThread();
-        boolean text = false;
+        boolean perFrame = false;
         for (ArShape shape : shapes.values()) {
-            if (shape.form() instanceof ArShape.Text) {
-                text = true;
+            if (ArGhosts.perFrame(shape.form())) {
+                perFrame = true;
                 break;
             }
         }
@@ -282,7 +305,7 @@ public final class ArRenderer {
             buffer = ArInstanced.upload(old, behind.limit((COUNTS[0] + COUNTS[1]) * ArInstances.STRIDE).position(0), previous != null);
             FrameCost.end(FrameCost.AR_UPLOAD, started);
         }
-        return new LayerMesh(buffer, COUNTS[0], COUNTS[1], VERTICES[0], VERTICES[1], ArLayerCache.bound(shapes), text);
+        return new LayerMesh(buffer, COUNTS[0], COUNTS[1], VERTICES[0], VERTICES[1], ArLayerCache.bound(shapes), perFrame);
     }
 
     /**
@@ -304,8 +327,12 @@ public final class ArRenderer {
     private static void freeAll() {
         if (RenderSystem.isOnRenderThread()) {
             CACHE.clear();
+            ArGhosts.clear();
         } else {
-            RenderSystem.recordRenderCall(CACHE::clear);
+            RenderSystem.recordRenderCall(() -> {
+                CACHE.clear();
+                ArGhosts.clear();
+            });
         }
     }
 
@@ -315,6 +342,8 @@ public final class ArRenderer {
             LinkedHashMap<RenderType, ByteBufferBuilder> fixed = new LinkedHashMap<>();
             fixed.put(ArRenderTypes.SHAPES, new ByteBufferBuilder(ArRenderTypes.SHAPES.bufferSize()));
             fixed.put(ArRenderTypes.THROUGH, new ByteBufferBuilder(ArRenderTypes.THROUGH.bufferSize()));
+            fixed.put(ArRenderTypes.GHOSTS, new ByteBufferBuilder(ArRenderTypes.GHOSTS.bufferSize()));
+            fixed.put(ArRenderTypes.GHOSTS_THROUGH, new ByteBufferBuilder(ArRenderTypes.GHOSTS_THROUGH.bufferSize()));
             buffers = MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(16_384));
         }
         return buffers;
@@ -356,6 +385,82 @@ public final class ArRenderer {
                 consumer.addVertex(CORNER.x, CORNER.y, CORNER.z).setColor(red * light, green * light, blue * light, shape.alpha());
             }
         }
+    }
+
+    /** A ghost block: its state's model, a block wide and centred on its place, in the layer's turn; false for one that draws nothing. */
+    private static boolean block(Minecraft mc, ArShape.Block block, ArShape shape, Vec3 cam, MultiBufferSource out) {
+        BlockState state = ArGhosts.state(block);
+        if (state == null) {
+            return false;
+        }
+        // In doubles until the camera is taken off, so a ghost far out in the world keeps its place.
+        Matrix4d toCamera = SHAPE.set(LAYER).translate(block.x() - 0.5, block.y() - 0.5, block.z() - 0.5).translateLocal(-cam.x, -cam.y, -cam.z);
+        GHOST.setIdentity();
+        PoseStack.Pose pose = GHOST.last();
+        SHAPE_F.set(toCamera);
+        pose.pose().set(VIEW).mul(SHAPE_F);
+        // The turn alone: a layer's scale is the same along every axis, so the normals need only turning.
+        pose.normal().set(NORMAL_F.set(SHAPE_F).normalize3x3());
+        BakedModel model = mc.getBlockRenderer().getBlockModel(state);
+        VertexConsumer consumer = out.getBuffer(shape.through() ? ArRenderTypes.GHOSTS_THROUGH : ArRenderTypes.GHOSTS);
+        int colour = shape.colour();
+        boolean any = false;
+        for (Direction side : SIDES) {
+            RANDOM.setSeed(42L);
+            for (BakedQuad quad : model.getQuads(state, side, RANDOM, ModelData.EMPTY, null)) {
+                int tint = quad.isTinted() ? mc.getBlockColors().getColor(state, null, null, quad.getTintIndex()) : -1;
+                put(consumer, pose, quad, colour, tint, shape.alpha());
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /**
+     * A ghost item: its model as in an inventory, {@code size} blocks across (the layer's scale taken), centred on its place and facing the
+     * viewer as text does; false for one that draws nothing, or an item drawn by its own renderer (a chest, a shield), which has no model.
+     */
+    private static boolean item(Minecraft mc, Camera camera, ArShape.Item item, ArShape shape, double layerScale, Vec3 cam,
+            MultiBufferSource out) {
+        ItemStack stack = ArGhosts.stack(item);
+        if (stack == null) {
+            return false;
+        }
+        BakedModel model = mc.getItemRenderer().getModel(stack, mc.level, null, 0);
+        if (model.isCustomRenderer()) {
+            return false;
+        }
+        float scale = (float) (item.size() * layerScale);
+        GHOST.setIdentity();
+        GHOST.last().pose().set(VIEW);
+        GHOST.translate((float) (PLACE.x - cam.x), (float) (PLACE.y - cam.y), (float) (PLACE.z - cam.z));
+        GHOST.mulPose(camera.rotation());
+        GHOST.scale(scale, scale, scale);
+        model = ClientHooks.handleCameraTransforms(GHOST, model, ItemDisplayContext.GUI, false);
+        GHOST.translate(-0.5f, -0.5f, -0.5f);
+        PoseStack.Pose pose = GHOST.last();
+        VertexConsumer consumer = out.getBuffer(shape.through() ? ArRenderTypes.GHOSTS_THROUGH : ArRenderTypes.GHOSTS);
+        int colour = shape.colour();
+        boolean any = false;
+        for (BakedModel pass : model.getRenderPasses(stack, true)) {
+            for (Direction side : SIDES) {
+                RANDOM.setSeed(42L);
+                for (BakedQuad quad : pass.getQuads(null, side, RANDOM, ModelData.EMPTY, null)) {
+                    int tint = quad.isTinted() ? mc.getItemColors().getColor(stack, quad.getTintIndex()) : -1;
+                    put(consumer, pose, quad, colour, tint, shape.alpha());
+                    any = true;
+                }
+            }
+        }
+        return any;
+    }
+
+    /** One of a ghost's quads, in the shape's colour times the model's own tint ({@code tint}, -1 for none), at the shape's alpha, lit full. */
+    private static void put(VertexConsumer consumer, PoseStack.Pose pose, BakedQuad quad, int colour, int tint, float alpha) {
+        float red = (colour >> 16 & 0xFF) / 255f * (tint >> 16 & 0xFF) / 255f;
+        float green = (colour >> 8 & 0xFF) / 255f * (tint >> 8 & 0xFF) / 255f;
+        float blue = (colour & 0xFF) / 255f * (tint & 0xFF) / 255f;
+        consumer.putBulkData(pose, quad, red, green, blue, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
     /** Text facing the viewer, centred on its place; false for text with nothing left to draw. */

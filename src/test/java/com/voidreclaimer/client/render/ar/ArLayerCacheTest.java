@@ -2,8 +2,10 @@ package com.voidreclaimer.client.render.ar;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.marks.ar.ArShape;
 import java.util.ArrayList;
@@ -11,6 +13,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** When a layer's kept mesh is built again or freed, and the distance cut of a whole layer (the {@code ar-render-cache} PR). */
@@ -118,5 +121,16 @@ class ArLayerCacheTest {
         assertEquals(ArLayerCache.NONE, ArLayerCache.reach(30, 5, 24.9));
         assertEquals(ArLayerCache.SOME, ArLayerCache.reach(30, 5, 25), "the near edge on the distance is in");
         assertEquals(ArLayerCache.SOME, ArLayerCache.reach(10, 5, 14.9));
+    }
+
+    @Test
+    void textAndGhostsAreDrawnEachFrameAndTheRestKept() {
+        ResourceLocation stone = ResourceLocation.parse("minecraft:stone");
+        assertTrue(ArGhosts.perFrame(new ArShape.Block(0, 0, 0, stone, Map.of())));
+        assertTrue(ArGhosts.perFrame(new ArShape.Item(0, 0, 0, stone, 0.5)));
+        assertTrue(ArGhosts.perFrame(new ArShape.Text(0, 0, 0, "hi", 1)));
+        for (ArShape.Form kept : List.<ArShape.Form>of(new ArShape.Box(0, 0, 0, 1, 1, 1), new ArShape.Sphere(0, 0, 0, 1))) {
+            assertFalse(ArGhosts.perFrame(kept));
+        }
     }
 }
