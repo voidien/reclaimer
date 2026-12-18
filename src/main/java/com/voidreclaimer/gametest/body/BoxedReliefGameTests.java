@@ -9,6 +9,7 @@ import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.Wedges;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -63,7 +64,7 @@ public class BoxedReliefGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Vec3 up = new Vec3(1.0, 1.0, 0.0).normalize();
-            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-4, -3, -3), pos.offset(10, 6, 3));
+            Wedges.Shape rock = Wedges.rock(pos.offset(-4, -3, -3), pos.offset(10, 6, 3));
             List<String> wedged = new ArrayList<>();
             List<String> misread = new ArrayList<>();
             int[] farLooks = {0};
@@ -74,12 +75,7 @@ public class BoxedReliefGameTests {
                         Vec3 feet = new Vec3(pos.getX() + i / 8.0, pos.getY() + j / 8.0, pos.getZ() + 0.5);
                         ServerPlayer player = mech(helper, feet);
                         try {
-                            rock.forEach(p -> {
-                                Vec3 centre = Vec3.atCenterOf(p).subtract(feet);
-                                double along = centre.dot(up);
-                                boolean shaft = along >= -1.0 && centre.subtract(up.scale(along)).length() <= 0.9;
-                                level.setBlock(p, shaft ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
-                            });
+                            Wedges.lay(level, rock.less(Wedges.shaft(feet, 45, 0.9, -1.0, Wedges.OPEN)), Blocks.STONE.defaultBlockState(), 3);
                             Holds.holdInWorld(player, Direction.UP, 0.08, up);
                             player.setPos(player.position());
                             Holds.release(player);
@@ -112,7 +108,7 @@ public class BoxedReliefGameTests {
                     }
                 }
             } finally {
-                rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                Wedges.clear(level, rock, 3);
             }
             helper.assertTrue(stuckAtLetGo == 64, "the shaft should leave every let-go Mech in the rock, as the probe found: " + stuckAtLetGo + " of 64");
             helper.assertTrue(wedged.isEmpty(), wedged.size() + " of 64 Mechs were left wedged: " + String.join("; ", wedged));
@@ -386,11 +382,11 @@ public class BoxedReliefGameTests {
             player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(0.99);
             player.refreshDimensions();
             // Rock round a shaft three blocks square, open to the space above it; one block in the shaft at the Colossus's eyes.
-            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-7, -12, -7), pos.offset(7, 4, 7));
+            Wedges.Shape rock = Wedges.rock(pos.offset(-7, -12, -7), pos.offset(7, 4, 7))
+                    .less(Wedges.slot(Vec3.atCenterOf(pos), 0, 1, 1, -Wedges.OPEN, Wedges.OPEN));
             BlockPos eyeBlock = pos.above(8);
             try {
-                rock.forEach(p -> level.setBlock(p, Math.abs(p.getX() - pos.getX()) <= 1 && Math.abs(p.getZ() - pos.getZ()) <= 1
-                        ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
+                Wedges.lay(level, rock, Blocks.STONE.defaultBlockState(), 3);
                 level.setBlock(eyeBlock, Blocks.STONE.defaultBlockState(), 3);
                 double armsAtStart = BoxCollision.overlap(player);
                 helper.assertTrue(player.getBbWidth() > 2.9f && player.isInWall() && armsAtStart >= ServerFlightHandler.DEEP_OVERLAP,
@@ -409,7 +405,7 @@ public class BoxedReliefGameTests {
                 helper.assertTrue(lines.get(2).contains("the near look (each second) finds no clear spot within 3 blocks"),
                         "debug relief should have said the near look finds nowhere to put it: " + lines);
             } finally {
-                rock.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                Wedges.clear(level, rock, 3);
                 level.setBlock(eyeBlock, Blocks.AIR.defaultBlockState(), 3);
                 TestPlayers.remove(player);
             }
@@ -429,9 +425,8 @@ public class BoxedReliefGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck hull = HeldDecks.column(space, pos.east(2), 3);
-            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(1, 5, 3));
-            rock.forEach(p -> set(space, p, p.getX() == pos.getX() + 1 && p.getZ() == pos.getZ() && p.getY() >= pos.getY() && p.getY() <= pos.getY() + 2
-                    ? Blocks.AIR : Blocks.STONE));
+            Wedges.Shape rock = Wedges.rock(pos.offset(-3, -3, -3), pos.offset(1, 5, 3)).less(Wedges.slot(Vec3.atCenterOf(pos.east()), 0, 0, 0, 0, 2));
+            Wedges.lay(space, rock, Blocks.STONE.defaultBlockState(), 3);
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = mech(helper, Vec3.atBottomCenterOf(pos));
                 try {
@@ -445,7 +440,7 @@ public class BoxedReliefGameTests {
                     helper.assertTrue(moved.lengthSqr() > 1.0E-6 && space.noCollision(player) && !BodyHarm.inVessel(space, player.getBoundingBox()),
                             "relief should have set the Mech clear elsewhere, moved " + moved + "; " + BodyHarm.reliefLines(player));
                 } finally {
-                    rock.forEach(p -> set(space, p, Blocks.AIR));
+                    Wedges.clear(space, rock, 3);
                     TestPlayers.remove(player);
                     hull.remove(space);
                 }
@@ -483,10 +478,6 @@ public class BoxedReliefGameTests {
                 helper.succeed();
             });
         });
-    }
-
-    private static void set(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
-        level.setBlock(pos, block.defaultBlockState(), 3);
     }
 
     /** Builds a scene, places a Mech in it, and checks that relief's looks, a near one and a wide one, leave it where it is. */
