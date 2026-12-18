@@ -650,6 +650,20 @@ public final class ShipPortalTravel {
         return false;
     }
 
+    /** How far in {@link #blocksInside} pulls each face of a box: vanilla's own inset in {@code Entity.checkInsideBlocks}. */
+    static final double INSIDE_INSET = 1.0E-7;
+
+    /**
+     * The first and last block {@code box} is inside, as vanilla's {@code Entity.checkInsideBlocks} finds them before it calls a block's
+     * {@code entityInside} (the pane's crossing): each face pulled in by {@link #INSIDE_INSET}, so a block the box only touches at a face is
+     * left out. {@link #whyLines} reads its pane through this, so it says what the pane will do (known issue {@code flyer-look}).
+     */
+    static BlockPos[] blocksInside(net.minecraft.world.phys.AABB box) {
+        return new BlockPos[] {
+                BlockPos.containing(box.minX + INSIDE_INSET, box.minY + INSIDE_INSET, box.minZ + INSIDE_INSET),
+                BlockPos.containing(box.maxX - INSIDE_INSET, box.maxY - INSIDE_INSET, box.maxZ - INSIDE_INSET)};
+    }
+
     /** How far off a player {@link #whyLines} looks for lit portals, in blocks. */
     static final double WHY_RANGE = 128.0;
 
@@ -708,7 +722,8 @@ public final class ShipPortalTravel {
                         cooldown == 0 ? "none" : String.format(java.util.Locale.ROOT, "%.1f s", cooldown / 20.0)));
             }
         }
-        for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(player.getBoundingBox().getMinPosition()), BlockPos.containing(player.getBoundingBox().getMaxPosition()))) {
+        BlockPos[] inside = blocksInside(player.getBoundingBox());
+        for (BlockPos at : BlockPos.betweenClosed(inside[0], inside[1])) {
             if (level.getBlockState(at).is(com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get())) {
                 lines.add("  in the pane at " + at.toShortString() + ": " + (leftToItsShip(level, at, player) ? "left to its ship" : "sent on alone"));
                 break;
