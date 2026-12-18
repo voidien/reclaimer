@@ -3,14 +3,21 @@ package com.voidreclaimer.debug;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.client.render.camera.CameraFeedRules;
 import com.voidreclaimer.debug.TestScenes.Scene;
 import com.voidreclaimer.dust.DustField;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +54,7 @@ class PerfScenesTest {
     @Test
     void thePerfScenesHaveAnAreaOfTheirOwn() {
         List<Scene> perf = List.of(Scene.values()).stream().filter(Scene::perf).toList();
-        assertEquals(10, perf.size(), "hatches, holo, solar, items, parked, cloud, all, display, collide and flyby");
+        assertEquals(11, perf.size(), "hatches, holo, solar, items, parked, cloud, all, display, collide, flyby and cameras");
         for (Scene scene : Scene.values()) {
             for (Scene other : Scene.values()) {
                 if (scene == other || !scene.perf()) {
@@ -67,7 +74,7 @@ class PerfScenesTest {
 
     @Test
     void theScenesThatMakeShipsTakeThemAwayFirst() {
-        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_PARKED, Scene.PERF_ALL, Scene.PERF_COLLIDE, Scene.PERF_FLYBY)) {
+        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_PARKED, Scene.PERF_ALL, Scene.PERF_COLLIDE, Scene.PERF_FLYBY, Scene.PERF_CAMERAS)) {
             assertEquals(PerfScenes.prefix(scene), TestScenes.replacedShipsPrefix(scene));
         }
         Set<String> prefixes = new HashSet<>();
@@ -230,5 +237,94 @@ class PerfScenesTest {
         assertTrue(Math.abs(wanted.y) < 1e-9 && Math.abs(Math.abs(wanted.z) - PerfDrive.SLIDE_SPEED) < 1e-9, "a pusher in its lane does not slide along it: " + wanted);
         assertEquals(null, PerfDrive.wanted(PerfScenes.prefix(Scene.PERF_COLLIDE) + "crate 0", Vec3.ZERO, Vec3.ZERO), "a crate is driven");
         assertEquals(null, PerfDrive.wanted("Perf hatches: hangar", Vec3.ZERO, Vec3.ZERO), "another scene's ship is driven");
+    }
+
+    /**
+     * The cameras scene (n1217j-idea-camfeeds-scene) as a player's game chooses its feeds from where it puts you: with the default cap,
+     * every screen within 32 blocks is live but the one single meant to be past the cap, which with the far screen gets the SENSOR picture.
+     */
+    @Test
+    void theCamerasSceneHasOneScreenPastTheLiveCapAndOneTooFarBothOnTheSensorPicture() {
+        BlockPos at = PerfScenes.origin(Scene.PERF_CAMERAS);
+        Vec3 eye = Vec3.atBottomCenterOf(at.offset(PerfScenes.CAMERAS_VIEW)).add(0, 1.62, 0);
+        List<CameraFeedRules.Camera> cameras = new ArrayList<>();
+        List<BlockPos> spots = PerfScenes.cameraSpots();
+        for (int i = 0; i < spots.size(); i++) {
+            Vec3 centre = Vec3.atCenterOf(at.offset(spots.get(i)));
+            cameras.add(new CameraFeedRules.Camera(i, 100 + i, centre.x, centre.y, centre.z));
+        }
+        List<PerfScenes.ScreenSpot> screens = new ArrayList<>(PerfScenes.WORLD_SCREENS);
+        screens.add(0, PerfScenes.SHIP_SCREEN);
+        List<CameraFeedRules.Want> wants = new ArrayList<>();
+        for (int i = 0; i < screens.size(); i++) {
+            PerfScenes.ScreenSpot screen = screens.get(i);
+            BlockPos corner = at.offset(screen.corner());
+            AABB face = new AABB(corner.getX(), corner.getY(), corner.getZ(), corner.getX() + screen.wide(), corner.getY() + screen.high(), corner.getZ() + 1);
+            double dx = Math.max(Math.max(face.minX - eye.x, 0), eye.x - face.maxX);
+            double dy = Math.max(Math.max(face.minY - eye.y, 0), eye.y - face.maxY);
+            double dz = Math.max(Math.max(face.minZ - eye.z, 0), eye.z - face.maxZ);
+            Vec3 middle = face.getCenter();
+            wants.add(new CameraFeedRules.Want(i, 100 + screen.camera(), middle.x, middle.y, middle.z, Math.sqrt(dx * dx + dy * dy + dz * dz)));
+        }
+        int cap = ClientConfig.CAMERA_LIVE_FEEDS.getDefault();
+        CameraFeedRules.Choice choice = CameraFeedRules.choose(wants, cameras, cap, CameraFeedRules.SENSOR_MOST);
+        assertEquals(cap, choice.live().cameras().size(), "the scene fills the live feeds' cap");
+        long overCap = 1 + PerfScenes.OVER_CAP_SCREEN;
+        long far = 1 + PerfScenes.FAR_SCREEN;
+        assertTrue(wants.get((int) far).distance() > CameraFeedRules.WATCH_RANGE, "the far screen is within a live feed's reach");
+        for (CameraFeedRules.Want want : wants) {
+            boolean sensor = want.key() == overCap || want.key() == far;
+            assertEquals(!sensor, choice.live().shows().containsKey(want.key()), "screen " + want.key() + " at " + want.distance() + " blocks: live is wrong");
+            assertEquals(sensor, choice.sensors().shows().containsKey(want.key()), "screen " + want.key() + " at " + want.distance() + " blocks: SENSOR is wrong");
+        }
+    }
+
+    /** Every block of the cameras scene lies in the box it clears and the chunks waited for, none on another, and only the ships' own blocks touch. */
+    @Test
+    void theCamerasScenesBlocksStandApartInTheirBox() {
+        BlockPos at = PerfScenes.origin(Scene.PERF_CAMERAS);
+        Map<BlockPos, String> parts = new HashMap<>();
+        java.util.function.BiConsumer<BlockPos, String> put = (pos, part) -> {
+            String before = parts.put(pos.immutable(), part);
+            assertTrue(before == null, part + " and " + before + " share " + pos);
+        };
+        for (BlockPos pos : BlockPos.betweenClosed(PerfScenes.DECK_FROM, PerfScenes.DECK_TO)) {
+            put.accept(pos, "camera ship");
+        }
+        put.accept(PerfScenes.SHIP_CAMERA, "camera ship");
+        PerfScenes.SHIP_SCREEN.cells().forEach(cell -> put.accept(cell, "camera ship"));
+        for (int i = -PerfScenes.TARGET_ARM; i <= PerfScenes.TARGET_ARM; i++) {
+            put.accept(PerfScenes.TARGET.offset(i, 0, 0), "target");
+            if (i != 0) {
+                put.accept(PerfScenes.TARGET.offset(0, i, 0), "target");
+            }
+        }
+        for (int i = 0; i < PerfScenes.WORLD_CAMERAS.size(); i++) {
+            put.accept(PerfScenes.WORLD_CAMERAS.get(i), "camera " + i);
+        }
+        for (int i = 0; i < PerfScenes.WORLD_SCREENS.size(); i++) {
+            String name = "screen " + i;
+            PerfScenes.WORLD_SCREENS.get(i).cells().forEach(cell -> put.accept(cell, name));
+        }
+        int r = PerfScenes.ROCK_RADIUS;
+        for (BlockPos offset : BlockPos.betweenClosed(-r, -r, -r, r, r, r)) {
+            if (PerfScenes.rockCell(offset)) {
+                put.accept(PerfScenes.ROCK.offset(offset), "rock");
+            }
+        }
+        BoundingBox box = PerfScenes.camerasBox(at);
+        int reach = SceneArrival.radiusFor("perf_cameras") * 16;
+        for (Map.Entry<BlockPos, String> entry : parts.entrySet()) {
+            BlockPos pos = at.offset(entry.getKey());
+            assertTrue(box.isInside(pos), entry.getValue() + " lies outside the cleared box at " + entry.getKey());
+            assertTrue(Math.abs(entry.getKey().getX()) < reach && Math.abs(entry.getKey().getZ()) < reach, entry.getValue() + " lies past the chunks waited for");
+            for (Direction side : Direction.values()) {
+                String beside = parts.get(entry.getKey().relative(side));
+                boolean ship = entry.getValue().equals("camera ship") || entry.getValue().equals("target");
+                assertTrue(beside == null || beside.equals(entry.getValue()) || !ship && !beside.equals("camera ship") && !beside.equals("target"),
+                        entry.getValue() + " touches " + beside + " at " + entry.getKey() + ": a ship would take it in");
+            }
+        }
+        assertTrue(Math.abs(PerfScenes.CAMERAS_VIEW.getZ()) < reach && box.isInside(at.offset(PerfScenes.CAMERAS_VIEW)), "you stand outside the scene");
     }
 }
