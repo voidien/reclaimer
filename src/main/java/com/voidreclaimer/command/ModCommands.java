@@ -1975,6 +1975,20 @@ public final class ModCommands {
                                 .executes(ctx -> datapack(ctx.getSource())))
                         .then(Commands.literal("randomtick")
                                 .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.looked(ctx.getSource()))
+                                .then(Commands.literal("watch")
+                                        .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.looked(ctx.getSource(),
+                                                com.voidreclaimer.debug.RandomTickWatch.DEFAULT_TICKS))
+                                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.RandomTickWatch.MAX_TICKS))
+                                                .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.looked(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "ticks"))))
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                        com.voidreclaimer.debug.RandomTickWatch.DEFAULT_TICKS))
+                                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.RandomTickWatch.MAX_TICKS))
+                                                        .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.command(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                IntegerArgumentType.getInteger(ctx, "ticks"))))))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))

@@ -20,6 +20,7 @@
     "LivingEntityTravelMixin",
     "LevelBlockEntityTickCostMixin",
     "ServerLevelEntityTickCostMixin",
+    "RandomTickWatchMixin",
     "GameTestServerMixin",
     "GameTestStopMixin",
     "GameTestChunkTasksMixin",
