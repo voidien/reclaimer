@@ -16,7 +16,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
 | Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Done: the Solar Tracker makes rotation, and the Solar Panel makes Forge Energy (an alternator on trackers or a turbine makes more) |
 | Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Done: the Heater, at First Dust |
-| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it comes with step 2 |
+| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it is built (`asteroid_packed_ice`, a vein in `asteroid/BuiltinVeins`) |
 | Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
 
 ## The order of play

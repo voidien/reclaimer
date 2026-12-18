@@ -412,7 +412,7 @@ public final class ArRenderer {
     }
 
     /** A vessel's pose this frame, by its id as the Vessel Sensor gives it; false for one this client does not have. */
-    private static boolean vessel(Minecraft mc, String id, float partial, Vector3d origin, Quaterniond turn) {
+    static boolean vessel(Minecraft mc, String id, float partial, Vector3d origin, Quaterniond turn) {
         if (VESSEL_IDS.size() > 256) {
             VESSEL_IDS.clear();
         }

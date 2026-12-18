@@ -121,6 +121,8 @@ class EveryPayloadRoundTripsTest {
             return new FabricatorFarBlockPayload(AT, tag, new DustData(Map.of(DustKinds.ICE, 12.5f, DustKinds.METALLIC, 3.25f)));
         });
         s.put("ProbeAimPayload", () -> new ProbeAimPayload(AT, THERE));
+        s.put("DisplayPointPayload", () -> new DisplayPointPayload(com.voidreclaimer.marks.display.DisplayPoints.Kind.CLICK, VoidReclaimer.id("world"), 7,
+                "ui", "button", new net.minecraft.world.phys.Vec3(1.5, -2, 3.25)));
         s.put("FabricatorActionPayload", () -> new FabricatorActionPayload(AT, FabricatorActionPayload.Action.CANCEL, Optional.of(RECIPE), 6));
         s.put("ThrustInputPayload", () -> new ThrustInputPayload(new FlightInput((byte) 0b0101_1010)));
         s.put("BodyCrashPayload", () -> new BodyCrashPayload(1.5, -2.25, 3.125));
