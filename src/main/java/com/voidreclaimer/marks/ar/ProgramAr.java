@@ -249,6 +249,18 @@ public final class ProgramAr {
         return held == null ? null : held.scene().copy();
     }
 
+    /**
+     * What computer {@code computer} draws for {@code player} now, the live scene and not a copy, or null for nothing. Every change to
+     * the scenes runs on the server thread (the {@code display} API's drawing calls are main-thread calls), so read it there, change
+     * nothing in it and keep no reference past the call: {@link com.voidreclaimer.marks.display.DisplayPoints} checks a look or a click
+     * against it without copying up to the whole scene's limit for each payload (review nit 8).
+     */
+    public static @Nullable ArScene sceneView(UUID player, int computer) {
+        Map<Integer, Held> computers = SCENES.get(player);
+        Held held = computers == null ? null : computers.get(computer);
+        return held == null ? null : held.scene();
+    }
+
     /** The computers that draw something for {@code player} now. */
     public static java.util.Set<Integer> computers(UUID player) {
         Map<Integer, Held> computers = SCENES.get(player);

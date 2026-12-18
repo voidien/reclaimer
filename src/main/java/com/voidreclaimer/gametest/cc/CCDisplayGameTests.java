@@ -23,6 +23,8 @@ import com.voidreclaimer.marks.ar.ProgramAr;
 import com.voidreclaimer.marks.ar.WorldDisplay;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.marks.display.DisplayChange;
+import com.voidreclaimer.marks.display.DisplayPoints;
+import com.voidreclaimer.marks.display.RayPick;
 import com.voidreclaimer.network.DisplayScenePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
@@ -71,6 +73,7 @@ public final class CCDisplayGameTests {
     private static final int REAL_HUD_RATE = 1_273_001;
     private static final int REAL_HUD_BATCH = 1_274_001;
     private static final int REAL_REBIND = 1_265_001;
+    private static final int REAL_POINT = 1_275_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -171,7 +174,7 @@ public final class CCDisplayGameTests {
                         List<String> said = read(helper, written, "drawn.txt").lines().toList();
                         ArLimits limits = ArLimits.current();
                         List<String> expected = List.of("world,hud", "void_reclaimer:world",
-                                "3 box,sphere,cylinder,line,arrow,text,mesh,block,item world,body,head,vessel blocks 0 false", "nil",
+                                "3 box,sphere,cylinder,line,arrow,text,mesh,block,item world,body,head,vessel blocks 2 false", "nil",
                                 limits.shapes() + " " + limits.triangles() + " " + limits.groups() + " " + limits.rate() + " " + limits.distance(),
                                 "true", "true", "false unsupported", "false unsupported");
                         helper.assertTrue(said.equals(expected), "the program's calls said:\n" + String.join("\n", said));
@@ -204,6 +207,110 @@ public final class CCDisplayGameTests {
                     .thenExecute(() -> {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.stopRecording(player);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * A real computer whose placer carries a Mk II puts an {@code interact} box and a plain one on the world display; the player's look
+     * and use, handed to {@link DisplayPoints#receive} as the payload's handler does, reach the program as {@code display_look}, then
+     * {@code display_click}, then the leave: the point in the layer's frame. A look at the plain box, a point two blocks off the button
+     * and a second look at the same button add nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aRealComputerHearsItsPlacersLookAndClickOnAnInteractiveObject(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_275_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            Vec3 place = new Vec3(at.getX() + 0.5, at.getY() + 6, at.getZ() + 8.5);
+            WritableMount folder;
+            try {
+                CCRealComputerGameTests.forgetWhole(ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REAL_POINT, 1_000_000L),
+                        "heard.txt");
+                folder = realComputer(helper, level, at, REAL_POINT, player, NOTE + """
+                        local world = display.get("world")
+                        note(world.setLayer("ui", { x = PX, y = PY, z = PZ }))
+                        note(world.put("ui", "button", { kind = "box", w = 2, h = 2, d = 2, interact = true }))
+                        note(world.put("ui", "label", { kind = "box", z = -20, w = 2, h = 2, d = 2 }))
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        local heard = {}
+                        while not fs.exists("go") do
+                          local timer = os.startTimer(0.05)
+                          local e = table.pack(os.pullEvent())
+                          if e[1] == "display_look" or e[1] == "display_click" then
+                            local out = {}
+                            for i = 1, e.n do
+                              out[i] = type(e[i]) == "number" and tostring(math.floor(e[i] * 10 + 0.5)) or tostring(e[i])
+                            end
+                            heard[#heard + 1] = table.concat(out, " ")
+                            writeWhole("heard.txt", table.concat(heard, "\\n"))
+                          end
+                        end
+                        os.shutdown()
+                        """.replace("PX", Double.toString(place.x)).replace("PY", Double.toString(place.y)).replace("PZ", Double.toString(place.z)));
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            String name = player.getGameProfile().getName();
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        helper.assertTrue(read(helper, written, "drawn.txt").equals("true\ntrue\ntrue"), "the program's calls said "
+                                + read(helper, written, "drawn.txt"));
+                        Vec3 eye = player.getEyePosition();
+                        Vec3 to = place.subtract(eye);
+                        player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+                        player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z))));
+                        Vec3 look = player.getLookAngle();
+                        double t = RayPick.hit(new ArShape.Box(place.x, place.y, place.z, 2, 2, 2), eye.x, eye.y, eye.z, look.x, look.y, look.z);
+                        Vec3 hit = eye.add(look.scale(t));
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "label", hit);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit.add(0, 2, 0));
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.CLICK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "", "", eye);
+                        // The fifth look in the window: a leave is not counted against the rate, so turning back is heard.
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit);
+                        // Away again (heard), then a sixth look the rate drops: the leave after it is not heard, nothing being looked at.
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "", "", eye);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "ui", "button", hit);
+                        DisplayPoints.receive(player, DisplayPoints.Kind.LOOK, Displays.WORLD_ID, REAL_POINT, "", "", eye);
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "heard.txt") && read(helper, written, "heard.txt").lines().count() >= 3,
+                                "the program heard " + (exists(helper, written, "heard.txt") ? read(helper, written, "heard.txt") : "nothing"));
+                    })
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        String heard = read(helper, written, "heard.txt");
+                        String expected = "display_look world ui button " + name + " 0 0 -10\n"
+                                + "display_click world ui button " + name + " 0 0 -10\n"
+                                + "display_look world nil nil " + name + "\n"
+                                + "display_look world ui button " + name + " 0 0 -10\n"
+                                + "display_look world nil nil " + name;
+                        helper.assertTrue(heard.equals(expected), "the program heard:\n" + heard + "\nnot:\n" + expected);
+                        try {
+                            CCRealComputerGameTests.write(written, "go", "");
+                        } catch (IOException e) {
+                            helper.fail("writing the computer's folder: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(!ProgramAr.computers(player.getUUID()).contains(REAL_POINT), "the computer is still on");
+                    })
+                    .thenExecute(() -> {
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         TestPlayers.remove(player);
                     })
                     .thenSucceed();

@@ -6,6 +6,7 @@ import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.display.DisplayTargets;
 import com.voidreclaimer.marks.HudDisplay;
 import com.voidreclaimer.marks.ProgramHud;
+import com.voidreclaimer.marks.display.DisplayPoints;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IComputerSystem;
 import dan200.computercraft.api.lua.ILuaAPI;
@@ -45,6 +46,23 @@ final class DisplayApi implements ILuaAPI {
     @Override
     public String[] getNames() {
         return new String[] {"display"};
+    }
+
+    /** Lets the computer hear {@code display_look} and {@code display_click} while it runs ({@link DisplayEvents}). */
+    @Override
+    public void startup() {
+        DisplayEvents.started(system);
+        // A rebooted computer's objects are new: forget the looks at the old ones, on the server thread that keeps them.
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            int computer = system.getID();
+            server.execute(() -> DisplayPoints.booted(computer));
+        }
+    }
+
+    @Override
+    public void shutdown() {
+        DisplayEvents.stopped(system);
     }
 
     /** The computer as it calls now, its boot read here. */

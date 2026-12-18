@@ -23,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code cp-pin-identity}). In this order: the block entity at the last place, if it still holds the id (the usual case, and the only one
  * read while a block stays put); else the one holding it nearest the last world point, within {@link #REACH}, in the world or in any
  * loaded ship whose plot holds that point under the ship's pose. Loaded chunks only ({@code getChunkNow}): a search never loads or
- * waits for one, so a block in an unloaded chunk is "not found" for now, and found again once its chunk loads. A removed ship's
+ * waits for one, so a block in an unloaded chunk is "not found" for now, and found again once its chunk loads; a last place in the world
+ * whose chunk is not loaded is not searched round at all ({@link #searches}). A removed ship's
  * lingering plot is never searched. A second block entity holding the same id (a copy from a schematic or a Blueprint Printer) gets a fresh
  * id when found, the one at or nearest the last place keeping it ({@link #choose}). Server thread only.
  */
@@ -53,7 +54,11 @@ public final class BlockFinder {
             Vec3 world = Ships.worldCentre(level, lastPlace);
             return Optional.of(new Found(at, lastPlace, world == null ? Vec3.atCenterOf(lastPlace) : world));
         }
-        Vec3 near = lastWorldPoint != null ? lastWorldPoint : Ships.inPlots(level, lastPlace) ? null : Vec3.atCenterOf(lastPlace);
+        boolean inPlot = Ships.inPlots(level, lastPlace);
+        if (!searches(inPlot, LoadedNow.loaded(level, lastPlace))) {
+            return Optional.empty();
+        }
+        Vec3 near = lastWorldPoint != null ? lastWorldPoint : inPlot ? null : Vec3.atCenterOf(lastPlace);
         if (near == null) {
             return Optional.empty();
         }
@@ -65,6 +70,16 @@ public final class BlockFinder {
             BlockIdentity.renew(copy.thing());
         }
         return choice.keeper().map(seen -> new Found(seen.thing(), seen.place(), seen.world()));
+    }
+
+    /**
+     * Whether a block not at its last place is looked for nearby. A last place in the world whose chunk is not loaded is "not found for
+     * now": the block may still stand there, and a copy holding the same id within reach (a creative pick, {@code /clone}, a schematic
+     * print) must not take the reference meanwhile (found in the {@code block-identity} review). A last place in a ship's plot is looked
+     * for whether or not its chunk is loaded: a ship set down leaves its plot, and its blocks are then in the world near the last point.
+     */
+    static boolean searches(boolean lastPlaceInPlot, boolean lastPlaceLoaded) {
+        return lastPlaceInPlot || lastPlaceLoaded;
     }
 
     /**
