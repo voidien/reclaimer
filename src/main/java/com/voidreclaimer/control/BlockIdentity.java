@@ -25,6 +25,8 @@ public final class BlockIdentity {
     public static final UUID NONE = new UUID(0L, 0L);
     /** The block entity classes found not to save their attachments: asked once each, then refused at once. */
     private static final Set<Class<?>> UNSAVED = ConcurrentHashMap.newKeySet();
+    /** The block entity classes found to keep their attachments through a save and a load: asked once each. */
+    private static final Set<Class<?>> KEPT = ConcurrentHashMap.newKeySet();
 
     private BlockIdentity() {}
 
@@ -75,9 +77,47 @@ public final class BlockIdentity {
         return id;
     }
 
-    /** Whether the block entity's own save holds its id: what {@code saveWithoutMetadata} writes is what a chunk save keeps. */
+    /**
+     * Whether the block entity's save keeps its id both ways: what {@code saveWithoutMetadata} writes is what a chunk save keeps, and a
+     * fresh block entity of its type loaded from that save must read the id back (a block entity whose {@code loadAdditional} skips
+     * {@code super} writes the id and loses it at the next load: the {@code block-identity} review). A class that passes is not asked
+     * again; one that fails is refused from then on ({@link #UNSAVED}).
+     */
     static boolean keepsAttachments(BlockEntity blockEntity) {
-        CompoundTag saved = blockEntity.saveWithoutMetadata(blockEntity.getLevel().registryAccess());
-        return saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).contains(VoidReclaimer.id("block_id").toString());
+        if (KEPT.contains(blockEntity.getClass())) {
+            return true;
+        }
+        var registries = blockEntity.getLevel().registryAccess();
+        CompoundTag saved = blockEntity.saveWithoutMetadata(registries);
+        boolean keeps = keeps(saved, existing(blockEntity).orElse(null), tag -> {
+            BlockEntity back = blockEntity.getType().create(blockEntity.getBlockPos(), blockEntity.getBlockState());
+            if (back == null) {
+                return null;
+            }
+            back.loadWithComponents(tag, registries);
+            return existing(back);
+        });
+        if (keeps) {
+            KEPT.add(blockEntity.getClass());
+        }
+        return keeps;
+    }
+
+    /**
+     * Whether {@code saved} keeps {@code id}: written under the attachments and read back by {@code loadBack}. A load back that cannot be
+     * tried (no fresh block entity, null) or throws (another mod's load that wants a level) trusts the save alone, as before the round
+     * trip, so such a block is not wrongly refused.
+     */
+    static boolean keeps(CompoundTag saved, UUID id, java.util.function.Function<CompoundTag, Optional<UUID>> loadBack) {
+        if (id == null || !saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).contains(VoidReclaimer.id("block_id").toString())) {
+            return false;
+        }
+        Optional<UUID> back;
+        try {
+            back = loadBack.apply(saved.copy());
+        } catch (RuntimeException e) {
+            return true;
+        }
+        return back == null || back.filter(id::equals).isPresent();
     }
 }

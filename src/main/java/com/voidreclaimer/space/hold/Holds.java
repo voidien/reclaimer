@@ -3599,9 +3599,25 @@ public final class Holds {
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
         liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
+        tellResumedPlace(entity);
         // Placed by the server, from its save and lifted out of what was built since: its client takes these feet (ServerPlaced).
         started(entity, hold, true, true);
         sync(entity, hold, true, true, true);
+    }
+
+    /**
+     * A player held again from its save is told the place the server just put it at, as a teleport tells it (join-on-moving-deck). Its
+     * client was last told where the body waited: at a login, where it stood when it saved; when a lost ship reloads, where it waited for
+     * it. A deck that went on meanwhile (another player kept it loaded) is far from there. That client can't place the body by the hold until the ship reaches it, so it sent its moves from
+     * the old place, which vanilla's "moved too quickly" check refused; and its accepting the login's position put the server's body back
+     * there for a tick. This position replaces the one the server waits for it to accept. The look is sent as relative and unchanged, so a
+     * resume in the middle of a session does not snap the mouse look.
+     */
+    private static void tellResumedPlace(Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player && player.connection != null) {
+            player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(),
+                    java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
+        }
     }
 
     /**

@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -347,6 +348,46 @@ public final class TetherGameTests {
                 helper.assertTrue(Tether.freeSpotNear(space, pos) == null, "with lava in every spot, the spot is " + Tether.freeSpotNear(space, pos));
                 helper.assertTrue(Tether.spotLine(space, pos).startsWith("respawn spot: NONE free; refused: above (feet: fluid minecraft:lava), north (feet: "),
                         "with lava in every spot, core list's spot line reads: " + Tether.spotLine(space, pos));
+                helper.succeed();
+            } finally {
+                clear.run();
+            }
+        });
+    }
+
+    /**
+     * A spot fits the body that will stand there (relief-when-boxed-2): a Mech (0.72 by 2.16) recalled or woken beside a block under a
+     * ceiling three blocks up is not set into that ceiling but beside the block, where a two-block body still gets the spot above; a
+     * fence's top in the cell under the feet refuses the spot above for any body; and where no spot fits the body at all, it gets the
+     * two-block spot, as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aSpotFitsTheBodyThatWillStandThere(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(467_000, 80, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Runnable clear = () -> BlockPos.betweenClosed(pos.offset(-2, -4, -2), pos.offset(2, 4, 2))
+                    .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            clear.run();
+            try {
+                EntityDimensions mech = EntityDimensions.scalable(0.72f, 2.16f);
+                EntityDimensions small = EntityDimensions.scalable(0.6f, 1.8f);
+                space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                space.setBlock(pos.above(3), Blocks.STONE.defaultBlockState(), 3);
+                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, small)), "a two-block body's spot under a ceiling three blocks up is "
+                        + Tether.freeSpotNear(space, pos, small) + ", not the one above");
+                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, mech)), "a Mech's spot under a ceiling three blocks up is "
+                        + Tether.freeSpotNear(space, pos, mech) + ", not north, beside the block");
+                space.setBlock(pos.above(3), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos, Blocks.OAK_FENCE.defaultBlockState(), 3);
+                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, small)), "on a fence's top, a two-block body's spot is "
+                        + Tether.freeSpotNear(space, pos, small) + ", not north, clear of the fence");
+                space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                for (BlockPos wall : new BlockPos[] {pos.above(3), pos.north(), pos.south(), pos.east(), pos.west(), pos.below(3), pos.below(2)}) {
+                    space.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
+                }
+                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, mech)), "with no spot that fits a Mech, its spot is "
+                        + Tether.freeSpotNear(space, pos, mech) + ", not the two-block one above");
                 helper.succeed();
             } finally {
                 clear.run();
