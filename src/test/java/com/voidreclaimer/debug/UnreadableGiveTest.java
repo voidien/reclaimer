@@ -25,6 +25,7 @@ class UnreadableGiveTest {
         CompoundTag entry = carried.getList("Items", Tag.TAG_COMPOUND).getCompound(0);
         assertEquals("gone_mod:item", entry.getString("id"));
         assertEquals(1, entry.getInt("count"));
+        assertEquals(true, entry.contains("Slot", Tag.TAG_BYTE), "the entry names its slot as a handler saves it");
         assertEquals(0, entry.getByte("Slot"));
         // Read as the readout reads it: a gone item, whatever is registered.
         assertEquals("item unknown", DebugUnreadable.why(entry, id -> !id.getNamespace().equals("gone_mod"), id -> true));

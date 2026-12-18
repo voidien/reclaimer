@@ -55,6 +55,8 @@ public final class UnreadableGiveGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
             try {
+                // A hand that is not the first free slot, so the hand is chosen and not the inventory's first slot.
+                player.getInventory().selected = 4;
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 List<String> said = command(player, "void_reclaimer debug unreadable give void_reclaimer:relic_locker");
                 helper.assertTrue(said.size() == 1 && said.get(0).endsWith("under Items (one of its lists: set down, it keeps it)"), "the give said " + said);
