@@ -185,6 +185,13 @@ STRUCTURES = {
                     ((2, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'north'}}),
                     ((1, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}}),
                     ((3, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}})]),
+    # The ship cameras (cam-help): a Hull Camera on the west face of a casing block, looking west, and four Video Screens on a wall facing
+    # north, both toward Ponder's camera (which looks from the north-west), joined by the scene into one 2 by 2 picture (their join is
+    # saved data the scene sets).
+    'camera_feed': dict([((1, 1, 3), {'Name': 'create:andesite_casing'}),
+                         ((0, 1, 3), {'Name': 'void_reclaimer:hull_camera', 'Properties': {'facing': 'west'}})]
+                        + [((x, y, 1), {'Name': 'void_reclaimer:video_screen', 'Properties': {'facing': 'north', 'face': 'wall'}})
+                           for x in (2, 3) for y in (1, 2)]),
     # A Blueprint Printer with a chest beside it and a lever on it, and the vessel it prints: the helm's small ship, which the scene shows a
     # block at a time, the deck first.
     'blueprint_printer': dict([((0, 1, 2), {'Name': 'void_reclaimer:blueprint_printer'}), ((0, 1, 3), CHEST), ((0, 2, 2), LEVER)]
