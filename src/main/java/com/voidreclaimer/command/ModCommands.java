@@ -2035,6 +2035,20 @@ public final class ModCommands {
                         .then(Commands.literal("unreadable")
                                 .then(Commands.literal("hand")
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("give")
+                                        .then(Commands.literal("blueprint")
+                                                .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.blueprint(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                        .then(Commands.argument("block", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.UnreadableGive.keepingBlocks(), builder))
+                                                .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                        ResourceLocationArgument.getId(ctx, "block"), null))
+                                                .then(Commands.argument("key", StringArgumentType.word())
+                                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                                                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(ResourceLocationArgument.getId(ctx, "block"))
+                                                                        .map(com.voidreclaimer.debug.UnreadableGive::keysOf).orElse(java.util.List.of()).stream(),
+                                                                java.util.stream.Stream.of(com.voidreclaimer.debug.UnreadableGive.OTHER_KEY)), builder))
+                                                        .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                                ResourceLocationArgument.getId(ctx, "block"), StringArgumentType.getString(ctx, "key"))))))
                                 .then(Commands.literal("effects")
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
