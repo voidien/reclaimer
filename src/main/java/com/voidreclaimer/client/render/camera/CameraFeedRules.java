@@ -29,6 +29,14 @@ public final class CameraFeedRules {
      */
     public record Want(long key, int feed, double x, double y, double z, double distance) {}
 
+    /**
+     * At most this many SENSOR pictures ({@code cam-stylized}) are kept on a player's game, one a camera, the nearest screens' first; a
+     * screen past them keeps its "CAMERA n" text.
+     */
+    public static final int SENSOR_MOST = 8;
+    /** At most this many SENSOR pictures are drawn again a frame, each about as often as a live feed. */
+    public static final int SENSORS_PER_FRAME = 1;
+
     /** The frame's choice: for each want that is live, the camera it shows; and the live cameras, nearest want first. */
     public record Live(Map<Long, Long> shows, List<Long> cameras) {}
 
@@ -56,7 +64,7 @@ public final class CameraFeedRules {
     /**
      * Which wants are fed live: the wants nearest the eye first (a tie by key), each taking the nearest camera of its id; a camera already
      * live serves every later want that shows it at no cost, and a new one goes live only while fewer than {@code cap} are. The rest stay
-     * unfed (the "CAMERA n" text until PR 6's sensor picture).
+     * unfed here ({@link #choose} gives them the SENSOR picture).
      */
     public static Live live(List<Want> wants, List<Camera> cameras, int cap) {
         List<Want> ordered = new ArrayList<>(wants);
@@ -77,6 +85,31 @@ public final class CameraFeedRules {
             shows.put(want.key(), camera.key());
         }
         return new Live(shows, live);
+    }
+
+    /** The frame's whole choice: the live real feeds, and the SENSOR pictures for the wants left over. */
+    public record Choice(Live live, Live sensors) {}
+
+    /**
+     * Which wants are fed live ({@link #live}, among those within {@link #WATCH_RANGE} only) and which get a SENSOR picture instead
+     * ({@code cam-overcap}): every other want whose camera is loaded (over the cap, too far), the nearest first, up to {@code sensorMost}
+     * cameras, each camera's sensor picture shared by every screen that shows it.
+     */
+    public static Choice choose(List<Want> wants, List<Camera> cameras, int cap, int sensorMost) {
+        List<Want> near = new ArrayList<>();
+        for (Want want : wants) {
+            if (want.distance() <= WATCH_RANGE) {
+                near.add(want);
+            }
+        }
+        Live live = live(near, cameras, cap);
+        List<Want> rest = new ArrayList<>();
+        for (Want want : wants) {
+            if (!live.shows().containsKey(want.key())) {
+                rest.add(want);
+            }
+        }
+        return new Choice(live, live(rest, cameras, sensorMost));
     }
 
     /**

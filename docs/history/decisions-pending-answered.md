@@ -7,6 +7,16 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-18: 5 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1217j-da-camfeeds-shared-feed) Screens showing the same camera share one live feed under the cap of 4, so the cap counts cameras, not screens: two screens of one camera cost one render.
+- (n1217i-framecost-spread) `/vrclient framecost`'s file gains the drawing's median, 99th percentile, hitch count and every frame's drawing (a debug tool, decided alone for the Sable A/B review).
+- (n1217i-screen-own-frame-edges) A flat screen's up edge by the placer's own frame: the far edge on their floor, the near edge on their ceiling, toward their head on a surface that is a wall to them; a wall screen's top stays the frame's up, so one placed while standing on a wall may stand sideways to them.
+- (n1217i-screen-own-frame-roll) A free flyer's roll is not used yet (the server never hears a small flyer's roll); recommended Later.
+- (n1217i-look-world-pinned) look-clean-world (merged 0cb678ed9): the look check plays in a pinned copy of the baseline's world instead of clearing the test player's progress, which no command can reset.
+
 ## Moved 2026-12-17: 4 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

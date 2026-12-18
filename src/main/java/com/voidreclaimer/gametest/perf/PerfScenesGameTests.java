@@ -19,6 +19,8 @@ import com.voidreclaimer.marks.display.DisplayChange;
 import com.voidreclaimer.network.DisplayScenePayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.shipcam.HullCameraBlockEntity;
+import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
@@ -219,6 +221,57 @@ public final class PerfScenesGameTests {
                 done.run();
             });
         });
+    }
+
+    /**
+     * The cameras scene (n1217j-idea-camfeeds-scene): two ships, the camera ship carrying one Hull Camera and one joined 2 x 2 Video Screen
+     * fed by it; four cameras in the world, each id its own, each feeding its own screen; the screen near you and the far 2 x 2 one fed by
+     * the ship's camera, each screen joined as its spot says; and the rock.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_perf_cameras")
+    public static void thePerfCamerasSceneFeedsEachScreenItsCameraAndJoinsTheBigOnes(GameTestHelper helper) {
+        builtTwice(helper, Scene.PERF_CAMERAS, 5, (space, done) -> {
+            List<ServerSubLevel> ships = PerfScenes.ships(space, Scene.PERF_CAMERAS);
+            helper.assertTrue(ships.size() == 2, "the cameras scene has " + ships.size() + " ships, not a camera ship and a target: " + names(ships));
+            ServerSubLevel ship = named(helper, ships, PerfScenes.CAMERA_SHIP);
+            named(helper, ships, PerfScenes.TARGET_SHIP);
+            List<Integer> shipCameras = new ArrayList<>();
+            List<String> shipScreens = new ArrayList<>();
+            for (BlockPos pos : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(pos) instanceof HullCameraBlockEntity camera) {
+                    shipCameras.add(camera.existingId());
+                } else if (space.getBlockEntity(pos) instanceof VideoScreenBlockEntity screen) {
+                    shipScreens.add(screen.wide() + "x" + screen.high() + " feed " + screen.feed());
+                }
+            }
+            helper.assertTrue(shipCameras.size() == 1 && shipCameras.get(0) > 0, "the camera ship has cameras " + shipCameras + ", not one with an id");
+            int shipId = shipCameras.get(0);
+            helper.assertTrue(shipScreens.equals(java.util.Collections.nCopies(4, "2x2 feed " + shipId)),
+                    "the camera ship's screens are " + shipScreens + ", not one 2 x 2 screen showing camera " + shipId);
+            BlockPos origin = TestScenes.origin(Scene.PERF_CAMERAS);
+            List<Integer> ids = new ArrayList<>(List.of(shipId));
+            for (BlockPos spot : PerfScenes.WORLD_CAMERAS) {
+                int id = space.getBlockEntity(origin.offset(spot)) instanceof HullCameraBlockEntity camera ? camera.existingId() : 0;
+                helper.assertTrue(id > 0 && !ids.contains(id), "the world camera at " + spot + " has id " + id + " among " + ids);
+                ids.add(id);
+            }
+            for (PerfScenes.ScreenSpot spot : PerfScenes.WORLD_SCREENS) {
+                for (BlockPos cell : spot.cells()) {
+                    var found = space.getBlockEntity(origin.offset(cell));
+                    helper.assertTrue(found instanceof VideoScreenBlockEntity screen && screen.wide() == spot.wide() && screen.high() == spot.high()
+                            && screen.feed() == ids.get(spot.camera()), "the screen at " + cell + " is " + describe(found) + ", not part of a "
+                            + spot.wide() + " x " + spot.high() + " screen showing camera " + ids.get(spot.camera()));
+                }
+            }
+            BlockPos rock = origin.offset(PerfScenes.ROCK);
+            helper.assertTrue(space.getBlockState(rock).is(net.minecraft.world.level.block.Blocks.STONE)
+                    && space.getBlockState(rock.east(PerfScenes.ROCK_RADIUS)).is(net.minecraft.world.level.block.Blocks.STONE), "the rock is not there, whole, at " + rock);
+            done.run();
+        });
+    }
+
+    private static String describe(@javax.annotation.Nullable net.minecraft.world.level.block.entity.BlockEntity found) {
+        return found instanceof VideoScreenBlockEntity screen ? screen.wide() + " x " + screen.high() + " showing " + screen.feed() : String.valueOf(found);
     }
 
     // ---- what each part has ----
@@ -483,6 +536,11 @@ public final class PerfScenesGameTests {
     @AfterBatch(batch = "scene_perf_flyby")
     public static void afterFlyby(ServerLevel level) {
         takeDownAfter(level, Scene.PERF_FLYBY);
+    }
+
+    @AfterBatch(batch = "scene_perf_cameras")
+    public static void afterCameras(ServerLevel level) {
+        takeDownAfter(level, Scene.PERF_CAMERAS);
     }
 
     private static void takeDownAfter(ServerLevel level, Scene scene) {

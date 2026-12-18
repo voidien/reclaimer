@@ -16,6 +16,11 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.machine.Sunlight;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.shipcam.HullCameraBlock;
+import com.voidreclaimer.shipcam.HullCameraBlockEntity;
+import com.voidreclaimer.shipcam.ScreenJoin;
+import com.voidreclaimer.shipcam.VideoScreenBlock;
+import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.weather.DebrisRock;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -41,6 +46,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -173,7 +179,7 @@ public final class PerfScenes {
     /** Whether {@code scene} makes ships, so the {@code scene} command takes its old ones away and waits for them to settle first. */
     public static boolean hasShips(Scene scene) {
         return switch (scene) {
-            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY -> true;
+            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS -> true;
             default -> false;
         };
     }
@@ -231,6 +237,10 @@ public final class PerfScenes {
                 flyby(level, origin, scene);
                 yield look(origin.offset(0, HULL_Y / 2 - 1, PASS), Vec3.atCenterOf(origin.offset(0, HULL_Y / 2, 0)));
             }
+            case PERF_CAMERAS -> {
+                cameras(level, origin, scene);
+                yield look(origin.offset(CAMERAS_VIEW), Vec3.atCenterOf(origin.offset(CAMERAS_LOOK_AT)));
+            }
             default -> throw new IllegalArgumentException(scene + " is no perf scene");
         };
     }
@@ -268,6 +278,7 @@ public final class PerfScenes {
             case PERF_ITEMS -> List.of(fieldBox(origin.offset(FIELD_AT, -2, 0)));
             case PERF_ALL -> List.of(fieldBox(origin.offset(ALL_ITEMS).offset(FIELD_AT, -2, 0)), projectorsBox(origin.offset(ALL_PROJECTORS)), solarBox(origin.offset(ALL_SOLAR)));
             case PERF_COLLIDE -> List.of(wallBox(origin));
+            case PERF_CAMERAS -> List.of(camerasBox(origin));
             default -> List.of();
         };
     }
@@ -806,6 +817,133 @@ public final class PerfScenes {
         assemble(level, corner, prefix(scene) + CRUISER);
     }
 
+    // ---- cameras ----
+
+    /** A Video Screen of the cameras scene: its bottom-west corner from the scene's middle, its size, and the camera it shows (an index of {@link #cameraSpots}). */
+    public record ScreenSpot(BlockPos corner, int wide, int high, int camera) {
+        /** Its cells, bottom row first and each row west to east: the order a hand would place them, each joining the ones before. */
+        public List<BlockPos> cells() {
+            List<BlockPos> cells = new ArrayList<>();
+            for (int row = 0; row < high; row++) {
+                for (int column = 0; column < wide; column++) {
+                    cells.add(corner.offset(column, row, 0));
+                }
+            }
+            return cells;
+        }
+    }
+
+    /** The camera ship's Hull Camera, looking north from the north edge of its deck; camera 0 of {@link #cameraSpots}. */
+    public static final BlockPos SHIP_CAMERA = new BlockPos(0, 0, 3);
+    /** The camera ship's deck: iron, from the middle's {@code (-3, -1, 3)} to {@code (3, -1, 6)}. */
+    public static final BlockPos DECK_FROM = new BlockPos(-3, -1, 3);
+    public static final BlockPos DECK_TO = new BlockPos(3, -1, 6);
+    /** The four cameras standing in the world, looking north at the second ship and the rock; cameras 1 to 4. */
+    public static final List<BlockPos> WORLD_CAMERAS = List.of(new BlockPos(-10, 5, 2), new BlockPos(-6, 8, 2), new BlockPos(6, 8, 2), new BlockPos(10, 5, 2));
+    /** The 2 x 2 screen on the camera ship's deck, showing its own camera. */
+    public static final ScreenSpot SHIP_SCREEN = new ScreenSpot(new BlockPos(-1, 0, 6), 2, 2, 0);
+    /**
+     * The screens standing in the world, all on walls facing south toward you: the four singles, one a world camera, the last the fifth
+     * camera nearest you within 32 blocks, past the 4 live feeds, so it shows its SENSOR picture; then one 4 blocks from you showing the
+     * ship's camera (live, shared at no cost) and a 2 x 2 one 47 blocks off, too far for a live feed (SENSOR).
+     */
+    public static final List<ScreenSpot> WORLD_SCREENS = List.of(
+            new ScreenSpot(new BlockPos(-4, 4, 9), 1, 1, 1),
+            new ScreenSpot(new BlockPos(4, 4, 9), 1, 1, 2),
+            new ScreenSpot(new BlockPos(-8, 4, 9), 1, 1, 3),
+            new ScreenSpot(new BlockPos(9, 4, 4), 1, 1, 4),
+            new ScreenSpot(new BlockPos(2, 1, 16), 1, 1, 0),
+            new ScreenSpot(new BlockPos(-13, 3, -26), 2, 2, 0));
+    /** The index in {@link #WORLD_SCREENS} of the single past the live feeds' cap, and of the far screen. */
+    public static final int OVER_CAP_SCREEN = 3;
+    public static final int FAR_SCREEN = 5;
+    /** Where you stand (the feet's block) and what you look at, from the scene's middle. */
+    public static final BlockPos CAMERAS_VIEW = new BlockPos(0, 1, 20);
+    public static final BlockPos CAMERAS_LOOK_AT = new BlockPos(0, 3, -10);
+    /** The second ship: a copper plus 7 across, its middle here; the rock: a stone ball of this radius, its middle here. */
+    public static final BlockPos TARGET = new BlockPos(-5, 4, -18);
+    public static final int TARGET_ARM = 3;
+    public static final BlockPos ROCK = new BlockPos(7, 3, -20);
+    public static final int ROCK_RADIUS = 4;
+    public static final String CAMERA_SHIP = "camera ship";
+    public static final String TARGET_SHIP = "target";
+
+    /** Every camera of the scene in order: the ship's, then the world's. */
+    public static List<BlockPos> cameraSpots() {
+        List<BlockPos> spots = new ArrayList<>();
+        spots.add(SHIP_CAMERA);
+        spots.addAll(WORLD_CAMERAS);
+        return spots;
+    }
+
+    /** Whether the rock has a block at {@code offset} from its middle. */
+    public static boolean rockCell(BlockPos offset) {
+        return offset.distSqr(BlockPos.ZERO) <= ROCK_RADIUS * ROCK_RADIUS;
+    }
+
+    /** Everything the cameras scene sets, and the space round it it clears first (an asteroid there would be in the cameras' view, or a ship). */
+    public static BoundingBox camerasBox(BlockPos at) {
+        return BoundingBox.fromCorners(at.offset(-14, -3, -30), at.offset(14, 10, 22));
+    }
+
+    /**
+     * The cameras scene (the owner's yes of 2026-12-17, {@code n1217j-idea-camfeeds-scene}): a ship with a Hull Camera and a 2 x 2 Video
+     * Screen it feeds, four cameras in the world each feeding a screen of its own, a screen near you and one far, a second ship and a thick
+     * rock in the cameras' view. Every screen is placed as a hand places it ({@link VideoScreenBlock#setPlacedBy}, which joins it to the
+     * screens beside it), cell by cell, and fed through {@link ScreenJoin#setFeed}; each camera is given its id as a hand's placing would.
+     */
+    static void cameras(ServerLevel level, BlockPos at, Scene scene) {
+        BoundingBox box = camerasBox(at);
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
+        BlockState copper = Blocks.CUT_COPPER.defaultBlockState();
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(DECK_FROM), at.offset(DECK_TO))) {
+            set(level, pos, iron);
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (BlockPos spot : cameraSpots()) {
+            set(level, at.offset(spot), ModBlocks.HULL_CAMERA.get().defaultBlockState().setValue(HullCameraBlock.FACING, Direction.NORTH));
+            ids.add(level.getBlockEntity(at.offset(spot)) instanceof HullCameraBlockEntity camera ? camera.id() : 0);
+        }
+        screen(level, at, SHIP_SCREEN, ids);
+        for (ScreenSpot spot : WORLD_SCREENS) {
+            screen(level, at, spot, ids);
+        }
+        for (int i = -TARGET_ARM; i <= TARGET_ARM; i++) {
+            set(level, at.offset(TARGET).offset(i, 0, 0), i == 0 ? iron : copper);
+            set(level, at.offset(TARGET).offset(0, i, 0), i == 0 ? iron : copper);
+        }
+        assemble(level, at.offset(DECK_FROM), prefix(scene) + CAMERA_SHIP);
+        assemble(level, at.offset(TARGET), prefix(scene) + TARGET_SHIP);
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        for (BlockPos offset : BlockPos.betweenClosed(-ROCK_RADIUS, -ROCK_RADIUS, -ROCK_RADIUS, ROCK_RADIUS, ROCK_RADIUS, ROCK_RADIUS)) {
+            if (rockCell(offset)) {
+                set(level, at.offset(ROCK).offset(offset), stone);
+            }
+        }
+    }
+
+    /** Places {@code spot}'s screens one by one as a hand would, so they join into one, then feeds it its camera's id. */
+    private static void screen(ServerLevel level, BlockPos at, ScreenSpot spot, List<Integer> ids) {
+        BlockState state = ModBlocks.VIDEO_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, Direction.SOUTH).setValue(VideoScreenBlock.FACE, AttachFace.WALL);
+        VideoScreenBlockEntity last = null;
+        for (BlockPos cell : spot.cells()) {
+            BlockPos pos = at.offset(cell);
+            set(level, pos, state);
+            state.getBlock().setPlacedBy(level, pos, state, null, ItemStack.EMPTY);
+            if (level.getBlockEntity(pos) instanceof VideoScreenBlockEntity screen) {
+                last = screen;
+            }
+        }
+        if (last != null) {
+            ScreenJoin.setFeed(last, ids.get(spot.camera()));
+        }
+    }
+
     // ---- what each says ----
 
     /** What {@code scene} built and what to run there, in chat after it is built; nothing for a scene that is no perf scene. */
@@ -839,6 +977,9 @@ public final class PerfScenes {
                     PUSHERS, PUSHER_SIDE * PUSHER_SIDE * PUSHER_SIDE, PerfDrive.LEAN, CRATES, PerfDrive.PRESS), ticks + " 200 (the physics step is in it); " + frames + ".");
             case PERF_FLYBY -> List.of(String.format(Locale.ROOT, "Built a hull of %d blocks flying east and west at %.0f blocks a second, %d blocks each way of the middle, turning back past each end, passing %d blocks in front of you: a pass about every %.0f seconds. Stay still.",
                     hullBlocks(), PerfDrive.FLYBY_SPEED, RUN, PASS, flybyLegSeconds()), ticks + " 200; " + frames + " (a 30 s window sees two or three passes).");
+            case PERF_CAMERAS -> List.of(String.format(Locale.ROOT, "Built a ship with a Hull Camera feeding a 2 x 2 Video Screen on its deck, %d cameras in the world each feeding a screen of its own (with the default %d live feeds, the farthest of them shows its SENSOR picture), a screen beside you showing the ship's camera and a 2 x 2 one %d blocks off (SENSOR: past %d blocks, too far for a live feed), and a second ship and a stone ball %d blocks across in the cameras' view.",
+                    WORLD_CAMERAS.size(), WORLD_CAMERAS.size(), CAMERAS_VIEW.getZ() - WORLD_SCREENS.get(FAR_SCREEN).corner().getZ(), 32, 2 * ROCK_RADIUS + 1),
+                    frames + " (rows render/camera/feed and render/camera/sensor feed); cameraFeeds.liveFeeds in the client config sets the cap.");
             default -> List.of();
         };
     }

@@ -2,6 +2,40 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-17: 31 answers
+
+- `n1217j-da-camfeeds-shared-feed` Screens showing one camera share one picture, and the cap of 4 counts cameras, not screens: **Keep (recommended)** Kept as built.
+- `n1217k-da-sable-patched-local` The Omen's runs and its play-test pack use your patched Sable (S-05/06/07) when <code>~/.gradle/gradle.properties</code> names it; CI stays on stock: **Keep (recommended)** Kept as built.
+- `n1217m-da-reachability-fluid` The reachability tool reads Coolant's fluid tag, so its page shows 3 of 3 dust payloads again; four doc sections that called built content "planned" now say built: **Keep (recommended)** Kept as built.
+- `n1217m-da-evworld-holddoc` The display API's Lua docs and ROM help say a held use key clicks about four times a second, and suggest a toggle ignore a click within 0.33 s: **Keep (recommended)** Kept as built.
+- `n1217i-framecost-spread` Frame cost's file shows the drawing's median, 99th percentile and every frame: **Keep (recommended)** Kept as built.
+- `n1217i-screen-own-frame-roll` Use a free flyer's roll when it places a screen: **Later (recommended)** Left for later.
+- `n1217i-screen-own-frame-edges` A flat screen's up edge when you stand on a wall, floor or ceiling: **Keep (recommended)** Kept as built.
+- `n1217i-look-world-pinned` The look check plays in the baseline's own world instead of clearing progress: **Keep (recommended)** Kept as built.
+- `n1217j-idea-camfeeds-scene` Idea: a scene cameras command that builds a camera test in one go: **Build it (recommended)** Queued: built after the camera plan's PRs.
+- `n1217j-camfeeds-vertical-up` A camera looking straight up or down has north at the top of its picture: **Keep: north on top (recommended)** Kept as built.
+- `n1217j-camfeeds-player-shown` You appear in a camera's picture, as anyone else would: **Keep: you show in feeds (recommended)** Kept as built.
+- `n1217j-camfeeds-nearest` Two cameras with the same id: a screen shows the one nearest to it: **Keep: the nearest camera (recommended)** Kept as built.
+- `n1217j-camfeeds-config-ids` The feeds' config names: cameraFeeds, with feedRate, liveFeeds and feedsPerFrame: **Keep: cameraFeeds with feedRate, liveFeeds, feedsPerFrame and these ranges (recommended)** Kept as built.
+- `n1217m-mirror-reboot` display.mirror: are mirrors forgotten when the computer reboots?: **Forgotten at a reboot, like the layers (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-mirror-events` display.mirror: which display does a look or click on a mirrored object report?: **The display the player looked at (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-mirror-limits` display.mirror: a mirrored layer over one display's limits or send rate: **The mirror call fails with an error naming the display over its limit (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-mirror-owner` display.mirror: which display owns a mirrored layer, and how does a mirror end?: **The first display owns it; unmirror, clear or the computer stopping end it (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-mirror-dims` display.mirror: a 3D layer on a 2D display (HUD, monitor), or the reverse?: **Refused: a Lua error says the layer and the display differ (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-mirror-live` display.mirror: does a mirror follow every later change of its layer, or copy it once?: **Live: every later put and remove reaches each mirror (recommended)** display.mirror is built on this answer (the display API's next PR).
+- `n1217m-gap-placeholder-art` Hundreds of items and blocks still wear placeholder art: **Keep placeholders until content settles** Recorded; nothing to build.
+- `n1217m-gap-placeholder-prices` Most prices are placeholders, and no balance pass has been done: **a prices page, one tier per group, with the current price and a suggested one from tools/progression.py, the owner picking (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-coolant-plate-one-use` The Coolant Frame Plate is made once for a milestone and never again: **a Starship-tier heat part takes it (the Ion Drive or the Jump Drive, or a radiator for a Heater) (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-lost-crate-no-marker` A lost or adrift cargo crate is only a line in chat: **a HUD waypoint for each of the player's own lost crates from railgun/CrateList, cleared when the crate is picked up (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-components-not-from-create` Create machines can't make plates, motors or circuits: **one Create route per component (a pressed plate, a deployed motor and circuit, a sequenced power cell), at placeholder prices for the owner to set (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-coating-no-use` Silicon-Carbide Coating can be made but goes into nothing: **Hull Plating Mk II takes coatings in place of part of its price, and the Dyson Shell Truss Module takes one (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-next-act-hook-only` After the Climate Shield there is nothing to do: **Leave it open until the multiplayer play tests show who reaches the end** Recorded; nothing to build.
+- `n1217m-gap-late-earth-unplayed` Sectors 2 to 16, Restoration and the Climate Shield were never played: **a replay leg from a world at First Green with every sector but the last set by command, playing one more sector, the pylons and the shield for real (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-dyson-counts-unplayed` The satellite and truss counts were never ground out for real: **time one real batch of ten payloads from raw dust in a replay world, then decide whether 51 and 50 stand (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-dyson-tier4-opens-nothing` Closing the whole Dyson shell (2,000 trusses) gives me nothing: **tier 4 opens one capstone part (a Core Mk V or a Solar Core Mk V) whose numbers the owner sets (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-first-green-chain-unplayed` Healing the first sector was never paid for in a played run: **a replay leg in a survival world that makes one Catalyst Core and one pulse's fluids by a player's means, timed, with what stood in listed (recommended)** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+- `n1217m-gap-find-rock-kind-far` I can't find the kind of asteroid I need: **A new sensor module just for far rocks, opened at Diversified** Recorded; nothing built in the 12-17 stretch (the content audit was page-only by the owner's briefing), left for a planned PR.
+
 ## Moved 2026-12-17: 7 answers
 
 - `n1217h-idea-look-clean-progress` Clear the test player's progress before the look check: **Build it** To build: the look check clears the test player's progress first.

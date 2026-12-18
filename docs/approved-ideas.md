@@ -198,7 +198,7 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Moved from "Ideas for the owner" on 2026-12-17
 
-- (n1217h-idea-screen-own-frame) **Place a flat screen by the placer's own frame** (the reviewer): the look-pitch rule assumes a player upright in its frame; a crew member in mag boots on a ship's wall or ceiling, or one flying rolled, still gets a screen turned wrong for them. Taking floor, wall or ceiling and the up edge from their hold's up (or their flight roll when free) would fix that.
+- ~~(n1217h-idea-screen-own-frame) **Place a flat screen by the placer's own frame** (the reviewer): the look-pitch rule assumes a player upright in its frame; a crew member in mag boots on a ship's wall or ceiling, or one flying rolled, still gets a screen turned wrong for them. Taking floor, wall or ceiling and the up edge from their hold's up (or their flight roll when free) would fix that.~~ **Built (2026-12-17, `screen-own-frame`).**
   - *Moved 2026-12-17 from "Ideas for the owner":* the owner's answer on the Running page (`n1217h-idea-screen-own-frame`): Build it.
 - (n1217h-idea-fault-plane-pairs) **Find the spot where one check alone keeps two screens apart** (the builder): twice tonight most of a join test's work was hunting coordinates where the check under test is the only thing that matters; a small pure test over `ScreenPlane` would catch the same faults with no hunt.
   - *Moved 2026-12-17 from "Ideas for the owner":* the owner's answer on the Running page (`n1217h-idea-fault-plane-pairs`): Build it.

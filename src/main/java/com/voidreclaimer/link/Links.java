@@ -1345,13 +1345,20 @@ public final class Links {
     static final String SEAT_LOST = "message.void_reclaimer.link.seat_lost";
 
     /**
+     * The line instead for a body left aboard a vessel through its own Uplink, whose vessel was lost (a black hole's edge took it,
+     * {@code BodyUplink.vesselGone}): it had no seat to lose (wake-clear-of-holes-2).
+     */
+    static final String VESSEL_LOST = "message.void_reclaimer.link.vessel_lost";
+
+    /**
      * Tells {@code player}, woken, that the seat {@code link} was made from went while they were away, and with it the main body's charge
      * ({@link #charged}). Not at the loss itself: a seat a ship takes along is lost and found again within a second ({@link #seatFound}),
      * and so not for a loss that young at the wake either ({@link SeatCharge#toldLost}).
      */
     private static void toldSeatLost(ServerPlayer player, LinkState.Link link) {
         if (link.seat().isPresent() && SeatCharge.toldLost(link.seatEnd(), player.server.overworld().getGameTime())) {
-            player.displayClientMessage(Component.translatable(SEAT_LOST), false);
+            // A body's own Uplink records the player as its seat (BodyUplink).
+            player.displayClientMessage(Component.translatable(link.seat().get().equals(player.getUUID()) ? VESSEL_LOST : SEAT_LOST), false);
         }
     }
 
