@@ -3,15 +3,20 @@ package com.voidreclaimer.shipcam;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,8 +39,15 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
     static final String COLUMN = "screen_column";
     static final String ROW = "screen_row";
 
+    /** The update tag's key of the scene computers drew ({@link ScreenScene}): sent, never saved. */
+    static final String SCENE = "scene";
+
     private int feed = CameraRules.NO_ID;
     private int wide = 1, high = 1, column, row;
+    /** What computers drew on the joined screen, kept by its bottom-left screen (the server's; {@code cam-screen-display}). */
+    private final ScreenScene scene = new ScreenScene();
+    /** The scene as this client was sent it, by computer. */
+    private Map<Integer, Map<String, ScreenScene.Layer>> sceneLayers = Map.of();
 
     public VideoScreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VIDEO_SCREEN.get(), pos, state);
@@ -76,6 +88,10 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
         if (wide == this.wide && high == this.high && column == this.column && row == this.row && feed == this.feed) {
             return;
         }
+        // A joined screen that joins or is cut lets its scene go: its size and its bottom-left screen change (a monitor that re-forms).
+        if (wide != this.wide || high != this.high || column != this.column || row != this.row) {
+            scene.clearAll();
+        }
         this.wide = wide;
         this.high = high;
         this.column = column;
@@ -85,6 +101,38 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
         if (level instanceof ServerLevel server) {
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** The scene computers drew on the joined screen (the server's, kept by its bottom-left screen): read by the screen's display target. */
+    public ScreenScene scene() {
+        return scene;
+    }
+
+    /** The scene's layers by computer: on the server its own, on a client what it was sent. */
+    public Map<Integer, Map<String, ScreenScene.Layer>> sceneLayers() {
+        return level != null && level.isClientSide() ? sceneLayers : scene.layers();
+    }
+
+    /** One change to the scene: {@code change}'s refusal, or null when done, then sent to every client near. */
+    public @Nullable String editScene(Function<ScreenScene, String> change) {
+        String why = change.apply(scene);
+        // A rebooted computer's first call lets its old layers go even when the call is refused: clients must stop drawing them.
+        if ((scene.takeDropped() | why == null) && level instanceof ServerLevel server) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+        return why;
+    }
+
+    /** Lets go of each computer's scene once it stops, reboots or no longer has a screen of this joined screen on a side; once a second. */
+    static void serverTick(Level level, BlockPos pos, BlockState state, VideoScreenBlockEntity screen) {
+        if (screen.scene.isEmpty() || !(level instanceof ServerLevel server) || (server.getGameTime() + pos.asLong()) % 20 != 0) {
+            return;
+        }
+        screen.scene.boots().forEach((id, boot) -> {
+            if (!ScreenDisplay.reaches(server.getServer(), id, boot, screen)) {
+                screen.editScene(held -> held.clear(id) ? null : "");
+            }
+        });
     }
 
     /** Its right-click line: the joined screen's size and its feed. */
@@ -119,7 +167,10 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        // The scene rides every update and is never saved: a program redraws it (cam-screen-display).
+        tag.putByteArray(SCENE, scene.encode());
+        return tag;
     }
 
     @Override
@@ -154,5 +205,6 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
         high = sound ? h : 1;
         column = sound ? c : 0;
         row = sound ? r : 0;
+        sceneLayers = tag.contains(SCENE, Tag.TAG_BYTE_ARRAY) ? ScreenScene.decode(tag.getByteArray(SCENE)) : Map.of();
     }
 }

@@ -44,9 +44,15 @@ public final class HintConditions {
     public static final String IN_CLOUD = "in_cloud";
     /** The Dyson Sphere has a satellite in orbit, whoever launched it: the first launch is done (n1126a-launch-needs-list). */
     public static final String FIRST_SATELLITE = "first_satellite";
+    /** The inventory holds a Hull Camera, any block item whose block is one ({@code shipcam/HullCameraBlock}): its hint says how a camera is linked. */
+    public static final String HOLDS_HULL_CAMERA = "holds_hull_camera";
+    /** The inventory holds a Video Screen, any block item whose block is one ({@code shipcam/VideoScreenBlock}). */
+    public static final String HOLDS_VIDEO_SCREEN = "holds_video_screen";
+    /** The inventory holds a Feed Card, any item that is one ({@code shipcam/FeedCardItem}). */
+    public static final String HOLDS_FEED_CARD = "holds_feed_card";
     /** Every built-in name, for tests that check the built-in hints name only these. */
     public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM, CRASHED, HANDS_FULL,
-            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS, IN_CLOUD, FIRST_SATELLITE);
+            HOLDS_FED_MACHINE, HOLDS_BELT_HOLDER, FIRST_TRUSS, IN_CLOUD, FIRST_SATELLITE, HOLDS_HULL_CAMERA, HOLDS_VIDEO_SCREEN, HOLDS_FEED_CARD);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -69,6 +75,12 @@ public final class HintConditions {
         CONDITIONS.register(FIRST_SATELLITE, () -> player -> com.voidreclaimer.dyson.DysonSphereData.of(player.server).launched() >= 1);
         // The middle of the body is in a cloud, as the dust gain asks (DustTicker).
         CONDITIONS.register(IN_CLOUD, () -> HintConditions::inCloud);
+        // The ship cameras' three pieces (cam-help): each brings its card the first time it reaches the inventory, asked by its type, so
+        // an addon's subclass counts too.
+        CONDITIONS.register(HOLDS_HULL_CAMERA, () -> player -> holdsBlock(player, com.voidreclaimer.shipcam.HullCameraBlock.class));
+        CONDITIONS.register(HOLDS_VIDEO_SCREEN, () -> player -> holdsBlock(player, com.voidreclaimer.shipcam.VideoScreenBlock.class));
+        CONDITIONS.register(HOLDS_FEED_CARD, () -> player -> player.getInventory().hasAnyMatching(
+                stack -> stack.getItem() instanceof com.voidreclaimer.shipcam.FeedCardItem));
     }
 
     private HintConditions() {}
@@ -76,6 +88,12 @@ public final class HintConditions {
     private static boolean inCloud(ServerPlayer player) {
         com.voidreclaimer.dust.DustField field = com.voidreclaimer.dust.DustField.of(player.level());
         return field != null && field.sample(player.getBoundingBox().getCenter()).inCloud();
+    }
+
+    /** The inventory holds a block item whose block is a {@code type}. */
+    private static boolean holdsBlock(ServerPlayer player, Class<?> type) {
+        return player.getInventory().hasAnyMatching(stack -> stack.getItem() instanceof net.minecraft.world.item.BlockItem item
+                && type.isInstance(item.getBlock()));
     }
 
     /** A tool works from an empty hand ({@code ToolModules}), and with all nine hotbar slots full no slot the player can select is one. */

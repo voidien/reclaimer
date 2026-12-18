@@ -1,13 +1,13 @@
 # The display API
 
-Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named layers of named objects, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two private displays, each seen only by the player the computer counts as (see "Who placed a computer": its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, while their core carries any HUD Link (see "The `hud` display" below). Every monitor attached to the computer is a display too, a public one ("Monitors", below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
+Every computer, turtle and pocket computer has a global `display` (no block beside it): a program draws on the displays its computer can reach, each a scene of named layers of named objects, through one set of calls whatever the display is. A program asks a display what it can draw (`getCapabilities()`) instead of naming its kind. In this update there are two private displays, each seen only by the player the computer counts as (see "Who placed a computer": its placer, a turtle's hand placer, a pocket computer's holder), while that player is on the server: `"world"`, the world as that player sees it, while their core carries a HUD Link Mk II (an item in `#void_reclaimer:ar_links`; nothing is drawn yet: the objects reach the player's client, and the renderer comes in a later update), and `"hud"`, the computer's own panel on the player's HUD, while their core carries any HUD Link (see "The `hud` display" below). Every Holo Projector and Video Screen on a side of the computer is a public display ("A Holo Projector as a display", "A Video Screen as a display"), and so is every monitor attached to it ("Monitors", below). Addons can add kinds of display (`display_target`, `docs/design/extension-points.md`).
 
 - `display.list()`: the names of the displays this computer can reach now, as a list: `{ "world", "hud" }` with a Mk II, `{ "hud" }` with a Mk I, `{}` without a Link, then each attached monitor by its peripheral name (`{ "hud", "right", "monitor_3" }`; "Monitors", below)
 - `display.get(name)`: a handle on the display, or `nil` and `"no_display"` when this computer reaches none by that name; for `"world"` or `"hud"` out of reach, a third value says why: `"no_player"`, `"player_offline"`, `"no_mk2"` (the world) or `"no_link"` (the HUD)
 
 A handle keeps working once got: if the display can no longer be reached (the Mk II left the core), each change says why. Every handle has the same core:
 
-- `getType()`: its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`, `"void_reclaimer:holo_projector"`
+- `getType()`: its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`, `"void_reclaimer:holo_projector"`, `"void_reclaimer:video_screen"`
 - `getCapabilities()`: `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item", "feed" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = { "display_look", "display_click" }`, `public = false`
 - `getSize()`: its size, or `nil` where it has none: the world's is `nil`, the HUD's `{ rows, gauges }`
 - `getLimits()`: the world's: `{ objects, triangles, layers, rate, distance }`; the HUD's below
@@ -91,6 +91,33 @@ holo.setLayer("sign", { public = true, y = 1 })
 holo.put("sign", "box", { kind = "box", w = 0.6, h = 0.6, d = 0.6, colour = "cyan", alpha = 0.6 })
 holo.put("sign", "label", { kind = "text", text = "Dock 3", y = 0.8, size = 0.3 })
 peripheral.wrap("top").setMode("scene")
+```
+
+## A Video Screen as a display
+A Video Screen on a side of the computer is a display named by that side, as `peripheral.getNames()` gives it (`"top"`, `"left"`, ...): `display.list()` lists it and `display.get("top")` gives a handle on the whole joined screen it is part of, whichever of its screens the computer touches (one reached through a wired modem is not listed yet). Everyone near sees a screen, so it is public: a layer is made only with `public = true`, and a `setLayer` that would make or keep a private one is `false, "private"`, as on a projector. What a program draws lies over the screen's picture (its camera's live or SENSOR picture, or "NO FEED" or "CAMERA n"), never in place of it; the screen's own `getFeed` and `setFeed` stay as they are, and a `feed` object is `"unsupported"`: the screen already shows its own.
+
+- `getType()`: `"void_reclaimer:video_screen"`
+- `getCapabilities()`: `dimensions = 2`, `kinds = { "text", "rect", "line", "gauge" }`, `frames = { "screen" }`, `units = { "pixels", "0..1" }`, `events = {}`, `public = true`
+- `getSize()`: `{ width, height, wide, high }`: the joined screen in pixels (32 to a screen each way: one screen is 32 by 32, the biggest, 8 by 6, 256 by 192) and in screens; `nil` once the screen has left the computer's side
+- `getLimits()`: `{ objects, layers, rate }`, the world's numbers (`cc.arShapes`, `cc.arGroups`, `cc.arRate`): objects and layers for each computer on each joined screen, the rate for each computer over all its screens
+- `setLayer(name, options)`: as above, with `public = true` needed to make a layer; `frame` (`"screen"`, the only one), `units` (`"pixels"`, the default, or `"0..1"`), `x, y` (the layer's offset, in its units), `shown`
+
+Places count from the joined screen's top-left corner, x to the right and y down, as a monitor's cells do. In `"pixels"` a place or size is the screen's pixels, 32 to a screen; in `"0..1"` a place or size along x is a share of the joined screen's width and along y of its height (`x = 1` is its right edge), and a text's `size` and a line's `width` are shares of its height. Places and sizes are at most 1,024 either way, sizes above 0; what falls off the screen is cut away, a line's `width` is held to the joined screen's shorter side, and a text is drawn only where it starts on the screen and fits its height, cut at its right edge.
+- `text`: `text` (1 to 64 characters; formatting codes are taken out) from its top-left corner `x, y`, `size` high (9 pixels, the font's own line, left out), in `colour` (white), on `background` (left out: none).
+- `rect`: `x, y, w, h` (1 each left out), filled with `colour` (white), or only its edge, one pixel wide, with `fill = false`.
+- `line`: from `x, y` to `x2, y2`, `width` wide (one pixel left out), in `colour` (white).
+- `gauge`: a bar from `x, y`, `w` long and `h` high (9 pixels left out), filled by `value` (0 to 1, held to that range) in `colour` (lime) over `background` (grey), with `label` written over it in `textColour` (white).
+- Every kind: `alpha` (0 to 1; 1). Colours as on the Holo Projector: `0xRRGGBB`, `"#RRGGBB"` or a dye name such as `"cyan"`.
+
+A field of the wrong type, a place or size out of range, an alpha outside 0 to 1, or text empty or past 64 characters is `"bad_object"`; a field a kind does not know is left alone. Layers stack in the order they were made, objects in the order they were put (one put in place of another keeps its place), the computers in the order each first drew; every text is drawn over every shape. A computer may keep 256 objects (`cc.arShapes`) in 64 layers (`cc.arGroups`) on each joined screen and make 20 changes a second over all its screens (`cc.arRate`, refused ones too, `"unsupported"` not); at most 16 computers draw on one joined screen, and a 17th is `"full"`. The scene is never saved: it goes when the computer stops or reboots, when no screen of the joined screen is on its side any more, when the joined screen joins another screen or is cut (a screen broken or placed beside it), and with `clear()`; a program redraws it.
+
+```lua
+-- A docking board over the camera picture on the screen above this computer
+local screen = display.get("top")
+screen.setLayer("dock", { public = true, units = "0..1" })
+screen.put("dock", "title", { kind = "text", text = "DOCK 3", x = 0.04, y = 0.05, size = 0.12, colour = "lime", background = "black" })
+screen.put("dock", "aim", { kind = "rect", x = 0.4, y = 0.35, w = 0.2, h = 0.3, fill = false, colour = "orange" })
+screen.put("dock", "fuel", { kind = "gauge", x = 0.04, y = 0.85, w = 0.5, h = 0.1, value = 0.72, label = "Fuel 72%" })
 ```
 
 ## The hud display

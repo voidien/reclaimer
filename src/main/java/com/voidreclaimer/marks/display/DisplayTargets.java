@@ -33,6 +33,9 @@ public final class DisplayTargets {
     /** The Holo Projectors beside a computer ({@link Displays#HOLO_ID}), by side name, after the HUD. */
     public static final DeferredHolder<DisplayTarget, DisplayTarget> HOLO = TARGETS.register(Displays.HOLO_ID.getPath(),
             com.voidreclaimer.display.HoloSceneTarget::new);
+    /** The Video Screens beside a computer ({@link Displays#SCREEN_ID}), by side name, after the projectors. */
+    public static final DeferredHolder<DisplayTarget, DisplayTarget> SCREEN = TARGETS.register(Displays.SCREEN_ID.getPath(),
+            com.voidreclaimer.shipcam.ScreenDisplay::new);
 
     /** The targets that threw, each logged once. */
     private static final Set<ResourceLocation> BROKEN = ConcurrentHashMap.newKeySet();
