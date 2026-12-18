@@ -68,4 +68,17 @@ class GameTestShuffleTest {
                 "the ticks do not spread over the whole gap: " + ticks.stream().sorted().limit(5).toList());
         assertEquals(6000, GameTestShuffle.AUTOSAVE_INTERVAL, "vanilla's autosave gap at 20 ticks a second is 6,000 ticks");
     }
+
+    @Test
+    void theFirstAutosaveComesFromTheFirstTickToVanillasAndNoLater() {
+        int least = Integer.MAX_VALUE;
+        int most = Integer.MIN_VALUE;
+        for (long seed = 0; seed < 60_000; seed++) {
+            int tick = GameTestShuffle.firstAutosave(OptionalLong.of(seed)).getAsInt();
+            least = Math.min(least, tick);
+            most = Math.max(most, tick);
+        }
+        assertEquals(1, least, "the earliest first autosave over 60,000 seeds");
+        assertEquals(GameTestShuffle.AUTOSAVE_INTERVAL, most, "the latest first autosave over 60,000 seeds");
+    }
 }
