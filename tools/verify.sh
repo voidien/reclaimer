@@ -127,6 +127,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
     run reachability python3 tools/test_reachability.py
 fi
+# A count on the page that fell from main's (n1217q-idea-reach-count-verify): a false hole sat there 8 days once. REACH_DROP_OK=1 for a meant drop.
+if [ "${1:-}" != "all" ] && touches '^docs/reachability\.md'; then
+    run reachability-drop python3 tools/reachability.py --check-drop origin/main
+fi
 # Before the GameTests, not after (the owner's answer of 2026-11-26, t1126b-datagen-first): a stale generated file stopped a ship ten minutes in,
 # after the build and both GameTest suites, for one line a hand edit of the lang file had missed. The check is quick and needs only the compiled
 # code, so a stale file now fails here and the slot is not spent on the suites first.
