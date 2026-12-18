@@ -101,6 +101,7 @@ jobs:
           python3 tools/test_datagen_cache.py
           python3 tools/test_fault.py
           python3 tools/test_known_issues.py
+          python3 tools/test_found_scripts.py
           python3 tools/test_debug_lookup.py
           python3 tools/test_cc_wiki.py
           python3 tools/test_mod_wiki.py
@@ -130,6 +131,7 @@ jobs:
           python3 tools/decision-page/test_build.py
           python3 tools/progression.py --check
           python3 tools/known_issues.py --check
+          python3 tools/found_scripts.py --check
 
       - name: GameTests
         # A healthy run takes about a quarter of an hour now (770 s, 812 s, then over 900 s as tests were added, 2026-11-23); the bound is 25

@@ -3262,7 +3262,7 @@ class LuaProgramsTest {
      * mend is the whole of it.
      */
     @Test
-    void fuelGaugeIsBrokenOnPurposeInOneLineAndWorksOnceThatLineIsMended() throws IOException {
+    void fuelGaugeIsBrokenOnPurposeByAFunctionReadNotCalledAndWorksOnceThatLineIsMended() throws IOException {
         String broken = Files.readString(ROOT.resolve(FUEL_GAUGE_FILE));
         assertEquals(1, broken.split(java.util.regex.Pattern.quote(FUEL_GAUGE_BROKEN), -1).length - 1, "the broken line is in the file once");
         LuaRun.Result unfixed = fuelGauge(broken, 62, 0);
