@@ -29,7 +29,8 @@ public class BlueprintItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer serverPlayer) {
             Blueprint blueprint = stack.get(ModDataComponents.BLUEPRINT.get());
-            if (blueprint == null || player.isShiftKeyDown()) {
+            // A flying body's thrust-down key counts as the sneak, which its client clears in flight (known issue L22).
+            if (blueprint == null || com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
                 Blueprints.save(serverPlayer, stack);
             } else {
                 Blueprints.apply(serverPlayer, blueprint);
