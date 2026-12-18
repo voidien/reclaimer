@@ -473,6 +473,52 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * A block that pops off when its support breaks aboard a vessel leaves its own ghost (L170): a wall torch on glass, the glass broken by
+     * a crash, leaves the glass's ghost and the torch's, so the hull's ghosts and the Swarm put both back; the iron beside the glass, which
+     * still stands, leaves none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTorchThatFallsWithItsBlockAboardAVesselLeavesItsGhost(GameTestHelper helper) {
+        BlockPos at = new BlockPos(186_000, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            try {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(2), Blocks.GLASS.defaultBlockState(), 2);
+                space.setBlock(at.east(2).north(), Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, Direction.NORTH), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                java.util.UUID vessel = ship.getUniqueId();
+                BlockPos glass = null;
+                BlockPos torch = null;
+                for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                    BlockState here = space.getBlockState(pos);
+                    if (here.is(Blocks.GLASS)) {
+                        glass = pos.immutable();
+                    } else if (here.is(Blocks.WALL_TORCH)) {
+                        torch = pos.immutable();
+                    }
+                }
+                helper.assertTrue(glass != null && torch != null, "the vessel lacks a block: glass " + glass + ", torch " + torch);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, glass, 10.0);
+                var ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
+                helper.assertTrue(space.getBlockState(torch).isAir(), "the torch did not fall with the glass");
+                helper.assertTrue(ghosts.size() == 2 && ghosts.get(glass) != null && ghosts.get(glass).is(Blocks.GLASS) && ghosts.get(torch) != null
+                        && ghosts.get(torch).is(Blocks.WALL_TORCH), "the glass and the torch that fell with it left " + ghosts + ", not a ghost each");
+                helper.succeed();
+            } finally {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(4, 1, 1)).forEach(pos -> space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            }
+        });
+    }
+
+    /**
      * Ghosts (block wear PR 6a): a vessel of two iron blocks, a failing gondola hull and glass at the end. The glass broken by a crash
      * leaves its ghost, at its place in the vessel's own blocks; a world block broken the same way leaves none; the gondola hull worn past
      * failing leaves its ghost whole, and the glass's ghost stays, reaching the iron through it; rock aboard leaves none, and a body's
