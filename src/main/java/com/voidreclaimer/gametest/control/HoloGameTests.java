@@ -13,6 +13,8 @@ import com.voidreclaimer.compat.act.HoloScript;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.display.HoloDisplay;
+import com.voidreclaimer.display.HoloFeeds;
+import com.voidreclaimer.display.HoloSceneTarget;
 import com.voidreclaimer.display.HoloGlobes;
 import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
@@ -948,7 +950,8 @@ public final class HoloGameTests {
     /**
      * A real computer with a Holo Projector on its top (display-holo): {@code display.list()} names it {@code "top"}, its handle says it is a
      * public 3D display in the {@code projector} frame, a layer made without {@code public = true} is refused {@code private}, a public
-     * one takes a box and a text, and a frame or kind it lacks is {@code unsupported}. The layer is kept while the projector shows text and
+     * one takes a box and a text, a camera {@code feed} is {@code no_vessel} on a projector in the plain world (holo-feed-own-vessel), put
+     * alone or in a {@code putAll}, and a frame or kind it lacks is {@code unsupported}. The layer is kept while the projector shows text and
      * drawn once the program sets {@code scene}; it rides the block's update tag. The computer goes, and the scene with it.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_holo")
@@ -980,6 +983,8 @@ public final class HoloGameTests {
                         note(holo.setLayer("shown", { public = true, frame = "projector", y = 1 }))
                         note(holo.put("shown", "box", { kind = "box", w = 0.5, h = 0.5, d = 0.5 }))
                         note(holo.put("shown", "label", { kind = "text", text = "HELLO", y = 1 }))
+                        note(holo.put("shown", "cam", { kind = "feed", camera = 1 }))
+                        note(holo.putAll("shown", { cam = { kind = "feed", camera = 1 } }))
                         note(holo.setLayer("shown", { frame = "world" }))
                         note(holo.put("shown", "mesh", { kind = "mesh" }))
                         note(holo.setLayer("shown", { public = false }))
@@ -1012,8 +1017,8 @@ public final class HoloGameTests {
                             return;
                         }
                         helper.assertTrue(said.equals(String.join("\n", "top", "void_reclaimer:holo_projector",
-                                        "3 box,sphere,cylinder,line,arrow,text projector true", "false private", "true", "true", "true",
-                                        "false unsupported", "false unsupported", "false private", "text", "true", "scene")),
+                                        "3 box,sphere,cylinder,line,arrow,text,feed projector true", "false private", "true", "true", "true",
+                                        "false no_vessel", "false no_vessel cam", "false unsupported", "false unsupported", "false private", "text", "true", "scene")),
                                 "the program's calls said:\n" + said);
                         HoloProjectorBlockEntity projector = (HoloProjectorBlockEntity) level.getBlockEntity(above);
                         var layers = projector.scene().layers().get(REAL_HOLO_SCENE);
@@ -1033,5 +1038,77 @@ public final class HoloGameTests {
                     .thenExecute(() -> level.setBlock(above, Blocks.AIR.defaultBlockState(), 3))
                     .thenSucceed();
         });
+    }
+
+    /**
+     * A Holo Projector shows a camera feed only from a Hull Camera on its own vessel (holo-feed-own-vessel; the owner's answer to
+     * {@code n1218d-cam-feed-projector}), asked as a program's {@code put} asks it ({@link HoloSceneTarget#feedRefusal}): a camera on the
+     * projector's deck is shown; one on another deck, one in the plain world and an id no camera has are {@code not_aboard}; a projector in
+     * the plain world refuses even the camera beside it, {@code no_vessel}; any other kind is never asked. Once the deck's camera is broken
+     * it is {@code not_aboard} too, as the renderer asks each frame. Its own batch: two decks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "holo_feed_aboard")
+    public static void aProjectorShowsOnlyItsOwnVesselsCameraFeeds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_282_000, 80, 0);
+        BlockPos other = pos.south(12);
+        BlockPos plain = pos.north(12);
+        TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HeldDecks.Deck own = HeldDecks.build(level, pos, 1, new org.joml.Quaterniond(), (l, top) -> {
+                l.setBlock(top, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+                l.setBlock(top.east(), ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3);
+            });
+            HeldDecks.Deck away = HeldDecks.build(level, other, 1, new org.joml.Quaterniond(),
+                    (l, top) -> l.setBlock(top, ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3));
+            for (BlockPos at : BlockPos.betweenClosed(plain.offset(-2, -1, -2), plain.offset(2, 2, 2))) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            level.setBlock(plain, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            level.setBlock(plain.east(), ModBlocks.HULL_CAMERA.get().defaultBlockState(), 3);
+            helper.runAfterDelay(20, () -> {
+                HoloProjectorBlockEntity projector = null;
+                com.voidreclaimer.shipcam.HullCameraBlockEntity aboard = null;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(level, own.ship())) {
+                    if (level.getBlockEntity(block) instanceof HoloProjectorBlockEntity found) {
+                        projector = found;
+                    } else if (level.getBlockEntity(block) instanceof com.voidreclaimer.shipcam.HullCameraBlockEntity found) {
+                        aboard = found;
+                    }
+                }
+                com.voidreclaimer.shipcam.HullCameraBlockEntity elsewhere = null;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(level, away.ship())) {
+                    if (level.getBlockEntity(block) instanceof com.voidreclaimer.shipcam.HullCameraBlockEntity found) {
+                        elsewhere = found;
+                    }
+                }
+                helper.assertTrue(projector != null && aboard != null && elsewhere != null, "the test cannot find the projector and cameras aboard");
+                HoloProjectorBlockEntity ground = (HoloProjectorBlockEntity) level.getBlockEntity(plain);
+                var beside = (com.voidreclaimer.shipcam.HullCameraBlockEntity) level.getBlockEntity(plain.east());
+                int ownId = aboard.id(), otherId = elsewhere.id(), plainId = beside.id();
+                helper.assertTrue(ownId != otherId && otherId != plainId && ownId != plainId, "the cameras share ids: " + ownId + ", " + otherId + ", " + plainId);
+                List<String> said = new java.util.ArrayList<>();
+                for (int id : new int[] {ownId, otherId, plainId, 99_999_999}) {
+                    said.add(String.valueOf(HoloSceneTarget.feedRefusal(projector, feed(id))));
+                }
+                said.add(String.valueOf(HoloSceneTarget.feedRefusal(ground, feed(plainId))));
+                said.add(String.valueOf(HoloSceneTarget.feedRefusal(projector, com.voidreclaimer.marks.ar.ArShape.of(
+                        new com.voidreclaimer.marks.ar.ArShape.Box(0, 0, 0, 1, 1, 1)))));
+                List<String> expected = List.of("null", HoloFeeds.NOT_ABOARD, HoloFeeds.NOT_ABOARD, HoloFeeds.NOT_ABOARD, HoloFeeds.NO_VESSEL, "null");
+                helper.assertTrue(said.equals(expected), "own, another deck's, the plain world's and no camera, then the plain projector and a box, gave "
+                        + said + ", not " + expected);
+                level.removeBlock(aboard.getBlockPos(), false);
+                String broken = HoloSceneTarget.feedRefusal(projector, feed(ownId));
+                helper.assertTrue(HoloFeeds.NOT_ABOARD.equals(broken), "the deck's camera, broken, still gave " + broken);
+                own.remove(level);
+                away.remove(level);
+                level.setBlock(plain.east(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(plain, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static com.voidreclaimer.marks.ar.ArShape feed(int camera) {
+        return com.voidreclaimer.marks.ar.ArShape.of(new com.voidreclaimer.marks.ar.ArShape.Feed(0, 0, 0, camera, 1.6));
     }
 }
