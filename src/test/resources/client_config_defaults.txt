@@ -1,0 +1,41 @@
+# The default of every numeric, yes-or-no and named-choice option of the client config (ClientConfig.SPEC), one `path=default`
+# a line: ClientConfigStaleTest holds it against the code. When a default changes the test fails: add the old value to
+# ClientConfigStale.changed (a number), ClientConfigStale.changedFlags (true or false) or ClientConfigStale.changedEnums (a name),
+# so a client config file that kept it is warned about at load, then set the line here to the new one. A new option needs its
+# line too.
+blackHoles.fullLook=true
+blackHoles.quality=HIGH
+body.minLight=8
+camera.craftMouseTurn=true
+camera.freeFlightTurn=true
+camera.orbitInvertY=false
+camera.orbitSensitivity=1.0
+camera.shipViewRoll=true
+cameraFeeds.feedRate=5
+cameraFeeds.feedsPerFrame=1
+cameraFeeds.liveFeeds=4
+flightAids.speedLimitNearVessels=true
+hud.gogglesAtHelm=false
+hud.hudScale=0
+hud.kitVanillaScreens=true
+hud.mode=FULL
+hud.pinnedObjective=true
+hud.plateOpacityPercent=50
+hud.recipeToasts=false
+hud.reduceFlashing=false
+hud.screenOpacityPercent=80
+hud.worldMarks=NAMES
+motion.cameraSway=false
+motion.cameraSwayStrength=1.0
+motion.specks=true
+motion.specksDensity=1.0
+sensor.cloudScanner=true
+sensor.cockpitCamera=true
+sensor.helmFarOutNote=1000000.0
+sensor.helmFarOutWarning=4000000.0
+sensor.helmLowSupply=0.25
+sensor.prospectorPing=true
+sensor.signalMap=true
+sensor.signalWarnBelow=0.15
+sound.ambienceVolume=1.0
+sound.thrusterVolume=1.0
