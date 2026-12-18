@@ -6,7 +6,7 @@
 
 swaps the base's copy (`git show REF:FILE`, origin/main by default) of every Java file under src/main/java this checkout changed
 from REF into the running game (`quick.sh swap`), takes the frame cost of SCENE with `perf-sweep.sh --scenes SCENE`, swaps this
-checkout's copy back in and takes it again, for N rounds (3), the side that goes first alternating, so a drift of the game over the
+checkout's copy back in and takes it again, for N rounds (4: fewer give no verdict), the side that goes first alternating, so a drift of the game over the
 run falls on both alike. Before each sweep it waits a random 0 to S seconds (5): a cost that comes back on a fixed period (a parked
 body's safety sweep, every 100 ticks) otherwise falls in step with rounds that each take about as long, and landed in every window of
 one side and none of the other, 14 rounds running (2026-12-10). It prints each round's lines of the scene's table matching PATTERN (a Python regular expression, as `grep -E`
@@ -40,6 +40,10 @@ HEADING = [("(the whole frame)", re.compile(r"the whole frame ([0-9.]+) ms mean,
            ("(the game's drawing)", re.compile(r"the game's drawing of it ([0-9.]+) ms mean, ([0-9.]+) ms worst"), 1000.0),
            ("(ours)", re.compile(r"; ours ([0-9.]+) µs mean \([^)]*\), ([0-9.]+) µs worst"), 1.0)]
 # Student's t, two-sided 95%, by degrees of freedom; a df between two rows takes the smaller df's bound (so 2.04 from 30 on).
+# Under this many rounds a side the t bound is so wide that a clear change reads as noise (framecost-ab's own try: a row 18% lower in
+# every round, t -8.35, against 12.71 at two rounds a side).
+FEWEST_FOR_A_VERDICT = 4
+
 T95 = [(1, 12.71), (2, 4.30), (3, 3.18), (4, 2.78), (5, 2.57), (6, 2.45), (7, 2.36), (8, 2.31), (9, 2.26), (10, 2.23), (12, 2.18),
        (15, 2.13), (20, 2.09), (30, 2.04), (float("inf"), 1.96)]
 
@@ -163,7 +167,7 @@ def main(argv=None, root=None):
     if args in (["-h"], ["--help"]) or len(args) < 2:
         print((__doc__ or "").strip())
         return 0 if args in (["-h"], ["--help"]) else 2
-    rounds, base, jitter, frames, only = 3, "origin/main", 5.0, 300, []
+    rounds, base, jitter, frames, only = FEWEST_FOR_A_VERDICT, "origin/main", 5.0, 300, []
     scene, pattern, rest = args[0], args[1], args[2:]
     while rest:
         if rest[0] == "--rounds" and len(rest) > 1 and rest[1].isdigit() and int(rest[1]) > 0:
@@ -180,6 +184,10 @@ def main(argv=None, root=None):
             print(f"ab_swap: unknown argument {rest[0]} (or one without its value); -h prints how it works", file=sys.stderr)
             return 2
         rest = rest[2:]
+    if rounds < FEWEST_FOR_A_VERDICT:
+        print(f"ab_swap: {rounds} round(s) a side is too few for a verdict: Welch's t then has under {2 * rounds - 2} degrees of freedom "
+              f"and a bound of {bound(max(1, 2 * rounds - 2)):.2f} or more, so even a change of a fifth reads as noise; "
+              f"--rounds {FEWEST_FOR_A_VERDICT} or more for one (n1218h-idea-ab-few-rounds)")
     try:
         re.compile(pattern)
     except re.error as e:
