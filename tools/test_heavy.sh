@@ -685,6 +685,34 @@ rm -f "$tmp/sc-ran"
 (cd "$tmp/sc" && VR_TEST_LOOK_EXIT=0 SHIP_LOOKS=skip bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
 check "a ship due a look check is whole-machine; one not due, or skipping it, is not" "whole=1|whole=|whole=" "$(tr '\n' '|' < "$tmp/sc-ran" | sed 's/|$//')"
 
+# A holder still waiting for the Android build says so (n1201d-queue-android-wait): a stand-in Android build (its command line is
+# what heavy.sh looks for), a job that takes the lock and waits in that loop, and --queue's lines; then the stand-in ends and the job runs.
+bash -c 'exec -a anvil/gradle/wrapper sleep 40' &
+android=$!
+rm -f "$tmp/android-ran"
+bash "$heavy" touch "$tmp/android-ran" 2>/dev/null &
+android_job=$!
+out=""
+for _ in $(seq 1 50); do
+    out=$(bash "$heavy" --queue 2>&1)
+    grep -q 'waiting for the Android build' <<< "$out" && break
+    sleep 0.2
+done
+check "a holder in the Android build's wait says its command has not started" 1 \
+    "$(grep -c '^        waiting for the Android build in the other session: its command has not started$' <<< "$out")"
+kill "$android"; wait "$android" 2>/dev/null
+wait "$android_job"
+check "and runs once that build ends" yes "$([ -e "$tmp/android-ran" ] && echo yes || echo no)"
+# A holder that got past the wait before the Android build started runs its command: it does not say it waits, with that build up.
+hold 3
+bash -c 'exec -a anvil/gradle/wrapper sleep 40' &
+android=$!
+sleep 0.3
+out=$(bash "$heavy" --queue 2>&1)
+check "a holder running its command does not say it waits, an Android build up" 0 "$(grep -c 'waiting for the Android build' <<< "$out")"
+kill "$android"; wait "$android" 2>/dev/null
+wait
+
 # A real lock where stat's device is not the one /proc/locks prints (n1201d-heavy-test-real-btrfs): the stand-in table above copies
 # that kernel's split; this asks the kernel itself, with a lock under the checkout's build/ when it is on btrfs or overlayfs and /tmp is
 # not (the Omen's build/ is btrfs). Elsewhere it says it was skipped, and why.
