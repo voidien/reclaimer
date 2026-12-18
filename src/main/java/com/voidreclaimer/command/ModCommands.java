@@ -1059,7 +1059,10 @@ public final class ModCommands {
             // The Mk II scene fits the Link and says what its computer draws.
             com.voidreclaimer.debug.Mk2Scene.Built mk2 = which == com.voidreclaimer.debug.TestScenes.Scene.MK2
                     ? com.voidreclaimer.debug.Mk2Scene.build(space, origin, player) : null;
-            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view()
+            // The portal flyer scene makes the player its flyer and says how to roll its own view.
+            com.voidreclaimer.debug.PortalFlyerScene.Built flyer = which == com.voidreclaimer.debug.TestScenes.Scene.PORTAL_FLYER
+                    ? com.voidreclaimer.debug.PortalFlyerScene.build(space, origin, player) : null;
+            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view() : flyer != null ? flyer.view()
                     : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
@@ -1074,6 +1077,11 @@ public final class ModCommands {
             }
             if (mk2 != null) {
                 for (String line : mk2.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
+            if (flyer != null) {
+                for (String line : flyer.lines()) {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
             }

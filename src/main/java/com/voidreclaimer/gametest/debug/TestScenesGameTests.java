@@ -764,6 +764,78 @@ public final class TestScenesGameTests {
     }
 
     /**
+     * The portal flyer scene (idea n1202c-scene-portal-flyer, known issue flyer-roll-crossing): its ship is pitched 20° bow down north of a
+     * lit portal, in line with it; the player over the stern corner of the deck, a hand's breadth above it along the deck's up, is a Mech-class
+     * body on thrusters with the dampener off, its flight roll 30° and the server hearing that roll; as the ship starts to drift the flyer
+     * is given its speed. The ship and the portal go at the end.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "scene_portal_flyer")
+    public static void thePortalFlyerSceneRollsAMechOverATiltedDeck(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.PORTAL_FLYER);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, origin, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() + 4, origin.getZ() - 20.5);
+            TestScenes.View view = TestScenes.build(space, TestScenes.Scene.PORTAL_FLYER, player.getUUID());
+            // As the scene command does once it is built.
+            player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
+            helper.runAfterDelay(5, () -> {
+                String built = portalFlyerFacts(space, origin, player);
+                helper.runAfterDelay(com.voidreclaimer.debug.PortalScene.START_TICKS, () -> {
+                    double pushed = player.getDeltaMovement().z;
+                    var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+                    com.voidreclaimer.debug.PortalFlyerScene.ships(space).forEach(s -> container.removeSubLevel(s, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
+                    unlight(space, origin);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(!built.contains("WRONG"), "the portal flyer scene: " + built);
+                    helper.assertTrue(Math.abs(pushed - com.voidreclaimer.debug.PortalScene.SPEED / 20.0) < 0.005,
+                            "the flyer was not given the ship's speed as it began to drift: " + pushed + " a tick; " + built);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** What the portal flyer scene built, each fact marked WRONG where it is not the scene's. */
+    private static String portalFlyerFacts(ServerLevel space, BlockPos origin, ServerPlayer player) {
+        StringBuilder facts = new StringBuilder();
+        var ships = com.voidreclaimer.debug.PortalFlyerScene.ships(space);
+        if (ships.size() != 1) {
+            return "WRONG " + ships.size() + " ships";
+        }
+        var ship = ships.get(0);
+        var pose = ship.logicalPose();
+        net.minecraft.world.phys.Vec3 up = pose.transformNormal(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        net.minecraft.world.phys.Vec3 bow = pose.transformNormal(new net.minecraft.world.phys.Vec3(0, 0, 1));
+        double tilt = Math.toDegrees(Math.acos(Math.min(1.0, up.y)));
+        mark(facts, Math.abs(tilt - com.voidreclaimer.debug.PortalFlyerScene.TILT) < 1.0 && bow.y < 0 && Math.abs(bow.x) < 0.02,
+                String.format(java.util.Locale.ROOT, "tilt %.2f°, bow %s", tilt, bow));
+        boolean lit = com.voidreclaimer.earth.AtmosphericPortals.rectAround(space, origin.offset(com.voidreclaimer.debug.PortalScene.WIDTH / 2, 1, 0))
+                .filter(rect -> rect.width() == com.voidreclaimer.debug.PortalScene.WIDTH && rect.height() == com.voidreclaimer.debug.PortalScene.HEIGHT).isPresent();
+        var middle = pose.position();
+        boolean ahead = middle.z() < origin.getZ() - 5 && Math.abs(middle.x() - (origin.getX() + com.voidreclaimer.debug.PortalScene.WIDTH / 2 + 0.5)) < 1.5;
+        mark(facts, lit && ahead, "portal lit " + lit + ", ship at " + middle + " north of it " + ahead);
+        // Over the deck: in the ship's own frame its feet are OVER_DECK above the deck's top and within the deck's corners.
+        var box = ship.getPlot().getBoundingBox();
+        net.minecraft.world.phys.Vec3 local = pose.transformPositionInverse(player.position());
+        double over = box == null ? Double.NaN : local.y - (box.minY() + 1);
+        boolean onDeck = box != null && Math.abs(over - 0.3) < 0.05 && local.x > box.minX() && local.x < box.maxX() + 1 && local.z > box.minZ() && local.z < box.maxZ() + 1;
+        mark(facts, onDeck, String.format(java.util.Locale.ROOT, "feet %.2f over the deck in its frame, on it %b", over, onDeck));
+        boolean mech = com.voidreclaimer.body.BuiltinBodies.MECH_SIZE.equals(com.voidreclaimer.body.Bodies.view(player).chassis().sizeClass());
+        boolean flying = com.voidreclaimer.flight.ThrusterFlight.isActive(player);
+        boolean dampener = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).dampener();
+        mark(facts, mech && flying && !dampener, "Mech class " + mech + ", on thrusters " + flying + ", dampener " + dampener);
+        float roll = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL);
+        float heard = com.voidreclaimer.body.BodyTurning.heardRoll(player);
+        mark(facts, Math.abs(roll - com.voidreclaimer.debug.PortalFlyerScene.ROLL) < 0.5 && Math.abs(heard - com.voidreclaimer.debug.PortalFlyerScene.ROLL) < 0.5,
+                "roll " + roll + ", heard " + heard);
+        return facts.toString();
+    }
+
+    private static void mark(StringBuilder facts, boolean right, String fact) {
+        facts.append(right ? "" : "WRONG ").append(fact).append("; ");
+    }
+
+    /**
      * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
      * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
      * trails that view by several degrees.
