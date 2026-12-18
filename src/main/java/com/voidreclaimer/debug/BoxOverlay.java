@@ -21,6 +21,8 @@ public final class BoxOverlay {
     public static final int FREE = 0xFF50E050;
     public static final int TOUCHING = 0xFFFF4040;
     public static final int HEADING = 0xFFFFE060;
+    /** A walker's trunk, its vanilla box, drawn beside its arm boxes (n1120z-walker-overlay). */
+    public static final int TRUNK = 0xFF50C0FF;
     /** How long the heading line is, in blocks at scale 1. */
     private static final double HEADING_LENGTH = 4.0;
 
@@ -55,11 +57,42 @@ public final class BoxOverlay {
             touching += inBlock ? 1 : 0;
             shapes.box(BodyBoxes.corners(box), inBlock ? TOUCHING : FREE);
         }
+        boolean walker = BodyBoxes.kind(view.chassis()) == BodyBoxes.Kind.EXTRA;
+        if (walker) {
+            shapes.box(BodyBoxes.corners(BodyBoxes.Box.of(entity.getBoundingBox())), TRUNK);
+        }
         Vector3d forward = heading.rotation().transform(new Vector3d(0, 0, -HEADING_LENGTH * scale));
         shapes.arrow(entity.position(), new Vec3(forward.x, forward.y, forward.z), HEADING);
         facts.add(String.format(Locale.ROOT, "%s: %d boxes, %d in a block, last check %d blocks, %d us", entity.getName().getString(), boxes.size(), touching,
                 com.voidreclaimer.body.BoxCollision.lastBlocks(), com.voidreclaimer.body.BoxCollision.lastMicros()));
         facts.add(headingLine(level, entity, heading));
+        if (walker) {
+            facts.add(walker(entity));
+        }
+    }
+
+    /** The walker line of {@code entity}, a body whose boxes are {@link BodyBoxes.Kind#EXTRA}, read as its flight and collision read it. */
+    private static String walker(LivingEntity entity) {
+        boolean held = com.voidreclaimer.space.hold.Holds.isHeld(entity);
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player)) {
+            return walkerLine(entity.onGround(), entity.onGround(), null, held);
+        }
+        // Landed as ThrusterFlight.engagedNext has it: on the ground, or resting along the pull of a field that would hold it walking.
+        boolean landed = player.onGround() || com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player)
+                && com.voidreclaimer.body.BoxCollision.restsAlong(player, com.voidreclaimer.flight.ThrusterFlight.down(player),
+                        com.voidreclaimer.flight.ThrusterFlight.LANDED_DEPTH);
+        return walkerLine(player.onGround(), landed, player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged(), held);
+    }
+
+    /**
+     * A walker's line in the overlay's facts (n1120z-walker-overlay): on the ground or not, landed or not, its thrusters engaged or not
+     * ({@code null} for a body no player flies), and whether its arm boxes meet anything, which they do only off the ground and out of a
+     * frame ({@code BoxCollision.boxes}); its trunk, its vanilla box, is drawn blue.
+     */
+    static String walkerLine(boolean onGround, boolean landed, @javax.annotation.Nullable Boolean engaged, boolean held) {
+        String arms = onGround ? "arms off (on the ground)" : held ? "arms off (held in a frame)" : "arms on";
+        return "  walker: " + (onGround ? "on the ground" : "off the ground") + ", " + (landed ? "landed" : "not landed") + ", "
+                + (engaged == null ? "no pilot" : engaged ? "engaged" : "not engaged") + ", " + arms + ", trunk blue";
     }
 
     /**
