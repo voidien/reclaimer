@@ -42,6 +42,9 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue BLACK_HOLE_FULL_LOOK;
     public static final ModConfigSpec.BooleanValue SPEED_LIMIT_NEAR_VESSELS;
     public static final ModConfigSpec.EnumValue<com.voidreclaimer.client.render.BlackHoleQuality> BLACK_HOLE_QUALITY;
+    public static final ModConfigSpec.IntValue CAMERA_FEED_RATE;
+    public static final ModConfigSpec.IntValue CAMERA_LIVE_FEEDS;
+    public static final ModConfigSpec.IntValue CAMERA_FEEDS_PER_FRAME;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -181,6 +184,18 @@ public final class ClientConfig {
         BLACK_HOLE_QUALITY = BUILDER.comment("How much of the full look is drawn: HIGH up to four black holes at once with all their detail and "
                         + "infalling matter, MEDIUM two with half the detail and half the matter, LOW one with the least detail and none.")
                 .defineEnum("quality", com.voidreclaimer.client.render.BlackHoleQuality.HIGH);
+        BUILDER.pop();
+
+        // The owner's calls (n1215m-cam-rate, cam-feedcap, 2026-12-16): five pictures a second, at most four live feeds, one drawn a frame.
+        BUILDER.comment("Camera feeds: the live pictures of Hull Cameras on Video Screens your game draws.").push("cameraFeeds");
+        CAMERA_FEED_RATE = BUILDER.comment("How many times a second each live camera picture is drawn again.")
+                .defineInRange("feedRate", 5, 1, 20);
+        CAMERA_LIVE_FEEDS = BUILDER.comment("The most cameras shown live at once, the nearest watched screens first; a screen past them shows its "
+                        + "camera's number. 0 shows no live picture.")
+                .defineInRange("liveFeeds", 4, 0, 16);
+        CAMERA_FEEDS_PER_FRAME = BUILDER.comment("The most camera pictures drawn in one frame, so the live cameras take turns and no frame carries "
+                        + "them all.")
+                .defineInRange("feedsPerFrame", 1, 1, 4);
         BUILDER.pop();
 
         BUILDER.push("sound");
