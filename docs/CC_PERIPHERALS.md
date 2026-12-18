@@ -1241,11 +1241,13 @@ A Holo Projector on a side of the computer is a display named by that side, as `
 | Function | Returns |
 |---|---|
 | `getType()` | `"void_reclaimer:holo_projector"` |
-| `getCapabilities()` | `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true`: a `feed` is `"unsupported"`, as it would show a camera's view to everyone near |
+| `getCapabilities()` | `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "feed" }`, `frames = { "projector" }`, `units = { "blocks" }`, `events = {}`, `public = true` |
 | `getSize()` | `{ x = 4, y = 4, z = 4, scale }`: the box a scene is meant for, in the projector's blocks, and the projector's scale; `nil` once the projector has left the computer's side |
 | `getLimits()` | `{ objects, triangles, layers, rate }`, the world's numbers (`cc.arShapes`, `cc.arTriangles`, `cc.arGroups`, `cc.arRate`): objects, triangles and layers for each computer on each projector, the rate for each computer over all its projectors |
 
 A layer's frame is `"projector"` (the only one; any other is `"unsupported"`): its `x, y, z` are blocks from the top of the projector's beam (`setHeight`), turned with the block's facing and grown with `setScale`. `yaw`, `pitch`, `roll`, `scale` and `shown` are the world's. The scene is never saved: it goes when the computer stops or reboots, when the projector leaves its side or unloads, and with `clear()`; a program redraws it.
+
+A `feed` (a Hull Camera's picture, as on the world) is shown only from a camera on the projector's own vessel (the ship or station grid it is built into), since everyone near sees it: `put` or `putAll` of one is `false, "no_vessel"` on a projector in the plain world and `false, "not_aboard"` for a camera on another vessel, in the plain world or not loaded (two cameras of one id, a copy: each must be aboard). A feed already put whose camera leaves the vessel (broken, unloaded, split off) shows "CAMERA n" on its dark panel until it is back. It counts toward the player's live feeds as a Video Screen does.
 
 ```lua
 local holo = display.get("top")

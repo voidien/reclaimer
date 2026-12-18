@@ -12,6 +12,11 @@ import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloGlobes;
 import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.client.render.ar.ArRenderer;
+import com.voidreclaimer.client.render.camera.CameraFeeds;
+import com.voidreclaimer.client.render.camera.FeedPanel;
+import com.voidreclaimer.display.HoloFeeds;
+import com.voidreclaimer.display.HoloSceneTarget;
+import com.voidreclaimer.marks.ar.ArShape;
 import com.voidreclaimer.display.HoloProjectorBlock;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArRebind;
@@ -372,8 +377,9 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         pose.mulPose(HoloTransform.fixed(picture.entity().getBlockState().getValue(HoloProjectorBlock.FACING)));
         pose.scale(display.scale(), display.scale(), display.scale());
         Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
-        for (Map<String, ArGroup> layers : picture.entity().sceneLayers().values()) {
-            for (ArGroup layer : layers.values()) {
+        for (Map.Entry<Integer, Map<String, ArGroup>> computer : picture.entity().sceneLayers().entrySet()) {
+            for (Map.Entry<String, ArGroup> named : computer.getValue().entrySet()) {
+                ArGroup layer = named.getValue();
                 if (!layer.shown() || layer.shapes().isEmpty()) {
                     continue;
                 }
@@ -381,10 +387,45 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
                         .scale(layer.scale());
                 SCENE_POSE.set(pose.last().pose()).mul(SCENE_LAYER_F.set(SCENE_LAYER));
                 ArRenderer.drawLayer(layer, SCENE_POSE, layer.scale() * display.scale(), camera, picture.font(), buffers);
+                for (Map.Entry<String, ArShape> object : layer.shapes().entrySet()) {
+                    if (object.getValue().form() instanceof ArShape.Feed feed && object.getValue().alpha() > 0f) {
+                        feed(picture, new FeedOwner(picture.entity().getBlockPos().asLong(), computer.getKey(), named.getKey(), object.getKey(), feed.camera()),
+                                feed, object.getValue(), buffers);
+                    }
+                }
             }
         }
         pose.popPose();
     }
+
+    /**
+     * Whose a feed on a projector is ({@code CameraFeeds.watched}): the projector's place, the computer, its layer, the object's id and its
+     * camera, so an object put again with another camera gets a key of its own and never shows the old camera's picture for a frame.
+     */
+    private record FeedOwner(long projector, int computer, String layer, String id, int camera) {}
+
+    /**
+     * A camera feed in the scene ({@code holo-feed-own-vessel}): a flat panel as the world display draws it ({@link FeedPanel}), in the
+     * layer's frame ({@link #SCENE_POSE}), the picture facing the layer's -z. Shown only while every loaded camera of its id is on the
+     * projector's own vessel ({@link HoloFeeds}, asked each frame): then watched as a Video Screen is, where the projector is in the world, so it counts toward the
+     * player's live feeds; otherwise the dark panel with "CAMERA n", never the picture, and not watched.
+     */
+    private static void feed(Picture picture, FeedOwner owner, ArShape.Feed feed, ArShape shape, MultiBufferSource buffers) {
+        HoloProjectorBlockEntity projector = picture.entity();
+        long key = Long.MAX_VALUE;
+        if (projector.getLevel() != null && HoloFeeds.refusal(projector.getLevel(), projector.getBlockPos(), feed.camera()) == null) {
+            net.minecraft.world.phys.Vec3 at = Ships.worldCentre(projector.getLevel(), projector.getBlockPos());
+            if (at != null) {
+                double reach = picture.display().height() + HoloSceneTarget.SIZE * picture.display().scale();
+                key = CameraFeeds.watched(owner, feed.camera(), at.x, at.y, at.z, new AABB(at, at).inflate(reach));
+            }
+        }
+        FEED_FACE.set(SCENE_POSE).translate((float) feed.x(), (float) feed.y(), (float) feed.z()).rotateY((float) Math.PI);
+        FeedPanel.drawWorld(FEED_FACE, key, feed.camera(), (float) feed.w(), (float) feed.h(), shape.colour(), shape.alpha(), shape.through(),
+                buffers);
+    }
+
+    private static final Matrix4f FEED_FACE = new Matrix4f();
 
     private static final org.joml.Matrix4d SCENE_LAYER = new org.joml.Matrix4d();
     private static final org.joml.Matrix4f SCENE_LAYER_F = new org.joml.Matrix4f();

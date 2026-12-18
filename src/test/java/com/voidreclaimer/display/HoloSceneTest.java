@@ -56,13 +56,13 @@ class HoloSceneTest {
         assertEquals(3, capabilities.dimensions());
         assertTrue(capabilities.isPublic());
         assertEquals(List.of("projector"), capabilities.frames());
-        assertEquals(List.of("box", "sphere", "cylinder", "line", "arrow", "text"), capabilities.kinds());
+        assertEquals(List.of("box", "sphere", "cylinder", "line", "arrow", "text", "feed"), capabilities.kinds());
         assertEquals(List.of(), capabilities.events());
         assertEquals(Displays.UNSUPPORTED, Displays.unsupportedLayer(capabilities, Map.of("frame", "world")));
         assertNull(Displays.unsupportedLayer(capabilities, Map.of("frame", "projector")));
         assertEquals(Displays.UNSUPPORTED, Displays.unsupportedObject(capabilities, Map.of("kind", "mesh")));
-        // A camera feed on a public projector would show a camera's view to everyone near (cam-display-feed): refused.
-        assertEquals(Displays.UNSUPPORTED, Displays.unsupportedObject(capabilities, Map.of("kind", "feed", "camera", 1.0)));
+        // A camera feed is drawn, from the projector's own vessel only: the target asks that, not the capabilities (holo-feed-own-vessel).
+        assertNull(Displays.unsupportedObject(capabilities, Map.of("kind", "feed", "camera", 1.0)));
         assertNull(Displays.unsupportedObject(capabilities, Map.of("kind", "text")));
     }
 

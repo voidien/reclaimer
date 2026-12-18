@@ -660,6 +660,12 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug frame [player]}: the ship's frame as the server has it, its pose history and its speed three ways (n1130y-debug-frame). */
+    private static int frameReport(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.flight.FrameReport.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         var tracker = player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
         tracker.stats().lines(player.getScoreboardName(), player.level().getGameTime())
@@ -1567,6 +1573,10 @@ public final class ModCommands {
                                 .executes(ctx -> flightReport(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> flightReport(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("frame")
+                                .executes(ctx -> frameReport(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> frameReport(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("speedcheck")
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())

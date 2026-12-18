@@ -37,9 +37,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class HoloSceneTarget implements DisplayTarget {
-    /** The kinds the projector draws: the 3D renderer's ({@code ar-render}), without the mesh, block and item it does not draw yet. */
+    /**
+     * The kinds the projector draws: the 3D renderer's ({@code ar-render}), without the mesh, block and item it does not draw yet, and a
+     * camera {@code feed} from its own vessel only ({@link HoloFeeds}; {@code holo-feed-own-vessel}).
+     */
     public static final List<String> KINDS = List.of(ArShape.Kind.BOX, ArShape.Kind.SPHERE, ArShape.Kind.CYLINDER, ArShape.Kind.LINE,
-            ArShape.Kind.ARROW, ArShape.Kind.TEXT).stream().map(ArShape.Kind::id).toList();
+            ArShape.Kind.ARROW, ArShape.Kind.TEXT, ArShape.Kind.FEED).stream().map(ArShape.Kind::id).toList();
     /** Its size as a program reads it: the box a scene is drawn in, in blocks at scale 1, centred over the projector. */
     public static final int SIZE = 4;
 
@@ -208,9 +211,10 @@ public final class HoloSceneTarget implements DisplayTarget {
     public Edit put(DisplayComputer computer, String name, String layer, String id, Map<?, ?> object) {
         ArTables.Read<ArShape> read = ArTables.shape(object);
         return edit(computer, name, true, projector -> {
-            if (read.value() == null) {
+            String feed = read.value() == null ? null : feedRefusal(projector, read.value());
+            if (read.value() == null || feed != null) {
                 return !projector.scene().hasLayer(computer.id(), computer.boot(), layer) ? ArScene.NO_SUCH_GROUP
-                        : read.why() == null ? ArScene.BAD_SHAPE : read.why();
+                        : feed != null ? feed : read.why() == null ? ArScene.BAD_SHAPE : read.why();
             }
             return projector.editScene(scene -> scene.put(computer.id(), computer.boot(), layer, id, read.value(), ArLimits.current()));
         });
@@ -226,13 +230,29 @@ public final class HoloSceneTarget implements DisplayTarget {
         });
         Refusal[] refused = new Refusal[1];
         Edit edit = edit(computer, name, true, projector -> projector.editScene(scene -> {
-            refused[0] = scene.putAll(computer.id(), computer.boot(), layer, entries, ArLimits.current());
+            List<ArEdits.Entry> shown = new ArrayList<>(entries.size());
+            for (ArEdits.Entry entry : entries) {
+                String feed = entry.shape() == null ? null : feedRefusal(projector, entry.shape());
+                shown.add(feed == null ? entry : new ArEdits.Entry(entry.id(), null, feed));
+            }
+            refused[0] = scene.putAll(computer.id(), computer.boot(), layer, shown, ArLimits.current());
             return refused[0] == null ? null : refused[0].why();
         }));
         return () -> {
             String why = edit.apply();
             return why == null ? null : refused[0] != null ? refused[0] : new Refusal(why, null);
         };
+    }
+
+    /**
+     * Why {@code projector} does not take {@code object}, or null: a {@code feed} whose camera is not on the projector's own vessel
+     * ({@link HoloFeeds#refusal}); every other kind is taken here. Server thread.
+     */
+    public static @Nullable String feedRefusal(HoloProjectorBlockEntity projector, ArShape object) {
+        if (!(object.form() instanceof ArShape.Feed feed)) {
+            return null;
+        }
+        return projector.getLevel() == null ? HoloFeeds.NO_VESSEL : HoloFeeds.refusal(projector.getLevel(), projector.getBlockPos(), feed.camera());
     }
 
     @Override
