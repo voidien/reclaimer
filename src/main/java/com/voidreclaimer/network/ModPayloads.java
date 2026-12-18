@@ -6,7 +6,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
     /** Bumped whenever a codec changes (the owner's cp-protocol call), so a client on an older jar is refused at login. */
-    private static final String PROTOCOL_VERSION = "19";
+    private static final String PROTOCOL_VERSION = "20";
 
     private ModPayloads() {}
 

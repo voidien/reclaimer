@@ -114,7 +114,7 @@ public class VideoScreenBlock extends BaseEntityBlock {
     }
 
     /** {@code world}, a way in the world, in the frame of {@code ship} (the world's own for none). */
-    private static Vec3 inFrame(@Nullable SubLevel ship, Vec3 world) {
+    static Vec3 inFrame(@Nullable SubLevel ship, Vec3 world) {
         return ship == null ? world : ship.logicalPose().transformNormalInverse(world);
     }
 

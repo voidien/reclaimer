@@ -9,6 +9,9 @@ import com.voidreclaimer.client.render.camera.FeedPanel;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
+import com.voidreclaimer.client.hud.HudGate;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.shipcam.WallPins;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArShape;
@@ -110,6 +113,12 @@ public final class ArRenderer {
      */
     private static final int BALANCE_COMPUTER = -1;
     private static final String BALANCE_LAYER = "balance";
+    /** The wall pins' feeds are kept as a layer of no computer, as the balance view's, each by its place in the player's list. */
+    private static final int PIN_COMPUTER = -2;
+    private static final String PIN_LAYER = "wall_pins";
+    private static final Vector3d PIN_ORIGIN = new Vector3d();
+    private static final Quaterniond PIN_TURN = new Quaterniond();
+    private static final Matrix4d PIN_FRAME = new Matrix4d();
     /** This frame's running state while its layers are walked: whether a shape went to the buffer source, kept meshes queued, instancing. */
     private static boolean drew;
     private static int queued;
@@ -126,7 +135,7 @@ public final class ArRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
-        if (ArClientScenes.mirror().computers().isEmpty() && BalanceView.shown() == null) {
+        if (ArClientScenes.mirror().computers().isEmpty() && BalanceView.shown() == null && !pinsShown()) {
             if (CACHE.size() > 0) {
                 CACHE.clear();
             }
@@ -165,6 +174,9 @@ public final class ArRenderer {
         ArGroup balance = BalanceView.shown();
         if (balance != null) {
             layer(mc, camera, cam, view, vessels, distance, out, BALANCE_COMPUTER, BALANCE_LAYER, balance);
+        }
+        if (pinsShown()) {
+            pins(mc, partial, cam, distance, out);
         }
         CACHE.sweep();
         // The order the buffer source drew in before the cache: every shape behind blocks, then every one over them, then the text.
@@ -476,6 +488,44 @@ public final class ArRenderer {
         consumer.putBulkData(pose, quad, red, green, blue, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
+    /**
+     * Whether this client's player has camera panels pinned on walls to draw ({@code cam-card-wall}, ship cameras PR 10): some, and a body
+     * that draws AR now ({@link HudGate#drawsAr}); a player who lost the Mk II keeps the pins and sees none.
+     */
+    private static boolean pinsShown() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && !player.getData(ModAttachments.WALL_PINS).pins().isEmpty() && HudGate.drawsAr();
+    }
+
+    /**
+     * The player's pinned camera panels in this dimension ({@link WallPins}), each a feed {@link WallPins#WIDE} wide on its face, in its
+     * vessel's drawn pose (not drawn while the client has no such vessel) or the world's, within {@code cc.arDistance}; drawn as a
+     * {@code world} display's feed is ({@link #feed}), so it counts toward the feed cap the same way.
+     */
+    private static void pins(Minecraft mc, float partial, Vec3 cam, double distance, MultiBufferSource out) {
+        List<WallPins.Pin> pins = mc.player.getData(ModAttachments.WALL_PINS).pins();
+        for (int i = 0; i < pins.size(); i++) {
+            WallPins.Pin pin = pins.get(i);
+            if (!pin.place().dimension().equals(mc.level.dimension())) {
+                continue;
+            }
+            if (pin.vessel().isPresent()) {
+                if (!vessel(mc, pin.vessel().get(), partial, PIN_ORIGIN, PIN_TURN)) {
+                    continue;
+                }
+                LAYER.translation(PIN_ORIGIN).rotate(PIN_TURN);
+            } else {
+                LAYER.identity();
+            }
+            LAYER.mul(pin.toFrame(PIN_FRAME));
+            if (!ArSpace.within(LAYER.transformPosition(PLACE.set(0, 0, 0)), PLAYER, distance)) {
+                continue;
+            }
+            ArShape shape = ArShape.of(new ArShape.Feed(0, 0, 0, pin.camera(), WallPins.WIDE));
+            drew |= feed(new FeedOwner(PIN_COMPUTER, PIN_LAYER, Integer.toString(i)), (ArShape.Feed) shape.form(), shape, cam, out);
+        }
+    }
+
     /** Whose a feed in the world is ({@link CameraFeeds#watched}): the computer, its layer and the object's id. */
     private record FeedOwner(int computer, String layer, String id) {}
 
@@ -570,7 +620,11 @@ public final class ArRenderer {
         if (VESSEL_IDS.size() > 256) {
             VESSEL_IDS.clear();
         }
-        UUID uuid = VESSEL_IDS.computeIfAbsent(id, ArRenderer::uuid);
+        return vessel(mc, VESSEL_IDS.computeIfAbsent(id, ArRenderer::uuid), partial, origin, turn);
+    }
+
+    /** {@link #vessel} by the vessel's id itself; false for null. */
+    static boolean vessel(Minecraft mc, @Nullable UUID uuid, float partial, Vector3d origin, Quaterniond turn) {
         SubLevelContainer container = uuid == null ? null : SubLevelContainer.getContainer(mc.level);
         if (container == null || !(container.getSubLevel(uuid) instanceof ClientSubLevel ship) || ship.isRemoved()) {
             return false;
