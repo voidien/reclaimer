@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.client.render.camera.CameraFeeds;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.shipcam.CameraRules;
 import com.voidreclaimer.shipcam.VideoScreenBlock;
@@ -9,18 +11,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * A joined Video Screen's placeholder picture (ship cameras PR 4, {@code cam-screen}), drawn once, by its bottom-left screen, across the
- * whole joined face: "NO FEED", or the camera it shows, in the middle, lit as a screen is. PR 5 ({@code cam-feeds}) draws the video here.
+ * A joined Video Screen's picture, drawn once, by its bottom-left screen, across the whole joined face, lit as a screen is: its camera's
+ * live picture ({@code cam-feeds}, PR 5; {@link CameraFeeds}) over the whole face, or, with no live picture (no feed, the camera not
+ * loaded, over the cap or too far), PR 4's text in the middle: "NO FEED", or the camera it shows.
  */
 public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlockEntity> {
     /** How far in front of the face the text floats, so it never fights the face's texture. */
@@ -35,9 +41,31 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
     public void render(VideoScreenBlockEntity screen, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         long started = FrameCost.start();
         if (screen.drawsPicture()) {
-            draw(screen, pose, buffers);
+            CameraFeeds.seen(screen);
+            ResourceLocation picture = CameraFeeds.picture(screen);
+            if (picture != null) {
+                drawPicture(screen, picture, pose, buffers);
+            } else {
+                draw(screen, pose, buffers);
+            }
         }
         FrameCost.end(FrameCost.VIDEO_SCREEN, started);
+    }
+
+    /** The live picture stretched over the whole joined face, full bright; a framebuffer's rows run bottom up, so its v does too. */
+    private static void drawPicture(VideoScreenBlockEntity screen, ResourceLocation picture, PoseStack pose, MultiBufferSource buffers) {
+        int wide = screen.wide(), high = screen.high();
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.mulPose(frame(screen.getBlockState()));
+        Matrix4f at = pose.last().pose();
+        float left = -0.5f, bottom = -0.5f, right = left + wide, top = bottom + high, out = 0.5f + LIFT;
+        VertexConsumer quad = buffers.getBuffer(RenderType.text(picture));
+        quad.addVertex(at, left, bottom, out).setColor(-1).setUv(0f, 0f).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, bottom, out).setColor(-1).setUv(1f, 0f).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, top, out).setColor(-1).setUv(1f, 1f).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, left, top, out).setColor(-1).setUv(0f, 1f).setLight(LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     private static void draw(VideoScreenBlockEntity screen, PoseStack pose, MultiBufferSource buffers) {

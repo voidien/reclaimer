@@ -59,8 +59,18 @@ public final class FrameCost {
     public static final String CAMERA_BENCH_SENSOR = "render/camera/sensor";
     /** Its stylized sensor picture: a coarser sample as depth bands on scan lines, at half size. */
     public static final String CAMERA_BENCH_STYLIZED = "render/camera/stylized";
-    /** Its fog at a range ({@code camtest range}): checked each time the game sets up fog, once a frame and once a real picture. */
-    public static final String CAMERA_BENCH_FOG = "render/camera/CameraBench fog";
+    /**
+     * A real camera picture's fog at its range (the benchmark's {@code camtest range}, a ship camera's own range;
+     * {@code client/render/camera/RealPicture}): checked each time the game sets up fog, once a frame and once a real picture.
+     */
+    public static final String CAMERA_FOG = "render/camera/RealPicture fog";
+    /**
+     * The ship cameras' feeds at the frame's start ({@code client/render/camera/CameraFeeds}, {@code cam-feeds}): which screens are
+     * watched, which feeds are live under the cap, and the one feed drawn this frame; the row below runs inside it.
+     */
+    public static final String CAMERA_FEEDS_FRAME_START = "render/camera/CameraFeeds frame start";
+    /** A live feed's picture: a second render of the loaded world from a Hull Camera, 160 by 90, CPU time; one a frame at most by default. */
+    public static final String CAMERA_FEED = "render/camera/feed";
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
@@ -288,7 +298,8 @@ public final class FrameCost {
     public static final List<String> COVERED = List.of(
             AR_STAGE, AR_BUILD, AR_UPLOAD, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
-            CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_BENCH_FOG,
+            CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
+            CAMERA_FEEDS_FRAME_START, CAMERA_FEED,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER, VIDEO_SCREEN,

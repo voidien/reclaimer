@@ -1,46 +1,34 @@
 package com.voidreclaimer.client.render.camera;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.debug.FrameCost;
-import com.voidreclaimer.mixin.CameraBenchAccessor;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
 
@@ -90,13 +78,10 @@ public final class CameraBench {
     private static int points;
     /** How far the real picture sees, blocks, through its fog; 0 (until {@code camtest range} sets one): the whole render distance. */
     private static int range;
-    /** True only while the real picture's second render runs, so the fog handler touches no other render. */
-    private static boolean renderingReal;
-
-    private static TextureTarget realTarget;
+    /** The real picture ({@link RealPicture}, which the ship cameras' feeds share); null until first drawn and after {@link #off}. */
+    private static RealPicture real;
     private static DynamicTexture sensorTexture;
     private static DynamicTexture stylizedTexture;
-    private static BenchCamera camera;
     private static int gpuQuery = -1;
     private static boolean gpuQueryWaiting;
 
@@ -203,23 +188,6 @@ public final class CameraBench {
         return range == 0 ? "the whole render distance" : range + " blocks";
     }
 
-    /**
-     * The real picture's fog at its range ({@code camtest range}), last of every handler: Sodium searches its section graph only as far as
-     * an opaque fog's end, so a camera that sees 64 blocks searches 64 blocks, not the whole render distance. Only the second render's
-     * terrain fog; the main view's is never touched.
-     */
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    static void onFog(ViewportEvent.RenderFog event) {
-        long started = FrameCost.start();
-        if (renderingReal && range > 0 && event.getMode() == FogRenderer.FogMode.FOG_TERRAIN) {
-            float[] fog = CameraBenchMath.fog(range, event.getNearPlaneDistance(), event.getFarPlaneDistance());
-            event.setNearPlaneDistance(fog[0]);
-            event.setFarPlaneDistance(fog[1]);
-            event.setCanceled(true);
-        }
-        FrameCost.end(FrameCost.CAMERA_BENCH_FOG, started);
-    }
-
     /** {@code /vrclient camtest rate N}: updates a second, for measuring how a cost grows with them; kept until the game closes. */
     private static int rate(CommandSourceStack source, int perSecond) {
         GATE.setRate(perSecond);
@@ -262,7 +230,7 @@ public final class CameraBench {
         }
         lines.add("real (GPU a camera update): " + REAL_GPU.line());
         lines.add(String.format(Locale.ROOT, "GPU memory: real %d bytes (colour and depth), sensor %d, stylized %d",
-                realTarget == null ? 0 : CameraBenchMath.bytes(CameraBenchMath.WIDTH, CameraBenchMath.HEIGHT, true),
+                real == null ? 0 : real.bytes(),
                 sensorTexture == null ? 0 : CameraBenchMath.bytes(CameraBenchMath.WIDTH, CameraBenchMath.HEIGHT, false),
                 stylizedTexture == null ? 0 : CameraBenchMath.bytes(CameraBenchMath.STYLIZED_WIDTH, CameraBenchMath.STYLIZED_HEIGHT, false)));
         return lines;
@@ -274,10 +242,9 @@ public final class CameraBench {
         fixed = null;
         Minecraft mc = Minecraft.getInstance();
         RenderSystem.recordRenderCall(() -> {
-            if (realTarget != null) {
-                mc.getTextureManager().release(REAL_TEXTURE);
-                realTarget.destroyBuffers();
-                realTarget = null;
+            if (real != null) {
+                real.free();
+                real = null;
             }
             if (sensorTexture != null) {
                 mc.getTextureManager().release(SENSOR_TEXTURE);
@@ -397,15 +364,10 @@ public final class CameraBench {
         return texture;
     }
 
-    /** The second render: the loaded world from the camera into {@link #realTarget}, then the main framebuffer and projection put back. */
+    /** The second render: the loaded world from the camera into {@link #real} ({@link RealPicture}), timed on the card. */
     private static void renderReal(Minecraft mc, ClientLevel level, CameraBenchMath.View view, DeltaTracker delta) {
-        if (realTarget == null) {
-            realTarget = new TextureTarget(CameraBenchMath.WIDTH, CameraBenchMath.HEIGHT, true, Minecraft.ON_OSX);
-            realTarget.setClearColor(0f, 0f, 0f, 1f);
-            mc.getTextureManager().register(REAL_TEXTURE, new TargetTexture());
-        }
-        if (camera == null) {
-            camera = new BenchCamera();
+        if (real == null) {
+            real = new RealPicture(REAL_TEXTURE, FOV);
         }
         boolean timeGpu = !gpuQueryWaiting && !mc.getDebugOverlay().showDebugScreen();
         if (timeGpu) {
@@ -414,28 +376,16 @@ public final class CameraBench {
             }
             GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, gpuQuery);
         }
-        RenderTarget main = mc.getMainRenderTarget();
-        Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        VertexSorting oldSorting = RenderSystem.getVertexSorting();
-        camera.place(level, mc.player, view);
-        Matrix4f projection = new Matrix4f().perspective((float) Math.toRadians(FOV), (float) CameraBenchMath.WIDTH / CameraBenchMath.HEIGHT, 0.05f,
-                mc.gameRenderer.getDepthFar());
-        Matrix4f modelView = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
         mc.getProfiler().push("void_reclaimer_camtest");
         mc.getProfiler().push("level");
         try {
-            realTarget.clear(Minecraft.ON_OSX);
-            realTarget.bindWrite(true);
-            RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
-            mc.levelRenderer.prepareCullFrustum(camera.getPosition(), modelView, projection);
-            renderingReal = true;
-            mc.levelRenderer.renderLevel(delta, false, camera, mc.gameRenderer, mc.gameRenderer.lightTexture(), modelView, projection);
+            // Not showing the viewer: the local player is left out of the picture, as the main view leaves it out in first person, so a
+            // camera at the eye does not see the inside of its own head.
+            real.render(mc, level, mc.player, view.x(), view.y(), view.z(), CameraFeedRules.rotation(view.yaw(), view.pitch(), 0f), range, false,
+                    delta);
         } finally {
-            renderingReal = false;
             mc.getProfiler().pop();
             mc.getProfiler().pop();
-            RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
-            main.bindWrite(true);
             if (timeGpu) {
                 GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
                 gpuQueryWaiting = true;
@@ -460,7 +410,7 @@ public final class CameraBench {
         int gap = 4;
         int width = Math.min(CameraBenchMath.WIDTH, (graphics.guiWidth() - 4 * gap) / 3);
         int height = width * CameraBenchMath.HEIGHT / CameraBenchMath.WIDTH;
-        ResourceLocation[] textures = {realTarget == null ? null : REAL_TEXTURE, sensorTexture == null ? null : SENSOR_TEXTURE,
+        ResourceLocation[] textures = {real == null || !real.drawn() ? null : REAL_TEXTURE, sensorTexture == null ? null : SENSOR_TEXTURE,
                 stylizedTexture == null ? null : STYLIZED_TEXTURE};
         int[] sizes = {CameraBenchMath.WIDTH, CameraBenchMath.WIDTH, CameraBenchMath.STYLIZED_WIDTH};
         int[] heights = {CameraBenchMath.HEIGHT, CameraBenchMath.HEIGHT, CameraBenchMath.STYLIZED_HEIGHT};
@@ -480,35 +430,6 @@ public final class CameraBench {
             String label = !SHOWN[i] ? NAMES[i] + " (hidden)"
                     : stat.count == 0 ? NAMES[i] : String.format(Locale.ROOT, "%s %.2f ms", NAMES[i], stat.total / 1.0E6 / stat.count);
             graphics.drawString(mc.font, label, x + 1, y + height + 2, 0xFFE0E0E0);
-        }
-    }
-
-    /** The real picture's colour texture, as a texture the GUI can draw by name; the framebuffer owns it. */
-    private static final class TargetTexture extends AbstractTexture {
-        @Override
-        public int getId() {
-            return realTarget == null ? 0 : realTarget.getColorTextureId();
-        }
-
-        @Override
-        public void load(ResourceManager manager) {}
-
-        @Override
-        public void releaseId() {}
-    }
-
-    /** The benchmark's camera: placed by hand, never through {@code Camera.setup} (see {@link CameraBenchAccessor}). */
-    private static final class BenchCamera extends Camera {
-        void place(ClientLevel level, Entity entity, CameraBenchMath.View view) {
-            CameraBenchAccessor access = (CameraBenchAccessor) (Object) this;
-            access.void_reclaimer$setInitialized(true);
-            access.void_reclaimer$setLevel(level);
-            access.void_reclaimer$setEntity(entity);
-            // Not detached: the local player is left out of the picture, as the main view leaves it out in first person, so a camera
-            // at the eye does not see the inside of its own head.
-            access.void_reclaimer$setDetached(false);
-            setRotation(view.yaw(), view.pitch(), 0f);
-            setPosition(new Vec3(view.x(), view.y(), view.z()));
         }
     }
 }
