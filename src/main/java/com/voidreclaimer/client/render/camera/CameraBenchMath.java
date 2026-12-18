@@ -28,6 +28,11 @@ public final class CameraBenchMath {
     public static final int BLOCK = 0;
     public static final int ENTITY = 1;
     public static final int VESSEL = 2;
+    /**
+     * A block of a vessel's own, read in its plot and turned into the world by its pose (the ship cameras' SENSOR picture,
+     * {@code cam-stylized}): drawn as a block is, in a band of its own colour, so a ship stands out from rock.
+     */
+    public static final int HULL = 3;
 
     private CameraBenchMath() {}
 
@@ -147,7 +152,15 @@ public final class CameraBenchMath {
 
     /** {@link #collect} for the blocks from {@code nearest} out only (a coarser shell round a finer middle); things and boxes from 0. */
     public static List<Point> collect(View view, double nearest, double range, int stride, Blocks blocks, List<double[]> things, List<double[]> boxes) {
-        Quaternionf toCamera = toCamera(view);
+        return collect(view, toCamera(view), nearest, range, stride, blocks, things, boxes);
+    }
+
+    /**
+     * {@link #collect} for a camera turned by {@code toCamera} (world to camera) rather than by its view's yaw and pitch: a ship camera
+     * rolls with its vessel, which a yaw and pitch cannot say.
+     */
+    public static List<Point> collect(View view, Quaternionf toCamera, double nearest, double range, int stride, Blocks blocks, List<double[]> things,
+            List<double[]> boxes) {
         List<Point> points = new ArrayList<>();
         int cx = (int) Math.floor(view.x);
         int cy = (int) Math.floor(view.y);
@@ -243,6 +256,15 @@ public final class CameraBenchMath {
      * (an edge).
      */
     public static int[] drawStylized(List<Point> points, int width, int height, double range, int fromWidth, int fromHeight, double splat) {
+        return drawStylized(points, width, height, range, fromWidth, fromHeight, splat, splat);
+    }
+
+    /**
+     * {@link #drawStylized} with a vessel's blocks ({@link #HULL}) as well: each drawn as a block, {@code hullSplat} pixels at one block
+     * away (they are sampled finer than the world's), in four bands of their own; an edge between a hull band and any other is drawn too.
+     */
+    public static int[] drawStylized(List<Point> points, int width, int height, double range, int fromWidth, int fromHeight, double splat,
+            double hullSplat) {
         int[] band = new int[width * height];
         Arrays.fill(band, -1);
         double[] depth = new double[width * height];
@@ -250,8 +272,10 @@ public final class CameraBenchMath {
         for (Point point : points) {
             int x = point.x * width / fromWidth;
             int y = point.y * height / fromHeight;
-            int b = point.kind == BLOCK ? Math.min(3, (int) (point.depth / range * 4)) : 4;
-            int size = point.kind == BLOCK ? (int) Math.max(1, Math.min(8, Math.round(splat / Math.max(point.depth, 0.05)))) : 1;
+            boolean block = point.kind == BLOCK || point.kind == HULL;
+            int b = block ? Math.min(3, (int) (point.depth / range * 4)) + (point.kind == HULL ? HULL_BAND : 0) : 4;
+            double across = point.kind == HULL ? hullSplat : splat;
+            int size = block ? (int) Math.max(1, Math.min(8, Math.round(across / Math.max(point.depth, 0.05)))) : 1;
             int from = -(size - 1) / 2;
             for (int dy = from; dy < from + size; dy++) {
                 for (int dx = from; dx < from + size; dx++) {
@@ -278,14 +302,16 @@ public final class CameraBenchMath {
                 }
                 int b = band[i];
                 boolean edge = b >= 0 && ((x > 0 && band[i - 1] != b) || (y > 1 && band[i - 2 * width] != b));
-                argb[i] = b < 0 ? 0xFF100804 : edge ? 0xFFFFD070 : STYLIZED_BANDS[b];
+                argb[i] = b < 0 ? 0xFF100804 : edge ? (b >= HULL_BAND ? 0xFFA0F4FF : 0xFFFFD070) : STYLIZED_BANDS[b];
             }
         }
         return argb;
     }
 
-    /** The four depth bands, near to far, and a thing or vessel. */
-    private static final int[] STYLIZED_BANDS = {0xFFE09030, 0xFFB06820, 0xFF784414, 0xFF48280C, 0xFFFFFFFF};
+    /** The four depth bands, near to far, a thing or vessel box, then a vessel's own blocks' four bands from {@link #HULL_BAND}. */
+    private static final int[] STYLIZED_BANDS = {0xFFE09030, 0xFFB06820, 0xFF784414, 0xFF48280C, 0xFFFFFFFF, 0xFF40C8E0, 0xFF2C94AC, 0xFF1C6478,
+            0xFF103C48};
+    private static final int HULL_BAND = 5;
 
     private static void square(int[] argb, double[] depth, int width, int height, Point point, int colour, int size) {
         for (int y = 0; y < size; y++) {
