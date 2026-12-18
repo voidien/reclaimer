@@ -2,6 +2,20 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-18: 11 answers
+
+- `n1217m-da-ar-debug-rig` A GameTest helper <code>DisplayRigs</code> (a set-up rig and a check that the client's copy is the server's scene) is used by three display tests; the other display tests move to it as they are touched.: **Keep (recommended)** Kept as built.
+- `n1217m-da-ar-debug-scope` <code>/vrclient ar</code> covers the <code>world</code> and <code>hud</code> displays only; projectors (their scene travels in the block update) and monitors (Lua only) are left out.: **Keep (recommended)** Kept as built.
+- `n1217m-da-ar-debug-limits` The <code>/vrclient ar</code> readout compares what a client holds with the limits in this game's own config (the server's in singleplayer, the client's own file on a server).: **Keep (recommended)** Kept as built.
+- `n1217n-da-ghost-popped` A block that falls off when its support breaks aboard a vessel (a torch, a lamp, a door half) leaves its own ghost, so the hull's ghosts and the repair Swarm put it back too: **Keep (recommended)** Kept as built.
+- `n1217n-da-vessel-lost-line` A body left aboard a vessel through its own Uplink, whose vessel a black hole took while you were away, wakes to its own line: "The vessel I left my main body aboard was lost while I was away. It stopped charging when it went.": **Keep (recommended)** Kept as built.
+- `n1217q-idea-mp-login-timing` An <code>mp.sh</code> check that times a held player's loading screen after the deck carried on more than 200 blocks, on main and on a branch.: **Later (recommended)** Kept for later.
+- `n1217q-idea-ar-in-record` <code>/vrclient record</code>'s bundle carries the <code>/vrclient ar</code> readout (world layers and the picker's state).: **Build it** Built: the play-test bundle carries ar.txt, the /vrclient ar and ar pick readouts (record-ar-readout, f274d5cc5).
+- `n1217q-idea-fault-crash-cause` When a fault "proves nothing" because the server crashed, <code>tools/fault.py</code> names the exception and the line (e.g. a NullPointerException in the faulted file).: **Build it** Built: a fault that proved nothing names the exception and line it died of (fault-crash-cause, 60532e96f).
+- `n1217q-idea-sweep-fixable` <code>known_issues.py --sweep --fixable</code>: only the open issues with no owner row and no block, for a triage pass.: **Build it** Built: known_issues.py --sweep --fixable (sweep-fixable, baddde985).
+- `n1217q-idea-spotfor` <code>/void_reclaimer debug spotfor &lt;size&gt;</code>: what <code>freeSpotNear</code> picks for each body size around a block.: **Build it** Built: /void_reclaimer debug spotfor [size] [pos] (debug-spotfor, 206232aea).
+- `n1217q-idea-reach-count-verify` <code>tools/verify.sh</code> fails when the reachability page's count of reachable items drops below the last committed figure.: **Build it** Built: reachability.py --check-drop, run by verify.sh when the page changes (reach-count-verify, 9300c960e).
+
 ## Moved 2026-12-17: 31 answers
 
 - `n1217j-da-camfeeds-shared-feed` Screens showing one camera share one picture, and the cap of 4 counts cameras, not screens: **Keep (recommended)** Kept as built.
