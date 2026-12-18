@@ -5,8 +5,10 @@ import com.voidreclaimer.gametest.WarmRuns;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestRegistry;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -41,6 +43,20 @@ abstract class GameTestRegistryMixin {
             ci.cancel();
         } else {
             WarmRuns.note(testMethod.getDeclaringClass().getSimpleName(), testMethod.getName());
+            void_reclaimer$testsBefore = GameTestRegistry.getAllTestFunctions().size();
+        }
+    }
+
+    /** How many tests the registry held as the method now registering began: a generator's own are those after them. */
+    @Unique
+    private static int void_reclaimer$testsBefore;
+
+    /** A generator's tests are noted as its class's, so a filter term naming the class picks them ({@link WarmRuns#noteGenerated}). */
+    @Inject(method = "register(Ljava/lang/reflect/Method;Ljava/util/Set;)V", at = @At("RETURN"))
+    private static void void_reclaimer$noteGenerated(Method testMethod, Set<String> allowedNamespaces, CallbackInfo ci) {
+        if (testMethod.isAnnotationPresent(GameTestGenerator.class)) {
+            WarmRuns.noteGenerated(testMethod.getDeclaringClass().getSimpleName(), GameTestRegistry.getAllTestFunctions(),
+                    void_reclaimer$testsBefore);
         }
     }
 }
