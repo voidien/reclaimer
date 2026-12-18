@@ -207,10 +207,10 @@ public final class DroneRows {
         Entity entity = event.getEntity();
         if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone) {
             Entity.RemovalReason reason = entity.getRemovalReason();
-            if (reason == null || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-                moved(drone, true);
-            } else if (reason.shouldDestroy()) {
+            if (reason != null && reason.shouldDestroy()) {
                 forget(drone);
+            } else if (reason == null || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+                moved(drone, true);
             }
         }
     }
