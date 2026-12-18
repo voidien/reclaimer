@@ -121,7 +121,8 @@ public final class RailgunFlights {
      * A flight goes only when what it delivered is safe. A save puts the level's data down before its chunks, skips any chunk saved in the last
      * ten seconds and only queues the rest, and a crate is an entity, written only by a save or an unload. So a flight stays through
      * {@link #SETTLE_TICKS} of game time, in which the rolling save has written its Catcher, and the next save after that writes its crate. Paused time
-     * doesn't count, and that is right: nothing is written while the game is paused either.
+     * doesn't count, and that is right: nothing is written while the game is paused either. NeoForge fires this event after the save has
+     * written the level's data, so a drop here writes that data again at once.
      */
     @SubscribeEvent
     static void onLevelSave(LevelEvent.Save event) {
@@ -129,6 +130,9 @@ public final class RailgunFlights {
             long now = level.getGameTime();
             if (of(level).stream().anyMatch(flight -> settled(flight, now))) {
                 store(level, of(level).stream().filter(flight -> !settled(flight, now)).toList());
+                // The save that fires this has written the level's data already: written again now, so the disk drops the flight with
+                // the list, before its crate can be emptied and saved without it coming back after a crash (relay-fail-saved-now).
+                Links.saveLevelDataNow(level);
             }
         }
     }
