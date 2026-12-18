@@ -23,6 +23,10 @@
     python3 tools/pack/cf_pack.py check              offline: every required dependency of our neoforge.mods.toml is in mods.json, and
                                                      the lock matches mods.json and gradle.properties (tools/test_cf_pack.py runs it)
 
+Sable: when ~/.gradle/gradle.properties names a Sable build of this machine's own (sable_jar=/path, the owner's patched 2.0.7,
+2026-12-17; build.gradle's runs load it too), build and server carry that jar in place of CurseForge's Sable, so testers run the
+Sable the local runs tested; --sable-jar JAR names another, --stock-sable keeps CurseForge's.
+
 The lock is committed; build and check need no network (--with-cc takes the jar from the Gradle cache when it is there, else Modrinth). Run resolve after changing a dependency's version, then verify.
 """
 import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, tomllib, urllib.parse, urllib.request, zipfile
@@ -298,6 +302,39 @@ def stale(jar):
     return f'cf_pack: warning: {os.path.relpath(jar, ROOT)} is older than the last commit touching src/: run ./gradlew jar first'
 
 
+USER_GRADLE = os.path.join(os.environ.get('GRADLE_USER_HOME') or os.path.expanduser('~/.gradle'), 'gradle.properties')
+
+
+def own_sable(args, user=None):
+    """The Sable jar to carry in place of CurseForge's, or None: --stock-sable, else --sable-jar, else sable_jar in the user's
+    gradle.properties (what build.gradle's runs load). The jar must be a Sable mod and carry its licence (PolyForm Shield asks that
+    a copy goes with it)."""
+    if getattr(args, 'stock_sable', False):
+        return None
+    jar = getattr(args, 'sable_jar', None)
+    if not jar:
+        user = user or USER_GRADLE
+        jar = props(user).get('sable_jar') if os.path.isfile(user) else None
+    if not jar:
+        return None
+    jar = os.path.expanduser(jar)
+    if not os.path.isfile(jar):
+        raise SystemExit(f'cf_pack: the Sable jar {jar} is not a file (sable_jar in {USER_GRADLE}, or --sable-jar); --stock-sable for CurseForge\'s')
+    with zipfile.ZipFile(jar) as z:
+        names = set(z.namelist())
+        toml = z.read('META-INF/neoforge.mods.toml').decode('utf-8', 'replace') if 'META-INF/neoforge.mods.toml' in names else ''
+    if not re.search(r'modId\s*=\s*"sable"', toml):
+        raise SystemExit(f'cf_pack: {jar} is not a Sable jar (no modId "sable" in its neoforge.mods.toml)')
+    if not any(n.split('/')[-1].upper().startswith('LICENSE') for n in names):
+        raise SystemExit(f'cf_pack: {jar} carries no LICENSE file: its licence must go with a copy')
+    return jar
+
+
+def own_sable_row(jar):
+    return (f'<li>Sable ({html.escape(os.path.basename(jar))}, inside the pack: a patched build, under the PolyForm Shield License 1.0.0, '
+            f'whose text is in the jar; the original: <a href="https://github.com/ryanhcode/sable">https://github.com/ryanhcode/sable</a>)</li>\n')
+
+
 def build(args):
     p, lock = props(), read_lock()
     wrong = check(load_mods(), lock, p, required_deps())
@@ -308,6 +345,9 @@ def build(args):
     if warn:
         print(warn, file=sys.stderr)
     files = chosen(lock, args.minimal)
+    sable = own_sable(args)
+    if sable:
+        files = [e for e in files if e['mod'] != 'sable']
     listed = {m['mod']: m for m in load_mods()}
     extra = [(b, bundled_jar(b, listed[b['mod']], p)) for b in extras(lock, args.with_cc)]
     tag = ('-minimal' if args.minimal else '') + ('-cc' if args.with_cc else '')
@@ -316,11 +356,16 @@ def build(args):
     name = os.path.basename(jar)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('manifest.json', json.dumps(manifest(p, files), indent=2) + '\n')
-        z.writestr('modlist.html', modlist(files, name, [b for b, _ in extra]))
+        listing = modlist(files, name, [b for b, _ in extra])
+        if sable:
+            listing = listing.replace('</ul>\n', own_sable_row(sable) + '</ul>\n')
+        z.writestr('modlist.html', listing)
         z.write(jar, f'overrides/mods/{name}')
+        if sable:
+            z.write(sable, f'overrides/mods/{os.path.basename(sable)}')
         for b, path in extra:
             z.write(path, f'overrides/mods/{b["fileName"]}')
-    inside = ', '.join([name] + [b['fileName'] for b, _ in extra])
+    inside = ', '.join([name] + [b['fileName'] for b, _ in extra] + ([os.path.basename(sable)] if sable else []))
     print(f'wrote {os.path.relpath(out, ROOT)}: {len(files)} mods from CurseForge, and {inside} inside')
 
 
@@ -330,7 +375,15 @@ def server(args):
     d = args.dir or os.path.join(ROOT, 'build', 'pack', 'server')
     mods = os.path.join(d, 'mods')
     os.makedirs(mods, exist_ok=True)
+    sable = own_sable(args)
     for e in chosen(lock, args.minimal, 'server'):
+        if sable and e['mod'] == 'sable':
+            stock = os.path.join(mods, e['fileName'])
+            if os.path.exists(stock):
+                os.remove(stock)
+            shutil.copy(sable, os.path.join(mods, os.path.basename(sable)))
+            print(f'  {os.path.basename(sable)} (this machine\'s Sable, in place of {e["fileName"]})')
+            continue
         to = os.path.join(mods, e['fileName'])
         if not os.path.exists(to):
             download(cdn_url(e['fileID'], e['fileName']), to)
@@ -398,6 +451,8 @@ def main(argv=None):
         s.add_argument('--minimal', action='store_true')
         s.add_argument('--with-cc', action='store_true', help="also carry CC: Tweaked's jar from Modrinth (off by default)")
         s.add_argument('--jar')
+        s.add_argument('--sable-jar', help="carry this Sable jar in place of CurseForge's (default: sable_jar in ~/.gradle/gradle.properties)")
+        s.add_argument('--stock-sable', action='store_true', help="carry CurseForge's Sable even when this machine names its own")
         if name == 'build':
             s.add_argument('--out')
         else:

@@ -21,6 +21,9 @@ from types import SimpleNamespace
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack'))
 import cf_pack  # noqa: E402
 
+# This machine's own Sable (sable_jar in ~/.gradle/gradle.properties) must not reach the tests: each names its own.
+cf_pack.USER_GRADLE = os.path.join(tempfile.gettempdir(), 'test-cf-pack-no-such-gradle.properties')
+
 
 class TheCommittedFiles(unittest.TestCase):
     def test_the_lock_mods_json_and_gradle_properties_agree(self):
@@ -227,6 +230,62 @@ class Build(unittest.TestCase):
             now = time.time() + 60
             os.utime(jar, (now, now))
             self.assertIsNone(cf_pack.stale(jar))
+
+
+def sable_like(path, mod_id='sable', licence=True):
+    with zipfile.ZipFile(path, 'w') as z:
+        z.writestr('META-INF/neoforge.mods.toml', f'[[mods]]\nmodId="{mod_id}"\nversion="2.0.7"\n')
+        if licence:
+            z.writestr('LICENSE.md', 'PolyForm Shield License 1.0.0')
+    return path
+
+
+class OwnSable(unittest.TestCase):
+    def build(self, d, **more):
+        jar, out = os.path.join(d, 'void_reclaimer-test.jar'), os.path.join(d, 'pack.zip')
+        with zipfile.ZipFile(jar, 'w') as z:
+            z.writestr('x', 'x')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            cf_pack.build(SimpleNamespace(jar=jar, out=out, minimal=True, with_cc=False, **more))
+        return zipfile.ZipFile(out)
+
+    def test_a_named_jar_takes_the_place_of_curseforges_sable(self):
+        sable_id = next(e['projectID'] for e in cf_pack.read_lock()['files'] if e['mod'] == 'sable')
+        with tempfile.TemporaryDirectory() as d:
+            own = sable_like(os.path.join(d, 'sable-patched.jar'))
+            with self.build(d, sable_jar=own, stock_sable=False) as z:
+                self.assertIn('overrides/mods/sable-patched.jar', z.namelist())
+                ids = [f['projectID'] for f in json.loads(z.read('manifest.json'))['files']]
+                self.assertNotIn(sable_id, ids)
+                self.assertEqual(len(cf_pack.chosen(cf_pack.read_lock(), True)) - 1, len(ids))
+                listing = z.read('modlist.html').decode()
+                self.assertIn('Sable (sable-patched.jar, inside the pack: a patched build, under the PolyForm Shield License 1.0.0', listing)
+                self.assertNotIn('sable-neoforge-1.21.1-2.0.6.jar', listing)
+            with self.build(d, sable_jar=None, stock_sable=False) as z:
+                self.assertNotIn('overrides/mods/sable-patched.jar', z.namelist())
+                self.assertIn(sable_id, [f['projectID'] for f in json.loads(z.read('manifest.json'))['files']])
+
+    def test_the_machines_setting_is_read_and_stock_sable_wins(self):
+        with tempfile.TemporaryDirectory() as d:
+            own = sable_like(os.path.join(d, 'sable-patched.jar'))
+            user = os.path.join(d, 'gradle.properties')
+            with open(user, 'w') as f:
+                f.write(f'# this machine\nsable_jar = {own}\n')
+            self.assertEqual(own, cf_pack.own_sable(SimpleNamespace(sable_jar=None, stock_sable=False), user))
+            self.assertIsNone(cf_pack.own_sable(SimpleNamespace(sable_jar=None, stock_sable=True), user))
+            self.assertIsNone(cf_pack.own_sable(SimpleNamespace(sable_jar=None, stock_sable=False), os.path.join(d, 'none')))
+            args = cf_pack_args(['server', '--stock-sable', '--sable-jar', own])
+            self.assertTrue(args.stock_sable)
+            self.assertEqual(own, args.sable_jar)
+
+    def test_a_jar_that_is_not_sable_or_has_no_licence_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            for jar, why in ((sable_like(os.path.join(d, 'other.jar'), mod_id='create'), 'not a Sable jar'),
+                             (sable_like(os.path.join(d, 'bare.jar'), licence=False), 'no LICENSE'),
+                             (os.path.join(d, 'missing.jar'), 'is not a file')):
+                with self.assertRaises(SystemExit) as e:
+                    cf_pack.own_sable(SimpleNamespace(sable_jar=jar, stock_sable=False))
+                self.assertIn(why, str(e.exception))
 
 
 class Docker(unittest.TestCase):

@@ -317,7 +317,18 @@ dependencies {
     }
 
     // Create Aeronautics (required) and its physics engine Sable, at run time. Compiling against Sable is set up above (compileOnly).
-    localRuntime "maven.modrinth:sable:${sable_version}"
+    // A machine may run its own Sable build instead (the owner's patched 2.0.7, 2026-12-17): sable_jar=/path/to/the.jar in
+    // ~/.gradle/gradle.properties, never in this repo. CI has none, so it runs Modrinth's; -Psable_jar= runs Modrinth's for once.
+    // tools/pack/cf_pack.py reads the same setting, so the play-test pack carries the Sable the local runs tested.
+    def sableJar = findProperty('sable_jar')?.toString()?.trim()
+    if (sableJar && file(sableJar).isFile()) {
+        localRuntime files(sableJar)
+    } else {
+        if (sableJar) {
+            logger.warn("sable_jar=${sableJar} is not a file: the runs use Modrinth's Sable ${sable_version}")
+        }
+        localRuntime "maven.modrinth:sable:${sable_version}"
+    }
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     // The unit-test runtime only sees implementation/testRuntimeOnly, and loading our mod needs its required mods.
     testRuntimeOnly "maven.modrinth:sable:${sable_version}"
