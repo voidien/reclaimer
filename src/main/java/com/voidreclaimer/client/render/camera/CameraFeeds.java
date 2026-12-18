@@ -50,7 +50,7 @@ import org.joml.Quaternionf;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class CameraFeeds {
     /** A camera's field of view, degrees, as the benchmark's. */
-    static final double FOV = CameraBench.FOV;
+    public static final double FOV = CameraBench.FOV;
     /** How far out of its block's face a camera's eye sits, so its own model is not in its picture. */
     static final double EYE_OUT = 0.55;
     /** Frames a screen counts as in sight after its renderer last drew it (the main view draws it the frame after the choice). */
@@ -124,7 +124,7 @@ public final class CameraFeeds {
     static void onFrameStart(RenderFrameEvent.Pre event) {
         long started = FrameCost.start();
         frame++;
-        if (!SEEN.isEmpty() || !PICTURES.isEmpty() || !SENSORS.isEmpty()) {
+        if (!SEEN.isEmpty() || !PICTURES.isEmpty() || !SENSORS.isEmpty() || com.voidreclaimer.client.camera.HelmView.camera() != null) {
             update(event.getPartialTick());
         }
         FrameCost.end(FrameCost.CAMERA_FEEDS_FRAME_START, started);
@@ -156,6 +156,12 @@ public final class CameraFeeds {
                 byKey.put(key, camera);
             }
         }
+        // The Helm's full view (cam-helm-view) draws its camera's turn eased as a screen's picture would, with no screen in sight too.
+        HullCameraBlockEntity full = com.voidreclaimer.client.camera.HelmView.camera();
+        if (full != null && !full.isRemoved() && full.getLevel() == level && !byKey.containsKey(full.getBlockPos().asLong())) {
+            ease(full.getBlockPos().asLong(), full, seconds);
+            byKey.put(full.getBlockPos().asLong(), full);
+        }
         SHOWN.keySet().retainAll(byKey.keySet());
         CameraFeedRules.Choice choice = CameraFeedRules.choose(wants, cameras, cap, CameraFeedRules.SENSOR_MOST);
         CameraFeedRules.Live live = choice.live();
@@ -184,7 +190,7 @@ public final class CameraFeeds {
 
     /**
      * Every picture watched this frame. A Video Screen the main view drew lately, with a feed, on the player's screen: within
-     * {@link CameraFeedRules#WATCH_RANGE} it may go live, beyond it it gets the SENSOR picture. The HUD, a Mk II panel and the Helm's full view (PRs 9, 10 and 8) add their wants here.
+     * {@link CameraFeedRules#WATCH_RANGE} it may go live, beyond it it gets the SENSOR picture. The HUD and a Mk II panel (PRs 9 and 10) add their wants here; the Helm's full view (PR 8) moves the main view instead and wants no picture.
      */
     private static List<CameraFeedRules.Want> wants(Minecraft mc, ClientLevel level, Vec3 eye, float partial) {
         List<CameraFeedRules.Want> wants = new ArrayList<>();
@@ -265,7 +271,7 @@ public final class CameraFeeds {
     }
 
     /** Where a camera looks from, its turn and its zoom: from its block's face, turned by its computer and with the vessel it is on. */
-    private record Eye(Vec3 position, Quaternionf turn, float zoom) {}
+    public record Eye(Vec3 position, Quaternionf turn, float zoom) {}
 
     /** Eases the turn this game draws for {@code camera} toward the target the server sent, by {@code seconds}' worth. */
     private static void ease(long key, HullCameraBlockEntity camera, double seconds) {
@@ -279,7 +285,11 @@ public final class CameraFeeds {
         shown[2] = CameraTurn.easeZoom(shown[2], camera.zoom(), seconds);
     }
 
-    private static Eye eyeOf(ClientLevel level, HullCameraBlockEntity camera, float partial) {
+    /**
+     * Where {@code camera} looks from this frame, with the turn and zoom this game draws (eased at the frame's start), on its vessel's
+     * drawn pose: its pictures' eye, and the Helm's full view's ({@code cam-helm-view}).
+     */
+    public static Eye eyeOf(ClientLevel level, HullCameraBlockEntity camera, float partial) {
         BlockPos pos = camera.getBlockPos();
         Direction facing = camera.facing();
         Vec3 local = Vec3.atCenterOf(pos).add(facing.getStepX() * EYE_OUT, facing.getStepY() * EYE_OUT, facing.getStepZ() * EYE_OUT);

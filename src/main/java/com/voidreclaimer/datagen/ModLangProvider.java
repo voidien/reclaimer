@@ -554,6 +554,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.hull_camera.no_id", "No number yet");
         add("goggles.void_reclaimer.hull_camera.range", "Sees %s blocks");
         add("goggles.void_reclaimer.hull_camera.range_one", "Sees %s block");
+        add("hud.void_reclaimer.helm_view.camera", "CAMERA %1$s, %2$s of %3$s: %4$s next, Esc back");
+        add("message.void_reclaimer.helm_view.none", "No Hull Cameras aboard this vessel");
+        add("message.void_reclaimer.helm_view.lost", "Camera %s is gone: back to your own view");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
         add("goggles.void_reclaimer.ship_light.off", "Switched off");
@@ -3224,6 +3227,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
+        add("key.void_reclaimer.helm_cameras", "Step Through Cameras (at the Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");
 
         add("subtitles.void_reclaimer.thruster", "Thrusters fire");

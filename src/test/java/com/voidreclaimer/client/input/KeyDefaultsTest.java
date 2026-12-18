@@ -41,6 +41,7 @@ class KeyDefaultsTest {
             "fly_roll_right + key.inventory", "ClientFlightRoll makes vanilla's inventory key step aside while thrusters are on",
             "roll_left + key.drop", "at the Helm Q rolls; ClientPilotController keeps vanilla's drop from firing there",
             "roll_right + key.inventory", "at the Helm E rolls; ClientPilotController keeps vanilla's inventory key from firing there",
+            "helm_cameras + key.saveToolbarActivator", "vanilla's C only acts in creative together with a number key",
             "toggle_rcs_lock + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
             "toggle_thrusters + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
             "toggle_parking_hold + key.socialInteractions", "vanilla's P opens a multiplayer screen; this mod is singleplayer",
