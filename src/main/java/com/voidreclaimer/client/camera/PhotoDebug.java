@@ -453,6 +453,8 @@ public final class PhotoDebug {
         lines.add("Client: " + com.voidreclaimer.flight.OutsidePush.line(mc.player).replaceFirst("^P", "p"));
         // The last speed the server added to the body's own (a catch-up's kick); `debug flight` says when it was sent.
         lines.add(com.voidreclaimer.client.input.ClientFlightController.addedSpeedLine());
+        // The hold's word that waits for its ship, and the turn's start it carries (n1202d-debug-hold-lookfrom; known issue tilted-crew-view).
+        lines.add("Client: " + com.voidreclaimer.space.hold.Holds.pendingLine());
         // The flying body's roll, which nothing else prints (photo mode's own roll is its camera's): the roll keys' rate is read here.
         lines.add(com.voidreclaimer.client.input.ClientFlightRoll.readoutLine());
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);

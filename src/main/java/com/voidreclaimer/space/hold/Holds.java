@@ -371,6 +371,11 @@ public final class Holds {
     /** The server's word on the local player's hold that was heard before its ship was here ({@link PendingHold}); the client thread's own. */
     private static final PendingHold PENDING = new PendingHold();
 
+    /** The local player's waiting hold word as a line (photo facts): the client thread's own, read there. */
+    public static String pendingLine() {
+        return PENDING.line();
+    }
+
     /** Each client tick: takes up the local player's hold again once the ship the server holds it on has arrived. */
     private static void retryPending(Level level) {
         var word = PENDING.tick(ship -> pose(level, ship) != null);

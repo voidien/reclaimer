@@ -58,6 +58,16 @@ final class PendingHold {
         return newer;
     }
 
+    /** The kept word as a line for the readouts: its ship, how long it has waited, and the orientation a crossing's turn starts from. */
+    String line() {
+        if (word == null) {
+            return "no hold word waiting";
+        }
+        String look = word.lookFrom() == null ? "none" : String.format(java.util.Locale.ROOT, "(%.3f, %.3f, %.3f, %.3f)",
+                word.lookFrom().x(), word.lookFrom().y(), word.lookFrom().z(), word.lookFrom().w());
+        return "hold word waiting " + waited + " of " + MOST_WAIT + " ticks for ship " + word.ship().toString().substring(0, 8) + ", lookFrom " + look;
+    }
+
     /** The ship the kept word is for, or null. */
     @Nullable
     UUID ship() {

@@ -132,6 +132,73 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /** Ticks {@link #aHeldSettleWaitsItsTicksBeforeTheShipIsTurned} holds the settle. */
+    private static final int HELD_SETTLE = 30;
+
+    /**
+     * {@code debug portal settlehold}: with the switch on, an arrived ship's settle (its exact turn, its crew's turn and the crossing
+     * record's "settled") waits its ticks, counted, not only till the server has spare time (backlog n1202d-settle-hold-debug).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_settlehold")
+    public static void aHeldSettleWaitsItsTicksBeforeTheShipIsTurned(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(129_300, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=south]");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                com.voidreclaimer.earth.SettleHold.setExtra(HELD_SETTLE);
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                long[] arrivedAt = new long[1];
+                com.voidreclaimer.earth.PortalCrewRecord.Crossing[] crossing = new com.voidreclaimer.earth.PortalCrewRecord.Crossing[1];
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(StationGameTests.shipNamed(earth, name) != null, "not across yet"))
+                        .thenExecute(() -> {
+                            arrivedAt[0] = server.getTickCount();
+                            crossing[0] = com.voidreclaimer.earth.PortalCrew.newestFirst().get(0);
+                        })
+                        .thenIdle(HELD_SETTLE - 10)
+                        .thenExecute(() -> helper.assertTrue(crossing[0].settle().startsWith("waiting"),
+                                "the settle held " + HELD_SETTLE + " ticks was done " + (server.getTickCount() - arrivedAt[0]) + " ticks after the crossing: "
+                                        + crossing[0].settle()))
+                        .thenWaitUntil(() -> helper.assertTrue("settled".equals(crossing[0].settle()), "not settled yet: " + crossing[0].settle()))
+                        .thenExecute(() -> {
+                            long took = server.getTickCount() - arrivedAt[0];
+                            com.voidreclaimer.earth.SettleHold.setExtra(0);
+                            ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                            if (arrived != null) {
+                                command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(),
+                                        arrived.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
+                            }
+                            takeDownFrame(space.getServer(), space, origin);
+                            helper.assertTrue(took >= HELD_SETTLE && took <= HELD_SETTLE + 10,
+                                    "the settle held " + HELD_SETTLE + " ticks came " + took + " ticks after the crossing");
+                            helper.assertTrue(com.voidreclaimer.earth.SettleHold.waiting() == 0, "a held settle still waits");
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** The switch off again, a failed test's too: the other portal batches settle as they always do. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_portal_settlehold")
+    public static void afterSettleHold(ServerLevel level) {
+        com.voidreclaimer.earth.SettleHold.setExtra(0);
+    }
+
     /**
      * A vessel with a Backup Core whose owner is away flies through the portal: the core's place in the vessel's plot is gone with it, so
      * it is written down for the owner's next login (the owner's answer to {@code n1118g-core-gone-offline}).

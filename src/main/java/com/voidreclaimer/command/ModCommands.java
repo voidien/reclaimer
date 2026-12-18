@@ -446,6 +446,22 @@ public final class ModCommands {
     }
 
     /** {@code debug portal crew [count]}: each crew member's spot in its ship's frame before and after the last crossings, and how it was aboard (read only). */
+    /**
+     * {@code debug portal settlehold [ticks]}: holds an arrived ship's settle that many ticks longer (0 is off), or says how long it is held
+     * now; for known issue tilted-crew-view's held-up settle (backlog n1202d-settle-hold-debug). Not kept: a server start turns it off.
+     */
+    private static int settleHold(CommandSourceStack source, int ticks) {
+        if (ticks >= 0) {
+            com.voidreclaimer.earth.SettleHold.setExtra(ticks);
+        }
+        int now = com.voidreclaimer.earth.SettleHold.extra();
+        int waiting = com.voidreclaimer.earth.SettleHold.waiting();
+        source.sendSuccess(() -> Component.literal(now == 0
+                ? "A crossing ship's settle is not held: it runs as it always does; " + waiting + " held earlier still waiting"
+                : "A crossing ship's settle is held " + now + " ticks longer, until a server start or settlehold 0; " + waiting + " waiting"), true);
+        return now;
+    }
+
     private static int portalCrew(CommandSourceStack source, int count) {
         var lines = com.voidreclaimer.earth.PortalCrew.lines(count);
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -1785,7 +1801,11 @@ public final class ModCommands {
                                 .then(Commands.literal("crew")
                                         .executes(ctx -> portalCrew(ctx.getSource(), 1))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, com.voidreclaimer.earth.PortalCrewRecord.KEPT))
-                                                .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count"))))))
+                                                .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
+                                .then(Commands.literal("settlehold")
+                                        .executes(ctx -> settleHold(ctx.getSource(), -1))
+                                        .then(Commands.argument("ticks", IntegerArgumentType.integer(0, com.voidreclaimer.earth.SettleHold.MOST))
+                                                .executes(ctx -> settleHold(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ticks"))))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
                                 .then(Commands.literal("letgo")
