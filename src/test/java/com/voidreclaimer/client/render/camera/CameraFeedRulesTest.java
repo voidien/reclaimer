@@ -73,6 +73,26 @@ class CameraFeedRulesTest {
     }
 
     @Test
+    void screensOverTheCapOrTooFarGetTheSensorPictureUpToItsMost() {
+        List<CameraFeedRules.Camera> cameras = List.of(camera(11, 1, 0), camera(12, 2, 0), camera(13, 3, 0), camera(14, 4, 0));
+        double far = CameraFeedRules.WATCH_RANGE + 1;
+        // Screen 1 near (live), screen 2 near but over a cap of 1, screen 3 too far, screen 4 too far and past a sensor most of 2,
+        // screen 5 near showing camera 1 (shares the live feed), screen 6 far with no camera loaded.
+        List<CameraFeedRules.Want> wants = List.of(want(1, 1, 0, 1), want(2, 2, 0, 2), want(3, 3, 0, far), want(4, 4, 0, far + 1),
+                want(5, 1, 0, 3), want(6, 9, 0, far));
+        CameraFeedRules.Choice choice = CameraFeedRules.choose(wants, cameras, 1, 2);
+        assertEquals(Map.of(1L, 11L, 5L, 11L), choice.live().shows(), "only the nearest goes live, the cap is 1");
+        assertEquals(Map.of(2L, 12L, 3L, 13L), choice.sensors().shows(), "over the cap and too far: SENSOR, the nearest first");
+        assertEquals(List.of(12L, 13L), choice.sensors().cameras());
+        // A screen too far never goes live, even under the cap.
+        CameraFeedRules.Choice wide = CameraFeedRules.choose(List.of(want(3, 3, 0, far)), cameras, 4, 2);
+        assertTrue(wide.live().cameras().isEmpty());
+        assertEquals(Map.of(3L, 13L), wide.sensors().shows());
+        // A cap of 0: every screen gets the SENSOR picture.
+        assertEquals(Map.of(1L, 11L), CameraFeedRules.choose(List.of(want(1, 1, 0, 1)), cameras, 0, 2).sensors().shows());
+    }
+
+    @Test
     void liveFeedsTakeTurnsOneAFrame() {
         long period = CameraFeedRules.period(5);
         assertEquals(200_000_000L, period);

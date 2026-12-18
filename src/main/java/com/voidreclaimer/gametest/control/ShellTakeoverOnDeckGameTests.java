@@ -27,6 +27,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -95,6 +96,71 @@ public final class ShellTakeoverOnDeckGameTests {
                     scene.player().setData(ModAttachments.LINK, LinkState.NONE);
                     TestPlayers.remove(scene.player());
                 }));
+    }
+
+    /**
+     * A hop out of a Mech shell held on the moving deck (into a shell off it) puts the Mech back where it stood moving with the deck: the
+     * rule takes it at rest in the deck's frame, and it stays where it was left, not sliding along the deck and off it (known issue
+     * {@code shell-takeover-on-deck}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShellHoppedOutOfOnAMovingDeckStaysOnIt(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(715_008, 80, 8), true, (scene, sequence) -> {
+            ServerLevel space = scene.level();
+            ServerPlayer player = scene.player();
+            Rig rig = new Rig();
+            java.util.UUID[] left = new java.util.UUID[1];
+            Vec3[] leftAt = new Vec3[1];
+            Runnable refuel = () -> {
+                var generator = rig.deck == null ? null : HeldDecks.generatorAboard(space, rig.deck);
+                if (generator != null) {
+                    generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                }
+            };
+            Runnable tidy = () -> {
+                Holds.release(player);
+                for (java.util.UUID id : java.util.List.of(scene.first(), scene.next(), rig.shell == null ? scene.first() : rig.shell.getUUID())) {
+                    if (space.getEntity(id) != null) {
+                        space.getEntity(id).discard();
+                    }
+                }
+                if (rig.deck != null) {
+                    rig.deck.remove(space);
+                }
+                space.removeBlock(scene.seat(), false);
+                space.removeBlock(scene.core(), false);
+                player.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(player);
+            };
+            rig(space, player, scene.seat().offset(-8, 0, 14), DRIFT, rig, sequence)
+                    .thenExecute(() -> {
+                        refuel.run();
+                        left[0] = rig.shell.getUUID();
+                        Links.Result in = Links.hop(player, rig.shell);
+                        if (in != Links.Result.LINKED || Holds.of(player) == null) {
+                            tidy.run();
+                            helper.fail("the hop into the shell on the deck gave " + in + ", held " + (Holds.of(player) != null));
+                        }
+                        Links.Result out = Links.hop(player, (BodyHost) space.getEntity(scene.next()));
+                        Entity back = space.getEntity(left[0]);
+                        if (out != Links.Result.LINKED || back == null) {
+                            tidy.run();
+                            helper.fail("the hop out of the shell on the deck gave " + out + ", the shell put back " + (back != null));
+                        }
+                        leftAt[0] = rig.deck.ship().logicalPose().transformPositionInverse(back.position());
+                    })
+                    .thenExecuteFor(WATCHED, refuel)
+                    .thenExecute(() -> {
+                        Entity back = space.getEntity(left[0]);
+                        Vec3 now = back == null ? null : rig.deck.ship().logicalPose().transformPositionInverse(back.position());
+                        boolean held = back != null && Holds.of(back) != null && rig.deck.ship().getUniqueId().equals(Holds.of(back).ship);
+                        double off = now == null ? Double.NaN : now.distanceTo(leftAt[0]);
+                        tidy.run();
+                        helper.assertTrue(held && off < 0.5, "the shell hopped out of on the moving deck is held " + held + " and " + off
+                                + " blocks from where it was left in the deck's frame, not held and within 0.5");
+                    })
+                    .thenSucceed();
+        });
     }
 
     /** The deck a test builds and the shell it stands on it. */
