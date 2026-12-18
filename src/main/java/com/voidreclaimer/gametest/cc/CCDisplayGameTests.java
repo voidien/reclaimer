@@ -89,9 +89,7 @@ public final class CCDisplayGameTests {
 
     /** A survival player in deep space by {@code at} whose core carries {@code link}. */
     private static ServerPlayer carrying(GameTestHelper helper, BlockPos at, ItemStack link) {
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
-        helper.assertTrue(HudLinks.fit(player, link) == HudLinks.Fit.OK, "the test player's core took no Link");
-        return player;
+        return DisplayRigs.carrying(helper, at, link);
     }
 
     /** The changes the server sent in {@code got}, in order. */
@@ -137,9 +135,10 @@ public final class CCDisplayGameTests {
     public static void aRealComputerDrawsOnTheWorldForItsPlacerWithAMk2AndTurningItOffClearsIt(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_258_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 2, () -> {
-            ServerLevel level = TestPlayers.deepSpace(helper);
-            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
-            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
+            TestPlayers.Recorder sent = rig.sent();
             WritableMount folder;
             try {
                 folder = realComputer(helper, level, at, REAL, player, NOTE + """
@@ -192,6 +191,7 @@ public final class CCDisplayGameTests {
                                         && layer.display().equals(Displays.WORLD_ID) && layer.name().equals("marks") && layer.place().x() == 10
                                         && got.get(1).equals(new DisplayChange.Put(Displays.WORLD_ID, REAL, "marks", "dock", dock)),
                                 "the client was sent " + got);
+                        rig.assertClientHolds(helper, REAL);
                         try {
                             CCRealComputerGameTests.write(written, "go", "");
                         } catch (IOException e) {
@@ -205,9 +205,9 @@ public final class CCDisplayGameTests {
                     .thenWaitUntil(sent.untilLastSent(helper, DisplayScenePayload.class, 100, "the client was not told to clear",
                             last -> last.change().equals(new DisplayChange.Clear(Displays.WORLD_ID, REAL))))
                     .thenExecute(() -> {
+                        rig.assertClientHolds(helper, REAL);
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-                        TestPlayers.stopRecording(player);
-                        TestPlayers.remove(player);
+                        rig.end();
                     })
                     .thenSucceed();
         });
@@ -223,8 +223,9 @@ public final class CCDisplayGameTests {
     public static void aRealComputerHearsItsPlacersLookAndClickOnAnInteractiveObject(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_275_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 2, () -> {
-            ServerLevel level = TestPlayers.deepSpace(helper);
-            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
             Vec3 place = new Vec3(at.getX() + 0.5, at.getY() + 6, at.getZ() + 8.5);
             WritableMount folder;
             try {
@@ -311,7 +312,7 @@ public final class CCDisplayGameTests {
                     })
                     .thenExecute(() -> {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-                        TestPlayers.remove(player);
+                        rig.end();
                     })
                     .thenSucceed();
         });
@@ -430,12 +431,13 @@ public final class CCDisplayGameTests {
     public static void aLayerMovedToTheBodyWithKeepWorldStaysWhereItWasInTheWorld(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_265_000, 80, 0);
         TestAreas.inLoadedArea(helper, at, 2, () -> {
-            ServerLevel level = TestPlayers.deepSpace(helper);
-            ServerPlayer player = carrying(helper, at, new ItemStack(ModItems.HUD_LINK_MK2.get()));
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
             player.setYRot(-70);
             player.setYBodyRot(40);
             player.setXRot(25);
-            TestPlayers.Recorder sent = TestPlayers.record(player, DisplayScenePayload.TYPE);
+            TestPlayers.Recorder sent = rig.sent();
             Vector3d point = new Vector3d(at.getX() + 6.5, 83.25, -4.75);
             WritableMount folder;
             try {
@@ -491,9 +493,9 @@ public final class CCDisplayGameTests {
                         Vector3d after = ArRebind.toWorld(ArRebind.body(player.getX(), player.getY(), player.getZ(), 40), layer.x(), layer.y(),
                                 layer.z());
                         helper.assertTrue(after.distance(new Vector3d(point).add(3, -2, 1)) < 1e-6, "the layer did not go with the body: " + after);
+                        rig.assertClientHolds(helper, REAL_REBIND);
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-                        TestPlayers.stopRecording(player);
-                        TestPlayers.remove(player);
+                        rig.end();
                     })
                     .thenSucceed();
         });

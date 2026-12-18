@@ -31,10 +31,10 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity imp
 
     @Override
     public void unpackLootTable(@Nullable Player player) {
-        boolean first = getLootTable() != null;
+        var table = getLootTable();
         super.unpackLootTable(player);
-        if (first && level instanceof ServerLevel server) {
-            RelicBeacons.lockerOpened(server, worldPosition);
+        if (table != null && level instanceof ServerLevel server) {
+            RelicBeacons.lockerOpened(server, worldPosition, table);
         }
     }
 
