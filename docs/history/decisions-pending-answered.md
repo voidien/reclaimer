@@ -7,6 +7,17 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-18: 6 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1217m-da-ar-debug-limits) Decided alone: the readout's limits are this game's config (the server's in singleplayer, the client's own file on a server), not sent by the server: no payload change for a debug readout.
+- (n1217m-da-ar-debug-scope) Decided alone: the readout covers the `world` and `hud` displays the client holds; projectors (their scene is in the block's update) and monitors (Lua only) are left out.
+- (n1217m-da-ar-debug-rig) Decided alone: the GameTest helper is a rig of the shared set-up plus a client-copy check, not a rewrite of every display test: three tests use it now, others can move as they are touched.
+- (n1211w-q-login-load-ticket) New numbers, taken as the safest reversible default: the login ticket holds 3 chunks each way round the vessel's last place (its chunk entity-ticking, as a forced 3 x 3 loads a vessel in `ShipResumeGameTests`) and lapses 40 ticks after its last renewal; the wait itself is the existing 600 ticks (`SavedHold.WAIT_UNLOADED`), no new length. Constants in `LoginLoad`, no config.
+- (n1211w-q-login-load-seat) A gameplay rule, taken as the default nearest the approved row: a pilot back seated at a Helm whose vessel is not loaded stays in the seat, still, for up to 30 s while the vessel's last place loads, as a held body waits on its deck; if it never comes they are set down where they sat, as before but 30 s later. The alternative was to leave the seat as it was (dropped at once, pilot floating at the logout spot, the vessel unloaded).
+- (n1211w-da-login-load-lapse) Decided alone (implementation, nothing saved): once the hold is taken up the ticket is left to lapse (2 s) instead of being taken off in that tick, so the player's own chunk tickets, which follow it only after its move, hold the vessel before the ticket goes; a wait that gives up takes it off at once. Keyed by the player's id, so two players back for one vessel never take off each other's.
+
 ## Moved 2026-12-18: 5 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
