@@ -524,18 +524,22 @@ public final class WakeClearOfBlackHolesGameTests {
                     throw e;
                 }
                 wakesAt(helper, back, shell[0], SpawnHandler.spawnPosition(), "the spawn", hole,
-                        () -> helper.assertTrue(seatLostLines(chat) == 1, "the wake did not tell the player once that their seat was lost: "
-                                + seatLostLines(chat) + " lines"),
+                        () -> {
+                            // A body left aboard through its own Uplink had no seat: it is told its vessel was lost (wake-clear-of-holes-2).
+                            String told = ownUplink ? "message.void_reclaimer.link.vessel_lost" : "message.void_reclaimer.link.seat_lost";
+                            String not = ownUplink ? "message.void_reclaimer.link.seat_lost" : "message.void_reclaimer.link.vessel_lost";
+                            helper.assertTrue(lines(chat, told) == 1 && lines(chat, not) == 0, "the wake told the player " + lines(chat, told) + " times "
+                                    + told + " and " + lines(chat, not) + " times " + not + ", not once and never");
+                        },
                         () -> {});
             });
         }));
     }
 
-    /** How many of the recorded chat lines tell the player their seat was lost ({@code Links.SEAT_LOST}). */
-    private static long seatLostLines(java.util.List<net.minecraft.network.protocol.Packet<?>> chat) {
+    /** How many of the recorded chat lines are the line {@code key} ({@code Links.SEAT_LOST}, {@code Links.VESSEL_LOST}). */
+    private static long lines(java.util.List<net.minecraft.network.protocol.Packet<?>> chat, String key) {
         return chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getContents())
-                .filter(contents -> contents instanceof net.minecraft.network.chat.contents.TranslatableContents text
-                        && text.getKey().equals("message.void_reclaimer.link.seat_lost"))
+                .filter(contents -> contents instanceof net.minecraft.network.chat.contents.TranslatableContents text && text.getKey().equals(key))
                 .count();
     }
 
