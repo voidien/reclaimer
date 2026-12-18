@@ -170,6 +170,9 @@ public final class HelmView {
                 InputConstants.isKeyDown(mc.getWindow().getWindow(), GLFW.GLFW_KEY_ESCAPE))) {
             event.setCanceled(true);
             leave();
+            // Vanilla's pauseGame pauses the sounds right after opening the menu, and only a screen closing resumes them: resume them
+            // once it has returned.
+            mc.tell(() -> mc.getSoundManager().resume());
         }
     }
 
