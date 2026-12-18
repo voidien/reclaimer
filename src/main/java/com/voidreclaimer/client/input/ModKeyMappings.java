@@ -187,6 +187,12 @@ public final class ModKeyMappings {
      */
     public static final KeyMapping JUMP_LIST = new KeyMapping("key.void_reclaimer.jump_list",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
+    /**
+     * At the Helm: steps through the Hull Cameras aboard in full view, and past the last back to the pilot's own (ship cameras PR 8,
+     * {@code cam-helm-view}). C, as a camera: vanilla's C only acts in creative together with a number key, as X does for the RCS lock.
+     */
+    public static final KeyMapping HELM_CAMERAS = new KeyMapping("key.void_reclaimer.helm_cameras",
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
     /** Gets up from a Helm: Shift is heave-down there, so leaving has its own key (docs/design/ui.md, "Keys"; the owner's answer of 2026-11-06). */
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
@@ -278,6 +284,7 @@ public final class ModKeyMappings {
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);
         event.register(JUMP_LIST);
+        event.register(HELM_CAMERAS);
         event.register(ROLL_LEFT);
         event.register(ROLL_RIGHT);
         event.register(PITCH_UP);

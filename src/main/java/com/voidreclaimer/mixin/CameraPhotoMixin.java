@@ -48,6 +48,22 @@ abstract class CameraPhotoMixin {
             setRotation(state.yaw(), state.pitch(), state.roll());
             setPosition(PhotoMode.position());
             detached = true;
+        } else if (com.voidreclaimer.client.camera.HelmView.watching()) {
+            // The Helm's full camera view (cam-helm-view): the main view looks from the camera's eye with its whole turn, which yaw, pitch
+            // and roll cannot give a camera looking straight up or down on a rolled ship; detached, so the pilot is drawn and no hand is.
+            float frame = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            com.voidreclaimer.client.render.camera.CameraFeeds.Eye eye = com.voidreclaimer.client.camera.HelmView.eye(frame);
+            if (eye != null) {
+                float[] angles = com.voidreclaimer.client.camera.HelmViewRules.angles(eye.turn());
+                setRotation(angles[0], angles[1], 0f);
+                Camera camera = self();
+                camera.rotation().set(eye.turn());
+                camera.getLookVector().set(0f, 0f, -1f).rotate(eye.turn());
+                camera.getUpVector().set(0f, 1f, 0f).rotate(eye.turn());
+                camera.getLeftVector().set(-1f, 0f, 0f).rotate(eye.turn());
+                setPosition(eye.position());
+                detached = true;
+            }
         } else if (self().getEntity() instanceof Player player) {
             float frame = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame))

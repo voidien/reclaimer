@@ -131,6 +131,9 @@ public final class FrameCost {
     public static final String PILOT_TURN = "input/ClientPilotController turn";
     public static final String PACE_FOV = "camera/PaceFov fov modifier";
     public static final String PHOTO_MODE_FOV = "camera/PhotoMode fov";
+    public static final String HELM_VIEW_FOV = "camera/HelmView fov";
+    public static final String HELM_VIEW_FOG = "camera/HelmView fog";
+    public static final String HELM_VIEW_TICK = "camera/HelmView tick";
     public static final String HUD_FOV = "hud/HudFov fov";
     public static final String RUINED_EARTH_FOG_COLOUR = "render/RuinedEarthFog fog colour";
     public static final String RUINED_EARTH_FOG = "render/RuinedEarthFog fog";
@@ -312,7 +315,7 @@ public final class FrameCost {
             BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
             CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,
-            CAMERA_SWAY_ANGLES, ORBIT_CAMERA_TURN, PILOT_TURN, PACE_FOV, PHOTO_MODE_FOV, HUD_FOV, RUINED_EARTH_FOG_COLOUR, RUINED_EARTH_FOG,
+            CAMERA_SWAY_ANGLES, ORBIT_CAMERA_TURN, PILOT_TURN, PACE_FOV, PHOTO_MODE_FOV, HELM_VIEW_FOV, HELM_VIEW_FOG, HELM_VIEW_TICK, HUD_FOV, RUINED_EARTH_FOG_COLOUR, RUINED_EARTH_FOG,
             COCKPIT_HAND, DEBUG_LOOK_FRAME_END, PHOTO_SCRIPT_FRAME_END, FRAME_CLOCK_FRAME_START,
             HUD_KEEP_OUT_START, MARK_LABELS_START, LAYER_CENSUS_END, LAYER_CENSUS_BEFORE_LAYER, ACTION_BAR_BEFORE_LAYER, ACTION_BAR_HUD_START,
             GOGGLES_CLAIM_BEFORE_LAYER, GOGGLES_CLAIM_AFTER_LAYER, GOGGLES_FIT_BEFORE_LAYER, GOGGLES_FIT_AFTER_LAYER,
