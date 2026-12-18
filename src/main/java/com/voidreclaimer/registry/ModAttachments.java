@@ -477,6 +477,18 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.marks.HudMarks.STREAM_CODEC)
                     .build());
 
+    /**
+     * A player's camera panels pinned on walls with a Feed Card ({@code cam-card-wall}, ship cameras PR 10; {@code shipcam/WallPins}):
+     * where each is, which way it faces, its camera and its vessel. A pin that can't be read is kept as saved. Persisted, kept on death,
+     * synced to the owner alone: the panels are private.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.shipcam.WallPins>> WALL_PINS = ATTACHMENT_TYPES.register("wall_pins",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.shipcam.WallPins.NONE)
+                    .serialize(com.voidreclaimer.shipcam.WallPins.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.shipcam.WallPins.STREAM_CODEC)
+                    .build());
+
     /** Per-player modular body. Persisted, kept on death, synced to the owner and to players who see them. Defaults to the starter drone. */
     /** Where the player's mind is: holds the main body while it is in a shell, so it must outlive a death. Server only. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.LinkState>> LINK = ATTACHMENT_TYPES.register("link",
