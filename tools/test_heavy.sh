@@ -685,5 +685,29 @@ rm -f "$tmp/sc-ran"
 (cd "$tmp/sc" && VR_TEST_LOOK_EXIT=0 SHIP_LOOKS=skip bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
 check "a ship due a look check is whole-machine; one not due, or skipping it, is not" "whole=1|whole=|whole=" "$(tr '\n' '|' < "$tmp/sc-ran" | sed 's/|$//')"
 
+# A real lock where stat's device is not the one /proc/locks prints (n1201d-heavy-test-real-btrfs): the stand-in table above copies
+# that kernel's split; this asks the kernel itself, with a lock under the checkout's build/ when it is on btrfs or overlayfs and /tmp is
+# not (the Omen's build/ is btrfs). Elsewhere it says it was skipped, and why.
+build_fs=$(mkdir -p build && stat -f -c %T build 2>/dev/null)
+case "$build_fs:$(stat -f -c %T "$tmp" 2>/dev/null)" in
+    btrfs:btrfs|overlayfs:overlayfs) echo "skip: a real lock on $build_fs (/tmp is $build_fs too: the stand-in table covers it)" ;;
+    btrfs:*|overlayfs:*)
+        real=$(mktemp -d build/test-heavy-real.XXXXXX)
+        trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$tmp" "$PWD/$real"' EXIT
+        saved_lock=$VR_HEAVY_LOCK
+        export VR_HEAVY_LOCK=$PWD/$real/heavy.lock
+        hold 4
+        holder=$!
+        out=$(bash "$heavy" --queue 2>&1)
+        check "a real lock on $build_fs: the kernel's table names its holder" 1 \
+            "$(grep -cE "^lock: +HELD .* by pid $holder for [0-9]+s, in [^:]+: bash -c touch " <<< "$out")"
+        wait "$holder"
+        out=$(bash "$heavy" --queue 2>&1)
+        check "and once it ends, the lock reads free" 1 "$(grep -c '^lock: *free' <<< "$out")"
+        export VR_HEAVY_LOCK=$saved_lock
+        rm -rf "$real" ;;
+    *) echo "skip: a real lock on a file system stat and /proc/locks agree on (build/ is ${build_fs:-unknown})" ;;
+esac
+
 [ "$fails" -eq 0 ] && echo "ok heavy.sh"
 exit "$fails"
