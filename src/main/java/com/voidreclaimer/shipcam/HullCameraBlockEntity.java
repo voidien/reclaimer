@@ -193,7 +193,13 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        // The turn and zoom always go, even at the facing: a client skips an empty update (onDataPacket), so a camera set back to its
+        // facing with no id or range would otherwise stay turned there (the cam-turn review). The save stays sparse.
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putFloat(TURN_YAW, turnYaw);
+        tag.putFloat(TURN_PITCH, turnPitch);
+        tag.putFloat(ZOOM, zoom);
+        return tag;
     }
 
     @Override
@@ -226,7 +232,7 @@ public class HullCameraBlockEntity extends BlockEntity implements com.simibubi.c
         super.loadAdditional(tag, registries);
         cameraId = Math.max(CameraRules.NO_ID, tag.getInt(CAMERA_ID));
         range = Math.max(0, tag.getInt(RANGE));
-        // Missing reads as none: an update without them (a turn set back to the facing) sets a client's camera back too.
+        // Missing reads as none (an old save, or one at its facing); an update always carries them (getUpdateTag).
         turnYaw = CameraTurn.clampTurn(tag.getFloat(TURN_YAW));
         turnPitch = CameraTurn.clampTurn(tag.getFloat(TURN_PITCH));
         zoom = tag.contains(ZOOM) ? CameraTurn.clampZoom(tag.getFloat(ZOOM)) : CameraTurn.MIN_ZOOM;
