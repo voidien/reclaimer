@@ -2518,6 +2518,13 @@ public final class ModCommands {
                                         })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.literal("unmodelled")
+                                                .then(Commands.literal("list").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.list(EntityArgument.getPlayer(ctx, "player")))))
+                                                .then(Commands.literal("next").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.next(EntityArgument.getPlayer(ctx, "player")))))
+                                                .then(Commands.literal("all").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.all(EntityArgument.getPlayer(ctx, "player"))))))
                                         .then(Commands.argument("module", net.minecraft.commands.arguments.item.ItemArgument.item(context))
                                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(moduleItems(), builder))
                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
@@ -3042,6 +3049,14 @@ public final class ModCommands {
                 : "no " + module.kind().getSerializedName() + " mount " + index + " on " + socket;
         source.sendFailure(Component.literal(id + " did not fit: " + (!named || refused == com.voidreclaimer.body.BodyRules.Check.OK ? none : refused)));
         return 0;
+    }
+
+    /** {@code body fit <player> unmodelled list|next|all} ({@code debug.UnmodelledFit}): sends its lines. */
+    private static int unmodelled(CommandSourceStack source, java.util.List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return lines.size();
     }
 
     /** {@code body hudlink <player> fit [link]}: fits a HUD Link made from nothing in the player's core, by {@code body.HudLinks}'s rules. */
