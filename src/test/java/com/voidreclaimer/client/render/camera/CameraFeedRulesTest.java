@@ -44,14 +44,14 @@ class CameraFeedRulesTest {
         List<CameraFeedRules.Want> wants = new ArrayList<>();
         for (int i = 1; i <= 6; i++) {
             cameras.add(camera(100 + i, i, 0));
-            // Listed farthest first, so only the sort puts them in order.
-            wants.add(want(i, 7 - i, 0, i));
+            // Listed farthest first (screen 1 at 6 blocks, screen 6 at 1), so only the sort puts them in order.
+            wants.add(want(i, i, 0, 7 - i));
         }
         CameraFeedRules.Live live = CameraFeedRules.live(wants, cameras, 4);
         assertEquals(List.of(106L, 105L, 104L, 103L), live.cameras(), "the four nearest screens' cameras");
         assertEquals(4, live.shows().size());
-        assertFalse(live.shows().containsKey(5L), "a fifth screen is not fed");
-        assertEquals(105L, live.shows().get(2L));
+        assertFalse(live.shows().containsKey(2L), "a fifth screen is not fed");
+        assertEquals(105L, live.shows().get(5L));
         assertTrue(CameraFeedRules.live(wants, cameras, 0).cameras().isEmpty(), "a cap of 0 feeds none");
     }
 
