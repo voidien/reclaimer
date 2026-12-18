@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -50,5 +51,34 @@ class GameTestShuffleTest {
         assertEquals(OptionalLong.of(42L), GameTestShuffle.seed("42"));
         assertEquals(OptionalLong.of(-3L), GameTestShuffle.seed(" -3 "));
         assertThrows(IllegalArgumentException.class, () -> GameTestShuffle.seed("new"));
+    }
+
+    @Test
+    void aSeedMovesTheFirstAutosaveTheSameWayEachTimeAndNoSeedLeavesVanillas() {
+        assertTrue(GameTestShuffle.firstAutosave(OptionalLong.empty()).isEmpty(), "no seed moved the autosave");
+        Set<Integer> ticks = new HashSet<>();
+        for (long seed = -500; seed < 500; seed++) {
+            int tick = GameTestShuffle.firstAutosave(OptionalLong.of(seed)).getAsInt();
+            assertTrue(tick >= 1 && tick <= GameTestShuffle.AUTOSAVE_INTERVAL, "seed " + seed + " put the first autosave at tick " + tick);
+            assertEquals(tick, GameTestShuffle.firstAutosave(OptionalLong.of(seed)).getAsInt(), "seed " + seed + " gave two ticks");
+            ticks.add(tick);
+        }
+        assertTrue(ticks.size() > 900, "a thousand seeds gave only " + ticks.size() + " first autosave ticks");
+        assertTrue(ticks.stream().anyMatch(tick -> tick < 1000) && ticks.stream().anyMatch(tick -> tick > 5000),
+                "the ticks do not spread over the whole gap: " + ticks.stream().sorted().limit(5).toList());
+        assertEquals(6000, GameTestShuffle.AUTOSAVE_INTERVAL, "vanilla's autosave gap at 20 ticks a second is 6,000 ticks");
+    }
+
+    @Test
+    void theFirstAutosaveComesFromTheFirstTickToVanillasAndNoLater() {
+        int least = Integer.MAX_VALUE;
+        int most = Integer.MIN_VALUE;
+        for (long seed = 0; seed < 60_000; seed++) {
+            int tick = GameTestShuffle.firstAutosave(OptionalLong.of(seed)).getAsInt();
+            least = Math.min(least, tick);
+            most = Math.max(most, tick);
+        }
+        assertEquals(1, least, "the earliest first autosave over 60,000 seeds");
+        assertEquals(GameTestShuffle.AUTOSAVE_INTERVAL, most, "the latest first autosave over 60,000 seeds");
     }
 }
