@@ -683,6 +683,51 @@ public final class TestScenesGameTests {
     }
 
     /**
+     * The ship-against-rock scene (n1128f-scene-ship-against-rock), built twice over still one ship: its deck rests against the rock's
+     * east face, top level with the rock's, and stays there; the pig on the deck stands on it held in the world's frame by the rock's
+     * field, the path a body walking off the rock takes. Taken down, it leaves no ship and no pig.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "scene_ship_rock")
+    public static void theShipRockSceneRestsItsDeckAgainstTheRockUnderTheRocksField(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.SHIP_ROCK);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, origin, 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.SHIP_ROCK, null);
+            TestScenes.build(space, TestScenes.Scene.SHIP_ROCK, null);
+            var built = com.voidreclaimer.debug.ShipRockScene.ships(space);
+            // Where the deck's west middle block went in its plot, read in the tick it was built, where it still stands as built.
+            net.minecraft.world.phys.Vec3 builtAt = net.minecraft.world.phys.Vec3.atCenterOf(origin);
+            net.minecraft.world.phys.Vec3 plot = built.size() == 1 ? built.get(0).logicalPose().transformPositionInverse(builtAt) : null;
+            helper.runAfterDelay(60, () -> {
+                var ships = com.voidreclaimer.debug.ShipRockScene.ships(space);
+                var deck = ships.size() == 1 ? ships.get(0) : null;
+                net.minecraft.world.phys.Vec3 now = deck == null || plot == null ? null : deck.logicalPose().transformPosition(plot);
+                double off = now == null ? Double.NaN : now.distanceTo(builtAt);
+                double speed = deck == null ? Double.NaN : com.voidreclaimer.gametest.HeldDecks.speedOf(deck).length();
+                boolean rock = space.getBlockState(origin.west()).is(com.voidreclaimer.registry.ModBlocks.ASTEROID_SILICATE.get());
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new AABB(origin).inflate(40),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.ShipRockScene.TAG));
+                var onDeck = pigs.stream().filter(pig -> pig.getX() > origin.getX() + 0.5).findFirst().orElse(null);
+                var hold = onDeck == null ? null : com.voidreclaimer.space.hold.Holds.of(onDeck);
+                double above = onDeck == null ? Double.NaN : onDeck.getY() - (origin.getY() + 1);
+                String facts = String.format(java.util.Locale.ROOT, "%d ships, deck's west middle %s (built %s, %.3f off), speed %.3f, rock beside %s, %d pigs, deck pig %s, %s, %.3f over the deck",
+                        ships.size(), now, builtAt, off, speed, rock, pigs.size(), onDeck == null ? "none" : onDeck.position(),
+                        hold == null ? "not held" : "held, world " + com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) + ", standing " + hold.grounded, above);
+                com.voidreclaimer.debug.ShipRockScene.remove(space, origin);
+                long left = pigs.stream().filter(pig -> !pig.isRemoved()).count();
+                int shipsLeft = com.voidreclaimer.debug.ShipRockScene.ships(space).size();
+                helper.assertTrue(ships.size() == 1, "the scene built twice is not one ship: " + facts);
+                helper.assertTrue(off < 0.05 && speed < 0.02, "the deck did not stay against the rock where it was built: " + facts);
+                helper.assertTrue(rock, "the rock is not against the deck's west face: " + facts);
+                helper.assertTrue(pigs.size() == 2 && hold != null && com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) && hold.grounded
+                        && Math.abs(above) < 0.1, "the pig on the deck does not stand on it held in the world's frame: " + facts);
+                helper.assertTrue(shipsLeft == 0 && left == 0, "taken down, the scene left " + shipsLeft + " ships and " + left + " pigs");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * The portal scenes (known issue L227): built twice, {@code portal_loose} has one ship, named for the far side to leave loose, at its
      * place north of a lit portal, still while there is time to be held to its deck and then drifting south into it at the scene's speed;
      * {@code portal} built after it takes that ship away and leaves one that crosses whole. Both ships are taken away long before they reach
