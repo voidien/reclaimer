@@ -17,11 +17,20 @@ final class HeldTasks {
         held.add(new Held(due, task));
     }
 
-    /** Runs every task due by tick {@code now}, in the order they were added, and drops them; a task added while they run waits for the next call. Returns how many ran. */
+    /**
+     * Runs every task due by tick {@code now}, in the order they were added, and drops them; a task added while they run waits for the next
+     * call. One that throws is logged and the rest still run, as the server's own task queue does with a {@code TickTask}. Returns how many ran.
+     */
     int runDue(long now) {
         List<Held> due = new ArrayList<>();
         held.removeIf(one -> one.due() <= now && due.add(one));
-        due.forEach(one -> one.task().run());
+        for (Held one : due) {
+            try {
+                one.task().run();
+            } catch (RuntimeException e) {
+                com.voidreclaimer.VoidReclaimer.LOGGER.error("A held task due at tick {} failed", one.due(), e);
+            }
+        }
         return due.size();
     }
 

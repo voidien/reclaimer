@@ -134,6 +134,8 @@ public final class ShipPortalGameTests {
 
     /** Ticks {@link #aHeldSettleWaitsItsTicksBeforeTheShipIsTurned} holds the settle. */
     private static final int HELD_SETTLE = 30;
+    /** That test's frame in deep space; its ship is {@code vr_test_<x + WIDTH / 2>}. */
+    private static final BlockPos SETTLE_HOLD_FRAME = new BlockPos(129_300, 200, 3_000);
 
     /**
      * {@code debug portal settlehold}: with the switch on, an arrived ship's settle (its exact turn, its crew's turn and the crossing
@@ -141,10 +143,13 @@ public final class ShipPortalGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_settlehold")
     public static void aHeldSettleWaitsItsTicksBeforeTheShipIsTurned(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(129_300, 200, 3_000);
+        BlockPos origin = SETTLE_HOLD_FRAME;
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        // No pilot's chunks load Earth's side of the gate, and the arrived ship must stay loaded through the held settle.
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        clearLooseHull(earth);
         force(space, origin);
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, origin);
@@ -177,13 +182,7 @@ public final class ShipPortalGameTests {
                         .thenWaitUntil(() -> helper.assertTrue("settled".equals(crossing[0].settle()), "not settled yet: " + crossing[0].settle()))
                         .thenExecute(() -> {
                             long took = server.getTickCount() - arrivedAt[0];
-                            com.voidreclaimer.earth.SettleHold.setExtra(0);
-                            ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
-                            if (arrived != null) {
-                                command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(),
-                                        arrived.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
-                            }
-                            takeDownFrame(space.getServer(), space, origin);
+                            settleHoldCleanUp(server);
                             helper.assertTrue(took >= HELD_SETTLE && took <= HELD_SETTLE + 10,
                                     "the settle held " + HELD_SETTLE + " ticks came " + took + " ticks after the crossing");
                             helper.assertTrue(com.voidreclaimer.earth.SettleHold.waiting() == 0, "a held settle still waits");
@@ -193,10 +192,26 @@ public final class ShipPortalGameTests {
         });
     }
 
-    /** The switch off again, a failed test's too: the other portal batches settle as they always do. */
+    /** The switch off, the ship gone from both sides and the frame taken down, after a failed test too. */
     @net.minecraft.gametest.framework.AfterBatch(batch = "ship_portal_settlehold")
     public static void afterSettleHold(ServerLevel level) {
+        settleHoldCleanUp(level.getServer());
+    }
+
+    /** What {@link #aHeldSettleWaitsItsTicksBeforeTheShipIsTurned} leaves: the switch on, its ship on either side, its lit frame. */
+    private static void settleHoldCleanUp(MinecraftServer server) {
         com.voidreclaimer.earth.SettleHold.setExtra(0);
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        String name = "vr_test_" + SETTLE_HOLD_FRAME.east(WIDTH / 2).getX();
+        for (ServerLevel level : List.of(space, earth)) {
+            ServerSubLevel ship = StationGameTests.shipNamed(level, name);
+            if (ship != null) {
+                command(server, level, BlockPos.containing(ship.logicalPose().position().x(), ship.logicalPose().position().y(),
+                        ship.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
+            }
+        }
+        takeDownFrame(server, space, SETTLE_HOLD_FRAME); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
     }
 
     /**

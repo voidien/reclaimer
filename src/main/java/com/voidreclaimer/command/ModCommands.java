@@ -445,9 +445,8 @@ public final class ModCommands {
         return lines.size();
     }
 
-    /** {@code debug portal crew [count]}: each crew member's spot in its ship's frame before and after the last crossings, and how it was aboard (read only). */
     /**
-     * {@code debug portal settlehold [ticks]}: holds an arrived ship's settle that many ticks longer (0 is off), or says how long it is held
+     * {@code debug portal settlehold [ticks]}: holds an arrived ship's settle till that many ticks after its usual 2 (0 is off), or says how long it is held
      * now; for known issue tilted-crew-view's held-up settle (backlog n1202d-settle-hold-debug). Not kept: a server start turns it off.
      */
     private static int settleHold(CommandSourceStack source, int ticks) {
@@ -458,10 +457,11 @@ public final class ModCommands {
         int waiting = com.voidreclaimer.earth.SettleHold.waiting();
         source.sendSuccess(() -> Component.literal(now == 0
                 ? "A crossing ship's settle is not held: it runs as it always does; " + waiting + " held earlier still waiting"
-                : "A crossing ship's settle is held " + now + " ticks longer, until a server start or settlehold 0; " + waiting + " waiting"), true);
+                : "A crossing ship's settle is held till " + (now + 2) + " ticks after it crosses, until a server start or settlehold 0; " + waiting + " waiting"), true);
         return now;
     }
 
+    /** {@code debug portal crew [count]}: each crew member's spot in its ship's frame before and after the last crossings, and how it was aboard (read only). */
     private static int portalCrew(CommandSourceStack source, int count) {
         var lines = com.voidreclaimer.earth.PortalCrew.lines(count);
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));

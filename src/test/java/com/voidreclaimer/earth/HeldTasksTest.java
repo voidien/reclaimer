@@ -58,4 +58,17 @@ class HeldTasksTest {
         assertEquals(0, tasks.runDue(100));
         assertEquals(List.of(), ran);
     }
+
+    @Test
+    void aTaskThatThrowsIsDroppedAndTheOthersDueStillRun() {
+        HeldTasks tasks = new HeldTasks();
+        List<String> ran = new ArrayList<>();
+        tasks.add(3, () -> {
+            throw new IllegalStateException("a settle that fails");
+        });
+        tasks.add(3, () -> ran.add("after"));
+        assertEquals(2, tasks.runDue(3));
+        assertEquals(List.of("after"), ran, "a throwing task stopped the rest");
+        assertEquals(0, tasks.waiting());
+    }
 }
