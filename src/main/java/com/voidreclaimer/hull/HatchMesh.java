@@ -112,6 +112,15 @@ public final class HatchMesh {
         return epochOf(last) == epoch && frame - frameOf(last) >= SETTLE_FRAMES;
     }
 
+    /**
+     * Frames at {@code frame} since a mesh build read the present hand-off, or -1 if none has yet. Read only, for {@code /vrclient
+     * hatches}.
+     */
+    public int framesSinceBuilt(int frame) {
+        long last = built.get();
+        return epochOf(last) == epoch ? frame - frameOf(last) : -1;
+    }
+
     /** Whether the renderer draws nothing at frame {@code frame}: the panel is in a mesh surely on screen. */
     public boolean hidden(int frame) {
         return meshed && settled(frame);

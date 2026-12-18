@@ -58,6 +58,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HudGateCheck.command()));
         // /vrclient standins: the fitted modules that draw the stand-in box, the art having no model for them yet (StandInCheck).
         event.getDispatcher().register(Commands.literal("vrclient").then(StandInCheck.command()));
+        // /vrclient hatches: where the Sliding Hatch panels near you are drawn, mesh or renderer, and for how long (HatchCheck).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HatchCheck.command()));
         // /vrclient inputs: the keys and look of the last seconds (ControlHistoryClient).
         event.getDispatcher().register(Commands.literal("vrclient").then(ControlHistoryClient.command()));
         // /vrclient orientation: the view, body heading, holding frame, velocity and camera rotation in numbers (OrientationProbe).
