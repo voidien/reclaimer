@@ -98,11 +98,17 @@ public final class OrbitScene {
      * What {@code scene orbit aboard|shell [radius]} adds to the plain scene: a field on the deck of {@code radius}, and the player held
      * on it, or with {@code shell} a shell of the player's. Round a real hole the player is seated at the deck's Helm, or with
      * {@code stand} held standing on the deck as round the test hole ({@code scene orbit hole aboard stand}, the owner's Build it on
-     * n1212c-idea-scene-aboard-stand: a rejoin check of a guest on the deck in one command).
+     * n1212c-idea-scene-aboard-stand: a rejoin check of a guest on the deck in one command). With {@code take} the shell, once set down, is
+     * taken over at once by the real link ({@code scene orbit shell [radius] take}, backlog n1201s-scene-orbit-shell-take: {@link Links#requestLink},
+     * as {@code link force} asks it), so a takeover on a fast deck is one command.
      */
-    public record Ride(boolean shell, int radius, boolean stand) {
+    public record Ride(boolean shell, int radius, boolean stand, boolean take) {
         public Ride(boolean shell, int radius) {
-            this(shell, radius, false);
+            this(shell, radius, false, false);
+        }
+
+        public Ride(boolean shell, int radius, boolean stand) {
+            this(shell, radius, stand, false);
         }
     }
 
@@ -459,7 +465,8 @@ public final class OrbitScene {
             if (deck.isRemoved() || player.hasDisconnected()) {
                 return;
             }
-            List<Component> said = ride.shell() ? parkShell(level, deck, feet, yaw, player)
+            List<Component> said = ride.shell() && ride.take() ? parkAndTake(level, deck, feet, yaw, player)
+                    : ride.shell() ? parkShell(level, deck, feet, yaw, player)
                     : helm ? seatAtHelm(level, deck, feet, yaw, player, view) : standAboard(level, deck, feet, yaw, player, view);
             said.forEach(player::sendSystemMessage);
             if (then != null) {
@@ -552,6 +559,25 @@ public final class OrbitScene {
      * which keeps its copy), at the ship's speed there first so it stands at rest in the frame. Returns what to say, with how to take it over.
      */
     public static List<Component> parkShell(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player) {
+        return park(level, deck, feet, yaw, player, false).said();
+    }
+
+    /**
+     * {@link #parkShell}, then the shell taken over at once through the real link ({@link Links#requestLink(ServerPlayer, BodyHost,
+     * java.util.function.Consumer)}, run at the end of this tick with every check a link makes), which says how it went.
+     */
+    private static List<Component> parkAndTake(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player) {
+        Parked parked = park(level, deck, feet, yaw, player, true);
+        Links.requestLink(player, parked.shell(), result -> player.sendSystemMessage(Component.literal("Took the shell on " + deck.getName()
+                + " over: " + result.name()).withStyle(result == Links.Result.LINKED ? ChatFormatting.RESET : ChatFormatting.RED)));
+        return parked.said();
+    }
+
+    /** A shell {@link #park} set down, and what to say. */
+    private record Parked(BodyHost shell, List<Component> said) {}
+
+    /** {@link #parkShell}; with {@code taking} it says the takeover follows, in place of how to take it over. */
+    private static Parked park(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player, boolean taking) {
         List<Component> said = new ArrayList<>();
         Vec3 at = deck.logicalPose().transformPosition(feet);
         BodyHost shell = BodyHost.shellAt(level, at, Bodies.preset(BuiltinBodies.MECH), player.getUUID(), UUID.randomUUID());
@@ -566,14 +592,19 @@ public final class OrbitScene {
         String take = "/void_reclaimer link reach " + player.getScoreboardName() + " " + id;
         said.add(Component.literal("Parked a Mech shell of yours on " + deck.getName()
                 + (held ? ", held by its Gravity Generator's field" : ", but the field did not hold it (debug held reads why)")
-                + ", facing the black hole; it is on your list, and you stay up here").withStyle(held ? ChatFormatting.RESET : ChatFormatting.RED));
+                + (taking ? ", facing the black hole; it is on your list, and you take it over now"
+                        : ", facing the black hole; it is on your list, and you stay up here")).withStyle(held ? ChatFormatting.RESET : ChatFormatting.RED));
+        if (taking) {
+            said.addAll(checks(level, deck));
+            return new Parked(shell, said);
+        }
         said.add(Component.literal("Take it over: U opens the picker of an Uplink your body carries, or ")
                 .append(Component.literal(take).withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, take))
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to put it in the chat box")))))
                 .append(" (any reach, as the picker links)"));
         said.addAll(checks(level, deck));
-        return said;
+        return new Parked(shell, said);
     }
 
     /** What to look at aboard, said after the scene puts something on a deck. */

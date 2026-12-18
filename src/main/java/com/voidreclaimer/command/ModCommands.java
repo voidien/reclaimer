@@ -1059,7 +1059,10 @@ public final class ModCommands {
             // The Mk II scene fits the Link and says what its computer draws.
             com.voidreclaimer.debug.Mk2Scene.Built mk2 = which == com.voidreclaimer.debug.TestScenes.Scene.MK2
                     ? com.voidreclaimer.debug.Mk2Scene.build(space, origin, player) : null;
-            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view()
+            // The portal flyer scene makes the player its flyer and says how to roll its own view.
+            com.voidreclaimer.debug.PortalFlyerScene.Built flyer = which == com.voidreclaimer.debug.TestScenes.Scene.PORTAL_FLYER
+                    ? com.voidreclaimer.debug.PortalFlyerScene.build(space, origin, player) : null;
+            var view = look != null ? look.view() : base != null ? base.view() : mk2 != null ? mk2.view() : flyer != null ? flyer.view()
                     : box ? com.voidreclaimer.debug.FrameScenes.build(space, origin, true)
                     : ride != null ? com.voidreclaimer.debug.OrbitScene.build(space, origin, ride, player)
                     : tilt != null ? com.voidreclaimer.debug.RingScene.build(space, origin, which == com.voidreclaimer.debug.TestScenes.Scene.BIGRING
@@ -1074,6 +1077,11 @@ public final class ModCommands {
             }
             if (mk2 != null) {
                 for (String line : mk2.lines()) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+            }
+            if (flyer != null) {
+                for (String line : flyer.lines()) {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
             }
@@ -1122,16 +1130,28 @@ public final class ModCommands {
         return 1;
     }
 
-    /** {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the first when none is given). */
+    /**
+     * {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the
+     * first when none is given); {@code scene orbit shell [radius] take} takes that shell over at once by the real link (n1201s-scene-orbit-shell-take).
+     */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneRide(String word, boolean shell) {
-        return Commands.literal(word)
+        var radius = Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
                 .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])))
-                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                java.util.Arrays.stream(com.voidreclaimer.debug.OrbitScene.RADII).mapToObj(String::valueOf), builder))
-                        .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
-                                new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))));
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"))));
+        var literal = Commands.literal(word)
+                .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                        new com.voidreclaimer.debug.OrbitScene.Ride(shell, com.voidreclaimer.debug.OrbitScene.RADII[0])));
+        if (shell) {
+            radius.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), false, true))));
+            literal.then(Commands.literal("take")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(true, com.voidreclaimer.debug.OrbitScene.RADII[0], false, true))));
+        }
+        return literal.then(radius);
     }
 
     /** {@code scene orbit hole [aboard|shell [radius]]}: the orbit scene round the nearest small real black hole ({@code OrbitScene.goToHole}). */
@@ -1955,6 +1975,20 @@ public final class ModCommands {
                                 .executes(ctx -> datapack(ctx.getSource())))
                         .then(Commands.literal("randomtick")
                                 .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.looked(ctx.getSource()))
+                                .then(Commands.literal("watch")
+                                        .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.looked(ctx.getSource(),
+                                                com.voidreclaimer.debug.RandomTickWatch.DEFAULT_TICKS))
+                                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.RandomTickWatch.MAX_TICKS))
+                                                .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.looked(ctx.getSource(),
+                                                        IntegerArgumentType.getInteger(ctx, "ticks"))))
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.command(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                        com.voidreclaimer.debug.RandomTickWatch.DEFAULT_TICKS))
+                                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.RandomTickWatch.MAX_TICKS))
+                                                        .executes(ctx -> com.voidreclaimer.debug.RandomTickWatch.command(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
+                                                                IntegerArgumentType.getInteger(ctx, "ticks"))))))
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.RandomTickReadout.command(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))
@@ -2035,6 +2069,25 @@ public final class ModCommands {
                         .then(Commands.literal("unreadable")
                                 .then(Commands.literal("hand")
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUnreadable.hand(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("give")
+                                        .then(Commands.literal("blueprint")
+                                                .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.blueprint(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                        .then(Commands.argument("block", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.UnreadableGive.keepingBlocks(), builder))
+                                                .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                        ResourceLocationArgument.getId(ctx, "block"), null))
+                                                .then(Commands.argument("key", StringArgumentType.word())
+                                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                                                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(ResourceLocationArgument.getId(ctx, "block"))
+                                                                        .map(com.voidreclaimer.debug.UnreadableGive::keysOf).orElse(java.util.List.of()).stream(),
+                                                                java.util.stream.Stream.of(com.voidreclaimer.debug.UnreadableGive.OTHER_KEY)), builder))
+                                                        .executes(ctx -> com.voidreclaimer.debug.UnreadableGive.block(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                                ResourceLocationArgument.getId(ctx, "block"), StringArgumentType.getString(ctx, "key"))))))
+                                .then(Commands.literal("plant")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> plantUnreadable(ctx, false, null))
+                                                .then(plantKind("id", false))
+                                                .then(plantKind("component", true))))
                                 .then(Commands.literal("effects")
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> unreadEffects(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -2504,6 +2557,13 @@ public final class ModCommands {
                                         })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.literal("unmodelled")
+                                                .then(Commands.literal("list").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.list(EntityArgument.getPlayer(ctx, "player")))))
+                                                .then(Commands.literal("next").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.next(EntityArgument.getPlayer(ctx, "player")))))
+                                                .then(Commands.literal("all").executes(ctx -> unmodelled(ctx.getSource(),
+                                                        com.voidreclaimer.debug.UnmodelledFit.all(EntityArgument.getPlayer(ctx, "player"))))))
                                         .then(Commands.argument("module", net.minecraft.commands.arguments.item.ItemArgument.item(context))
                                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(moduleItems(), builder))
                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
@@ -3030,6 +3090,14 @@ public final class ModCommands {
         return 0;
     }
 
+    /** {@code body fit <player> unmodelled list|next|all} ({@code debug.UnmodelledFit}): sends its lines. */
+    private static int unmodelled(CommandSourceStack source, java.util.List<String> lines) {
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return lines.size();
+    }
+
     /** {@code body hudlink <player> fit [link]}: fits a HUD Link made from nothing in the player's core, by {@code body.HudLinks}'s rules. */
     private static int fitHudLink(CommandSourceStack source, ServerPlayer player, net.minecraft.world.item.ItemStack link) {
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(link.getItem());
@@ -3169,6 +3237,24 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> plantKind(String name, boolean component) {
+        return Commands.literal(name)
+                .executes(ctx -> plantUnreadable(ctx, component, null))
+                .then(Commands.argument("key", StringArgumentType.word())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                ctx.getSource().getLevel().getBlockEntity(net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))
+                                        instanceof com.voidreclaimer.registry.KeepsUnread keeps
+                                        ? keeps.keptLists().stream().map(com.voidreclaimer.registry.KeepsUnread.KeptList::key).toList() : java.util.List.of(), builder))
+                        .executes(ctx -> plantUnreadable(ctx, component, StringArgumentType.getString(ctx, "key"))));
+    }
+
+    private static int plantUnreadable(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, boolean component, @javax.annotation.Nullable String key)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return com.voidreclaimer.debug.UnreadablePlant.plant(ctx.getSource(),
+                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), component, key);
     }
 
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {

@@ -57,6 +57,26 @@ public final class PortalScene {
     /** Builds the scene with the portal's lower west inside corner at {@code origin}; returns where to stand: on the deck. */
     public static TestScenes.View build(ServerLevel level, BlockPos origin, boolean loose) {
         remove(level);
+        String name = loose ? LOOSE_NAME : WHOLE_NAME;
+        if (loose) {
+            ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
+        } else {
+            ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(name);
+        }
+        BlockPos middle = deckMiddle(origin);
+        litWithShip(level, origin, name, PortalScene.class);
+        // The deck's north-east corner, its stern, is free beside the chest: standing behind the ship's middle, the player is still aboard
+        // when the ship crosses. One standing ahead of it reaches the pane first and goes through alone (known issue crew-ahead-crosses-alone).
+        // Yaw 0 looks south, at the portal.
+        return new TestScenes.View(Vec3.atBottomCenterOf(middle.offset(1, 1, -1)), 0f, 10f);
+    }
+
+    /**
+     * The lit portal with {@code origin} its lower west inside corner and the scene's ship at its start, named {@code name}, set to drift
+     * south into the portal at {@link #SPEED} {@link #START_TICKS} ticks after this ({@code key} the waiting drift's key, one per scene);
+     * returns the ship. Shared with {@link PortalFlyerScene}.
+     */
+    static ServerSubLevel litWithShip(ServerLevel level, BlockPos origin, String name, Object key) {
         // A rock or an old pane in the way would block the ship or the light: the whole run from the deck through the portal is cleared first.
         for (BlockPos at : BlockPos.betweenClosed(origin.offset(-2, -2, -GAP - 3), origin.offset(WIDTH + 1, HEIGHT + 1, 3))) {
             if (!level.getBlockState(at).isAir()) {
@@ -83,24 +103,15 @@ public final class PortalScene {
         if (ship == null) {
             throw new IllegalStateException("the portal scene's ship did not assemble at " + middle.toShortString());
         }
-        String name = loose ? LOOSE_NAME : WHOLE_NAME;
         ship.setName(name);
-        if (loose) {
-            ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
-        } else {
-            ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(name);
-        }
         // The drift starts START_TICKS later; built again before then, the old ship is gone and this one's start is the one that waits.
         long builtAt = level.getGameTime();
-        SceneArrival.whenLoaded(PortalScene.class, () -> level.getGameTime() - builtAt >= START_TICKS, () -> {
+        SceneArrival.whenLoaded(key, () -> level.getGameTime() - builtAt >= START_TICKS, () -> {
             if (!ship.isRemoved()) {
                 RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, SPEED), new Vector3d());
             }
         }, () -> { });
-        // The deck's north-east corner, its stern, is free beside the chest: standing behind the ship's middle, the player is still aboard
-        // when the ship crosses. One standing ahead of it reaches the pane first and goes through alone (known issue crew-ahead-crosses-alone).
-        // Yaw 0 looks south, at the portal.
-        return new TestScenes.View(Vec3.atBottomCenterOf(middle.offset(1, 1, -1)), 0f, 10f);
+        return ship;
     }
 
     /** Where the deck's middle block starts: in line with the portal's middle, {@link #GAP} blocks north of its plane. */

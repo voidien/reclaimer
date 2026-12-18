@@ -115,7 +115,7 @@ public final class RestartTests {
                 && !level.areEntitiesLoaded(chunk.toLong());
     }
 
-    private static String heldBy(ServerLevel level, ChunkPos chunk) {
+    static String heldBy(ServerLevel level, ChunkPos chunk) {
         var tickets = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets().get(chunk.toLong());
         return "its own tickets " + (tickets == null ? "none" : tickets.toString()) + ", entities loaded " + level.areEntitiesLoaded(chunk.toLong());
     }

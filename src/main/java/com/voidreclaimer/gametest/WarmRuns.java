@@ -87,6 +87,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.DebugBurn",
             "com.voidreclaimer.debug.RingScene",
             "com.voidreclaimer.debug.SceneArrival",
+            "com.voidreclaimer.debug.RandomTickWatch",
             "com.voidreclaimer.debug.SectionWatch",
             "com.voidreclaimer.debug.SlowTicks",
             "com.voidreclaimer.debug.StaleSceneDecks",
@@ -136,6 +137,17 @@ public final class WarmRuns {
     /** Called as each test method is registered. */
     public static void note(String className, String methodName) {
         CLASS_BY_TEST.put(methodName.toLowerCase(Locale.ROOT), className);
+    }
+
+    /**
+     * Called as a {@code @GameTestGenerator} method of {@code className} is registered: every test it added to {@code all}, the registry's
+     * tests, past the first {@code before} (how many there were before it ran) is noted as that class's, so a filter term naming the
+     * generator's class counts as picking its tests (a generated test is named by its generator, {@code showcase_<id>}, not by a method).
+     * Before, {@code tools/gametest.sh aero ShowcaseAero} ran all seven exhibits, every one passing, and still failed for a term that
+     * matched nothing (the aero-leftover-ships lane, 2026-12-18).
+     */
+    public static void noteGenerated(String className, java.util.Collection<TestFunction> all, int before) {
+        all.stream().skip(before).forEach(test -> note(className, test.testName()));
     }
 
     /** The class a registered test's method is in, by the test's name (its method's), or "" for one not registered here. */
