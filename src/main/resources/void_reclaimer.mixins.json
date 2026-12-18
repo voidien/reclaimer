@@ -37,6 +37,8 @@
     "StructureTemplateAccessor",
     "LevelChunkSectionAccessor",
     "MinecraftServerStorageAccessor",
+    "MinecraftServerAutosaveAccessor",
+    "GameTestAutosaveMixin",
     "GameTestRegistryMixin",
     "BlockEntityKeptKeysMixin",
     "GameTestBatchCheckMixin",
