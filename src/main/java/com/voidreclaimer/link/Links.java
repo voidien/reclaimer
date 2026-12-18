@@ -905,6 +905,7 @@ public final class Links {
         }
         LinkState.Place at = place(player);
         ServerLevel left = player.serverLevel();
+        HeldOn leftOn = HeldOn.of(player);
         BodySnapshot taken = BodySnapshot.take(player);
         DroneBodies.Back back = link.drone().map(tag -> DroneBodies.back(tag, taken, link.epoch(), at.dimension(), player.registryAccess())).orElse(null);
         // A drone's outbox holds the drone's tag, and what else its body held goes to the main body: its body would be a second copy of those.
@@ -966,6 +967,7 @@ public final class Links {
             return Result.FAILED;
         }
         put.ifPresent(host -> Outboxes.settled(host.getUUID()));
+        put.ifPresent(host -> movesWithItsShip(host, leftOn));
         putDrone.ifPresent(again -> Outboxes.settled(again.getUUID()));
         // The row and the link have the new number, so a drone's end here keeps its row ({@link DroneRows#forget}).
         HeldOn heldOn = HeldOn.of(target);
@@ -1045,6 +1047,7 @@ public final class Links {
         // A starter shell beside the wreck and the wreck stand together, both raised to the world's bottom if the body fell out of it.
         LinkState.Place at = starter ? lostAt : place(player);
         ServerLevel shellLevel = player.serverLevel();
+        HeldOn leftOn = starter ? null : HeldOn.of(player);
         BodySnapshot taken = BodySnapshot.take(player);
         // A lost shell keeps what it paid into the Replicator queue. They go in its snapshot, so they are in the outbox before the job
         // ends: a crash at any point leaves them in one place or the other. The job ends with the wake, below.
@@ -1095,6 +1098,9 @@ public final class Links {
         }
         shell.ifPresent(host -> {
             Outboxes.settled(host.getUUID());
+            if (!lost) {
+                movesWithItsShip(host, leftOn);
+            }
             if (lost) {
                 // A drone body's own parts are only its look: its wreck leaves them out, and keeps all it held. A new starter shell's
                 // own parts go too, whatever the body: Wrecks.make leaves out what is built of IssuedParts.ofStarterShell.
@@ -1731,6 +1737,22 @@ public final class Links {
      * body held by none, leaves it settled. A hold listener that throws counts as one that refuses: logged, the body left free, and the
      * link goes on (as {@link #parkInPlaceOf}).
      */
+    /**
+     * A shell put back where the player left it (a hop or a wake), where a ship held them, is given the ship's speed at its spot
+     * ({@code ShipMotion.speedAt}, what a hold reads as the ship's): the rule's next pass takes it at rest on the deck, not at the deck's
+     * speed backwards so that it slid along the deck and off (known issue {@code shell-takeover-on-deck}). A ship not loaded here leaves it
+     * at rest, as before.
+     */
+    private static void movesWithItsShip(BodyHost body, @Nullable HeldOn heldOn) {
+        if (heldOn == null) {
+            return;
+        }
+        dev.ryanhcode.sable.sublevel.SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(body.level(), heldOn.ship());
+        if (ship != null) {
+            body.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(body.level(), ship, body.position()));
+        }
+    }
+
     private static void standOnItsShip(ServerPlayer player, @Nullable HeldOn heldOn) {
         if (heldOn == null) {
             return;
