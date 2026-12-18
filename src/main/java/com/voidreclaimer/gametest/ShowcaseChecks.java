@@ -10,6 +10,7 @@ import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -65,6 +66,8 @@ public final class ShowcaseChecks {
             java.util.Map<BlockPos, String> firstBlocks = blocks(site);
             build(helper, site, second -> {
                 String twice = census(site);
+                // Its ships go before the last check, failed or not: left loaded, they stayed listed after the batch (VR_LEFT_SHIPS).
+                removeShips(site);
                 helper.assertTrue(twice.equals(once), exhibit.id() + " built again is not the same:\n" + once + "\n" + twice + "\n" + differences(firstBlocks, blocks(site)));
                 helper.succeed();
             });
@@ -126,6 +129,20 @@ public final class ShowcaseChecks {
             }
         });
         return problems;
+    }
+
+    /** Removes the ships {@code site}'s exhibit built (named with its id after {@link ShowcaseBuilder#SHIP_PREFIX}), so none is left loaded after its batch. */
+    public static void removeShips(Site site) {
+        SubLevelContainer container = SubLevelContainer.getContainer(site.level());
+        if (container == null) {
+            return;
+        }
+        for (Object any : new ArrayList<>(container.getAllSubLevels())) {
+            if (any instanceof ServerSubLevel ship && !ship.isRemoved() && ship.getName() != null
+                    && ship.getName().startsWith(ShowcaseBuilder.SHIP_PREFIX + site.exhibit().id())) {
+                container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+            }
+        }
     }
 
     /** What an exhibit left in the world: its blocks, its tagged entities by kind, its ships. */

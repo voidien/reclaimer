@@ -1,13 +1,9 @@
 package com.voidreclaimer.gametest.debug;
 
 import com.voidreclaimer.debug.showcase.Exhibit;
-import com.voidreclaimer.debug.showcase.ShowcaseBuilder;
 import com.voidreclaimer.debug.showcase.Site;
+import com.voidreclaimer.gametest.ShowcaseChecks;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
-import java.util.ArrayList;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,7 +25,7 @@ public final class ShowcaseEarthAeroGameTests {
     public static void showcaseEarthAirship(GameTestHelper helper) {
         Exhibit exhibit = ShowcaseEarthGameTests.exhibit(helper, "earth_airship");
         Site site = ShowcaseEarthGameTests.site(helper, exhibit, Set.of());
-        Runnable undo = () -> removeShips(site);
+        Runnable undo = () -> ShowcaseChecks.removeShips(site);
         ShowcaseEarthGameTests.twice(helper, site, undo, () -> {
             undo.run();
             helper.succeed();
@@ -41,23 +37,10 @@ public final class ShowcaseEarthAeroGameTests {
     public static void showcaseEarthRover(GameTestHelper helper) {
         Exhibit exhibit = ShowcaseEarthGameTests.exhibit(helper, "earth_rover");
         Site site = ShowcaseEarthGameTests.site(helper, exhibit, Set.of());
-        Runnable undo = () -> removeShips(site);
+        Runnable undo = () -> ShowcaseChecks.removeShips(site);
         ShowcaseEarthGameTests.twice(helper, site, undo, () -> {
             undo.run();
             helper.succeed();
         });
-    }
-
-    private static void removeShips(Site site) {
-        SubLevelContainer container = SubLevelContainer.getContainer(site.level());
-        if (container == null) {
-            return;
-        }
-        for (Object any : new ArrayList<>(container.getAllSubLevels())) {
-            if (any instanceof ServerSubLevel ship && !ship.isRemoved() && ship.getName() != null
-                    && ship.getName().startsWith(ShowcaseBuilder.SHIP_PREFIX + site.exhibit().id())) {
-                container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-            }
-        }
     }
 }

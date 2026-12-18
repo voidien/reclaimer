@@ -6255,7 +6255,14 @@ public final class AeronauticsGameTests {
                     nameShip(server, space, pos);
                     var ship = shipNamed(space, pos);
                     dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -speed), new org.joml.Vector3d());
-                    helper.runAfterDelay(80, check);
+                    // The ship goes when the check ends, failed or not: left loaded, it stayed listed after the batch (VR_LEFT_SHIPS).
+                    helper.runAfterDelay(80, () -> {
+                        try {
+                            check.run();
+                        } finally {
+                            removeShip(server, space, pos);
+                        }
+                    });
                 });
             });
         });
