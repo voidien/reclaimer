@@ -89,6 +89,10 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.DOCKING_CLAMP.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.GRAVITY_GENERATOR.getId(), "gravity_generator", MachineScenes::gravityGenerator);
         helper.addStoryBoard(ModBlocks.HOLO_PROJECTOR.getId(), "holo_projector", MachineScenes::holoProjector);
+        // The ship cameras' three pieces in one scene (cam-help): each needs the others to show anything.
+        helper.addStoryBoard(ModBlocks.HULL_CAMERA.getId(), "camera_feed", MachineScenes::cameraFeed);
+        helper.addStoryBoard(ModBlocks.VIDEO_SCREEN.getId(), "camera_feed", MachineScenes::cameraFeed);
+        helper.addStoryBoard(com.voidreclaimer.registry.ModItems.FEED_CARD.getId(), "camera_feed", MachineScenes::cameraFeed);
         helper.addStoryBoard(ModBlocks.BLUEPRINT_PRINTER.getId(), "blueprint_printer", MachineScenes::blueprintPrinter);
     }
 }

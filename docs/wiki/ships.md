@@ -4,4 +4,6 @@ One mistake costs everyone time: Create Aeronautics' propellers and balloons nee
 
 A station is built the same way around a Station Core: sneak-use the core and everything connected becomes one floating station. Docking Clamps on a station hold a vessel that touches them level and square, and a Jump Drive takes a vessel back to a place it has been.
 
+To see around a vessel, put Hull Cameras on its hull: each looks out from the face you place it on and has a number of its own. Use a Feed Card on a camera to link the card, then on a Video Screen to show that camera there; the card keeps its camera, so one card sets up many screens. Screens side by side join into one picture, up to 8 wide and 6 high. With CC: Tweaked, a computer beside a screen can draw text, bars and lines over its picture, for everyone to see. At the Helm, the Step Through Cameras key steps through the vessel's cameras in full view, and with a HUD Link Mk II the card pins a panel of a feed on any wall, seen only by you. Cameras need no power. Hold W over any of the three for its Ponder scene.
+
 Take it slowly around vessels and stations: near them your speed is capped, and a hull hits hard.

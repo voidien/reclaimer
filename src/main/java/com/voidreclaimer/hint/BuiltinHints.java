@@ -29,6 +29,9 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> BELT_HOLD = key("belt_hold");
     public static final ResourceKey<Hint> IN_CLOUD = key("in_cloud");
     public static final ResourceKey<Hint> FIRST_LAUNCH = key("first_launch");
+    public static final ResourceKey<Hint> HULL_CAMERA = key("hull_camera");
+    public static final ResourceKey<Hint> VIDEO_SCREEN = key("video_screen");
+    public static final ResourceKey<Hint> FEED_CARD = key("feed_card");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -71,6 +74,11 @@ public final class BuiltinHints {
         // payload step 6 of 8 after 2 h 40 min with neither power nor pad begun, for nothing listed the parts in one place. It comes with
         // Starship, which also opens the Launch Controller, and is kept in the Journal; a world with a satellite up never shows it.
         map.put(FIRST_LAUNCH, new Hint(id(HintConditions.ALWAYS), Optional.of(id(HintConditions.FIRST_SATELLITE)), Optional.of(Milestones.STARSHIP), 100, 40));
+        // The ship cameras' three pieces (cam-help): nothing on the blocks says that the Feed Card is what joins them, so each card says
+        // it the first time its piece reaches the inventory, in the order a player most often makes them: camera, card, screen.
+        map.put(HULL_CAMERA, new Hint(id(HintConditions.HOLDS_HULL_CAMERA), Optional.empty(), Optional.empty(), 110, Hint.DEFAULT_SECONDS));
+        map.put(FEED_CARD, new Hint(id(HintConditions.HOLDS_FEED_CARD), Optional.empty(), Optional.empty(), 120, Hint.DEFAULT_SECONDS));
+        map.put(VIDEO_SCREEN, new Hint(id(HintConditions.HOLDS_VIDEO_SCREEN), Optional.empty(), Optional.empty(), 130, Hint.DEFAULT_SECONDS));
         return map;
     }
 

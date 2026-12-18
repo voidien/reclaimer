@@ -1153,6 +1153,70 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /**
+     * Structure {@code ponder/camera_feed.nbt}: a Hull Camera on a casing block, and four Video Screens on a wall facing Ponder's camera, joined here into one 2 by
+     * 2 picture (cam-help). Ponder's own level loads no camera feed ({@code CameraFeeds} draws only the player's world), so the screens show
+     * their "CAMERA n" text: the scene says what links what, not what a live picture looks like.
+     */
+    static void cameraFeed(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("camera_feed", "Watching a Hull Camera on a Video Screen");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos camera = util.grid().at(0, 1, 3);
+        scene.world().showSection(util.select().position(1, 1, 3), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(camera), Direction.EAST);
+        scene.world().modifyBlockEntityNBT(util.select().position(camera), com.voidreclaimer.shipcam.HullCameraBlockEntity.class,
+                tag -> tag.putInt("camera_id", 1));
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Hull Camera looks out from the face it is placed on. Each one has a number of its own").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(camera, Direction.WEST));
+        scene.idle(90);
+
+        net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.FEED_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(camera), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().withItem(card);
+        scene.overlay().showText(70).text("Use a Feed Card on the camera to link the card to it").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(camera));
+        scene.idle(80);
+
+        BlockPos bottomLeft = util.grid().at(3, 1, 1);
+        scene.world().showSection(util.select().position(bottomLeft), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(2, 1, 1, 3, 2, 1).substract(util.select().position(bottomLeft)), Direction.DOWN);
+        // Their join, as ScreenJoin leaves it: each screen keeps the joined screen's size and its own column and row, counted from the
+        // bottom-left as a viewer sees it (the wall faces north, toward Ponder's camera, so the viewer's right is west).
+        for (int x = 2; x <= 3; x++) {
+            for (int y = 1; y <= 2; y++) {
+                int column = 3 - x, row = y - 1;
+                scene.world().modifyBlockEntityNBT(util.select().position(x, y, 1), com.voidreclaimer.shipcam.VideoScreenBlockEntity.class, tag -> {
+                    tag.putInt("screen_wide", 2);
+                    tag.putInt("screen_high", 2);
+                    tag.putInt("screen_column", column);
+                    tag.putInt("screen_row", row);
+                });
+            }
+        }
+        scene.idle(15);
+        scene.overlay().showText(80).text("Video Screens side by side join into one picture, up to 8 wide and 6 high").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 2, 1), Direction.NORTH));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().blockSurface(bottomLeft, Direction.NORTH), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().withItem(card);
+        scene.world().modifyBlockEntityNBT(util.select().fromTo(2, 1, 1, 3, 2, 1), com.voidreclaimer.shipcam.VideoScreenBlockEntity.class,
+                tag -> tag.putInt("screen_feed", 1));
+        scene.overlay().showText(100).text("Use the linked card on a screen to show its camera there. The card keeps its camera, so one card sets up many screens")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bottomLeft, Direction.NORTH));
+        scene.idle(110);
+
+        scene.overlay().showText(90).text("With a HUD Link Mk II, the card used on a wall pins a panel of the feed there that only you see").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 1, 3)));
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
     /** Structure {@code ponder/terraforming_spire.nbt}: a Spire and its tower's frame, as {@code SpireTower} lays it out. */
     static void terraformingSpire(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

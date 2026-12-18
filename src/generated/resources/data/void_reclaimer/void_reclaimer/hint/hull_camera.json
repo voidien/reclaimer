@@ -1,0 +1,4 @@
+{
+  "order": 110,
+  "when": "void_reclaimer:holds_hull_camera"
+}
