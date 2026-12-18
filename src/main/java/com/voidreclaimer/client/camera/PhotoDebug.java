@@ -447,6 +447,8 @@ public final class PhotoDebug {
         // The ship this client flies the body relative to: flight is the client's, so a frame that should not be there shows here (finding 69).
         lines.add("Client: flies in " + com.voidreclaimer.flight.ShipFrame.readout(mc.player) + String.format(java.util.Locale.ROOT, "; moving %.2f b/s in it",
                 mc.player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(mc.player)).length() * 20.0));
+        // This client's reading of that frame's speed: the reading it flies by, the plain average, the fit's share and the pull (n1129f).
+        lines.add("Client: " + com.voidreclaimer.flight.FrameReport.frameLine(com.voidreclaimer.flight.FrameReport.facts(mc.player)).replaceFirst("^F", "f"));
         // What changed the body's speed between its own flight steps (finding 69's storm would have shown here).
         lines.add("Client: " + com.voidreclaimer.flight.OutsidePush.line(mc.player).replaceFirst("^P", "p"));
         // The last speed the server added to the body's own (a catch-up's kick); `debug flight` says when it was sent.
