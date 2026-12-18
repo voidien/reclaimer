@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.debug.RandomTickReadout;
+import com.voidreclaimer.debug.RandomTickWatch;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public final class ShipRandomTickGameTests {
         if (rule.get() == SPEED) {
             rule.set(3, level.getServer());
         }
+        RandomTickWatch.stop();
     }
 
     /**
@@ -88,12 +90,17 @@ public final class ShipRandomTickGameTests {
                     ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 3.5, y + 3, z + 0.5);
                     space.setBlock(aboard, WET, 3);
                     space.setBlock(ashore, WET, 3);
+                    // debug randomtick watch counts the same ticks, in the plot (backlog item n1201g-randomtick-count): read before it ends.
+                    String watchRefused = RandomTickWatch.arm(space, aboard, TICKS * 2, result -> {});
                     helper.runAfterDelay(TICKS, () -> {
                         List<String> seen = new ArrayList<>();
+                        int watched = RandomTickWatch.countSoFar();
+                        RandomTickWatch.stop();
                         int aboardNear = ticksSeen(space.getBlockState(aboard));
                         int ashoreNear = ticksSeen(space.getBlockState(ashore));
                         boolean tracked = ship.getTrackingPlayers().contains(player.getUUID());
                         seen.add("with a player near: " + aboardNear + " random ticks aboard (the player tracks the vessel: " + tracked + "), " + ashoreNear + " in the world");
+                        seen.add("debug randomtick watch counted " + watched + " aboard" + (watchRefused == null ? "" : " (refused: " + watchRefused + ")"));
                         // The readout (debug randomtick) on the same farmland, set wet again so it random ticks, while the player is near.
                         String name = player.getGameProfile().getName();
                         space.setBlock(aboard, WET, 3);
@@ -117,6 +124,7 @@ public final class ShipRandomTickGameTests {
                                 space.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
                                 space.setBlock(ashore.below(), Blocks.AIR.defaultBlockState(), 3);
                                 helper.assertTrue(aboardNear > 0, "the farmland aboard the vessel was never random ticked with a player near: " + seen);
+                                helper.assertTrue(watched == aboardNear, "debug randomtick watch's count aboard is not the farmland's own: " + seen);
                                 helper.assertTrue(ashoreNear > 0, "the world's farmland near a player was never random ticked, so the test shows nothing: " + seen);
                                 helper.assertTrue(stillThere, "the vessel went while no player was near, so its farmland could not tick: " + seen);
                                 helper.assertTrue(aboardAlone == 0, "the farmland aboard the vessel was random ticked with no player near: " + seen);
