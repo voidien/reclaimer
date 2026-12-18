@@ -130,6 +130,7 @@ class ArLayerCacheTest {
         assertTrue(ArGhosts.perFrame(new ArShape.Item(0, 0, 0, stone, 0.5)));
         assertTrue(ArGhosts.perFrame(new ArShape.Text(0, 0, 0, "hi", 1)));
         assertTrue(ArGhosts.perFrame(new ArShape.Mesh(List.of(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f))), "a mesh is not a unit mesh");
+        assertTrue(ArGhosts.perFrame(new ArShape.Feed(0, 0, 0, 1, 1.6)), "a feed has no instance mesh: kept, it would be neither drawn nor watched");
         for (ArShape.Form kept : List.<ArShape.Form>of(new ArShape.Box(0, 0, 0, 1, 1, 1), new ArShape.Sphere(0, 0, 0, 1))) {
             assertFalse(ArGhosts.perFrame(kept));
         }

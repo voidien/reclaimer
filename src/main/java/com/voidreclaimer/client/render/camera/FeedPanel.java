@@ -26,6 +26,8 @@ public final class FeedPanel {
     private static final float TEXT_HIGH = 0.12f, TEXT_WIDE = 0.8f, TAG_HIGH = 0.08f, TAG_MARGIN = 0.04f;
     /** In the world: how far in front of the picture its text floats, a share of the panel's height. */
     private static final float LIFT = 0.002f;
+    /** The least lift off the ground, in blocks, as a Video Screen's picture: less speckles at a distance in a 24-bit depth buffer. */
+    private static final float LEAST_LIFT = 0.005f;
 
     private FeedPanel() {}
 
@@ -43,6 +45,8 @@ public final class FeedPanel {
         Font font = Minecraft.getInstance().font;
         ResourceLocation[] pictures = pictures(key);
         int wide = right - left, high = bottom - top;
+        // A live picture is see-through where the camera saw only sky: on a dark ground, as in the world, it keeps its edge.
+        graphics.fill(left, top, right, bottom, DARK);
         if (pictures[0] != null) {
             // A framebuffer's rows run bottom up: v from 1 at the top to 0 at the bottom.
             graphics.blit(pictures[0], left, top, wide, high, 0f, 1f, 1, -1, 1, 1);
@@ -52,7 +56,6 @@ public final class FeedPanel {
             graphics.fill(left + 2, top + 2, left + 5 + font.width(tag), top + 3 + font.lineHeight, TAG_BACKGROUND);
             graphics.drawString(font, tag, left + 4, top + 3, TAG_COLOUR, false);
         } else {
-            graphics.fill(left, top, right, bottom, DARK);
             Component text = Component.translatable("screen.void_reclaimer.video_screen.camera", camera);
             graphics.drawString(font, text, left + (wide - font.width(text)) / 2, top + (high - font.lineHeight) / 2 + 1, TEXT_COLOUR, false);
         }
@@ -89,7 +92,7 @@ public final class FeedPanel {
         if (picture != null) {
             boolean bottomUp = pictures[0] != null;
             float vBottom = bottomUp ? 0f : 1f, vTop = bottomUp ? 1f : 0f;
-            float lift = LIFT * high / 2;
+            float lift = lift(high) / 2;
             VertexConsumer quad = out.getBuffer(through ? RenderType.textSeeThrough(picture) : RenderType.text(picture));
             quad.addVertex(face, left, bottom, lift).setColor(argb).setUv(0f, vBottom).setLight(LightTexture.FULL_BRIGHT);
             quad.addVertex(face, right, bottom, lift).setColor(argb).setUv(1f, vBottom).setLight(LightTexture.FULL_BRIGHT);
@@ -99,14 +102,19 @@ public final class FeedPanel {
                 Component tag = Component.translatable("screen.void_reclaimer.video_screen.sensor");
                 float scale = Math.min(TAG_HIGH * high / font.lineHeight, TEXT_WIDE * wide / Math.max(1, font.width(tag)));
                 float margin = TAG_MARGIN * Math.min(wide, high);
-                Matrix4f at = new Matrix4f(face).translate(left + margin, top - margin, LIFT * high).scale(scale, -scale, scale);
+                Matrix4f at = new Matrix4f(face).translate(left + margin, top - margin, lift(high)).scale(scale, -scale, scale);
                 font.drawInBatch(tag, 0f, 0f, TAG_COLOUR, false, at, out, mode, TAG_BACKGROUND, LightTexture.FULL_BRIGHT);
             }
             return;
         }
         Component text = Component.translatable("screen.void_reclaimer.video_screen.camera", camera);
         float scale = Math.min(TEXT_HIGH * Math.min(wide, high) / font.lineHeight, TEXT_WIDE * wide / Math.max(1, font.width(text)));
-        Matrix4f at = new Matrix4f(face).translate(0, 0, LIFT * high).scale(scale, -scale, scale);
+        Matrix4f at = new Matrix4f(face).translate(0, 0, lift(high)).scale(scale, -scale, scale);
         font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight / 2f, TEXT_COLOUR, false, at, out, mode, 0, LightTexture.FULL_BRIGHT);
+    }
+
+    /** How far text stands off a panel {@code high} blocks high; its picture stands half as far. */
+    private static float lift(float high) {
+        return Math.max(LIFT * high, LEAST_LIFT);
     }
 }
