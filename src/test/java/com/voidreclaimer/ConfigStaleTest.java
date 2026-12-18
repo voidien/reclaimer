@@ -131,7 +131,7 @@ class ConfigStaleTest {
     }
 
     /** The path and default type of every option whose default is not a number, a yes-or-no or a named choice. */
-    private static void unheld(UnmodifiableConfig level, List<String> path, List<String> into) {
+    static void unheld(UnmodifiableConfig level, List<String> path, List<String> into) {
         for (Map.Entry<String, Object> entry : level.valueMap().entrySet()) {
             List<String> at = new ArrayList<>(path);
             at.add(entry.getKey());
@@ -145,7 +145,7 @@ class ConfigStaleTest {
     }
 
     /** The path and default of every option whose default is a number, a yes-or-no or a named choice ({@code named} takes those paths). */
-    private static void defaults(UnmodifiableConfig level, List<String> path, Map<String, String> into, Set<String> named) {
+    static void defaults(UnmodifiableConfig level, List<String> path, Map<String, String> into, Set<String> named) {
         for (Map.Entry<String, Object> entry : level.valueMap().entrySet()) {
             List<String> at = new ArrayList<>(path);
             at.add(entry.getKey());
@@ -161,8 +161,13 @@ class ConfigStaleTest {
     }
 
     private static Map<String, String> snapshot() throws IOException {
+        return snapshot(SNAPSHOT);
+    }
+
+    /** The {@code path=default} lines of the snapshot at {@code resource}, a test resource. */
+    static Map<String, String> snapshot(String resource) throws IOException {
         Map<String, String> snapshot = new TreeMap<>();
-        try (InputStream in = ConfigStaleTest.class.getResourceAsStream(SNAPSHOT)) {
+        try (InputStream in = ConfigStaleTest.class.getResourceAsStream(resource)) {
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.isBlank() && !line.startsWith("#")) {
                     int equals = line.indexOf('=');

@@ -111,6 +111,49 @@ class Problems(unittest.TestCase):
         self.assertIn(('TOGGLES.get("wearSwarm")', 'false'), check.entries(with_entry))
 
 
+CLIENT_CONFIG = '''public final class ClientConfig {
+    static {
+        BUILDER.push("sensor");
+        COCKPIT_CAMERA = BUILDER.comment("The camera.")
+                .define("cockpitCamera", true);
+        BUILDER.pop();
+    }
+}
+'''
+CLIENT_STALE = '''    public static List<ConfigStale.ChangedFlag> changedFlags() {
+        return List.of(new ConfigStale.ChangedFlag(ClientConfig.COCKPIT_CAMERA, false, "2026-12-18"));
+    }
+'''
+
+
+class TheClientConfig(unittest.TestCase):
+    """The client config's snapshot is held against ClientConfigStale's lists, whose entries name ClientConfig fields."""
+
+    def test_a_client_entry_counts_and_a_missing_one_names_the_client_list(self):
+        change = diff('-sensor.cockpitCamera=false', '+sensor.cockpitCamera=true')
+        self.assertEqual(([], []), check.problems(change, CLIENT_CONFIG, CLIENT_STALE, 'ClientConfig', 'ClientConfigStale'))
+        missing, unsure = check.problems(change, CLIENT_CONFIG, 'return List.of();', 'ClientConfig', 'ClientConfigStale')
+        self.assertEqual([], unsure)
+        self.assertEqual(1, len(missing))
+        self.assertIn('new ConfigStale.ChangedFlag(ClientConfig.COCKPIT_CAMERA, false, "<today>") to ClientConfigStale.changedFlags()', missing[0])
+
+    def test_a_common_entry_does_not_count_for_the_client(self):
+        self.assertEqual([], check.entries(CLIENT_STALE))
+        self.assertEqual([('COCKPIT_CAMERA', 'false')], check.entries(CLIENT_STALE, 'ClientConfig'))
+
+    def test_the_real_client_files_map(self):
+        root = HERE.parent
+        snapshot_path, config_path, stale_path, owner, _ = check.SETS[1]
+        paths, names = check.fields_by_name((root / config_path).read_text(encoding='utf-8'))
+        self.assertTrue((root / stale_path).exists())
+        self.assertEqual([], [field for field, _ in check.entries((root / stale_path).read_text(encoding='utf-8'), owner)
+                              if field not in set(paths.values())])
+        snapshot = [line.split('=', 1)[0] for line in (root / snapshot_path).read_text(encoding='utf-8').splitlines()
+                    if '=' in line and not line.startswith('#')]
+        self.assertTrue(snapshot)
+        self.assertEqual([], [path for path in snapshot if path not in paths], 'client options the parser cannot place')
+
+
 class TheRealFiles(unittest.TestCase):
     """The parser keeps up with the real Config.java: every field ConfigStale names is found at a path, and nearly every snapshot line."""
 
@@ -165,6 +208,21 @@ class OnARepository(unittest.TestCase):
         self.write(check.STALE, STALE.replace('List.of(new ChangedFlag(Config.STATION_ON, false, "2026-11-13"))',
                                               'List.of(new ChangedFlag(Config.STATION_ON, false, "2026-11-13"), '
                                               'new ChangedFlag(Config.WEAR_ON, true, "2026-11-29"))'))
+        result = self.run_tool()
+        self.assertEqual(0, result.returncode, result.stdout)
+
+    def test_a_client_default_changed_with_no_entry_fails_until_its_entry_is_added(self):
+        snapshot, config_path, stale_path, _, _ = check.SETS[1]
+        self.write(config_path, CLIENT_CONFIG)
+        self.write(stale_path, 'return List.of();')
+        self.write(snapshot, 'sensor.cockpitCamera=false\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'client')
+        self.write(snapshot, 'sensor.cockpitCamera=true\n')
+        result = self.run_tool()
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn('FAIL: sensor.cockpitCamera', result.stdout)
+        self.write(stale_path, CLIENT_STALE)
         result = self.run_tool()
         self.assertEqual(0, result.returncode, result.stdout)
 
