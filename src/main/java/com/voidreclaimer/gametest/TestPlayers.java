@@ -436,4 +436,23 @@ public final class TestPlayers {
         MADE_BY.remove(player.getUUID());
         player.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(reason));
     }
+
+    /**
+     * Breaks the main body waiting in {@code player}'s link as {@code link break-home} does ({@link com.voidreclaimer.debug.HomeBreak}):
+     * it can't be read until {@link #mendHome}. Fails the test if the command refuses (no link, already broken). Gives back the broken
+     * tag, for a test that checks it is kept as it was (n1121b-homebreak-helper: the hop tests broke it by hand, each its own way).
+     */
+    public static CompoundTag breakHome(GameTestHelper helper, ServerPlayer player) {
+        helper.assertTrue(com.voidreclaimer.debug.HomeBreak.breakHome(homeSource(player), player) == 1, "break-home refused");
+        return player.getData(com.voidreclaimer.registry.ModAttachments.LINK).link().orElseThrow().home().copy();
+    }
+
+    /** Mends what {@link #breakHome} broke, as {@code link mend-home} does; fails the test unless the main body can be read again. */
+    public static void mendHome(GameTestHelper helper, ServerPlayer player) {
+        helper.assertTrue(com.voidreclaimer.debug.HomeBreak.mendHome(homeSource(player), player) == 1, "mend-home refused");
+    }
+
+    private static net.minecraft.commands.CommandSourceStack homeSource(ServerPlayer player) {
+        return player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+    }
 }

@@ -222,14 +222,8 @@ public final class DroneHopGameTests {
             // A gone mod's item waiting in the drone body: it rides into the shell as saved (extensibility rule 9).
             CompoundTag gone = UnreadReadout.unreadableItem(false);
             Bodies.store(player, Bodies.data(player).plusUnreadPending(List.of(gone)));
-            LinkState good = Links.state(player);
-            LinkState.Link link = good.link().orElseThrow();
-            CompoundTag damaged = link.home().copy();
-            damaged.remove("body");
-            CompoundTag kept = damaged.copy();
-            LinkState broken = good.withLink(new LinkState.Link(link.shell(), link.epoch(), damaged, link.from(), link.seat(), link.since(), link.shielded(),
-                    link.seatEnd(), link.drone()));
-            player.setData(ModAttachments.LINK, broken);
+            CompoundTag kept = TestPlayers.breakHome(helper, player);
+            LinkState broken = Links.state(player);
             java.util.Map<String, Integer> homeHolds = ItemCensus.inLink(player).counts();
             Vec3 at = player.position();
             List<String> heard = List.copyOf(scene.events());
@@ -408,12 +402,7 @@ public final class DroneHopGameTests {
                     .thenExecute(() -> {
                         player.getInventory().setItem(1, new ItemStack(Items.GOLD_INGOT, 2));
                         Bodies.store(player, Bodies.data(player).plusUnreadPending(List.of(UnreadReadout.unreadableItem(false))));
-                        LinkState good = Links.state(player);
-                        LinkState.Link link = good.link().orElseThrow();
-                        CompoundTag damaged = link.home().copy();
-                        damaged.remove("body");
-                        player.setData(ModAttachments.LINK, good.withLink(new LinkState.Link(link.shell(), link.epoch(), damaged, link.from(), link.seat(),
-                                link.since(), link.shielded(), link.seatEnd(), link.drone())));
+                        TestPlayers.breakHome(helper, player);
                         helper.assertTrue(Links.hop(player, shell) == Links.Result.LINKED, "no hop from the stuck drone body to the shell");
                         RestartTests.crash();
                     });

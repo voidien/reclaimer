@@ -7,7 +7,6 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.IssuedParts;
-import com.voidreclaimer.debug.HomeBreak;
 import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.RestartTests;
@@ -30,7 +29,6 @@ import com.voidreclaimer.space.SpawnHandler;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -62,10 +60,6 @@ public final class LostUnreadableHomeGameTests {
     private static final Vec3 AWAY = new Vec3(0.0, 0.0, 4.0);
 
     private LostUnreadableHomeGameTests() {}
-
-    private static CommandSourceStack source(ServerPlayer player) {
-        return player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
-    }
 
     /** A player linked, with no seat, to a Drone shell carrying cobblestone, and a Mech main body: both bodies have something in them. */
     private static void linked(GameTestHelper helper, BlockPos origin, TestBody test) {
@@ -200,7 +194,7 @@ public final class LostUnreadableHomeGameTests {
         linked(helper, new BlockPos(731_000, 80, 0), (player, level, lost) -> {
             ItemCensus carried = ItemCensus.of(player);
             int issue = IssuedParts.current(player);
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             CompoundTag broken = Links.state(player).link().orElseThrow().home();
             ItemCensus home = ItemCensus.inLink(player);
             Vec3 where = player.position();
@@ -246,7 +240,7 @@ public final class LostUnreadableHomeGameTests {
                         helper.assertTrue(Links.wake(player) == Links.Result.HOME_UNREADABLE, "woke into a main body nobody can read");
                         // One of the starter shell's parts taken off into its hold: still marked, left in the shell by the wake.
                         player.getInventory().setItem(1, markedPart(issue));
-                        helper.assertTrue(HomeBreak.mendHome(source(player), player) == 1, "mend-home refused");
+                        TestPlayers.mendHome(helper, player);
                         helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "the mended main body did not wake");
                         helper.assertTrue(level.getEntity(fresh[0]) instanceof BodyHost left && left.role() == HostRole.SHELL, "the starter shell was not left in the world");
                         since[0] = helper.getTick();
@@ -282,7 +276,7 @@ public final class LostUnreadableHomeGameTests {
         linked(helper, new BlockPos(732_000, 80, 0), (player, level, lost) -> {
             int issue = IssuedParts.current(player);
             LinkState.Place from = Links.state(player).link().orElseThrow().from();
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             CompoundTag broken = Links.state(player).link().orElseThrow().home();
             int heard = eventCount(player);
             player.hurt(level.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
@@ -317,7 +311,7 @@ public final class LostUnreadableHomeGameTests {
             UUID droneId = drone.getUUID();
             int issue = IssuedParts.current(player);
             helper.assertTrue(Links.hop(player, drone) == Links.Result.LINKED, "no hop to the drone");
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             CompoundTag broken = Links.state(player).link().orElseThrow().home();
             UUID shell = scene.first();
             helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(shell)) == Links.Result.LINKED, "no hop from the stuck drone body to a shell");
@@ -358,7 +352,7 @@ public final class LostUnreadableHomeGameTests {
     public static void twoLossesInOneTickLeaveOneWreckAndOneStarterShell(GameTestHelper helper) {
         linked(helper, new BlockPos(734_000, 80, 0), (player, level, lost) -> {
             int issue = IssuedParts.current(player);
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             CompoundTag broken = Links.state(player).link().orElseThrow().home();
             int heard = eventCount(player);
             player.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
@@ -389,7 +383,7 @@ public final class LostUnreadableHomeGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aStarterShellLostLeavesItsOwnPartsOutAndTheNextWithinASecondStartsAtTheSpawn(GameTestHelper helper) {
         linked(helper, new BlockPos(735_000, 80, 0), (player, level, lost) -> {
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             int heard = eventCount(player);
             UUID[] first = new UUID[1];
             var said = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
@@ -449,7 +443,7 @@ public final class LostUnreadableHomeGameTests {
             LinkState.Place inside = new LinkState.Place(space.dimension(), hole.centre().add(0.0, 0.0, hole.edge() * 0.5), 0f, 0f);
             player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(link.shell(), link.epoch(), link.home(), inside, link.seat(),
                     link.since(), link.shielded(), link.seatEnd(), link.drone(), link.aboard())));
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             int heard = eventCount(player);
             UUID[] fresh = new UUID[1];
             player.hurt(level.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
@@ -489,7 +483,7 @@ public final class LostUnreadableHomeGameTests {
         Vec3 inReach = hole.centre().add((hole.edge() + hole.reach()) * 0.5, 0.0, 0.0);
         TestAreas.inEntityTickingArea(helper, space, BlockPos.containing(inReach), 1, () -> linked(helper, new BlockPos(738_000, 80, 0), (player, level, lost) -> {
             LinkState.Place from = Links.state(player).link().orElseThrow().from();
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             player.teleportTo(space, inReach.x, inReach.y, inReach.z, 0f, 0f);
             player.hasChangedDimension();
             player.invulnerableTime = 0;
@@ -542,7 +536,7 @@ public final class LostUnreadableHomeGameTests {
             Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
             player.getInventory().clearContent();
             helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
-            helper.assertTrue(HomeBreak.breakHome(source(player), player) == 1, "break-home refused");
+            TestPlayers.breakHome(helper, player);
             // Vanilla leaves a player invulnerable until the client says it has changed dimension, and a test player never says so.
             player.hasChangedDimension();
             player.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
