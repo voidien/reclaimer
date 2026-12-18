@@ -178,7 +178,7 @@ A computer sets a Chemical, Ion or RCS Thruster's or a Bio Engine's power with C
 | | `setTurn(pitch, yaw, roll)` | orders a turn, each -1 to 1 as a Helm's axes (nose up, turn left, roll right) in the frame of a Helm facing the ship's own north; out of range is clamped to -1 or 1, not a number is an error. It holds until `release()` or the computer goes (or reboots), through the same rules as a Helm's order (its energy, the `gyroscopeTurn` switch, the rate, the reserve to stop, here on its own energy); a Helm steers with the other gyroscopes. No redstone |
 | | `release()` | gives it back to a Helm; true when this computer held it |
 | Bio Engine | the same functions as a Chemical Thruster | it is one, with its own fuels, and it only fires on ruined Earth |
-| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure (`getThrust()` by a computer's share) |
+| Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure (`getThrust()` by a computer's share; the goggles show the same, as the share is sent to every client) |
 | | `setPower(power)`, `setPowerNormalized(share)` | scales its push from none to full while the computer holds it (a whole 0 to 15, or 0 to 1; out of range is clamped, as the thrusters' is); with no computer it pushes fully, as always. No redstone |
 | | `getPower()` | the share it pushes with now, 0 to 15 (15 with no computer) |
 | | `release()` | gives the full push back; true when this computer held it |
@@ -1164,7 +1164,7 @@ A handle keeps working once got: if the display can no longer be reached (the Mk
 | Function | Returns |
 |---|---|
 | `getType()` | its kind, as its `display_target` id: `"void_reclaimer:world"`, `"void_reclaimer:hud"`, `"void_reclaimer:holo_projector"` |
-| `getCapabilities()` | `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = {}` (none yet), `public = false` |
+| `getCapabilities()` | `{ dimensions, kinds, frames, units, events, public }`; the world's: `dimensions = 3`, `kinds = { "box", "sphere", "cylinder", "line", "arrow", "text", "mesh", "block", "item" }`, `frames = { "world", "body", "head", "vessel" }`, `units = { "blocks" }`, `events = { "display_look", "display_click" }`, `public = false` |
 | `getSize()` | its size, or `nil` where it has none: the world's is `nil`, the HUD's `{ rows, gauges }` |
 | `getLimits()` | the world's: `{ objects, triangles, layers, rate, distance }`; the HUD's below |
 | `setLayer(name[, options])` | makes the layer, or changes the options given; options left out keep their values (a new layer: in the world, at 0, 0, 0, unturned, scale 1, shown). `frame`: `"world"` (`x, y, z` world coordinates), `"body"` (an offset from the player, turning with the body's yaw), `"head"` (an offset that turns with the look) or `"vessel"` (`vessel`, a vessel's `id` as the Vessel Sensor gives it, by default the vessel the computer is on; `vessel = false` goes back to that; `x, y, z` in the vessel's blocks). `yaw`, `pitch`, `roll` in degrees, `scale`, `shown` (`false` hides the layer and keeps it). `keepPlace`, `keepTurn`, `keepWorld` (booleans, false): when the call moves an existing layer to another frame (another word, `"body"` to `"head"`, another vessel), the layer stays where it is in the world (`keepPlace`), keeps how it is turned in the world (`keepTurn`) or both (`keepWorld`), worked out from where the player's body, head or the vessel is at that moment; a place or turn the call gives wins, field by field; with no frame change, or on a layer the call makes, a keep does nothing, and without one a frame change keeps the layer's numbers, read in the new frame. Its scale is kept. `false` and `"unsupported"` (a frame the display does not list), `"no_vessel"` (a vessel's frame on a computer on no vessel, or a keep whose old or new vessel is not in the player's world), `"too_many_layers"`, `"bad_layer"` (an option of the wrong type, a place past 30,000,000, a scale not above 0 or past 512), `"unnamed"`, `"bad_name"` (over 32 characters) |
@@ -1182,7 +1182,7 @@ A world object is a table: `kind` and its own fields, places in its layer's fram
 - `text`: `text` (1 to 64 characters, drawn plain), `size` (0.5 blocks tall), facing the viewer.
 - `mesh`: `triangles`, a list of nine numbers a triangle (its corners' `x, y, z`).
 - `block`: a ghost block, `id` (such as `"minecraft:oak_stairs"`) and `state` (`{ facing = "north", half = "top" }`). `item`: a ghost item, `id` and `size` (0.5).
-- Every kind: `colour` (`0xRRGGBB`, `"#RRGGBB"` or a dye name; white), `alpha` (0 to 1: 0.5 for a block or item, else 1), `through` (drawn through blocks; false: hidden behind them) and `interact` (false; its events come in a later update).
+- Every kind: `colour` (`0xRRGGBB`, `"#RRGGBB"` or a dye name; white), `alpha` (0 to 1: 0.5 for a block or item, else 1), `through` (drawn through blocks; false: hidden behind them) and `interact` (false; true: the player can look at it and click it, below).
 
 Sizes, radii, widths, text and item sizes and a layer's scale are above 0 and at most 512; a field of the wrong type, no `kind`, an alpha outside 0 to 1 or text past 64 characters is `"bad_object"`, not cut.
 
@@ -1196,6 +1196,19 @@ local ok, why = world.put("port", "label", { kind = "text", y = 2.5, text = "Doc
 if not ok then print("AR: " .. why) end
 -- Docked: the marker follows the body from here on, without a jump
 world.setLayer("port", { frame = "body", keepWorld = true })
+```
+
+**Look and click.** An object put with `interact = true` hears the player it is drawn for. When that player's look lands on one (the nearest, if several; one that is not `through` only when no block is in front of it), the computer that drew it gets `display_look, "world", layer, id, player, x, y, z`: the player's name and where the look met the object, in its layer's frame (the layer's place, turn and scale undone). When the look moves to another object it gets another; when it leaves all of this computer's objects, `display_look, "world", nil, nil, player`. When the player presses use (right-click) while looking at one, `display_click, "world", layer, id, player, x, y, z`, and the click does nothing else in the world. Holding use down clicks again about four times a second, as vanilla's use key repeats, so a program that toggles something on a click should ignore a click that comes within a third of a second of the last one. Only the player the computer draws for counts, as far as objects are drawn (`cc.arDistance`); the server checks each look and click against what it knows, so a look is a few ticks late at most, and a few a second at most.
+
+```lua
+-- A button floating by the airlock: click it to cycle the doors
+local world = display.get("world")
+world.setLayer("ui", { x = 120, y = 64, z = -40 })
+world.put("ui", "cycle", { kind = "box", w = 1, h = 0.5, d = 0.1, colour = "orange", interact = true })
+while true do
+  local _, name, layer, id, player = os.pullEvent("display_click")
+  if name == "world" and id == "cycle" then redstone.setOutput("back", not redstone.getOutput("back")) end
+end
 ```
 
 ### A Holo Projector as a display

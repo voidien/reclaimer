@@ -2415,6 +2415,15 @@ public final class HeldPlayerGameTests {
                 // would be inside the ladder's slab (the block's east 3/16) and stop at the next ladder up. It walks in as a vanilla mob does.
                 HeldDecks.heldAt(space, deck, pig, deck.local(-0.6, 0.0, 0.0));
                 double[] above = new double[70];
+                // Its climb sounds as vanilla's does, a ladder step a block (L38): counted near the pig, in a batch of its own.
+                int[] ladderSteps = {0};
+                java.util.function.Consumer<net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition> listen = event -> {
+                    if (event.getLevel() == space && event.getSound() != null && event.getSound().is(net.minecraft.sounds.SoundEvents.LADDER_STEP.getLocation())
+                            && event.getPosition().distanceTo(pig.position()) < 2.0) {
+                        ladderSteps[0]++;
+                    }
+                };
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(listen);
                 helper.runAfterDelay(10, () -> {
                     Holds.walk(pig, new Vec3(0.1, 0.0, 0.0));
                     tick(helper, 0, 70, at -> {
@@ -2432,6 +2441,8 @@ public final class HeldPlayerGameTests {
                         String facts = String.format(Locale.ROOT, "climbed %.4f a tick to %.3f, then slid at most %.4f a tick, at %.4f, standing %s",
                                 pace, above[24], fastest, above[69], hold != null && hold.grounded);
                         VoidReclaimer.LOGGER.info("HOLD mob ladder: {}", facts);
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listen);
+                        helper.assertTrue(ladderSteps[0] >= 1, "the pig climbed " + facts + " with " + ladderSteps[0] + " ladder step sounds, not one or more");
                         if (hold != null) {
                             Holds.release(pig);
                         }

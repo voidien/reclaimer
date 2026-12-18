@@ -35,6 +35,7 @@ public final class FrameCost {
 
     // Render stages (RenderLevelStageEvent), drawn in the world.
     public static final String AR_STAGE = "render/ar/ArRenderer stage";
+    public static final String AR_PICK_TICK = "render/ar/ArPicker tick";
     /** The AR layers' meshes built again in a frame as their shapes changed, inside {@link #AR_STAGE} (the {@code ar-cache-rebuilds} PR). */
     public static final String AR_BUILD = "render/ar/ArRenderer builds in stage";
     /** Their uploads to the graphics card alone, inside {@link #AR_BUILD}: what a rebuild costs beyond writing the vertices. */
@@ -301,7 +302,7 @@ public final class FrameCost {
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
-            AR_STAGE, AR_BUILD, AR_UPLOAD, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR,
