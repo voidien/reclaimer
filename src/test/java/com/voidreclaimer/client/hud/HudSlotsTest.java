@@ -31,12 +31,12 @@ class HudSlotsTest {
     /**
      * The warning band over the body's cluster at its tallest while flying (the UI redo, 2026-12-11), lowest first: the flight's "LOW
      * POWER" or "THRUSTERS OFF" (one row on any GUI, {@code LowPowerWordTest}, {@code ThrustersOffWordTest}), the tether (one row on any
-     * GUI, {@code HudShortFormsTest}), the black hole row, then the G-force meter. At a Helm the vessel's cluster says the black hole for
+     * GUI, {@code HudShortFormsTest}), the black hole row, the collision warning ({@link ClosingHudLine}, one row), then the G-force meter. At a Helm the vessel's cluster says the black hole for
      * the vessel, and a rider has no flight word ({@link #WARNING_BAND_SEATED}).
      */
-    private static final int[] WARNING_BAND = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
-    /** The warning band at its tallest at a Helm: the tether, then the G-force meter. */
-    private static final int[] WARNING_BAND_SEATED = {HudPiece.ROW, GForceHudLine.HEIGHT};
+    private static final int[] WARNING_BAND = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
+    /** The warning band at its tallest at a Helm: the tether, the collision warning, then the G-force meter. */
+    private static final int[] WARNING_BAND_SEATED = {HudPiece.ROW, HudPiece.ROW, GForceHudLine.HEIGHT};
     /** The dust meter with the four built-in kinds, at the top of the body's cluster. */
     private static final int METER_KINDS = 4;
     /**
