@@ -151,4 +151,88 @@ class SensorPictureMathTest {
         }, List.of());
         assertEquals(7 * (airReads[0] / 4), solidReads[0], "a sample in rock reads itself and its six sides, no more; in air it reads its column's three");
     }
+
+    /** A world for the section reader: solid on a slanted pattern where y is 0 or more, nothing below. */
+    private static boolean pattern(int x, int y, int z) {
+        return y >= 0 && Math.floorMod(x + 2 * y + 3 * z, 7) == 0;
+    }
+
+    @Test
+    void theSectionReaderReadsEachBlockOfItsOwnSectionAndLooksEachUpOnce() {
+        int[] lookups = {0};
+        SensorPictureMath.SectionSource source = (sx, sy, sz) -> {
+            lookups[0]++;
+            return sy < 0 ? null : (x, y, z) -> pattern(sx * 16 + x, sy * 16 + y, sz * 16 + z);
+        };
+        SensorPictureMath.SectionBlocks blocks = new SensorPictureMath.SectionBlocks(source);
+        // Every block of one section: one lookup.
+        for (int x = 16; x < 32; x++) {
+            for (int y = 0; y < 16; y++) {
+                for (int z = -16; z < 0; z++) {
+                    assertEquals(pattern(x, y, z), blocks.solid(x, y, z), x + " " + y + " " + z);
+                }
+            }
+        }
+        assertEquals(1, lookups[0], "a section is looked up once while the reads stay in it");
+        assertEquals(1, blocks.lookups());
+        assertFalse(blocks.empty(1, 0, -1), "the section just read holds blocks");
+        assertEquals(1, lookups[0], "asking whether it is empty looks nothing up again");
+        // Across sections on every axis and both sides of zero, each block reads as its own section has it.
+        for (int x = -20; x <= 20; x += 3) {
+            for (int y = -20; y <= 20; y += 3) {
+                for (int z = -20; z <= 20; z += 3) {
+                    assertEquals(pattern(x, y, z), blocks.solid(x, y, z), x + " " + y + " " + z);
+                }
+            }
+        }
+        assertTrue(blocks.empty(0, -1, 0), "a section the source has nothing in is empty");
+        assertFalse(blocks.solid(0, -7, 0));
+        // The picture reads the same through it as straight from the world.
+        CameraBenchMath.View view = SensorPictureMath.view(0.5, 4.5, 0.5, FOV);
+        SensorPictureMath.SectionBlocks fresh = new SensorPictureMath.SectionBlocks(source);
+        List<CameraBenchMath.Point> direct = SensorPictureMath.world(view, NORTH, 40, SensorPictureMathTest::pattern, List.of());
+        assertEquals(direct, SensorPictureMath.world(view, NORTH, 40, fresh, fresh, List.of()));
+        assertFalse(direct.isEmpty());
+    }
+
+    @Test
+    void thePicturesTwoTexturesTakeTurnsAndTheSamePictureIsNotUploaded() {
+        SensorPictureMath.Swap swap = new SensorPictureMath.Swap();
+        assertEquals(-1, swap.shown(), "nothing shown before the first picture");
+        assertEquals(0, swap.next(new int[] {1, 2}));
+        assertEquals(-1, swap.next(new int[] {1, 2}), "the picture shown already is not uploaded");
+        assertEquals(0, swap.shown());
+        assertEquals(1, swap.next(new int[] {1, 3}), "a new picture goes into the other texture");
+        assertEquals(1, swap.shown());
+        assertEquals(0, swap.next(new int[] {1, 2}), "and the next back into the first");
+        swap.reset();
+        assertEquals(-1, swap.shown());
+        assertEquals(0, swap.next(new int[] {1, 2}), "after the textures are let go, the same picture is uploaded again");
+    }
+
+    @Test
+    void sectionsOutOfViewAreNotAskedAboutAndThePictureIsTheSame() {
+        // A scattered world: the picture with the sections out of view skipped is the picture with every section read, whichever way it looks.
+        CameraBenchMath.Blocks scattered = (x, y, z) -> Math.floorMod(x * 7 + y * 13 + z * 5, 11) < 3;
+        CameraBenchMath.View view = SensorPictureMath.view(3.2, 70.6, -5.9, FOV);
+        for (Quaternionf turn : List.of(NORTH, CameraFeedRules.rotation(0f, 0f, 0f), CameraFeedRules.rotation(90f, 40f, 0f),
+                CameraFeedRules.rotation(-135f, -70f, 30f), CameraFeedRules.rotation(200f, 85f, -60f))) {
+            List<CameraBenchMath.Point> all = SensorPictureMath.world(view, turn, 48, scattered, (sx, sy, sz) -> false, List.of(), false);
+            List<CameraBenchMath.Point> culled = SensorPictureMath.world(view, turn, 48, scattered, (sx, sy, sz) -> false, List.of(), true);
+            assertFalse(all.isEmpty());
+            assertEquals(all, culled, "skipping sections out of view loses nothing seen");
+        }
+        // Looking north from the origin, no section wholly behind the camera (z 16 and on) or wholly beside the view is asked about.
+        CameraBenchMath.View origin = SensorPictureMath.view(0.5, 0.5, 0.5, FOV);
+        List<int[]> asked = new ArrayList<>();
+        SensorPictureMath.world(origin, NORTH, 64, (x, y, z) -> false, (sx, sy, sz) -> {
+            asked.add(new int[] {sx, sy, sz});
+            return true;
+        }, List.of());
+        assertFalse(asked.isEmpty());
+        assertTrue(asked.stream().allMatch(a -> a[2] <= 0), "no section behind the camera is asked about");
+        assertTrue(asked.stream().noneMatch(a -> a[2] == -1 && Math.abs(a[0]) >= 3), "nor one far off to the side close by");
+        assertTrue(asked.stream().noneMatch(a -> a[2] == -1 && Math.abs(a[1]) >= 3), "nor one far above or below close by");
+        assertTrue(asked.stream().anyMatch(a -> a[0] == 0 && a[1] == 0 && a[2] == -4), "one ahead is");
+    }
 }

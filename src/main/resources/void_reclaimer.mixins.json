@@ -89,6 +89,7 @@
   "client": [
     "AmbientBiomesMixin",
     "ClientSubLevelPoseLagMixin",
+    "ClientAckHoldMixin",
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",

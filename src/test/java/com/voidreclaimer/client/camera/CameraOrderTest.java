@@ -26,4 +26,17 @@ class CameraOrderTest {
             assertTrue(orbit.ordinal() < roll.ordinal(), "OrbitCamera (" + orbit + ") does not run before " + rolls + " (" + roll + ")");
         }
     }
+
+    /**
+     * The crash shake has no camera listener of its own: {@code CameraSettle} adds it after working out its roll, so at one priority the
+     * bus can't run the shake first and have the shaken roll eased as a jump.
+     */
+    @Test
+    void theCrashShakeIsAddedOnlyByCameraSettle() throws ReflectiveOperationException {
+        Class<?> type = Class.forName("com.voidreclaimer.client.camera.CrashShake", false, CameraOrderTest.class.getClassLoader());
+        for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+            assertTrue(method.getAnnotation(SubscribeEvent.class) == null, "CrashShake." + method.getName() + " listens on the bus itself");
+        }
+        assertTrue(type.getAnnotation(net.neoforged.fml.common.EventBusSubscriber.class) == null, "CrashShake subscribes itself");
+    }
 }

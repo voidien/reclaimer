@@ -173,6 +173,7 @@ class EveryPayloadRoundTripsTest {
         s.put("HeldStatePayload", () -> HeldStatePayload.held(42, SHIP, Direction.WEST, 0.0625, new Vec3(20_481_032.5, 2.0, 20_481_036.25),
                 new Vec3(0.01, -0.08, 0.3), true, new Vec3(0.6, 0.0, -0.8), true, false, -137.5f).placedByServer());
         s.put("GForceStatePayload", () -> new GForceStatePayload(2.5f, 0.75f, 6.25f, 12.5f));
+        s.put("CrashShakePayload", () -> new CrashShakePayload(312.5f));
         s.put("BalanceViewPayload", () -> new BalanceViewPayload(true));
         s.put("ShipBalancePayload", () -> new ShipBalancePayload(Optional.of(new com.voidreclaimer.ship.balance.ShipBalance(SHIP, 1234.5,
                 new Vec3(1.5e7 + 0.25, 70.125, -3.0e7 - 0.5), new Vec3(-310.75, 88.5, 1_204.0625), List.of(
