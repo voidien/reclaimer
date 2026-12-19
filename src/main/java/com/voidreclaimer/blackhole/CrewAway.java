@@ -96,6 +96,23 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     /** The same for a vessel with no name. */
     public static final String TOLD_UNNAMED = TOLD + "_unnamed";
 
+    /**
+     * What a player in deep space flying in a ship's frame was to it as their client last reported a move: the frame's vessel (null for
+     * none), how far off its box they were and their place on it, where the server had them then, whether that report moved them, and the
+     * client's count of moves by then. A client that closes stops reporting some ticks before its logout reaches the server (half a second
+     * in rejoin-disarm's look), while the hull flies on: by the logout a hovering guest's last place on the server lay 8.2 blocks off a
+     * deck going 15.7 b/s, past {@link #HOVER_MARGIN}, and they were written down aboard nothing. The server thread's own.
+     */
+    private record Reading(@javax.annotation.Nullable UUID vessel, double offBox, Optional<RejoinPlace.Place> place, Vec3 at, boolean moving, int moves) {}
+
+    private static final Map<UUID, Reading> READINGS = new HashMap<>();
+
+    /** Squared blocks a body must have moved between two reports to count as moving, and the most it may move after one for it to hold. */
+    static final double MOVED_SQR = 1.0e-6;
+
+    /** How far off a frame's box a body hovers, and their place on it, and whether that is as their client last reported it. */
+    record Hover(double offBox, Optional<RejoinPlace.Place> place, boolean reported) {}
+
     /** Each player back whose line is lost, to be taken: the server tick they logged in at. The server thread's own. */
     private static final Map<UUID, Integer> BACK = new HashMap<>();
 
@@ -277,6 +294,18 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     }
 
     /**
+     * Where {@code guest} was on {@code vessel} as they logged out, in its own coordinates ({@link RejoinPlace.Place#plot}): their line's
+     * place, if the line names that vessel, is not lost and holds one (a hovering body's; none for one seated or held, whom their seat or
+     * hold carries). For the catch-up's carry (rejoin-disarm).
+     */
+    public static Optional<Vec3> placeOn(ServerPlayer guest, UUID vessel) {
+        MinecraftServer server = guest.getServer();
+        return server == null ? Optional.empty() : AwayLedger.crew(server).of(guest.getUUID())
+                .filter(line -> line.vessel().equals(vessel) && line.lost().isEmpty() && line.level().equals(guest.level().dimension()))
+                .flatMap(Aboard::place).map(RejoinPlace.Place::plot);
+    }
+
+    /**
      * The players back and armed whose line names {@code vessel} in {@code level}: the edge takes them with it, and its orbit catch-up
      * carries them with it wherever they stand, as if aboard.
      */
@@ -398,18 +427,26 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         SubLevel vessel = deep ? aboardAtLogout(player) : null;
         UUID waitingFor = deep && vessel == null && had.flatMap(Aboard::lost).isEmpty() ? waitingFor(player) : null;
         long now = server.overworld().getGameTime();
+        // Each way a leaving is written, in the log, so a play test's log alone shows whether a guest was written down (rejoin-disarm).
         if (vessel != null) {
             Optional<String> name = Optional.ofNullable(vessel.getName()).filter(text -> !text.isEmpty());
-            set(server, ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(), name, now, RejoinPlace.at(player, vessel))));
+            set(server, ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(), name, now, placeAtLogout(player, vessel))));
+            VoidReclaimer.LOGGER.info("[crew away] {} left aboard the vessel {}: {}", player.getGameProfile().getName(), vessel.getUniqueId(),
+                    logoutNow(player).get(0));
         } else if (waitingFor != null) {
             Optional<String> name = had.filter(line -> line.vessel().equals(waitingFor)).flatMap(Aboard::name);
             set(server, ledger.with(id, Aboard.at(player.level().dimension(), waitingFor, name, now)));
+            VoidReclaimer.LOGGER.info("[crew away] {} left waiting for the vessel {}: written down", player.getGameProfile().getName(), waitingFor);
         } else if (!keepAtLogout(had, ARMED.containsKey(id) && had.filter(line -> !loaded(server, line)).isPresent())) {
             set(server, ledger.without(id));
+            if (deep) {
+                VoidReclaimer.LOGGER.info("[crew away] {} left aboard no vessel: {}", player.getGameProfile().getName(), logoutNow(player).get(0));
+            }
         }
         if (disarm) {
             ARMED.remove(id);
             BACK.remove(id);
+            READINGS.remove(id);
         }
     }
 
@@ -432,8 +469,63 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             return aboard;
         }
         SubLevel frame = com.voidreclaimer.flight.ShipFrame.ship(player);
-        return frame != null && hovers(com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), player.position()), Holds.of(player) != null)
-                ? frame : null;
+        return frame != null && hovers(hoverOn(player, frame).offBox(), Holds.of(player) != null) ? frame : null;
+    }
+
+    /** {@code player}'s place on {@code vessel} for their line: as their client last reported it for a hovering body ({@link #hoverOn}). */
+    private static Optional<RejoinPlace.Place> placeAtLogout(ServerPlayer player, SubLevel vessel) {
+        return BlackHoleShips.vesselOf(player) == vessel ? RejoinPlace.at(player, vessel) : hoverOn(player, vessel).place();
+    }
+
+    /**
+     * How far off {@code frame}'s box {@code player} hovers, and their place on it: as their client last reported it ({@link Reading}),
+     * if that report moved them with this frame and the server has not moved them since; else as the server has them now.
+     */
+    static Hover hoverOn(ServerPlayer player, SubLevel frame) {
+        Reading read = READINGS.get(player.getUUID());
+        if (read != null && byLastReport(read.vessel(), read.moving(), read.at(), frame.getUniqueId(), player.position())) {
+            return new Hover(read.offBox(), read.place(), true);
+        }
+        return new Hover(com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), player.position()), RejoinPlace.at(player, frame), false);
+    }
+
+    /**
+     * Whether a logout judges a hovering body by its client's last report, pure: the report named {@code frame} as the body's frame,
+     * moved it ({@code moving}: a client flying with a moving frame reports each tick, so its last report is its last tick; a body at rest
+     * reports only every 20 ticks, and is judged where it is), and the server has it where that report put it ({@code readAt} is
+     * {@code now}: no teleport, carry or seat since).
+     */
+    static boolean byLastReport(@javax.annotation.Nullable UUID read, boolean moving, Vec3 readAt, UUID frame, Vec3 now) {
+        return moving && frame.equals(read) && readAt.distanceToSqr(now) <= MOVED_SQR;
+    }
+
+    /**
+     * First each tick, before the moves that came in since the last are acted on by anything else: each player in deep space whose client
+     * reported a move since the last look is read against the frame they fly in ({@link Reading}).
+     */
+    @SubscribeEvent
+    static void onServerTickPre(ServerTickEvent.Pre event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            read(player);
+        }
+    }
+
+    private static void read(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (player.connection == null || !ModDimensions.isDeepSpace(player.level())) {
+            READINGS.remove(id);
+            return;
+        }
+        int moves = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$receivedMoves();
+        Reading had = READINGS.get(id);
+        if (had != null && had.moves() == moves) {
+            return;
+        }
+        Vec3 at = player.position();
+        boolean moving = had != null && had.at().distanceToSqr(at) > MOVED_SQR;
+        SubLevel frame = com.voidreclaimer.flight.ShipFrame.ship(player);
+        READINGS.put(id, frame == null ? new Reading(null, 0.0, Optional.empty(), at, moving, moves)
+                : new Reading(frame.getUniqueId(), com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), at), RejoinPlace.at(player, frame), at, moving, moves));
     }
 
     /** Whether a body flying {@code offBox} blocks off the box of the ship whose frame it flies in counts as aboard it at a logout: pure. */
@@ -456,7 +548,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         } else {
             SubLevel aboard = BlackHoleShips.vesselOf(player);
             SubLevel frame = aboard == null ? com.voidreclaimer.flight.ShipFrame.ship(player) : null;
-            double off = frame == null ? 0 : com.voidreclaimer.ship.Aboard.distance(frame.boundingBox(), player.position());
+            double off = frame == null ? 0 : hoverOn(player, frame).offBox();
             boolean held = Holds.of(player) != null;
             lines.add(logoutVerdict(aboard != null ? label(aboard) : null, frame != null ? label(frame) : null, off, held));
             hovering = aboard == null && frame != null && hovers(off, held);
@@ -527,6 +619,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         if (line.isEmpty()) {
             return;
         }
+        VoidReclaimer.LOGGER.info("[crew away] {} is back with a line aboard the vessel {}: {}", player.getGameProfile().getName(), line.get().vessel(),
+                line.get().lost().isPresent() ? "lost, to be taken" : !loaded(server, line.get()) ? "not loaded, armed"
+                        : behind(server, line.get()) ? "loaded and not caught up yet, armed" : "loaded and caught up, the line ends");
         if (line.get().lost().isPresent()) {
             BACK.put(player.getUUID(), server.getTickCount());
         } else if (loaded(server, line.get()) && !behind(server, line.get())) {
@@ -578,6 +673,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                 continue;
             }
             it.remove();
+            VoidReclaimer.LOGGER.info("[crew away] {} is armed no more: {}", player.getGameProfile().getName(), line.isEmpty() ? "no line, or a lost one"
+                    : BlackHoleShips.vesselOf(player) != null ? "aboard a vessel again" : armed.getValue().left(player) ? "gone on from where they came back"
+                    : server.getTickCount() - armed.getValue().since() >= SavedHold.WAIT_UNLOADED ? "the wait passed" : "the vessel is loaded and caught up");
             if (line.isPresent()) {
                 ledger = ledger.without(armed.getKey());
             }
@@ -659,6 +757,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     static void onServerStopped(ServerStoppedEvent event) {
         ARMED.clear();
         BACK.clear();
+        READINGS.clear();
     }
 
     /** Whether {@code line}'s vessel is loaded in its level, and so stepping, here. */
