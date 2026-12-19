@@ -193,6 +193,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
 
 ## repair-bay: Repair Bay (void_reclaimer:repair_bay)
+- getNeeds() -> table: Everything the rest of the work on the held vessel wants against what...
 - getStatus() -> table: Whether the bay is formed and why not
 - getWork() -> table: The bay's work on the vessel it holds
 - listen() -> boolean: Asks for this bay's events on the calling computer

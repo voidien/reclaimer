@@ -108,6 +108,18 @@ public final class RepairBayPeripheral implements GenericPeripheral {
     }
 
     /**
+     * Everything the rest of the work on the held vessel wants against what is to hand now, or nil when the bay holds none: {@code vessel},
+     * {@code items} by item id and {@code dust} by kind, each {@code {need, have, short}}, {@code energy} {@code {need, have, short}} in FE,
+     * the counts {@code ghosts}, {@code unloaded}, {@code notFromItems}, {@code cracks}, {@code stages} and {@code steps}, and
+     * {@code enough} ({@link BayNeeds#of}). {@code getStatus}'s {@code lack} names only the first thing short; this is the whole bill.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getNeeds(RepairBayBlockEntity bay) {
+        RepairWork.Bill bill = bay.bill();
+        return bill == null ? null : BayNeeds.of(bay.heldName(), bill, bay.fePerBlock(), bay.energy().stored());
+    }
+
+    /**
      * Takes hold of the one vessel wholly inside the box again, after it was let go ({@link #stop}, its flyer's thrust or done) and before
      * it left; returns the status, as {@link #getStatus} has it, or {@code pilot_thrusting} while its pilot (or a Helm script) thrusts,
      * when it stays let go, or {@code too_fast} while it moves faster than {@code repairBay.captureSpeed}, when it stays let go too.
