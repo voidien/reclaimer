@@ -210,7 +210,13 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
      * True otherwise, whatever the bay does: {@link #status} says that (holding, crowded, an empty box, or not formed).
      */
     public boolean start() {
-        if (!(level instanceof ServerLevel server) || status != Status.FORMED || box == null || held != null || insideIds.size() != 1) {
+        if (!(level instanceof ServerLevel server) || status != Status.FORMED || box == null || held != null) {
+            return true;
+        }
+        // Who is inside, looked at afresh before the let-go mark goes: one come in since the last tick makes it crowded, and the first
+        // stays let go (the mark kept, this takes nothing).
+        judgeHold(server);
+        if (held != null || insideIds.size() != 1) {
             return true;
         }
         UUID one = insideIds.get(0);
