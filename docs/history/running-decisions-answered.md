@@ -2,6 +2,97 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-19: 88 answers
+
+- `n1219a-da-bay-idle-look` Repair Bay: an idle hold is counted every 10 seconds: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-cc-copy-spots` bay-copy's GameTests moved off bay-work's spots: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-cc-tests-place` bay-cc's tests sit beside bay-work's: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-cc-restart` start() counts the work afresh: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-cc-count` getWork() reads the vessel at most once a second: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-look-sync` A bay's box, status and vessel name reach the client: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-look-words` The Repair Bay screen's words: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-look-outline` A formed bay shows as an outline: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-look-far` No far screen for the Repair Bay yet: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-look-screen` The Repair Bay opens a screen on use: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-docked` Docked visitors are never copied; a gone mod's blocks carry over: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-split` A split piece that kept the id is not marked from the copy: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-work-cause` The mend cause of a bay's repair: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-work-holding` The status holding: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-work-lack-order` Short of several things: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-work-energy-first` The order of payment: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-work-skip` A refused repair: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-said` The copy in the use line: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-blocks` Which blocks a copy keeps: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-unloaded` Copied places in unloaded chunks: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-reach` Copy blocks that reach nothing: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-copy-format` A vessel copy's format: **Keep (recommended)** Kept as built.
+- `n1218m-da-carry-to-logged-place` Where the catch-up puts a guest back: **Keep (recommended)** Kept as built.
+- `n1218m-da-logout-last-report` How a logout judges a hovering guest: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-nested` A vessel inside two Repair Bays at once: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-joined` A vessel held in a Repair Bay and jumps: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-cc` Repair Bay getStatus while holding: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-free` What holding a vessel costs: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-crowd` Two vessels inside one Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-relet` A vessel let go by a Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-grace` How long thrust takes to leave a Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-hold-inside` What counts as wholly inside a Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-use` Using a Repair Bay with empty hands: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-anywhere-on-edge` Where the Repair Bay block sits on its frame: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-min-side` The smallest Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-da-bay-load` A Repair Bay whose frame reaches into unloaded chunks: **Keep (recommended)** Kept as built.
+- `n1218k-da-closing-hud-line` The collision warning's HUD row: **Keep (recommended)** Kept as built.
+- `n1218i-da-holdack-login` holdack armed at login by a property: **Keep (recommended)** Kept as built.
+- `n1218i-da-holdack-window` How /vrclient holdack holds: **Keep (recommended)** Kept as built.
+- `n1218k-da-closing-cc-shape` The CC shape of the collision warning: **Keep (recommended)** Kept as built.
+- `n1218i-da-sbudget-rows` Four frame-cost rows for the SENSOR picture: **Keep (recommended)** Kept as built.
+- `n1218i-da-sbudget-sections` World blocks read from chunk sections: **Keep (recommended)** Kept as built.
+- `n1218i-da-sbudget-cull` Out-of-view sections skipped: **Keep (recommended)** Kept as built.
+- `n1218i-da-sbudget-skip` An unchanged SENSOR picture is not uploaded: **Keep (recommended)** Kept as built.
+- `n1218i-da-sbudget-swap` Two textures per SENSOR picture: **Keep (recommended)** Kept as built.
+- `n1218k-da-closing-look` How the collision warning looks ahead: **Keep (recommended)** Kept as built.
+- `n1218k-da-crash-shake-tuning` The crash shake's size and its setting: **Keep (recommended)** Kept as built.
+- `n1218k-da-crash-fx-tuning` A crash's crunch and debris: **Keep (recommended)** Kept as built.
+- `n1218k-da-crash-report-line` The crash report's line: **Keep (recommended)** Kept as built.
+- `n1218k-da-destructive-warn` With Sable: Destructive installed, ours warns at start-up (and once in chat to an operator) that both mods break blocks on a crash; nothing is turned off: **Keep (recommended)** Kept as built.
+- `n1218k-idea-gametest-spot-reserve` Reserve GameTest spots across worktrees: **Build it** To build (12-19 stretch).
+- `n1218k-idea-repair-short-event` A CC event when a Repair Bay goes short: **Build it** To build (12-19 stretch).
+- `n1218k-idea-plot-chunks` A readout of which chunks of a vessel's plot exist: **Build it** To build (12-19 stretch).
+- `n1218k-idea-bay-save-done` Save a Repair Bay's let-go and done state: **Build it** To build (12-19 stretch).
+- `n1218k-idea-bay-diff` A debug readout of what a bay's copy would mark: **Build it** To build (12-19 stretch).
+- `n1218m-idea-vrclient-mute` A client command that goes quiet: **Build it** To build (12-19 stretch).
+- `n1218m-idea-crew-away-log` Crew-away log lines in every look: **Later (recommended)** Kept for later (docs/approved-ideas.md).
+- `n1218k-idea-bay-capture-speed` A speed limit for a Repair Bay's hold: **Build it** To build: the owner in chat, 12-19: "Capture speed of 7 b/s".
+- `n1218k-idea-bay-test-box` A debug command that builds a bay round your vessel: **Build it** To build (12-19 stretch).
+- `n1218k-idea-heavy-eta` heavy.sh --wait prints when the job will start: **Build it** To build (12-19 stretch).
+- `n1218k-idea-listen-unload` Forget a computer's listen() when its chunk unloads: **Build it** To build (12-19 stretch).
+- `n1218i-idea-client-gpu` The test client on the real graphics card: **Build it** To build (12-19 stretch).
+- `n1218k-idea-crash-tripwire` An error trip-wire for crash code: **Build it** To build (12-19 stretch).
+- `n1218k-idea-sublevel-crash` Rocks and other sub-levels hitting vessels: **Build it** To build (12-19 stretch).
+- `n1219a-q-bay-ghost-box` Repair Bay: a ghost whose block would land outside the box or in a block: **Keep: leave such ghosts, done without them (recommended)** Kept as built.
+- `n1218k-q-bay-cc-done-copy` A copy taken again when repairs are done: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-cc-addon-event` RepairBayEvent for addons: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-cc-event` The vr_repair_done event: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-cc-copy` The copy in the bay's getStatus(): **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-cc-start-stop` start() and stop() on the Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-cc-getwork` getWork() on the Repair Bay: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-look-art` The Repair Bay keeps placeholder textures: **Keep for now (recommended)** Kept as built.
+- `n1218k-q-bay-work-done-rule` When a Repair Bay is done: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-work-reads-links` Tags the Repair Bay joins: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-work-energy-saved` What a Repair Bay saves of its work: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-work-config` The Repair Bay's work numbers: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-copy-cc` The copy in CC: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-copy-saved` How a vessel's copy is saved: **Also copy what blocks hold** To build: blocks and their data, but not what chests hold (the owner in chat, 12-19: "Don't restore chest contents").
+- `n1218k-q-bay-copy-ghost-room` Copy ghosts and the ghost cap: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-copy-cap` The largest vessel a Repair Bay copies: **No cap** To build: no cap (12-19 stretch).
+- `n1218k-q-bay-copy-pieces` A piece that broke off a vessel: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-copy-when` When a Repair Bay saves a vessel's copy: **Keep (recommended)** Kept as built.
+- `n1218k-q-bay-frame-tag` A tag for Repair Bay Frame blocks: **Add the tag (recommended)** Kept as built.
+- `n1218k-q-bay-shared-wall` Two Repair Bays side by side: may they share a wall of frame?: **Yes, share a wall (recommended)** Kept as built.
+- `n1218k-q-bay-recipe-time` Repair Bay recipe time and frame dust (yours: 4x the Clamp; 8 frames a plate): **Keep: 180 s; frames 1 plate + 4/4/0/8 dust for 8 (recommended)** Kept as built.
+- `n1218k-q-bay-piece-pay` Pieces put back from the bay's saved copy are paid like a ghost (the block itself), even if the broken-off piece still drifts nearby: **Keep: each block from the copy is paid, the loose piece stays yours to salvage (recommended)** Kept as built.
+- `n1218k-q-bay-on-ship` A Repair Bay built aboard a ship: does it form?: **Allow it from the start** To build, after a short plan (12-19 stretch).
+- `n1218k-q-bay-fe-scale` Repair Bay: how much more Forge Energy a larger bay costs: **Keep: 200 FE a block to 32 blocks, then in step with the longest side (recommended)** Kept as built.
+
 ## Moved 2026-12-18: 18 answers
 
 - `n1218h-da-swall-budget` The fix shipped though a whole SENSOR update is 0.70 ms, over the 0.5 ms budget, reading the budget as the sampling's cost (now 17 µs at range 64).: **Keep (recommended)** (2026-12-18)
