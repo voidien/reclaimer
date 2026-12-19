@@ -2,6 +2,7 @@ package com.voidreclaimer.blackhole;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -211,6 +212,16 @@ class CrewAwayTest {
         assertFalse(CrewAway.placeByReport(false, false, false), "a guest with no report that counts took one");
         assertFalse(CrewAway.placeByReport(true, true, false), "a seated guest took the report over their seat");
         assertFalse(CrewAway.placeByReport(true, false, true), "a held guest took the report over their hold");
+    }
+
+    @Test
+    void aReportThatCountsNamesTheFrameTheServerDropped() {
+        UUID deck = UUID.randomUUID();
+        Vec3 at = new Vec3(10.5, 64.0, -3.25);
+        assertEquals(deck, CrewAway.reportedFrame(deck, true, at, at), "the frame a counting report named was not found");
+        assertNull(CrewAway.reportedFrame(deck, false, at, at), "a report of a body at rest named its frame");
+        assertNull(CrewAway.reportedFrame(null, true, at, at), "a report in no frame named one");
+        assertNull(CrewAway.reportedFrame(deck, true, at, at.add(0, 0.01, 0)), "a report the server has moved the body from since named its frame");
     }
 
     @Test

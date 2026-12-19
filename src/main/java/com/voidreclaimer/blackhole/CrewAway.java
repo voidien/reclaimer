@@ -468,8 +468,35 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         if (aboard != null) {
             return aboard;
         }
-        SubLevel frame = com.voidreclaimer.flight.ShipFrame.ship(player);
+        SubLevel frame = frameAtLogout(player);
         return frame != null && hovers(hoverOn(player, frame).offBox(), Holds.of(player) != null) ? frame : null;
+    }
+
+    /**
+     * The ship whose frame {@code player} flies in as they leave: {@code ShipFrame}'s, or, once the server has dropped that frame, the vessel
+     * their client's last report named, when that report counts ({@link #reportedFrame}). A guest whose connection drops or whose client
+     * hangs is left behind on the server as their vessel flies on, which drops the frame past {@code flight.shipFrameRange} (48 blocks, about
+     * 3 seconds at 15.7 b/s), well before the keepalive ends the connection (rejoin-quiet-frame, known issue rejoin-quiet-past-frame-range).
+     */
+    @javax.annotation.Nullable
+    static SubLevel frameAtLogout(ServerPlayer player) {
+        SubLevel frame = com.voidreclaimer.flight.ShipFrame.ship(player);
+        if (frame != null) {
+            return frame;
+        }
+        Reading read = READINGS.get(player.getUUID());
+        UUID named = read == null ? null : reportedFrame(read.vessel(), read.moving(), read.at(), player.position());
+        if (named == null) {
+            return null;
+        }
+        dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(player.serverLevel());
+        return ships != null && ships.getSubLevel(named) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship && !ship.isRemoved() ? ship : null;
+    }
+
+    /** The vessel a client's last report named as the body's frame, if that report counts ({@link #byLastReport} against that vessel): pure. */
+    @javax.annotation.Nullable
+    static UUID reportedFrame(@javax.annotation.Nullable UUID read, boolean moving, Vec3 readAt, Vec3 now) {
+        return read != null && byLastReport(read, moving, readAt, read, now) ? read : null;
     }
 
     /**
@@ -564,7 +591,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             lines.add("A logout now writes nothing: not in deep space");
         } else {
             SubLevel aboard = BlackHoleShips.vesselOf(player);
-            SubLevel frame = aboard == null ? com.voidreclaimer.flight.ShipFrame.ship(player) : null;
+            SubLevel frame = aboard == null ? frameAtLogout(player) : null;
             double off = frame == null ? 0 : hoverOn(player, frame).offBox();
             boolean held = Holds.of(player) != null;
             lines.add(logoutVerdict(aboard != null ? label(aboard) : null, frame != null ? label(frame) : null, off, held));
