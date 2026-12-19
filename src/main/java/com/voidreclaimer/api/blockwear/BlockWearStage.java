@@ -33,6 +33,8 @@ public final class BlockWearStage {
     public static final ResourceLocation DRONE = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "drone");
     /** What mended it: a Repair Arm aimed at it (i045). */
     public static final ResourceLocation REPAIR_ARM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "repair_arm");
+    /** What mended it: a Repair Bay working the vessel it holds (crash plan PR 8). */
+    public static final ResourceLocation BAY = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "repair_bay");
 
     private BlockWearStage() {}
 

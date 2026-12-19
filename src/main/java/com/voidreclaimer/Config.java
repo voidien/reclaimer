@@ -152,6 +152,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
     public static final ModConfigSpec.IntValue REPAIR_BAY_MAX_SIDE;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_LET_GO_TICKS;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_BLOCKS_PER_SECOND;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_FE_PER_BLOCK;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_FE_BUFFER;
     public static final ModConfigSpec.IntValue ANCHOR_MAX_BLOCKS;
     public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
@@ -887,6 +891,14 @@ public final class Config {
         BUILDER.comment("The Repair Bay (station/RepairBayBlockEntity): a Repair Bay block and Repair Bay Frame along the 12 edges of a box.").push("repairBay");
         REPAIR_BAY_MAX_SIDE = BUILDER.comment("The most blocks a side of a Repair Bay's box, counting the frame (the owner's answer of 2026-12-18: 256). The least is 3.")
                 .defineInRange("maxSide", 256, 3, 256);
+        REPAIR_BAY_LET_GO_TICKS = BUILDER.comment("Ticks in a row a held vessel's pilot (or a Helm script) must thrust before the Repair Bay lets it go, so a stray tap of a key does not.")
+                .defineInRange("letGoTicks", 5, 1, 200);
+        REPAIR_BAY_BLOCKS_PER_SECOND = BUILDER.comment("Blocks a Repair Bay puts back or mends a second on the vessel it holds (the owner's answer of 2026-12-18: 8).")
+                .defineInRange("blocksPerSecond", 8, 1, 200);
+        REPAIR_BAY_FE_PER_BLOCK = BUILDER.comment("Forge Energy a Repair Bay spends on each block it puts back or mends, for a box up to 32 blocks on its longest side; a bigger box costs more in step with that side (8 times as much at 256).")
+                .defineInRange("fePerBlock", 200, 0, 1_000_000);
+        REPAIR_BAY_FE_BUFFER = BUILDER.comment("Forge Energy a Repair Bay holds. What it lacks for a block it draws from the batteries touching it.")
+                .defineInRange("feBuffer", 16_000, 1, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

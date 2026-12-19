@@ -30,9 +30,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
@@ -542,11 +544,17 @@ public final class ShipCatchUp {
         // A pilot whose seat went with the unload was left at the seat's spot, inside the Helm's chair: they are set where a pilot getting
         // up is, on its base, as their client's copy of the moving hull would shove them out of it, zeroing their speed with the deck on an
         // axis, and the tide flung them off it (rejoin-drift-cause, the third cause).
+        // A guest whose line holds their place on the hull as they logged out (one hovering in its frame) is carried to that place: the
+        // hull flew on between the logout and its unload, so where they came back lay off it as it woke (12 blocks in rejoin-disarm's look,
+        // where the guest then crossed the edge a second after the carry). Their place is in the hull's own coordinates either way.
         java.util.Map<ServerPlayer, Vec3> placeAtWake = new java.util.HashMap<>();
         java.util.Map<ServerPlayer, Vec3> placeKept = new java.util.HashMap<>();
+        Set<ServerPlayer> fromLine = new HashSet<>();
         Vec3 rotationPoint = new Vec3(ship.logicalPose().rotationPoint().x(), ship.logicalPose().rotationPoint().y(), ship.logicalPose().rotationPoint().z());
         for (ServerPlayer guest : crew) {
-            Vec3 place = ShipKinematics.inHull(guest.position(), woke.wokeAt(), woke.wokeTurn());
+            Optional<Vec3> left = CrewAway.placeOn(guest, id);
+            left.ifPresent(plot -> fromLine.add(guest));
+            Vec3 place = left.map(plot -> plot.subtract(rotationPoint)).orElseGet(() -> ShipKinematics.inHull(guest.position(), woke.wokeAt(), woke.wokeTurn()));
             placeAtWake.put(guest, place);
             // Only a rider is carried to its kept place: a guest still seated goes with the seat, and is never set off the chair.
             Vec3 feet = place.add(rotationPoint);
@@ -577,9 +585,9 @@ public final class ShipCatchUp {
             // it on a turning deck (catchup-log-hull-place); not carried, it shows how far the hull went from them.
             Vec3 then = placeAtWake.get(guest);
             Vec3 after = ShipKinematics.inHull(guest.position(), to, turnNow);
-            VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) was {}: at {} in its hull as it woke, {} after the carry, {} blocks apart{}",
+            VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) was {}: at {} in its hull {}, {} after the carry, {} blocks apart{}",
                     guest.getGameProfile().getName(), ship.getName(), id, riders.contains(guest) ? "carried" : "not carried",
-                    shortly(then), shortly(after), String.format(java.util.Locale.ROOT, "%.2f", then.distanceTo(after)),
+                    shortly(then), fromLine.contains(guest) ? "as they logged out" : "as it woke", shortly(after), String.format(java.util.Locale.ROOT, "%.2f", then.distanceTo(after)),
                     placeKept.get(guest) == then ? "" : ", set off the Helm's chair they were left in");
         }
         ShipSpeed.set(ship, end.velocity());

@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 
-/** Lua functions of the Repair Bay (CC: Tweaked generic peripheral). Its work (getWork, start, stop) comes with the bay's repairs. */
+/** Lua functions of the Repair Bay (CC: Tweaked generic peripheral). The rest of its work (getWork, start, stop) comes in crash plan PR 10. */
 public final class RepairBayPeripheral implements GenericPeripheral {
     @Override
     public String id() {
@@ -21,8 +21,11 @@ public final class RepairBayPeripheral implements GenericPeripheral {
     /**
      * Whether the bay is formed and why not: {@code formed} (boolean); {@code status}: formed, open (a gap in the frame, or no box round
      * the bay), too_small, too_big, unloaded (part of the frame is not loaded: the bay keeps what it was) or on_ship (built aboard a
-     * vessel); {@code minSide} and {@code maxSide}; with a box, {@code size} {x, y, z} and its corners {@code min} and {@code max};
-     * with a gap or a cell not loaded, {@code at} {x, y, z}.
+     * vessel), and once formed holding (the one vessel wholly inside, held still), crowded (two or more inside: none held) or let_go (the
+     * one inside was let go, until it leaves); while holding, working (repairing it), short (work is left the bay can't pay for) and done
+     * (repaired and let go, until it leaves); {@code minSide} and {@code maxSide}; with a box, {@code size} {x, y, z} and its corners
+     * {@code min} and {@code max}; with a gap or a cell not loaded, {@code at} {x, y, z}; holding, {@code vessel}, its name ("" for an
+     * unnamed one); short, {@code lack}: {@code {dust = kind}}, {@code {item = id}} or {@code {energy = FE a block}}.
      */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getStatus(RepairBayBlockEntity bay) {
@@ -39,6 +42,16 @@ public final class RepairBayPeripheral implements GenericPeripheral {
         }
         if (bay.at() != null) {
             out.put("at", xyz(bay.at()));
+        }
+        if (bay.held() != null) {
+            out.put("vessel", bay.heldName());
+        }
+        if (bay.status() == RepairBayBlockEntity.Status.SHORT) {
+            if (bay.energyShort() > 0) {
+                out.put("lack", Map.of("energy", bay.energyShort()));
+            } else {
+                bay.lack().ifPresent(lack -> out.put("lack", Map.of(lack.dust() ? "dust" : "item", lack.id().toString())));
+            }
         }
         return out;
     }

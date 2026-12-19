@@ -510,6 +510,20 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return state.script();
     }
 
+    /**
+     * Whether whoever flies this Helm asks it to move or turn now: the seated pilot holds one of the six axes' keys
+     * ({@link PilotInput#isActive}; the mouse, a look, does not count), or, with nobody seated, a script's axes are touched. A Repair Bay
+     * reads it to let its vessel go ({@code station/BayHolds}).
+     */
+    public boolean flyingAsked() {
+        Player sitting = pilot();
+        if (sitting != null) {
+            return sitting.getData(ModAttachments.PILOT_INPUT).isActive();
+        }
+        Script script = state.script();
+        return script != null && script.axes().isActive();
+    }
+
     /** The number of the autopilot command that stands, rising with each new command, or 0 with none (n1116z-ap-command-serial). */
     public long commandSerial() {
         return commands.standing();

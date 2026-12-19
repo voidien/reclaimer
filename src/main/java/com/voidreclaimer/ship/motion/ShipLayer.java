@@ -150,6 +150,7 @@ public final class ShipLayer {
             com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             com.voidreclaimer.ship.MagClampPull.pull(level, ship, handle);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);
+            com.voidreclaimer.station.BayHolds.hold(level, ship, handle);
             ShipSpeedLimit.limit(level, ship, handle);
             ShipResume.remember(level, ship, handle);
         }

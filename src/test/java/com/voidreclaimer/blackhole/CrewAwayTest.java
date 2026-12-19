@@ -188,6 +188,23 @@ class CrewAwayTest {
         assertFalse(CrewAway.hovers(1.0, true), "a body held to something else counts");
     }
 
+    /**
+     * A logout judges a hovering body by its client's last report only when that report moved it with the same frame and the server has
+     * it where the report put it (rejoin-disarm): a body at rest, one in another frame or none, and one moved since by a teleport or a
+     * carry are judged where the server has them.
+     */
+    @Test
+    void aLogoutReadsTheClientsLastReportOnlyWhileItStillHoldsForTheSameMovingFrame() {
+        UUID deck = UUID.randomUUID();
+        Vec3 at = new Vec3(10.5, 64.0, -3.25);
+        assertTrue(CrewAway.byLastReport(deck, true, at, deck, at), "the last report of a body flying with its deck was not read");
+        assertTrue(CrewAway.byLastReport(deck, true, at, deck, at.add(0.0005, 0, 0)), "a thousandth of a block's rounding lost the last report");
+        assertFalse(CrewAway.byLastReport(deck, false, at, deck, at), "the last report of a body at rest was read");
+        assertFalse(CrewAway.byLastReport(UUID.randomUUID(), true, at, deck, at), "a report in another frame was read for this one");
+        assertFalse(CrewAway.byLastReport(null, true, at, deck, at), "a report in no frame was read for this one");
+        assertFalse(CrewAway.byLastReport(deck, true, at, deck, at.add(0, 0.01, 0)), "a report the server has moved the body from since was read");
+    }
+
     @Test
     void theLogoutVerdictSaysAboardHoveringOrWhyNot() {
         assertEquals("A logout now writes them down aboard Deck: seated, standing, tracked or held on it", CrewAway.logoutVerdict("Deck", null, 0, false));
