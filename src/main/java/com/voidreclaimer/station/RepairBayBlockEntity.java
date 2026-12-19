@@ -32,10 +32,12 @@ import net.minecraft.world.phys.AABB;
  * not loaded; then it keeps what it was. Built aboard a vessel it does not form (the default of n1218k-q-bay-on-ship).
  * Formed, it holds still the one vessel wholly inside its box ({@link BayHoldRules}, {@link BayHolds}; crash plan PR 7), until its flyer
  * thrusts or its work is done: the bay puts back its ghosts and mends its cracks ({@link BayWork}; crash plan PR 8), paid from the storage
- * round the bay block and its own Forge Energy ({@link BayEnergy}). Taking hold of a vessel takes its copy, or marks what broke off it
- * from the copy as ghosts ({@link BayCopies}; PR 9).
+ * round the bay block and its own Forge Energy ({@link BayEnergy}).
+ * Taking hold of a vessel takes its copy, or marks what broke off it from the copy as ghosts ({@link BayCopies}; PR 9).
+ * A client is sent its box, what it shows and the held vessel's name ({@link #getUpdateTag}) whenever they change, for the formed frame's
+ * outline and the screen (crash plan PR 11, bay-look); its screen is {@link RepairBayMenu}.
  */
-public class RepairBayBlockEntity extends BlockEntity {
+public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     /** Ticks between looks while part of the frame is not loaded. */
     static final int UNLOADED_LOOK = 40;
 
@@ -78,6 +80,8 @@ public class RepairBayBlockEntity extends BlockEntity {
     @Nullable
     private UUID held;
     private String heldName = "";
+    /** On a client, what the work lacks as its server's copy last sent it ({@link #LACK}); the server reads its work instead. */
+    private java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> shownLack = java.util.Optional.empty();
     /** The vessels let go that are still inside: not held again until they have left the box. */
     private Set<UUID> letGo = new HashSet<>();
     /** What the last hold taken did with the vessel's copy (bay-copy), for {@code debug bay}; not saved. */
@@ -85,6 +89,9 @@ public class RepairBayBlockEntity extends BlockEntity {
     private BayCopies.Outcome copied;
     /** The names of the vessels wholly inside at the last judging, for {@code debug bay}. */
     private List<String> inside = List.of();
+    /** What a client was last sent ({@link #shown}), so an update goes out only when it changes. Not saved. */
+    @Nullable
+    private String sent;
     /** Their ids, in the same order. */
     private List<UUID> insideIds = List.of();
     /** The vessel held, as Sable has it this tick, or null. */
@@ -124,7 +131,23 @@ public class RepairBayBlockEntity extends BlockEntity {
             if (bay.held == null) {
                 bay.work.release();
             }
+            bay.sendIfChanged(server, pos, state);
         }
+    }
+
+    /** Sends the client an update when its box, what it shows or the held vessel's name changed since the last one. */
+    private void sendIfChanged(ServerLevel server, BlockPos pos, BlockState state) {
+        String now = shown();
+        if (!now.equals(sent)) {
+            sent = now;
+            server.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** What a client is shown, in one string to tell a change by: the box, the status and the held vessel's name. */
+    private String shown() {
+        return (box == null ? "-" : box.min().asLong() + ":" + box.max().asLong()) + "/" + status().name() + "/" + heldName + "/"
+                + work.lack().map(com.voidreclaimer.helper.RepairWork.Lack::synced).orElse("");
     }
 
     /** Which vessel the bay holds this tick: the one wholly inside, unless it was let go and has not left, or others are inside too. */
@@ -232,6 +255,11 @@ public class RepairBayBlockEntity extends BlockEntity {
     /** What the held vessel's work lacks, while {@link Status#SHORT} for an item or dust; none otherwise. */
     public java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> lack() {
         return work.lack();
+    }
+
+    /** What the work lacks as a client's copy of the bay was last sent it; on the server, {@link #lack}. */
+    public java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> shownLack() {
+        return level != null && level.isClientSide ? shownLack : work.lack();
     }
 
     /** The Forge Energy a block costs, while {@link Status#SHORT} of energy; 0 otherwise. */
@@ -412,6 +440,51 @@ public class RepairBayBlockEntity extends BlockEntity {
         RepairBays.remove(this);
     }
 
+    /** A client's copy: the box, what the bay shows and the held vessel's name, for the outline and the screen. Never saved. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("bay_formed", formed);
+        if (box != null) {
+            tag.putLong("bay_min", box.min().asLong());
+            tag.putLong("bay_max", box.max().asLong());
+        }
+        tag.putString(SHOWN, status().name());
+        tag.putString(VESSEL, heldName);
+        work.lack().ifPresent(lack -> tag.putString(LACK, lack.synced()));
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** The update tag's keys for what the bay shows and the held vessel's name: only a client's copy has them. */
+    public static final String SHOWN = "bay_shown";
+    public static final String VESSEL = "bay_vessel";
+    /** What the work lacks, for the screen: {@link com.voidreclaimer.helper.RepairWork.Lack#synced}. */
+    public static final String LACK = "bay_lack";
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** No screen for a spectator. */
+    @Override
+    @Nullable
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory,
+            net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new RepairBayMenu(id, inventory, this);
+    }
+
+    /** Tells the client's menu where the bay is. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -424,6 +497,16 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         formed = box != null;
         status = formed ? Status.FORMED : Status.OPEN;
+        if (tag.contains(SHOWN)) {
+            // A client's copy (getUpdateTag): what the server's bay shows, holding and its vessel's name included.
+            try {
+                status = Status.valueOf(tag.getString(SHOWN));
+            } catch (IllegalArgumentException unknown) {
+                status = formed ? Status.FORMED : Status.OPEN;
+            }
+            heldName = tag.getString(VESSEL);
+            shownLack = com.voidreclaimer.helper.RepairWork.Lack.read(tag.getString(LACK));
+        }
         energy.load(tag.getInt("bay_energy"));
     }
 

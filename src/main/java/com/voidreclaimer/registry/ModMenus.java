@@ -32,6 +32,10 @@ public final class ModMenus {
     public static final Supplier<MenuType<com.voidreclaimer.station.ArtificialMassMenu>> ARTIFICIAL_MASS = MENUS.register("artificial_mass",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.ArtificialMassMenu::new));
 
+    /** A Repair Bay: its frame and the vessel it holds, no slots. */
+    public static final Supplier<MenuType<com.voidreclaimer.station.RepairBayMenu>> REPAIR_BAY = MENUS.register("repair_bay",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.RepairBayMenu::new));
+
     /** A Station Anchor: its chest, a page at a time. */
     public static final Supplier<MenuType<com.voidreclaimer.station.StationAnchorMenu>> STATION_ANCHOR = MENUS.register("station_anchor",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.StationAnchorMenu::new));
