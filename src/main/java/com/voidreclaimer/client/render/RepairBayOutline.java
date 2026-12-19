@@ -67,7 +67,12 @@ public final class RepairBayOutline {
                 continue;
             }
             AABB outline = outline(box, LIFT);
-            if (distanceSq(outline, eye) > RANGE * RANGE || !event.getFrustum().isVisible(outline)) {
+            // A bay aboard a ship (bay-on-ship): its box is in the carrier's plot, drawn through the carrier's pose as it is shown.
+            var pose = com.voidreclaimer.ship.Ships.shipAt(mc.level, bay.getBlockPos()) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel carrier
+                    ? carrier.renderPose(event.getPartialTick().getGameTimeDeltaPartialTick(false)) : null;
+            Vec3 middle = pose == null ? outline.getCenter() : pose.transformPosition(outline.getCenter());
+            AABB seen = pose == null ? outline : new AABB(middle, middle).inflate(halfDiagonal(outline(box, GLOW_LIFT)));
+            if (distanceSq(seen, eye) > RANGE * RANGE || !event.getFrustum().isVisible(seen)) {
                 continue;
             }
             if (lines == null) {
@@ -79,13 +84,30 @@ public final class RepairBayOutline {
             float r = (colour >> 16 & 0xFF) / 255f;
             float g = (colour >> 8 & 0xFF) / 255f;
             float b = (colour & 0xFF) / 255f;
+            AABB glow = outline(box, GLOW_LIFT);
+            if (pose != null) {
+                Vec3 centre = outline.getCenter();
+                poses.pushPose();
+                poses.translate(middle.x, middle.y, middle.z);
+                poses.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
+                outline = outline.move(centre.scale(-1));
+                glow = glow.move(centre.scale(-1));
+            }
             LevelRenderer.renderLineBox(poses, lines, outline, r, g, b, 1f);
-            LevelRenderer.renderLineBox(poses, lines, outline(box, GLOW_LIFT), r, g, b, GLOW_ALPHA);
+            LevelRenderer.renderLineBox(poses, lines, glow, r, g, b, GLOW_ALPHA);
+            if (pose != null) {
+                poses.popPose();
+            }
         }
         if (lines != null) {
             buffers.endBatch(RenderType.lines());
             poses.popPose();
         }
+    }
+
+    /** Half the length of {@code box}'s diagonal: how far the box reaches from its middle however it is turned. */
+    static double halfDiagonal(AABB box) {
+        return 0.5 * Math.sqrt(box.getXsize() * box.getXsize() + box.getYsize() * box.getYsize() + box.getZsize() * box.getZsize());
     }
 
     /** The box round the frame's blocks, {@code lift} outside them each way. */
