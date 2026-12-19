@@ -479,6 +479,22 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
     }
 
+    /**
+     * Whether this bay would take hold of {@code ship} at its next judgement, as saved: formed, {@code ship} not its own carrier, wholly
+     * inside its box and not let go ({@link BayHolds#heldOrKept}). Its speed and any other vessel inside are left out: the catch-up only
+     * needs to know a bay may keep it, and staying where it woke is the safe side.
+     */
+    public boolean wouldHold(ServerLevel server, ServerSubLevel ship) {
+        if (isRemoved() || !formed || box == null || letGo.contains(ship.getUniqueId())) {
+            return false;
+        }
+        ServerSubLevel carrier = Ships.shipAt(server, worldPosition);
+        if (carrier != null && carrier.getUniqueId().equals(ship.getUniqueId())) {
+            return false;
+        }
+        return BayHoldRules.inside(BayHoldRules.box(box), BayRoom.hull(ship, carrier));
+    }
+
     /** The vessel held now, or null. */
     @Nullable
     public UUID held() {

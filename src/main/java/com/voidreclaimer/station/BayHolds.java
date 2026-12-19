@@ -132,6 +132,23 @@ public final class BayHolds {
         return held != null && held.containsKey(ship);
     }
 
+    /**
+     * Whether a loaded Repair Bay holds {@code ship} now, or would at its next judgement: formed as saved, with the vessel wholly inside its
+     * box and not let go, whatever its status (one whose frame is partly unloaded judges nothing until it sees the whole frame). The orbit
+     * catch-up asks this, so a vessel a bay keeps is not flown on before the bay has judged it after a reload (bay-hold-joined-after-reload).
+     */
+    public static boolean heldOrKept(ServerLevel level, ServerSubLevel ship) {
+        if (isHeld(level, ship.getUniqueId())) {
+            return true;
+        }
+        for (RepairBayBlockEntity bay : RepairBays.view(level)) {
+            if (bay.wouldHold(level, ship)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The bay that holds {@code ship}, or null. */
     @Nullable
     public static RepairBayBlockEntity holder(Level level, UUID ship) {

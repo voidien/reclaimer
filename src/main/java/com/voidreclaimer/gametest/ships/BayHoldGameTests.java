@@ -443,6 +443,83 @@ public final class BayHoldGameTests {
         });
     }
 
+    /** The batch of the catch-up test below, which turns the orbit catch-up on and puts it back after. */
+    private static final String CATCH_UP = "bay_catch_up";
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = CATCH_UP)
+    public static void afterCatchUp(ServerLevel level) {
+        com.voidreclaimer.Config.SHIP_CATCH_UP_ORBITS.set(com.voidreclaimer.Config.SHIP_CATCH_UP_ORBITS.getDefault());
+    }
+
+    /**
+     * A vessel a bay keeps is not flown on by the orbit catch-up before the bay has judged it (bay-hold-joined-after-reload): a bay formed
+     * as saved, with part of its frame not loaded, judges nothing, as one does right after a reload until it sees its whole frame, so a
+     * deck inside its box is not held yet; woken as if back from time away, the deck stays where it woke as joined, not for want of a
+     * black hole (the catch-up asks {@code BayHolds.heldOrKept}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = CATCH_UP)
+    public static void aDeckInABaysBoxWokenBeforeTheBayJudgesStaysWhereItWoke(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_549_008, 120, 8);
+        BlockPos min = min(pos);
+        // Five chunks east of the deck's, as in the unloaded-frame test above: only its own ticket loads it.
+        int farChunk = (pos.getX() >> 4) + 5;
+        BlockPos max = new BlockPos((farChunk << 4) + 2, max(pos).getY(), max(pos).getZ());
+        int chunkZ = pos.getZ() >> 4;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            space.setChunkForced(farChunk, chunkZ, true);
+            RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
+            HeldDecks.Deck[] deck = new HeldDecks.Deck[1];
+            Runnable cleanUp = () -> {
+                if (deck[0] != null) {
+                    deck[0].remove(space);
+                }
+                space.setChunkForced(farChunk, chunkZ, true);
+                RepairBayGameTests.clear(space, min, max);
+                space.setChunkForced(farChunk, chunkZ, false);
+                afterCatchUp(space);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(bay.isFormed(), "the bay did not form: " + bay.status()))
+                    .thenExecute(() -> space.setChunkForced(farChunk, chunkZ, false))
+                    .thenWaitUntil(() -> helper.assertTrue(!loaded(space, max), "the far chunk is still loaded"))
+                    .thenExecute(bay::recheck)
+                    .thenIdle(45) // past the bay's look every 40 ticks while unloaded (RepairBayBlockEntity.UNLOADED_LOOK)
+                    .thenExecute(() -> {
+                        if (bay.status() != Status.UNLOADED || !bay.isFormed()) {
+                            cleanUp.run();
+                            helper.fail("the bay with part of its frame unloaded reads " + bay.status() + ", formed " + bay.isFormed());
+                        }
+                        // Clearing nothing past the deck: the default clear reaches the frame's edges round it.
+                        deck[0] = HeldDecks.build(space, pos, 1, 0, new Quaterniond(), (level, top) -> {});
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        UUID id = deck[0].ship().getUniqueId();
+                        if (BayHolds.isHeld(space, id) || id.equals(bay.held())) {
+                            cleanUp.run();
+                            helper.fail("the bay holds the deck while part of its frame is unloaded: " + bay.status());
+                        }
+                        com.voidreclaimer.Config.SHIP_CATCH_UP_ORBITS.set(true);
+                        com.voidreclaimer.ship.motion.ShipCatchUp.wokeAfter(space, deck[0].ship(), 200, false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.ship.motion.ShipCatchUp.last(space, deck[0].ship().getUniqueId()).isPresent(),
+                            "the deck's wake has no outcome yet"))
+                    .thenExecute(() -> {
+                        var outcome = com.voidreclaimer.ship.motion.ShipCatchUp.last(space, deck[0].ship().getUniqueId());
+                        String facts = "would hold " + bay.wouldHold(space, deck[0].ship()) + ", bays " + com.voidreclaimer.station.RepairBays.view(space).size()
+                                + ", status " + bay.status() + ", formed " + bay.isFormed() + ", removed " + bay.isRemoved() + ", same level " + (bay.getLevel() == space)
+                                + ", bay chunk loaded " + loaded(space, min) + ", box " + bay.box() + ", hull " + com.voidreclaimer.station.BayRoom.hull(deck[0].ship(), null)
+                                + ", entity there " + (space.getBlockEntity(min) == bay);
+                        cleanUp.run();
+                        helper.assertTrue(outcome.flatMap(com.voidreclaimer.ship.motion.ShipCatchUp.Outcome::stayed)
+                                        .equals(java.util.Optional.of(com.voidreclaimer.ship.motion.ShipCatchUpRules.Reason.JOINED)),
+                                "the deck's outcome is " + outcome + ", not a stay as joined; " + facts);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     /** Whether the chunk at {@code pos} is loaded now; never loads it. */
     private static boolean loaded(ServerLevel space, BlockPos pos) {
         return space.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;

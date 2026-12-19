@@ -238,7 +238,8 @@ public final class ShipCatchUp {
         OrbitPath.Hole planned = view;
         OrbitPath.Path walked = path;
         ShipCatchUpRules.Flags flags = new ShipCatchUpRules.Flags(Config.SHIP_CATCH_UP_ORBITS.get(), DebugAttractor.of(level) != null,
-                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship), touching(level, ship),
+                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship) || com.voidreclaimer.station.BayHolds.heldOrKept(level, ship),
+                touching(level, ship),
                 com.voidreclaimer.ship.HelmBlockEntity.parkedAboard(level, ship));
         ShipCatchUpRules.Verdict verdict = ShipCatchUpRules.verdict(one.row(), one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get(), flags, path, inReach,
                 lap, t -> field != null && planned != null && walked != null
