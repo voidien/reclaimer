@@ -7,6 +7,13 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-19: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1219b-q-needs-shape) `getNeeds()`'s shape, taken as the safest default: its name; `items` and `dust` keyed by id, each `{need, have, short}`; `energy` counted for every step left though the bay is fed as it works; nil when the bay holds no vessel. API, so a question: Keep, or say what to change.
+- (n1219b-da-detail-box-cut) How the detail box cuts a repeat: sentences first, then opening clauses, with the join and five-word guards, the tooltip kept whole. Decided alone (wording and layout): dropping whole sentences only missed the Repair Bay, and unguarded clause cuts left lines starting "But" and "And". Keep, or Undo it.
+
 ## Moved 2026-12-19: 5 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

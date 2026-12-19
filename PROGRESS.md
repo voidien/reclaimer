@@ -159,7 +159,6 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
-- (n1219b-idea-look-narrow) **`tools/ship.sh`'s look check could shoot only the screens a branch can change.** detail-box-repeat changed one method of `ReplicatorScreen` and the text of its detail box, yet the check shot all 135 looks (about 16 minutes, the whole machine held), of which one is the Replicator's. When every file `tools/look_guard.py due` names is one screen class with a `/vrphoto screen` twin (and nothing shared, such as `CutLines` or a HUD class), the ship could pass that screen's name as `look-regress.sh check PATTERN`, which exists already, and run the whole set on any other change. It would cut such ships by about 12 minutes; the risk is a screen class that draws another's parts, so the map from class to look names would be a short written list, with the full check its fallback. Later recommended: it is a tool, and the full check is the safe default.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -294,9 +293,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-ab-settle) 2 s settle after each swap before measuring, then ab_swap's random 0 to 5 s jitter (`VR_AB_SETTLE` changes it): a swap stalls a few frames, and the jitter already kept periodic costs from falling on one side.
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
-- (n1219b-q-needs-shape) `getNeeds()`'s shape, taken as the safest default: its name; `items` and `dust` keyed by id, each `{need, have, short}`; `energy` counted for every step left though the bay is fed as it works; nil when the bay holds no vessel. API, so a question: Keep, or say what to change.
-- (n1219b-da-detail-box-cut) How the detail box cuts a repeat: sentences first, then opening clauses, with the join and five-word guards, the tooltip kept whole. Decided alone (wording and layout): dropping whole sentences only missed the Repair Bay, and unguarded clause cuts left lines starting "But" and "And". Keep, or Undo it.
 - (n1219b-da-bay-kept-catchup) The catch-up leaves where it woke any vessel wholly inside a formed bay's box and not let go, even one the bay would not take yet (too fast, or crowded with another): staying put is the safe side, and such a vessel near a black hole is rare. Decided alone (an implementation detail of a bug fix). Keep, or Undo it (then it asks the bay's speed and crowd rules too).
+- (n1219b-da-look-narrow-list) Which screens the narrowed look check trusts: only the five no other client class names; the Replicator and every shared screen keep the whole check. Decided alone (a tool), yours to undo: a longer list (the Replicator with the looks that use its parts) would save more ships, at the risk of missing a look.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9785,6 +9783,16 @@ Known issues: none.
 - Tests: `BayHoldGameTests.aDeckInABaysBoxWokenBeforeTheBayJudgesStaysWhereItWoke` (spot 1,549,000): a bay formed, then its far chunk let unload (`UNLOADED`, formed as saved), a deck laid inside its box, not held, woken as if back after 200 ticks away: its catch-up outcome is a stay as `JOINED` (before, `OUT_OF_REACH`, as the fault check shows).
 - Faults (`tools/fault.py`, 3): the catch-up's flag without the bay; `wouldHold` false when formed; `heldOrKept` skipping the loaded bays.
 - Known issues: `bay-hold-joined-after-reload` narrowed to its case (2).
+
+## Docs: answers-1219f (2026-12-19, solo 12-19b)
+- The owner answered 3 of the Running page's 4 open rows (export of 17:14): n1219b-q-needs-shape and n1219b-da-detail-box-cut Keep, n1219b-idea-look-narrow Build it (built in look-narrow). The three rows went to `docs/history/running-decisions-answered.md`, their "Decisions pending" bullets to `docs/history/decisions-pending-answered.md` (`--move-answered`), the idea to `docs/history/ideas-answered-and-built.md` (`--prune-ideas`). The page (version 1797722602-afdd) holds 2 open rows: n1219b-da-bay-kept-catchup and the new n1219b-da-look-narrow-list.
+- Not seen in a client: docs only.
+
+## Tooling: look-narrow (2026-12-19, solo 12-19b; the owner's "Build it" on n1219b-idea-look-narrow)
+- `tools/look_guard.py narrow [BASE]`: when every file that makes the look check due is a screen on its short written list (`SCREENS`), it prints that screen's looks, and `tools/ship.sh` runs `tools/client-test/look-regress.sh check` on them alone (a bare screen name takes its states too) instead of all 135 looks (about 16 minutes). Any other due file (a shared class, an asset, lang, a screen off the list) gives the whole check, as before. The narrowed looks are part of the result's key, so a narrowed result is never reused for a whole check.
+- The list holds only screens no other class under `client/` names (checked with a grep on 2026-12-19): artificial mass, backup core, matter extractor, Repair Bay, shell picker. The Replicator, the idea's own example, is left out: other screens use its `ItemHit` and `Start`, so a change to it can move their looks.
+- Tests: `tools/test_ship.sh` (a branch of two listed screens shoots only their two looks; one listed screen and one off the list shoots every look). 2 of 2 faults caught (narrowing always off; narrowing that ignores a file off the list).
+- Not seen in a client: a tool change; the look check's own runs are unchanged.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

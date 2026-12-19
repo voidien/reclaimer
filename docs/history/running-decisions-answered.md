@@ -2,6 +2,12 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-19: 3 answers
+
+- `n1219b-idea-look-narrow` The ship's look check could shoot only the screen a branch changes: **Build it** Built in look-narrow: `tools/look_guard.py narrow`; a ship whose client files are all listed screens shoots only their looks.
+- `n1219b-da-detail-box-cut` How the Replicator's detail box cuts a repeated opening (your Build it on detail-box-repeat): **Keep (recommended)** Kept as built.
+- `n1219b-q-needs-shape` The Repair Bay's new CC <code>getNeeds()</code>: its shape (your Build it on bay-needs-cc): **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-19: 11 answers
 
 - `n1219b-idea-summary-count-drift` A section summary's 7-day count goes stale with no word from <code>due</code>: **Later (recommended)** Left for later (docs/approved-ideas.md).
