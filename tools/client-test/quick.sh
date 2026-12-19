@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast in-game checks: start the headless client once, then push code changes into the running game instead of restarting it.
 #
-#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded; refuses while a heavy job runs; VR_NO_SODIUM=1 starts it without Sodium (an A/B), VR_GPU=1 on the GPU through VirtualGL (the virtualgl package); VR_HOLDACK=N arms /vrclient holdack N at every login (before a rejoin's carry)
+#   tools/client-test/quick.sh start [--gpu] [world]   start Xvfb and the client (--gpu: on the graphics card, as VR_GPU=1) (default world vrtest), return when the world has loaded; refuses while a heavy job runs; VR_NO_SODIUM=1 starts it without Sodium (an A/B), VR_GPU=1 on the GPU through VirtualGL (the virtualgl package); VR_HOLDACK=N arms /vrclient holdack N at every login (before a rejoin's carry)
 #   tools/client-test/quick.sh idle            exit status 0 when no heavy job (tools/heavy.sh) holds the machine's lock, 1 when one does: what `start` and `window` ask first
 #   tools/client-test/quick.sh window [world]  your own game in a real window, in this terminal; `swap` works on it from anywhere
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
@@ -224,6 +224,8 @@ idle)
     idle
     ;;
 start)
+    # --gpu: draw on the graphics card through VirtualGL (as VR_GPU=1 does; docs/machine.md), for a card's frame cost beside llvmpipe's.
+    if [ "${2:-}" = "--gpu" ]; then export VR_GPU=1; shift; fi
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
     [ -z "$(other)" ] || { echo "another checkout's test client is running (pid $(other)): stop it there first" >&2; exit 1; }
@@ -343,6 +345,13 @@ framecost)
     grep -m1 '^Frame cost over' "$table"
     # The paths, largest first as the table lists them: the first ten.
     sed -n '/^Frame cost over/,$p' "$table" | sed -n '2,$p' | grep -m10 '^  '
+    # What drew the frames, so a number is read as the card's or the CPU's (n1218i-idea-client-gpu): the game logs its renderer at start.
+    renderer=$(grep -m1 -ah 'OpenGL Renderer:' run/logs/latest.log 2>/dev/null | sed 's/.*OpenGL Renderer: //')
+    case "$renderer" in
+        '') ;;
+        *llvmpipe*|*softpipe*) echo "drawn on: $renderer, in software on the CPU (quick.sh start --gpu draws on the graphics card, for its number)" ;;
+        *) echo "drawn on: $renderer, the graphics card" ;;
+    esac
     if [ -n "$out" ]; then mkdir -p "$(dirname "$out")" && cp "$table" "$out" || exit 1; fi
     echo "table: $ROOT/$table${out:+ (copied to $out)}"
     ;;

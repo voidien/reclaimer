@@ -129,6 +129,24 @@ class FrameCostCommand(unittest.TestCase):
             with open(out, encoding='utf-8') as kept:
                 self.assertEqual(kept.read(), TABLE)
 
+    def test_it_says_what_drew_the_frames_the_card_or_the_cpu(self):
+        for renderer, said in (('llvmpipe (LLVM 17.0.6, 256 bits)', 'in software on the CPU (quick.sh start --gpu'),
+                               ('NVIDIA GeForce RTX 3080/PCIe/SSE2', 'the graphics card')):
+            with Game(frames_answer) as game:
+                with open(os.path.join(game.root, 'run', 'logs', 'latest.log'), 'w') as log:
+                    log.write('[21:00:00] [Render thread/INFO] [minecraft/Minecraft]: OpenGL Renderer: ' + renderer + '\n')
+                result = game.quick('framecost', '120')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                drawn = [line for line in result.stdout.splitlines() if line.startswith('drawn on: ')]
+                self.assertEqual(len(drawn), 1, result.stdout)
+                self.assertTrue(drawn[0].startswith('drawn on: ' + renderer + ', ' + said), drawn[0])
+                self.assertTrue(result.stdout.splitlines()[-1].startswith('table: '))
+
+    def test_no_renderer_logged_says_nothing_of_it(self):
+        with Game(frames_answer) as game:
+            result = game.quick('framecost', '120')
+            self.assertNotIn('drawn on:', result.stdout)
+
     def test_no_frames_given_runs_the_games_default(self):
         with Game(frames_answer) as game:
             result = game.quick('framecost')
