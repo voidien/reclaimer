@@ -376,6 +376,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218i-da-sbudget-cull) 16-block sections wholly out of a SENSOR camera's view are skipped before they are read, by a ball round the section with a block to spare, so nothing seen is lost (tested against the picture without it). Implementation detail, decided alone.
 - (n1218i-da-sbudget-sections) The SENSOR picture reads the world's blocks straight from the client's chunk sections, each section found once while the reads stay in it, not through `ClientLevel.getBlockState`; vessels' blocks still go through the level. Implementation detail, decided alone.
 - (n1218i-da-sbudget-rows) Four `/vrclient framecost` rows for the SENSOR picture's stages (world, vessels, draw, upload) are kept, inside its own row. A debug aid, decided alone.
+- (n1219a-q-bay-ghost-box) A Repair Bay leaves a ghost whose block would land outside its box or in a block of the world, and is done without it (the ghost stays for a drone, the Swarm or a later hold). Other ways: put such ghosts back anyway and let the vessel go first, or hold on and say `short` until the vessel is moved. Default taken: leave them (the known issue's own fix); a row on the Running page.
+- (n1219a-da-bay-idle-look) While a held vessel has had nothing done this hold, the bay's working/idle label and its `left` count refresh every 10 seconds rather than every second, so an idle hold no longer walks the vessel every second; new work is still found within half a second. Decided alone (an implementation detail), on the Running page.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9503,6 +9505,86 @@ After `fix-sensor-thin-wall` a SENSOR picture cost about 0.70 ms an update again
 - **The crash plan's marks:** `docs/design/ships-and-stations.md`, "Crash damage: the feel, the warning and the Repair Bay", marks each PR built with what it built (PRs 1 to 5 and 4b, and the Repair Bay PRs as they landed).
 - **HANDOFF.md:** the rejoin line names what is built through `rejoin-disarm` and the three known issues left.
 - **The crash lanes' batch client look** (`~/Projects/reclaimer-audit/solo-1218/crash-batch/look.sh` and `look2.sh`): a 5 x 5 deck with a Helm, seated, set flying at a wall with `debug shipspeed`. Into glass at 10 b/s: the red closing line "■ IMPACT 0.6 s · WILL BREAK" on the HUD in flight (`closing-warning`, `closing-hud`), five panes broken and no crash report, as no block of the vessel's own broke (`crash-report` counts only those). Into stone at 20 b/s: the chat line "Vessel crash: cracked 0, broken 5. Mending the cracks costs about 0 dust; each broken block left a ghost to put back." (`crash-report`) and stone debris round the wall (`crash-fx`); the deck pitched and rolled over on the hit. Not judged from stills: the camera shake (`crash-shake`); not heard: the crunch and the alarm (the test client has no sound).
+
+## Ships: bay-ghost-box, the Repair Bay leaves a ghost whose block would land outside its box or in a block (2026-12-19, bay-ghost-box)
+A fix of the known issue `bay-work-ghost-outside-box` (crash plan PR 8's review). The bay put a ghost back wherever its block landed in the world: a vessel that lost its nose, held snug in a bay, grew past the box when the nose came back, was dropped mid-work and could be left overlapping the frame or a block of the world.
+
+- `station/BayWork.leftOut`: a ghost (its place in the plot empty) whose block's centre would land outside the bay's box (the frame's cells included), or in a world cell that is not loaded or holds a block (the frame's, or one built there), is left alone: never chosen as work, and not counted as left, so the bay is done without it. It stays a ghost, for a drone or the Swarm (outside a bay) or a later hold.
+- `helper/RepairWork.count` and `left` take the ghosts to leave out; CC `getWork`'s `ghosts` leaves them out too (`docs/CC_PERIPHERALS.md`, the ROM help).
+- `docs/design/ships-and-stations.md`: the bay-work item says so.
+- No saved data, packet, event or config change.
+
+Tests: GameTest `BayWorkGameTests.theBayLeavesGhostsOutsideItsBoxOrInABlock` (an arm of four platings, three broken: the one inside put back, the one with stone in its world cell and the one past the box left as ghosts, the bay done, two platings still in its chest).
+Faults: 3 in `~/Projects/reclaimer-audit/solo-1218/bay-ghost-box/faults.txt` (the box check, the block check, the left count), caught.
+Not seen in a client: no text or picture changes but the CC help line.
+
+## Ships: bay-idle-census, a Repair Bay holding a vessel with nothing done counts it every 10 seconds, not every second (2026-12-19, bay-idle-census)
+A fix of the known issue `bay-work-idle-census` (crash plan PR 8's review): a bay holding a vessel with nothing to do counted what was left (a walk of every block of the vessel, and its ghosts read twice) every second for as long as it held, on a 256-side vessel a walk of the whole plot each second.
+
+- `station/BayWork.IDLE_LOOK` (200 ticks): while nothing was done this hold, the look at whether the work is done comes every 10 seconds; such a look can't find it done (a vessel that came in whole stays held), it only says working or idle. New work is still found by the look for work every half second, and once the bay has done some, the done look is every second again.
+- `RepairBayBlockEntity.doneLooks()`: how often this hold the bay counted, for tests and readouts.
+- No saved data, packet, event or config change.
+
+Tests: GameTest `BayWorkGameTests.anIdleHoldIsCountedRarelyAndStillFindsNewWork` (a whole deck held 150 ticks is counted once; a plating broken off it then is put back and the bay is done).
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/bay-idle-census/faults.txt` (the look every second again), caught.
+Not seen in a client: no text or picture changes.
+
+## Ships: bay-start-crowded, the Repair Bay's start() looks inside before it takes the let-go mark off (2026-12-19, bay-start-crowded)
+A fix of the known issue `bay-cc-start-crowded-unmarks` (crash plan PR 10's review). `start()` took the let-go mark off the one vessel it saw inside at the bay's last tick, then looked again: a second vessel come in since made it crowded, but the first was unmarked already and was held as soon as the other left, though its computer had been told the bay was crowded.
+
+- `station/RepairBayBlockEntity.start`: looks inside afresh first (`judgeHold`, with the mark still on, so it takes nothing), then takes the mark off only when the one vessel inside is still the only one. No saved data, packet, event or Lua change: `start()` answers as documented.
+
+Tests: GameTest `BayCCGameTests.startWithASecondVesselInKeepsTheFirstLetGo` (a deck let go by `stop()`, a second deck moved into the box, `start()` answers crowded, and once the second deck is gone the first is still let go and not held). The race itself (a vessel in since the bay's last look) could not be staged: Sable moves a teleported deck before the bay's next look, in a GameTest the bay has always seen it when `start()` runs.
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/bay-start-crowded/faults.txt` (the fresh look's count ignored: crowded passes as one), caught.
+Not seen in a client: no text or picture changes.
+
+## Ships: bay-unfillable-ghost, the Repair Bay is done without ghosts it can't reach (2026-12-19, bay-unfillable-ghost)
+A fix of the known issue `bay-work-unfillable-ghost-working` (crash plan PR 8's review): a ghost that reaches the hull only through a ghost Create can't place was counted as left but could never be filled (a ghost goes back only beside a block of its vessel), so the bay read working for ever while doing nothing, and never let the vessel go.
+
+- `station/BayWork.leftOut` (from `bay-ghost-box`): also leaves out each ghost the bay can't reach, found outward from the hull through ghosts it can put back (placeable from items, loaded, landing inside the box and in an empty cell). Left out, it is neither work nor counted as left, so the bay is done without it. The vessel's ghosts are read once a tick, at the first ask.
+- `helper/RepairWork.placeable`: Create places the state from items alone.
+- CC `getWork`'s `ghosts` leaves them out too (`docs/CC_PERIPHERALS.md`, the ROM help); the design doc's bay-work item says so.
+- No saved data, packet, event or config change.
+
+Tests: GameTest `BayWorkGameTests.theBayIsDoneWithoutGhostsItCanNotReach` (an arm of three platings lost, the middle ghost made an end gateway's: the plating beside the hull put back, the bay done, the two past it still ghosts; the one it can't place lies beside the one it puts back, so a search stepping through it is caught).
+Faults: 2 in `~/Projects/reclaimer-audit/solo-1218/bay-unfillable-ghost/faults.txt` (the reach ignored; ghosts Create can't place counted as a way through), caught.
+Not seen in a client: no text or picture changes but the CC help line.
+
+## Ships: bay-unloaded-hold, a Repair Bay with part of its frame not loaded keeps its hold and its let-go marks (2026-12-19, bay-unloaded-hold)
+A fix of the known issues `bay-hold-unloaded-frame` and `bay-cc-unloaded-frame-lets-go` (crash plan PR 7's and PR 10's reviews): a formed bay whose frame ran into a chunk not loaded stayed formed, but its tick ended the hold for any status but formed, so its vessel drifted free (`LetGo(LOST)`), and a vessel a computer's `stop()` had let go lost its let-go mark and was held again once the chunk loaded.
+
+- `RepairBayBlockEntity.serverTick`: while `UNLOADED` and still formed, the bay keeps the vessel it holds (held still each physics step by `BayHolds`) and the ones it let go, and does no work until it sees its whole frame again. A frame that really opens ends the hold as before.
+- `LetGo.Reason.LOST`'s javadoc, CC `getStatus`'s `unloaded` (docs and ROM help) and the design doc's bay-hold item say so. No saved data, packet, event or config change.
+
+Tests: GameTest `BayHoldGameTests.aBayWithPartOfItsFrameUnloadedKeepsItsHoldAndItsLetGo` (a box running five chunks east, its far chunk loaded by a forced ticket while the deck is taken, then let unload: the bay reads `unloaded`, stays formed and holds its deck through its looks; after `stop()` and another such spell the deck stays let go once the chunk is back). The test calls the look by hand, as a block placed near the bay would.
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/bay-unloaded-hold/faults.txt` (the hold ended while unloaded, as before).
+Not seen in a client: no text or picture changes a player reads but the CC docs.
+
+## Tests: rejoin-quiet-frame-test, a GameTest of a hovering guest whose frame the server dropped while quiet (2026-12-19, rejoin-quiet-frame-test)
+The GameTest rejoin-quiet-frame's note said could not be staged: a test player's client moves can be fed (`connection.handleMovePlayer`, as the quiet-client test does), so `BlackHoleCatchUpGameTests.aHoveringGuestWhoseFrameTheServerDroppedWhileQuietIsWrittenDownAboard` has a guest report its place 2 blocks above a flying deck each tick, go quiet, and stay quiet until the server drops their frame (`flight.shipFrameRange` lowered to 3.5 blocks for the test, back to its default at its end and in the batch's restore): logged out then, they are written down aboard the deck at the place their client last reported.
+
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/rejoin-quiet-frame-test/faults.txt` (no frame from the report), caught.
+Not seen in a client: a test only.
+
+## Ships: rejoin-quiet-frame, a hovering guest whose connection drops is still written down aboard their vessel (2026-12-19, rejoin-quiet-frame)
+A fix of the known issue `rejoin-quiet-past-frame-range` (review of rejoin-disarm): a hovering guest whose connection dropped (or whose client hung over about 3 s) while their vessel flew on was written down aboard nothing and never carried, since the server drops a body's ship frame once the vessel passes `flight.shipFrameRange` from it, long before the keepalive ends the connection.
+
+- `blackhole/CrewAway.frameAtLogout`: the frame a leaving body flies in is `ShipFrame`'s, or, once the server has dropped it, the vessel their client's last report named when that report counts (`reportedFrame`, pure: `byLastReport` against that vessel); the hover margin and the reported place then judge them as before. `debug ledger crew_away why` reads the same.
+- The design doc's crew-away item (`docs/design/plans.md`) says so. No saved data format, packet, event or config change.
+
+Tests: unit test `CrewAwayTest.aReportThatCountsNamesTheFrameTheServerDropped`. A GameTest can't stage it: a test player's connection sends no moves, so its reading never counts (the hovering GameTest runs the frame path). To look at in the next LAN play test: a hovering guest pulls their cable while the deck flies on, and is carried at the rejoin.
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/rejoin-quiet-frame/faults.txt` (no frame from the report), caught by the unit test.
+Not seen in a client: no text or picture changes.
+
+## Ships: rejoin-standing-report, a guest standing on a deck at logout keeps the place their client last reported (2026-12-19, rejoin-standing-report)
+A fix of the known issue `rejoin-standing-guest-stale-place` (review of rejoin-disarm): a guest standing on a deck with no gravity field, whom Sable tracks, had their logout place on the hull taken from the server's copy, which lags the hull for the closing client's quiet half second, so the catch-up put them back about 8 blocks behind the deck.
+
+- `blackhole/CrewAway.placeAtLogout`: a body aboard its vessel, neither seated nor held, takes its place from its client's last report when that report counts (`hoverOn`'s `byLastReport`: it moved them with this vessel's frame, and the server has not moved them since), as a hovering body already did; else the server's place as before. The rule is `CrewAway.placeByReport`, pure.
+- The design doc's crew-away item (`docs/design/plans.md`) says so. No saved data format, packet, event or config change: the line's `hull_place` is the same field, written from the report.
+
+Tests: unit test `CrewAwayTest.aBodyAboardTakesItsReportedPlaceOnlyStandingFree`. A GameTest can't stage it: a test player's connection sends no moves, so its reading never counts as moving and the server's place is used, as before (the hovering and catch-up GameTests run that path). To look at in the next LAN play test: a guest standing on a moving deck logs out and back in, and lands where they stood.
+Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/rejoin-standing-report/faults.txt` (the report taken over a seat), caught by the unit test.
+Not seen in a client: no text or picture changes.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
