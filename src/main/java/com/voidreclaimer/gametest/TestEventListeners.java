@@ -432,6 +432,21 @@ public final class TestEventListeners {
         bayEvent(event, "taken");
     }
 
+    /**
+     * For the vessels put in this map, each {@code WentShort} told of them, oldest first: "short", what it lacks ({@code dust:<kind>},
+     * {@code item:<id>} or {@code energy:<FE>}) and the bay's status as it was told, in lower case.
+     */
+    public static final Map<UUID, List<String>> BAY_SHORTS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onBayWentShort(com.voidreclaimer.api.event.RepairBayEvent.WentShort event) {
+        List<String> heard = BAY_SHORTS.get(event.getVessel());
+        if (heard != null && event.getLevel().getBlockEntity(event.getBay()) instanceof com.voidreclaimer.station.RepairBayBlockEntity bay) {
+            String lack = event.getEnergy() > 0 ? "energy:" + event.getEnergy() : event.getDust() != null ? "dust:" + event.getDust() : "item:" + event.getItem();
+            heard.add("short " + lack + " " + bay.status().name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
     @SubscribeEvent
     static void onBayDone(com.voidreclaimer.api.event.RepairBayEvent.Done event) {
         bayEvent(event, "done " + event.getPutBack() + " " + event.getMended());

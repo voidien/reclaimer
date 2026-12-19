@@ -165,6 +165,73 @@ public final class BayCCGameTests {
     }
 
     /**
+     * The rig of {@link #getWorkCountsWhatIsLeftAndWhatWasDone}, a computer listening: with nothing to hand it is told
+     * {@code vr_repair_short} with the lack {@code getWork} gives; given everything but energy, told again with {@code {energy = 200}};
+     * fed 200 FE every 4 ticks it goes short after every block but is not told again; repaired, told {@code vr_repair_done}. The addon
+     * event hears each short, the bay reading short as it is told.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBayGoingShortTellsItsComputerOncePerWant(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_545_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Block plating = BayWorkGameTests.plating();
+        RepairBayPeripheral lua = new RepairBayPeripheral();
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                for (BlockPos crack : new BlockPos[] {top, top.north(), top.south()}) {
+                    level.setBlock(crack, plating.defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
+                }
+                level.setBlock(top.east(), plating.defaultBlockState(), 3);
+            });
+            helper.runAfterDelay(5, () -> {
+                Ghosts.breakLeaving(space, BayWorkGameTests.plot(deck, 1, 0), false, null);
+                UUID vessel = deck.ship().getUniqueId();
+                List<String> shorts = new CopyOnWriteArrayList<>();
+                TestEventListeners.BAY_SHORTS.put(vessel, shorts);
+                RepairBayBlockEntity bay = BayWorkGameTests.bay(space, pos);
+                CCPeripheralGameTests.TestComputer told = new CCPeripheralGameTests.TestComputer("left");
+                listen(space, BayWorkGameTests.min(pos), told, "listen");
+                Object[] seen = new Object[1];
+                int[] ticks = {0};
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.SHORT && told.events.size() == 1,
+                                "with nothing to hand the bay is " + bay.status() + ", its computer told " + told.events.size() + " events"))
+                        .thenExecute(() -> {
+                            seen[0] = lua.getWork(bay).get("lack");
+                            BayWorkGameTests.chest(space, pos).setItem(0, new ItemStack(plating, 1));
+                            BayWorkGameTests.tank(space, pos).give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.energyShort() > 0 && told.events.size() == 2,
+                                "given everything but energy the bay is " + bay.status() + ", its computer told " + told.events.size() + " events"))
+                        .thenExecuteFor(48, () -> {
+                            if (ticks[0]++ % 4 == 0) {
+                                bay.energy().receiveEnergy(200, false);
+                            }
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "fed 200 FE every 4 ticks the bay is " + bay.status()
+                                + ": " + BaysReadout.lines(space, Vec3.atCenterOf(pos))))
+                        .thenExecute(() -> {
+                            String name = deck.ship().getName() == null ? "" : deck.ship().getName();
+                            List<String> toldEvents = told.events.stream().map(Arrays::toString).toList();
+                            List<String> heard = List.copyOf(shorts);
+                            TestEventListeners.BAY_SHORTS.remove(vessel);
+                            listen(space, BayWorkGameTests.min(pos), told, "stopListening");
+                            BayWorkGameTests.tidy(space, pos, deck);
+                            helper.assertTrue(seen[0] instanceof Map<?, ?> lack && lack.size() == 1, "getWork gave no lack: " + seen[0]);
+                            List<String> want = List.of(Arrays.toString(new Object[] {CCEventBridge.REPAIR_SHORT, "left", name, seen[0]}),
+                                    Arrays.toString(new Object[] {CCEventBridge.REPAIR_SHORT, "left", name, Map.of("energy", 200)}),
+                                    Arrays.toString(new Object[] {CCEventBridge.REPAIR_DONE, "left", name, 1, 9}));
+                            helper.assertTrue(toldEvents.equals(want), "the listening computer was told " + toldEvents + ", not " + want);
+                            Map<?, ?> lack = (Map<?, ?>) seen[0];
+                            String first = lack.entrySet().iterator().next().getKey() + ":" + lack.values().iterator().next();
+                            helper.assertTrue(heard.equals(List.of("short " + first + " short", "short energy:200 short")), "the addon event heard " + heard);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * A clean deck with a seated pilot: held, its copy in {@code getStatus}; {@code stop} lets it go and it stays let go; {@code start} holds
      * it again; stopped again with the pilot thrusting, {@code start} answers {@code pilot_thrusting} and it stays let go. The addon event
      * hears each hold and each let-go, by a computer, by thrust, and lost when the deck is removed; a listener reads the bay let go in each,
@@ -385,7 +452,9 @@ public final class BayCCGameTests {
                             BayCopies.forget(space, vessel);
                             BayWorkGameTests.tidy(space, pos, deck);
                             helper.assertTrue(Boolean.TRUE.equals(seen[0]) && Boolean.TRUE.equals(seen[1]), "listen and stopListening answered " + seen[0] + ", " + seen[1]);
-                            helper.assertTrue(toldEvents.equals(List.of(Arrays.toString(new Object[] {CCEventBridge.REPAIR_DONE, "left", name, 1, 0}))),
+                            String shortOf = Arrays.toString(new Object[] {CCEventBridge.REPAIR_SHORT, "left", name,
+                                    Map.of("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(plating.asItem()).toString())});
+                            helper.assertTrue(toldEvents.equals(List.of(shortOf, Arrays.toString(new Object[] {CCEventBridge.REPAIR_DONE, "left", name, 1, 0}))),
                                     "the listening computer was told " + toldEvents);
                             helper.assertTrue(goneTold == 0, "a computer that stopped listening was told " + gone.events.size() + " events");
                             helper.assertTrue(seen[2] == BayCopies.Kind.NO_COPY && after == BayCopies.Kind.SAVED && kept,

@@ -186,6 +186,8 @@ public final class CCEventBridge {
      * vessel's name (an empty string for one never named), then the ghosts put back and the stages mended while it was held.
      */
     public static final String REPAIR_DONE = "vr_repair_done";
+    /** A Repair Bay went short: the vessel's name and what it lacks, the table {@code getWork} gives as {@code lack}. */
+    public static final String REPAIR_SHORT = "vr_repair_short";
 
     /** A Docking Clamp set to keep rocks took one as a ship: how many blocks it has. */
     public static final String ROCK_KEPT = "vr_rock_kept";
@@ -550,6 +552,13 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onRepairDone(com.voidreclaimer.api.event.RepairBayEvent.Done event) {
         ListeningComputers.queue(event.getLevel(), event.getBay(), REPAIR_DONE, event.getName(), event.getPutBack(), event.getMended());
+    }
+
+    @SubscribeEvent
+    static void onRepairShort(com.voidreclaimer.api.event.RepairBayEvent.WentShort event) {
+        Map<String, Object> lack = event.getEnergy() > 0 ? Map.of("energy", event.getEnergy())
+                : event.getDust() != null ? Map.of("dust", event.getDust().toString()) : Map.of("item", String.valueOf(event.getItem()));
+        ListeningComputers.queue(event.getLevel(), event.getBay(), REPAIR_SHORT, event.getName(), lack);
     }
 
     @SubscribeEvent

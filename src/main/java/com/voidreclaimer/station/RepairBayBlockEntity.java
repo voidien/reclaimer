@@ -109,6 +109,15 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private final BayWork work = new BayWork();
     /** Whether the done look of this hold has marked blocks the copy owed already: it marks at most once a hold (review, 2026-12-19). */
     private boolean remarked;
+    /** What the bay last told it lacked ({@link #shortKey}), or "" once it has worked {@link #SHORT_QUIET} ticks without going short. */
+    private String toldShort = "";
+    /** The game time the bay was last short, for {@link #SHORT_QUIET}. */
+    private long lastShort;
+    /**
+     * Ticks of work without going short before the same want is told again: a bay on a trickle of power goes short after every block, and
+     * a script waiting on the event wants to hear it once.
+     */
+    static final int SHORT_QUIET = 20;
 
     public RepairBayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.REPAIR_BAY.get(), pos, state);
@@ -134,6 +143,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             if (bay.held == null) {
                 bay.work.release();
             }
+            bay.tellShort(server);
             bay.sendIfChanged(server, pos, state);
         }
     }
@@ -145,6 +155,37 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             sent = now;
             server.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** What the bay lacks while {@link Status#SHORT}, in one string to tell a change by ({@code energy:<FE>}, {@code dust:<kind>}, {@code item:<id>}); "" otherwise. */
+    private String shortKey() {
+        if (status() != Status.SHORT) {
+            return "";
+        }
+        int fe = energyShort();
+        return fe > 0 ? "energy:" + fe : lack().map(com.voidreclaimer.helper.RepairWork.Lack::synced).orElse("");
+    }
+
+    /** Tells {@link RepairBayEvent.WentShort} as the bay goes short of something it has not told since it last worked a while unshort. */
+    private void tellShort(ServerLevel server) {
+        String now = shortKey();
+        long time = server.getGameTime();
+        if (now.isEmpty()) {
+            if (!toldShort.isEmpty() && (held == null || time - lastShort >= SHORT_QUIET)) {
+                toldShort = "";
+            }
+            return;
+        }
+        lastShort = time;
+        if (now.equals(toldShort) || held == null) {
+            return;
+        }
+        toldShort = now;
+        int fe = energyShort();
+        java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> lack = fe > 0 ? java.util.Optional.empty() : lack();
+        NeoForge.EVENT_BUS.post(new RepairBayEvent.WentShort(server, worldPosition, held, heldName,
+                lack.filter(com.voidreclaimer.helper.RepairWork.Lack::dust).map(com.voidreclaimer.helper.RepairWork.Lack::id).orElse(null),
+                lack.filter(l -> !l.dust()).map(com.voidreclaimer.helper.RepairWork.Lack::id).orElse(null), fe));
     }
 
     /** What a client is shown, in one string to tell a change by: the box, the status and the held vessel's name. */
