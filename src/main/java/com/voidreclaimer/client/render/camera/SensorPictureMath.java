@@ -15,7 +15,10 @@ public final class SensorPictureMath {
     /** The picture's own size: the benchmark's stylized one, half the real picture's each way. */
     public static final int WIDTH = CameraBenchMath.STYLIZED_WIDTH;
     public static final int HEIGHT = CameraBenchMath.STYLIZED_HEIGHT;
-    /** The world is sampled every fourth block (the benchmark's stylized stride); a vessel's blocks every second, so a small ship shows. */
+    /**
+     * The world is sampled every fourth block (the benchmark's stylized stride), with a wall check along one column of each empty
+     * sample's cell so a thin wall off the grid shows; a vessel's blocks every second, so a small ship shows.
+     */
     public static final int WORLD_STRIDE = 4;
     public static final int HULL_STRIDE = 2;
 
@@ -35,10 +38,108 @@ public final class SensorPictureMath {
         return new CameraBenchMath.View(x, y, z, 0f, 0f, fov, CameraBenchMath.WIDTH, CameraBenchMath.HEIGHT);
     }
 
-    /** The world's blocks and things {@code range} round the camera, every {@link #WORLD_STRIDE}th block. */
+    /** Which 16-block sections of the world hold no block at all (section coordinates), so the picture reads none of them. */
+    @FunctionalInterface
+    public interface Sections {
+        boolean empty(int sectionX, int sectionY, int sectionZ);
+    }
+
+    /** {@link #world(CameraBenchMath.View, Quaternionf, double, CameraBenchMath.Blocks, Sections, List)} with every section read. */
     public static List<CameraBenchMath.Point> world(CameraBenchMath.View view, Quaternionf turn, double range, CameraBenchMath.Blocks blocks,
             List<double[]> things) {
-        return new ArrayList<>(CameraBenchMath.collect(view, new Quaternionf(turn).conjugate(), 0.0, range, WORLD_STRIDE, blocks, things, List.of()));
+        return world(view, turn, range, blocks, (x, y, z) -> false, things);
+    }
+
+    /**
+     * The world's blocks and things {@code range} round the camera: every {@link #WORLD_STRIDE}th block on a grid fixed in the world
+     * that is solid with an open side, as the benchmark's stylized picture; and where such a sample is empty, a wall check along one
+     * column of its cell ({@code fix-sensor-thin-wall}): the three blocks between it and the next sample along the axis the camera looks
+     * along most there, read walking away from the camera, the first solid one with an open side added. So a one-block wall off the grid
+     * shows; a sample inside rock reads nothing more. Sections {@code sections} calls empty are skipped whole (a cell's column never
+     * leaves its section, as 16 is a whole number of strides).
+     */
+    public static List<CameraBenchMath.Point> world(CameraBenchMath.View view, Quaternionf turn, double range, CameraBenchMath.Blocks blocks,
+            Sections sections, List<double[]> things) {
+        Quaternionf toCamera = new Quaternionf(turn).conjugate();
+        List<CameraBenchMath.Point> points = new ArrayList<>();
+        int cx = (int) Math.floor(view.x()), cy = (int) Math.floor(view.y()), cz = (int) Math.floor(view.z());
+        int r = (int) Math.ceil(range);
+        double rangeSq = range * range;
+        int[] cell = new int[3];
+        for (int sx = (cx - r) >> 4; sx <= (cx + r) >> 4; sx++) {
+            for (int sy = (cy - r) >> 4; sy <= (cy + r) >> 4; sy++) {
+                for (int sz = (cz - r) >> 4; sz <= (cz + r) >> 4; sz++) {
+                    if (sections.empty(sx, sy, sz)) {
+                        continue;
+                    }
+                    int fromX = Math.max(sx << 4, cx - r), toX = Math.min((sx << 4) + 15, cx + r);
+                    int fromY = Math.max(sy << 4, cy - r), toY = Math.min((sy << 4) + 15, cy + r);
+                    int fromZ = Math.max(sz << 4, cz - r), toZ = Math.min((sz << 4) + 15, cz + r);
+                    for (int x = fromX + Math.floorMod(-fromX, WORLD_STRIDE); x <= toX; x += WORLD_STRIDE) {
+                        for (int y = fromY + Math.floorMod(-fromY, WORLD_STRIDE); y <= toY; y += WORLD_STRIDE) {
+                            for (int z = fromZ + Math.floorMod(-fromZ, WORLD_STRIDE); z <= toZ; z += WORLD_STRIDE) {
+                                int dx = x - cx, dy = y - cy, dz = z - cz;
+                                if (dx * dx + dy * dy + dz * dz > rangeSq) {
+                                    continue;
+                                }
+                                CameraBenchMath.Pixel pixel = CameraBenchMath.project(view, toCamera, x + 0.5, y + 0.5, z + 0.5);
+                                if (pixel == null) {
+                                    continue;
+                                }
+                                if (blocks.solid(x, y, z)) {
+                                    if (open(blocks, x, y, z)) {
+                                        points.add(new CameraBenchMath.Point(pixel.x(), pixel.y(), pixel.depth(), CameraBenchMath.BLOCK));
+                                    }
+                                    continue;
+                                }
+                                wall(view, toCamera, rangeSq, blocks, x, y, z, cell, points);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (double[] thing : things) {
+            double dx = thing[0] - view.x(), dy = thing[1] - view.y(), dz = thing[2] - view.z();
+            if (dx * dx + dy * dy + dz * dz > rangeSq) {
+                continue;
+            }
+            CameraBenchMath.Pixel pixel = CameraBenchMath.project(view, toCamera, thing[0], thing[1], thing[2]);
+            if (pixel != null) {
+                points.add(new CameraBenchMath.Point(pixel.x(), pixel.y(), pixel.depth(), CameraBenchMath.ENTITY));
+            }
+        }
+        return points;
+    }
+
+    /**
+     * The wall check of the empty sample at {@code x y z}: along the axis of the largest part of the look from the camera to it, its
+     * cell's three blocks past it ({@code +1..+3}), walked away from the camera, so the first solid one is the face the camera sees.
+     */
+    private static void wall(CameraBenchMath.View view, Quaternionf toCamera, double rangeSq, CameraBenchMath.Blocks blocks, int x, int y, int z,
+            int[] cell, List<CameraBenchMath.Point> points) {
+        double lx = x + 0.5 - view.x(), ly = y + 0.5 - view.y(), lz = z + 0.5 - view.z();
+        double ax = Math.abs(lx), ay = Math.abs(ly), az = Math.abs(lz);
+        int axis = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+        double along = axis == 0 ? lx : axis == 1 ? ly : lz;
+        for (int i = 1; i < WORLD_STRIDE; i++) {
+            int k = along >= 0 ? i : WORLD_STRIDE - i;
+            cell[0] = x;
+            cell[1] = y;
+            cell[2] = z;
+            cell[axis] += k;
+            if (!blocks.solid(cell[0], cell[1], cell[2])) {
+                continue;
+            }
+            double bx = cell[0] + 0.5 - view.x(), by = cell[1] + 0.5 - view.y(), bz = cell[2] + 0.5 - view.z();
+            if (bx * bx + by * by + bz * bz <= rangeSq && open(blocks, cell[0], cell[1], cell[2])) {
+                CameraBenchMath.Pixel pixel = CameraBenchMath.project(view, toCamera, cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
+                if (pixel != null) {
+                    points.add(new CameraBenchMath.Point(pixel.x(), pixel.y(), pixel.depth(), CameraBenchMath.BLOCK));
+                }
+            }
+            return;
+        }
     }
 
     /**

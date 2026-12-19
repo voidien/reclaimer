@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -62,7 +63,8 @@ final class SensorPicture {
         CameraBenchMath.View view = SensorPictureMath.view(eye.x, eye.y, eye.z, fov);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         CameraBenchMath.Blocks solid = (x, y, z) -> !level.isOutsideBuildHeight(y) && !level.getBlockState(at.set(x, y, z)).isAir();
-        List<CameraBenchMath.Point> points = SensorPictureMath.world(view, turn, range, solid, things(level, eye, range));
+        List<CameraBenchMath.Point> points = SensorPictureMath.world(view, turn, range, solid, (sx, sy, sz) -> empty(level, sx, sy, sz),
+                things(level, eye, range));
         SubLevelContainer ships = SubLevelContainer.getContainer(level);
         if (ships != null) {
             for (var ship : ships.getAllSubLevels()) {
@@ -86,6 +88,16 @@ final class SensorPicture {
         }
         upload(mc, SensorPictureMath.draw(points, range, fov));
         drawn = true;
+    }
+
+    /** A section the client has no chunk for, outside the build height or holding only air: nothing in it to read. */
+    private static boolean empty(ClientLevel level, int sx, int sy, int sz) {
+        int index = level.getSectionIndexFromSectionY(sy);
+        if (index < 0 || index >= level.getSectionsCount()) {
+            return true;
+        }
+        LevelChunk chunk = level.getChunkSource().getChunk(sx, sz, false);
+        return chunk == null || chunk.getSection(index).hasOnlyAir();
     }
 
     private static List<double[]> things(ClientLevel level, Vec3 eye, int range) {

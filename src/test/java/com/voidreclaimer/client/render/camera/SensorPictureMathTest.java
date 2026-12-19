@@ -80,4 +80,75 @@ class SensorPictureMathTest {
         assertTrue(blue > red, "a hull is a cool colour");
         assertEquals(SensorPictureMath.WIDTH * SensorPictureMath.HEIGHT, a.length);
     }
+
+    /** A one-block world wall at {@code z} across x and y -8..8: the known issue's stone wall, here off or on the every-fourth-block grid. */
+    private static CameraBenchMath.Blocks wall(int fromZ, int toZ) {
+        return (x, y, z) -> x >= -8 && x <= 8 && y >= -8 && y <= 8 && z >= fromZ && z <= toZ;
+    }
+
+    private static List<CameraBenchMath.Point> blocks(List<CameraBenchMath.Point> points) {
+        return points.stream().filter(p -> p.kind() == CameraBenchMath.BLOCK).toList();
+    }
+
+    @Test
+    void aOneBlockWallOffTheGridShowsAsItsNearFace() {
+        CameraBenchMath.View view = SensorPictureMath.view(0.5, 0.5, 0.5, FOV);
+        // z -10 is two blocks off the grid (-12, -8): its samples were all air, and the wall was not in the picture.
+        List<CameraBenchMath.Point> off = blocks(SensorPictureMath.world(view, NORTH, 64, wall(-10, -10), List.of()));
+        assertTrue(off.size() >= 9, "a thin wall off the grid shows: " + off.size());
+        // On the grid it shows as before.
+        List<CameraBenchMath.Point> on = blocks(SensorPictureMath.world(view, NORTH, 64, wall(-12, -12), List.of()));
+        assertTrue(on.size() >= 9, "a thin wall on the grid shows: " + on.size());
+        for (CameraBenchMath.Point point : on) {
+            assertEquals(12.0, point.depth(), 1e-6, "on the wall twelve blocks ahead");
+        }
+        // Two blocks thick, between samples: the face toward the camera (z -10, ten blocks ahead of the eye), never the far one behind it.
+        List<CameraBenchMath.Point> thick = blocks(SensorPictureMath.world(view, NORTH, 64, wall(-11, -10), List.of()));
+        assertFalse(thick.isEmpty());
+        for (CameraBenchMath.Point point : thick) {
+            assertEquals(10.0, point.depth(), 1e-6, "the near face: " + point);
+        }
+        // Looking south at the same kind of wall behind the camera's other side: walked the other way, the near face again.
+        Quaternionf south = CameraFeedRules.rotation(0f, 0f, 0f);
+        List<CameraBenchMath.Point> behind = blocks(SensorPictureMath.world(view, south, 64,
+                (x, y, z) -> x >= -8 && x <= 8 && y >= -8 && y <= 8 && (z == 10 || z == 11), List.of()));
+        assertFalse(behind.isEmpty(), "a wall off the grid the other way shows");
+        for (CameraBenchMath.Point point : behind) {
+            assertEquals(10.0, point.depth(), 1e-6, "the near face looking south: " + point);
+        }
+        // Looking south with a range of 9 at a wall at z 10 (ten ahead): the sample at z 8 is in range, but the block its column finds is not.
+        assertTrue(blocks(SensorPictureMath.world(view, south, 9, wall(10, 10), List.of())).isEmpty(), "past the range");
+    }
+
+    @Test
+    void anEmptySectionIsNotReadAndRockAddsNoReads() {
+        CameraBenchMath.View view = SensorPictureMath.view(0.5, 0.5, 0.5, FOV);
+        int[] reads = {0};
+        CameraBenchMath.Blocks counted = (x, y, z) -> {
+            reads[0]++;
+            return x >= -8 && x <= 8 && y >= -8 && y <= 8 && z == -10;
+        };
+        // Every section empty: nothing read and nothing shown, but things still are.
+        List<CameraBenchMath.Point> none = SensorPictureMath.world(view, NORTH, 64, counted, (sx, sy, sz) -> true,
+                List.<double[]>of(new double[] {0, 0, -5}));
+        assertEquals(0, reads[0], "an empty section is not read");
+        assertEquals(1, none.size());
+        assertEquals(CameraBenchMath.ENTITY, none.get(0).kind());
+        // Only the wall's section (z -16..-1, round the middle) read: it shows.
+        List<CameraBenchMath.Point> one = SensorPictureMath.world(view, NORTH, 64, counted, (sx, sy, sz) -> !(sx >= -1 && sx <= 0 && sy >= -1 && sy <= 0 && sz == -1),
+                List.of());
+        assertFalse(blocks(one).isEmpty(), "the wall's own sections are read");
+        // Solid everywhere: each sample is read with its six neighbours only for an open side, and no wall check (no sample is empty).
+        int[] solidReads = {0};
+        SensorPictureMath.world(view, NORTH, 16, (x, y, z) -> {
+            solidReads[0]++;
+            return true;
+        }, List.of());
+        int[] airReads = {0};
+        SensorPictureMath.world(view, NORTH, 16, (x, y, z) -> {
+            airReads[0]++;
+            return false;
+        }, List.of());
+        assertEquals(7 * (airReads[0] / 4), solidReads[0], "a sample in rock reads itself and its six sides, no more; in air it reads its column's three");
+    }
 }
