@@ -73,6 +73,7 @@ public final class HudGate {
         lines.put("bottom_left/band_tether", false);
         lines.put("bottom_left/band_black_hole", false);
         lines.put("bottom_left/band_orbital_computer", false);
+        lines.put(ClosingHudLine.LINE, true);
         lines.put("bottom_left/band_g_force", false);
         lines.put(PILOT_ROWS, true);
         lines.put(GRAVITY_ROW, true);

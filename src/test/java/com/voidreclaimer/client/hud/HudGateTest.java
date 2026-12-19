@@ -27,6 +27,7 @@ class HudGateTest {
             Map.entry("bottom_left/flight", true), Map.entry("bottom_left/flight_warning", false), Map.entry("bottom_left/tool", true),
             Map.entry("bottom_left/band_flight_warning", false), Map.entry("bottom_left/band_tether", false),
             Map.entry("bottom_left/band_black_hole", false), Map.entry("bottom_left/band_orbital_computer", false),
+            Map.entry("bottom_left/band_closing", true),
             Map.entry("bottom_left/band_g_force", false), Map.entry("right_of_hotbar/pilot", true), Map.entry("right_of_hotbar/gravity", true),
             Map.entry("right_of_hotbar/ring_stop", false), Map.entry("right_of_hotbar/orbit_camera", false),
             Map.entry("top_centre/home_unreadable", false), Map.entry("top_centre/dust_sensor", false), Map.entry("top_centre/ore", false),

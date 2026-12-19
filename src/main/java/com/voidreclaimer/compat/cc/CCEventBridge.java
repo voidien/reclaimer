@@ -111,6 +111,12 @@ public final class CCEventBridge {
      * second, then the share of the stop this Helm's ship takes, 0 to 1.
      */
     public static final String SHIP_HIT = "vr_ship_hit";
+    /**
+     * What this Helm's vessel will meet along its motion (crash damage PR 5, {@code ship/ClosingWarning}): the seconds to impact, the
+     * closing speed in blocks a second, and whether it would break blocks. Told only on a change ({@link ClosingTold}); -1, 0 and false
+     * when nothing is ahead any more.
+     */
+    public static final String SHIP_CLOSING = "vr_ship_closing";
     /** A hit is breaking blocks of this Helm's ship: how fast the first of them was hit, in blocks a second. Once a tick for a ship. */
     public static final String SHIP_CRASH = "vr_ship_crash";
     /** This Helm's ship, which was moving, has come to rest: no values. */
@@ -599,9 +605,48 @@ public final class CCEventBridge {
         }
     }
 
+    /** What each vessel's Helms were last told by {@link #SHIP_CLOSING}. */
+    private static final Map<UUID, ClosingTold> CLOSING_TOLD = new java.util.HashMap<>();
+
+    /**
+     * Every {@code ClosingWarning.EVERY} ticks, each vessel a computer listens to a Helm of looks ahead (sharing the pilots' look that tick)
+     * and its Helms are told {@link #SHIP_CLOSING} when what it would meet changed.
+     */
+    @SubscribeEvent
+    static void onClosingLook(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % com.voidreclaimer.ship.ClosingWarning.EVERY != 0) {
+            return;
+        }
+        Map<UUID, ClosingTold> now = new java.util.HashMap<>();
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            for (BlockPos pos : ListeningComputers.places(level)) {
+                // The ship first, then a loaded chunk, then the block: a listened place whose chunk unloaded is never loaded again here.
+                var ship = Ships.shipAt(level, pos);
+                if (ship == null || now.containsKey(ship.getUniqueId()) || !level.isLoaded(pos)
+                        || !(level.getBlockEntity(pos) instanceof HelmBlockEntity)) {
+                    continue;
+                }
+                var closing = com.voidreclaimer.ship.ClosingWarning.lookOnce(level, ship);
+                ClosingTold told = closing == null ? ClosingTold.NONE
+                        : ClosingTold.of(closing.seconds(), closing.closing() > closing.breakSpeed());
+                now.put(ship.getUniqueId(), told);
+                if (told.tellsAfter(CLOSING_TOLD.getOrDefault(ship.getUniqueId(), ClosingTold.NONE))) {
+                    if (closing == null) {
+                        toHelms(level, ship.getUniqueId(), SHIP_CLOSING, -1.0, 0.0, false);
+                    } else {
+                        toHelms(level, ship.getUniqueId(), SHIP_CLOSING, closing.seconds(), closing.closing(), told.breaks());
+                    }
+                }
+            }
+        }
+        CLOSING_TOLD.clear();
+        CLOSING_TOLD.putAll(now);
+    }
+
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         CRASHES.clear();
+        CLOSING_TOLD.clear();
     }
 
     @SubscribeEvent

@@ -42,6 +42,10 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.MASS_DRIVER_LAUNCH, definition()
                 .subtitle("subtitles.void_reclaimer.mass_driver_launch")
                 .with(vanilla("entity.generic.explode").pitch(0.7).volume(0.6)));
+        // The collision warning's alarm (closing-warning): a vanilla stand-in until real audio exists.
+        add(ModSounds.CLOSING_ALARM, definition()
+                .subtitle("subtitles.void_reclaimer.closing_alarm")
+                .with(vanilla("block.note_block.bit").pitch(1.6).volume(0.9)));
         // A crash's crunch (crash-fx): vanilla stand-ins until real audio exists; ship/CrashFx sets volume and pitch by the speed.
         add(ModSounds.CRASH_CRUNCH, definition()
                 .subtitle("subtitles.void_reclaimer.crash_crunch")

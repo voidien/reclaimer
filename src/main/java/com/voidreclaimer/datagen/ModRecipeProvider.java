@@ -91,6 +91,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // The Repair Bay and its frame, with the Docking Clamp (the owner's answers of 2026-12-18; the times and the frame's dust are
+        // placeholders, the crash plan's bay-blocks note).
+        replicator(output, "repair_bay", ModItems.REPAIR_BAY.get(), 1, DustCost.of(112, 112, 40, 240), Take.none().motors(4).plates(8).circuits(2), 180,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "repair_bay_frame", ModItems.REPAIR_BAY_FRAME.get(), 8, DustCost.of(4, 4, 0, 8), Take.none().plates(1), 10,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // Where vessels and stations open, so a blueprint saved from one can be printed (placeholder price, Running page row n1115b-printer-unlock).
         replicator(output, "blueprint_printer", ModItems.BLUEPRINT_PRINTER.get(), 1, DustCost.of(50, 40, 20, 60), Take.none().motors(1).circuits(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);

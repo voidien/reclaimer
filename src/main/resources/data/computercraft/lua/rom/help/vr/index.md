@@ -72,6 +72,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getAutopilot() -> table or nil: The script's autopilot command
 - getBalance() -> table or nil: The balance of the vessel the Helm is built into (docs/design/ui.md,...
 - getBlackHoles() -> list: The black holes found so far in the Helm's level, nearest first (black...
+- getCollisionWarning() -> table or nil: What the vessel would meet along its motion, within ten seconds and 640...
 - getDockedTo() -> string or nil: The name of the station holding the vessel, or nil when it is not...
 - getG() -> table: The G-force the vessel's blocks feel, in g (n1118c-helm-getg)
 - getGravity() -> table: The gravity at the Helm, where its vessel has carried it, in shares of...
@@ -107,7 +108,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setParked(parked: boolean): Turns the parking hold on or off
 - setRcsLock(on: boolean): Turns the script's RCS lock on or off (the owner's answer of 2026-11-11)
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
-- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
+- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_closing, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
 
 ## station-core: Station Core (void_reclaimer:station_core)
 - assemble() -> string: Assembles the blocks connected to the core into a station, as sneak-use...
@@ -190,6 +191,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setKeepRocks(keep: boolean): Sets `getKeepRocks`, for the next rock
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
+
+## repair-bay: Repair Bay (void_reclaimer:repair_bay)
+- getStatus() -> table: Whether the bay is formed and why not
 
 ## uplink-seat: Uplink Seat (void_reclaimer:uplink_seat)
 - getOccupant() -> string: That player's name, or an empty string
