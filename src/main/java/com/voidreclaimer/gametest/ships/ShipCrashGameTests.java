@@ -261,7 +261,7 @@ public final class ShipCrashGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
     public static void aCrashBreaksNothingWhereItsPilotMayNotBuild(GameTestHelper helper) {
         setup();
-        piloted(helper, new BlockPos(5_000, 200, 6_400), GameType.ADVENTURE, false, (space, deck, wall, front) ->
+        piloted(helper, new BlockPos(5_000, 200, 6_400), GameType.ADVENTURE, false, (space, deck, wall, front, shakes) ->
                 end(helper, space, deck, wall, "a crash with its pilot in adventure mode", false));
     }
 
@@ -273,7 +273,7 @@ public final class ShipCrashGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
     public static void aCrashBreaksWhereItsPilotMayBuild(GameTestHelper helper) {
         setup();
-        piloted(helper, new BlockPos(5_000, 200, 9_000), GameType.SURVIVAL, true, (space, deck, wall, front) -> {
+        piloted(helper, new BlockPos(5_000, 200, 9_000), GameType.SURVIVAL, true, (space, deck, wall, front, shakes) -> {
             long wallBroken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
             long frontBroken = front.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
             String facts = String.format(Locale.ROOT, "a crash with its pilot in survival mode: %d of %d wall glass and %d of %d of the deck's"
@@ -286,13 +286,17 @@ public final class ShipCrashGameTests {
             helper.assertTrue(front.size() == 9, "the deck's front row of glass is not aboard: " + facts);
             helper.assertTrue(wallBroken > 0, "a crash whose pilot may build broke none of the wall: " + facts);
             helper.assertTrue(frontBroken > 0, "a crash whose pilot may build broke none of the deck's own glass: " + facts);
+            // The crash shake (crash damage PR 2): the pilot aboard is told the hit's g.
+            com.voidreclaimer.network.CrashShakePayload shake = shakes.lastSent(com.voidreclaimer.network.CrashShakePayload.class);
+            helper.assertTrue(shake != null && shake.g() > com.voidreclaimer.ship.CrashShake.g(Config.CRASH_SAFE_SPEED.get()),
+                    "the pilot aboard was told no hit harder than the safe speed: " + shake);
             helper.succeed();
         });
     }
 
     /** What a piloted crash test checks once the deck has flown into the wall; {@code front} is the deck's glass, in its plot, from before. */
     private interface Piloted {
-        void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, List<BlockPos> front);
+        void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, List<BlockPos> front, TestPlayers.Recorder shakes);
     }
 
     /**
@@ -337,10 +341,11 @@ public final class ShipCrashGameTests {
                             com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
                     pilot.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
                     pilot.setGameMode(mode);
+                    TestPlayers.Recorder shakes = TestPlayers.record(pilot, com.voidreclaimer.network.CrashShakePayload.TYPE);
                     ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
                     helper.runAfterDelay(20, () -> {
                         TestPlayers.remove(pilot);
-                        check.run(space, deck, wall, front);
+                        check.run(space, deck, wall, front, shakes);
                     });
                 });
     }

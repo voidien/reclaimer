@@ -120,6 +120,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.filter_set", "Filter set: click it with an empty hand to clear");
         add("message.void_reclaimer.crew_away_lost", "While you were away, your vessel %s fell into a black hole, and your body with it.");
         add("message.void_reclaimer.crew_away_lost_unnamed", "While you were away, your vessel fell into a black hole, and your body with it.");
+        add("message.void_reclaimer.crash_report", "Vessel crash: cracked %s, broken %s. Mending the cracks costs about %s dust; each broken block left a ghost to put back.");
         add("message.void_reclaimer.other_crash_mod", "%s is loaded: it breaks vessel blocks in a crash as Void Reclaimer does, so a crash breaks blocks twice, and what it breaks leaves no ghost to repair. Turn its damage off in its config, or remove it.");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
         add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
@@ -1452,6 +1453,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
         add("subtitles.void_reclaimer.closing_alarm", "Collision alarm");
+        add("subtitles.void_reclaimer.crash_crunch", "Hull crunches");
 
         add(ModBlocks.VESSEL_SENSOR.get(), "Vessel Sensor");
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
