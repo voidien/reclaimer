@@ -1102,7 +1102,8 @@ public final class ModCommands {
             }
             if (flyer != null) {
                 for (String line : flyer.lines()) {
-                    source.sendSuccess(() -> Component.literal(line), false);
+                    Component said = com.voidreclaimer.debug.PortalFlyerScene.chat(line);
+                    source.sendSuccess(() -> said, false);
                 }
             }
             if (look != null) {
