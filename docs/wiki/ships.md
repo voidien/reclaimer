@@ -6,4 +6,6 @@ A station is built the same way around a Station Core: sneak-use the core and ev
 
 To see around a vessel, put Hull Cameras on its hull: each looks out from the face you place it on and has a number of its own. Use a Feed Card on a camera to link the card, then on a Video Screen to show that camera there; the card keeps its camera, so one card sets up many screens. Screens side by side join into one picture, up to 8 wide and 6 high. With CC: Tweaked, a computer beside a screen can draw text, bars and lines over its picture, for everyone to see. At the Helm, the Step Through Cameras key steps through the vessel's cameras in full view, and with a HUD Link Mk II the card pins a panel of a feed on any wall, seen only by you. Cameras need no power. Hold W over any of the three for its Ponder scene.
 
+A Repair Bay puts a broken vessel back together: build Repair Bay Frame along the 12 edges of a box with the bay on one edge, fly the vessel wholly inside, and the bay holds it and rebuilds what broke off, paid from the storage and Dust Tanks beside it. Build one aboard a big ship and it holds the vessel to that ship, so a carrier repairs a smaller vessel while it flies; a carrier holding one can't jump.
+
 Take it slowly around vessels and stations: near them your speed is capped, and a hull hits hard.
