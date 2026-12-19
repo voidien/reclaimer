@@ -302,6 +302,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var clamp = models().cubeBottomTop("docking_clamp", modLoc("block/docking_clamp_side"), modLoc("block/docking_clamp_back"), modLoc("block/docking_clamp_face"));
         directionalBlock(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockItem(ModBlocks.DOCKING_CLAMP.get(), clamp);
+        simpleBlockWithItem(ModBlocks.REPAIR_BAY.get(), cubeAll(ModBlocks.REPAIR_BAY.get()));
+        simpleBlockWithItem(ModBlocks.REPAIR_BAY_FRAME.get(), cubeAll(ModBlocks.REPAIR_BAY_FRAME.get()));
         var magClamp = models().cubeBottomTop("mag_clamp", modLoc("block/mag_clamp_side"), modLoc("block/mag_clamp_back"), modLoc("block/mag_clamp_face"));
         directionalBlock(ModBlocks.MAG_CLAMP.get(), magClamp);
         simpleBlockItem(ModBlocks.MAG_CLAMP.get(), magClamp);

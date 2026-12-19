@@ -1,0 +1,119 @@
+package com.voidreclaimer.station;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+class BayShapeTest {
+    private static final BlockPos MIN = new BlockPos(100, 64, -40);
+    private static final int MAX_SIDE = 256;
+
+    /** Frame blocks along the 12 edges of a box with its lowest corner at {@link #MIN}. */
+    private static Set<BlockPos> edges(int sx, int sy, int sz) {
+        Set<BlockPos> frame = new HashSet<>();
+        BayShape.Box box = new BayShape.Box(MIN, MIN.offset(sx - 1, sy - 1, sz - 1));
+        for (int x = 0; x < sx; x++) {
+            for (int y = 0; y < sy; y++) {
+                for (int z = 0; z < sz; z++) {
+                    BlockPos pos = MIN.offset(x, y, z);
+                    if (box.onEdge(pos)) {
+                        frame.add(pos);
+                    }
+                }
+            }
+        }
+        return frame;
+    }
+
+    private static BayShape.Result find(Set<BlockPos> frame, Set<BlockPos> unloaded, BlockPos bay, int maxSide) {
+        return BayShape.find(pos -> unloaded.contains(pos) ? BayShape.Cell.UNKNOWN
+                : frame.contains(pos) ? BayShape.Cell.FRAME : BayShape.Cell.OTHER, bay, maxSide);
+    }
+
+    @Test
+    void aClosedBoxFormsFromTheBayAnywhereOnItsEdges() {
+        Set<BlockPos> frame = edges(5, 4, 7);
+        BayShape.Box want = new BayShape.Box(MIN, MIN.offset(4, 3, 6));
+        for (BlockPos bay : new BlockPos[] {MIN, MIN.offset(4, 3, 6), MIN.offset(2, 0, 0), MIN.offset(4, 2, 6), MIN.offset(0, 3, 3),
+                MIN.offset(4, 0, 6), MIN.offset(0, 3, 6)}) {
+            BayShape.Result result = find(frame, Set.of(), bay, MAX_SIDE);
+            assertEquals(want, result.box(), "from " + bay);
+            assertTrue(result.formed());
+        }
+        assertEquals(5, find(frame, Set.of(), MIN, MAX_SIDE).box().sizeX());
+    }
+
+    @Test
+    void theSmallestAndTheLargestBoxForm() {
+        assertTrue(find(edges(3, 3, 3), Set.of(), MIN, MAX_SIDE).formed(), "3 a side");
+        assertTrue(find(edges(256, 3, 256), Set.of(), MIN.offset(255, 2, 100), MAX_SIDE).formed(), "256 a side");
+    }
+
+    @Test
+    void anyMissingEdgeBlockLeavesItOpenAndSaysWhere() {
+        Set<BlockPos> whole = edges(6, 5, 4);
+        for (BlockPos gap : whole) {
+            if (gap.equals(MIN)) {
+                continue;
+            }
+            Set<BlockPos> frame = new HashSet<>(whole);
+            frame.remove(gap);
+            BayShape.Result result = find(frame, Set.of(), MIN, MAX_SIDE);
+            assertFalse(result.formed(), "gap at " + gap);
+            assertEquals(BayShape.Problem.OPEN, result.problem(), "gap at " + gap);
+        }
+        Set<BlockPos> frame = new HashSet<>(whole);
+        frame.remove(MIN.offset(5, 4, 2));
+        assertEquals(MIN.offset(5, 4, 2), find(frame, Set.of(), MIN, MAX_SIDE).at(), "the gap far from the bay is named");
+    }
+
+    @Test
+    void aLoneBayALineOrAFlatRingIsOpen() {
+        assertEquals(BayShape.Problem.OPEN, find(Set.of(MIN), Set.of(), MIN, MAX_SIDE).problem());
+        assertEquals(BayShape.Problem.OPEN, find(edges(6, 1, 1), Set.of(), MIN, MAX_SIDE).problem());
+        assertEquals(BayShape.Problem.OPEN, find(edges(6, 1, 5), Set.of(), MIN.offset(3, 0, 0), MAX_SIDE).problem());
+    }
+
+    @Test
+    void aBoxUnderThreeASideIsTooSmall() {
+        assertEquals(BayShape.Problem.TOO_SMALL, find(edges(2, 2, 2), Set.of(), MIN, MAX_SIDE).problem());
+        assertEquals(BayShape.Problem.TOO_SMALL, find(edges(8, 2, 8), Set.of(), MIN.offset(7, 1, 7), MAX_SIDE).problem());
+    }
+
+    @Test
+    void aBoxOverTheMostBlocksASideIsTooBig() {
+        assertEquals(BayShape.Problem.TOO_BIG, find(edges(9, 3, 3), Set.of(), MIN, 8).problem(), "measured from the corner");
+        assertEquals(BayShape.Problem.TOO_BIG, find(edges(9, 3, 3), Set.of(), MIN.offset(8, 2, 2), 8).problem(), "walked to the corner");
+        assertTrue(find(edges(8, 3, 3), Set.of(), MIN.offset(8 - 1, 2, 2), 8).formed(), "the most itself forms");
+    }
+
+    @Test
+    void anUnloadedEdgeIsUnknownNeverOpen() {
+        Set<BlockPos> frame = edges(6, 5, 4);
+        BayShape.Result result = find(frame, Set.of(MIN.offset(5, 4, 3)), MIN, MAX_SIDE);
+        assertEquals(BayShape.Problem.UNLOADED, result.problem(), "an unloaded corner");
+        assertNull(result.box());
+        assertEquals(BayShape.Problem.UNLOADED, find(frame, Set.of(MIN.offset(5, 2, 0)), MIN, MAX_SIDE).problem(), "an unloaded edge block");
+        // A gap that is known beats a cell that is not: the frame is open whatever the unloaded part holds.
+        Set<BlockPos> open = new HashSet<>(frame);
+        open.remove(MIN.offset(0, 4, 2));
+        assertEquals(BayShape.Problem.OPEN, find(open, Set.of(MIN.offset(5, 2, 0)), MIN, MAX_SIDE).problem());
+    }
+
+    @Test
+    void aBayOffTheBoxItsFrameFindsIsOpen() {
+        Set<BlockPos> frame = edges(5, 5, 5);
+        // A line of frame sticking out of the box's top corner, the bay at its end.
+        BlockPos bay = MIN.offset(4, 4, 4).above(3);
+        for (int up = 1; up <= 3; up++) {
+            frame.add(MIN.offset(4, 4, 4).above(up));
+        }
+        assertEquals(BayShape.Problem.OPEN, find(frame, Set.of(), bay, MAX_SIDE).problem());
+    }
+}

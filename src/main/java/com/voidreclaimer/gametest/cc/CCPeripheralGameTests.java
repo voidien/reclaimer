@@ -287,6 +287,34 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Repair Bay's computer reads whether it is formed, its box and why not (bay-blocks). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theRepairBayIsAPeripheral(GameTestHelper helper) {
+        BlockPos min = new BlockPos(1_500_000, 80, 4);
+        BlockPos max = min.offset(3, 2, 4);
+        TestAreas.inLoadedArea(helper, min.offset(2, 1, 2), 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.RepairBayPeripheral();
+            var bay = com.voidreclaimer.gametest.ships.RepairBayGameTests.build(level, min, max, min);
+            requireMethods(helper, Lookup.of(level, min), "Repair Bay", "getStatus");
+            bay.recheck();
+            java.util.Map<String, Object> formed = lua.getStatus(bay);
+            helper.assertTrue(Boolean.TRUE.equals(formed.get("formed")) && "formed".equals(formed.get("status")), "getStatus " + formed);
+            helper.assertTrue(java.util.Map.of("x", 4, "y", 3, "z", 5).equals(formed.get("size")), "size " + formed.get("size"));
+            helper.assertTrue(java.util.Map.of("x", max.getX(), "y", max.getY(), "z", max.getZ()).equals(formed.get("max")), "max " + formed.get("max"));
+            helper.assertTrue(Integer.valueOf(com.voidreclaimer.station.BayShape.MIN_SIDE).equals(formed.get("minSide")), "minSide " + formed.get("minSide"));
+            BlockPos gap = max.below();
+            level.setBlock(gap, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            bay.recheck();
+            java.util.Map<String, Object> open = lua.getStatus(bay);
+            helper.assertTrue(Boolean.FALSE.equals(open.get("formed")) && "open".equals(open.get("status")), "getStatus with a gap " + open);
+            helper.assertTrue(java.util.Map.of("x", gap.getX(), "y", gap.getY(), "z", gap.getZ()).equals(open.get("at")), "at " + open.get("at"));
+            helper.assertTrue(!open.containsKey("size"), "an open bay has a size: " + open);
+            com.voidreclaimer.gametest.ships.RepairBayGameTests.clear(level, min, max);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSolarTrackerIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(325_104, 80, 8);
