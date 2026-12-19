@@ -620,11 +620,10 @@ public final class CCEventBridge {
         Map<UUID, ClosingTold> now = new java.util.HashMap<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (BlockPos pos : ListeningComputers.places(level)) {
-                if (!(level.getBlockEntity(pos) instanceof HelmBlockEntity)) {
-                    continue;
-                }
+                // The ship first, then a loaded chunk, then the block: a listened place whose chunk unloaded is never loaded again here.
                 var ship = Ships.shipAt(level, pos);
-                if (ship == null || now.containsKey(ship.getUniqueId())) {
+                if (ship == null || now.containsKey(ship.getUniqueId()) || !level.isLoaded(pos)
+                        || !(level.getBlockEntity(pos) instanceof HelmBlockEntity)) {
                     continue;
                 }
                 var closing = com.voidreclaimer.ship.ClosingWarning.lookOnce(level, ship);

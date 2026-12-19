@@ -50,10 +50,10 @@ public final class ClosingCCGameTests {
             }
             helper.assertTrue(helm != null, "the deck has no Helm");
             BlockPos at = helm;
-            // The deck's blocks span x - 3 to x + 4; the wall's face is at x + 64, 60 blocks on.
+            // The deck's blocks span x - 3 to x + 4; the wall's face is at x + 44, 40 blocks on, inside the chunks the area loads (two round pos).
             for (int dy = -3; dy <= 3; dy++) {
                 for (int dz = -5; dz <= 5; dz++) {
-                    space.setBlock(pos.offset(64, dy, dz), Blocks.GLASS.defaultBlockState(), 2);
+                    space.setBlock(pos.offset(44, dy, dz), Blocks.GLASS.defaultBlockState(), 2);
                 }
             }
             CCPeripheralGameTests.TestComputer aboard = new CCPeripheralGameTests.TestComputer("back");
@@ -62,28 +62,48 @@ public final class ClosingCCGameTests {
             } catch (LuaException e) {
                 throw new IllegalStateException("listen() failed", e);
             }
+            // Set a tick early: the computers' look may already have run this tick (one look a tick for a vessel), at rest.
+            helper.runAfterDelay(4, () -> ShipSpeed.set(deck.ship(), new Vec3(40, 0, 0)));
             helper.runAfterDelay(5, () -> {
                 ShipSpeed.set(deck.ship(), new Vec3(40, 0, 0));
-                Object read;
-                try {
-                    read = CCPeripheralGameTests.Lookup.whole(space, at).call(aboard, "getCollisionWarning")[0];
-                } catch (LuaException e) {
-                    throw new IllegalStateException("getCollisionWarning() failed", e);
+                // A main-thread function: called straight, as the orbit tests call getOrbit (the lookup has no Lua machine to wait on).
+                Object read = space.getBlockEntity(at) instanceof HelmBlockEntity entity
+                        ? new com.voidreclaimer.compat.cc.HelmPeripheral().getCollisionWarning(entity) : null;
+                if (!(read instanceof Map<?, ?>)) {
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                    helper.fail("getCollisionWarning gave no table at 40 b/s toward the wall: " + read + "; a fresh look: "
+                            + com.voidreclaimer.ship.ClosingWarning.look(space, deck.ship()) + "; the Helm's ship is the deck's: "
+                            + (com.voidreclaimer.ship.Ships.shipAt(space, at) == deck.ship()) + "; speed "
+                            + (body == null ? "no body" : body.getLinearVelocity(new org.joml.Vector3d()).length())
+                            + "; box " + com.voidreclaimer.ship.motion.ShipCatchUp.box(deck.ship())
+                            + "; loaded reach from its middle " + com.voidreclaimer.station.SensorRay.loadedReach(
+                                    com.voidreclaimer.ship.motion.ShipCatchUp.box(deck.ship()).getCenter(), new Vec3(1, 0, 0), 400,
+                                    (cx, cz) -> space.getChunkSource().hasChunk(cx, cz))
+                            + "; glass at the wall: " + space.getBlockState(pos.offset(44, 0, 0))
+                            + "; a plain clip: " + space.clip(new net.minecraft.world.level.ClipContext(
+                                    com.voidreclaimer.ship.motion.ShipCatchUp.box(deck.ship()).getCenter().add(6, 0, 0),
+                                    com.voidreclaimer.ship.motion.ShipCatchUp.box(deck.ship()).getCenter().add(100, 0, 0),
+                                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
+                                    net.minecraft.world.phys.shapes.CollisionContext.empty())).getBlockPos());
                 }
-                helper.assertTrue(read instanceof Map<?, ?>, "getCollisionWarning gave no table at 40 b/s toward the wall: " + read);
                 Map<?, ?> warning = (Map<?, ?>) read;
                 double seconds = ((Number) warning.get("timeToImpact")).doubleValue();
-                helper.assertTrue(Math.abs(seconds - 1.5) < 0.1 && Boolean.TRUE.equals(warning.get("willBreak"))
-                        && "minecraft:glass".equals(warning.get("block")), "not 1.5 s to glass that breaks: " + warning);
+                helper.assertTrue(Math.abs(seconds - 0.95) < 0.1 && Boolean.TRUE.equals(warning.get("willBreak"))
+                        && "minecraft:glass".equals(warning.get("block")), "not 0.95 s to glass that breaks: " + warning);
                 helper.runAfterDelay(6, () -> {
                     ShipSpeed.set(deck.ship(), Vec3.ZERO);
                     List<Object[]> heard = aboard.events.stream().filter(event -> CCEventBridge.SHIP_CLOSING.equals(event[0])).toList();
-                    helper.assertTrue(heard.size() == 1 && Boolean.TRUE.equals(heard.get(0)[3]),
+                    helper.assertTrue(heard.size() == 1 && Boolean.TRUE.equals(heard.get(0)[4]),
                             "the computer did not hear one warning that breaks: " + heard.size());
                     helper.runAfterDelay(6, () -> {
                         List<Object[]> after = aboard.events.stream().filter(event -> CCEventBridge.SHIP_CLOSING.equals(event[0])).toList();
+                        try {
+                            CCPeripheralGameTests.Lookup.whole(space, at).call(aboard, "stopListening");
+                        } catch (LuaException e) {
+                            throw new IllegalStateException("stopListening() failed", e);
+                        }
                         deck.remove(space);
-                        helper.assertTrue(after.size() == 2 && ((Number) after.get(1)[1]).doubleValue() < 0,
+                        helper.assertTrue(after.size() == 2 && ((Number) after.get(1)[2]).doubleValue() < 0,
                                 "stopped, the computer did not hear once that nothing is ahead: " + after.size());
                         helper.succeed();
                     });
