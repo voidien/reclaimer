@@ -37,6 +37,7 @@ class ShakeMathTest {
         assertEquals(1.0, ShakeMath.envelope(ShakeMath.RISE), 1e-9);
         assertEquals(0.5, ShakeMath.envelope(ShakeMath.RISE / 2), 1e-9);
         assertTrue(ShakeMath.envelope(0.5) < ShakeMath.envelope(0.3));
+        assertEquals(0.25, ShakeMath.envelope(ShakeMath.RISE + (1.0 - ShakeMath.RISE) / 2), 1e-9, "halfway down the fall, eased: a quarter");
         assertEquals(0.0, ShakeMath.envelope(1.0), 1e-9);
         assertEquals(0.0, ShakeMath.left(3.0, 1.2, 1.3), 1e-9);
         assertEquals(3.0, ShakeMath.left(3.0, 1.0, ShakeMath.RISE), 1e-9);
