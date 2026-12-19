@@ -985,6 +985,19 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Each chunk of the block box of the ship named {@code name} in this level, or of the nearest ship when it is null. */
+    private static int plotChunks(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.debug.PlotChunksReadout.lines(source.getLevel(), ship.get());
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return lines.size();
+    }
+
     /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
     private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var ship = debugShip(source, name);
@@ -2331,7 +2344,14 @@ public final class ModCommands {
                                         .then(Commands.argument("ship", StringArgumentType.greedyString())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                         sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
-                                                .executes(ctx -> plotEntities(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
+                                                .executes(ctx -> plotEntities(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                                // Each chunk of the vessel's block box: a Sable holder or none, loaded or not (n1218k-idea-plot-chunks; read only).
+                                .then(Commands.literal("chunks")
+                                        .executes(ctx -> plotChunks(ctx.getSource(), null))
+                                        .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                                .executes(ctx -> plotChunks(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
                         // A test spot's blocks, vessels and players saved to the world's folder and put back (plan n1207a-physics-tools; dev runs only).
                         .then(Commands.literal("snapshot")
                                 .then(Commands.literal("save")
