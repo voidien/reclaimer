@@ -7,6 +7,24 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-18: 13 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1218h-da-swall-axis) The wall check walks one column a sample, along the axis the camera looks along most there, not all three axes: a thin wall seen edge-on is thin on screen anyway, and three axes would read nine more blocks a sample. Implementation detail, decided alone.
+- (n1218h-da-swall-sections) Empty 16-block sections are skipped whole in the SENSOR picture (the client's chunk sections), which pays for the wall check; the benchmark's own `collect` is left as it was, so its numbers stay comparable. Implementation detail, decided alone.
+- (n1218h-da-lookup-flare) The lookup's miss `flare` maps to weather (`flare: weather storm sun`, `solar: weather sun`), the solar flare being a space weather; the miss `waypoint` got no line, since its row came after the miss. Tools, decided alone.
+- (n1218h-da-owake-word) The variant is a word after the radius, `scene orbit aboard [radius] wake`, as `scene orbit shell [radius] take` is. Debug tool wording, decided alone.
+- (n1218h-da-owake-rest) The decks wait at rest with no pull until the body is left, then all go round at once: the Uplink refuses a moving deck (i046), and only this order reaches the case through the real link. Debug scene layout, decided alone.
+- (n1218h-da-owake-delay) The wake comes by itself 5 s after the decks go round, the 30 deck about two fifths of a lap from where the body was left, so the arrival is one command; the Uplink key or `link wake @s` before then wakes sooner. Debug tool timing, decided alone.
+- (n1218h-da-owake-flat) The wake's deck is flat (no Helm, the generator in the deck, a 24-block field) so a Ship-size body, the smallest an Uplink fits, parks on it; the Helm is left off since the wake case needs no flying. Debug scene layout, decided alone.
+- (n1218h-da-owake-fit) A body with no working Uplink gets one made from nothing in an empty utility mount, never replacing a module, as `scene mk2` fits its Link; one it does not fit is told `body preset @s ship`. Debug tool setup, decided alone.
+- (n1218h-da-pclick-run) The link runs the command on a click (not puts it in the chat box, as `scene orbit aboard`'s take-over link does), as the idea asked, and has no hover text, so its unit test needs no registries. Debug tool wording and behaviour, decided alone.
+- (n1218h-da-rtick-control) Only the vessel's farmland moved to the watch; the world's control farmland still counts by moisture, since one watch runs at a time and the control only has to show the world ticks at all. Test implementation, decided alone.
+- (n1218h-da-shold-queue) A held settle waits in its own tick-counted queue drained at the end of a server tick, not a later `TickTask` (whose tick is no delay); with the switch off the settle is the same `TickTask` as before. Debug tool implementation, decided alone.
+- (n1218h-da-shold-word) The command is `debug portal settlehold [ticks]`, beside `debug portal why` and `crew`, 0 to 200 ticks, not kept over a restart. Debug tool wording, decided alone.
+- (n1218h-da-shold-facts) The waiting hold word shows as a photo-facts line (the backlog's "a client readout (photo facts)"), not a chat command: it is the client thread's own state. Debug tool layout, decided alone.
+
 ## Moved 2026-12-18: 100 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

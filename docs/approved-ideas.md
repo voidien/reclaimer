@@ -1172,6 +1172,14 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119m-handling-walker`): **Later (recommended)**
 - (n1119m-showcase) **`showcase kit colossus`, a Colossus shell exhibit and a "Colossus frame online" Journal line**, as the other bodies have. (The Colossus research agent.)
   - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119m-showcase`): **Later (recommended)**
+- (n1218h-idea-tilted-crew-test) **A GameTest of known issue tilted-crew-view's own case**: an Earth-to-space crossing with a body held aboard and the settle held about 20 ticks, checking the hold took it back before the turn. An idea of the 12-18 stretch, on the Running page only.
+  - *Moved 2026-12-18 from the Running page:* the owner's answer (`n1218h-idea-tilted-crew-test`): **Later (recommended)**
+- (n1218h-idea-test-chat) **A `TestPlayers.chatOf(player)` helper**, so a scene GameTest's failure message carries what the scene said in chat. An idea of the 12-18 stretch, on the Running page only.
+  - *Moved 2026-12-18 from the Running page:* the owner's answer (`n1218h-idea-test-chat`): **Later (recommended)**
+- (n1218h-idea-framecost-percall) **`/vrclient framecost` prints each path's cost per call** (mean ÷ calls a frame) beside the per-frame mean. An idea of the 12-18 stretch, on the Running page only.
+  - *Moved 2026-12-18 from the Running page:* the owner's answer (`n1218h-idea-framecost-percall`): **Later (recommended)**
+- (n1218h-idea-stale-design-notes) **A refresh pass over the design notes the section packs flag stale** (Held, Body, Replicator, Black holes, Control, Tests, Tooling). An idea of the 12-18 stretch, on the Running page only.
+  - *Moved 2026-12-18 from the Running page:* the owner's answer (`n1218h-idea-stale-design-notes`): **Later (recommended)**
 
 
 

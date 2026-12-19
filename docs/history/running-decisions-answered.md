@@ -2,6 +2,27 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-18: 18 answers
+
+- `n1218h-da-swall-budget` The fix shipped though a whole SENSOR update is 0.70 ms, over the 0.5 ms budget, reading the budget as the sampling's cost (now 17 µs at range 64).: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-swall-sections` Empty 16-block sections are skipped whole in the SENSOR picture; the camera bench's own <code>collect</code> is left as it was.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-swall-axis` The SENSOR picture's wall check walks one column a sample, along the axis the camera looks along most there, not all three axes.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-rtick-control` Only the vessel's farmland is counted by the watch; the world's control farmland still counts by its moisture.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-pclick-run` The flyroll link in <code>scene portal_flyer</code>'s chat runs the command on a click (not puts it in the chat box, as <code>scene orbit aboard</code>'s take-over link does), with no hover text.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-lookup-flare` The lookup's first real miss, <code>flare</code>, now finds the weather commands (<code>flare: weather storm sun</code>, <code>solar: weather sun</code>); <code>waypoint</code>, the other miss, got no line since its row came after the miss.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-owake-fit` A body with no working Uplink gets one made from nothing in an empty utility mount, never replacing a module; one it cannot fit is told <code>body preset @s ship</code>.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-owake-flat` The wake deck is flat: no Helm, the Gravity Generator set in the deck, a 24-block field.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-owake-delay` The wake comes by itself 5 s after the decks go round (the 30 deck about two fifths of a lap on); the Uplink key or <code>link wake @s</code> wakes sooner.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-owake-rest` The decks wait at rest with no pull until the body is left, then all go round at once.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-owake-word` The wake variant is a word after the radius: <code>scene orbit aboard [radius] wake</code>.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-shold-facts` The client waiting hold word (and the lookFrom it carries) shows as a photo-facts line, not a chat command.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-shold-word` The command is <code>debug portal settlehold [ticks]</code>, beside <code>why</code> and <code>crew</code>, 0 to 200 ticks, not kept over a restart.: **Keep (recommended)** (2026-12-18)
+- `n1218h-da-shold-queue` A settle held by <code>debug portal settlehold</code> waits in its own tick-counted queue drained at the end of a server tick; with the switch off the settle is the same <code>TickTask</code> as before.: **Keep (recommended)** (2026-12-18)
+- `n1218h-idea-stale-design-notes` Idea: a refresh pass over the design-notes the section packs flag stale (Held, Body, Replicator, Black holes, Control, Tests, Tooling).: **Later (recommended)** (2026-12-18)
+- `n1218h-idea-framecost-percall` Idea: <code>/vrclient framecost</code> prints each path's cost per call (mean ÷ calls a frame) beside the per-frame mean.: **Later (recommended)** (2026-12-18)
+- `n1218h-idea-test-chat` Idea: a <code>TestPlayers.chatOf(player)</code> helper so a scene GameTest failure message carries what the scene said in chat.: **Later (recommended)** (2026-12-18)
+- `n1218h-idea-tilted-crew-test` Idea: a GameTest of known issue tilted-crew-view own case: an Earth-to-space crossing with a body held aboard and the settle held about 20 ticks, checking the hold took it back before the turn and its client was sent the turn start (<code>lookFrom</code>).: **Later (recommended)** (2026-12-18)
+
 ## Moved 2026-12-18: 39 answers
 
 - `n1218h-da-plag-reset` Leaving a world turns the pose lag off (it is in <code>ClientResets</code>, listed by <code>/vrclient statics</code>).: **Keep (recommended)** Kept as built.
