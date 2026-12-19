@@ -395,6 +395,11 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         return work.left();
     }
 
+    /** How often this hold the bay counted what is left to see whether it is done (bay-idle-census): for tests and readouts. */
+    public int doneLooks() {
+        return work.looks();
+    }
+
     /** Places the bay could not work and leaves a while (a mod refused it, a player stood there). */
     public int skipped() {
         return work.skipped();
