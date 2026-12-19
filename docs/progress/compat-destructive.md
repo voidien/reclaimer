@@ -1,4 +1,4 @@
-## Compat: compat-destructive, a warning when Sable: Destructive is loaded (2026-12-18, compat-destructive)
+## Ships: compat-destructive, a warning when Sable: Destructive is loaded (2026-12-18, compat-destructive)
 
 PR 12 of the crash plan (`docs/design/ships-and-stations.md`, "Crash damage: the feel, the warning and the Repair Bay"). Sable: Destructive (MIT, read for ideas only, the owner's rule of 2026-12-18) reacts to every Sable contact and sets broken blocks to air with no drop, so beside ours one crash breaks blocks twice and what it breaks leaves no ghost, wear or `ShipCrashEvent` (`~/Projects/reclaimer-audit/crash-1218/destructive-notes.md`, section 6).
 
