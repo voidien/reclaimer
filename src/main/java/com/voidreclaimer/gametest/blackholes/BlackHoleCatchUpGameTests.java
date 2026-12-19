@@ -135,6 +135,7 @@ public final class BlackHoleCatchUpGameTests {
         Config.SHIP_CATCH_UP_ORBITS.set(Config.SHIP_CATCH_UP_ORBITS.getDefault());
         Config.SHIP_CATCH_UP_MAX_TICKS.set(Config.SHIP_CATCH_UP_MAX_TICKS.getDefault());
         Config.SHIP_CLOUD_DRAG.set(Config.SHIP_CLOUD_DRAG.getDefault());
+        Config.SHIP_FRAME_RANGE.set(Config.SHIP_FRAME_RANGE.getDefault());
     }
 
     private static void switchOn(int maxTicks) {
@@ -980,6 +981,88 @@ public final class BlackHoleCatchUpGameTests {
                         Optional<CrewAway.Aboard> line = CrewAway.of(server, id);
                         helper.assertTrue(line.isPresent() && line.get().vessel().equals(deck), String.format(Locale.ROOT,
                                 "the guest, hovering on the deck as their client last reported and %.1f blocks off it where the server last had them,"
+                                        + " was not written down aboard it at logout: %s (%s)", off, line, said));
+                        Vec3 plot = line.get().place().map(place -> place.plot()).orElse(null);
+                        Vec3 want = flight.deck.local(local.x, local.y, local.z);
+                        helper.assertTrue(plot != null && plot.distanceTo(want) < 0.5,
+                                "the guest's place on the deck is " + plot + ", not where their client last reported it, " + want);
+                    } finally {
+                        end.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A guest hovering in a deck's frame whose client reports its place on the hull each tick, then goes quiet while the deck flies on until
+     * the server drops the guest's frame (past {@code flight.shipFrameRange}, lowered here to 3.5 blocks so a short flight does it, as 48 do
+     * in about 3 seconds at 15.7 b/s), as a dropped connection or a hung client leaves them, is still written down aboard the deck at the
+     * place their client last reported (rejoin-quiet-frame, known issue rejoin-quiet-past-frame-range).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = REJOIN)
+    public static void aHoveringGuestWhoseFrameTheServerDroppedWhileQuietIsWrittenDownAboard(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-3, 0, 2).normalize(), 12);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3 local = new Vec3(-1.0, 2.0, 1.0);
+        int[] reports = {0};
+        Runnable end = () -> {
+            Config.SHIP_FRAME_RANGE.set(Config.SHIP_FRAME_RANGE.getDefault());
+            if (guest[0] != null) {
+                UUID id = guest[0].getUUID();
+                if (server.getPlayerList().getPlayer(id) != null) {
+                    TestPlayers.remove(guest[0]);
+                }
+                CrewAway.take(server, id);
+            }
+            flight.end();
+        };
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    try {
+                        Vec3 stand = flight.deck.world(flight.deck.local(local.x, 0.2, local.z));
+                        guest[0] = TestPlayers.survivalInDeepSpace(helper, stand.x, stand.y, stand.z);
+                        Holds.hold(guest[0], flight.deck.ship(), net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
+                        Holds.release(guest[0]);
+                        Vec3 fly = flight.deck.world(flight.deck.local(local.x, local.y, local.z));
+                        guest[0].teleportTo(fly.x, fly.y, fly.z);
+                        guest[0].setDeltaMovement(Vec3.ZERO);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
+                        TestPlayers.acceptTeleports(guest[0]);
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    Vec3 on = flight.deck.world(flight.deck.local(local.x, local.y, local.z));
+                    guest[0].connection.tick();
+                    guest[0].connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(on.x, on.y, on.z, false));
+                    reports[0]++;
+                    helper.assertTrue(reports[0] >= 6, "the guest's client has reported " + reports[0] + " moves");
+                })
+                .thenExecute(() -> Config.SHIP_FRAME_RANGE.set(3.5))
+                // Quiet now, while the deck flies on until the server drops the guest's frame.
+                .thenWaitUntil(() -> {
+                    com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
+                    helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(guest[0]) == null,
+                            "the server still has the quiet guest in the deck's frame: " + com.voidreclaimer.flight.ShipFrame.readout(guest[0]));
+                })
+                .thenExecute(() -> {
+                    try {
+                        UUID deck = flight.deck.ship().getUniqueId();
+                        UUID id = guest[0].getUUID();
+                        String said = CrewAway.logoutNow(guest[0]).get(0);
+                        double off = com.voidreclaimer.ship.Aboard.distance(flight.deck.ship().boundingBox(), guest[0].position());
+                        TestPlayers.remove(guest[0]);
+                        Optional<CrewAway.Aboard> line = CrewAway.of(server, id);
+                        helper.assertTrue(line.isPresent() && line.get().vessel().equals(deck), String.format(Locale.ROOT,
+                                "the guest, hovering on the deck as their client last reported and %.1f blocks off it with no frame on the server,"
                                         + " was not written down aboard it at logout: %s (%s)", off, line, said));
                         Vec3 plot = line.get().place().map(place -> place.plot()).orElse(null);
                         Vec3 want = flight.deck.local(local.x, local.y, local.z);
