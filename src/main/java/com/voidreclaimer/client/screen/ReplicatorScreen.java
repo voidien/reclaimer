@@ -932,6 +932,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         Component text = description(selected);
         Component what = whatItIs(selected);
+        if (what != null && text != null) {
+            // Under the line saying what the block is, the description leaves out the opening it repeats of it (n1219b-idea-detail-box-repeat);
+            // the design row's tooltip keeps it whole.
+            String whole = text.getString();
+            String cut = com.voidreclaimer.replicator.WhatItIs.unrepeated(what.getString(), whole);
+            text = cut.isEmpty() ? null : cut.equals(whole) ? text : Component.literal(cut);
+        }
         int colour = Kit.TEXT;
         if (what != null) {
             // A block: the line saying what one placed block is comes first and takes the lines it needs; the description (what a craft
