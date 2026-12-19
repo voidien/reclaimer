@@ -39,6 +39,8 @@ public final class ConfigNames {
             Map.entry("specksDensity", "Speck density"),
             Map.entry("cameraSway", "Camera sway"),
             Map.entry("cameraSwayStrength", "Camera sway strength"),
+            Map.entry("crashShake", "Crash shake"),
+            Map.entry("crashShakeStrength", "Crash shake strength"),
             Map.entry("sensor", "Sensors and views"),
             Map.entry("cockpitCamera", "Cockpit camera"),
             Map.entry("cloudScanner", "Cloud scanner view"),
