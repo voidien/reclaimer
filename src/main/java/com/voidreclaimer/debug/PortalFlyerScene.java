@@ -12,7 +12,10 @@ import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -35,6 +38,8 @@ public final class PortalFlyerScene {
     public static final double TILT = 20.0;
     /** The flyer's flight roll, in degrees. */
     public static final float ROLL = 30f;
+    /** The client command that rolls your own view as the scene rolls the flyer; its chat line runs it on a click. */
+    public static final String FLYROLL = "/vrclient flyroll " + (int) ROLL;
     /** How far over the deck's top the flyer's feet start, along the deck's up, in blocks: clear of the tilted stone. */
     static final double OVER_DECK = 0.3;
     /** The key of the flyer's push as the ship starts to drift (the drift's own is this class). */
@@ -77,9 +82,24 @@ public final class PortalFlyerScene {
             }
         }, () -> { });
         lines.add("The ship is pitched " + (int) TILT + "° bow down and drifts into the portal " + PortalScene.START_TICKS / 20
-                + " s after this; you get its speed then. Roll your own view: /vrclient flyroll " + (int) ROLL
-                + ". Who would cross with it: /void_reclaimer debug portal why.");
+                + " s after this; you get its speed then. Roll your own view: " + FLYROLL + ". Who would cross with it: /void_reclaimer debug portal why.");
         return new Built(view, lines);
+    }
+
+    /**
+     * A line of the scene's chat as a component: the {@link #FLYROLL} in it, if any, is a link that runs it on a click (a client command:
+     * NeoForge sends a clicked command through {@code ClientCommandHandler} first), so a portal crossing's look can be scripted end to end
+     * (n1218h-idea-pflyer-click, the owner's Build it of 2026-12-18). The text reads the same.
+     */
+    public static Component chat(String line) {
+        int at = line.indexOf(FLYROLL);
+        if (at < 0) {
+            return Component.literal(line);
+        }
+        return Component.literal(line.substring(0, at))
+                .append(Component.literal(FLYROLL).withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, FLYROLL))))
+                .append(line.substring(at + FLYROLL.length()));
     }
 
     /** Makes {@code player} the flyer: a Mech-class body, thrusters on, the dampener off, rolled {@link #ROLL} as the server hears it. */
