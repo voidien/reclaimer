@@ -49,12 +49,33 @@ public final class ClosingWarning {
     private ClosingWarning() {}
 
     /** Ticks between looks. */
-    static final int EVERY = 5;
+    public static final int EVERY = 5;
     /** Points of the lattice a side. */
     static final int LATTICE = 3;
 
     /** What a vessel's look found: seconds to impact, the closing speed and the speed that breaks the softer block. */
     public record Closing(double seconds, double closing, double breakSpeed, String met) {}
+
+    /** A look and the server tick it was made in. */
+    private record Looked(int tick, @Nullable Closing closing) {}
+
+    /** This tick's looks, so the pilots' warning and the computers' (and a script asking) share one. */
+    private static final Map<UUID, Looked> LOOKED = new HashMap<>();
+
+    /** {@link #look}, made at most once a server tick for a vessel. */
+    @Nullable
+    public static Closing lookOnce(ServerLevel level, ServerSubLevel ship) {
+        int tick = level.getServer().getTickCount();
+        Looked looked = LOOKED.get(ship.getUniqueId());
+        if (looked == null || looked.tick() != tick) {
+            if (LOOKED.size() > 256) {
+                LOOKED.values().removeIf(old -> old.tick() != tick);
+            }
+            looked = new Looked(tick, look(level, ship));
+            LOOKED.put(ship.getUniqueId(), looked);
+        }
+        return looked.closing();
+    }
 
     /** The vessels warned at their last look, so the end of a warning is told once. */
     private static final Map<UUID, ServerSubLevel> WARNED = new HashMap<>();
@@ -80,7 +101,7 @@ public final class ClosingWarning {
         Map<UUID, ServerSubLevel> warned = new HashMap<>();
         for (Map.Entry<UUID, ServerSubLevel> entry : piloted.entrySet()) {
             ServerLevel level = levels.get(entry.getKey());
-            Closing closing = look(level, entry.getValue());
+            Closing closing = lookOnce(level, entry.getValue());
             if (closing != null && ClosingMath.warns(closing.closing(), closing.breakSpeed(), closing.seconds())) {
                 warned.put(entry.getKey(), entry.getValue());
                 tell(level, entry.getValue(), new ClosingWarningPayload((float) closing.seconds(), (float) closing.closing()));
@@ -105,6 +126,7 @@ public final class ClosingWarning {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         WARNED.clear();
+        LOOKED.clear();
     }
 
     /**
