@@ -153,6 +153,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
     public static final ModConfigSpec.IntValue REPAIR_BAY_MAX_SIDE;
     public static final ModConfigSpec.IntValue REPAIR_BAY_LET_GO_TICKS;
+    public static final ModConfigSpec.DoubleValue REPAIR_BAY_CAPTURE_SPEED;
     public static final ModConfigSpec.IntValue REPAIR_BAY_BLOCKS_PER_SECOND;
     public static final ModConfigSpec.IntValue REPAIR_BAY_FE_PER_BLOCK;
     public static final ModConfigSpec.IntValue REPAIR_BAY_FE_BUFFER;
@@ -894,6 +895,8 @@ public final class Config {
                 .defineInRange("maxSide", 256, 3, 256);
         REPAIR_BAY_LET_GO_TICKS = BUILDER.comment("Ticks in a row a held vessel's pilot (or a Helm script) must thrust before the Repair Bay lets it go, so a stray tap of a key does not.")
                 .defineInRange("letGoTicks", 5, 1, 200);
+        REPAIR_BAY_CAPTURE_SPEED = BUILDER.comment("The fastest, in blocks a second, a vessel wholly inside a Repair Bay's box may move for the bay to take hold of it (the owner's answer of 2026-12-19: 7). A faster one is not held until it slows, so the bay is a dock, not a free brake.")
+                .defineInRange("captureSpeed", 7.0, 0.0, 1_000.0);
         REPAIR_BAY_BLOCKS_PER_SECOND = BUILDER.comment("Blocks a Repair Bay puts back or mends a second on the vessel it holds (the owner's answer of 2026-12-18: 8).")
                 .defineInRange("blocksPerSecond", 8, 1, 200);
         REPAIR_BAY_FE_PER_BLOCK = BUILDER.comment("Forge Energy a Repair Bay spends on each block it puts back or mends, for a box up to 32 blocks on its longest side; a bigger box costs more in step with that side (8 times as much at 256).")

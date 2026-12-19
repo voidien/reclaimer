@@ -49,11 +49,22 @@ public final class BayHoldRules {
      */
     public record Verdict(Kind kind, @Nullable UUID held, Set<UUID> letGo) {}
 
+    /** {@link #judge(List, Set, Set)} with no vessel too fast. */
+    public static Verdict judge(List<UUID> inside, Set<UUID> letGo) {
+        return judge(inside, letGo, Set.of());
+    }
+
+    /** Whether a vessel moving at {@code speed} blocks a second may be taken hold of, the most being {@code most}. */
+    public static boolean slowEnough(double speed, double most) {
+        return speed <= most;
+    }
+
     /**
      * Judges a bay with a formed frame from the vessels {@code inside} it wholly now and those it {@code letGo} before: exactly one inside is
-     * held, unless it was let go and has not left since; two or more inside are a crowd, and none is held.
+     * held, unless it was let go and has not left since, or it is in {@code tooFast} (moving faster than a bay takes: not held until it
+     * slows, and the bay reads empty); two or more inside are a crowd, and none is held.
      */
-    public static Verdict judge(List<UUID> inside, Set<UUID> letGo) {
+    public static Verdict judge(List<UUID> inside, Set<UUID> letGo, Set<UUID> tooFast) {
         Set<UUID> stillLetGo = new HashSet<>(letGo);
         stillLetGo.retainAll(inside);
         if (inside.isEmpty()) {
@@ -63,7 +74,10 @@ public final class BayHoldRules {
             return new Verdict(Kind.CROWDED, null, stillLetGo);
         }
         UUID one = inside.get(0);
-        return stillLetGo.contains(one) ? new Verdict(Kind.LET_GO, null, stillLetGo) : new Verdict(Kind.HOLDING, one, stillLetGo);
+        if (stillLetGo.contains(one)) {
+            return new Verdict(Kind.LET_GO, null, stillLetGo);
+        }
+        return tooFast.contains(one) ? new Verdict(Kind.EMPTY, null, stillLetGo) : new Verdict(Kind.HOLDING, one, stillLetGo);
     }
 
     /** The ticks in a row the held vessel's flyer has asked to move, after a tick that {@code asked} or not: any tick without resets it. */

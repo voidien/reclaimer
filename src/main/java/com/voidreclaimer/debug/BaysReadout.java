@@ -1,5 +1,7 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.Config;
+
 import com.voidreclaimer.station.BayCopies;
 import com.voidreclaimer.station.BayHolds;
 import com.voidreclaimer.station.BayShape;
@@ -59,6 +61,10 @@ public final class BaysReadout {
                     case DONE -> ": the vessel inside was repaired and let go, and must leave first";
                     default -> "";
                 });
+                if (!bay.tooFast().isEmpty()) {
+                    out.add(String.format(Locale.ROOT, "  Too fast to take (above %.1f blocks a second): %s", Config.REPAIR_BAY_CAPTURE_SPEED.get(),
+                            String.join(", ", bay.tooFast())));
+                }
             }
         }
         return out;

@@ -367,6 +367,7 @@ relics.scanRange=12000
 relics.seedVaultRange=64.0
 relics.shardsALog=4
 repairBay.blocksPerSecond=8
+repairBay.captureSpeed=7.0
 repairBay.feBuffer=16000
 repairBay.fePerBlock=200
 repairBay.letGoTicks=5
