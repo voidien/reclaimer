@@ -82,7 +82,7 @@ public final class BayCopyGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 700)
     public static void aCleanHoldSavesTheVesselsCopyAndAChangedOneSavesItAgain(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_520_008, 120, 8);
+        BlockPos pos = new BlockPos(1_540_008, 120, 8);
         BlockPos min = pos.offset(-3, -2, -3);
         BlockPos max = pos.offset(3, 4, 3);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -179,7 +179,7 @@ public final class BayCopyGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aPieceBrokenOffComesBackAsGhostsOnTheNextHold(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_521_008, 120, 8);
+        BlockPos pos = new BlockPos(1_541_008, 120, 8);
         BlockPos min = pos.offset(-4, -2, -3);
         BlockPos max = pos.offset(4, 4, 3);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -262,7 +262,7 @@ public final class BayCopyGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPlaceAlreadyAGhostKeepsItsOwn(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_522_008, 120, 8);
+        BlockPos pos = new BlockPos(1_542_008, 120, 8);
         BlockPos min = pos.offset(-3, -2, -3);
         BlockPos max = pos.offset(3, 4, 3);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -316,7 +316,7 @@ public final class BayCopyGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aScrapPieceThatKeptTheIdIsNotMarkedWithTheWholeShip(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_523_008, 120, 8);
+        BlockPos pos = new BlockPos(1_543_008, 120, 8);
         BlockPos min = pos.offset(-4, -2, -3);
         BlockPos max = pos.offset(4, 4, 3);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -396,7 +396,7 @@ public final class BayCopyGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aDockedVisitorsBlocksAreNotCopied(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_524_008, 120, 8);
+        BlockPos pos = new BlockPos(1_544_008, 120, 8);
         BlockPos min = pos.offset(-3, -2, -3);
         BlockPos max = pos.offset(3, 4, 3);
         ServerLevel space = TestPlayers.deepSpace(helper);
