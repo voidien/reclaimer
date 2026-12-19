@@ -68,6 +68,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Look up a recipe in JEI, a Ponder scene | `vrphoto jei <item id>`, `ponder <id>`, `quick.sh ponder ITEM[#N] [SECONDS] [COUNT]` | Client commands, Looking things up |
 | Run one GameTest, or iterate on one fast | `tools/gametest.sh main\|aero [filter]`, `tools/gametest-warm.sh start\|run\|status\|stop main\|aero [filter]` | Tests and merging |
 | Make a test fail on purpose (fault check) | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Tests and merging A run that proved nothing because it crashed (no test ran, or no result) names what it died of: "It died of NAME: message, at Class.method(File.java:N)", the exception with a frame in a faulted file first, else one of ours, else the first (n1217q-idea-fault-crash-cause, 2026-12-18, `fault-crash-cause`). |
+| What a test batch leaves behind after it: chunks, ships, players, portal panes | `VR_LEFT_CHUNKS`, `VR_LEFT_PLAYERS` lines in a GameTest log | Tests and merging |
 | Replay a CI run's shuffled order | `tools/gametest.sh --shuffle SEED main\|aero [filter]` | Tests and merging |
 | Pick a free GameTest spot (an X) no other worktree, branch or builder uses or holds | `python3 tools/gametest_spot.py [COUNT] [--for TEXT]`, `--list`, `--release X` | Tests and merging |
 | Did the crash code throw an error (caught, so the game went on) | `/void_reclaimer debug crasherrors`, `debug crasherrors clear` | In the running game |
