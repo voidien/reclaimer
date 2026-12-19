@@ -21,8 +21,10 @@ public final class RepairBayPeripheral implements GenericPeripheral {
     /**
      * Whether the bay is formed and why not: {@code formed} (boolean); {@code status}: formed, open (a gap in the frame, or no box round
      * the bay), too_small, too_big, unloaded (part of the frame is not loaded: the bay keeps what it was) or on_ship (built aboard a
-     * vessel); {@code minSide} and {@code maxSide}; with a box, {@code size} {x, y, z} and its corners {@code min} and {@code max};
-     * with a gap or a cell not loaded, {@code at} {x, y, z}.
+     * vessel), and once formed holding (the one vessel wholly inside, held still), crowded (two or more inside: none held) or let_go (the
+     * one inside was let go, until it leaves); {@code minSide} and {@code maxSide}; with a box, {@code size} {x, y, z} and its corners
+     * {@code min} and {@code max}; with a gap or a cell not loaded, {@code at} {x, y, z}; holding, {@code vessel}, its name ("" for an
+     * unnamed one).
      */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getStatus(RepairBayBlockEntity bay) {
@@ -39,6 +41,9 @@ public final class RepairBayPeripheral implements GenericPeripheral {
         }
         if (bay.at() != null) {
             out.put("at", xyz(bay.at()));
+        }
+        if (bay.held() != null) {
+            out.put("vessel", bay.heldName());
         }
         return out;
     }

@@ -54,6 +54,12 @@ public final class RepairBays {
         };
     }
 
+    /** The Repair Bays loaded in {@code level} now, for {@code debug bay}. */
+    public static java.util.List<RepairBayBlockEntity> loaded(Level level) {
+        Set<RepairBayBlockEntity> bays = LEVELS.get(level);
+        return bays == null ? java.util.List.of() : java.util.List.copyOf(bays);
+    }
+
     static void add(RepairBayBlockEntity bay) {
         if (bay.getLevel() instanceof ServerLevel level) {
             LEVELS.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(bay);

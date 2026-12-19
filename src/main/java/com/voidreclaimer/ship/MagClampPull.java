@@ -102,9 +102,9 @@ public final class MagClampPull {
                 continue;
             }
             Vec3 way = between.scale(1.0 / distance);
-            // A station an Anchor holds takes back whatever a step gives it: it counts as not moving at all, and the other ship comes.
-            boolean ownHeld = com.voidreclaimer.station.AnchorHold.holdsNow(level, own);
-            boolean otherHeld = com.voidreclaimer.station.AnchorHold.holdsNow(level, other);
+            // A station an Anchor holds, or a vessel a Repair Bay holds, takes back whatever a step gives it: it counts as not moving at all, and the other ship comes.
+            boolean ownHeld = com.voidreclaimer.station.AnchorHold.holdsNow(level, own) || com.voidreclaimer.station.BayHolds.isHeld(level, own.getUniqueId());
+            boolean otherHeld = com.voidreclaimer.station.AnchorHold.holdsNow(level, other) || com.voidreclaimer.station.BayHolds.isHeld(level, other.getUniqueId());
             String pair = pair(own.getUniqueId(), other.getUniqueId());
             double before = given.getOrDefault(pair, 0.0);
             double closing = MagClampPullMath.closing(ShipPush.hullSpeed(own, face), ShipPush.hullSpeed(other, point), way) + before;

@@ -152,6 +152,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
     public static final ModConfigSpec.IntValue REPAIR_BAY_MAX_SIDE;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_LET_GO_TICKS;
     public static final ModConfigSpec.IntValue ANCHOR_MAX_BLOCKS;
     public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
@@ -887,6 +888,8 @@ public final class Config {
         BUILDER.comment("The Repair Bay (station/RepairBayBlockEntity): a Repair Bay block and Repair Bay Frame along the 12 edges of a box.").push("repairBay");
         REPAIR_BAY_MAX_SIDE = BUILDER.comment("The most blocks a side of a Repair Bay's box, counting the frame (the owner's answer of 2026-12-18: 256). The least is 3.")
                 .defineInRange("maxSide", 256, 3, 256);
+        REPAIR_BAY_LET_GO_TICKS = BUILDER.comment("Ticks in a row a held vessel's pilot (or a Helm script) must thrust before the Repair Bay lets it go, so a stray tap of a key does not.")
+                .defineInRange("letGoTicks", 5, 1, 200);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

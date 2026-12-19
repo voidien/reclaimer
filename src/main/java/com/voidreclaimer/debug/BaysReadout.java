@@ -1,0 +1,70 @@
+package com.voidreclaimer.debug;
+
+import com.voidreclaimer.station.BayHolds;
+import com.voidreclaimer.station.BayShape;
+import com.voidreclaimer.station.RepairBayBlockEntity;
+import com.voidreclaimer.station.RepairBays;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code /void_reclaimer debug bay} (crash plan PR 7, bay-hold; the bay-blocks builder's idea): every Repair Bay loaded in a level, nearest
+ * first, read as it is now: its box and whether it is formed, or why not and where the gap is; the vessels wholly inside it; the one it
+ * holds and whether the hold step has it ({@link BayHolds#isHeld}: "no" there while the bay says it holds is a bug). Read only.
+ */
+public final class BaysReadout {
+    private BaysReadout() {}
+
+    public static List<String> lines(ServerLevel level, Vec3 from) {
+        List<RepairBayBlockEntity> bays = new ArrayList<>(RepairBays.loaded(level));
+        if (bays.isEmpty()) {
+            return List.of("No Repair Bay is loaded in this level");
+        }
+        bays.sort(Comparator.comparingDouble(bay -> Vec3.atCenterOf(bay.getBlockPos()).distanceTo(from)));
+        List<String> out = new ArrayList<>();
+        for (RepairBayBlockEntity bay : bays) {
+            BlockPos at = bay.getBlockPos();
+            RepairBayBlockEntity.Status status = bay.status();
+            BayShape.Box box = bay.box();
+            String frame = box == null ? "no box"
+                    : String.format(Locale.ROOT, "box %d x %d x %d from %s to %s", box.sizeX(), box.sizeY(), box.sizeZ(), xyz(box.min()), xyz(box.max()));
+            out.add(String.format(Locale.ROOT, "Repair Bay at %s, %.1f blocks away: %s, %s, %s%s", xyz(at), Vec3.atCenterOf(at).distanceTo(from),
+                    bay.isFormed() ? "formed" : "not formed", name(status), frame, bay.at() == null ? "" : ", at " + xyz(bay.at())));
+            if (!bay.isFormed()) {
+                continue;
+            }
+            List<String> inside = bay.inside();
+            out.add("  Wholly inside: " + (inside.isEmpty() ? "no vessel" : String.join(", ", inside.stream().map(BaysReadout::vessel).toList())));
+            UUID held = bay.held();
+            if (held != null) {
+                out.add("  Holds " + vessel(bay.heldName()) + " (" + held.toString().substring(0, 8) + "), held by the step: "
+                        + (BayHolds.isHeld(level, held) ? "yes" : "NO"));
+            } else {
+                out.add("  Holds nothing" + switch (status) {
+                    case CROWDED -> ": more than one vessel inside";
+                    case LET_GO -> ": the vessel inside was let go and must leave first";
+                    default -> "";
+                });
+            }
+        }
+        return out;
+    }
+
+    private static String name(RepairBayBlockEntity.Status status) {
+        return status.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static String vessel(String name) {
+        return name.isEmpty() ? "an unnamed vessel" : "'" + name + "'";
+    }
+
+    private static String xyz(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+    }
+}

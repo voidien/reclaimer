@@ -979,6 +979,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.unloaded_formed", "Part of the frame is too far away to check. The bay stays formed.");
         add("message.void_reclaimer.repair_bay.unloaded_open", "Part of the frame is too far away to check. The bay stays unformed.");
         add("message.void_reclaimer.repair_bay.on_ship", "Not formed: a Repair Bay must be built in open space, not aboard a vessel.");
+        add("message.void_reclaimer.repair_bay.holding", "Holding %s still in the bay. Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
+        add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");
         add("station.void_reclaimer.name.anchor.before", "%s Anchor");
