@@ -206,6 +206,14 @@ class CrewAwayTest {
     }
 
     @Test
+    void aBodyAboardTakesItsReportedPlaceOnlyStandingFree() {
+        assertTrue(CrewAway.placeByReport(true, false, false), "a guest standing free on the deck did not take their client's last reported place");
+        assertFalse(CrewAway.placeByReport(false, false, false), "a guest with no report that counts took one");
+        assertFalse(CrewAway.placeByReport(true, true, false), "a seated guest took the report over their seat");
+        assertFalse(CrewAway.placeByReport(true, false, true), "a held guest took the report over their hold");
+    }
+
+    @Test
     void theLogoutVerdictSaysAboardHoveringOrWhyNot() {
         assertEquals("A logout now writes them down aboard Deck: seated, standing, tracked or held on it", CrewAway.logoutVerdict("Deck", null, 0, false));
         assertEquals("A logout now writes no vessel: not aboard one, and flying in no ship's frame", CrewAway.logoutVerdict(null, null, 0, false));

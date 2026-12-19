@@ -472,9 +472,26 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         return frame != null && hovers(hoverOn(player, frame).offBox(), Holds.of(player) != null) ? frame : null;
     }
 
-    /** {@code player}'s place on {@code vessel} for their line: as their client last reported it for a hovering body ({@link #hoverOn}). */
+    /**
+     * {@code player}'s place on {@code vessel} for their line: as their client last reported it ({@link #hoverOn}) for a hovering body, and
+     * for one aboard it neither seated nor held when that report counts ({@link #placeByReport}); else as the server has them now.
+     */
     private static Optional<RejoinPlace.Place> placeAtLogout(ServerPlayer player, SubLevel vessel) {
-        return BlackHoleShips.vesselOf(player) == vessel ? RejoinPlace.at(player, vessel) : hoverOn(player, vessel).place();
+        Hover hover = hoverOn(player, vessel);
+        if (BlackHoleShips.vesselOf(player) != vessel) {
+            return hover.place();
+        }
+        return placeByReport(hover.reported(), player.isPassenger(), Holds.of(player) != null) ? hover.place() : RejoinPlace.at(player, vessel);
+    }
+
+    /**
+     * Whether a body aboard its vessel at a logout takes its place on it from its client's last report, pure: a guest standing on a deck with
+     * no gravity field, whom Sable tracks, is where the client last put them, while the server's copy lags behind the hull for the logout's
+     * quiet half second (about 8 blocks at 15.7 b/s; rejoin-standing-report, known issue rejoin-standing-guest-stale-place). A seat or a hold
+     * puts the body on the hull itself, so the server's place is right for those.
+     */
+    static boolean placeByReport(boolean reported, boolean seated, boolean held) {
+        return reported && !seated && !held;
     }
 
     /**
