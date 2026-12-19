@@ -294,6 +294,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
 - (n1219b-da-bay-kept-catchup) The catch-up leaves where it woke any vessel wholly inside a formed bay's box and not let go, even one the bay would not take yet (too fast, or crowded with another): staying put is the safe side, and such a vessel near a black hole is rare. Decided alone (an implementation detail of a bug fix). Keep, or Undo it (then it asks the bay's speed and crowd rules too).
+- (n1219b-da-look-narrow-list) Which screens the narrowed look check trusts: only the five no other client class names; the Replicator and every shared screen keep the whole check. Decided alone (a tool), yours to undo: a longer list (the Replicator with the looks that use its parts) would save more ships, at the risk of missing a look.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9782,6 +9783,16 @@ Known issues: none.
 - Tests: `BayHoldGameTests.aDeckInABaysBoxWokenBeforeTheBayJudgesStaysWhereItWoke` (spot 1,549,000): a bay formed, then its far chunk let unload (`UNLOADED`, formed as saved), a deck laid inside its box, not held, woken as if back after 200 ticks away: its catch-up outcome is a stay as `JOINED` (before, `OUT_OF_REACH`, as the fault check shows).
 - Faults (`tools/fault.py`, 3): the catch-up's flag without the bay; `wouldHold` false when formed; `heldOrKept` skipping the loaded bays.
 - Known issues: `bay-hold-joined-after-reload` narrowed to its case (2).
+
+## Docs: answers-1219f (2026-12-19, solo 12-19b)
+- The owner answered 3 of the Running page's 4 open rows (export of 17:14): n1219b-q-needs-shape and n1219b-da-detail-box-cut Keep, n1219b-idea-look-narrow Build it (built in look-narrow). The three rows went to `docs/history/running-decisions-answered.md`, their "Decisions pending" bullets to `docs/history/decisions-pending-answered.md` (`--move-answered`), the idea to `docs/history/ideas-answered-and-built.md` (`--prune-ideas`). The page (version 1797722602-afdd) holds 2 open rows: n1219b-da-bay-kept-catchup and the new n1219b-da-look-narrow-list.
+- Not seen in a client: docs only.
+
+## Tooling: look-narrow (2026-12-19, solo 12-19b; the owner's "Build it" on n1219b-idea-look-narrow)
+- `tools/look_guard.py narrow [BASE]`: when every file that makes the look check due is a screen on its short written list (`SCREENS`), it prints that screen's looks, and `tools/ship.sh` runs `tools/client-test/look-regress.sh check` on them alone (a bare screen name takes its states too) instead of all 135 looks (about 16 minutes). Any other due file (a shared class, an asset, lang, a screen off the list) gives the whole check, as before. The narrowed looks are part of the result's key, so a narrowed result is never reused for a whole check.
+- The list holds only screens no other class under `client/` names (checked with a grep on 2026-12-19): artificial mass, backup core, matter extractor, Repair Bay, shell picker. The Replicator, the idea's own example, is left out: other screens use its `ItemHit` and `Start`, so a change to it can move their looks.
+- Tests: `tools/test_ship.sh` (a branch of two listed screens shoots only their two looks; one listed screen and one off the list shoots every look). 2 of 2 faults caught (narrowing always off; narrowing that ignores a file off the list).
+- Not seen in a client: a tool change; the look check's own runs are unchanged.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
