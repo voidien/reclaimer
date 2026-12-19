@@ -104,6 +104,11 @@ neoForge {
             if (project.hasProperty('lanOffline')) {
                 systemProperty 'void_reclaimer.lanOffline', 'true'
             }
+            // -PholdAck=N: /vrclient holdack N armed at every login, so a rejoin's carry is held from the start (client/debug/AckHold;
+            // quick.sh start and mp.sh join pass it as VR_HOLDACK=N).
+            if (project.hasProperty('holdAck')) {
+                systemProperty 'void_reclaimer.holdAck', project.property('holdAck').toString()
+            }
         }
 
         server {
