@@ -85,6 +85,10 @@ public final class CrashFx {
 
     @SubscribeEvent
     static void onTickStart(ServerTickEvent.Pre event) {
+        CrashTripwire.guard(event.getServer(), "CrashFx tick start", () -> tickStart(event));
+    }
+
+    private static void tickStart(ServerTickEvent.Pre event) {
         CELLS.clear();
         particles = 0;
         crunches = 0;
@@ -92,6 +96,10 @@ public final class CrashFx {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onShipCrash(ShipCrashEvent event) {
+        CrashTripwire.guard(event.getLevel().getServer(), "CrashFx crash", () -> crash(event));
+    }
+
+    private static void crash(ShipCrashEvent event) {
         ServerLevel level = event.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);

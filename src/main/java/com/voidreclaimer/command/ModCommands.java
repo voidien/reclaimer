@@ -2285,6 +2285,20 @@ public final class ModCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
                                         .executes(ctx -> sweep(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                        // Errors the crash code threw and the trip-wire caught (n1218k-idea-crash-tripwire; read only, but "clear" forgets them).
+                        .then(Commands.literal("crasherrors")
+                                .executes(ctx -> {
+                                    com.voidreclaimer.ship.CrashTripwire.lines().forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return com.voidreclaimer.ship.CrashTripwire.trips().size();
+                                })
+                                .then(Commands.literal("clear")
+                                        .executes(ctx -> {
+                                            int had = com.voidreclaimer.ship.CrashTripwire.trips().size();
+                                            com.voidreclaimer.ship.CrashTripwire.clear();
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Forgot the crash code's errors at " + had + " place" + (had == 1 ? "" : "s")
+                                                    + "; the next one is told to the operators again."), false);
+                                            return had;
+                                        })))
                         // The crash check's last ticks: what changed, what the hull blocks met, what broke.
                         .then(Commands.literal("crash")
                                 .executes(ctx -> crash(ctx.getSource(), null))

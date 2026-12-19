@@ -109,6 +109,10 @@ public final class ShipCrash {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
+        CrashTripwire.guard(event.getServer(), "ShipCrash tick", () -> tick(event));
+    }
+
+    private static void tick(ServerTickEvent.Post event) {
         if (!Config.CRASH_BREAKS_BLOCKS.get()) {
             // Turned on again later, a speed kept from before would read as a sudden stop.
             LAST.clear();
@@ -135,7 +139,8 @@ public final class ShipCrash {
         }
         for (Map.Entry<ServerLevel, ServerSubLevel> entry : ships) {
             if (!entry.getValue().isRemoved()) {
-                look(entry.getKey(), entry.getValue(), motions);
+                // One ship's error skips that ship only.
+                CrashTripwire.guard(event.getServer(), "ShipCrash look", () -> look(entry.getKey(), entry.getValue(), motions));
             }
         }
         LAST.clear();
