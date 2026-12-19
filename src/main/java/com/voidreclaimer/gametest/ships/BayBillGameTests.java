@@ -11,6 +11,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.compat.cc.RepairBayPeripheral;
 import com.voidreclaimer.debug.BayBill;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.gametest.HeldDecks;
@@ -43,7 +44,7 @@ public final class BayBillGameTests {
      * A held deck with a ghost of plating and a failing plating (three stages), a chest with one plating, a tank with 10 Metallic and 10
      * Silicate and no Forge Energy: the bay holds and is short of energy, so nothing is done, and the bill is one plating wanted and held,
      * 0.45 Metallic and 0.15 Silicate (three stages' mend, as {@code BayWorkGameTests} measures it paid), four steps of energy, short of
-     * energy alone.
+     * energy alone; the CC getNeeds says the same (bay-needs-cc).
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHeldVesselsBillIsItsItemsDustAndEnergyAgainstWhatIsToHand(GameTestHelper helper) {
@@ -73,6 +74,8 @@ public final class BayBillGameTests {
                         .thenExecute(() -> {
                             RepairWork.Bill bill = bay.bill();
                             List<String> lines = bill == null ? List.of() : BayBill.lines("Bay", bill, bay.fePerBlock(), bay.energy().stored());
+                            Map<String, Object> needs = new RepairBayPeripheral().getNeeds(bay);
+                            long feShort = bill == null ? -1L : (long) bill.steps() * bay.fePerBlock() - bay.energy().stored();
                             TestEventListeners.MEND_CAUSES.remove(crack);
                             tidy(space, pos, deck);
                             helper.assertTrue(given, "the tank took no dust");
@@ -88,6 +91,10 @@ public final class BayBillGameTests {
                             helper.assertTrue(Math.abs(bill.dustHeld().getOrDefault(DustKinds.METALLIC, -1f) - 10f) < 1e-3f,
                                     "the tank holds " + bill.dustHeld());
                             helper.assertTrue(lines.get(lines.size() - 1).equals("  Short of: Forge Energy"), "the bill says " + lines);
+                            helper.assertTrue(needs != null && Boolean.FALSE.equals(needs.get("enough"))
+                                            && Map.of(item.toString(), Map.of("need", 1L, "have", 1L, "short", 0L)).equals(needs.get("items"))
+                                            && feShort > 0 && Long.valueOf(feShort).equals(((Map<?, ?>) needs.get("energy")).get("short")),
+                                    "getNeeds says " + needs + ", not one plating had and " + feShort + " FE short");
                         })
                         .thenSucceed();
             });
