@@ -16,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * {@code /void_reclaimer debug bay} (crash plan PR 7, bay-hold; the bay-blocks builder's idea): every Repair Bay loaded in a level, nearest
  * first, read as it is now: its box and whether it is formed, or why not and where the gap is; the vessels wholly inside it; the one it
- * holds and whether the hold step has it ({@link BayHolds#isHeld}: "no" there while the bay says it holds is a bug). Read only.
+ * holds and whether the hold step has it ({@link BayHolds#isHeld}: "no" there while the bay says it holds is a bug); and its work on that
+ * vessel (crash plan PR 8): blocks put back and mended, what is left, its Forge Energy and what it is short of. Read only.
  */
 public final class BaysReadout {
     private BaysReadout() {}
@@ -45,15 +46,30 @@ public final class BaysReadout {
             if (held != null) {
                 out.add("  Holds " + vessel(bay.heldName()) + " (" + held.toString().substring(0, 8) + "), held by the step: "
                         + (BayHolds.isHeld(level, held) ? "yes" : "NO"));
+                out.add(String.format(Locale.ROOT, "  Work: %s, %d put back, %d mended, %s left at the last look, %d places left a while; %d of %d FE stored, %d FE a block%s",
+                        name(status), bay.filled(), bay.mended(), bay.left() < 0 ? "not counted" : bay.left() == 0 && bay.filled() + bay.mended() == 0 ? "nothing to repair" : String.valueOf(bay.left()), bay.skipped(),
+                        bay.energy().stored(), bay.energy().getMaxEnergyStored(), bay.fePerBlock(), shortOf(bay)));
             } else {
                 out.add("  Holds nothing" + switch (status) {
                     case CROWDED -> ": more than one vessel inside";
                     case LET_GO -> ": the vessel inside was let go and must leave first";
+                    case DONE -> ": the vessel inside was repaired and let go, and must leave first";
                     default -> "";
                 });
             }
         }
         return out;
+    }
+
+    /** What a short bay lacks, after its work line. */
+    private static String shortOf(RepairBayBlockEntity bay) {
+        if (bay.status() != RepairBayBlockEntity.Status.SHORT) {
+            return "";
+        }
+        if (bay.energyShort() > 0) {
+            return "; short of energy: " + bay.energyShort() + " FE a block, " + bay.energy().available() + " to hand";
+        }
+        return bay.lack().map(lack -> "; short of " + (lack.dust() ? "dust " : "item ") + lack.id()).orElse("; short");
     }
 
     private static String name(RepairBayBlockEntity.Status status) {

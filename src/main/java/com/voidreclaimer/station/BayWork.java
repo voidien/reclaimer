@@ -1,0 +1,206 @@
+package com.voidreclaimer.station;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.helper.RepairWork;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * A Repair Bay's work on the vessel it holds (crash plan PR 8, bay-work; the owner's answers of 2026-12-18): its ghosts put back and its
+ * cracks mended, {@code repairBay.blocksPerSecond} a second ({@link BayWorkRules.Pace}), each found by {@link RepairWork#next} over that
+ * vessel alone and paid as a repair drone pays (a fifth of the block's worth in dust a stage, the block itself for a ghost, from the storage
+ * and Dust Tanks round the bay block as the Fabricator reads its own) plus Forge Energy ({@link BayWorkRules#fePerBlock}), spent first and
+ * refunded when the repair is refused. A place it could not work (a mod refused it, a player stepped in) is left {@link #SKIP_TICKS} and the
+ * work goes on round it. When it has worked on the vessel, nothing is left and every chunk of the vessel's plot is loaded, it is done and
+ * the bay lets go. Kept while the bay is loaded, never saved: a bay that loads works out again what is left.
+ */
+final class BayWork {
+    /** Ticks a place the bay could not work is left before it is tried again. */
+    static final int SKIP_TICKS = 100;
+    /** Ticks between looks for more work while none can be done now (none left, or none paid for). */
+    static final int REST_TICKS = 10;
+    /** Ticks between looks at whether the work is done: each counts the vessel's worn blocks afresh. */
+    static final int DONE_LOOK = 20;
+
+    enum State {
+        /** Not looked yet, or nothing can be done now and the vessel's plot is not wholly loaded. */
+        IDLE,
+        WORKING,
+        /** Work is left the bay can't pay for: {@link #lack} or {@link #energyShort} says what. */
+        SHORT
+    }
+
+    private final BayWorkRules.Pace pace = new BayWorkRules.Pace();
+    private final Map<BlockPos, Long> skipped = new HashMap<>();
+    @Nullable
+    private UUID vessel;
+    private State state = State.IDLE;
+    private Optional<RepairWork.Lack> lack = Optional.empty();
+    /** The Forge Energy a block costs, while the bay is short of it; 0 otherwise. */
+    private int energyShort;
+    private int mended;
+    private int filled;
+    /** What was left at the last look at whether it is done; -1 before one. */
+    private int left = -1;
+    private long doneLooked = Long.MIN_VALUE / 2;
+    private long restUntil = Long.MIN_VALUE / 2;
+    /** The bay held nothing since the last tick's work: the next hold starts afresh, even of the same vessel. */
+    private boolean released = true;
+
+    /**
+     * The bay holds nothing this tick: its next hold, even of the vessel it just let go, starts with nothing done, or a vessel repaired, let
+     * go and back undamaged would be done again at once and never held until it thrusts. The counts stay readable until then.
+     */
+    void release() {
+        released = true;
+    }
+
+    /** One tick's work on {@code ship}, held by {@code bay}. Whether the work is done: the bay then lets it go. */
+    boolean tick(ServerLevel level, RepairBayBlockEntity bay, ServerSubLevel ship) {
+        if (released || !ship.getUniqueId().equals(vessel)) {
+            start(ship.getUniqueId());
+        }
+        long now = level.getGameTime();
+        skipped.values().removeIf(until -> until <= now);
+        pace.tick(Config.REPAIR_BAY_BLOCKS_PER_SECOND.get());
+        if (now < restUntil) {
+            return false;
+        }
+        BayShape.Box box = bay.box();
+        int fe = BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
+        BlockPos pad = bay.getBlockPos();
+        while (pace.ready()) {
+            RepairWork.Look look = RepairWork.next(level, pad, ship, skipped::containsKey);
+            if (look.job().isEmpty()) {
+                restUntil = now + REST_TICKS;
+                if (look.wants().isPresent()) {
+                    shortOf(look.wants(), 0);
+                    return false;
+                }
+                return nothingToDo(level, ship, now);
+            }
+            if (!bay.energy().spend(fe)) {
+                shortOf(Optional.empty(), fe);
+                restUntil = now + REST_TICKS;
+                return false;
+            }
+            pace.take();
+            RepairWork.Job job = look.job().get();
+            boolean done = job.ghost() ? RepairWork.fill(level, pad, job.pos(), null) : RepairWork.mend(level, pad, job.pos(), BlockWearStage.BAY);
+            if (done) {
+                if (job.ghost()) {
+                    filled++;
+                } else {
+                    mended++;
+                }
+                state = State.WORKING;
+                lack = Optional.empty();
+                energyShort = 0;
+            } else {
+                bay.energy().refund(fe);
+                skipped.put(job.pos().immutable(), now + SKIP_TICKS);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Nothing can be done now: done when nothing is left, the whole plot was looked at and the bay did some work on it (a vessel that came
+     * in with nothing to repair stays held until its flyer thrusts, as before the bay repaired), else working round what waits.
+     */
+    private boolean nothingToDo(ServerLevel level, ServerSubLevel ship, long now) {
+        lack = Optional.empty();
+        energyShort = 0;
+        if (now - doneLooked < DONE_LOOK) {
+            if (state == State.SHORT) {
+                state = left > 0 ? State.WORKING : State.IDLE;
+            }
+            return false;
+        }
+        doneLooked = now;
+        left = RepairWork.left(level, ship);
+        boolean loaded = plotLoaded(level, ship);
+        if (left == 0 && loaded && mended + filled > 0) {
+            return true;
+        }
+        state = left > 0 ? State.WORKING : State.IDLE;
+        return false;
+    }
+
+    private void shortOf(Optional<RepairWork.Lack> wants, int fe) {
+        state = State.SHORT;
+        lack = wants;
+        energyShort = fe;
+    }
+
+    /**
+     * Whether every chunk of {@code ship}'s plot that holds its blocks, and every place of its ghosts, is loaded: only then can nothing left
+     * mean done. Sable keeps a plot chunk only within two blocks of a placed block, and its box is the union of those, so an empty corner of
+     * an L-shaped vessel's box has no chunk at all and is never "loaded": only the plot's own chunks are asked (review, 2026-12-19).
+     */
+    static boolean plotLoaded(ServerLevel level, ServerSubLevel ship) {
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            if (!level.hasChunk(holder.getPos().x, holder.getPos().z)) {
+                return false;
+            }
+        }
+        for (BlockPos place : Ghosts.places(level, ship.getUniqueId())) {
+            if (!level.isLoaded(place)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A new hold: nothing done, nothing skipped. */
+    private void start(@Nullable UUID ship) {
+        vessel = ship;
+        released = false;
+        skipped.clear();
+        state = State.IDLE;
+        lack = Optional.empty();
+        energyShort = 0;
+        mended = 0;
+        filled = 0;
+        left = -1;
+        doneLooked = Long.MIN_VALUE / 2;
+        restUntil = Long.MIN_VALUE / 2;
+    }
+
+    State state() {
+        return state;
+    }
+
+    Optional<RepairWork.Lack> lack() {
+        return lack;
+    }
+
+    int energyShort() {
+        return energyShort;
+    }
+
+    int mended() {
+        return mended;
+    }
+
+    int filled() {
+        return filled;
+    }
+
+    int left() {
+        return left;
+    }
+
+    int skipped() {
+        return skipped.size();
+    }
+}

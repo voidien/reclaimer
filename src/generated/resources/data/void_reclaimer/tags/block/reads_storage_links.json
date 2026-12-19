@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:fabricator",
-    "void_reclaimer:blueprint_printer"
+    "void_reclaimer:blueprint_printer",
+    "void_reclaimer:repair_bay"
   ]
 }
