@@ -3,6 +3,8 @@
 rendering or assets, and moves the baseline on once it lands (the owner's "Build it" on n1216b-idea-look-guard, 2026-12-16).
 
     python3 tools/look_guard.py due [BASE]                 the files that make the check due, one a line; exit 0 when due, 1 when not
+    python3 tools/look_guard.py narrow [BASE]              the looks to shoot when every due file is a screen on the list below, one a
+                                                           line (look-regress.sh check PATTERN); exit 1, so the whole check, otherwise
     python3 tools/look_guard.py accepted REPORT NOTE...    with SHIP_LOOKS=accept: exit 0 when the notes' "Looks changed:" lines name every
                                                            look the report has changed or missing, else name the rest and exit 1
     python3 tools/look_guard.py adopt DIR CURRENT REPORT COMMIT [--accept]
@@ -12,6 +14,10 @@ rendering or assets, and moves the baseline on once it lands (the owner's "Build
 Due: a file under src/main/java/**/client/** or src/main/resources/assets/** the branch adds, changes, removes or renames, against the
 merge base with BASE (default origin/main), in the work tree, untracked files too (so tools/heavy.sh can ask before a ship commits).
 src/generated is left out: a new block's model and lang lines show on none of the looks, and most server features carry some.
+
+Narrow (the owner's "Build it" on n1219b-idea-look-narrow, 2026-12-19): a branch whose due files are all screens on SCREENS shoots only
+their looks (a bare screen name takes its states too). A screen is on the list only when no other client class names it, so a change to
+it shows on its own looks alone; any other due file (a shared class, an asset, lang) means the whole check.
 
 A look the check finds the same keeps its baseline picture, so changes under the tolerance cannot pile up unseen across merges.
 """
@@ -31,6 +37,24 @@ NAMED = re.compile(r'Looks changed:(.*)$')
 
 def git(*args):
     return subprocess.run(['git', *args], capture_output=True, text=True).stdout
+
+
+# Screen class -> its looks. Only screens no other class under client/ names (checked 2026-12-19); the Replicator is left out, since
+# other screens use its ItemHit and Start, and so is any screen another one draws or opens.
+SCREENS = {
+    'src/main/java/com/voidreclaimer/client/screen/ArtificialMassScreen.java': ('artificial_mass',),
+    'src/main/java/com/voidreclaimer/client/screen/BackupCoreScreen.java': ('backup_core',),
+    'src/main/java/com/voidreclaimer/client/screen/MatterExtractorScreen.java': ('matter_extractor',),
+    'src/main/java/com/voidreclaimer/client/screen/RepairBayScreen.java': ('repair_bay',),
+    'src/main/java/com/voidreclaimer/client/screen/ShellPickerScreen.java': ('shell_picker',),
+}
+
+
+def narrow_looks(files):
+    """The looks to shoot for these due files, or [] when one is not on SCREENS (then the whole check runs)."""
+    if not files or any(f not in SCREENS for f in files):
+        return []
+    return sorted({look for f in files for look in SCREENS[f]})
 
 
 def due_files(base='origin/main'):
@@ -107,6 +131,11 @@ def main(argv):
         for name in files:
             print(name)
         return 0 if files else 1
+    if argv and argv[0] == 'narrow' and len(argv) <= 2:
+        looks = narrow_looks(due_files(*argv[1:]))
+        for look in looks:
+            print(look)
+        return 0 if looks else 1
     if len(argv) >= 3 and argv[0] == 'accepted':
         texts = []
         for note in argv[2:]:

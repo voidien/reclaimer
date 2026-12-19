@@ -798,7 +798,7 @@ mkdir -p tools/client-test
 # The stand-in shoots LOOK_REPORT's looks (a row a line, as the report has them), each picture "now LOOK", and exits LOOK_EXIT.
 cat > tools/client-test/look-regress.sh <<'STANDIN'
 #!/bin/bash
-echo run >> "$LOOK_RUNS"
+echo "run $*" >> "$LOOK_RUNS"
 rm -rf build/look-regress && mkdir -p build/look-regress/current
 printf '%s\n' "$LOOK_REPORT" | while read -r status look _; do
     [ -n "$look" ] && [ "$status" != missing ] && echo "now $look" > "build/look-regress/current/$(echo "$look" | tr : -).png"
@@ -852,6 +852,16 @@ grep -q "landed look-changed" <<< "$out" || fail "an accepted change lands: $out
 [ "$(runs)" = 4 ] || fail "the accepted ship shot again: $(runs) runs"
 [ "$(cat "$LOOK_REGRESS_DIR/control.png")" = "now control" ] || fail "an accepted look's picture joins the baseline"
 [ ! -e "$LOOK_REGRESS_DIR/gone.png" ] && ! grep -qx gone "$LOOK_REGRESS_DIR/looks.txt" || fail "an accepted missing look leaves the baseline"
+# Narrow (n1219b-idea-look-narrow): a branch whose client files are all listed screens shoots only their looks; one more file, the lot.
+screen() { mkdir -p src/main/java/com/voidreclaimer/client/screen; echo "$1" > "src/main/java/com/voidreclaimer/client/screen/$1.java"; }
+git checkout -q -b look-narrow origin/main && screen RepairBayScreen && screen ShellPickerScreen
+export LOOK_REPORT=$'same     repair_bay' LOOK_EXIT=0
+out=$(SHIP_UNSEEN_MEANT=1 bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a listed screen's branch: $out"
+[ "$(tail -1 "$LOOK_RUNS")" = "run check repair_bay shell_picker" ] || fail "a branch of listed screens shoots only their looks: $(tail -1 "$LOOK_RUNS"): $out"
+grep -q "landed look-narrow" <<< "$out" || fail "a listed screen's branch lands: $out"
+git checkout -q -b look-wide origin/main && screen RepairBayScreen && screen ReplicatorScreen
+out=$(SHIP_UNSEEN_MEANT=1 bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "a branch with a screen off the list: $out"
+[ "$(tail -1 "$LOOK_RUNS")" = "run check" ] || fail "a screen off the list shoots every look: $(tail -1 "$LOOK_RUNS"): $out"
 client look-broken
 export LOOK_EXIT=2 LOOK_REPORT=""
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a look check that could not run lands: $out"
