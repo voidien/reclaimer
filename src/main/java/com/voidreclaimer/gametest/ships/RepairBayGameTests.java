@@ -126,6 +126,73 @@ public final class RepairBayGameTests {
     }
 
     /** Whether the chunk at {@code pos} is loaded now; never loads it. */
+    /**
+     * Crash plan PR 11 (bay-look): a bay tells a client its box and what it shows when it forms and again when it opens, for the formed
+     * frame's outline, and use with empty hands opens its screen, whose numbers say formed and its size, then the gap's place. What it
+     * writes for the client's menu reads back whole (it opens by hand only, so {@code MenuRoundTripGameTests} leaves it to this test).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRepairBayOpensItsScreenAndSendsItsBoxToTheClient(GameTestHelper helper) {
+        BlockPos min = new BlockPos(1_560_000, 80, 4);
+        BlockPos max = min.offset(4, 4, 4);
+        BlockPos bayPos = min.offset(2, 0, 0);
+        BlockPos gap = min.offset(4, 4, 2);
+        TestAreas.inLoadedArea(helper, min.offset(2, 2, 2), 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, min, max);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, bayPos.getX() + 0.5, bayPos.getY(), bayPos.getZ() - 1.5);
+            java.util.List<CompoundTag> sent = TestPlayers.blockEntityUpdates(player, bayPos);
+            build(level, min, max, bayPos);
+            helper.startSequence()
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        CompoundTag last = last(helper, sent, "forming");
+                        helper.assertTrue(last.getLong("bay_min") == min.asLong() && last.getLong("bay_max") == max.asLong(),
+                                "the client was sent the box " + BlockPos.of(last.getLong("bay_min")) + " to " + BlockPos.of(last.getLong("bay_max")));
+                        helper.assertTrue("FORMED".equals(last.getString(RepairBayBlockEntity.SHOWN)), "the client was told " + last.getString(RepairBayBlockEntity.SHOWN));
+                        net.minecraft.world.InteractionResult used = level.getBlockState(bayPos).useWithoutItem(level, player,
+                                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(bayPos), net.minecraft.core.Direction.NORTH, bayPos, false));
+                        helper.assertTrue(used.consumesAction(), "use with empty hands did nothing: " + used);
+                        helper.assertTrue(player.containerMenu instanceof com.voidreclaimer.station.RepairBayMenu, "use opened " + player.containerMenu);
+                        com.voidreclaimer.station.RepairBayView view = ((com.voidreclaimer.station.RepairBayMenu) player.containerMenu).view(null);
+                        helper.assertTrue(view.status() == RepairBayBlockEntity.Status.FORMED && view.sizeX() == 5 && view.sizeY() == 5 && view.sizeZ() == 5,
+                                "the screen says " + view);
+                        // Its power bar reads the bay's buffer, and with no vessel inside no copy shows.
+                        helper.assertTrue(view.work().feCapacity() == com.voidreclaimer.Config.REPAIR_BAY_FE_BUFFER.get() && view.work().copy() == -1
+                                && view.work().feCost() == ((RepairBayBlockEntity) level.getBlockEntity(bayPos)).fePerBlock() && view.work().feShort() == 0, "the screen's work says " + view.work());
+                        helper.assertTrue(player.containerMenu.stillValid(player), "the screen closes at once");
+                        // What the bay writes for the client's menu reads back as the client reads it: its place, every byte read.
+                        net.minecraft.network.RegistryFriendlyByteBuf buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                        ((RepairBayBlockEntity) level.getBlockEntity(bayPos)).writeClientSideData(player.containerMenu, buffer);
+                        com.voidreclaimer.station.RepairBayMenu read = new com.voidreclaimer.station.RepairBayMenu(0, player.getInventory(), buffer);
+                        helper.assertTrue(read.pos().equals(bayPos) && buffer.readableBytes() == 0,
+                                "the client's menu read " + read.pos() + " with " + buffer.readableBytes() + " bytes left");
+                        level.setBlock(gap, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        CompoundTag last = last(helper, sent, "opening");
+                        helper.assertTrue(!last.contains("bay_min") && "OPEN".equals(last.getString(RepairBayBlockEntity.SHOWN)),
+                                "a broken frame sent the client " + last);
+                        com.voidreclaimer.station.RepairBayView view = ((com.voidreclaimer.station.RepairBayMenu) player.containerMenu).view(null);
+                        helper.assertTrue(view.status() == RepairBayBlockEntity.Status.OPEN && gap.equals(view.at()), "the screen says " + view);
+                    })
+                    .thenExecute(() -> {
+                        player.closeContainer();
+                        TestPlayers.stopRecording(player);
+                        TestPlayers.remove(player);
+                        clear(level, min, max);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** The last update a client was sent for the bay, failing the test when none was. */
+    private static CompoundTag last(GameTestHelper helper, java.util.List<CompoundTag> sent, String when) {
+        helper.assertTrue(!sent.isEmpty(), "no update was sent to the client on " + when);
+        return sent.get(sent.size() - 1);
+    }
+
     private static boolean loaded(ServerLevel level, BlockPos pos) {
         return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }

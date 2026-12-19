@@ -66,9 +66,10 @@ public final class MenuRoundTripGameTests {
     /**
      * The menu types left out, each with why: the body's inventory has no block, and the Data Monolith's block is a raised multiblock on
      * Earth, which {@code MonolithGameTests} round-trips from afar and by hand where it stands; the Matter Extractor's opens by hand only,
-     * and {@code MatterExtractorMenuGameTests} round-trips it on a formed casing.
+     * and {@code MatterExtractorMenuGameTests} round-trips it on a formed casing; the Repair Bay's opens by hand only, and
+     * {@code RepairBayGameTests.aRepairBayOpensItsScreenAndSendsItsBoxToTheClient} round-trips it on a formed bay.
      */
-    private static final Set<String> ELSEWHERE = Set.of("body_inventory", "monolith", "matter_extractor");
+    private static final Set<String> ELSEWHERE = Set.of("body_inventory", "monolith", "matter_extractor", "repair_bay");
 
     private MenuRoundTripGameTests() {}
 

@@ -117,13 +117,15 @@ public final class BayCopyGameTests {
                             int blocks = count(space, deck.ship());
                             List<String> lines = BaysReadout.lines(space, Vec3.atCenterOf(pos));
                             String use = copyPart(first);
+                            // Its screen (bay-look) reads the same count.
+                            String screen = "copy " + com.voidreclaimer.station.RepairBayMenu.sent(first).work().copy();
                             List<String> extra = new ArrayList<>();
                             copy.ifPresent(kept -> kept.palette().forEach(state -> state.getAllKeys().stream()
                                     .filter(key -> !key.equals("Name") && !key.equals("Properties")).forEach(extra::add)));
                             boolean chest = copy.isPresent() && copy.get().palette().stream().anyMatch(state -> state.getString("Name").equals("minecraft:chest"));
-                            String facts = "copy " + copy + ", the deck's blocks " + blocks + ", did " + first.copied() + ", use " + use + ", debug " + lines;
+                            String facts = "copy " + copy + ", the deck's blocks " + blocks + ", did " + first.copied() + ", use " + use + ", screen " + screen + ", debug " + lines;
                             if (copy.isEmpty() || copy.get().size() != 12 || blocks != 12 || !chest || !extra.isEmpty()
-                                    || first.copied() == null || first.copied().kind() != BayCopies.Kind.SAVED || !use.equals("copy 12")
+                                    || first.copied() == null || first.copied().kind() != BayCopies.Kind.SAVED || !use.equals("copy 12") || !screen.equals("copy 12")
                                     || lines.stream().noneMatch(line -> line.contains("Copy: 12 blocks"))) {
                                 tidy.run();
                                 helper.fail("a clean hold did not keep the whole deck, its chest bare (" + extra + "): " + facts);

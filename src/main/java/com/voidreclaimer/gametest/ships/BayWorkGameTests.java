@@ -16,6 +16,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.BayHolds;
 import com.voidreclaimer.station.RepairBayBlockEntity;
+import com.voidreclaimer.station.RepairBayMenu;
 import com.voidreclaimer.station.RepairBayBlockEntity.Status;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
@@ -99,6 +100,16 @@ public final class BayWorkGameTests {
         space.setBlock(min(pos).north(), Blocks.AIR.defaultBlockState(), 3);
     }
 
+    /**
+     * What the bay's screen reads it lacks (bay-look): the lack its update tag sends a client, read back as a client's copy reads it, and the
+     * FE a block needs from the menu's numbers.
+     */
+    private static String screen(ServerLevel space, RepairBayBlockEntity bay) {
+        String sent = bay.getUpdateTag(space.registryAccess()).getString(RepairBayBlockEntity.LACK);
+        String lack = com.voidreclaimer.helper.RepairWork.Lack.read(sent).map(com.voidreclaimer.helper.RepairWork.Lack::synced).orElse("");
+        return lack + ", " + RepairBayMenu.sent(bay).work().feShort() + " FE";
+    }
+
     private static String key(net.minecraft.network.chat.Component line) {
         return line.getContents() instanceof TranslatableContents contents ? contents.getKey() : line.getString();
     }
@@ -145,6 +156,9 @@ public final class BayWorkGameTests {
                             Object cause = TestEventListeners.MEND_CAUSES.remove(crack);
                             String line = key(bay.statusLine());
                             String said = String.format(Locale.ROOT, "%d put back, %d mended", bay.filled(), bay.mended());
+                            // Its screen (bay-look) reads the same counts.
+                            com.voidreclaimer.station.RepairBayView.Work shown = RepairBayMenu.sent(bay).work();
+                            String screen = String.format(Locale.ROOT, "%d put back, %d mended", shown.filled(), shown.mended());
                             tidy(space, pos, deck);
                             helper.assertTrue(given && fed == 1_000, "the tank or the bay took nothing: " + given + ", " + fed + " FE");
                             helper.assertTrue(BlockWearStage.of(mended) == BlockWearStage.WHOLE, "the crack was left " + mended);
@@ -155,6 +169,7 @@ public final class BayWorkGameTests {
                             helper.assertTrue(BlockWearStage.BAY.equals(cause), "the mend's cause was " + cause);
                             helper.assertTrue(!stepHolds, "the bay done still holds the deck");
                             helper.assertTrue(said.equals("1 put back, 3 mended"), "the bay counts " + said);
+                            helper.assertTrue(screen.equals(said), "the bay's screen counts " + screen);
                             helper.assertTrue(line.equals("message.void_reclaimer.repair_bay.done"), "the bay says " + line);
                         })
                         .thenSucceed();
@@ -186,12 +201,15 @@ public final class BayWorkGameTests {
                 Ghosts.breakLeaving(space, ghost, false, null);
                 RepairBayBlockEntity bay = bay(space, pos);
                 Object[] seen = new Object[6];
+                // What its screen (bay-look) reads each time: what it lacks, as the update tag sends it, and a block's FE while it waits for power.
+                String[] screen = new String[3];
                 Runnable done = () -> tidy(space, pos, deck);
                 helper.startSequence()
                         .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.SHORT, "with nothing to hand the bay is " + bay.status()))
                         .thenExecute(() -> {
                             seen[0] = lua.getStatus(bay).get("lack");
                             seen[1] = key(bay.statusLine());
+                            screen[0] = screen(space, bay);
                             chest(space, pos).setItem(0, new ItemStack(plating, 1));
                         })
                         .thenWaitUntil(() -> helper.assertTrue(bay.energyShort() > 0, "given the plating the bay is " + bay.status() + ", short of " + bay.lack()))
@@ -199,6 +217,7 @@ public final class BayWorkGameTests {
                         .thenExecute(() -> {
                             seen[2] = lua.getStatus(bay).get("lack");
                             seen[3] = chest(space, pos).getItem(0).getCount();
+                            screen[1] = screen(space, bay);
                             bay.energy().receiveEnergy(200, false);
                         })
                         .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.SHORT && bay.lack().isPresent() && bay.lack().get().dust(),
@@ -206,6 +225,7 @@ public final class BayWorkGameTests {
                         .thenExecute(() -> {
                             seen[4] = lua.getStatus(bay).get("lack");
                             seen[5] = space.getBlockState(ghost).is(plating) + ", " + bay.energy().stored() + " FE";
+                            screen[2] = screen(space, bay);
                             tank(space, pos).give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
                             bay.energy().receiveEnergy(600, false);
                         })
@@ -224,6 +244,8 @@ public final class BayWorkGameTests {
                             helper.assertTrue(Map.of("dust", DustKinds.METALLIC.toString()).equals(seen[4]), "short of dust the bay lacks " + seen[4]);
                             helper.assertTrue("true, 0 FE".equals(seen[5]), "given 200 FE the ghost was put back, and FE left: " + seen[5]);
                             helper.assertTrue(crackStage == BlockWearStage.WHOLE, "the crack was left at stage " + crackStage);
+                            helper.assertTrue(java.util.Arrays.asList(screen).equals(List.of("item:" + platingId + ", 0 FE", ", 200 FE",
+                                    "dust:" + DustKinds.METALLIC + ", 0 FE")), "the bay's screen read it lacks " + java.util.Arrays.toString(screen));
                         })
                         .thenSucceed();
             });
