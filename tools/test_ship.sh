@@ -496,6 +496,7 @@ sys.exit(1 if does == "fail" else 0)
 PY
 printf 'import sys\n' > tools/known_issues.py
 printf 'import sys\n' > tools/run_log.py
+printf 'import sys\n' > tools/found_scripts.py
 printf '^nothing-is-a-rule-file$\n' > tools/rule-files.txt
 me add -A && me commit -q -m "real verify's stand-ins" && git push -q origin HEAD:main && git fetch -q origin
 mkdir -p docs && echo real > docs/real.md
@@ -839,13 +840,16 @@ printf '## Look (2026-12-16, look-changed)\n- Changed the panel.\n' > docs/progr
 out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept whose note names no look lands: $out"
 grep -q "Looks changed: control gone" <<< "$out" || fail "an accept with no Looks changed line gives the line: $out"
 [ "$(runs)" = 3 ] || fail "a ship run again on the same src/ shoots again: $(runs) runs"
+echo "# the look tools changed" >> tools/client-test/look-regress.sh && me commit -q -am "look tools changed"
+out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a changed look lands after the look tools changed: $out"
+[ "$(runs)" = 4 ] || fail "a ship after the look tools changed shoots again, with the same src/: $(runs) runs: $out"
 printf -- '- Looks changed: `control` (the panel moved).\n' >> docs/progress/look-changed.md
 out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "an accept that names one look of two lands: $out"
 grep -q "Looks changed: gone" <<< "$out" || fail "an accept names the look its note left out: $out"
 printf -- '- Looks changed: gone.\n' >> docs/progress/look-changed.md
 out=$(SHIP_LOOKS=accept bash tools/ship.sh "c" "C" ../body.md 2>&1) || fail "an accept whose note names every look: $out"
 grep -q "landed look-changed" <<< "$out" || fail "an accepted change lands: $out"
-[ "$(runs)" = 3 ] || fail "the accepted ship shot again: $(runs) runs"
+[ "$(runs)" = 4 ] || fail "the accepted ship shot again: $(runs) runs"
 [ "$(cat "$LOOK_REGRESS_DIR/control.png")" = "now control" ] || fail "an accepted look's picture joins the baseline"
 [ ! -e "$LOOK_REGRESS_DIR/gone.png" ] && ! grep -qx gone "$LOOK_REGRESS_DIR/looks.txt" || fail "an accepted missing look leaves the baseline"
 client look-broken
