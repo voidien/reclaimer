@@ -227,6 +227,49 @@ public final class BayWorkGameTests {
     }
 
     /**
+     * A held deck with a ghost Create can't place (an end gateway's) on its arm and a plating's ghost hanging past it: the bay puts back the
+     * plating it can reach, is done without the two, and does not read working for ever (bay-unfillable-ghost).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theBayIsDoneWithoutGhostsItCanNotReach(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_527_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Block plating = plating();
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top.west(), plating.defaultBlockState(), 3);
+                level.setBlock(top.east(), plating.defaultBlockState(), 3);
+                level.setBlock(top.east(2), plating.defaultBlockState(), 3);
+            });
+            helper.runAfterDelay(5, () -> {
+                BlockPos reachable = plot(deck, -1, 0);
+                BlockPos unplaceable = plot(deck, 1, 0);
+                BlockPos hanging = plot(deck, 2, 0);
+                UUID vessel = deck.ship().getUniqueId();
+                for (BlockPos ghost : new BlockPos[] {hanging, unplaceable, reachable}) {
+                    Ghosts.breakLeaving(space, ghost, false, null);
+                }
+                Ghosts.leave(space, vessel, unplaceable, Blocks.END_GATEWAY.defaultBlockState());
+                RepairBayBlockEntity bay = bay(space, pos);
+                chest(space, pos).setItem(0, new ItemStack(plating, 3));
+                bay.energy().receiveEnergy(1_000, false);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()
+                                + ", " + BaysReadout.lines(space, Vec3.atCenterOf(pos))))
+                        .thenExecute(() -> {
+                            boolean put = space.getBlockState(reachable).is(plating);
+                            java.util.Set<BlockPos> ghosts = Ghosts.of(space, vessel).keySet();
+                            int filled = bay.filled();
+                            tidy(space, pos, deck);
+                            helper.assertTrue(put && filled == 1, "the bay put back " + filled + ", the reachable place filled: " + put);
+                            helper.assertTrue(ghosts.equals(java.util.Set.of(unplaceable, hanging)), "the ghosts left are " + ghosts);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * Short of what the work takes, the bay says what, on use and to a computer: with nothing to hand the nearest work, a ghost, wants hull
      * plating; given that, it wants the 200 FE a block costs and takes nothing; given 200 FE it puts the ghost back and then wants Metallic
      * dust for the crack; given dust and energy it mends it and is done.
