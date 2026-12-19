@@ -130,8 +130,8 @@ public final class ShipRandomTickGameTests {
                                 space.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
                                 space.setBlock(ashore.below(), Blocks.AIR.defaultBlockState(), 3);
                                 helper.assertTrue(aboardNear > 0, "the farmland aboard the vessel was never random ticked with a player near: " + seen);
-                                helper.assertTrue(aboardNearDried == Math.min(aboardNear, FarmBlock.MAX_MOISTURE + 1),
-                                        "the farmland aboard did not dry by the watch's count (to dirt at eight): " + seen);
+                                // Exact, not capped: the eighth tick makes it dirt, which never random ticks, so the real count stops there too.
+                                helper.assertTrue(aboardNearDried == aboardNear, "the farmland aboard did not dry by the watch's count: " + seen);
                                 helper.assertTrue(ashoreNear > 0, "the world's farmland near a player was never random ticked, so the test shows nothing: " + seen);
                                 helper.assertTrue(stillThere, "the vessel went while no player was near, so its farmland could not tick: " + seen);
                                 helper.assertTrue(aloneRefused == null && aboardAlone == 0, "the farmland aboard the vessel was random ticked with no player near: " + seen);
