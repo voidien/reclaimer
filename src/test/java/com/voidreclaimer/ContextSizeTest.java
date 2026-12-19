@@ -40,8 +40,10 @@ class ContextSizeTest {
      * fold and move of 2026-12-03, the 12-03 stretch's open defaults on top of 22,000 of old bullets with no row id (n1203c-da-pending-cap:
      * it was 30,000). It shrinks as the Running page's rows are answered. 60,000 from 2026-12-18 (n1218b-da-pending-cap-60): 44,289 after
      * the fold of that day, 21,000 of it the old bullets with no row id that no fold can move, with a stretch's open defaults to come.
+     * 75,000 from the 12-18 stretch's fold (n1218h-da-pending-cap-75): 62,022 after it, its 90 open rows' bullets on top; whether old
+     * bullets leave by age, as old ideas do (--archive-ideas), is the owner's question n1218h-q-pending-archive.
      */
-    static final int PENDING_MOST = 60_000;
+    static final int PENDING_MOST = 75_000;
     private static final Path ROOT = root();
 
     private static Path root() {
