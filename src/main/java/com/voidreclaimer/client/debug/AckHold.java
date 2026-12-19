@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * time, as on a slow link: for a vessel's carry of a guest ({@code ship/motion/CarriedResend}) on any test client. The first held
  * confirmation opens the window, the resend's joins it, and both go out in order when it ends ({@link AckHoldQueue}). Off (0) by
  * default, at most {@link #CAP}; {@code off} or 0 sends what is held at once; leaving a world turns it off and drops what is held.
+ * {@code -Dvoid_reclaimer.holdAck=N} arms it at every login, before a rejoin's carry reaches the client.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class AckHold {
@@ -52,6 +54,17 @@ public final class AckHold {
             VoidReclaimer.LOGGER.info("[holdack] held the confirmation of teleport {} for {} ticks", ack.getId(), QUEUE.ticks());
         }
         return held;
+    }
+
+    /** {@code -Dvoid_reclaimer.holdAck=N} ({@code VR_HOLDACK=N} to quick.sh start or mp.sh join) arms the hold at every login. */
+    @SubscribeEvent
+    static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        int ticks = Integer.getInteger("void_reclaimer.holdAck", 0);
+        if (ticks > 0) {
+            heldSoFar = 0;
+            QUEUE.setTicks(ticks);
+            VoidReclaimer.LOGGER.info("[holdack] armed at login: {} ticks (-Dvoid_reclaimer.holdAck)", QUEUE.ticks());
+        }
     }
 
     @SubscribeEvent
