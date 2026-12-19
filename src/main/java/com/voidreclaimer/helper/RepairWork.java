@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -364,7 +365,9 @@ public final class RepairWork {
             return false;
         }
         BlockState want = ghost.get();
-        ItemRequirement needs = ItemRequirement.of(want, null);
+        // Block data a Repair Bay's copy kept for this place (bay-copy-saved): placed with the block, and paid for as Create counts it.
+        CompoundTag kept = Ghosts.keptData(level, place, want);
+        ItemRequirement needs = Ghosts.needs(level, place, want, kept);
         if (!new Storage(level, pad).holds(needs) || aPlayerIn(level, place, want)) {
             return false;
         }
@@ -382,7 +385,7 @@ public final class RepairWork {
         UUID vessel = Ships.idAt(level, place);
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, place);
         ItemStack used = taken.isEmpty() ? ItemStack.EMPTY : taken.get(0).copyWithCount(1);
-        BlockHelper.placeSchematicBlock(level, want, place, used, null);
+        BlockHelper.placeSchematicBlock(level, want, place, used, kept);
         if (level.getBlockState(place).isAir()) {
             giveBack(level, pad, taken);
             return false;

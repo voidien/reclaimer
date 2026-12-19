@@ -143,7 +143,8 @@ public final class SwarmRefill {
         if (!Energy.canPowerSystems(player)) {
             return Result.NO_POWER;
         }
-        ItemRequirement needs = ItemRequirement.of(want, null);
+        net.minecraft.nbt.CompoundTag kept = Ghosts.keptData(level, pos, want);
+        ItemRequirement needs = Ghosts.needs(level, pos, want, kept);
         List<SchematicPrint.Paid> paid = needs.isInvalid() ? null : SchematicPrint.pay(player, needs, true);
         if (paid == null) {
             return Result.NO_BLOCK;
@@ -154,7 +155,7 @@ public final class SwarmRefill {
         UUID vessel = Ships.idAt(level, pos);
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
         ItemStack used = paid.isEmpty() ? ItemStack.EMPTY : paid.get(0).stack().copyWithCount(1);
-        BlockHelper.placeSchematicBlock(level, want, pos, used, null);
+        BlockHelper.placeSchematicBlock(level, want, pos, used, kept);
         if (level.getBlockState(pos).isAir()) {
             return Result.REFUSED;
         }

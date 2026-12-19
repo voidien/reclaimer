@@ -53,6 +53,9 @@ public final class BayCopies {
 
     private BayCopies() {}
 
+    /** The key NeoForge saves a block entity's attachments under: never copied. */
+    static final String ATTACHMENTS = "neoforge:attachments";
+
     /** What a hold did with the vessel's copy. */
     public enum Kind {
         /** Undamaged: its copy was taken, or taken again. */
@@ -202,7 +205,12 @@ public final class BayCopies {
             return new Outcome(Kind.SPLIT, 0);
         }
         for (int i : missing.blocks()) {
-            Ghosts.leaveSaved(level, id, copy.place(i), copy.state(i));
+            CompoundTag ghost = copy.state(i);
+            CompoundTag held = copy.data(i);
+            if (held != null) {
+                ghost.put(Ghosts.BLOCK_DATA, held);
+            }
+            Ghosts.leaveSaved(level, id, copy.place(i), ghost);
         }
         BayCopy now = copy.owing(missing.owed());
         if (now != copy) {
@@ -223,6 +231,7 @@ public final class BayCopies {
         java.util.List<CompoundTag> palette = new java.util.ArrayList<>();
         it.unimi.dsi.fastutil.longs.LongArrayList places = new it.unimi.dsi.fastutil.longs.LongArrayList();
         it.unimi.dsi.fastutil.ints.IntArrayList states = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        Map<Long, CompoundTag> held = new HashMap<>();
         for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
             BlockState state = level.getBlockState(pos);
             if (BlockWearStage.wears(state) && BlockWearStage.of(state) > BlockWearStage.WHOLE) {
@@ -236,8 +245,36 @@ public final class BayCopies {
                 palette.add(NbtUtils.writeBlockState(kept));
                 return palette.size() - 1;
             }).intValue());
+            CompoundTag data = blockData(level, pos);
+            if (data != null) {
+                held.put(pos.asLong(), data);
+            }
         }
-        return new BayCopy(places.toLongArray(), states.toIntArray(), palette, level.getGameTime(), false);
+        return new BayCopy(places.toLongArray(), states.toIntArray(), palette, level.getGameTime(), false, held);
+    }
+
+    /**
+     * What a Repair Bay's copy keeps of the block entity at {@code pos} (bay-copy-saved: the owner's answer "copy blocks and their data, not
+     * item or chest contents", and in chat "don't restore chest contents"): Create's survival-safe data, as a schematicannon prints and our
+     * ship blueprints keep ({@code BlockHelper.prepareBlockEntityData}: a block in {@code #create:safe_nbt} whole, one that writes a safe
+     * part only that part, any other nothing), or null. A container keeps nothing whatever its tags say, and NeoForge's attachments and the
+     * block's old place are left out, so a block put back never takes the id another block still has ({@code control/BlockIdentity}).
+     */
+    @javax.annotation.Nullable
+    static CompoundTag blockData(ServerLevel level, BlockPos pos) {
+        net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
+        if (entity == null || entity instanceof net.minecraft.world.Container) {
+            return null;
+        }
+        CompoundTag data = com.simibubi.create.foundation.utility.BlockHelper.prepareBlockEntityData(level, level.getBlockState(pos), entity);
+        if (data == null) {
+            return null;
+        }
+        data = data.copy();
+        for (String key : new String[] {ATTACHMENTS, "x", "y", "z"}) {
+            data.remove(key);
+        }
+        return data.isEmpty() ? null : data;
     }
 
     /** The cells of {@code ship} that Docking Clamps aboard hold a docked visitor's blocks in. */

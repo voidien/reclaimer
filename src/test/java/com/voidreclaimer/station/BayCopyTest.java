@@ -66,6 +66,28 @@ class BayCopyTest {
     }
 
     @Test
+    void aBlocksDataComesBackWithItsPlaceAndDataForAPlaceNotHeldIsDropped() {
+        CompoundTag sign = new CompoundTag();
+        sign.putString("text", "VR");
+        BayCopy copy = row(0, 1, 2).withData(Map.of(at(1), sign));
+        assertEquals(sign, copy.data(indexOf(copy, 1)));
+        assertEquals(null, copy.data(indexOf(copy, 0)), "a block with no data has none");
+        copy.data(indexOf(copy, 1)).putString("text", "changed");
+        assertEquals("VR", copy.data(indexOf(copy, 1)).getString("text"), "data is handed out as a copy");
+        ListTag list = new ListTag();
+        CompoundTag saved = copy.save(A);
+        CompoundTag stray = new CompoundTag();
+        stray.putLong("place", at(9));
+        stray.put("tag", sign.copy());
+        saved.getList("data", net.minecraft.nbt.Tag.TAG_COMPOUND).add(stray);
+        list.add(saved);
+        BayCopy back = BayCopy.load(list).get(A);
+        assertEquals(copy, back, "the data at a place the copy holds comes back; the stray at x 9 is dropped");
+        assertEquals("VR", back.data(indexOf(back, 1)).getString("text"));
+        assertFalse(row(0, 1, 2).save(A).contains("data"), "a copy with no block data writes no list");
+    }
+
+    @Test
     void aLoadKeepsAStateItCantReadAndDropsOnlyWhatItCantPlace() {
         CompoundTag gone = state("gone_mod:hull");
         CompoundTag properties = new CompoundTag();

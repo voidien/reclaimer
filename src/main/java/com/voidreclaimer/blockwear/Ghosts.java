@@ -382,6 +382,12 @@ public final class Ghosts {
         return state == null || state.isAir() ? Optional.empty() : Optional.of(state);
     }
 
+    /**
+     * The key of a ghost's tag that holds the block entity data a Repair Bay's copy kept for it (bay-copy-saved): placed with the block that
+     * fills it ({@link #keptData}). Beside the state's own keys, which {@code NbtUtils.readBlockState} reads past.
+     */
+    public static final String BLOCK_DATA = "vr_block_data";
+
     /** Drops the ghost at {@code pos} of {@code vessel}, if there is one: it was filled. */
     public static void fill(ServerLevel level, UUID vessel, BlockPos pos) {
         Data data = data(level);
@@ -389,6 +395,31 @@ public final class Ghosts {
         if (ghosts != null && ghosts.remove(pos.asLong()) != null) {
             data.setDirty();
         }
+    }
+
+    /**
+     * The block data the ghost at {@code pos} carries from a Repair Bay's copy, for the block that fills it to be placed with
+     * ({@code BlockHelper.placeSchematicBlock}) and paid by ({@code ItemRequirement}), or null: none, or a tag that block's own load can't
+     * read now (a mod changed since the copy), when the block goes back blank. A copy.
+     */
+    @javax.annotation.Nullable
+    public static CompoundTag keptData(ServerLevel level, BlockPos pos, BlockState want) {
+        UUID vessel = Ships.idAt(level, pos);
+        LinkedHashMap<Long, CompoundTag> ghosts = vessel == null ? null : data(level).byVessel.get(vessel);
+        CompoundTag ghost = ghosts == null ? null : ghosts.get(pos.asLong());
+        if (ghost == null || !ghost.contains(BLOCK_DATA, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            return null;
+        }
+        CompoundTag kept = ghost.getCompound(BLOCK_DATA).copy();
+        // Read as the block would be, first: BlockEntity.loadStatic logs and answers null for a tag that throws, where a load in place would not.
+        return net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, want, kept, level.registryAccess()) == null ? null : kept;
+    }
+
+    /** What filling the ghost at {@code pos} with {@code want} costs: the block, and what its kept data holds, as Create counts it. */
+    public static com.simibubi.create.content.schematics.requirement.ItemRequirement needs(ServerLevel level, BlockPos pos, BlockState want,
+            @javax.annotation.Nullable CompoundTag kept) {
+        return com.simibubi.create.content.schematics.requirement.ItemRequirement.of(want,
+                kept == null ? null : net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, want, kept, level.registryAccess()));
     }
 
     /**

@@ -19,8 +19,9 @@ import net.minecraft.nbt.Tag;
 
 /**
  * A saved copy of a vessel, as a Repair Bay took it (crash plan PR 9, bay-copy): its blocks' places in the vessel's own plot, each a
- * long, and their states as an index into a palette of block state tags, written once each. No block entity's contents: a chest comes
- * back empty. A palette entry is kept exactly as saved and only read when a ghost is made from it, so the block of a mod that is gone
+ * long, and their states as an index into a palette of block state tags, written once each; and, by place, what a block entity holds
+ * that is not items, fluids or energy ({@code data}, bay-copy-saved, the owner's answer of 2026-12-19: a chest comes back empty, never
+ * full, so a copy dupes nothing). A palette entry is kept exactly as saved and only read when a ghost is made from it, so the block of a mod that is gone
  * stays in the copy and is put back as a ghost kept whole ({@code Ghosts.leaveSaved}). The pure part: the format and the diff
  * ({@link #missing}); {@link BayCopies} is the level's side.
  *
@@ -29,13 +30,20 @@ import net.minecraft.nbt.Tag;
  * @param palette the block states, as {@code NbtUtils.writeBlockState} wrote them, or as an older save kept them
  * @param savedAt the level's game time the copy was taken at
  * @param owed whether the last diff left places it had no room to mark (the ghost cap): the next hold looks again
+ * @param data by place, the block entity's saved data the copy puts back with the block ({@code BayCopies}' rule of what is kept)
  */
-public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, long savedAt, boolean owed) {
+public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, long savedAt, boolean owed, Map<Long, CompoundTag> data) {
     public BayCopy {
         if (places.length != states.length) {
             throw new IllegalArgumentException("a copy has " + places.length + " places and " + states.length + " states");
         }
         palette = List.copyOf(palette);
+        data = Map.copyOf(data);
+    }
+
+    /** A copy with no block data. */
+    public BayCopy(long[] places, int[] states, List<CompoundTag> palette, long savedAt, boolean owed) {
+        this(places, states, palette, savedAt, owed, Map.of());
     }
 
     /** A copy of {@code blocks} (place to state tag, in the walk's order), taken at {@code savedAt}; equal tags share one palette entry. */
@@ -91,7 +99,14 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
             allPlaces[fresh.places.length + i] = places.get(i);
             allStates[fresh.states.length + i] = states.get(i);
         }
-        return new BayCopy(allPlaces, allStates, palette, fresh.savedAt, fresh.owed);
+        Map<Long, CompoundTag> data = new HashMap<>(fresh.data);
+        for (long place : places) {
+            CompoundTag kept = old.data.get(place);
+            if (kept != null) {
+                data.put(place, kept);
+            }
+        }
+        return new BayCopy(allPlaces, allStates, palette, fresh.savedAt, fresh.owed, data);
     }
 
     /** How many blocks the copy holds. */
@@ -106,7 +121,19 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
 
     /** The copy with {@code owed} set. */
     public BayCopy owing(boolean owes) {
-        return owes == owed ? this : new BayCopy(places, states, palette, savedAt, owes);
+        return owes == owed ? this : new BayCopy(places, states, palette, savedAt, owes, data);
+    }
+
+    /** The block entity data kept for block {@code i} (a copy), or null for none. */
+    @javax.annotation.Nullable
+    public CompoundTag data(int i) {
+        CompoundTag kept = data.get(places[i]);
+        return kept == null ? null : kept.copy();
+    }
+
+    /** The copy with {@code kept} as its block data, by place. */
+    public BayCopy withData(Map<Long, CompoundTag> kept) {
+        return new BayCopy(places, states, palette, savedAt, owed, kept);
     }
 
     /** Block {@code i}'s place. */
@@ -127,6 +154,16 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
         tag.put("palette", list);
         tag.putLongArray("places", places.clone());
         tag.putIntArray("states", states.clone());
+        if (!data.isEmpty()) {
+            ListTag blocks = new ListTag();
+            data.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+                CompoundTag one = new CompoundTag();
+                one.putLong("place", entry.getKey());
+                one.put("tag", entry.getValue().copy());
+                blocks.add(one);
+            });
+            tag.put("data", blocks);
+        }
         return tag;
     }
 
@@ -159,8 +196,21 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
                     kept++;
                 }
             }
-            out.put(tag.getUUID("vessel"), new BayCopy(java.util.Arrays.copyOf(places, kept), java.util.Arrays.copyOf(states, kept), palette,
-                    tag.getLong("saved_at"), tag.getBoolean("owed")));
+            long[] keptPlaces = java.util.Arrays.copyOf(places, kept);
+            Set<Long> at = new java.util.HashSet<>();
+            for (long place : keptPlaces) {
+                at.add(place);
+            }
+            // Block data for a place the copy no longer holds is dropped; an entry with no tag is left out.
+            Map<Long, CompoundTag> data = new HashMap<>();
+            for (Tag one : tag.getList("data", Tag.TAG_COMPOUND)) {
+                CompoundTag entry = (CompoundTag) one;
+                if (entry.contains("place", Tag.TAG_LONG) && entry.contains("tag", Tag.TAG_COMPOUND) && at.contains(entry.getLong("place"))) {
+                    data.put(entry.getLong("place"), entry.getCompound("tag"));
+                }
+            }
+            out.put(tag.getUUID("vessel"), new BayCopy(keptPlaces, java.util.Arrays.copyOf(states, kept), palette,
+                    tag.getLong("saved_at"), tag.getBoolean("owed"), data));
         }
         return out;
     }
@@ -274,16 +324,16 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
     @Override
     public boolean equals(Object other) {
         return other instanceof BayCopy that && java.util.Arrays.equals(places, that.places) && java.util.Arrays.equals(states, that.states)
-                && palette.equals(that.palette) && savedAt == that.savedAt && owed == that.owed;
+                && palette.equals(that.palette) && savedAt == that.savedAt && owed == that.owed && data.equals(that.data);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(java.util.Arrays.hashCode(places), java.util.Arrays.hashCode(states), palette, savedAt, owed);
+        return java.util.Objects.hash(java.util.Arrays.hashCode(places), java.util.Arrays.hashCode(states), palette, savedAt, owed, data);
     }
 
     @Override
     public String toString() {
-        return "BayCopy[" + places.length + " blocks, " + palette.size() + " states, saved at " + savedAt + (owed ? ", owed" : "") + "]";
+        return "BayCopy[" + places.length + " blocks, " + palette.size() + " states, " + data.size() + " with data, saved at " + savedAt + (owed ? ", owed" : "") + "]";
     }
 }
