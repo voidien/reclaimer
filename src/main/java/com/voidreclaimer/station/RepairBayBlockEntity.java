@@ -124,6 +124,10 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
                 if (bay.held != null && bay.heldShip != null && bay.work.tick(server, bay, bay.heldShip)) {
                     bay.workDone(server);
                 }
+            } else if (bay.status == Status.UNLOADED && bay.formed && bay.box != null) {
+                // Part of its frame not loaded: the bay stays formed as it was, so it keeps the vessel it holds (held still each physics
+                // step by BayHolds) and the ones it let go, and does no work until it sees its whole frame again (bay-unloaded-hold).
+                // A vessel gone meanwhile is let go, lost, at its next look.
             } else {
                 bay.endHold(true);
             }

@@ -89,7 +89,7 @@ public abstract class RepairBayEvent extends Event {
             COMPUTER,
             /** Its repairs are done ({@link Done}). */
             DONE,
-            /** It left the box or is gone, another vessel came inside too, or the bay's frame opened. */
+            /** It left the box or is gone, another vessel came inside too, or the bay's frame opened (part of it not loaded is not open: the hold waits). */
             LOST
         }
 
