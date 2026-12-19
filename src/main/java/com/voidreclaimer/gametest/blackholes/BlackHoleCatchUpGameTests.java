@@ -77,6 +77,8 @@ public final class BlackHoleCatchUpGameTests {
     private static final String HELM = "black_hole_catch_up_helm";
     /** The guests who log out in a deck's frame and back in through the real save, alone: their catch-up waits on a landing far off. */
     private static final String GUEST = "black_hole_catch_up_guest";
+    /** A guest back before their deck, unloaded for real, loads again: the let-go of its chunks is the test's own, alone. */
+    private static final String REJOIN = "black_hole_catch_up_rejoin";
     /** The ticks each deck is woken as if away: 10 seconds. */
     private static final long AWAY = 200;
     /** How far above (or below) their deck's hull the far armed guests stand: well out of the carry box, a block round the hull. */
@@ -111,6 +113,11 @@ public final class BlackHoleCatchUpGameTests {
 
     @AfterBatch(batch = GUEST)
     public static void afterGuest(ServerLevel level) {
+        restore();
+    }
+
+    @AfterBatch(batch = REJOIN)
+    public static void afterRejoin(ServerLevel level) {
         restore();
     }
 
@@ -898,6 +905,220 @@ public final class BlackHoleCatchUpGameTests {
                         helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1, "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one");
                         helper.assertTrue(flight.deck.ship().getUniqueId().equals(com.voidreclaimer.flight.ShipFrame.carried(back[0])),
                                 "the carried guest does not keep the deck's frame: " + com.voidreclaimer.flight.ShipFrame.readout(back[0]));
+                    } finally {
+                        end.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A guest hovering in a deck's frame whose client reports its place on the hull each tick, then goes quiet some ticks before the logout
+     * reaches the server, as a closing client does, is still written down aboard the deck, at the place their client last reported, though
+     * the deck has flown on past {@code CrewAway.HOVER_MARGIN} from where the server last had them (rejoin-disarm: in its dedicated-server
+     * look the server had the guest 8.2 blocks off a deck going 15.7 b/s at the logout, wrote them down aboard nothing, and they fell into
+     * the black hole after the rejoin).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = REJOIN)
+    public static void aHoveringGuestWhoseClientWentQuietBeforeTheLogoutIsWrittenDownAboard(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(3, 0, -2).normalize(), 12);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        ServerPlayer[] guest = new ServerPlayer[1];
+        Vec3 local = new Vec3(-1.0, 2.0, 1.0);
+        int[] reports = {0};
+        Runnable end = () -> {
+            if (guest[0] != null) {
+                UUID id = guest[0].getUUID();
+                if (server.getPlayerList().getPlayer(id) != null) {
+                    TestPlayers.remove(guest[0]);
+                }
+                CrewAway.take(server, id);
+            }
+            flight.end();
+        };
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    try {
+                        Vec3 stand = flight.deck.world(flight.deck.local(local.x, 0.2, local.z));
+                        guest[0] = TestPlayers.survivalInDeepSpace(helper, stand.x, stand.y, stand.z);
+                        // On the deck, then let go and flying 2 blocks above it: the deck is the ship they were last on, their frame.
+                        Holds.hold(guest[0], flight.deck.ship(), net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
+                        Holds.release(guest[0]);
+                        Vec3 fly = flight.deck.world(flight.deck.local(local.x, local.y, local.z));
+                        guest[0].teleportTo(fly.x, fly.y, fly.z);
+                        guest[0].setDeltaMovement(Vec3.ZERO);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest[0]);
+                        TestPlayers.acceptTeleports(guest[0]);
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                // Their client flies with the deck, reporting its place on it each tick, as one does with the dampener on.
+                .thenWaitUntil(() -> {
+                    Vec3 on = flight.deck.world(flight.deck.local(local.x, local.y, local.z));
+                    guest[0].connection.tick();
+                    guest[0].connection.handleMovePlayer(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(on.x, on.y, on.z, false));
+                    reports[0]++;
+                    helper.assertTrue(reports[0] >= 6, "the guest's client has reported " + reports[0] + " moves");
+                })
+                // Then it goes quiet, as a closing client does, while the deck flies on past the margin from where the server has them.
+                .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.ship.Aboard.distance(flight.deck.ship().boundingBox(), guest[0].position())
+                        > 4.0, "the deck has not flown past the margin from the quiet guest yet"))
+                .thenExecute(() -> {
+                    try {
+                        UUID deck = flight.deck.ship().getUniqueId();
+                        UUID id = guest[0].getUUID();
+                        String said = CrewAway.logoutNow(guest[0]).get(0);
+                        double off = com.voidreclaimer.ship.Aboard.distance(flight.deck.ship().boundingBox(), guest[0].position());
+                        TestPlayers.remove(guest[0]);
+                        Optional<CrewAway.Aboard> line = CrewAway.of(server, id);
+                        helper.assertTrue(line.isPresent() && line.get().vessel().equals(deck), String.format(Locale.ROOT,
+                                "the guest, hovering on the deck as their client last reported and %.1f blocks off it where the server last had them,"
+                                        + " was not written down aboard it at logout: %s (%s)", off, line, said));
+                        Vec3 plot = line.get().place().map(place -> place.plot()).orElse(null);
+                        Vec3 want = flight.deck.local(local.x, local.y, local.z);
+                        helper.assertTrue(plot != null && plot.distanceTo(want) < 0.5,
+                                "the guest's place on the deck is " + plot + ", not where their client last reported it, " + want);
+                    } finally {
+                        end.run();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A guest hovering in a deck's frame as they log out, whose deck then unloads for real (its chunks let go of, as on a server with nobody
+     * else near), and who logs back in before it loads again, is armed by the login, stays armed through the deck's load and wake, and is
+     * carried by its catch-up to their place on it as they logged out, though it flew on a second before it unloaded (rejoin-disarm, known
+     * issue rejoin-carried-drift-out). Nothing here arms them by hand: the login, the load, the wake and the catch-up are the game's own. In the dedicated-server looks of rejoin-holdack such a guest came back uncarried, their
+     * line gone, and fell into the black hole 3.5 to 5.5 s on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = REJOIN)
+    public static void aGuestBackBeforeTheirUnloadedDeckLoadsStaysArmedForItsCatchUp(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(-2, 0, -3).normalize(), 12);
+        ServerLevel space = flight.space;
+        MinecraftServer server = space.getServer();
+        UUID[] id = new UUID[1];
+        UUID[] deck = new UUID[1];
+        String name = "vr_test_rejoin_disarm";
+        ServerPlayer[] back = new ServerPlayer[1];
+        // The guest's place on the deck as they logged out, in its own coordinates, from their line.
+        Vec3[] plot = new Vec3[1];
+        TestPlayers.Recorder[] kicks = new TestPlayers.Recorder[1];
+        // From the login to the catch-up, each tick: the first tick the guest was armed no more, with what the vessel was then.
+        boolean[] watching = {false};
+        String[] disarmed = {null};
+        helper.onEachTick(() -> {
+            if (!watching[0] || disarmed[0] != null || id[0] == null) {
+                return;
+            }
+            if (ShipCatchUp.last(space, deck[0]).isPresent()) {
+                watching[0] = false;
+                return;
+            }
+            if (!CrewAway.armed(id[0])) {
+                boolean loaded = Holds.ship(space, deck[0]) != null;
+                disarmed[0] = "in game tick " + space.getGameTime() + ", the deck " + (loaded ? "loaded" : "not loaded") + ", behind "
+                        + ShipCatchUp.isBehind(space, deck[0]) + ", waking " + com.voidreclaimer.ship.motion.ShipResume.waking(space, deck[0])
+                        + ", the guest aboard " + (back[0] == null ? null : BlackHoleShips.vesselOf(back[0])) + ", the line " + CrewAway.of(server, id[0]);
+            }
+        });
+        Runnable end = () -> {
+            watching[0] = false;
+            if (back[0] != null) {
+                TestPlayers.stopRecording(back[0]);
+                TestPlayers.remove(back[0]);
+            }
+            if (id[0] != null) {
+                ServerPlayer online = server.getPlayerList().getPlayer(id[0]);
+                if (online != null) {
+                    TestPlayers.remove(online);
+                }
+                CrewAway.take(server, id[0]);
+            }
+            flight.end();
+        };
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    try {
+                        deck[0] = flight.deck.ship().getUniqueId();
+                        Vec3 stand = flight.deck.world(flight.deck.local(-1.0, 0.2, 1.0));
+                        ServerPlayer guest = TestPlayers.survivalInDeepSpace(helper, stand.x, stand.y, stand.z);
+                        id[0] = guest.getUUID();
+                        // On the deck, then let go and flying 2 blocks above it: the deck is the ship they were last on, their frame.
+                        Holds.hold(guest, flight.deck.ship(), net.minecraft.core.Direction.UP, HeldDecks.PULL);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest);
+                        Holds.release(guest);
+                        Vec3 fly = flight.deck.world(flight.deck.local(-1.0, 2.0, 1.0));
+                        guest.teleportTo(fly.x, fly.y, fly.z);
+                        guest.setDeltaMovement(Vec3.ZERO);
+                        com.voidreclaimer.flight.ShipFrame.tick(guest);
+                        TestPlayers.remove(guest);
+                        helper.assertTrue(CrewAway.of(server, id[0]).map(CrewAway.Aboard::vessel).equals(Optional.of(deck[0])),
+                                "the hovering guest was not written down aboard the deck at logout: " + CrewAway.of(server, id[0]));
+                        plot[0] = CrewAway.of(server, id[0]).flatMap(CrewAway.Aboard::place).map(place -> place.plot()).orElse(null);
+                        helper.assertTrue(plot[0] != null, "the hovering guest's line holds no place on the deck");
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                // The deck flies on a second after the logout before it unloads, as on a server whose chunks go a while after the last player.
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    WaitSpots.waitsOn(helper, space, middle(flight.deck), "the deck's unload");
+                    flight.letGo();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Holds.ship(space, deck[0]) == null, "Sable has not unloaded the deck"))
+                // Away a second, so the deck wakes behind.
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    try {
+                        helper.assertTrue(Holds.ship(space, deck[0]) == null, "the deck loaded again before the login");
+                        kicks[0] = TestPlayers.record(id[0], AddSpeedPayload.TYPE);
+                        back[0] = TestPlayers.joinAs(helper, id[0], name);
+                        TestPlayers.acceptTeleports(back[0]);
+                        helper.assertTrue(CrewAway.armed(id[0]), "the guest was not armed at their login with their deck unloaded: " + CrewAway.of(server, id[0]));
+                        watching[0] = true;
+                        // Where Sable saved it: its chunks load again, as the guest's own would on a server.
+                        var row = com.voidreclaimer.ship.motion.ShipResume.remembered(space, deck[0]);
+                        helper.assertTrue(row.isPresent(), "the deck has no remembered row to wake with");
+                        flight.forceAt(new Vec3(row.get().x(), row.get().y(), row.get().z()));
+                    } catch (RuntimeException | AssertionError failed) {
+                        end.run();
+                        throw failed;
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    ServerSubLevel again = com.voidreclaimer.gametest.VesselReloads.loaded(space, deck[0]);
+                    helper.assertTrue(again != null, "Sable has not loaded the deck again");
+                    if (flight.paused) {
+                        flight.loaded(again);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(disarmed[0] != null || ShipCatchUp.last(space, deck[0]).isPresent(),
+                        "the deck was never caught up"))
+                .thenExecute(() -> {
+                    try {
+                        helper.assertTrue(disarmed[0] == null, "the guest was armed no more before their deck's catch-up: " + disarmed[0]);
+                        ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, deck[0]).get();
+                        helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        helper.assertTrue(kicks[0].count(AddSpeedPayload.class) == 1,
+                                "the guest's client was sent " + kicks[0].count(AddSpeedPayload.class) + " added speeds, not one: the catch-up did not carry them");
+                        helper.assertTrue(deck[0].equals(com.voidreclaimer.flight.ShipFrame.carried(back[0])),
+                                "the carried guest does not keep the deck's frame: " + com.voidreclaimer.flight.ShipFrame.readout(back[0]));
+                        double off = back[0].position().distanceTo(flight.deck.world(plot[0]));
+                        helper.assertTrue(off < 1.0, String.format(Locale.ROOT,
+                                "the carried guest is %.1f blocks from their place on the deck as they logged out, which flew on before it unloaded", off));
                     } finally {
                         end.run();
                     }
@@ -2163,6 +2384,8 @@ public final class BlackHoleCatchUpGameTests {
         HeldDecks.Deck neighbour;
         /** Blocks a test set in the level round the flight, set back to air in {@link #end}. */
         final List<BlockPos> placed = new ArrayList<>();
+        /** While true, {@link #follow} forces nothing: the deck is let go of, to unload for real ({@link #letGo}). */
+        boolean paused;
 
         Flight(ServerLevel space, BlackHoles.Hole hole, double out) {
             this.space = space;
@@ -2175,7 +2398,7 @@ public final class BlackHoleCatchUpGameTests {
          * holds the tick to a normal server's length ({@link #paceTheWait(long)}).
          */
         void follow() {
-            if (deck == null || deck.ship().isRemoved()) {
+            if (paused || deck == null || deck.ship().isRemoved()) {
                 return;
             }
             if (ShipCatchUp.isBehind(space, deck.ship().getUniqueId())) {
@@ -2200,6 +2423,33 @@ public final class BlackHoleCatchUpGameTests {
                 space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
                 return true;
             });
+        }
+
+        /** Lets go of every chunk the flight forced and stops following, so Sable unloads the deck as a logout's last player leaving does. */
+        void letGo() {
+            paused = true;
+            for (long chunk : forced) {
+                space.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+            forced.clear();
+        }
+
+        /** Forces the 3 x 3 chunks round {@code at} again, where the deck went, and follows {@code back}, the deck Sable loads there. */
+        void forceAt(Vec3 at) {
+            ChunkPos middle = new ChunkPos(BlockPos.containing(at));
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (forced.add(ChunkPos.asLong(middle.x + dx, middle.z + dz))) {
+                        space.setChunkForced(middle.x + dx, middle.z + dz, true);
+                    }
+                }
+            }
+        }
+
+        /** Follows {@code back}, the deck Sable loaded again (a new object with the same id), from now on. */
+        void loaded(ServerSubLevel back) {
+            deck = new HeldDecks.Deck(back, deck.top());
+            paused = false;
         }
 
         void end() {
