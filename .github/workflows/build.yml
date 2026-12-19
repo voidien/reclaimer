@@ -248,6 +248,7 @@ jobs:
           - aBrokenAnchorsFreedClipsOutliveARestart
           - anEffectItCantReadOutlivesACrash
           - aGhostOutlivesARestart
+          - aBayCopyOutlivesARestart
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
           - anAnchorsMissedLineOutlivesACrash

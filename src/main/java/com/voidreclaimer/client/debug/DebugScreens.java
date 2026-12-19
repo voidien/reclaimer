@@ -16,9 +16,11 @@ import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
+import com.voidreclaimer.client.screen.RepairBayScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.helper.RepairWork;
 import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
@@ -47,6 +49,9 @@ import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorMenu;
 import com.voidreclaimer.station.PagedChestMenu;
 import com.voidreclaimer.station.StationAnchorMenu;
+import com.voidreclaimer.station.RepairBayBlockEntity;
+import com.voidreclaimer.station.RepairBayMenu;
+import com.voidreclaimer.station.RepairBayView;
 import com.voidreclaimer.station.StationCoreMenu;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -148,6 +153,29 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             mc -> gravityGeneratorOff(mc)))),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
+            new Entry("repair_bay", "a Repair Bay 24 x 12 x 32 holding a vessel with a long name, cut to the pane, and its copy",
+                    mc -> repairBay(mc, RepairBayBlockEntity.Status.HOLDING, null, 1, bayWork(0, 0, 0, null)),
+                    List.of(new State("working", "repairing the vessel it holds: what it put back and mended, its power bar draining",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.WORKING, null, 1, bayWork(37, 112, 0, null))),
+                            new State("short_power", "repairs wait for Forge Energy: a block's cost, its power bar near empty, in amber",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.SHORT, null, 1, bayWork(37, 112, 450, null))),
+                            new State("short_dust", "repairs wait for dust of a kind in a Dust Tank beside it",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.SHORT, null, 1,
+                                            bayWork(37, 112, 0, new RepairWork.Lack(true, VoidReclaimer.id("metallic"))))),
+                            new State("short_block", "repairs wait for a block with a long name in storage, cut to the pane",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.SHORT, null, 1,
+                                            bayWork(37, 112, 0, new RepairWork.Lack(false, VoidReclaimer.id("quantum_receiver"))))),
+                            new State("done", "repairs done: the vessel let go, free to fly out",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.DONE, null, 1, bayWork(412, 1093, 0, null))),
+                            new State("formed", "formed with no vessel inside: how to have one held", mc -> repairBay(mc, RepairBayBlockEntity.Status.FORMED, null, 0, bayWork(0, 0, 0, null))),
+                            new State("crowded", "three vessels inside: it holds none, in amber", mc -> repairBay(mc, RepairBayBlockEntity.Status.CROWDED, null, 3, bayWork(0, 0, 0, null))),
+                            new State("let_go", "the vessel inside let go by its pilot's thrust", mc -> repairBay(mc, RepairBayBlockEntity.Status.LET_GO, null, 1, bayWork(0, 0, 0, null))),
+                            new State("gap", "not formed: a gap ten million blocks out, its place whole in red, and how to close it",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.OPEN, new BlockPos(-9_999_999, -2_032, 9_999_999), 0, bayWork(0, 0, 0, null))),
+                            new State("nowhere", "not formed, with no box round it at all", mc -> repairBay(mc, RepairBayBlockEntity.Status.OPEN, null, 0, bayWork(0, 0, 0, null))),
+                            new State("too_big", "not formed: the box past the config's largest side", mc -> repairBay(mc, RepairBayBlockEntity.Status.TOO_BIG, null, 0, bayWork(0, 0, 0, null))),
+                            new State("unloaded", "formed, part of its frame not loaded: kept formed, holding nothing until it all loads", mc -> repairBay(mc, RepairBayBlockEntity.Status.UNLOADED, null, 0, bayWork(0, 0, 0, null))),
+                            new State("on_ship", "built aboard a vessel: not formed", mc -> repairBay(mc, RepairBayBlockEntity.Status.ON_SHIP, null, 0, bayWork(0, 0, 0, null))))),
             new Entry("matter_extractor", "a Matter Extractor working in orbit at 42% of full output, two kinds of dust in its store and three stacks in its output",
                     mc -> matterExtractor(mc, false),
                     List.of(new State("full", "full: its four kinds of dust at their most and 704 items waiting, nine stacks out; more lines than its rows, so the last is cut",
@@ -823,6 +851,35 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         block.putString(FabricatorBlockEntity.PAY, pay.getSerializedName());
         menu.setFarBlock(block, DustData.of(400f, 250f, 120f, 60f), mc.level.registryAccess());
         return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), false);
+    }
+
+    /** The vessel a made-up Repair Bay holds: a long name, cut to its pane. */
+    static final String REPAIR_BAY_VESSEL = "Kestrel Deep Salvage Tug Number Nine";
+
+    /**
+     * A made-up Repair Bay's work: {@code filled} put back and {@code mended} mended, waiting for {@code feShort} FE a block or for
+     * {@code lack}; its buffer near empty while it waits for power, else part full; a block's cost 200 FE; its held vessel's copy 12,480 blocks.
+     */
+    private static RepairBayView.Work bayWork(int filled, int mended, int feShort, @javax.annotation.Nullable RepairWork.Lack lack) {
+        return new RepairBayView.Work(filled, mended, feShort > 0 ? 120 : 9_600, 16_000, 200, feShort, 12_480, lack);
+    }
+
+    /**
+     * A made-up Repair Bay's screen: {@code status}, a 24 x 12 x 32 box when formed, {@code at} as its gap, {@code inside} vessels in it and
+     * {@code work}; the copy shows only while it holds one.
+     */
+    private static Screen repairBay(Minecraft mc, RepairBayBlockEntity.Status status, @javax.annotation.Nullable BlockPos at, int inside,
+            RepairBayView.Work work) {
+        boolean formed = switch (status) {
+            case FORMED, HOLDING, WORKING, SHORT, DONE, CROWDED, LET_GO, UNLOADED -> true;
+            default -> false;
+        };
+        RepairBayView view = new RepairBayView(status, formed ? 24 : 0, formed ? 12 : 0, formed ? 32 : 0, at, inside, "", 256, work);
+        if (view.holding()) {
+            view = new RepairBayView(status, 24, 12, 32, at, inside, REPAIR_BAY_VESSEL, 256, work);
+        }
+        RepairBayMenu menu = new RepairBayMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return RepairBayScreen.picture(menu, mc.player.getInventory(), ModBlocks.REPAIR_BAY.get().getName(), view);
     }
 
     private static Screen artificialMass(Minecraft mc) {

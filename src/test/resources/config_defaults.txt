@@ -371,6 +371,7 @@ repairBay.feBuffer=16000
 repairBay.fePerBlock=200
 repairBay.letGoTicks=5
 repairBay.maxSide=256
+repairBay.mostCopyBlocks=50000
 replicator.energy=1.5
 replicator.naniteEnergy=1.0
 replicator.printCells=2

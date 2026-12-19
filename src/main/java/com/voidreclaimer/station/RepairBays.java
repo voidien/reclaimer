@@ -8,7 +8,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -61,9 +60,19 @@ public final class RepairBays {
         return bays == null ? java.util.List.of() : java.util.List.copyOf(bays);
     }
 
+    /**
+     * The Repair Bays of {@code level} now, as a live view, not a copy: on a client, the ones its chunks hold, for the formed frame's
+     * outline each frame (crash plan PR 11, bay-look).
+     */
+    public static java.util.Collection<RepairBayBlockEntity> view(Level level) {
+        Set<RepairBayBlockEntity> bays = LEVELS.get(level);
+        return bays == null ? Set.of() : java.util.Collections.unmodifiableSet(bays);
+    }
+
+    /** Both sides keep their loaded bays: a server's to look again, a client's to draw. */
     static void add(RepairBayBlockEntity bay) {
-        if (bay.getLevel() instanceof ServerLevel level) {
-            LEVELS.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(bay);
+        if (bay.getLevel() != null) {
+            LEVELS.computeIfAbsent(bay.getLevel(), key -> ConcurrentHashMap.newKeySet()).add(bay);
         }
     }
 

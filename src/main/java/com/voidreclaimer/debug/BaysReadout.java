@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.station.BayCopies;
 import com.voidreclaimer.station.BayHolds;
 import com.voidreclaimer.station.BayShape;
 import com.voidreclaimer.station.RepairBayBlockEntity;
@@ -17,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
  * {@code /void_reclaimer debug bay} (crash plan PR 7, bay-hold; the bay-blocks builder's idea): every Repair Bay loaded in a level, nearest
  * first, read as it is now: its box and whether it is formed, or why not and where the gap is; the vessels wholly inside it; the one it
  * holds and whether the hold step has it ({@link BayHolds#isHeld}: "no" there while the bay says it holds is a bug); and its work on that
- * vessel (crash plan PR 8): blocks put back and mended, what is left, its Forge Energy and what it is short of. Read only.
+ * vessel (crash plan PR 8): blocks put back and mended, what is left, its Forge Energy and what it is short of; and its copy (bay-copy).
+ * Read only.
  */
 public final class BaysReadout {
     private BaysReadout() {}
@@ -49,6 +51,7 @@ public final class BaysReadout {
                 out.add(String.format(Locale.ROOT, "  Work: %s, %d put back, %d mended, %s left at the last look, %d places left a while; %d of %d FE stored, %d FE a block%s",
                         name(status), bay.filled(), bay.mended(), bay.left() < 0 ? "not counted" : bay.left() == 0 && bay.filled() + bay.mended() == 0 ? "nothing to repair" : String.valueOf(bay.left()), bay.skipped(),
                         bay.energy().stored(), bay.energy().getMaxEnergyStored(), bay.fePerBlock(), shortOf(bay)));
+                out.add("  " + copyLine(level, held, bay.copied()));
             } else {
                 out.add("  Holds nothing" + switch (status) {
                     case CROWDED -> ": more than one vessel inside";
@@ -70,6 +73,20 @@ public final class BaysReadout {
             return "; short of energy: " + bay.energyShort() + " FE a block, " + bay.energy().available() + " to hand";
         }
         return bay.lack().map(lack -> "; short of " + (lack.dust() ? "dust " : "item ") + lack.id()).orElse("; short");
+    }
+
+    /** The held vessel's copy (bay-copy): its blocks, when it was taken, whether blocks are owed, and what taking hold did with it. */
+    public static String copyLine(ServerLevel level, UUID held, BayCopies.Outcome copied) {
+        String did = copied == null ? "" : switch (copied.kind()) {
+            case SAVED -> "; taking hold saved it";
+            case MARKED -> "; taking hold marked " + copied.blocks() + " missing blocks as ghosts";
+            case NO_COPY -> "; taking hold found damage and no copy";
+            case TOO_BIG -> "; taking hold found " + copied.blocks() + " blocks, over repairBay.mostCopyBlocks";
+            case SPLIT -> "; taking hold found it lacks more of the copy than it holds (a piece that kept the id in a split?), so marked nothing";
+        };
+        return BayCopies.of(level, held).map(copy -> String.format(Locale.ROOT, "Copy: %d blocks, saved at game time %d (%d s ago)%s, block contents not kept%s",
+                copy.size(), copy.savedAt(), (level.getGameTime() - copy.savedAt()) / 20, copy.owed() ? ", blocks still owed" : "", did))
+                .orElse("Copy: none" + did);
     }
 
     private static String name(RepairBayBlockEntity.Status status) {
