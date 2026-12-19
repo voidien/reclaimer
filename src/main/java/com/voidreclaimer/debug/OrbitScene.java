@@ -503,7 +503,8 @@ public final class OrbitScene {
             }
             List<Component> said = ride.shell() && ride.take() ? parkAndTake(level, deck, feet, yaw, player)
                     : ride.shell() ? parkShell(level, deck, feet, yaw, player)
-                    : helm ? seatAtHelm(level, deck, feet, yaw, player, view) : standAboard(level, deck, feet, yaw, player, view);
+                    : helm ? seatAtHelm(level, deck, feet, yaw, player, view)
+                    : standAboard(level, deck, feet, yaw, player, view, ride != null && ride.wake() ? OrbitWake.FIELD : FIELD);
             said.forEach(player::sendSystemMessage);
             if (then != null) {
                 then.run();
@@ -548,6 +549,11 @@ public final class OrbitScene {
      * its thrusters switched off, or its flight stopped, and is told. Where nothing holds it, it goes back to the view. Returns what to say.
      */
     public static List<Component> standAboard(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player, TestScenes.View view) {
+        return standAboard(level, deck, feet, yaw, player, view, FIELD);
+    }
+
+    /** {@link #standAboard(ServerLevel, ServerSubLevel, Vec3, float, ServerPlayer, TestScenes.View)} on a deck whose field reaches {@code field} blocks (the wake's flat deck: {@link OrbitWake#FIELD}). */
+    static List<Component> standAboard(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player, TestScenes.View view, int field) {
         List<Component> said = new ArrayList<>();
         // The body it stands, as body get says it, first: a hold that fails for the body worn (the test world's scale-1.2 body) is
         // explained by this line, not a second run (n1201d-scene-body-check).
@@ -584,7 +590,7 @@ public final class OrbitScene {
             return said;
         }
         said.add(Component.literal(String.format(Locale.ROOT, "You stand on %s, held by its Gravity Generator's field (%d blocks, endless FE), facing the black hole: "
-                + "the deck goes on round it with you, a lap of about %.0f s", deck.getName(), FIELD, lap(level, deck))));
+                + "the deck goes on round it with you, a lap of about %.0f s", deck.getName(), field, lap(level, deck))));
         said.addAll(checks(level, deck));
         return said;
     }
