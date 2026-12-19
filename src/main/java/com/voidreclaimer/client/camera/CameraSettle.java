@@ -56,6 +56,8 @@ public final class CameraSettle {
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         long started = FrameCost.start();
         cameraAngles(event);
+        // After the roll is worked out, so a shake never reads as a jump to ease (crash damage PR 2).
+        CrashShake.apply(event);
         FrameCost.end(FrameCost.CAMERA_SETTLE_ANGLES, started);
     }
 
