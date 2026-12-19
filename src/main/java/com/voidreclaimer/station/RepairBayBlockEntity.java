@@ -101,6 +101,12 @@ public class RepairBayBlockEntity extends BlockEntity {
             if (!(access instanceof ServerSubLevel ship) || ship.isRemoved() || ship.getUniqueId().equals(own)) {
                 continue;
             }
+            // Held by another bay round it (one bay inside another, or two boxes that overlap): the first holder keeps it, or the two
+            // would take it from each other every tick and its flyer's thrust would never count up to the grace.
+            RepairBayBlockEntity holder = BayHolds.holder(server, ship.getUniqueId());
+            if (holder != null && holder != this && !holder.isRemoved()) {
+                continue;
+            }
             if (BayHoldRules.inside(room, ShipCatchUp.box(ship))) {
                 ids.add(ship.getUniqueId());
                 names.add(ship.getName() == null ? "" : ship.getName());
@@ -145,6 +151,16 @@ public class RepairBayBlockEntity extends BlockEntity {
             held = null;
             heldName = "";
             hold = BayHoldRules.Kind.LET_GO;
+        }
+    }
+
+    /**
+     * Another bay let {@code ship} go by its flyer's thrust: if its hull ({@code hull}, in the world now) is wholly inside this bay's
+     * formed box too, this bay lets it go as well, so it does not take it the next tick ({@link BayHolds}).
+     */
+    void letGoIfInside(UUID ship, AABB hull) {
+        if (formed && box != null && BayHoldRules.inside(BayHoldRules.box(box), hull)) {
+            letGo(ship);
         }
     }
 

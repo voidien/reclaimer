@@ -162,6 +162,79 @@ public final class BayHoldGameTests {
         });
     }
 
+    /**
+     * A small bay wholly inside a big one, a piloted deck inside both: one bay holds it and keeps it (the other skips a vessel another bay
+     * holds, or the two took it from each other every tick and the thrust never counted up), and thrust held lets it go for both: neither
+     * takes it again, and it flies out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aDeckInNestedBaysIsHeldOnceAndLetGoByBoth(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_514_008, 120, 8);
+        BlockPos bigMin = pos.offset(-5, -3, -5);
+        BlockPos bigMax = pos.offset(5, 5, 5);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        PilotInput forward = PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), 3);
+                BlockPos engine = top.below().south();
+                level.setBlock(engine, ModBlocks.ION_THRUSTER.get().defaultBlockState().setValue(IonThrusterBlock.FACING, Direction.SOUTH), 3);
+                ((ElectricThrusterBlockEntity) level.getBlockEntity(engine)).energy().receiveEnergy(8000, false);
+            });
+            helper.runAfterDelay(5, () -> {
+                HelmBlockEntity helm = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof HelmBlockEntity found) {
+                        helm = found;
+                    }
+                }
+                helper.assertTrue(helm != null, "no Helm aboard");
+                Vec3 seat = deck.world(deck.top());
+                ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+                helper.assertTrue(helm.seat(pilot), "the pilot could not sit at the Helm");
+                pilot.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
+                RepairBayBlockEntity big = RepairBayGameTests.build(space, bigMin, bigMax, bigMin);
+                RepairBayBlockEntity small = RepairBayGameTests.build(space, min(pos), max(pos), min(pos));
+                double[] heldAt = new double[1];
+                Runnable tidy = () -> {
+                    TestPlayers.remove(pilot);
+                    deck.remove(space);
+                    RepairBayGameTests.clear(space, bigMin, bigMax);
+                };
+                java.util.function.Supplier<String> facts = () -> "big " + big.status() + ", small " + small.status() + ", step holds "
+                        + BayHolds.isHeld(space, deck.ship().getUniqueId());
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(big.isFormed() && small.isFormed()
+                                && (big.status() == Status.HOLDING) != (small.status() == Status.HOLDING), "not one bay holding the deck: " + facts.get()))
+                        .thenExecute(() -> {
+                            heldAt[0] = deck.world(deck.top()).z;
+                            pilot.setData(ModAttachments.PILOT_INPUT, forward);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(big.status() == Status.LET_GO && small.status() == Status.LET_GO,
+                                "thrust held did not let the deck go in both bays: " + facts.get()))
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            if (big.status() == Status.HOLDING || small.status() == Status.HOLDING) {
+                                String said = facts.get();
+                                tidy.run();
+                                helper.fail("the deck let go was taken again by a bay round it: " + said);
+                            }
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(heldAt[0] - deck.world(deck.top()).z > 6.5,
+                                "the deck let go does not fly out north: " + (heldAt[0] - deck.world(deck.top()).z) + " blocks, " + facts.get()))
+                        .thenExecute(() -> pilot.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE))
+                        .thenIdle(2)
+                        .thenExecute(() -> {
+                            String said = facts.get();
+                            boolean anyHolds = big.held() != null || small.held() != null || BayHolds.isHeld(space, deck.ship().getUniqueId());
+                            tidy.run();
+                            helper.assertTrue(!anyHolds, "out of both boxes, a bay still holds the deck: " + said);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
     /** A deck with half of it past the box's east face is not held: it drifts on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aDeckHalfOutsideIsNotHeld(GameTestHelper helper) {

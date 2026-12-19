@@ -113,6 +113,13 @@ public final class BayHolds {
             if (BayHoldRules.letsGo(holding.pushTicks, Config.REPAIR_BAY_LET_GO_TICKS.get())) {
                 held.remove(id);
                 holding.bay.letGo(id);
+                // Every other bay it is wholly inside lets it go too, or one round the holder would take it the next tick.
+                net.minecraft.world.phys.AABB hull = com.voidreclaimer.ship.motion.ShipCatchUp.box(ship);
+                for (RepairBayBlockEntity other : RepairBays.loaded(level)) {
+                    if (other != holding.bay) {
+                        other.letGoIfInside(id, hull);
+                    }
+                }
                 // Not stopped this step: the push the flyer just gave is its own, or the hold would eat it.
                 return;
             }
