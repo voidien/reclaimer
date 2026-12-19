@@ -470,7 +470,7 @@ public final class ShipPortalTravel {
         Quaterniond exact = ShipGate.exact(delta, orientation, turns);
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
-        server.tell(new net.minecraft.server.TickTask(server.getTickCount() + SETTLE_TICKS, () -> {
+        SettleHold.later(server, SETTLE_TICKS, () -> {
             RigidBodyHandle newBody = arrived.isRemoved() ? null : RigidBodyHandle.of(arrived);
             if (newBody != null && newBody.isValid()) {
                 Pose3d before = new Pose3d(arrived.logicalPose());
@@ -483,7 +483,7 @@ public final class ShipPortalTravel {
             } else {
                 record.settled("never settled: the arrived ship was gone before the settle");
             }
-        }));
+        });
         for (ServerPlayer player : crew) {
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (now2 != null) {

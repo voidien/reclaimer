@@ -121,4 +121,19 @@ class PendingHoldTest {
         pending.addLookFrom(SHIP, FROM);
         assertEquals(own, pending.replaceWith(word(SHIP).withLookFrom(own)).lookFrom(), "a newer word's own look wins");
     }
+
+    @Test
+    void theReadoutLineGivesTheWaitingWordsShipWaitAndLookFrom() {
+        PendingHold pending = new PendingHold();
+        assertEquals("no hold word waiting", pending.line());
+        pending.offer(word(SHIP));
+        pending.tick(ship -> false);
+        pending.tick(ship -> false);
+        assertEquals("hold word waiting 2 of " + PendingHold.MOST_WAIT + " ticks for ship 00000000, lookFrom none", pending.line());
+        pending.addLookFrom(SHIP, FROM);
+        String expected = String.format(java.util.Locale.ROOT, "(%.3f, %.3f, %.3f, %.3f)", FROM.x(), FROM.y(), FROM.z(), FROM.w());
+        assertTrue(pending.line().endsWith("lookFrom " + expected), pending.line());
+        pending.tick(ship -> true);
+        assertEquals("no hold word waiting", pending.line(), "a word taken up still shows as waiting");
+    }
 }

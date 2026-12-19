@@ -141,6 +141,11 @@ public final class PortalCrewRecord {
             return crew;
         }
 
+        /** How the far side's settle has gone so far: {@code "settled"}, why it never came, or still waiting for it. */
+        public String settle() {
+            return settle;
+        }
+
         /** How the far side's settle went: {@code "settled"} once the crew's after is in, or why it never came. */
         public void settled(String how) {
             this.settle = how;
