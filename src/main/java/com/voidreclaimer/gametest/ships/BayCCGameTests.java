@@ -1,5 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.blockwear.Ghosts;
@@ -44,6 +46,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * The Repair Bay's computer side and its addon event (crash plan PR 10, bay-cc): {@code getWork} counts what is left and what was done,
@@ -260,6 +263,64 @@ public final class BayCCGameTests {
                         })
                         .thenSucceed();
             });
+        });
+    }
+
+    /**
+     * {@code start()} with a second deck moved in: it answers crowded, and the first, let go by {@code stop()}, stays let go once the other
+     * has gone (bay-cc-start-crowded-unmarks). The race the fix closes (a vessel in since the bay's last look) can't be staged: Sable moves
+     * a teleported deck before the bay's next look, so the bay has seen it when the sequence runs; {@code start()} looks afresh anyway.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void startWithASecondVesselInKeepsTheFirstLetGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_535_008, 120, 8);
+        BlockPos min = pos.offset(-3, -2, -3);
+        BlockPos max = pos.offset(9, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        RepairBayPeripheral lua = new RepairBayPeripheral();
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck first = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> { });
+            RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
+            // Out of the box at first, so the bay never sees it until it is moved in.
+            HeldDecks.Deck[] second = {HeldDecks.build(space, pos.offset(24, 0, 0), 1, 0, new Quaterniond(), (level, top) -> { })};
+            List<String> said = new ArrayList<>();
+            Runnable tidy = () -> {
+                for (HeldDecks.Deck deck : new HeldDecks.Deck[] {first, second[0]}) {
+                    if (deck != null && !deck.ship().isRemoved()) {
+                        deck.remove(space);
+                    }
+                }
+                RepairBayGameTests.clear(space, min, max);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        said.add(lua.stop(bay));
+                        // Moved in, as a second vessel flying in while the first waits let go.
+                        ServerSubLevel ship = second[0].ship();
+                        RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()).add(-18, 0, 0), new Quaterniond());
+                    })
+                    .thenIdle(1)
+                    .thenExecute(() -> {
+                        said.add(lua.getStatus(bay).get("status").toString());
+                        said.add(lua.start(bay));
+                        said.add(String.valueOf(BayHolds.isHeld(space, first.ship().getUniqueId())));
+                    })
+                    .thenIdle(3)
+                    .thenExecute(() -> {
+                        said.add(lua.getStatus(bay).get("status").toString());
+                        second[0].remove(space);
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        said.add(lua.getStatus(bay).get("status").toString());
+                        said.add(String.valueOf(BayHolds.isHeld(space, first.ship().getUniqueId())));
+                        tidy.run();
+                        List<String> expected = List.of("let_go", "crowded", "crowded", "false", "crowded", "let_go", "false");
+                        helper.assertTrue(said.equals(expected), "the bay answered " + said + ", not " + expected);
+                    })
+                    .thenSucceed();
         });
     }
 
