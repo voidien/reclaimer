@@ -159,6 +159,7 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
+- (n1219b-idea-bay-needs-cc) **A Repair Bay's "needs" list in CC: every block and item the work still wants.** `getStatus` names only the first lack; a list would let a CC program fetch the lot at once. From the copy-saved review. Later recommended: the bay works without it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -293,6 +294,18 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-ab-settle) 2 s settle after each swap before measuring, then ab_swap's random 0 to 5 s jitter (`VR_AB_SETTLE` changes it): a swap stalls a few frames, and the jitter already kept periodic costs from falling on one side.
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
+- (n1219b-da-capture-no-status) A bay with only a too-fast vessel inside reads `formed` (no new `too_fast` status for CC and the bay's screen); `debug bay` names it. Undo: a `too_fast` status, told on the screen and by `getStatus`.
+- (n1219b-da-start-too-fast) A new answer of the Repair Bay's CC `start()`, `too_fast`, beside `pilot_thrusting`: a script can tell why the vessel stayed let go. The other way was to return the status (`formed`) and say nothing.
+- (n1219b-q-copy-safe-data) What a copy keeps is Create's survival-safe data, as a schematicannon prints it (`#create:safe_nbt`, a block's own safe part); our own blocks are in no such tag, so a Helm or a camera rebuilt from a copy has default settings. Default: as built. The other way: a block tag of ours (its id is yours to name) whose blocks' whole data, minus items, a copy keeps.
+- (n1219b-da-copy-crash-ghost-data) A crash-broken block's own ghost gets no data from the copy (the copy marks only places with no ghost): a later PR could add the copy's data to such a ghost when its block matches.
+- (n1219b-da-bay-on-ship-gone-text) The `on_ship` status stays, for a bay left in a removed vessel's lingering plot, worded "the vessel this bay was built on is gone"; a script that tested for `on_ship` still reads it.
+- (n1219b-da-bay-carrier-jump) A carrier with a vessel held in its bay may not jump or cross a portal, as a held vessel may not (`Jumps.joined`); the vessel is let go first.
+- (n1219b-da-bay-carrier-mass) A vessel held in a carrier's bay is felt by the carrier, as a tug's rock is: the hold is a Sable fixed joint, so the carrier's thrust moves both and its handling is heavier while it holds. Undo: hold by matching speeds instead (the plan's first way), so the carrier feels only its own blocks.
+- (n1219b-da-bay-hold-args) Decided alone (a debug tool): `debug bay hold [margin]` takes the nearest vessel and a margin (default 2), not a place. Undo: a place argument for the bay.
+- (n1219b-da-tripwire-goes-on) Decided alone: an error in crash code is caught and the game goes on (before, it stopped the server's tick), since the trip-wire must catch to count. Undo: throw it on after counting, as the GameTest server does.
+- (n1219b-da-spot-defaults) Decided alone (a tool): spots start at 1,524,000, step 1,000, keep 500 blocks from any written number of 10,000 or more, and are held 3 days. Yours to undo.
+- (n1219b-da-short-event-api) The event goes through a new API event, `RepairBayEvent.WentShort`, as every other CC event does (an addon can hear it too); the same want is told again only after 20 ticks of work without going short, so a trickle-fed bay tells it once. Undo: a CC-only event, or a different quiet time.
+- (n1219b-da-mute-lets-chat) Decided alone (a debug tool): a muted client still sends chat and commands, so a test can drive the server meanwhile; everything else is dropped, not held. Undo: drop chat too.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9500,6 +9513,204 @@ A fix of the known issue `rejoin-standing-guest-stale-place` (review of rejoin-d
 Tests: unit test `CrewAwayTest.aBodyAboardTakesItsReportedPlaceOnlyStandingFree`. A GameTest can't stage it: a test player's connection sends no moves, so its reading never counts as moving and the server's place is used, as before (the hovering and catch-up GameTests run that path). To look at in the next LAN play test: a guest standing on a moving deck logs out and back in, and lands where they stood.
 Faults: 1 in `~/Projects/reclaimer-audit/solo-1218/rejoin-standing-report/faults.txt` (the report taken over a seat), caught by the unit test.
 Not seen in a client: no text or picture changes.
+
+## Repair Bay: a capture speed, so the bay is a dock and not a free brake
+- Closes: n1218k-idea-bay-capture-speed
+- A Repair Bay takes hold of the one vessel wholly inside only while it moves no faster than `repairBay.captureSpeed` blocks a second (new config, default 7: the owner's answer of 2026-12-19). A faster one keeps its speed and is not held until it slows; before, a vessel wholly inside was stopped dead from any speed, free and with no crash, and a fast one could end half outside, at rest and unheld.
+- A vessel held already is held still and stays held; one let go stays let go however fast it leaves (it still counts as inside, so it is not forgotten and taken again when it slows); a fast one still makes a crowd (`BayHoldRules.judge(inside, letGo, tooFast)`, `slowEnough`).
+- No new status: a bay with only a fast vessel inside reads `formed`. `debug bay` adds a line naming each vessel too fast to take, with its speed.
+- Tests: `BayHoldRulesTest.aVesselTooFastIsNotTakenAndALetGoOneStaysLetGo`; `BayHoldGameTests.aDeckTooFastIsNotTakenUntilItSlows` (spot 1_546_000: at 10 blocks a second through a 48-long bay it is not taken and keeps its speed, `debug bay` names it; slowed to 3, it is taken and held still).
+- Not seen in a client: the only new text is the config tooltip (from its comment) and a `debug bay` line.
+
+- Review: a computer's `start()` on a vessel let go and still faster than the capture speed leaves it let go and answers `too_fast` (it had taken it off the let-go list, so it was neither held nor let go, and was stopped dead once it slowed inside). Tested in `aDeckTooFastIsNotTakenUntilItSlows`.
+
+## Repair Bay: no cap on the size of a vessel's copy
+- Builds the owner's answer on the Running page, `n1218k-q-bay-copy-cap`.
+- The owner's answer of 2026-12-19 (`n1218k-q-bay-copy-cap`: no cap): a Repair Bay keeps a copy of a vessel of any size. The `repairBay.mostCopyBlocks` config (50,000) is gone, with `BayCopies.Kind.TOO_BIG`, its `debug bay` line and the cracked-block check that kept an older copy of a vessel over the cap. A server's toml that still has the key loses it the next time NeoForge corrects the file.
+- No new test: the rule is the absence of a limit, and a vessel over the old 50,000 blocks is too big for a GameTest; the copy tests (`BayCopyGameTests`, `BayCopyTest`) still pass through the same path, now with no count first.
+- Not seen in a client: the config screen loses one line (its lang lines go with `runData`).
+
+## Repair Bay: a copy keeps what a block held, never items
+- Builds the owner's answer on the Running page, `n1218k-q-bay-copy-saved` (copy the blocks and their data), with the owner's words of 2026-12-19, "don't restore chest contents".
+- A Repair Bay's copy of a vessel now keeps each block entity's survival-safe data beside its state, as Create's schematicannon and our ship blueprints keep it (`BlockHelper.prepareBlockEntityData`: a block in `#create:safe_nbt` whole, such as a sign or a banner; one that writes a safe part, such as a filter's setting, only that part; any other nothing). It is saved as a `data` list of place and tag; an older copy without it loads as before.
+- A ghost marked from the copy carries the data under `vr_block_data`; a repair (a Repair Bay, a repair drone) or the Swarm that fills it places the block with it through Create's `placeSchematicBlock` (which leaves a kinetic block's old speed and network behind) and is paid for what the data holds, as Create counts it. A tag that block can't read now (a mod changed since the copy) is dropped and the block goes back blank.
+- Never items: a container keeps nothing whatever its tags say, and NeoForge's attachments (block ids among them) and the old place are dropped from every tag. A chest, tank or battery comes back empty.
+- Only a place the copy marks gets its data: a block broken in a crash keeps its own ghost, which carries none, so a crash-broken sign comes back blank; a piece that broke off, or a block taken away with no ghost, comes back with its data. Our own blocks (the Helm, a camera) are not in `#create:safe_nbt`, so they come back with default settings.
+- `debug bay` counts the blocks with data in its copy line.
+- Review: a first version kept every block entity but containers and handlers; the review found items kept under other keys (a Mechanical Arm's held item, a Table Cloth's items, a TFMG Transformer's coils, a Backup Core's charges), so the copy takes Create's safe data instead, and fills through `placeSchematicBlock`.
+- Tests: `BayCopyTest.aBlocksDataComesBackWithItsPlaceAndDataForAPlaceNotHeldIsDropped` (unit), `BayCopyGameTests.aCopyPutsBackWhatABlockHeldButNoItems` (a sign reading "VR" with a block id, and a chest holding a diamond: the copy keeps the sign's text without its attachments and nothing of the chest; both filled by `RepairWork.fill` from a supply chest, the sign reads "VR" and the chest is empty).
+- The GameTest also has a lectern holding a book, which is no Container and not in Create's safe data: the copy keeps nothing of it, so only the safe-data rule keeps a book out (the ship's fault check found the full save passed the test without it).
+- Not seen in a client: the only text is the `debug bay` line.
+
+## Tools: bay-datacheck, which block data a Repair Bay's copy keeps and whether it would load
+- `debug bay datacheck [ship]` (`debug/BayDataCheck`, `ModCommands.bayDataCheck`), the named vessel or the nearest: of its copy at a Repair Bay (bay-copy-saved), how many blocks keep block data, counted by block (the 8 commonest); how many tags would load, each loaded as a repair loads it into a block entity of its own made apart from the level and dropped, and which would not (the first 5 named); how many are for a block of a mod that is gone (kept as saved) or a block with no block entity; and any whose kept data holds items, which a copy must never keep (the owner's answer of 2026-12-19). Nothing is placed, marked or saved.
+- The copy-saved review's idea (row `n1219b-idea-bay-datacheck`), built under the standing yes for read-only debug commands once the stretch's approved work was built or queued; the row says so.
+- Tests: `BayDataCheckTest` (the readout's lines, the cut list, the inventory keys) and `BayDataCheckGameTests.aCopysKeptDataIsReadLoadedAndItsItemsNamed` (a copy made by hand: a sign's text loads, stone with data and a gone mod's block are told apart, a chest whose data holds a diamond is named). Listed in `docs/debug-commands.md`.
+- Not seen in a client: a debug command's chat lines only.
+
+## Debug: bay diff, what a Repair Bay's hold would make of a vessel's copy
+- Closes: n1218k-idea-bay-diff
+- `/void_reclaimer debug bay diff [ship]`: read only, the named vessel or the nearest. Of its saved copy's blocks, how many it holds now, are ghosts already, empty, not loaded, no longer its own or of a mod that is gone; then the ghosts a hold would leave, those over `blockWear.mostGhosts` (owed to the next hold) and those reaching no block of the vessel, or why a hold would mark nothing (a split piece, nothing empty). Nothing is marked, saved or loaded (`BayCopies.diff`, `debug/BayDiffReadout`).
+- Tests: `BayDiffReadoutTest` (the lines for a damaged vessel, a split piece, a whole vessel), `BayDiffGameTests.aBlockLostSinceTheCopyReadsAsMarkedAndNothingIsMarked`.
+- Not seen in a client: a debug command's chat lines.
+
+## Repair Bay aboard a ship, PR 4: the texts
+- Builds the owner's answer on the Running page, `n1218k-q-bay-on-ship`: PR 4, the last, of the plan in `docs/design/ships-and-stations.md`, "A Repair Bay aboard a ship".
+- The Replicator's description of the Repair Bay says it may be built aboard a ship and holds its vessel to that ship as it flies; the CC help's `holding` says the same; the Handbook's ships intro gains a paragraph on the Repair Bay (it had none), a carrier repairing a smaller vessel in flight and not jumping while it holds one.
+- The rules these texts state are tested in PR 2 (`BayOnShipGameTests.aFlyingCarrierKeepsItsHeldDeckInPlace`: the deck rides with the flying carrier, and the carrier may not jump).
+- Not seen in a client: the description and the Handbook paragraph; the plan's client look of a carrier repairing a deck in flight is still to be taken.
+
+## Repair Bay aboard a ship, PR 1: it forms and holds what is inside
+- Builds the owner's answer on the Running page, `n1218k-q-bay-on-ship` (allow it from the start; build after a short plan): the plan, four PRs, is written in `docs/design/ships-and-stations.md`, "A Repair Bay aboard a ship", and this is its PR 1.
+- A Repair Bay built aboard a ship forms, its box in the carrier's plot. It asks Sable for the vessels round the box turned into the world, and a vessel is inside when its hull box, taken through its own pose and back through the carrier's, lies in the box (`station/BayRoom`; a bay on no ship reads as before). The carrier itself is never held. The same frame reads a ghost's landing place (it may not land outside the box or in one of the carrier's blocks) and the let-go of a vessel thrusting out of two bays.
+- `on_ship` now reads only for a bay left in a removed vessel's plot; its texts say the vessel is gone.
+- Still to come (PR 2): the hold stops the vessel dead in the world, so a carrier must be still while its bay holds; PR 2 holds it still against the carrier.
+- Tests: `BayRoomTest` (unit: a bay on no ship as before, a turned carrier's room in the world, a vessel turned with its carrier inside and one lying across it out), `BayOnShipGameTests` (a carrier as built and one turned a quarter: the bay forms and holds a deck put in the middle of its box), `RepairBayStationGameTests.aRepairBayAboardAStationForms` (was `...DoesNotForm`).
+- Not seen in a client: the `on_ship` texts changed wording only.
+
+## Repair Bay aboard a ship, PR 2: the hold rides with the carrier
+- Builds the owner's answer on the Running page, `n1218k-q-bay-on-ship`: PR 2 of the plan in `docs/design/ships-and-stations.md`, "A Repair Bay aboard a ship".
+- A bay aboard a ship holds its vessel by a Sable fixed joint to the carrier, made at take as the two lie, at the vessel's centre, with contacts between them off (`BayHolds.take`, `join`; the pattern of `asteroid/RockJoints`). The step that stops a held vessel dead in the world is skipped while the joint holds, so the vessel flies and turns with the carrier. Never saved: the first take after a load, or after Sable dropped the joint, makes it again; a let-go, the vessel removed or the bay gone drops it. A bay in the world holds as before.
+- Aboard a ship, the capture speed (`repairBay.captureSpeed`) is read against the carrier at the vessel's centre (`RepairBayBlockEntity.speedOf`), so a bay on a carrier flying fast still takes a vessel that keeps pace.
+- A carrier whose bay holds a vessel may not jump or cross the Atmospheric Portal (`Jumps.joined`), as the held vessel itself may not.
+- The plan's first way for this step, matching the carrier's speeds each physics step with a pull back to the kept place, was dropped for the joint: no creep, no lag of a step, and the code Asteroid Tugs already run.
+- Tests: `BayOnShipGameTests.aFlyingCarrierKeepsItsHeldDeckInPlace` (a carrier flying at 5 blocks a second and turning at 0.3 radians a second keeps its deck within 0.1 of its kept place over 4 seconds, joined all the while, and may not jump), `aFlyingCarriersBayTakesADeckKeepingPace` (a carrier and a deck both at 10 blocks a second, over the capture speed: the bay takes the deck).
+- Not seen in a client: nothing a player reads changed.
+
+## Repair Bay aboard a ship, PR 3: drawn and read where it is in the world
+- Builds the owner's answer on the Running page, `n1218k-q-bay-on-ship`: PR 3 of the plan in `docs/design/ships-and-stations.md`, "A Repair Bay aboard a ship".
+- The bay's outline is drawn through the carrier's render pose, turned with it (`client/render/RepairBayOutline`; its range and frustum checks read a box round the turned outline). `debug bay` reads a bay's distance in the world, not from its far plot place, and names the carrier it is aboard (`debug/BaysReadout`).
+- The work, the copy and the ghosts needed no change, nor the screen's reach (Sable's `canInteractWithBlock` reads a plot block in the world).
+- Tests: `BayOnShipGameTests` (both carriers: `debug bay` names the carrier and reads the bay 0.0 blocks away from its place in the world).
+- Not seen in a client: the outline aboard a ship; the look is PR 4's.
+- Looks changed: repair_bay:on_ship (the strip and frame texts that bay-on-ship-form cut to fit: "Its vessel is gone", "Built on a vessel that is gone", "Build it again elsewhere").
+
+## Repair Bay: the let-go and done vessels saved with the block
+- Closes: n1218k-idea-bay-save-done
+- `station/RepairBayBlockEntity` saves the vessels it let go and those it repaired and let go (`bay_let_go`, `bay_done`: lists of Sable ids, left out when empty) and reads them back, so a repaired vessel still inside after a reload reads done and is not held again with nothing to do, and one let go by its flyer or a computer stays let go. The chunk is marked for saving when either set changes. An old save without the keys loads as before, with nothing let go.
+- Fixes `bay-work-repaired-held-after-reload` (its known-issue file is deleted) and the reload half of `bay-hold-no-helm` (a vessel with none of our Helms, let go by a computer's `stop()`, stays let go over a reload; it still cannot be let go by thrust).
+- Test: `BaySaveGameTests.aRepairedVesselStaysLetGoWhenTheBayLoadsAgain` (spot 1_547_000): a deck repaired and let go, the bay saved and a fresh one loaded from it in its place; the fresh bay reads it done and holds nothing.
+- Not seen in a client: no text changed.
+- Review: the bay keeps a saved id let go while Sable holds that vessel in a chunk not loaded yet (`notLoadedYet`), so a bay whose frame loads before the vessel's chunk does not forget it and take it again; and a copied bay (a schematic, its box dropped) reads no let-go or done ids. `aRepairedVesselStaysLetGoWhileSableHasItUnloaded` (its own batch, `bay_save_reload`) has Sable unload the vessel alone (`moveToUnloaded` to a far chunk), ticks the bay once in that same tick while Sable holds it, and checks the bay does not take it again once Sable has it back (Sable loads it back within five ticks, so the bay's own ticks may not catch it away). A real unload of the bay's chunk as well (`VesselReloads`) was tried first: in the GameTest the chunk came back newly made, the bay, its chest and its frame all air, with no save or load error in the log; not chased further, and a known issue (`docs/known-issues/gametest-reload-world-chunk.md`). So the bay's own mark of its chunk (`setChanged` when a hold is let go) is not tested by a real save.
+
+## Tools: bay-test-box, a Repair Bay's box built round a vessel in one command (2026-12-19, bay-test-box)
+The owner's Build it on `n1218k-idea-bay-test-box` (checking the hold meant building a frame by hand, minutes every time).
+- Closes: n1218k-idea-bay-test-box
+- `/void_reclaimer debug bay hold [margin]` (`debug/BayTestBox`): frame blocks on the twelve edges of a box `margin` blocks (default 2) clear of the nearest vessel's world box, and the bay on the edge at the least x and z, one block up. All or nothing: a side past `repairBay.maxSide`, an edge not loaded, or a block that is no frame on an edge refuses and names the place.
+- The idea wrote `debug bay hold <pos>`; it takes the nearest vessel, as the other vessel readouts do, and an optional margin instead of a place.
+- Listed in `docs/debug-commands.md` (a script row and a task row).
+
+Tests: `BayTestBoxTest` (the box's corners, the edges each once and only edges); GameTest `BayTestBoxGameTests.theTestBoxFormsRoundAVesselAndHoldsItAndABlockedEdgeBuildsNothing`. Faults: 3 in `~/Projects/reclaimer-audit/solo-1219b/bay-test-box/faults.txt`.
+
+Not seen in a client: a debug command, checked by the GameTest.
+
+Known issues: none.
+
+## Tools: client-gpu, the test client's frame cost on the graphics card as a second number (2026-12-19, client-gpu)
+The owner's Build it on `n1218i-idea-client-gpu` (the test client draws with llvmpipe, so upload costs may read much higher than on a card).
+- Closes: n1218i-idea-client-gpu
+- `quick.sh start --gpu [world]` and `look.sh --gpu`: the client draws on the graphics card through VirtualGL, as `VR_GPU=1` already did (since the perf A/B of 2026-12-10; `-PvglGpu`, docs/machine.md), now as a flag.
+- `quick.sh framecost` ends with what drew the frames, from the game's log: the card, or llvmpipe in software with the hint of `start --gpu`, so a number is never read as the other's.
+- Listed in `docs/debug-commands.md` (start, framecost and look.sh rows).
+
+Tests: `tools/test_quick_measure.py` (the renderer said for llvmpipe and a card; nothing when none is logged). Faults: 1 in `~/Projects/reclaimer-audit/solo-1219b/client-gpu/faults.txt`.
+
+Not seen in a client: a real `start --gpu` run with a framecost was not made in this branch; VR_GPU=1 itself was measured on 2026-12-10.
+
+Known issues: none.
+
+## Tools: crash-tripwire, the crash code's errors caught, counted and told to operators (2026-12-19, crash-tripwire)
+The owner's Build it on `n1218k-idea-crash-tripwire`.
+- Closes: n1218k-idea-crash-tripwire
+- `ship/CrashTripwire.guard(server, where, body)` wraps every event handler of `ShipCrash`, `CrashFx`, `CrashReport` and `ClosingWarning`, and each ship's `ShipCrash.look` on its own. An error is counted by place (first and last error, each with its tick), its stack logged the first time at each place, and the first since the server started told in one chat line to the operators online. The tick goes on; one ship's error skips that ship only.
+- On the GameTest server the error is still thrown after it is counted, so a test fails on it as before.
+- `/void_reclaimer debug crasherrors` lists the places; `clear` forgets them. Listed in `docs/debug-commands.md`; a line in `docs/design/ships-and-stations.md`.
+- The idea said an error there "is logged once and easy to miss"; in fact it stopped the server's tick (NeoForge's bus throws a listener's error on). So catching it is also a change in what a player meets, hence the row below.
+
+Tests: `CrashTripwireTest` (counting, the readout, clearing); GameTest `CrashTripwireGameTests.anErrorInCrashCodeIsCountedAndToldToOperatorsOnce` (counted, thrown on in the GameTest server, an operator told once, a player who is no operator never). Faults: 3 in `~/Projects/reclaimer-audit/solo-1219b/crash-tripwire/faults.txt`.
+
+Not seen in a client: the operator's chat line is plain English, like the debug readouts.
+
+Known issues: none.
+
+## Tools: gametest-spot, hand out and hold a free GameTest spot across worktrees (2026-12-19, gametest-spot)
+The owner's Build it on `n1218k-idea-gametest-spot-reserve` (two parallel builders had picked the same five spots, found only when their branches met).
+- `tools/gametest_spot.py [COUNT] [--for TEXT]` prints the lowest multiple of 1,000 from 1,524,000 up with no number of 10,000 or more written within 500 of it in origin/main's GameTest sources, in what any live worktree adds (commits, unsaved edits, new files), in what any unmerged branch adds, or among the held spots, and holds it for 3 days (or until origin/main uses it) in `gametest-spots.tsv` in the shared git folder, under a lock. `--list`, `--release X`, `--dry-run`.
+- Reading only each worktree's own changes keeps it to about 4 s over 289 worktrees; reading every file of every tree took 2 minutes.
+- `tools/verify.sh` runs its test when it changes, and the GitHub workflow's tool tests step always; the `test_gametest` pattern that would also have matched it now names `test_gametest.sh`.
+- `docs/debug-commands.md`: a task row and a script row. The `gametest` skill's "Coordinates" line points at it.
+
+Tests: `tools/test_gametest_spot.py`, 9 cases (main, a worktree's unsaved edit and new file, an unmerged branch, holding and release, dry run, expiry and main taking it over, the margin, the shared file). Faults: 4 in `~/Projects/reclaimer-audit/solo-1219b/gametest-spot/faults.txt`.
+
+Known issues: none. It errs wide and misses spots made by arithmetic; `GameTestSpotsTest` stays the check of one branch.
+
+## Tools: heavy-wait-eta, --wait says when a queued job starts (2026-12-19, heavy-wait-eta)
+The owner's Build it on `n1218k-idea-heavy-eta`: `tools/heavy.sh --wait` on a queued job now says when it starts.
+- `wait_state()`'s queued line ends with `--queue`'s own guess for that ticket (`; starts about HH:MM (in Ns), runs about ...` or `; starts no sooner than ...`), read from `show_queue`'s output in a subshell, so `--wait` and `--queue` never disagree and neither's variables touch the other's. An agent had waited 25 minutes at place 2 with no idea when its turn came.
+- `docs/debug-commands.md`: the `--wait` row says so.
+
+Tests: `tools/test_heavy.sh` checks the queued line carries the guess; the "by process id it says the same" check now compares the two calls without the guess, since it is a clock reading ("in 2s", then "now"; it failed that way on the first run). Faults: the guess left off the line, caught by the new check.
+
+Known issues: none.
+
+## CC: a computer's listen() forgotten when the block's chunk unloads
+- Closes: n1218k-idea-listen-unload
+- `compat/cc/ListeningComputers` forgets the listeners of every place in a chunk when that chunk unloads (`forget(dimension, chunkX, chunkZ)`, called on `ChunkEvent.Unload` for server levels, skipped while nobody listens anywhere). Before, a computer stayed on a block's list for the whole session, found gone only when the next event came.
+- The wired-modem check the idea asked for: when a chunk unloads, NeoForge invalidates its block capabilities and CC's modems detach the block, from a computer in another, loaded chunk too; when it loads again the computer gets a new attachment, so the old entry could never be told anything. A script calls `listen()` again then, as `docs/CC_PERIPHERALS.md` now says. Events kept for a place (`hold`) stay and run out on their own.
+- Test: `ListenUnloadGameTests.aPlacesListenersAreForgottenWhenItsChunkUnloads` (spot 1_539_000): two places in a far chunk lose their listeners once it unloads; the test's own place and the same place in the Overworld keep theirs.
+- Not seen in a client: no text in the game changed.
+
+## Tools: plot-chunks, which chunks of a vessel's plot exist and are loaded (2026-12-19, plot-chunks)
+The owner's Build it on `n1218k-idea-plot-chunks` (the bay-work review found a "whole vessel loaded" check that walked the plot's box and waited for ever on an empty corner chunk).
+- Closes: n1218k-idea-plot-chunks
+- `/void_reclaimer debug plot chunks [ship]` (`debug/PlotChunksReadout`): read only, the nearest or named vessel's block box in chunks, how many have a Sable holder (and of those, how many the level has loaded), how many have none, the holders outside the box, and a map (`#` held and loaded, `h` held not loaded, `.` none) up to 32 chunks a side.
+- Listed in `docs/debug-commands.md` (a script row and a task row).
+
+Tests: `PlotChunksReadoutTest` (an L-shaped box's corner, a holder outside the box, a box too wide to map); GameTest `PlotChunksGameTests.anLShapedDecksEmptyCornerChunkReadsAsHavingNoHolder` (the L-shaped deck of the bay-work test, read by the readout). Faults: 2 in `~/Projects/reclaimer-audit/solo-1219b/plot-chunks/faults.txt`.
+
+Not seen in a client: a debug readout, checked by the GameTest.
+
+Known issues: none.
+
+## CC: vr_repair_short, a Repair Bay tells its computers when it goes short
+- Closes: n1218k-idea-repair-short-event
+- A Repair Bay whose work on the vessel it holds goes short now tells it: the API event `RepairBayEvent.WentShort` (the dust kind, the item or the FE a block it lacks), and through `CCEventBridge` the CC event `vr_repair_short` to the computers listening to the bay, with the vessel's name and the same `lack` table `getWork` gives (`{dust = kind}`, `{item = id}` or `{energy = FE a block}`). A factory script feeding a bay waits on it instead of polling `getStatus`.
+- Told as the bay goes short, again when what it lacks changes, and for the same want again only after it has worked 20 ticks without going short (`RepairBayBlockEntity.SHORT_QUIET`): a bay on a trickle of power goes short after every block and tells it once.
+- Docs: `docs/CC_PERIPHERALS.md` (the bay's events), the ROM help pages (`tools/cc_wiki.py --rom`), `docs/design/extension-points.md` (`RepairBayEvent`).
+- Tests: `BayCCGameTests.aBayGoingShortTellsItsComputerOncePerWant` (spot 1_545_000: short of an item or dust, then of energy, then fed 200 FE every 4 ticks with no third event, then done; the addon event heard each short with the bay reading short); `aRepairedVesselTellsItsComputerAndGetsItsCopy` now expects the short before the done.
+- Not seen in a client: the only text a player reads is the CC help page, written by `cc_wiki.py --rom` from the same table.
+
+- Review: the bay remembers every want it told for the vessel it holds (not only the last), so dust and energy taking turns are each told once; emptied once it works 20 ticks unshort or holds another vessel. The two resets and the turn-taking case have no test of their own (the trickle test never works 20 ticks unshort).
+
+## Ships: rocks and other sub-levels hitting a vessel
+- Closes: n1218k-idea-sublevel-crash
+- The check found no bug: `ShipCrash` looks at every sub-level, not only vessels, so a drifting rock whose speed changes in a hit breaks what it met on a vessel, and the broken blocks go into the vessel's own crash report. The crew's shake goes by the vessel's own change of speed: a heavy rock that knocks the vessel hard shakes its pilot, a light one does not. A hit breaks by the mass of the body whose speed it stopped (`CrashRules.hardness`), a rock's as a vessel's: a one-block rock at 12 blocks a second is too light to break glass, at 20 it breaks it.
+- Tests, kept as the check (`ShipCrashGameTests`, batch `ship_crash_fast`): `aHeavyRockDriftingIntoAVesselBreaksReportsAndShakes` (a 5 x 5 rock at 12 into a 3 x 3 vessel with a seated pilot: glass broken, a report, a shake) and `aSmallRockDriftingIntoAVesselBreaksAndReports` (a one-block rock at 20: glass broken, a report, no shake).
+- Not seen in a client: no text changed.
+
+## Tools: vrclient-mute, a client that stays connected but goes quiet (2026-12-19, vrclient-mute)
+The owner's Build it on `n1218m-idea-vrclient-mute` (a dropped connection could only be tried by pulling a cable; holdack holds back only teleport confirmations).
+- Closes: n1218m-idea-vrclient-mute
+- `/vrclient mute <ticks>|off` (`client/debug/Mute`): for that many client ticks (at most 2400) the client's own connection drops everything but the keepalive, pong, chat and commands (`MuteFilter`), through `ClientMuteMixin` at the head of `Connection.send`, only on the connection that sends to the server. Dropped, not held; leaving a world ends it (`ClientResets`).
+- Listed in `docs/debug-commands.md`.
+
+Tests: `MuteFilterTest` (the keepalive and a command pass; moves, input and a swing do not). Faults: 2 in `~/Projects/reclaimer-audit/solo-1219b/vrclient-mute/faults.txt`. There is no GameTest: the mute is in the client, which the GameTest server has none of.
+
+Not seen in a client: yet to be tried with `mp.sh` (a guest muted past the frame range); left for the stretch's client batch.
+
+Known issues: none.
+
+## Wrap-up of the 12-19b stretch (`wrap-1219b`, docs only)
+- The fold of this stretch's notes: the Repair Bay answers (aboard a vessel, no copy cap, the copy keeps block data but no items, capture at 7 blocks a second) and the tools the owner asked for first; 21 merges from heavy-wait-eta (d1954d696) to bay-datacheck (715406c9a).
+- Client look: the Repair Bay in the Replicator (Blocks, searched "Repair Bay"), its description read whole in its tooltip: "built in open space or aboard a vessel … (built aboard a vessel, it holds the one inside to its own, which carries it as it flies)". It reads right and fits.
+- Not seen in a client: a carrier's bay outline in flight (no scene builds a carrier with a bay yet); the bay-on-ship GameTests (`BayOnShipGameTests`, 4) cover the hold.
+- Tests: none new; docs only.
+- Closes: n1218k-idea-heavy-eta
+- Closes: n1218k-idea-gametest-spot-reserve
+- Closes: n1217h-idea-look-clean-progress
+- Closes: n1217h-idea-fault-plane-pairs
+- Why the Closes: heavy-eta and gametest-spot-reserve were built this stretch (heavy-wait-eta d1954d696, gametest-spot 4e78b29d7) without the line; look-clean-progress was built on 12-17 as look-clean-world (9f70ca875), fault-plane-pairs as screen-plane-pairs (210b08732, ScreenPlaneTest's stay-apart cases); neither note named its idea.
+- Parked: `chunk-reload-probe` (pushed at 6369e7b1e), whose three tests fail on purpose: the GameTest harness's in-process chunk reload loses blocks (`docs/known-issues/gametest-reload-world-chunk.md`).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
