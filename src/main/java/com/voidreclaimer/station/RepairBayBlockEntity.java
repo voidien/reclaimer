@@ -1,6 +1,7 @@
 package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.RepairBayEvent;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * A Repair Bay's state: whether its frame is formed, the box it closes, and why not. It looks again when it loads, when a frame or bay
@@ -35,7 +37,9 @@ import net.minecraft.world.phys.AABB;
  * round the bay block and its own Forge Energy ({@link BayEnergy}).
  * Taking hold of a vessel takes its copy, or marks what broke off it from the copy as ghosts ({@link BayCopies}; PR 9).
  * A client is sent its box, what it shows and the held vessel's name ({@link #getUpdateTag}) whenever they change, for the formed frame's
- * outline and the screen (crash plan PR 11, bay-look); its screen is {@link RepairBayMenu}.
+ * outline and the screen (crash plan PR 11, bay-look); its screen is {@link RepairBayMenu}. A vessel repaired gets its copy taken again. A
+ * computer lets the held vessel go ({@link #stop}) or takes hold of the one inside again ({@link #start}); each hold taken, let go and
+ * done is told ({@link RepairBayEvent}; crash plan PR 10).
  */
 public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.world.MenuProvider {
     /** Ticks between looks while part of the frame is not loaded. */
@@ -94,6 +98,8 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private String sent;
     /** Their ids, in the same order. */
     private List<UUID> insideIds = List.of();
+    /** The vessels themselves, in the same order. */
+    private List<ServerSubLevel> insideShips = List.of();
     /** The vessel held, as Sable has it this tick, or null. */
     @Nullable
     private ServerSubLevel heldShip;
@@ -101,6 +107,8 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private Set<UUID> done = new HashSet<>();
     private final BayEnergy energy = new BayEnergy(this);
     private final BayWork work = new BayWork();
+    /** Whether the done look of this hold has marked blocks the copy owed already: it marks at most once a hold (review, 2026-12-19). */
+    private boolean remarked;
 
     public RepairBayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.REPAIR_BAY.get(), pos, state);
@@ -114,19 +122,10 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             if (bay.status == Status.FORMED && bay.box != null) {
                 bay.judgeHold(server);
                 if (bay.held != null && bay.heldShip != null && bay.work.tick(server, bay, bay.heldShip)) {
-                    UUID repaired = bay.held;
-                    AABB hull = ShipCatchUp.box(bay.heldShip);
-                    bay.done.add(repaired);
-                    bay.letGo(repaired);
-                    // Every other bay it is wholly inside lets it go too, as on thrust (BayHolds), or one round this would take it next tick.
-                    for (RepairBayBlockEntity other : RepairBays.loaded(server)) {
-                        if (other != bay) {
-                            other.letGoIfInside(repaired, hull);
-                        }
-                    }
+                    bay.workDone(server);
                 }
             } else {
-                bay.endHold();
+                bay.endHold(true);
             }
             if (bay.held == null) {
                 bay.work.release();
@@ -148,6 +147,85 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private String shown() {
         return (box == null ? "-" : box.min().asLong() + ":" + box.max().asLong()) + "/" + status().name() + "/" + heldName + "/"
                 + work.lack().map(com.voidreclaimer.helper.RepairWork.Lack::synced).orElse("");
+    }
+
+    /**
+     * The work on the held vessel is done: its copy is taken again, so a vessel that came in damaged has one now (bay-copy); one whose copy
+     * still owed blocks has them marked as ghosts instead and stays held for them. Otherwise the bay says it is done and lets it go.
+     */
+    private void workDone(ServerLevel server) {
+        UUID repaired = held;
+        ServerSubLevel ship = heldShip;
+        // Marks at most once a hold: a mark the next look drops as cut off would otherwise be made again at every done look, for ever.
+        copied = BayCopies.taken(server, ship, !remarked);
+        if (copied.kind() == BayCopies.Kind.MARKED && copied.blocks() > 0) {
+            remarked = true;
+            return;
+        }
+        String name = heldName;
+        int putBack = work.filled();
+        int mended = work.mended();
+        done.add(repaired);
+        releaseEverywhere(server, repaired, ShipCatchUp.box(ship), RepairBayEvent.LetGo.Reason.DONE);
+        // Told once the bay has let go: a listener reads it done, and a stop() from one finds nothing held.
+        NeoForge.EVENT_BUS.post(new RepairBayEvent.Done(server, worldPosition, repaired, name, putBack, mended));
+        NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, repaired, name, RepairBayEvent.LetGo.Reason.DONE));
+    }
+
+    /** Lets {@code ship} go, and every other bay it is wholly inside too, as on thrust (BayHolds), or one round this would take it next tick. */
+    private void letGoEverywhere(ServerLevel server, UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
+        String name = heldName;
+        if (releaseEverywhere(server, ship, hull, reason)) {
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, ship, name, reason));
+        }
+    }
+
+    /** Lets {@code ship} go here and in every other bay it is wholly inside, telling nothing yet; whether this bay held it. */
+    private boolean releaseEverywhere(ServerLevel server, UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
+        boolean was = release(ship);
+        for (RepairBayBlockEntity other : RepairBays.loaded(server)) {
+            if (other != this) {
+                other.letGoIfInside(ship, hull, reason);
+            }
+        }
+        return was;
+    }
+
+    /**
+     * A computer's {@code stop()}: lets the held vessel go, and it is not held again until it has left the box (or {@link #start}). False
+     * when the bay holds nothing.
+     */
+    public boolean stop() {
+        if (held == null || heldShip == null || !(level instanceof ServerLevel server)) {
+            return false;
+        }
+        letGoEverywhere(server, held, ShipCatchUp.box(heldShip), RepairBayEvent.LetGo.Reason.COMPUTER);
+        return true;
+    }
+
+    /**
+     * A computer's {@code start()}: the one vessel wholly inside, let go and not yet gone out, is held again now, its work counted afresh (a
+     * vessel repaired already stays held, as one that came in whole).
+     * False, and it stays let go, while its pilot (or with nobody seated a Helm script) thrusts: the hold would let it go again at once.
+     * True otherwise, whatever the bay does: {@link #status} says that (holding, crowded, an empty box, or not formed).
+     */
+    public boolean start() {
+        if (!(level instanceof ServerLevel server) || status != Status.FORMED || box == null || held != null || insideIds.size() != 1) {
+            return true;
+        }
+        UUID one = insideIds.get(0);
+        if (!letGo.contains(one) || insideShips.get(0).isRemoved()) {
+            return true;
+        }
+        if (BayHolds.flyerAsks(server, insideShips.get(0))) {
+            return false;
+        }
+        letGo.remove(one);
+        done.remove(one);
+        // Out of the tick: the last hold's work would read on until the next one starts it afresh.
+        work.restart();
+        judgeHold(server);
+        return true;
     }
 
     /** Which vessel the bay holds this tick: the one wholly inside, unless it was let go and has not left, or others are inside too. */
@@ -175,14 +253,19 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
         BayHoldRules.Verdict verdict = BayHoldRules.judge(ids, letGo);
         letGo = new HashSet<>(verdict.letGo());
-        if (held != null && !held.equals(verdict.held())) {
-            BayHolds.letGo(server, held, this);
+        UUID was = held;
+        String wasName = heldName;
+        if (was != null && !was.equals(verdict.held())) {
+            BayHolds.letGo(server, was, this);
         }
+        boolean taken = false;
         if (verdict.held() != null) {
             BayHolds.take(server, verdict.held(), this);
-            if (!verdict.held().equals(held)) {
+            if (!verdict.held().equals(was)) {
                 // Taken hold of just now: its copy is taken, or what broke off it is marked from the copy (bay-copy).
                 copied = BayCopies.taken(server, ships.get(ids.indexOf(verdict.held())));
+                taken = true;
+                remarked = false;
             }
         }
         held = verdict.held();
@@ -191,11 +274,20 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         hold = verdict.kind();
         inside = List.copyOf(names);
         insideIds = List.copyOf(ids);
+        insideShips = List.copyOf(ships);
         done.retainAll(letGo);
+        if (was != null && !was.equals(held)) {
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, was, wasName, RepairBayEvent.LetGo.Reason.LOST));
+        }
+        if (taken) {
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.Taken(server, worldPosition, held, heldName));
+        }
     }
 
-    /** Holds nothing, forgets the vessels let go: the frame opened, or the bay is gone. */
-    private void endHold() {
+    /** Holds nothing, forgets the vessels let go: the frame opened ({@code tell}: a {@link RepairBayEvent.LetGo} is told), or the bay is gone. */
+    private void endHold(boolean tell) {
+        UUID ended = held;
+        String endedName = heldName;
         if (held != null && level != null) {
             BayHolds.letGo(level, held, this);
         }
@@ -206,33 +298,49 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         letGo = new HashSet<>();
         inside = List.of();
         insideIds = List.of();
+        insideShips = List.of();
         done = new HashSet<>();
+        // Told once the hold has ended, as every other let-go.
+        if (ended != null && tell && level instanceof ServerLevel server) {
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, ended, endedName, RepairBayEvent.LetGo.Reason.LOST));
+        }
     }
 
     /**
-     * Lets {@code ship} go now; it is not held again until it has left the box. Its flyer's thrust lets go this way ({@link BayHolds}), and
-     * the hook for the bay's work being done (crash plan PR 8, bay-work).
+     * Lets {@code ship} go now, for {@code reason}; it is not held again until it has left the box. Its flyer's thrust lets go this way
+     * ({@link BayHolds}), the bay's work being done (crash plan PR 8, bay-work) and a computer's {@link #stop}.
      */
-    public void letGo(UUID ship) {
-        letGo.add(ship);
-        if (ship.equals(held)) {
-            if (level != null) {
-                BayHolds.letGo(level, ship, this);
-            }
-            held = null;
-            heldName = "";
-            heldShip = null;
-            hold = BayHoldRules.Kind.LET_GO;
+    public void letGo(UUID ship, RepairBayEvent.LetGo.Reason reason) {
+        String named = heldName;
+        if (release(ship) && level instanceof ServerLevel server) {
+            // Told once the bay has let go: a listener reads its new status, and a stop() from one finds nothing held.
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, ship, named, reason));
         }
+    }
+
+    /** Lets {@code ship} go, telling nothing; whether the bay held it. It is not held again until it has left the box. */
+    private boolean release(UUID ship) {
+        letGo.add(ship);
+        if (!ship.equals(held)) {
+            return false;
+        }
+        if (level != null) {
+            BayHolds.letGo(level, ship, this);
+        }
+        held = null;
+        heldName = "";
+        heldShip = null;
+        hold = BayHoldRules.Kind.LET_GO;
+        return true;
     }
 
     /**
      * Another bay let {@code ship} go by its flyer's thrust: if its hull ({@code hull}, in the world now) is wholly inside this bay's
      * formed box too, this bay lets it go as well, so it does not take it the next tick ({@link BayHolds}).
      */
-    void letGoIfInside(UUID ship, AABB hull) {
+    void letGoIfInside(UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
         if (formed && box != null && BayHoldRules.inside(BayHoldRules.box(box), hull)) {
-            letGo(ship);
+            letGo(ship, reason);
         }
     }
 
@@ -289,6 +397,17 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     /** The Forge Energy a block costs this bay, for its size ({@link BayWorkRules#fePerBlock}). */
     public int fePerBlock() {
         return BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
+    }
+
+    /**
+     * The work left on the held vessel, or null when the bay holds none: its worn blocks from a look at most a second old, as the Helm's
+     * readout has them ({@link com.voidreclaimer.blockwear.WearCensus#READOUT_TICKS}), so a script asking every tick walks the vessel once
+     * a second.
+     */
+    @Nullable
+    public com.voidreclaimer.helper.RepairWork.Count leftNow() {
+        return held != null && heldShip != null && level instanceof ServerLevel server && !heldShip.isRemoved()
+                ? com.voidreclaimer.helper.RepairWork.count(server, heldShip, com.voidreclaimer.blockwear.WearCensus.READOUT_TICKS) : null;
     }
 
     /** What the last hold this bay took did with the vessel's copy, or null (none taken since it loaded). */
@@ -428,14 +547,14 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
 
     @Override
     public void setRemoved() {
-        endHold();
+        endHold(false);
         super.setRemoved();
         RepairBays.remove(this);
     }
 
     @Override
     public void onChunkUnloaded() {
-        endHold();
+        endHold(false);
         super.onChunkUnloaded();
         RepairBays.remove(this);
     }

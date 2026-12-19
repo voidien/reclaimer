@@ -181,6 +181,12 @@ public final class CCEventBridge {
      */
     public static final String UNDOCKED = "vr_undocked";
 
+    /**
+     * A Repair Bay finished repairing the vessel it held, and let it go (crash plan PR 10, bay-cc): to a computer listening to the bay, the
+     * vessel's name (an empty string for one never named), then the ghosts put back and the stages mended while it was held.
+     */
+    public static final String REPAIR_DONE = "vr_repair_done";
+
     /** A Docking Clamp set to keep rocks took one as a ship: how many blocks it has. */
     public static final String ROCK_KEPT = "vr_rock_kept";
     /** A Docking Clamp let its kept rock go: why, {@code "released"} or {@code "lost"}. Not told for a clamp that was broken. */
@@ -539,6 +545,11 @@ public final class CCEventBridge {
         ServerLevel level = event.getLevel();
         ListeningComputers.queue(level, event.getClamp(), DOCKED, event.getName());
         holdAtHelms(level, event.getBlocks(), DOCKED, stationName(level, event.getClamp()));
+    }
+
+    @SubscribeEvent
+    static void onRepairDone(com.voidreclaimer.api.event.RepairBayEvent.Done event) {
+        ListeningComputers.queue(event.getLevel(), event.getBay(), REPAIR_DONE, event.getName(), event.getPutBack(), event.getMended());
     }
 
     @SubscribeEvent

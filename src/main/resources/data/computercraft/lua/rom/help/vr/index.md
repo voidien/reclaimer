@@ -194,6 +194,12 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## repair-bay: Repair Bay (void_reclaimer:repair_bay)
 - getStatus() -> table: Whether the bay is formed and why not
+- getWork() -> table: The bay's work on the vessel it holds
+- listen() -> boolean: Asks for this bay's events on the calling computer
+- start() -> string: Takes hold of the one vessel wholly inside the box again, after it was...
+- stop() -> string: Lets the held vessel go; it is not held again until it has left the...
+- stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
+- events: vr_repair_done
 
 ## uplink-seat: Uplink Seat (void_reclaimer:uplink_seat)
 - getOccupant() -> string: That player's name, or an empty string

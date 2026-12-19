@@ -1,0 +1,108 @@
+package com.voidreclaimer.api.event;
+
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.Event;
+
+/**
+ * A formed Repair Bay took hold of a vessel ({@link Taken}), finished repairing it ({@link Done}), or let it go ({@link LetGo}), on the
+ * game bus and the server side, told only (crash plan PR 10, bay-cc). A held vessel is kept still and repaired until its flyer thrusts, a
+ * computer stops the bay, or its work is done. Never fired for a bay broken or unloaded with a vessel in it: its hold just ends, so a hold
+ * made again after the bay's chunk loads tells {@link Taken} again with no {@link LetGo} before it. Each is told once the bay's own state
+ * has changed: a listener reads its new status, and a {@code stop()} called from a {@link LetGo} finds nothing held.
+ */
+public abstract class RepairBayEvent extends Event {
+    private final ServerLevel level;
+    private final BlockPos bay;
+    private final UUID vessel;
+    private final String name;
+
+    protected RepairBayEvent(ServerLevel level, BlockPos bay, UUID vessel, String name) {
+        this.level = level;
+        this.bay = bay.immutable();
+        this.vessel = vessel;
+        this.name = name;
+    }
+
+    public ServerLevel getLevel() {
+        return level;
+    }
+
+    /** The Repair Bay block. */
+    public BlockPos getBay() {
+        return bay;
+    }
+
+    /** The vessel, by Sable's id for it. */
+    public UUID getVessel() {
+        return vessel;
+    }
+
+    /** The vessel's name, or "" for one never named. */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * The bay took hold of the one vessel wholly inside its box: it is held still from the next physics step. Its copy has been taken, or
+     * what broke off it marked from the copy as ghosts, before this is told.
+     */
+    public static final class Taken extends RepairBayEvent {
+        public Taken(ServerLevel level, BlockPos bay, UUID vessel, String name) {
+            super(level, bay, vessel, name);
+        }
+    }
+
+    /**
+     * The bay finished repairing the vessel it holds: nothing is left to put back or mend, every place of it was looked at, and the bay
+     * did some work on it. A {@link LetGo} with {@link LetGo.Reason#DONE} follows at once.
+     */
+    public static final class Done extends RepairBayEvent {
+        private final int putBack;
+        private final int mended;
+
+        public Done(ServerLevel level, BlockPos bay, UUID vessel, String name, int putBack, int mended) {
+            super(level, bay, vessel, name);
+            this.putBack = putBack;
+            this.mended = mended;
+        }
+
+        /** Ghosts the bay put back while it held the vessel this time. */
+        public int getPutBack() {
+            return putBack;
+        }
+
+        /** Stages the bay mended while it held the vessel this time (a failing block is three). */
+        public int getMended() {
+            return mended;
+        }
+    }
+
+    /** The bay let its vessel go. One let go on purpose is not held again until it has left the box. */
+    public static final class LetGo extends RepairBayEvent {
+        /** Why a Repair Bay let its vessel go: the ways a bay's hold can end, a fixed set (docs/design/extension-points.md, "Fixed sets"). */
+        public enum Reason {
+            /** Its pilot, or with nobody seated a Helm script, thrust for {@code repairBay.letGoTicks} ticks. */
+            THRUST,
+            /** A computer called the bay's {@code stop()}. */
+            COMPUTER,
+            /** Its repairs are done ({@link Done}). */
+            DONE,
+            /** It left the box or is gone, another vessel came inside too, or the bay's frame opened. */
+            LOST
+        }
+
+        private final Reason reason;
+
+        public LetGo(ServerLevel level, BlockPos bay, UUID vessel, String name, Reason reason) {
+            super(level, bay, vessel, name);
+            this.reason = reason;
+        }
+
+        /** Why the bay let it go. */
+        public Reason getReason() {
+            return reason;
+        }
+    }
+}
