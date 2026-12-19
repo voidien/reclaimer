@@ -9769,6 +9769,14 @@ Known issues: none.
 - No code: an idea from detail-box-repeat's ship, for the owner.
 - Known issues: none.
 
+## Known issue narrowed: a bay-held vessel and the catch-up after a reload (`bay-hold-joined-narrow`)
+- Docs only: `bay-hold-joined-after-reload` narrowed by reading the code, no test yet. The catch-up steps after every level's block entities have ticked, and a loaded bay with its frame whole judges its hold on its first tick, so the race the review named needs a bay whose frame reaches past the 32 blocks the catch-up holds loaded round the vessel, or a bay block whose chunk loads after the vessel woke. The issue file names a likely fix and the GameTest it needs; it was too big to build and test in the stretch's last hour.
+- Known issues: `bay-hold-joined-after-reload` narrowed (status narrowing).
+
+## Known issue narrowed: a bay-held vessel with no Helm (`bay-hold-no-helm-narrow`)
+- Docs only: `bay-hold-no-helm` narrowed by reading the code. A vessel flown by other controls is let go when its work is done, by a computer's `stop()`, or when a frame block is broken; only one whose work cannot finish, at a bay with no computer, is left with breaking the frame, and another mod's thrust still never counts.
+- Known issues: `bay-hold-no-helm` narrowed (status narrowing).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

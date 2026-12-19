@@ -1,3 +1,0 @@
-## Known issue narrowed: a bay-held vessel and the catch-up after a reload (`bay-hold-joined-narrow`)
-- Docs only: `bay-hold-joined-after-reload` narrowed by reading the code, no test yet. The catch-up steps after every level's block entities have ticked, and a loaded bay with its frame whole judges its hold on its first tick, so the race the review named needs a bay whose frame reaches past the 32 blocks the catch-up holds loaded round the vessel, or a bay block whose chunk loads after the vessel woke. The issue file names a likely fix and the GameTest it needs; it was too big to build and test in the stretch's last hour.
-- Known issues: `bay-hold-joined-after-reload` narrowed (status narrowing).
