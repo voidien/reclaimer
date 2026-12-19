@@ -20,6 +20,7 @@ import com.voidreclaimer.station.RepairBayBlockEntity;
 import com.voidreclaimer.station.RepairBayBlockEntity.Status;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -296,5 +297,92 @@ public final class BayHoldGameTests {
                         .thenSucceed();
             });
         });
+    }
+
+    /**
+     * Part of the frame not loaded (bay-unloaded-hold): a bay whose box runs east into a chunk beyond the test's area, loaded by a forced
+     * ticket while the deck is taken, then let unload, reads {@code UNLOADED}. It stays formed and keeps holding its deck through its looks;
+     * and a deck a computer's {@code stop()} let go stays let go through such a spell, not held again once the far chunk is back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1500)
+    public static void aBayWithPartOfItsFrameUnloadedKeepsItsHoldAndItsLetGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_515_008, 120, 8);
+        BlockPos min = min(pos);
+        // Five chunks east of the deck's: past the entity-ticking area's loaded ring (three chunks), so only its own ticket loads it.
+        int farChunk = (pos.getX() >> 4) + 5;
+        BlockPos max = new BlockPos((farChunk << 4) + 2, max(pos).getY(), max(pos).getZ());
+        int chunkZ = pos.getZ() >> 4;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            space.setChunkForced(farChunk, chunkZ, true);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
+                UUID id = deck.ship().getUniqueId();
+                Runnable cleanUp = () -> {
+                    deck.remove(space);
+                    space.setChunkForced(farChunk, chunkZ, true);
+                    RepairBayGameTests.clear(space, min, max);
+                    space.setChunkForced(farChunk, chunkZ, false);
+                };
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenExecute(() -> space.setChunkForced(farChunk, chunkZ, false))
+                        .thenWaitUntil(() -> helper.assertTrue(!loaded(space, max), "the far chunk is still loaded"))
+                        .thenExecute(bay::recheck)
+                        .thenIdle(45) // past the bay's look every 40 ticks while unloaded (RepairBayBlockEntity.UNLOADED_LOOK)
+                        .thenExecute(() -> {
+                            Status status = bay.status();
+                            boolean ours = id.equals(bay.held());
+                            boolean stepHolds = BayHolds.isHeld(space, id);
+                            if (status != Status.UNLOADED || !bay.isFormed() || !ours || !stepHolds) {
+                                String facts = status + " (formed " + bay.isFormed() + ", at " + bay.at() + "), names " + bay.held() + ", the step holds "
+                                        + stepHolds;
+                                cleanUp.run();
+                                helper.fail("the bay with part of its frame unloaded let its deck go: " + facts);
+                            }
+                            space.setChunkForced(farChunk, chunkZ, true);
+                            space.getChunk(farChunk - 1, chunkZ); // the box's two far chunks loaded here and now: the ticket alone loads them off-thread, later
+                            space.getChunk(farChunk, chunkZ);
+                            bay.recheck();
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING && id.equals(bay.held()),
+                                "the far chunk back, the bay does not hold the deck: " + bay.status()))
+                        .thenExecute(() -> {
+                            helper.assertTrue(bay.stop(), "stop() let nothing go");
+                            space.setChunkForced(farChunk, chunkZ, false);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(!loaded(space, max), "the far chunk is still loaded"))
+                        .thenExecute(bay::recheck)
+                        .thenIdle(45)
+                        .thenExecute(() -> {
+                            Status unloaded = bay.status();
+                            space.setChunkForced(farChunk, chunkZ, true);
+                            space.getChunk(farChunk - 1, chunkZ); // the box's two far chunks loaded here and now: the ticket alone loads them off-thread, later
+                            space.getChunk(farChunk, chunkZ);
+                            bay.recheck();
+                            if (unloaded != Status.UNLOADED) {
+                                cleanUp.run();
+                                helper.fail("unloaded again the bay reads " + unloaded);
+                            }
+                        })
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            Status status = bay.status();
+                            UUID held = bay.held();
+                            boolean stepHolds = BayHolds.isHeld(space, id);
+                            cleanUp.run();
+                            helper.assertTrue(status == Status.LET_GO && held == null && !stepHolds,
+                                    "the deck stop() let go is held again after a spell with part of the frame unloaded: " + status + ", names " + held
+                                            + ", step holds " + stepHolds);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** Whether the chunk at {@code pos} is loaded now; never loads it. */
+    private static boolean loaded(ServerLevel space, BlockPos pos) {
+        return space.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }
 }
