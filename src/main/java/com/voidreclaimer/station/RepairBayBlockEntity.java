@@ -109,8 +109,14 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private final BayWork work = new BayWork();
     /** Whether the done look of this hold has marked blocks the copy owed already: it marks at most once a hold (review, 2026-12-19). */
     private boolean remarked;
-    /** What the bay last told it lacked ({@link #shortKey}), or "" once it has worked {@link #SHORT_QUIET} ticks without going short. */
-    private String toldShort = "";
+    /**
+     * What the bay told it lacked ({@link #shortKey}) since it last worked {@link #SHORT_QUIET} ticks without going short, all of them, so
+     * two wants that take turns (dust, then energy, then dust) are each told once; emptied when the vessel it was told for is no longer held.
+     */
+    private final Set<String> toldShort = new HashSet<>();
+    /** The vessel {@link #toldShort} was told for. */
+    @javax.annotation.Nullable
+    private UUID toldFor;
     /** The game time the bay was last short, for {@link #SHORT_QUIET}. */
     private long lastShort;
     /**
@@ -170,17 +176,20 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private void tellShort(ServerLevel server) {
         String now = shortKey();
         long time = server.getGameTime();
+        if (held == null || !held.equals(toldFor)) {
+            toldShort.clear();
+            toldFor = held;
+        }
         if (now.isEmpty()) {
-            if (!toldShort.isEmpty() && (held == null || time - lastShort >= SHORT_QUIET)) {
-                toldShort = "";
+            if (time - lastShort >= SHORT_QUIET) {
+                toldShort.clear();
             }
             return;
         }
         lastShort = time;
-        if (now.equals(toldShort) || held == null) {
+        if (held == null || !toldShort.add(now)) {
             return;
         }
-        toldShort = now;
         int fe = energyShort();
         java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> lack = fe > 0 ? java.util.Optional.empty() : lack();
         NeoForge.EVENT_BUS.post(new RepairBayEvent.WentShort(server, worldPosition, held, heldName,
