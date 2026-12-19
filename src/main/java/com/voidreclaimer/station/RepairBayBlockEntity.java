@@ -269,7 +269,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
         judgeHold(server);
         return held == null && insideIds.size() == 1 && letGo.contains(insideIds.get(0)) && !insideShips.get(0).isRemoved()
-                && speedOf(insideShips.get(0)) > Config.REPAIR_BAY_CAPTURE_SPEED.get();
+                && speedOf(insideShips.get(0), Ships.shipAt(server, worldPosition)) > Config.REPAIR_BAY_CAPTURE_SPEED.get();
     }
 
     /**
@@ -296,7 +296,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         if (BayHolds.flyerAsks(server, insideShips.get(0))) {
             return false;
         }
-        if (speedOf(insideShips.get(0)) > Config.REPAIR_BAY_CAPTURE_SPEED.get()) {
+        if (speedOf(insideShips.get(0), Ships.shipAt(server, worldPosition)) > Config.REPAIR_BAY_CAPTURE_SPEED.get()) {
             // Faster than the bay takes: it stays let go (taken off the list it would be judged too fast, neither held nor let go).
             return true;
         }
@@ -334,7 +334,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
                 names.add(ship.getName() == null ? "" : ship.getName());
                 ships.add(ship);
                 // One held already is held still; a new one is taken only once it is slow (bay-capture-speed), so the bay is no free brake.
-                double speed = speedOf(ship);
+                double speed = speedOf(ship, carrier);
                 if (!ship.getUniqueId().equals(held) && !BayHoldRules.slowEnough(speed, most)) {
                     fast.add(ship.getUniqueId());
                     fastNow.add(String.format(java.util.Locale.ROOT, "%s at %.1f blocks a second", ship.getName() == null ? "an unnamed vessel" : ship.getName(), speed));
@@ -351,7 +351,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
         boolean taken = false;
         if (verdict.held() != null) {
-            BayHolds.take(server, verdict.held(), this);
+            BayHolds.take(server, ships.get(ids.indexOf(verdict.held())), this, carrier);
             if (!verdict.held().equals(was)) {
                 // Taken hold of just now: its copy is taken, or what broke off it is marked from the copy (bay-copy).
                 copied = BayCopies.taken(server, ships.get(ids.indexOf(verdict.held())));
@@ -375,10 +375,25 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
     }
 
-    /** A vessel's speed in blocks a second, as Sable's body has it; 0 with no body. */
-    private static double speedOf(ServerSubLevel ship) {
+    /**
+     * A vessel's speed in blocks a second, as Sable's body has it; 0 with no body. Aboard a ship ({@code carrier} not null) it is the speed
+     * against the carrier at the vessel's centre, the carrier's own and its turning's share there taken away (bay-on-ship-hold), so a bay
+     * on a flying carrier takes a vessel that keeps pace with it.
+     */
+    static double speedOf(ServerSubLevel ship, @Nullable ServerSubLevel carrier) {
         dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
-        return body == null || !body.isValid() ? 0 : body.getLinearVelocity(new org.joml.Vector3d()).length();
+        if (body == null || !body.isValid()) {
+            return 0;
+        }
+        org.joml.Vector3d speed = body.getLinearVelocity(new org.joml.Vector3d());
+        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle under = carrier == null || carrier.isRemoved() ? null
+                : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(carrier);
+        if (under != null && under.isValid()) {
+            org.joml.Vector3d arm = new org.joml.Vector3d(ship.logicalPose().position()).sub(carrier.logicalPose().position());
+            org.joml.Vector3d there = under.getAngularVelocity(new org.joml.Vector3d()).cross(arm).add(under.getLinearVelocity(new org.joml.Vector3d()));
+            speed.sub(there);
+        }
+        return speed.length();
     }
 
     /** The vessels wholly inside at the last look that were too fast to take, each with its speed ({@code debug bay}). */
