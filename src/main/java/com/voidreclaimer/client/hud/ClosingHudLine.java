@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 /**
  * The collision warning's row in the warning band (crash damage PR 4b, the owner's answer of 2026-12-18; {@link BodyClusterLayer}): while
  * the vessel the player is aboard will hit something it breaks ({@link ClientClosing#current()}), "IMPACT 4.2 s · WILL BREAK" (short
- * "IMPACT 4.2 s"), amber with a ▲ from 10 seconds, red with a ■ under {@link ClosingMath#ALARM_SECONDS}, as the alarm sounds. Flying or
+ * "IMPACT 4.2 s", and "HIT 4.2" on the smallest GUI, where the mark and the unit do not both fit), amber with a ▲ from 10 seconds, red with a ■ under {@link ClosingMath#ALARM_SECONDS}, as the alarm sounds. Flying or
  * seated, behind the HUD Link ({@link HudGate}, {@link #LINE}); the alarm is for everyone aboard, Link or not. It never blinks.
  */
 public final class ClosingHudLine {
@@ -33,7 +33,8 @@ public final class ClosingHudLine {
         int level = level(seconds);
         String shown = seconds(seconds);
         return new Component[] {GForceHudLine.marked(level, Component.translatable("hud.void_reclaimer.closing", shown)),
-                GForceHudLine.marked(level, Component.translatable("hud.void_reclaimer.closing.short", shown))};
+                GForceHudLine.marked(level, Component.translatable("hud.void_reclaimer.closing.short", shown)),
+                GForceHudLine.marked(level, Component.translatable("hud.void_reclaimer.closing.tiny", shown))};
     }
 
     static void piece(int room, List<HudPiece> out) {

@@ -28,16 +28,19 @@ class ClosingHudLineTest {
     }
 
     @Test
-    void theFormsAreTheLongThenTheShortWithTheirMark() {
+    void theFormsGoLongestFirstEachWithItsMark() {
         Component[] amber = ClosingHudLine.forms(4.2);
-        assertEquals(2, amber.length);
+        assertEquals(3, amber.length);
         assertTrue(amber[0].getString().startsWith("▲ "), amber[0].getString());
         assertTrue(amber[1].getString().startsWith("▲ "), amber[1].getString());
         assertKey("hud.void_reclaimer.closing", "4.2", amber[0]);
         assertKey("hud.void_reclaimer.closing.short", "4.2", amber[1]);
+        assertKey("hud.void_reclaimer.closing.tiny", "4.2", amber[2]);
+        assertTrue(amber[2].getString().startsWith("▲ "), amber[2].getString());
         Component[] red = ClosingHudLine.forms(1.5);
         assertTrue(red[0].getString().startsWith("■ "), red[0].getString());
         assertTrue(red[1].getString().startsWith("■ "), red[1].getString());
+        assertTrue(red[2].getString().startsWith("■ "), red[2].getString());
     }
 
     private static void assertKey(String key, String seconds, Component form) {
