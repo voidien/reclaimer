@@ -77,6 +77,14 @@ public final class FrameCost {
      * bands at 80 by 45 and uploaded, CPU time; one a frame at most, for a screen not fed live.
      */
     public static final String CAMERA_SENSOR = "render/camera/sensor feed";
+    /**
+     * The stages of one {@link #CAMERA_SENSOR} update, inside it ({@code sensor-feed-budget}): the world's blocks and things sampled, the
+     * nearby vessels' own blocks, the picture drawn on the CPU, and its upload to the graphics card.
+     */
+    public static final String CAMERA_SENSOR_WORLD = "render/camera/sensor feed world";
+    public static final String CAMERA_SENSOR_VESSELS = "render/camera/sensor feed vessels";
+    public static final String CAMERA_SENSOR_DRAW = "render/camera/sensor feed draw";
+    public static final String CAMERA_SENSOR_UPLOAD = "render/camera/sensor feed upload";
 
     // The skies (DimensionSpecialEffects).
     public static final String DEEP_SPACE_SKY = "render/DeepSpaceEffects sky";
@@ -242,6 +250,7 @@ public final class FrameCost {
     public static final String TWIN_SHEET_SCREEN = "debug/TwinSheet screen";
     public static final String REPLICATOR_LAG_TICK = "debug/ReplicatorLag tick";
     public static final String POSE_LAG_TICK = "debug/PoseLag tick";
+    public static final String ACK_HOLD_TICK = "debug/AckHold tick";
     public static final String BOXED_IN_TICK = "hold/BoxedIn tick";
     public static final String HELD_CLIENT_TICK = "hold/HeldClient tick";
     public static final String HELD_STUCK_TICK = "hold/HeldStuck tick";
@@ -249,6 +258,7 @@ public final class FrameCost {
     public static final String BALANCE_VIEW_TICK = "render/ar/BalanceView tick";
     public static final String BOOT_TICK = "hud/BootLayer tick";
     public static final String G_FORCE_HUD_TICK = "hud/GForceHudLine tick";
+    public static final String CLOSING_ALARM_TICK = "hud/ClientClosing tick";
     public static final String RING_STOP_HUD_TICK = "hud/RingStopHudLine tick";
     public static final String ORE_PROSPECTOR_TICK = "hud/OreProspectorLayer tick";
     public static final String PER_TICK_TICK_START = "hud/PerTick tick start";
@@ -309,7 +319,8 @@ public final class FrameCost {
             AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
-            CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR,
+            CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,
+            CAMERA_SENSOR_UPLOAD,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
             SLIDING_HATCH, SPIRE_TOWER, VIDEO_SCREEN,
@@ -323,8 +334,8 @@ public final class FrameCost {
             HIDDEN_LAYERS_BEFORE_LAYER, CHAT_CLEARANCE, TOP_CENTRE_BOSS_BAR, GOGGLES_CLAIM_TOOLTIP_COLOUR, TOOLTIP_WIDTH, GUI_DEBUG_SCREEN,
             TANK_TOOLTIPS_TOOLTIP, ARCHIVE_TOOLTIPS_TOOLTIP, KEPT_UNREAD_TOOLTIPS_TOOLTIP, ISSUED_PART_TOOLTIPS_TOOLTIP, ORBITAL_COMPUTER_TOOLTIPS_TOOLTIP, BLOCK_ITEM_TOOLTIPS_TOOLTIP, MASS_TOOLTIPS_TOOLTIP, CLIENT_NANITE_CONTROLLER_TOOLTIP,
             DEATH_SCREEN_CORES_SCREEN, BODY_CONTAINER_BACKGROUND, BODY_CONTAINER_FOREGROUND, VANILLA_KIT, VANILLA_KIT_LABELS,
-            RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, CONTROL_HISTORY_TICK, CAM_CHECK_TICK_START, CAM_CHECK_TICK_END, CAM_CHECK_STAGE, PLAYTEST_RECORDER_TICK, PLAYTEST_RECORDER_FRAME_END, GRAVITY_OVERLAY_TICK, TWIN_SHEET_TICK, TWIN_SHEET_SCREEN, REPLICATOR_LAG_TICK, POSE_LAG_TICK, BOXED_IN_TICK,
-            HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BALANCE_VIEW_TICK, BOOT_TICK, G_FORCE_HUD_TICK, RING_STOP_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
+            RIDER_TICKS_TICK, ORBIT_CAMERA_TICK, PHOTO_DEBUG_TICK, PHOTO_MODE_TICK, COMMAND_FILE_TICK, CONTROL_HISTORY_TICK, CAM_CHECK_TICK_START, CAM_CHECK_TICK_END, CAM_CHECK_STAGE, PLAYTEST_RECORDER_TICK, PLAYTEST_RECORDER_FRAME_END, GRAVITY_OVERLAY_TICK, TWIN_SHEET_TICK, TWIN_SHEET_SCREEN, REPLICATOR_LAG_TICK, POSE_LAG_TICK, ACK_HOLD_TICK, BOXED_IN_TICK,
+            HELD_CLIENT_TICK, HELD_STUCK_TICK, BLACK_HOLE_MARK_TICK, BALANCE_VIEW_TICK, BOOT_TICK, G_FORCE_HUD_TICK, CLOSING_ALARM_TICK, RING_STOP_HUD_TICK, ORE_PROSPECTOR_TICK, PER_TICK_TICK_START,
             RELIC_SCANNER_TICK, BODY_CONTROLLER_TICK, FLIGHT_CONTROLLER_TICK, FLIGHT_CONTROLLER_INPUT, FLIGHT_ROLL_TICK_START,
             FLIGHT_ROLL_TICK, G_FORCE_TICK, INVENTORY_CONTROLLER_TICK, LINK_CONTROLLER_TICK, PILOT_TICK_START, PILOT_INPUT,
             REPLICATOR_CONTROLLER_TICK, SENSOR_CONTROLLER_TICK, HUD_MODES_TICK, TETHER_CONTROLLER_TICK, KEY_MOVES_TICK, ACID_DRIZZLE_TICK, ACID_DROP_TICK,

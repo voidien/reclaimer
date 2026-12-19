@@ -92,6 +92,7 @@ src/main/java/com/voidreclaimer/
 ├── compat/act/                   the `holo` module for CogScript (docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md)
 ├── compat/jade/                  Jade tooltips: machine lines, a worn block's condition, hidden finds (only loaded when Jade present)
 ├── compat/hypertube/             Create: Hypertubes, soft: its trip flag read by name, so a body on a trip is carried (api CarriedEntities)
+├── compat/crash/                 other mods that break ship blocks in a crash (Sable: Destructive): a warning at start and to operators, nothing turned off
 ├── gametest/                     GameTests (./gradlew runGameTestServer) + TestPlayers helper
 │   └── <area>/                   one folder per Mission section (tools/mission/sections.json ids: cc, ships, world, held, body, ...) plus debug/; *Bench in perf/; the root keeps only the harness (GameTestPlacementTest)
 └── datagen/                      GatherDataEvent providers (recipes, loot, tags, lang, models)

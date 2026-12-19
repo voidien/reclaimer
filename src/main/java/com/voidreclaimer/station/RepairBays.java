@@ -35,7 +35,7 @@ public final class RepairBays {
 
     /**
      * What each cell holds for the bay at {@code bay}: a cell whose chunk is not loaded is {@link BayShape.Cell#UNKNOWN}, never read, as
-     * {@code getBlockState} would load it (only a chunk loaded now, {@code getChunkNow}, is read). Another Repair Bay on the edges is not this bay's frame: one bay to a box.
+     * {@code getBlockState} would load it (only a chunk loaded now, {@code getChunkNow}, is read). Another Repair Bay stands in for a frame block: two bays may share a face or an edge.
      */
     public static Function<BlockPos, BayShape.Cell> cells(Level level, BlockPos bay) {
         return pos -> {
@@ -50,7 +50,8 @@ public final class RepairBays {
                 return BayShape.Cell.UNKNOWN;
             }
             BlockState state = chunk.getBlockState(pos);
-            return state.is(ModBlocks.REPAIR_BAY_FRAME.get()) ? BayShape.Cell.FRAME : BayShape.Cell.OTHER;
+            return state.is(ModBlocks.REPAIR_BAY_FRAME.get()) ? BayShape.Cell.FRAME
+                    : state.is(ModBlocks.REPAIR_BAY.get()) ? BayShape.Cell.BAY : BayShape.Cell.OTHER;
         };
     }
 
