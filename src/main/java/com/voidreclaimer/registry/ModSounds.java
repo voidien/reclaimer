@@ -38,6 +38,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> AMBIENCE_BLACK_HOLE_CRACKLE = register("ambience_black_hole_crackle");
     /** A launch's rumble, through the pad (launch-rumble). */
     public static final Supplier<SoundEvent> AMBIENCE_LAUNCH_RUMBLE = register("ambience_launch_rumble");
+    /** A crash's crunch (crash damage PR 1, {@code ship/CrashFx}): volume and pitch set by the hit's speed. */
+    public static final Supplier<SoundEvent> CRASH_CRUNCH = register("crash_crunch");
 
     private ModSounds() {}
 
