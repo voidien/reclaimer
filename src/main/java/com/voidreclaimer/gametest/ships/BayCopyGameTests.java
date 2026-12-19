@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -252,6 +253,103 @@ public final class BayCopyGameTests {
                             helper.assertTrue(did != null && did.kind() == BayCopies.Kind.MARKED && did.blocks() == 2, "the hold did not say it marked two: " + facts);
                             helper.assertTrue(copy.isPresent() && copy.get().size() == 12 && copy.get().savedAt() == savedAt[0] && !copy.get().owed(),
                                     "a damaged hold changed the copy: " + facts);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A deck with a sign that reads "VR" (its block given an id, an attachment) and a chest holding a diamond: the clean hold copies the
+     * sign's data, with no attachments, and nothing of the chest's. Both are taken off with no ghost and a corner broken; the next look marks
+     * them from the copy, the sign's ghost carrying its data and the chest's none, and the sign put back in its ghost reads "VR" again
+     * while the chest put back is empty (bay-copy-saved).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCopyPutsBackWhatABlockHeldButNoItems(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_550_008, 120, 8);
+        BlockPos min = pos.offset(-4, -2, -3);
+        BlockPos max = pos.offset(4, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, Blocks.OAK_SIGN.defaultBlockState(), 3);
+                level.setBlock(top.north(), Blocks.CHEST.defaultBlockState(), 3);
+                level.setBlock(top.south(), Blocks.LECTERN.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos sign = middle(deck).above();
+            BlockPos chest = sign.north();
+            // A lectern holds its book outside any Container and is not in Create's safe data, so only the safe-data rule keeps the book out.
+            BlockPos lectern = sign.south();
+            BlockPos corner = middle(deck).south().east();
+            helper.runAfterDelay(5, () -> {
+                Runnable tidy = () -> {
+                    Ghosts.forget(space, id);
+                    BayCopies.forget(space, id);
+                    HeldDecks.removeShipsNear(space, pos, 12);
+                    RepairBayGameTests.clear(space, min, max);
+                };
+                if (!(space.getBlockEntity(sign) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signs)
+                        || !(space.getBlockEntity(chest) instanceof ChestBlockEntity chests)) {
+                    tidy.run();
+                    helper.fail("the deck has no sign or chest at " + sign + ", " + chest);
+                    return;
+                }
+                signs.setText(new net.minecraft.world.level.block.entity.SignText().setMessage(0, Component.literal("VR")), true);
+                signs.setData(com.voidreclaimer.registry.ModAttachments.BLOCK_ID, new UUID(0xB10CL, 0x1DL));
+                chests.setItem(0, new ItemStack(Items.DIAMOND));
+                net.minecraft.world.level.block.LecternBlock.tryPlaceBook(null, space, lectern, space.getBlockState(lectern), new ItemStack(Items.WRITABLE_BOOK));
+                RepairBayBlockEntity bay = bay(space, min, max);
+                Object[] seen = new Object[5];
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenExecute(() -> {
+                            BayCopy copy = BayCopies.of(space, id).orElse(null);
+                            seen[0] = copy == null ? null : copy.data().get(sign.asLong());
+                            seen[1] = copy == null ? "no copy" : copy.data().containsKey(chest.asLong());
+                            seen[4] = copy == null ? "no copy" : (space.getBlockEntity(lectern) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity
+                                    books && books.hasBook()) + " " + copy.data().containsKey(lectern.asLong());
+                            BlockState signState = space.getBlockState(sign);
+                            BlockState chestState = space.getBlockState(chest);
+                            chests.clearContent();
+                            space.setBlock(sign, Blocks.AIR.defaultBlockState(), 3);
+                            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+                            Ghosts.breakLeaving(space, corner, false, null);
+                            BayCopies.taken(space, deck.ship());
+                            Map<BlockPos, CompoundTag> ghosts = Ghosts.raw(space, id);
+                            seen[2] = (ghosts.containsKey(sign) && ghosts.get(sign).contains(Ghosts.BLOCK_DATA)) + " "
+                                    + (ghosts.containsKey(chest) && !ghosts.get(chest).contains(Ghosts.BLOCK_DATA));
+                            // Put back as a repair puts a ghost back, paid from a supply chest beside a pad in the world.
+                            BlockPos pad = min.offset(-3, 0, 0);
+                            space.setBlock(pad, Blocks.STONE.defaultBlockState(), 3);
+                            space.setBlock(pad.above(), Blocks.CHEST.defaultBlockState(), 3);
+                            if (space.getBlockEntity(pad.above()) instanceof ChestBlockEntity supply) {
+                                supply.setItem(0, new ItemStack(signState.getBlock().asItem()));
+                                supply.setItem(1, new ItemStack(chestState.getBlock().asItem()));
+                            }
+                            boolean filled = com.voidreclaimer.helper.RepairWork.fill(space, pad, sign, null)
+                                    && com.voidreclaimer.helper.RepairWork.fill(space, pad, chest, null);
+                            space.setBlock(pad.above(), Blocks.AIR.defaultBlockState(), 3);
+                            space.setBlock(pad, Blocks.AIR.defaultBlockState(), 3);
+                            seen[2] = seen[2] + " " + filled;
+                            String text = space.getBlockEntity(sign) instanceof net.minecraft.world.level.block.entity.SignBlockEntity back
+                                    ? back.getFrontText().getMessage(0, false).getString() : "no sign";
+                            String items = space.getBlockEntity(chest) instanceof ChestBlockEntity back ? String.valueOf(back.isEmpty()) : "no chest";
+                            seen[3] = text + " / chest empty " + items;
+                        })
+                        .thenExecute(() -> {
+                            tidy.run();
+                            CompoundTag signData = (CompoundTag) seen[0];
+                            String facts = "sign data " + signData + ", chest copied " + seen[1] + ", ghosts " + seen[2] + ", put back " + seen[3] + ", lectern (has a book, copied) " + seen[4];
+                            helper.assertTrue(signData != null && signData.toString().contains("VR"), "the copy kept nothing of the sign: " + facts);
+                            helper.assertTrue(!signData.contains("neoforge:attachments"), "the copy kept the sign's attachments: " + facts);
+                            helper.assertTrue(Boolean.FALSE.equals(seen[1]), "the copy kept data of a chest: " + facts);
+                            helper.assertTrue("true false".equals(seen[4]), "the copy kept a lectern's data, its book: " + facts);
+                            helper.assertTrue("true true true".equals(seen[2]), "the ghosts (sign with data, chest without, both filled) read: " + facts);
+                            helper.assertTrue("VR / chest empty true".equals(seen[3]), "put back, the sign and chest read: " + facts);
                         })
                         .thenSucceed();
             });

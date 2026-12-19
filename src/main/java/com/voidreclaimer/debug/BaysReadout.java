@@ -89,8 +89,8 @@ public final class BaysReadout {
             case NO_COPY -> "; taking hold found damage and no copy";
             case SPLIT -> "; taking hold found it lacks more of the copy than it holds (a piece that kept the id in a split?), so marked nothing";
         };
-        return BayCopies.of(level, held).map(copy -> String.format(Locale.ROOT, "Copy: %d blocks, saved at game time %d (%d s ago)%s, block contents not kept%s",
-                copy.size(), copy.savedAt(), (level.getGameTime() - copy.savedAt()) / 20, copy.owed() ? ", blocks still owed" : "", did))
+        return BayCopies.of(level, held).map(copy -> String.format(Locale.ROOT, "Copy: %d blocks, saved at game time %d (%d s ago)%s, %d with block data (never items, fluids or energy)%s",
+                copy.size(), copy.savedAt(), (level.getGameTime() - copy.savedAt()) / 20, copy.owed() ? ", blocks still owed" : "", copy.data().size(), did))
                 .orElse("Copy: none" + did);
     }
 
