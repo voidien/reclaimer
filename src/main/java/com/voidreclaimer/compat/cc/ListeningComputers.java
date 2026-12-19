@@ -156,6 +156,17 @@ public final class ListeningComputers {
         return sent;
     }
 
+    /** The listened-to blocks of {@code level}, counting any whose computers are not yet found gone. */
+    public static List<BlockPos> places(Level level) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (GlobalPos place : LISTENERS.keySet()) {
+            if (place.dimension().equals(level.dimension())) {
+                out.add(place.pos());
+            }
+        }
+        return out;
+    }
+
     /** How many computers are listening to the block at {@code pos}, counting any not yet found gone. */
     public static int count(Level level, BlockPos pos) {
         Set<IComputerAccess> set = LISTENERS.get(GlobalPos.of(level.dimension(), pos.immutable()));
