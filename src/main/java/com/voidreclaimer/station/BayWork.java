@@ -39,6 +39,12 @@ final class BayWork {
     static final int REST_TICKS = 10;
     /** Ticks between looks at whether the work is done: each counts the vessel's worn blocks afresh. */
     static final int DONE_LOOK = 20;
+    /**
+     * Ticks between those looks while nothing was done this hold: such a look can't find the work done (a vessel that came in with nothing
+     * to repair stays held), it only says working or idle, so a big vessel held idle is not walked through every second (bay-idle-census).
+     * New work is still found by the next look for work, every {@link #REST_TICKS}.
+     */
+    static final int IDLE_LOOK = 200;
 
     enum State {
         /** Not looked yet, or nothing can be done now and the vessel's plot is not wholly loaded. */
@@ -61,6 +67,8 @@ final class BayWork {
     /** What was left at the last look at whether it is done; -1 before one. */
     private int left = -1;
     private long doneLooked = Long.MIN_VALUE / 2;
+    /** The looks at whether the work is done this hold (each counts what is left): for tests and readouts. */
+    private int looks;
     private long restUntil = Long.MIN_VALUE / 2;
     /** The bay held nothing since the last tick's work: the next hold starts afresh, even of the same vessel. */
     private boolean released = true;
@@ -130,13 +138,14 @@ final class BayWork {
     private boolean nothingToDo(ServerLevel level, ServerSubLevel ship, long now, Predicate<BlockPos> out) {
         lack = Optional.empty();
         energyShort = 0;
-        if (now - doneLooked < DONE_LOOK) {
+        if (now - doneLooked < (mended + filled > 0 ? DONE_LOOK : IDLE_LOOK)) {
             if (state == State.SHORT) {
                 state = left > 0 ? State.WORKING : State.IDLE;
             }
             return false;
         }
         doneLooked = now;
+        looks++;
         left = RepairWork.left(level, ship, out);
         boolean loaded = plotLoaded(level, ship);
         if (left == 0 && loaded && mended + filled > 0) {
@@ -248,6 +257,7 @@ final class BayWork {
         left = -1;
         doneLooked = Long.MIN_VALUE / 2;
         restUntil = Long.MIN_VALUE / 2;
+        looks = 0;
     }
 
     /** A new hold now, between ticks (a computer's {@code start()}): nothing done, so its status reads afresh at once. */
@@ -281,5 +291,9 @@ final class BayWork {
 
     int skipped() {
         return skipped.size();
+    }
+
+    int looks() {
+        return looks;
     }
 }

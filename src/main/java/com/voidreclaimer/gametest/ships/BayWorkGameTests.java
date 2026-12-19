@@ -270,6 +270,43 @@ public final class BayWorkGameTests {
     }
 
     /**
+     * A whole deck held with nothing to repair is counted once in 150 ticks, not every second (bay-idle-census); a plating broken off it then
+     * is still found and put back, and the bay is done.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void anIdleHoldIsCountedRarelyAndStillFindsNewWork(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_528_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Block plating = plating();
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> level.setBlock(top.east(), plating.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                BlockPos ghost = plot(deck, 1, 0);
+                RepairBayBlockEntity bay = bay(space, pos);
+                chest(space, pos).setItem(0, new ItemStack(plating, 1));
+                bay.energy().receiveEnergy(1_000, false);
+                int[] idle = {-1};
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenIdle(150)
+                        .thenExecute(() -> {
+                            idle[0] = bay.doneLooks();
+                            Ghosts.breakLeaving(space, ghost, false, null);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()
+                                + ", " + BaysReadout.lines(space, Vec3.atCenterOf(pos))))
+                        .thenExecute(() -> {
+                            boolean put = space.getBlockState(ghost).is(plating);
+                            tidy(space, pos, deck);
+                            helper.assertTrue(idle[0] == 1, "the idle hold was counted " + idle[0] + " times in 150 ticks, not once");
+                            helper.assertTrue(put, "the plating broken off during the hold was not put back");
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * Short of what the work takes, the bay says what, on use and to a computer: with nothing to hand the nearest work, a ghost, wants hull
      * plating; given that, it wants the 200 FE a block costs and takes nothing; given 200 FE it puts the ghost back and then wants Metallic
      * dust for the crack; given dust and energy it mends it and is done.
