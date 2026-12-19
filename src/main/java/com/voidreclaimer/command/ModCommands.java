@@ -1013,6 +1013,25 @@ public final class ModCommands {
         return 1;
     }
 
+    /** What a Repair Bay's hold would make of the copy of the ship named {@code name}, or of the nearest ship when it is null; read only. */
+    private static int bayDiff(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        String called = ship.get().getName() == null ? ship.get().getUniqueId().toString() : ship.get().getName();
+        var diff = com.voidreclaimer.station.BayCopies.diff(source.getLevel(), ship.get());
+        if (diff.isEmpty()) {
+            source.sendSuccess(() -> Component.literal(called + " has no copy at a Repair Bay: a bay takes one when it holds the vessel undamaged."), false);
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.debug.BayDiffReadout.lines(called, diff.get());
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return diff.get().copied();
+    }
+
     /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
     private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var ship = debugShip(source, name);
@@ -2256,7 +2275,14 @@ public final class ModCommands {
                                 .then(Commands.literal("hold")
                                         .executes(ctx -> bayHold(ctx.getSource(), com.voidreclaimer.debug.BayTestBox.MARGIN))
                                         .then(Commands.argument("margin", IntegerArgumentType.integer(1, 32))
-                                                .executes(ctx -> bayHold(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "margin"))))))
+                                                .executes(ctx -> bayHold(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "margin")))))
+                                // What a bay's hold would make of a vessel's saved copy now (n1218k-idea-bay-diff; read only).
+                                .then(Commands.literal("diff")
+                                        .executes(ctx -> bayDiff(ctx.getSource(), null))
+                                        .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                                .executes(ctx -> bayDiff(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
                         .then(Commands.literal("clamp").executes(ctx -> {
                             com.voidreclaimer.debug.ClampsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));

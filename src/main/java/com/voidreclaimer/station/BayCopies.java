@@ -265,6 +265,67 @@ public final class BayCopies {
         return out;
     }
 
+    /**
+     * What a hold would make of {@code ship}'s copy now, read only (the owner's Build it on n1218k-idea-bay-diff; {@code debug bay diff}):
+     * of the copy's places, how many the vessel holds a block in, how many are its ghosts already, empty, not loaded, no longer its own, or
+     * of a block whose mod is gone; and of the empty ones, how many a ghost could stand in ({@code reached}) against the room its ghosts
+     * have. Nothing is marked, saved or dropped, and no chunk is loaded.
+     */
+    public record Diff(int copied, int held, int ghosts, int empty, int unloaded, int notIts, int unreadable, int reached, int room, boolean split,
+            boolean owed) {
+        /** The ghosts a hold would leave now. */
+        public int marked() {
+            return split ? 0 : Math.min(reached, Math.max(room, 0));
+        }
+
+        /** The reached places past the room: owed to the next hold. */
+        public int overRoom() {
+            return split ? 0 : Math.max(0, reached - Math.max(room, 0));
+        }
+
+        /** The empty places that reach no block of the vessel: a piece broken off far away, never marked. */
+        public int unreached() {
+            return split ? 0 : empty - reached;
+        }
+    }
+
+    /** {@code ship}'s {@link Diff}, or none when it has no copy. */
+    public static Optional<Diff> diff(ServerLevel level, ServerSubLevel ship) {
+        UUID id = ship.getUniqueId();
+        BayCopy copy = data(level).copies.get(id);
+        if (copy == null) {
+            return Optional.empty();
+        }
+        Set<Long> ghosts = new HashSet<>();
+        Ghosts.places(level, id).forEach(pos -> ghosts.add(pos.asLong()));
+        Map<Long, Optional<UUID>> owners = new HashMap<>();
+        java.util.BitSet usable = readable(level, copy);
+        int held = 0, ghosted = 0, empty = 0, unloaded = 0, notIts = 0, unreadable = 0;
+        for (int i = 0; i < copy.size(); i++) {
+            long place = copy.places()[i];
+            if (ghosts.contains(place)) {
+                ghosted++;
+                continue;
+            }
+            switch (cell(level, id, place, owners)) {
+                case BLOCK -> held++;
+                case EMPTY -> {
+                    if (usable.get(copy.states()[i])) {
+                        empty++;
+                    } else {
+                        unreadable++;
+                    }
+                }
+                case UNLOADED -> unloaded++;
+                case NOT_ITS -> notIts++;
+            }
+        }
+        int room = Config.BLOCK_WEAR_MOST_GHOSTS.get() - ghosts.size();
+        BayCopy.Missing all = BayCopy.missing(copy, place -> cell(level, id, place, owners), ghosts, Integer.MAX_VALUE, usable::get);
+        return Optional.of(new Diff(copy.size(), held, ghosted, empty, unloaded, notIts, unreadable, all.blocks().size(), room, all.split(),
+                copy.owed()));
+    }
+
     /** What {@code place} of vessel {@code id} holds now, never loading a chunk. */
     private static BayCopy.Cell cell(ServerLevel level, UUID id, long place, Map<Long, Optional<UUID>> owners) {
         BlockPos pos = BlockPos.of(place);
