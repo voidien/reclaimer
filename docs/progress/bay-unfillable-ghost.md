@@ -8,5 +8,5 @@ A fix of the known issue `bay-work-unfillable-ghost-working` (crash plan PR 8's 
 - No saved data, packet, event or config change.
 
 Tests: GameTest `BayWorkGameTests.theBayIsDoneWithoutGhostsItCanNotReach` (an arm of three platings lost, the middle ghost made an end gateway's: the plating beside the hull put back, the bay done, the two past it still ghosts; the one it can't place lies beside the one it puts back, so a search stepping through it is caught).
-Faults: 2 in `~/Projects/reclaimer-audit/solo-1218/bay-unfillable-ghost/faults.txt` (the reach ignored; the search stepping through ghosts it can't place), caught.
+Faults: 2 in `~/Projects/reclaimer-audit/solo-1218/bay-unfillable-ghost/faults.txt` (the reach ignored; ghosts Create can't place counted as a way through), caught.
 Not seen in a client: no text or picture changes but the CC help line.
