@@ -2,6 +2,17 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-19: 8 answers
+
+- `n1219b-q-copy-safe-data` What a bay's copy keeps of a block: Create's survival-safe data, as a schematicannon prints it: **Keep: Create's safe data (recommended)** Kept as built.
+- `n1219b-da-start-too-fast` The Repair Bay's CC <code>start()</code> answers <code>too_fast</code> when the vessel inside is over the capture speed: **Keep: too_fast (recommended)** Kept as built.
+- `n1219b-da-copy-crash-ghost-data` A crash-broken block's own ghost gets no data from the bay's copy: **Keep (recommended)** Kept as built.
+- `n1219b-da-capture-no-status` A bay with only a too-fast vessel inside reads <code>formed</code>, no new status: **Keep (recommended)** Kept as built.
+- `n1219b-da-short-event-api` Running short is a new API event, <code>RepairBayEvent.WentShort</code>, told to CC as <code>repair_bay_short</code>: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-on-ship-gone-text` The <code>on_ship</code> status stays, now only for a bay left in a removed vessel's plot: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-carrier-jump` A carrier whose bay holds a vessel can't jump or cross the portal: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-carrier-mass` A vessel held in a carrier's Repair Bay is felt by the carrier: its thrust moves both: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-19: 88 answers
 
 - `n1219a-da-bay-idle-look` Repair Bay: an idle hold is counted every 10 seconds: **Keep (recommended)** Kept as built.
