@@ -87,7 +87,6 @@ public final class BaysReadout {
             case SAVED -> "; taking hold saved it";
             case MARKED -> "; taking hold marked " + copied.blocks() + " missing blocks as ghosts";
             case NO_COPY -> "; taking hold found damage and no copy";
-            case TOO_BIG -> "; taking hold found " + copied.blocks() + " blocks, over repairBay.mostCopyBlocks";
             case SPLIT -> "; taking hold found it lacks more of the copy than it holds (a piece that kept the id in a split?), so marked nothing";
         };
         return BayCopies.of(level, held).map(copy -> String.format(Locale.ROOT, "Copy: %d blocks, saved at game time %d (%d s ago)%s, block contents not kept%s",

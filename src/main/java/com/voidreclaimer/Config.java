@@ -157,7 +157,6 @@ public final class Config {
     public static final ModConfigSpec.IntValue REPAIR_BAY_BLOCKS_PER_SECOND;
     public static final ModConfigSpec.IntValue REPAIR_BAY_FE_PER_BLOCK;
     public static final ModConfigSpec.IntValue REPAIR_BAY_FE_BUFFER;
-    public static final ModConfigSpec.IntValue REPAIR_BAY_MOST_COPY_BLOCKS;
     public static final ModConfigSpec.IntValue ANCHOR_MAX_BLOCKS;
     public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
@@ -903,8 +902,6 @@ public final class Config {
                 .defineInRange("fePerBlock", 200, 0, 1_000_000);
         REPAIR_BAY_FE_BUFFER = BUILDER.comment("Forge Energy a Repair Bay holds. What it lacks for a block it draws from the batteries touching it.")
                 .defineInRange("feBuffer", 16_000, 1, 100_000_000);
-        REPAIR_BAY_MOST_COPY_BLOCKS = BUILDER.comment("The most blocks of a vessel a Repair Bay keeps a copy of, so pieces that broke off can be put back (the copy is taken when the bay takes hold of the vessel with no ghosts and no cracks). A bigger vessel gets no copy, and an older one of it is dropped. As a Station Core's maxBlocks; 0 keeps no copies.")
-                .defineInRange("mostCopyBlocks", 50_000, 0, 1_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");
