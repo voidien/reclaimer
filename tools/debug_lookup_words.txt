@@ -135,3 +135,5 @@ race: synclag
 uninstall: unreadable gone
 crash-safe: outboxes
 cc: withoutcc computercraft
+flare: weather storm sun
+solar: weather sun
