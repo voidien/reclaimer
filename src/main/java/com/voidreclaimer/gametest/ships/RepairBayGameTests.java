@@ -75,8 +75,8 @@ public final class RepairBayGameTests {
 
     /**
      * A bay saved formed whose frame runs on into a chunk that is not loaded keeps its state, and looking loads no chunk. The bay stands on
-     * the last block of the chunk two east of the test's forced one, the last its ticket keeps loaded, so its frame's first edge runs
-     * straight into the next. Setting a block can load the chunk beside it for a moment (an update that reads across), so the test waits
+     * the last block of the chunk two east of the test's forced one, the last its ticket keeps loaded, so its box's west face is all that is loaded
+     * and its frame runs straight into the next chunk. Setting a block can load the chunk beside it for a moment (an update that reads across), so the test waits
      * until that one is gone again before it looks.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
@@ -93,6 +93,14 @@ public final class RepairBayGameTests {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), quiet);
             }
             level.setBlock(bayPos, ModBlocks.REPAIR_BAY.get().defaultBlockState(), quiet);
+            // The saved box's west face, a 3 x 3 ring, is all of it that lies in the loaded chunk: a gap there would unform the bay.
+            for (int y = 0; y <= 2; y++) {
+                for (int z = 0; z <= 2; z++) {
+                    if ((y != 1 || z != 1) && (y != 0 || z != 0)) {
+                        level.setBlock(bayPos.offset(0, y, z), ModBlocks.REPAIR_BAY_FRAME.get().defaultBlockState(), quiet);
+                    }
+                }
+            }
             RepairBayBlockEntity bay = (RepairBayBlockEntity) level.getBlockEntity(bayPos);
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(loaded(level, bayPos) && !loaded(level, unloaded),
@@ -106,9 +114,12 @@ public final class RepairBayGameTests {
                         bay.recheck();
                         helper.assertTrue(bay.isFormed(), "a bay partly unloaded unformed: " + bay.status() + " at " + bay.at());
                         helper.assertTrue(bay.status() == RepairBayBlockEntity.Status.UNLOADED, "status " + bay.status());
-                        helper.assertTrue(unloaded.equals(bay.at()), "the cell not loaded is said to be " + bay.at());
+                        helper.assertTrue(bay.at() != null && bay.at().getX() > bayPos.getX() && !loaded(level, bay.at()),
+                                "the cell not loaded is said to be " + bay.at());
                         helper.assertTrue(!loaded(level, unloaded), "looking loaded the chunk at " + unloaded);
-                        level.setBlock(bayPos, Blocks.AIR.defaultBlockState(), quiet);
+                        for (BlockPos pos : BlockPos.betweenClosed(bayPos, bayPos.offset(0, 2, 2))) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), quiet);
+                        }
                     })
                     .thenSucceed();
         });
