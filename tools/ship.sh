@@ -525,17 +525,23 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
         elif [ ! -f "$look_dir/manifest.json" ]; then
             echo "warning: this branch touches client rendering or assets ($look_list), but $look_dir holds no look baseline, so the look check is skipped (record one: tools/heavy.sh tools/client-test/look-regress.sh record)" >&2
         else
-            local look_key look_status=0
+            local look_key look_status=0 look_only=()
+            # A branch whose client files are all listed screens shoots only their looks (n1219b-idea-look-narrow; tools/look_guard.py narrow).
+            mapfile -t look_only < <(python3 -B tools/look_guard.py narrow origin/main || true)
             # The key is the src/ tree and the look tools' own: a fix to the look check (look-gui-scale, 2026-12-19) must not reuse a result it made wrong.
-            look_key=$(git rev-parse HEAD:src 2>/dev/null) && look_key="$look_key $(git rev-parse HEAD:tools/client-test 2>/dev/null)"
+            look_key=$(git rev-parse HEAD:src 2>/dev/null) && look_key="$look_key $(git rev-parse HEAD:tools/client-test 2>/dev/null)${look_only[*]:+ only ${look_only[*]}}"
             mkdir -p "$look_cache"
             if [ -n "$look_key" ] && [ "$(cat "$look_cache/key" 2>/dev/null)" = "$look_key" ] && [ -f "$look_cache/status" ]; then
                 look_status=$(cat "$look_cache/status")
                 echo "look check: this src/ was checked already (status $look_status): $look_cache/report.txt" >&2
             else
-                echo "look check: this branch touches client rendering or assets ($look_list): tools/client-test/look-regress.sh check (about 16 minutes)" >&2
+                if [ ${#look_only[@]} -gt 0 ]; then
+                    echo "look check: this branch touches only listed screens ($look_list): tools/client-test/look-regress.sh check ${look_only[*]}" >&2
+                else
+                    echo "look check: this branch touches client rendering or assets ($look_list): tools/client-test/look-regress.sh check (about 16 minutes)" >&2
+                fi
                 rm -f "$look_cache/key" "$look_cache/status"
-                tools/client-test/look-regress.sh check > "$look_cache/check.log" 2>&1 || look_status=$?
+                tools/client-test/look-regress.sh check "${look_only[@]}" > "$look_cache/check.log" 2>&1 || look_status=$?
                 if [ "$look_status" -le 1 ] && [ -f build/look-regress/report.txt ]; then
                     rm -rf "$look_cache/current"
                     cp build/look-regress/report.txt "$look_cache/report.txt" && cp -r build/look-regress/current "$look_cache/current" \

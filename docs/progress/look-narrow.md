@@ -1,0 +1,8 @@
+## Tooling: look-narrow (2026-12-19, solo 12-19b; the owner's "Build it" on n1219b-idea-look-narrow)
+- `tools/look_guard.py narrow [BASE]`: when every file that makes the look check due is a screen on its short written list (`SCREENS`), it prints that screen's looks, and `tools/ship.sh` runs `tools/client-test/look-regress.sh check` on them alone (a bare screen name takes its states too) instead of all 135 looks (about 16 minutes). Any other due file (a shared class, an asset, lang, a screen off the list) gives the whole check, as before. The narrowed looks are part of the result's key, so a narrowed result is never reused for a whole check.
+- The list holds only screens no other class under `client/` names (checked with a grep on 2026-12-19): artificial mass, backup core, matter extractor, Repair Bay, shell picker. The Replicator, the idea's own example, is left out: other screens use its `ItemHit` and `Start`, so a change to it can move their looks.
+- Tests: `tools/test_ship.sh` (a branch of two listed screens shoots only their two looks; one listed screen and one off the list shoots every look). 2 of 2 faults caught (narrowing always off; narrowing that ignores a file off the list).
+- Not seen in a client: a tool change; the look check's own runs are unchanged.
+
+## Decisions pending (for the owner)
+- (n1219b-da-look-narrow-list) Which screens the narrowed look check trusts: only the five no other client class names; the Replicator and every shared screen keep the whole check. Decided alone (a tool), yours to undo: a longer list (the Replicator with the looks that use its parts) would save more ships, at the risk of missing a look.
