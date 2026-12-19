@@ -159,6 +159,7 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
+- (n1219b-idea-look-narrow) **`tools/ship.sh`'s look check could shoot only the screens a branch can change.** detail-box-repeat changed one method of `ReplicatorScreen` and the text of its detail box, yet the check shot all 135 looks (about 16 minutes, the whole machine held), of which one is the Replicator's. When every file `tools/look_guard.py due` names is one screen class with a `/vrphoto screen` twin (and nothing shared, such as `CutLines` or a HUD class), the ship could pass that screen's name as `look-regress.sh check PATTERN`, which exists already, and run the whole set on any other change. It would cut such ships by about 12 minutes; the risk is a screen class that draws another's parts, so the map from class to look names would be a short written list, with the full check its fallback. Later recommended: it is a tool, and the full check is the safe default.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -9762,6 +9763,10 @@ Known issues: none.
 - Tests: `WhatItIsRepeatTest` (5: a repeated sentence goes; a repeated clause goes and the rest gets a capital; a clause stays before a join or a scrap; a description with no repeat is kept word for word and one with nothing more is empty; over every block in en_us.json, each box keeps an end of its description, at least 10 are cut, and the Repair Bay's starts "Built in open space or aboard a vessel.").
 - Faults (`tools/fault.py`, 4): the join guard gone; the fewest words left at 0; nothing counted as a repeat; the whole-sentence step gone.
 - Client look: in the headless client (1280 x 720, GUI scale 2, Blocks tab, Repair Bay selected with too little dust), the box shows the price, the amber "Needs more" line, the white line "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side." and under it, dim, "Built in open space or aboard a vessel. Put it on one edge of a box…", no longer the line's opening again. Its next sentence still says much of the line's second in other words; only an opening the line holds word for word goes.
+- Known issues: none.
+
+## Idea: a narrower look check for one screen's change (`idea-look-narrow`)
+- No code: an idea from detail-box-repeat's ship, for the owner.
 - Known issues: none.
 
 ## Phases
