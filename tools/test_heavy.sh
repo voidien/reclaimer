@@ -357,8 +357,12 @@ start=$SECONDS
 out=$(bash "$heavy" --wait "$tmp/wq.log" 1); check "--wait on a queued job exits 0" 0 $?
 check "it says queued, with its place, and what is ahead (the job at the lock)" 1 \
     "$(grep -cE '^queued, position 1 of 1 \(ahead: the lock is held by pid [0-9]+, in .*: bash -c touch ' <<< "$out")"
+check "and when it starts, as --queue guesses it" 1 \
+    "$(grep -cE '\); starts (about|no sooner than) ' <<< "$out")"
 check "it waited about the time it was given, not longer" yes "$([ $((SECONDS - start)) -le 2 ] && echo yes || echo no)"
-check "by process id it says the same" "$out" "$(bash "$heavy" --wait "$queued" 1)"
+# The start guess is a clock reading ("in 2s", then "now"), so the two calls are compared without it.
+check "by process id it says the same" "$(sed 's/; starts .*//' <<< "$out")" \
+    "$(bash "$heavy" --wait "$queued" 1 | sed 's/; starts .*//')"
 check "and joined no queue: the tickets are the same" "$tickets_before" "$(ls "$tmp/heavy.lock.queue" | tr '\n' ' ')"
 check "and the lock is still the other job's" 1 "$(bash "$heavy" --queue | grep -c '^lock: *HELD')"
 wait "$queued"; wait
