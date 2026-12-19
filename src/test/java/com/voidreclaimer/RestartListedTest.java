@@ -40,33 +40,10 @@ class RestartListedTest {
     /**
      * A save of the level's data that does not wait for the disk: {@code getDataStorage().save()} hands the writes to NeoForge's saving
      * thread, and {@code level.save(null, false, false)} likewise; a crash right after can lose them ({@code RestartTests.saveLevelData}).
+     * {@code level.save(null, true, false)} is not bare: with {@code flush}, NeoForge's {@code ServerLevel.save} ends in
+     * {@code IOUtilities.waitUntilIOWorkerComplete()}, after the chunk and entity writes that flush waits for (restart-bare-flush).
      */
-    private static final Pattern BARE_SAVE = Pattern.compile("getDataStorage\\(\\)\\s*\\.\\s*save\\s*\\(|\\.save\\s*\\(\\s*null\\s*,");
-    /**
-     * The first halves that saved bare before the check came (known issue bare-saves-in-restart-tests): each is moved to
-     * {@code RestartTests.saveLevelData} on its own, checked that it still keeps what it saved, and taken off this list. A name here that no
-     * longer saves bare fails the check too, so the list only shrinks.
-     */
-    private static final Set<String> SAVED_BARE_BEFORE = Set.of(
-            "aCrateThatCameDownIsNotCaughtAgain",
-            "aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsCharged",
-            "aCrateThatCrashedBesideAFullCatcherIsNotCaughtOnceItHasRoom",
-            "aDroneOutboxOutlivesACrash",
-            "aDroneRowOutlivesACrash",
-            "aFlownDroneOutlivesACrash",
-            "aHopFromADroneOutlivesACrash",
-            "aHopOutlivesACrash",
-            "aKilledShellStaysAWreckAfterACrash",
-            "aMainBodysWreckSalvagedInPartDriftsOnAfterACrash",
-            "aNewerShellWinsAClash",
-            "aSalvagedOldWreckIsNotDoubled",
-            "aSalvagedSavedWreckIsNotDoubled",
-            "aSalvagedWreckIsNotDoubledByACrash",
-            "aScrappedShellStaysAWreckAfterACrash",
-            "aShellTheEdgeTookStaysGoneAfterACrash",
-            "aStuckDroneBodysThingsOutliveACrash",
-            "anOldCopyIsRecovered",
-            "anOldShellGoesAfterACrash");
+    private static final Pattern BARE_SAVE = Pattern.compile("getDataStorage\\(\\)\\s*\\.\\s*save\\s*\\(|\\.save\\s*\\(\\s*null\\s*,\\s*false\\b");
     private static final Pattern CRASH_CALL = Pattern.compile("(?<![\\w.])crash\\s*\\(|\\bRestartTests\\.(crash|unloadOnly)\\s*\\(");
 
     private static Path root() {
@@ -280,7 +257,8 @@ class RestartListedTest {
     }
 
     /**
-     * A first half saves the level's data with {@code RestartTests.saveLevelData}, which waits for the disk, never with a bare
+     * A first half saves the level's data with {@code RestartTests.saveLevelData} or a flushing {@code level.save(null, true, false)},
+     * which wait for the disk, never with a bare
      * {@code getDataStorage().save()} or {@code level.save(null, false, false)}, whose writes a crash right after can lose (the owner's
      * "Build it" on n1209n-idea-bare-save-check; restart-save-waits).
      */
@@ -298,12 +276,8 @@ class RestartListedTest {
                 }
             }
         }
-        Set<String> added = new TreeSet<>(bare);
-        added.removeAll(SAVED_BARE_BEFORE);
-        assertTrue(added.isEmpty(), "their first half saves the level's data without waiting for the disk: use RestartTests.saveLevelData(level) " + added);
-        Set<String> moved = new TreeSet<>(SAVED_BARE_BEFORE);
-        moved.removeAll(bare);
-        assertTrue(moved.isEmpty(), "no longer save bare (or are gone): take them off SAVED_BARE_BEFORE " + moved);
+        assertTrue(bare.isEmpty(), "their first half saves the level's data without waiting for the disk: use RestartTests.saveLevelData(level) "
+                + "or level.save(null, true, false) " + bare);
     }
 
     @Test
@@ -314,6 +288,7 @@ class RestartListedTest {
                     void bBeforeRestart(Helper h) { RestartTests.saveLevelData(level); RestartTests.crash(); }
                     void cBeforeRestart(Helper h) { keep(h); }
                     void dBeforeRestart(Helper h) { player.save(tag); }
+                    void eBeforeRestart(Helper h) { space.save(null, true, false); RestartTests.crash(); }
                     private void keep(Helper h) { level.save(null, false, false); }
                 }
                 """;
@@ -321,6 +296,7 @@ class RestartListedTest {
         assertFalse(savesBare(source, "bBeforeRestart"), "RestartTests.saveLevelData, which waits");
         assertTrue(savesBare(source, "cBeforeRestart"), "level.save(null, false, false) one call down");
         assertFalse(savesBare(source, "dBeforeRestart"), "an entity's save, which is not the level's");
+        assertFalse(savesBare(source, "eBeforeRestart"), "level.save(null, true, false), whose flush waits for NeoForge's saving thread");
     }
 
     @Test
