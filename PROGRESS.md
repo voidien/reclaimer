@@ -160,6 +160,7 @@ From the agents' reads; none built.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1219b-idea-bay-needs-cc) **A Repair Bay's "needs" list in CC: every block and item the work still wants.** `getStatus` names only the first lack; a list would let a CC program fetch the lot at once. From the copy-saved review. Later recommended: the bay works without it.
+- (n1219b-idea-summary-count-drift) **A section summary's 7-day count goes stale with no word from `due`.** Tooling's paragraph, kept at 15:00 saying 154 changes landed in the 7 days, was refused by `tools/mission/summaries.py check` minutes later (153: a 12-12 merge left the window), while `due` and `tools/stretch-status.sh` said nothing was due; `due` skips moved counts on purpose (`test_due_names_a_section_after_a_new_merge_in_it_only`), so nothing will ask for a new one. Have the 7- and 30-day sentences name a fixed span ("from 12 to 19 December"), or let `due` list a paragraph `check` refuses. Later recommended: Mission's tools wait while Mission is paused (2026-12-05). (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -306,6 +307,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1219b-da-spot-defaults) Decided alone (a tool): spots start at 1,524,000, step 1,000, keep 500 blocks from any written number of 10,000 or more, and are held 3 days. Yours to undo.
 - (n1219b-da-short-event-api) The event goes through a new API event, `RepairBayEvent.WentShort`, as every other CC event does (an addon can hear it too); the same want is told again only after 20 ticks of work without going short, so a trickle-fed bay tells it once. Undo: a CC-only event, or a different quiet time.
 - (n1219b-da-mute-lets-chat) Decided alone (a debug tool): a muted client still sends chat and commands, so a test can drive the server meanwhile; everything else is dropped, not held. Undo: drop chat too.
+- (n1219b-da-restart-bare-flush) Closed the bare-save known issue by narrowing the reader, not by moving 19 tests to `RestartTests.saveLevelData`: they already wait (a flushing save joins NeoForge's IO worker), and moving them would add a disk check they don't need. Decided alone (tests).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9740,6 +9742,20 @@ Known issues: none.
 - The probe un-parked: `chunk-reload-keep` fixed the harness fault behind `chunk-reload-probe` (our own `GameTestChunkSaveMixin` skipped every chunk save on a local run), so the parked branch is deleted from the remote.
 - Looked for more approved work before the wrap-up: the open "Build it" lines left in `docs/approved-ideas.md` are held by the owner's answers (i021, n1117a-turn-chain-fuzz), wait on Mission (n1207a-workflow-tools) or on data (n1207a-lookup-feedback: `build/lookup-misses.txt` holds 3 misses, "bay", "flare" and "waypoint", and all three match a row now, so there are no synonyms to add yet); the debug-tools backlog's open lines are all Later.
 - Tests: none new; docs only.
+
+## Restart tests: a flushing save is not a bare one (`restart-bare-flush`, tests only)
+- Known issue `bare-saves-in-restart-tests` closed, and its file deleted: all 19 first halves it listed save with `level.save(null, true, false)`, and none has the race it named. NeoForge's `ServerLevel.save` ends, when `flush` is set, in `IOUtilities.waitUntilIOWorkerComplete()`, the same worker `SavedData.save` hands its write to (`IOUtilities.withIOWorker`), after `saveLevelData()` and the chunk and entity writes that flush waits for (read in the NeoForge 21.1.265 sources). `RestartListedTest`'s reader matched any `.save(null,` and so listed them as bare.
+- `RestartListedTest.BARE_SAVE` now matches `getDataStorage().save()` and `.save(null, false` only, the two forms the owner's rule names (n1209n-idea-bare-save-check). The grandfather list `SAVED_BARE_BEFORE` is gone, since nothing is left on it: any first half that saves bare now fails the check by name.
+- `theBareSaveReaderFindsOneOnTheWay` gained a case: a first half with `space.save(null, true, false)` is not bare.
+- No GameTest changed, so no restart pair was run: the 19 tests are as they were.
+- Tests: `RestartListedTest` (fastTest). Faults (`tools/fault.py`, 3): the old broad pattern (the 19 come back as bare); a reader blind to `flush=false` (the reader's own `level.save(null, false, false)` case); and `aFlownDroneOutlivesACrash`'s first half switched to `space.save(null, false, false)` (the check names it).
+- Known issues: none new. Deleted: `docs/known-issues/bare-saves-in-restart-tests.md` (`bare-save-check`, 2026-12-10).
+
+## Wrap-up of the 12-19b stretch, last part (`wrap-1219d`, docs only)
+- The fold of the last notes: restart-bare-flush (the bare-save known issue closed) and this one; the full CI record on 6270e639f (ci-record-1219f).
+- Section summaries: 17 kept, 0 refused at the store (summarize[haiku-low]); `summaries.py check` minutes later refused Tooling's (its 7-day count read 154, the records 153 once a 12-12 merge left the window), while `due` listed nothing: the idea below.
+- The wikis (Reclaimer's Handbook, the CC wiki) rebuilt and updated over their own pages; the unused GameTest spots this stretch held (11) let go.
+- Tests: none new; docs only. Ref: n1219b-idea-summary-count-drift.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
