@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-19: 1 idea(s)
+
+### Built
+
+- (n1219b-idea-bay-needs-cc) **A Repair Bay's "needs" list in CC: every block and item the work still wants.** `getStatus` names only the first lack; a list would let a CC program fetch the lot at once. From the copy-saved review. Later recommended: the bay works without it.
+  - *Moved 2026-12-19 from "Ideas for the owner":* the owner's answer on the Running page (`n1219b-idea-bay-needs-cc`): A Repair Bay's "needs" list in CC: every block and item the work still wants: **Build it** Built in bay-needs-cc (9c48d5794): the Repair Bay's `getNeeds()`.
+
 ## Moved 2026-12-18: 1 idea(s)
 
 ### Built

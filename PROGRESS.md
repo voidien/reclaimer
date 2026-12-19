@@ -159,8 +159,6 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
-- (n1219b-idea-bay-needs-cc) **A Repair Bay's "needs" list in CC: every block and item the work still wants.** `getStatus` names only the first lack; a list would let a CC program fetch the lot at once. From the copy-saved review. Later recommended: the bay works without it.
-- (n1219b-idea-summary-count-drift) **A section summary's 7-day count goes stale with no word from `due`.** Tooling's paragraph, kept at 15:00 saying 154 changes landed in the 7 days, was refused by `tools/mission/summaries.py check` minutes later (153: a 12-12 merge left the window), while `due` and `tools/stretch-status.sh` said nothing was due; `due` skips moved counts on purpose (`test_due_names_a_section_after_a_new_merge_in_it_only`), so nothing will ask for a new one. Have the 7- and 30-day sentences name a fixed span ("from 12 to 19 December"), or let `due` list a paragraph `check` refuses. Later recommended: Mission's tools wait while Mission is paused (2026-12-05). (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -295,11 +293,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-ab-settle) 2 s settle after each swap before measuring, then ab_swap's random 0 to 5 s jitter (`VR_AB_SETTLE` changes it): a swap stalls a few frames, and the jitter already kept periodic costs from falling on one side.
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
-- (n1219b-da-bay-hold-args) Decided alone (a debug tool): `debug bay hold [margin]` takes the nearest vessel and a margin (default 2), not a place. Undo: a place argument for the bay.
-- (n1219b-da-tripwire-goes-on) Decided alone: an error in crash code is caught and the game goes on (before, it stopped the server's tick), since the trip-wire must catch to count. Undo: throw it on after counting, as the GameTest server does.
-- (n1219b-da-spot-defaults) Decided alone (a tool): spots start at 1,524,000, step 1,000, keep 500 blocks from any written number of 10,000 or more, and are held 3 days. Yours to undo.
-- (n1219b-da-mute-lets-chat) Decided alone (a debug tool): a muted client still sends chat and commands, so a test can drive the server meanwhile; everything else is dropped, not held. Undo: drop chat too.
-- (n1219b-da-restart-bare-flush) Closed the bare-save known issue by narrowing the reader, not by moving 19 tests to `RestartTests.saveLevelData`: they already wait (a flushing save joins NeoForge's IO worker), and moving them would add a disk check they don't need. Decided alone (tests).
+- (n1219b-q-needs-shape) `getNeeds()`'s shape, taken as the safest default: its name; `items` and `dust` keyed by id, each `{need, have, short}`; `energy` counted for every step left though the bay is fed as it works; nil when the bay holds no vessel. API, so a question: Keep, or say what to change.
+- (n1219b-da-detail-box-cut) How the detail box cuts a repeat: sentences first, then opening clauses, with the join and five-word guards, the tooltip kept whole. Decided alone (wording and layout): dropping whole sentences only missed the Repair Bay, and unguarded clause cuts left lines starting "But" and "And". Keep, or Undo it.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9748,6 +9743,26 @@ Known issues: none.
 - Section summaries: 17 kept, 0 refused at the store (summarize[haiku-low]); `summaries.py check` minutes later refused Tooling's (its 7-day count read 154, the records 153 once a 12-12 merge left the window), while `due` listed nothing: the idea below.
 - The wikis (Reclaimer's Handbook, the CC wiki) rebuilt and updated over their own pages; the unused GameTest spots this stretch held (11) let go.
 - Tests: none new; docs only. Ref: n1219b-idea-summary-count-drift.
+
+## Repair Bay: the whole bill in CC (`bay-needs-cc`)
+- New CC function on the Repair Bay, `getNeeds()`: everything the rest of the work on the held vessel wants against what is to hand now, or nil when the bay holds none. `vessel`; `items` (by item id) and `dust` (by kind), each `{need, have, short}`; `energy` `{need, have, short}` in Forge Energy (`fePerBlock` for every step left, against what the bay stores); the counts `ghosts`, `unloaded`, `notFromItems`, `cracks`, `stages` and `steps`; and `enough`. `getStatus`'s `lack` names only the first thing short, so a program can now fetch the lot at once. It reads the same `RepairWork.Bill` as `debug bay bill` (bay-bill, 7bcb70921).
+- The table is built in `compat/cc/BayNeeds` (no CC class there, so a unit test builds it); `RepairBayPeripheral.getNeeds` hands it the bay's bill, `fePerBlock` and stored energy. Dust is rounded to four places (0.45, not a float's 0.44999998), and less than 0.0001 short counts as none.
+- Docs: `docs/CC_PERIPHERALS.md`, the ROM help (`help vr/repair-bay`, the index by `tools/cc_wiki.py --rom`), and the bay-cc item of the plan in `docs/design/ships-and-stations.md`.
+- Closes: n1219b-idea-bay-needs-cc
+- Tests: `BayNeedsTest` (3: every item, dust kind and the energy with what is short; enough only when nothing is short; an unnamed vessel and nothing left). `BayBillGameTests.aHeldVesselsBillIsItsItemsDustAndEnergyAgainstWhatIsToHand` now also reads `getNeeds` on its held, energy-short bay: one plating had, the energy short by the steps' FE less what is stored, not enough.
+- Faults (`tools/fault.py`, 4): an item short not clearing `enough`; the energy never short; the dust never short; the peripheral handing the bay's most FE instead of what it stores (the GameTest).
+- Not seen in a client: a CC program reading `getNeeds` on a real computer (the GameTest calls the peripheral's method directly, as `BayCCGameTests` does); the help page was checked by `tools/cc_wiki.py --check`.
+- Known issues: none.
+
+## Replicator: the detail box says a thing once (`detail-box-repeat`)
+- Under the line that says what a block is, the Replicator's detail box now leaves out the opening of the description that only repeats it. Each opening sentence whose words the line holds in a row goes, then each opening clause (to a comma, colon or semicolon) the line holds, unless leaving it out would start its sentence with "and", "but", "or", "so", "then", "yet" or "nor", or leave under five words of it (so no "But it needs no fuel…" and no lone "Named after the core."). What is left starts with a capital; a description the line says all of is not drawn. Only words the line above already says go, so nothing new is lost, and the design row's tooltip keeps the description whole.
+- The Repair Bay, the case the idea named, now reads "Built in open space or aboard a vessel. …" under its line, not the line's opening again. Over en_us.json, 12 or so of the 43 blocks with a line lose a repeat; the Swarm Dish's description is all repeat and goes.
+- `replicator/WhatItIs.unrepeated` (pure), used by `ReplicatorScreen.renderDetail`. Docs: the "What a block is" item in `docs/design/ui.md`.
+- Closes: n1219b-idea-detail-box-repeat
+- Tests: `WhatItIsRepeatTest` (5: a repeated sentence goes; a repeated clause goes and the rest gets a capital; a clause stays before a join or a scrap; a description with no repeat is kept word for word and one with nothing more is empty; over every block in en_us.json, each box keeps an end of its description, at least 10 are cut, and the Repair Bay's starts "Built in open space or aboard a vessel.").
+- Faults (`tools/fault.py`, 4): the join guard gone; the fewest words left at 0; nothing counted as a repeat; the whole-sentence step gone.
+- Client look: in the headless client (1280 x 720, GUI scale 2, Blocks tab, Repair Bay selected with too little dust), the box shows the price, the amber "Needs more" line, the white line "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side." and under it, dim, "Built in open space or aboard a vessel. Put it on one edge of a box…", no longer the line's opening again. Its next sentence still says much of the line's second in other words; only an opening the line holds word for word goes.
+- Known issues: none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

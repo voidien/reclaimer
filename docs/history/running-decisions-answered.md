@@ -2,6 +2,20 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-19: 11 answers
+
+- `n1219b-idea-summary-count-drift` A section summary's 7-day count goes stale with no word from <code>due</code>: **Later (recommended)** Left for later (docs/approved-ideas.md).
+- `n1219b-idea-detail-box-repeat` The Replicator's detail box says a block's opening words twice: **Build it** Built in detail-box-repeat (31fcb5662): the detail box leaves out the opening a description repeats of the line above.
+- `n1219b-idea-bay-needs-cc` A Repair Bay's "needs" list in CC: every block and item the work still wants: **Build it** Built in bay-needs-cc (9c48d5794): the Repair Bay's `getNeeds()`.
+- `n1219b-da-restart-bare-flush` The bare-save known issue closed by narrowing the check: the 19 restart tests it listed already wait for the disk: **Keep (recommended)** Kept as built.
+- `n1219b-da-chunk-reload-keep` A GameTest that reloads a chunk within itself now keeps the chunk's blocks on every run: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-bill` <code>debug bay bill</code> built under the standing yes: everything a holding Repair Bay's work still wants (items, dust, energy) against what is to hand: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-datacheck` <code>debug bay datacheck [ship]</code> built under the standing yes: which block data a vessel's copy keeps, whether each would load, any holding items: **Keep (recommended)** Kept as built.
+- `n1219b-da-mute-lets-chat` A muted test client still sends chat and commands: **Keep (recommended)** Kept as built.
+- `n1219b-da-bay-hold-args` <code>debug bay hold [margin]</code> takes the nearest vessel and a margin: **Keep (recommended)** Kept as built.
+- `n1219b-da-tripwire-goes-on` An error in crash code is caught and counted, and the game goes on: **Keep (recommended)** Kept as built.
+- `n1219b-da-spot-defaults` GameTest spots start at 1,524,000, step 1,000, held 3 days: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-19: 8 answers
 
 - `n1219b-q-copy-safe-data` What a bay's copy keeps of a block: Create's survival-safe data, as a schematicannon prints it: **Keep: Create's safe data (recommended)** Kept as built.
