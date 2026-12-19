@@ -435,6 +435,7 @@ public final class OrbitSceneRideGameTests {
             helper.assertTrue(fromView > 20.0, "woken, the player is still by the view: " + fromView + " blocks from it");
             helper.assertTrue(standing.size() == 1 && shellOff < 2.0, "after the wake " + standing.size() + " scene shells of the player's stand, "
                     + shellOff + " blocks from the view, not its one shell put back there");
+            helper.assertTrue(told.contains("field (" + OrbitWake.FIELD + " blocks"), "the scene did not name the flat deck's field of " + OrbitWake.FIELD + " blocks" + told);
             helper.succeed();
         });
         helper.runAfterDelay(40, () -> {
