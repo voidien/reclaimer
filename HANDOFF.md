@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-15.
+Last updated 2026-12-18.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -11,7 +11,7 @@ Last updated 2026-12-15.
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 384697a7b (12-18, with the owner's patched Sable): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-384697a*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 19).
 - **Next (the owner, 12-15): the parked branch:** `orbit-log` (w87; a Later); `join-on-moving-deck` and `hold-login-load` landed 12-17 (edba45864, cfa26c448). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
-- **Ship cameras (the owner's go, 12-16):** PRs 1-9 of 12 built (to cam-helm-view, cam-display-feed, 12-18); looks through `scene perf_cameras`. Next `cam-card-wall` (PR 10, saved data: reviewer), `cam-screen-display`, `cam-help`; the plan: `docs/design/ships-and-stations.md`, "Ship cameras: the system".
+- **Ship cameras (the owner's go, 12-16):** all 12 PRs built (through `cam-help`, 12-18); looks through `scene perf_cameras`; the plan: `docs/design/ships-and-stations.md`, "Ship cameras: the system".
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
