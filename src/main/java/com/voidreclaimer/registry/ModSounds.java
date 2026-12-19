@@ -38,6 +38,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> AMBIENCE_BLACK_HOLE_CRACKLE = register("ambience_black_hole_crackle");
     /** A launch's rumble, through the pad (launch-rumble). */
     public static final Supplier<SoundEvent> AMBIENCE_LAUNCH_RUMBLE = register("ambience_launch_rumble");
+    /** The collision warning's alarm under three seconds to impact (crash damage PR 4, {@code client/hud/ClientClosing}). */
+    public static final Supplier<SoundEvent> CLOSING_ALARM = register("closing_alarm");
     /** A crash's crunch (crash damage PR 1, {@code ship/CrashFx}): volume and pitch set by the hit's speed. */
     public static final Supplier<SoundEvent> CRASH_CRUNCH = register("crash_crunch");
 
