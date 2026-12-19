@@ -640,7 +640,7 @@ public final class Jumps {
 
     /**
      * Whether {@code ship} is held, or holds something, by a joint a jump would stretch: a Mag Clamp aboard locked to something, a tug
-     * aboard holding a rock or a Docking Clamp aboard keeping one; or a clamp or tug of another vessel (or the world) holding it, a
+     * aboard holding a rock, a Docking Clamp aboard keeping one or a Repair Bay aboard holding a vessel (bay-on-ship-hold); or a clamp or tug of another vessel (or the world) holding it, a
      * Docking Clamp keeping it, or a Repair Bay holding it still ({@code station/BayHolds}). A jump refuses a vessel so joined, so does the Atmospheric Portal ({@code earth/ShipPortalTravel}: the far
      * end of the joint would stay in the old level), and the orbit catch-up leaves one where it woke (black holes Phase 5).
      */
@@ -652,7 +652,8 @@ public final class Jumps {
         for (BlockPos pos : Ships.blocksOf(level, ship)) {
             var entity = level.getBlockEntity(pos);
             if (entity instanceof MagClampBlockEntity clamp && clamp.isLocked() || entity instanceof AsteroidTugBlockEntity tug && tug.isHolding()
-                    || entity instanceof DockingClampBlockEntity dock && dock.keptRock() != null) {
+                    || entity instanceof DockingClampBlockEntity dock && dock.keptRock() != null
+                    || entity instanceof com.voidreclaimer.station.RepairBayBlockEntity bay && bay.held() != null) {
                 return true;
             }
         }

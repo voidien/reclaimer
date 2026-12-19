@@ -2,15 +2,19 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipKeeper;
+import dev.ryanhcode.sable.api.physics.constraint.FixedConstraintConfiguration;
+import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +29,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
@@ -41,9 +46,15 @@ public final class BayHolds {
     /** Ticks between looks for the held vessel's Helms: a Helm built aboard while it is held counts within a second. */
     static final int HELM_LOOK = 20;
 
-    /** One held vessel: the bay that holds it, its Helms as last found, and the ticks in a row its flyer has asked to move. */
+    /**
+     * One held vessel: the bay that holds it, its Helms as last found, the ticks in a row its flyer has asked to move, and for a bay aboard
+     * a ship the joint that keeps it still against that carrier.
+     */
     private static final class Holding {
         final RepairBayBlockEntity bay;
+        /** The joint to the carrier for a bay aboard a ship (bay-on-ship-hold); null on a bay in the world, or while Sable made none. */
+        @Nullable
+        PhysicsConstraintHandle joint;
         List<BlockPos> helms = List.of();
         /** Half the least long: a whole one would overflow the first look's {@code now - helmsFound}, and never look. */
         long helmsFound = Long.MIN_VALUE / 2;
@@ -59,20 +70,59 @@ public final class BayHolds {
 
     private BayHolds() {}
 
-    /** {@code bay} holds {@code ship} from the next physics step; a vessel it holds already keeps its count. */
-    static void take(ServerLevel level, UUID ship, RepairBayBlockEntity bay) {
+    /**
+     * {@code bay} holds {@code ship} from the next physics step; a vessel it holds already keeps its count. A bay aboard a ship
+     * ({@code carrier} not null) holds it by a Sable fixed joint as the two lie now, with contacts between them off, so it rides along as
+     * the carrier flies and turns; the joint is never saved, and is made again on the first take after a load or after Sable dropped it.
+     */
+    static void take(ServerLevel level, ServerSubLevel ship, RepairBayBlockEntity bay, @Nullable ServerSubLevel carrier) {
         Map<UUID, Holding> held = LEVELS.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
-        Holding was = held.get(ship);
+        Holding was = held.get(ship.getUniqueId());
         if (was == null || was.bay != bay) {
-            held.put(ship, new Holding(bay));
+            if (was != null) {
+                RockJoints.drop(was.joint);
+            }
+            was = new Holding(bay);
+            held.put(ship.getUniqueId(), was);
         }
+        if (carrier != null && !carrier.isRemoved() && !RockJoints.holds(was.joint)) {
+            was.joint = join(level, carrier, ship);
+        }
+    }
+
+    /** A fixed joint between {@code carrier} and {@code ship} as they lie now, at the vessel's centre, contacts off; null if Sable made none. */
+    @Nullable
+    private static PhysicsConstraintHandle join(ServerLevel level, ServerSubLevel carrier, ServerSubLevel ship) {
+        Vector3d middle = new Vector3d(ship.logicalPose().position());
+        Vector3d onCarrier = carrier.logicalPose().transformPositionInverse(new Vector3d(middle));
+        Vector3d onShip = ship.logicalPose().transformPositionInverse(new Vector3d(middle));
+        Quaterniond turn = new Quaterniond(carrier.logicalPose().orientation()).conjugate().mul(new Quaterniond(ship.logicalPose().orientation()));
+        PhysicsConstraintHandle joint = SubLevelPhysicsSystem.require(level).getPipeline().addConstraint(carrier, ship,
+                new FixedConstraintConfiguration(onCarrier, onShip, turn));
+        if (joint != null) {
+            joint.setContactsEnabled(false);
+        }
+        return joint;
+    }
+
+    /** Whether {@code ship} is held to a carrier by a joint now (bay-on-ship-hold). */
+    public static boolean joined(Level level, UUID ship) {
+        Map<UUID, Holding> held = LEVELS.get(level);
+        Holding holding = held == null ? null : held.get(ship);
+        return holding != null && RockJoints.holds(holding.joint);
     }
 
     /** {@code bay} holds {@code ship} no more; a hold of another bay's is left alone. */
     static void letGo(Level level, UUID ship, RepairBayBlockEntity bay) {
         Map<UUID, Holding> held = LEVELS.get(level);
         if (held != null) {
-            held.computeIfPresent(ship, (id, holding) -> holding.bay == bay ? null : holding);
+            held.computeIfPresent(ship, (id, holding) -> {
+                if (holding.bay != bay) {
+                    return holding;
+                }
+                RockJoints.drop(holding.joint);
+                return null;
+            });
         }
     }
 
@@ -103,6 +153,7 @@ public final class BayHolds {
         }
         if (holding.bay.isRemoved()) {
             held.remove(id);
+            RockJoints.drop(holding.joint);
             return;
         }
         long now = level.getGameTime();
@@ -112,6 +163,7 @@ public final class BayHolds {
             holding.pushTicks = BayHoldRules.pushTicks(holding.pushTicks, flyerAsks(level, ship, holding, now));
             if (BayHoldRules.letsGo(holding.pushTicks, Config.REPAIR_BAY_LET_GO_TICKS.get())) {
                 held.remove(id);
+                RockJoints.drop(holding.joint);
                 // Every other bay it is wholly inside lets it go too, or one round the holder would take it the next tick; the holder
                 // last, so its LetGo is told with every bay's state changed.
                 for (RepairBayBlockEntity other : RepairBays.loaded(level)) {
@@ -123,6 +175,10 @@ public final class BayHolds {
                 // Not stopped this step: the push the flyer just gave is its own, or the hold would eat it.
                 return;
             }
+        }
+        if (RockJoints.holds(holding.joint)) {
+            // Aboard a ship the joint keeps it still against the carrier: taking its speeds away would stop it against the world.
+            return;
         }
         Vector3d speed = handle.getLinearVelocity(new Vector3d());
         Vector3d turning = handle.getAngularVelocity(new Vector3d());
@@ -176,7 +232,10 @@ public final class BayHolds {
                     public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
                         Map<UUID, Holding> held = LEVELS.get(server);
                         if (held != null) {
-                            held.remove(ship.getUniqueId());
+                            Holding gone = held.remove(ship.getUniqueId());
+                            if (gone != null) {
+                                RockJoints.drop(gone.joint);
+                            }
                         }
                     }
                 });

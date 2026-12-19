@@ -6,6 +6,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.BayHoldRules;
+import com.voidreclaimer.station.BayHolds;
 import com.voidreclaimer.station.RepairBayBlockEntity;
 import com.voidreclaimer.station.RepairBayBlockEntity.Status;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -45,7 +46,30 @@ public final class BayOnShipGameTests {
         carrierHolds(helper, new BlockPos(1_551_008, 120, 60), new Quaterniond().rotateY(Math.PI / 2));
     }
 
+    /**
+     * The carrier flies off at 5 blocks a second, turning at 0.3 radians a second about up, with the deck held (bay-on-ship-hold): over 4
+     * seconds the deck stays within 0.1 of the place it was held at, read in the carrier's plot, and is held by a joint all the while; and
+     * the carrier may not jump with it held ({@code Jumps.joined}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFlyingCarrierKeepsItsHeldDeckInPlace(GameTestHelper helper) {
+        carrierHolds(helper, new BlockPos(1_551_008, 120, 120), new Quaterniond(), true, 0);
+    }
+
+    /**
+     * A carrier flying at 10 blocks a second, over {@code repairBay.captureSpeed}, takes a deck put in its box flying with it: the speed a
+     * bay aboard a ship judges is the vessel's against the carrier (bay-on-ship-hold).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFlyingCarriersBayTakesADeckKeepingPace(GameTestHelper helper) {
+        carrierHolds(helper, new BlockPos(1_551_008, 120, 180), new Quaterniond(), false, 10);
+    }
+
     private static void carrierHolds(GameTestHelper helper, BlockPos min, Quaterniond turn) {
+        carrierHolds(helper, min, turn, false, 0);
+    }
+
+    private static void carrierHolds(GameTestHelper helper, BlockPos min, Quaterniond turn, boolean fly, double pace) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos max = min.offset(8, 6, 8);
         TestAreas.inEntityTickingArea(helper, space, min.offset(4, 0, 4), 3, () -> {
@@ -71,22 +95,72 @@ public final class BayOnShipGameTests {
                 }
                 RepairBayBlockEntity aboard = bay;
                 String[] seen = new String[1];
+                String[] flight = new String[1];
                 helper.startSequence()
                         .thenWaitUntil(() -> helper.assertTrue(aboard.status() == Status.FORMED, "the bay aboard reads " + aboard.status()))
                         .thenExecute(() -> {
                             // The middle of the box, in the carrier's plot, taken into the world through its pose; the deck turned as the carrier.
                             Vec3 middle = carrier.logicalPose().transformPosition(BayHoldRules.box(aboard.box()).getCenter());
                             RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(middle.x, middle.y, middle.z), new Quaterniond(turn));
+                            if (pace > 0) {
+                                RigidBodyHandle.of(carrier).addLinearAndAngularVelocity(new Vector3d(pace, 0, 0), new Vector3d());
+                                RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(pace, 0, 0), new Vector3d());
+                            }
                         })
                         .thenWaitUntil(() -> helper.assertTrue(aboard.status() == Status.HOLDING && deck.ship().getUniqueId().equals(aboard.held()),
                                 "the bay aboard reads " + aboard.status() + ", holding " + aboard.held()))
                         .thenExecute(() -> seen[0] = aboard.status() + " " + carrier.getUniqueId().equals(aboard.held()))
                         .thenExecute(() -> {
+                            if (fly) {
+                                fly(helper, space, carrier, deck, aboard, flight);
+                            }
+                        })
+                        .thenIdle(fly ? FLIGHT + 2 : 1)
+                        .thenExecute(() -> {
                             tidy(space, carrier, deck);
                             helper.assertTrue("HOLDING false".equals(seen[0]), "the bay holds (status, the carrier itself): " + seen[0]);
+                            helper.assertTrue(!fly || flight[0] == null, "a flying carrier's held deck " + flight[0]);
                         })
                         .thenSucceed();
             });
+        });
+    }
+
+    /** How long the carrier flies, in ticks. */
+    private static final int FLIGHT = 80;
+
+    /**
+     * Sets the carrier flying and turning, and reads each tick for {@link #FLIGHT} ticks how far the held deck is from its kept place in
+     * the carrier's plot; puts in {@code failed} what went wrong if it strays over 0.1, its joint is gone, the bay lets it go or the
+     * carrier did not move.
+     */
+    private static void fly(GameTestHelper helper, ServerLevel space, ServerSubLevel carrier, HeldDecks.Deck deck, RepairBayBlockEntity bay,
+            String[] failed) {
+        Vector3d start = new Vector3d(carrier.logicalPose().position());
+        Vector3d kept = carrier.logicalPose().transformPositionInverse(new Vector3d(deck.ship().logicalPose().position()));
+        RigidBodyHandle.of(carrier).addLinearAndAngularVelocity(new Vector3d(5, 0, 0), new Vector3d(0, 0.3, 0));
+        double[] worst = new double[1];
+        String[] broke = new String[1];
+        for (int tick = 1; tick <= FLIGHT; tick++) {
+            int now = tick;
+            helper.runAfterDelay(tick, () -> {
+                if (broke[0] != null || deck.ship().isRemoved() || carrier.isRemoved()) {
+                    return;
+                }
+                Vector3d there = carrier.logicalPose().transformPosition(new Vector3d(kept));
+                worst[0] = Math.max(worst[0], there.distance(deck.ship().logicalPose().position()));
+                if (!BayHolds.joined(space, deck.ship().getUniqueId()) || bay.held() == null) {
+                    broke[0] = "at tick " + now + " joined " + BayHolds.joined(space, deck.ship().getUniqueId()) + ", held " + bay.held();
+                }
+            });
+        }
+        helper.runAfterDelay(FLIGHT + 1, () -> {
+            double moved = start.distance(carrier.logicalPose().position());
+            String said = String.format(java.util.Locale.ROOT, "strayed %.3f, carrier moved %.1f, %s", worst[0], moved, broke[0] == null ? "held throughout" : broke[0]);
+            boolean refused = com.voidreclaimer.ship.jump.Jumps.joined(space, carrier);
+            if (worst[0] > 0.1 || moved < 10 || broke[0] != null || !refused) {
+                failed[0] = said + (refused ? "" : ", and the carrier could jump with it held");
+            }
         });
     }
 

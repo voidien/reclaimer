@@ -9,5 +9,4 @@
 
 ## Decisions pending (for the owner)
 - (n1219b-da-bay-on-ship-gone-text) The `on_ship` status stays, for a bay left in a removed vessel's lingering plot, worded "the vessel this bay was built on is gone"; a script that tested for `on_ship` still reads it.
-- (n1219b-da-bay-carrier-mass) A vessel held in a carrier's bay adds no mass to the carrier: Sable has no joint for it, and the carrier's thrust feels only its own blocks. Undo: a later PR adds the held vessel's mass to the carrier's handling while held.
 - (n1219b-da-bay-carrier-jump) A carrier with a vessel held in its bay may not jump or cross a portal, as a held vessel may not (`Jumps.joined`); the vessel is let go first.
