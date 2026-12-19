@@ -7,6 +7,19 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-19: 8 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1219b-da-capture-no-status) A bay with only a too-fast vessel inside reads `formed` (no new `too_fast` status for CC and the bay's screen); `debug bay` names it. Undo: a `too_fast` status, told on the screen and by `getStatus`.
+- (n1219b-da-start-too-fast) A new answer of the Repair Bay's CC `start()`, `too_fast`, beside `pilot_thrusting`: a script can tell why the vessel stayed let go. The other way was to return the status (`formed`) and say nothing.
+- (n1219b-q-copy-safe-data) What a copy keeps is Create's survival-safe data, as a schematicannon prints it (`#create:safe_nbt`, a block's own safe part); our own blocks are in no such tag, so a Helm or a camera rebuilt from a copy has default settings. Default: as built. The other way: a block tag of ours (its id is yours to name) whose blocks' whole data, minus items, a copy keeps.
+- (n1219b-da-copy-crash-ghost-data) A crash-broken block's own ghost gets no data from the copy (the copy marks only places with no ghost): a later PR could add the copy's data to such a ghost when its block matches.
+- (n1219b-da-bay-on-ship-gone-text) The `on_ship` status stays, for a bay left in a removed vessel's lingering plot, worded "the vessel this bay was built on is gone"; a script that tested for `on_ship` still reads it.
+- (n1219b-da-bay-carrier-jump) A carrier with a vessel held in its bay may not jump or cross a portal, as a held vessel may not (`Jumps.joined`); the vessel is let go first.
+- (n1219b-da-bay-carrier-mass) A vessel held in a carrier's bay is felt by the carrier, as a tug's rock is: the hold is a Sable fixed joint, so the carrier's thrust moves both and its handling is heavier while it holds. Undo: hold by matching speeds instead (the plan's first way), so the carrier feels only its own blocks.
+- (n1219b-da-short-event-api) The event goes through a new API event, `RepairBayEvent.WentShort`, as every other CC event does (an addon can hear it too); the same want is told again only after 20 ticks of work without going short, so a trickle-fed bay tells it once. Undo: a CC-only event, or a different quiet time.
+
 ## Moved 2026-12-19: 71 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
