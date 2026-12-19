@@ -90,6 +90,7 @@
     "AmbientBiomesMixin",
     "ClientSubLevelPoseLagMixin",
     "ClientAckHoldMixin",
+    "ClientMuteMixin",
     "ScreenEffectRendererMixin",
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",

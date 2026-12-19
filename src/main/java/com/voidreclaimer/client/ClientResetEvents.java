@@ -78,7 +78,9 @@ public final class ClientResetEvents {
         // /vrclient poselag <ticks>: this client's ship poses held back (PoseLag).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PoseLag.command()));
         // /vrclient holdack <ticks>|off: this client's teleport confirmations held back, so the server resends the teleport (AckHold).
-        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.AckHold.command()));
+        // /vrclient mute <ticks>|off: this client sends no moves, input or payloads, only the keepalive and chat (Mute).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.AckHold.command())
+                .then(com.voidreclaimer.client.debug.Mute.command()));
         // /vrclient gravity: the gravity overlay, the pull on the body as an arrow, its sources and a graph (GravityOverlay).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GravityOverlay.command()));
         // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
