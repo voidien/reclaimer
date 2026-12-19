@@ -998,6 +998,21 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** {@code debug bay hold [margin]}: a Repair Bay's box built round the nearest vessel, or why none was. */
+    private static int bayHold(CommandSourceStack source, int margin) {
+        var ship = debugShip(source, null);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        var built = com.voidreclaimer.debug.BayTestBox.build(source.getLevel(), ship.get(), margin);
+        if (built.bay() == null) {
+            source.sendFailure(Component.literal(built.said()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(built.said()), true);
+        return 1;
+    }
+
     /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
     private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var ship = debugShip(source, name);
@@ -2236,7 +2251,12 @@ public final class ModCommands {
                             com.voidreclaimer.debug.BaysReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
-                        }))
+                        })
+                                // A bay's box built round the nearest vessel, so a hold is checked in one command (n1218k-idea-bay-test-box; builds blocks).
+                                .then(Commands.literal("hold")
+                                        .executes(ctx -> bayHold(ctx.getSource(), com.voidreclaimer.debug.BayTestBox.MARGIN))
+                                        .then(Commands.argument("margin", IntegerArgumentType.integer(1, 32))
+                                                .executes(ctx -> bayHold(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "margin"))))))
                         .then(Commands.literal("clamp").executes(ctx -> {
                             com.voidreclaimer.debug.ClampsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
