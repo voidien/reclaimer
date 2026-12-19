@@ -84,6 +84,8 @@ QUALITY = [
     ('damage every module on the body to test repair', 'wear'),
     ('start an ion storm', 'weather start'),
     ('call down a lightning bolt', 'weather lightning'),
+    # The misses log's first real miss (n1207a-lookup-feedback, 2026-12-18): a flare is the solar flare's space weather.
+    ('start a solar flare', 'weather start'),
     ('fill the forge energy of machines around me', 'debug charge'),
     ('make railgun cargo land instantly', 'debug railguns'),
     ('which gravity fields did the client receive', 'vrphoto fields'),
