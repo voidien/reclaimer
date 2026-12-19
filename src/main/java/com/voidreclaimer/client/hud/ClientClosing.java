@@ -27,18 +27,28 @@ public final class ClientClosing {
     private static ClosingWarningPayload last = ClosingWarningPayload.CLEAR;
     private static int age;
     private static int beeps;
+    /** A made-up warning ({@code /vrphoto closing}) that holds until the server tells one or it is cleared. */
+    private static boolean held;
 
     static {
         ClientResets.register("closing warning", () -> last.warns() ? 1 : 0, () -> {
             last = ClosingWarningPayload.CLEAR;
             age = 0;
             beeps = 0;
+            held = false;
         });
     }
 
     public static void onWarning(ClosingWarningPayload payload) {
         last = payload;
         age = 0;
+        held = false;
+    }
+
+    /** A made-up warning for a look at the HUD's row ({@code /vrphoto closing}): it holds until the server tells one; CLEAR ends it. */
+    public static void hold(ClosingWarningPayload payload) {
+        onWarning(payload);
+        held = payload.warns();
     }
 
     /** The warning in force, or {@link ClosingWarningPayload#CLEAR}. */
@@ -58,7 +68,9 @@ public final class ClientClosing {
         if (mc.player == null || mc.isPaused()) {
             return;
         }
-        age++;
+        if (!held) {
+            age++;
+        }
         ClosingWarningPayload now = current();
         if (!now.warns() || !ClosingMath.alarms(now.seconds())) {
             beeps = 0;
