@@ -222,26 +222,26 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         int putBack = work.filled();
         int mended = work.mended();
         done.add(repaired);
-        releaseEverywhere(server, repaired, ShipCatchUp.box(ship), RepairBayEvent.LetGo.Reason.DONE);
+        releaseEverywhere(server, ship, RepairBayEvent.LetGo.Reason.DONE);
         // Told once the bay has let go: a listener reads it done, and a stop() from one finds nothing held.
         NeoForge.EVENT_BUS.post(new RepairBayEvent.Done(server, worldPosition, repaired, name, putBack, mended));
         NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, repaired, name, RepairBayEvent.LetGo.Reason.DONE));
     }
 
     /** Lets {@code ship} go, and every other bay it is wholly inside too, as on thrust (BayHolds), or one round this would take it next tick. */
-    private void letGoEverywhere(ServerLevel server, UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
+    private void letGoEverywhere(ServerLevel server, ServerSubLevel ship, RepairBayEvent.LetGo.Reason reason) {
         String name = heldName;
-        if (releaseEverywhere(server, ship, hull, reason)) {
-            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, ship, name, reason));
+        if (releaseEverywhere(server, ship, reason)) {
+            NeoForge.EVENT_BUS.post(new RepairBayEvent.LetGo(server, worldPosition, ship.getUniqueId(), name, reason));
         }
     }
 
     /** Lets {@code ship} go here and in every other bay it is wholly inside, telling nothing yet; whether this bay held it. */
-    private boolean releaseEverywhere(ServerLevel server, UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
-        boolean was = release(ship);
+    private boolean releaseEverywhere(ServerLevel server, ServerSubLevel ship, RepairBayEvent.LetGo.Reason reason) {
+        boolean was = release(ship.getUniqueId());
         for (RepairBayBlockEntity other : RepairBays.loaded(server)) {
             if (other != this) {
-                other.letGoIfInside(ship, hull, reason);
+                other.letGoIfInside(ship, reason);
             }
         }
         return was;
@@ -255,7 +255,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         if (held == null || heldShip == null || !(level instanceof ServerLevel server)) {
             return false;
         }
-        letGoEverywhere(server, held, ShipCatchUp.box(heldShip), RepairBayEvent.LetGo.Reason.COMPUTER);
+        letGoEverywhere(server, heldShip, RepairBayEvent.LetGo.Reason.COMPUTER);
         return true;
     }
 
@@ -311,14 +311,15 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     /** Which vessel the bay holds this tick: the one wholly inside, unless it was let go and has not left, or others are inside too. */
     private void judgeHold(ServerLevel server) {
         AABB room = BayHoldRules.box(box);
-        UUID own = Ships.idAt(server, worldPosition);
+        ServerSubLevel carrier = Ships.shipAt(server, worldPosition);
+        UUID own = carrier == null ? null : carrier.getUniqueId();
         List<UUID> ids = new ArrayList<>();
         List<String> names = new ArrayList<>();
         List<ServerSubLevel> ships = new ArrayList<>();
         Set<UUID> fast = new HashSet<>();
         List<String> fastNow = new ArrayList<>();
         double most = Config.REPAIR_BAY_CAPTURE_SPEED.get();
-        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(server, new BoundingBox3d(room))) {
+        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(server, new BoundingBox3d(BayRoom.worldBounds(room, BayRoom.toWorld(carrier))))) {
             if (!(access instanceof ServerSubLevel ship) || ship.isRemoved() || ship.getUniqueId().equals(own)) {
                 continue;
             }
@@ -328,7 +329,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             if (holder != null && holder != this && !holder.isRemoved()) {
                 continue;
             }
-            if (BayHoldRules.inside(room, ShipCatchUp.box(ship))) {
+            if (BayHoldRules.inside(room, BayRoom.hull(ship, carrier))) {
                 ids.add(ship.getUniqueId());
                 names.add(ship.getName() == null ? "" : ship.getName());
                 ships.add(ship);
@@ -437,12 +438,13 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     }
 
     /**
-     * Another bay let {@code ship} go by its flyer's thrust: if its hull ({@code hull}, in the world now) is wholly inside this bay's
-     * formed box too, this bay lets it go as well, so it does not take it the next tick ({@link BayHolds}).
+     * Another bay let {@code ship} go by its flyer's thrust: if its hull is wholly inside this bay's formed box too (read in this bay's
+     * frame, a carrier's plot for a bay aboard one), this bay lets it go as well, so it does not take it the next tick ({@link BayHolds}).
      */
-    void letGoIfInside(UUID ship, AABB hull, RepairBayEvent.LetGo.Reason reason) {
-        if (formed && box != null && BayHoldRules.inside(BayHoldRules.box(box), hull)) {
-            letGo(ship, reason);
+    void letGoIfInside(ServerSubLevel ship, RepairBayEvent.LetGo.Reason reason) {
+        if (formed && box != null && level instanceof ServerLevel server && !ship.isRemoved()
+                && BayHoldRules.inside(BayHoldRules.box(box), BayRoom.hull(ship, Ships.shipAt(server, worldPosition)))) {
+            letGo(ship.getUniqueId(), reason);
         }
     }
 
@@ -515,7 +517,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     public com.voidreclaimer.helper.RepairWork.Count leftNow() {
         return held != null && heldShip != null && level instanceof ServerLevel server && !heldShip.isRemoved()
                 ? com.voidreclaimer.helper.RepairWork.count(server, heldShip, com.voidreclaimer.blockwear.WearCensus.READOUT_TICKS,
-                        BayWork.leftOut(server, box, heldShip)) : null;
+                        BayWork.leftOut(server, box, Ships.shipAt(server, worldPosition), heldShip)) : null;
     }
 
     /** What the last hold this bay took did with the vessel's copy, or null (none taken since it loaded). */
@@ -542,12 +544,14 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
         boolean wasFormed = formed;
         BayShape.Box wasBox = box;
-        if (Ships.inPlots(server, worldPosition)) {
+        if (Ships.inPlots(server, worldPosition) && Ships.shipAt(server, worldPosition) == null) {
+            // A plot with no ship there (one removed, its plot lingering): nothing to form on.
             formed = false;
             box = null;
             status = Status.ON_SHIP;
             at = null;
         } else {
+            // Aboard a ship the box is in the carrier's plot, and judged through its pose (bay-on-ship).
             BayShape.Result result = BayShape.find(RepairBays.cells(server, worldPosition), worldPosition, RepairBays.maxSide(), formed ? box : null);
             at = result.at();
             if (result.formed()) {

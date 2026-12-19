@@ -95,7 +95,7 @@ final class BayWork {
         BayShape.Box box = bay.box();
         int fe = BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
         BlockPos pad = bay.getBlockPos();
-        Predicate<BlockPos> out = leftOut(level, box, ship);
+        Predicate<BlockPos> out = leftOut(level, box, com.voidreclaimer.ship.Ships.shipAt(level, bay.getBlockPos()), ship);
         while (pace.ready()) {
             RepairWork.Look look = RepairWork.next(level, pad, ship, place -> skipped.containsKey(place) || out.test(place));
             if (look.job().isEmpty()) {
@@ -187,10 +187,12 @@ final class BayWork {
      * beside a block of its vessel. They are not counted as left either, so the bay can be done without them. A worn block is the vessel's
      * own, inside the box, and is never left out. The vessel's ghosts are read once, at the first ask.
      */
-    static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, ServerSubLevel ship) {
+    static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, @Nullable ServerSubLevel carrier, ServerSubLevel ship) {
         AABB room = box == null ? null : BayHoldRules.box(box);
+        java.util.function.UnaryOperator<Vec3> toRoom = BayRoom.toRoom(carrier);
         Predicate<BlockPos> landsWrong = place -> {
-            Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(place));
+            // In the room's frame: the world, or the carrier's plot for a bay aboard one, whose own blocks are what a ghost may not land in.
+            Vec3 at = toRoom.apply(ship.logicalPose().transformPosition(Vec3.atCenterOf(place)));
             BlockPos cell = BlockPos.containing(at);
             return !room.contains(at) || !level.isLoaded(cell) || !level.getBlockState(cell).isAir();
         };

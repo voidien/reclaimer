@@ -114,10 +114,9 @@ public final class BayHolds {
                 held.remove(id);
                 // Every other bay it is wholly inside lets it go too, or one round the holder would take it the next tick; the holder
                 // last, so its LetGo is told with every bay's state changed.
-                net.minecraft.world.phys.AABB hull = com.voidreclaimer.ship.motion.ShipCatchUp.box(ship);
                 for (RepairBayBlockEntity other : RepairBays.loaded(level)) {
                     if (other != holding.bay) {
-                        other.letGoIfInside(id, hull, com.voidreclaimer.api.event.RepairBayEvent.LetGo.Reason.THRUST);
+                        other.letGoIfInside(ship, com.voidreclaimer.api.event.RepairBayEvent.LetGo.Reason.THRUST);
                     }
                 }
                 holding.bay.letGo(id, com.voidreclaimer.api.event.RepairBayEvent.LetGo.Reason.THRUST);
