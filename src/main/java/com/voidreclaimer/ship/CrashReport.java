@@ -88,6 +88,10 @@ public final class CrashReport {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onShipCrash(ShipCrashEvent event) {
+        CrashTripwire.guard(event.getLevel().getServer(), "CrashReport crash", () -> crash(event));
+    }
+
+    private static void crash(ShipCrashEvent event) {
         ServerLevel level = event.getLevel();
         ServerSubLevel ship = Ships.shipAt(level, event.getPos());
         if (ship == null) {
@@ -100,6 +104,10 @@ public final class CrashReport {
 
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
+        CrashTripwire.guard(event.getServer(), "CrashReport tick", () -> tick(event));
+    }
+
+    private static void tick(ServerTickEvent.Post event) {
         if (OPEN.isEmpty()) {
             return;
         }

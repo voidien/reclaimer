@@ -82,6 +82,10 @@ public final class ClosingWarning {
 
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
+        CrashTripwire.guard(event.getServer(), "ClosingWarning tick", () -> tick(event));
+    }
+
+    private static void tick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % EVERY != 0) {
             return;
         }
