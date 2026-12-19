@@ -43,7 +43,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * the copy the vessel lacks now, and that is no ghost already, becomes a ghost ({@code Ghosts.leaveSaved}), so whatever puts ghosts back
  * (the Swarm, a repair drone, the bay's own work) puts back the pieces that broke off, whose own ghosts went with the split. The pieces
  * stay vessels of their own. Written when taken or changed, never each tick; dropped when Sable removes the vessel for good (one that
- * only unloads keeps it). A vessel over {@code repairBay.mostCopyBlocks} gets none. {@link BayCopy} is the pure part.
+ * only unloads keeps it). Any vessel gets one, however big (no cap: the owner's answer of 2026-12-19). {@link BayCopy} is the pure part.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BayCopies {
@@ -61,8 +61,6 @@ public final class BayCopies {
         MARKED,
         /** Damaged, with no copy: nothing to put back from. */
         NO_COPY,
-        /** Undamaged, but over {@code repairBay.mostCopyBlocks}: no copy, an older one dropped. */
-        TOO_BIG,
         /**
          * Damaged, with a copy, but holding fewer of the copied blocks than it lacks: perhaps a piece that kept the id when Sable split the
          * ship. Nothing is marked and the copy is kept as it was.
@@ -70,7 +68,7 @@ public final class BayCopies {
         SPLIT
     }
 
-    /** What {@link #taken} did, and how many blocks: the copy's on {@code SAVED}, the ghosts left on {@code MARKED}, the vessel's on {@code TOO_BIG}. */
+    /** What {@link #taken} did, and how many blocks: the copy's on {@code SAVED}, the ghosts left on {@code MARKED}. */
     public record Outcome(Kind kind, int blocks) {}
 
     /** Called when the mod is constructed: Sable says which vessels are removed for good, and which only unload (their copies stay). */
@@ -182,22 +180,12 @@ public final class BayCopies {
         Ghosts.places(level, id).forEach(pos -> ghosts.add(pos.asLong()));
         boolean damaged = !ghosts.isEmpty() || copy != null && copy.owed();
         if (!damaged) {
-            int most = Config.REPAIR_BAY_MOST_COPY_BLOCKS.get();
-            int count = StationAssembly.countOf(level, ship);
-            if (count > most && (copy == null || !cracked(level, ship))) {
-                if (data.copies.remove(id) != null) {
-                    data.setDirty();
-                }
-                return new Outcome(Kind.TOO_BIG, count);
-            }
-            if (count <= most) {
-                BayCopy fresh = take(level, ship);
-                if (fresh != null) {
-                    BayCopy kept = copy == null ? fresh : BayCopy.keepingUnread(fresh, copy, readable(level, copy)::get);
-                    data.copies.put(id, kept);
-                    data.setDirty();
-                    return new Outcome(Kind.SAVED, kept.size());
-                }
+            BayCopy fresh = take(level, ship);
+            if (fresh != null) {
+                BayCopy kept = copy == null ? fresh : BayCopy.keepingUnread(fresh, copy, readable(level, copy)::get);
+                data.copies.put(id, kept);
+                data.setDirty();
+                return new Outcome(Kind.SAVED, kept.size());
             }
         }
         if (copy == null) {
@@ -250,17 +238,6 @@ public final class BayCopies {
             }).intValue());
         }
         return new BayCopy(places.toLongArray(), states.toIntArray(), palette, level.getGameTime(), false);
-    }
-
-    /** Whether any block of {@code ship} is cracked: for a vessel too big to copy that has a copy, which is then kept to mark from. */
-    private static boolean cracked(ServerLevel level, ServerSubLevel ship) {
-        for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-            BlockState state = level.getBlockState(pos);
-            if (BlockWearStage.wears(state) && BlockWearStage.of(state) > BlockWearStage.WHOLE) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The cells of {@code ship} that Docking Clamps aboard hold a docked visitor's blocks in. */
