@@ -6,14 +6,20 @@ import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.helper.RepairWork;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
+import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -168,19 +174,65 @@ final class BayWork {
     /**
      * The ghosts of {@code ship} the bay leaves alone, by their place in its plot: one whose block would land outside the bay's box, or where
      * the world has a block (the frame's, or one built there), so a vessel put back never grows past the box or into a block
-     * (bay-ghost-box). They are not counted as left either, so the bay can be done without them. A ghost's place in the plot is empty; a
-     * block there (a worn one) is the vessel's own, inside the box, and is never left out.
+     * (bay-ghost-box); and one that can't reach the hull through ghosts the bay can put back (bay-unfillable-ghost), a ghost going back only
+     * beside a block of its vessel. They are not counted as left either, so the bay can be done without them. A worn block is the vessel's
+     * own, inside the box, and is never left out. The vessel's ghosts are read once, at the first ask.
      */
     static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, ServerSubLevel ship) {
         AABB room = box == null ? null : BayHoldRules.box(box);
-        return place -> {
-            if (room == null || !level.isLoaded(place) || !level.getBlockState(place).isAir()) {
-                return false;
-            }
+        Predicate<BlockPos> landsWrong = place -> {
             Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(place));
             BlockPos cell = BlockPos.containing(at);
             return !room.contains(at) || !level.isLoaded(cell) || !level.getBlockState(cell).isAir();
         };
+        AtomicReference<Map<BlockPos, BlockState>> ghosts = new AtomicReference<>();
+        AtomicReference<Set<BlockPos>> reached = new AtomicReference<>();
+        return place -> {
+            if (room == null) {
+                return false;
+            }
+            if (ghosts.get() == null) {
+                ghosts.set(Ghosts.of(level, ship.getUniqueId()));
+                reached.set(reached(level, ghosts.get(), landsWrong));
+            }
+            return ghosts.get().containsKey(place) && !reached.get().contains(place);
+        };
+    }
+
+    /**
+     * The ghosts the bay can put back, now or once others are: each placeable, loaded, landing right, and beside a block of the vessel or
+     * beside another such ghost, found outward from the hull.
+     */
+    private static Set<BlockPos> reached(ServerLevel level, Map<BlockPos, BlockState> ghosts, Predicate<BlockPos> landsWrong) {
+        Set<BlockPos> can = new HashSet<>();
+        for (Map.Entry<BlockPos, BlockState> ghost : ghosts.entrySet()) {
+            BlockPos place = ghost.getKey();
+            if (level.isLoaded(place) && level.getBlockState(place).isAir() && RepairWork.placeable(ghost.getValue()) && !landsWrong.test(place)) {
+                can.add(place);
+            }
+        }
+        Set<BlockPos> reached = new HashSet<>();
+        ArrayDeque<BlockPos> next = new ArrayDeque<>();
+        for (BlockPos place : can) {
+            for (Direction side : Direction.values()) {
+                BlockPos by = place.relative(side);
+                if (!ghosts.containsKey(by) && level.isLoaded(by) && !level.getBlockState(by).isAir()) {
+                    reached.add(place);
+                    next.add(place);
+                    break;
+                }
+            }
+        }
+        while (!next.isEmpty()) {
+            BlockPos place = next.poll();
+            for (Direction side : Direction.values()) {
+                BlockPos by = place.relative(side);
+                if (can.contains(by) && reached.add(by)) {
+                    next.add(by);
+                }
+            }
+        }
+        return reached;
     }
 
     /** A new hold: nothing done, nothing skipped. */

@@ -229,6 +229,11 @@ public final class RepairWork {
         return new Count(ghosts, cracks, stages);
     }
 
+    /** Whether Create places {@code state} from items alone: a ghost of it can be put back from storage. */
+    public static boolean placeable(BlockState state) {
+        return fromItems(ItemRequirement.of(state, null));
+    }
+
     /** Whether Create places a block of {@code needs} from items alone: one it can place, that only uses up items (not a tool's wear). */
     private static boolean fromItems(ItemRequirement needs) {
         if (needs.isInvalid()) {
