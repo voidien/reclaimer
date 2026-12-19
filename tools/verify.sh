@@ -86,6 +86,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
     run debug-lookup python3 tools/test_debug_lookup.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(gametest_spot|test_gametest_spot)\.py'; then
+    run gametest-spot python3 tools/test_gametest_spot.py
+fi
 # The CC wiki reads the peripherals, the events, the ROM's Lua and the page, so a change to any of them runs its tests (and the guide's check).
 if [ "${1:-}" = "all" ] || touches '^tools/(cc_wiki|test_cc_wiki)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/|^docs/wiki/hidden\.txt|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json'; then
     run cc-wiki python3 tools/test_cc_wiki.py
@@ -213,7 +216,7 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(restart-batch|test_restart_batch|restart-test)'; then
     run restart-batch bash tools/test_restart_batch.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(gametest\.sh|test_gametest|test-slots|fault\.py)'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(gametest\.sh|test_gametest\.sh|test-slots|fault\.py)'; then
     run gametest-tool bash tools/test_gametest.sh
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then

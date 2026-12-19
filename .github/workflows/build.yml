@@ -103,6 +103,7 @@ jobs:
           python3 tools/test_known_issues.py
           python3 tools/test_found_scripts.py
           python3 tools/test_debug_lookup.py
+          python3 tools/test_gametest_spot.py
           python3 tools/test_cc_wiki.py
           python3 tools/test_mod_wiki.py
           python3 tools/test_integration_report.py
