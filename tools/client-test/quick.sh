@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast in-game checks: start the headless client once, then push code changes into the running game instead of restarting it.
 #
-#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded; refuses while a heavy job runs; VR_NO_SODIUM=1 starts it without Sodium (an A/B), VR_GPU=1 on the GPU through VirtualGL (the virtualgl package)
+#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded; refuses while a heavy job runs; VR_NO_SODIUM=1 starts it without Sodium (an A/B), VR_GPU=1 on the GPU through VirtualGL (the virtualgl package); VR_HOLDACK=N arms /vrclient holdack N at every login (before a rejoin's carry)
 #   tools/client-test/quick.sh idle            exit status 0 when no heavy job (tools/heavy.sh) holds the machine's lock, 1 when one does: what `start` and `window` ask first
 #   tools/client-test/quick.sh window [world]  your own game in a real window, in this terminal; `swap` works on it from anywhere
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
@@ -239,7 +239,7 @@ start)
     hashes > "$STAMP"
     SECONDS=0
     if [ -n "${VR_JOIN:-}" ]; then play=(-PjoinServer="$VR_JOIN"); else play=(-PquickPlay="$world"); fi
-    nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} ${VR_RECORD:+-PplaytestRecord} -PlanOffline >> "$LOG" 2>&1 &
+    nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} ${VR_RECORD:+-PplaytestRecord} ${VR_HOLDACK:+-PholdAck=$VR_HOLDACK} -PlanOffline >> "$LOG" 2>&1 &
     wait_world && echo "in the world after ${SECONDS}s" && respawn_if_dead
     ;;
 window)

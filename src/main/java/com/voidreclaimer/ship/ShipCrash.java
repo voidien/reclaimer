@@ -262,6 +262,7 @@ public final class ShipCrash {
         if (contacts.isEmpty()) {
             return;
         }
+        CrashShake.hit(level, ship, speed);
         double mass = ship.getMassTracker() == null ? NO_MASS : ship.getMassTracker().getMass();
         double hardest = CrashRules.hardness(speed, mass, safe);
         Set<BlockPos> seen = new HashSet<>();

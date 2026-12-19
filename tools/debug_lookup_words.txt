@@ -137,3 +137,5 @@ crash-safe: outboxes
 cc: withoutcc computercraft
 flare: weather storm sun
 solar: weather sun
+resend: holdack confirmation teleport ack
+ack: holdack confirmation teleport resend

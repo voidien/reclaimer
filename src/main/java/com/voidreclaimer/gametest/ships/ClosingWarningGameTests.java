@@ -65,4 +65,41 @@ public final class ClosingWarningGameTests {
             });
         });
     }
+
+    /**
+     * The gap is measured from the vessel's own block that would meet the wall, not from the front of its box: a wall only the
+     * deck's two-block column (3 blocks back from the deck's front) reaches is 23 blocks off, not the 20 from the box's front.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWallOnlyTheDecksColumnWouldMeetIsMeasuredFromTheColumn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(7_900, 200, 8_100);
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-30, -6, -6), pos.offset(40, 6, 6))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            // The deck's layer is y + 0, its column x + 0 at y + 1 and y + 2; the wall stands at x + 24 over y + 1 and y + 2 only.
+            for (int dy = 1; dy <= 2; dy++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    space.setBlock(pos.offset(24, dy, dz), Blocks.GLASS.defaultBlockState(), 2);
+                }
+            }
+            helper.runAfterDelay(5, () -> {
+                ShipSpeed.set(deck.ship(), new Vec3(40, 0, 0));
+                ClosingWarning.Closing toward = ClosingWarning.look(space, deck.ship());
+                ShipSpeed.set(deck.ship(), Vec3.ZERO);
+                deck.remove(space);
+                helper.assertTrue(toward != null, "a deck flown at a wall its column would meet saw nothing");
+                helper.assertTrue(Math.abs(toward.seconds() - 23.0 / 40.0) < 0.03,
+                        String.format(Locale.ROOT, "not 23 blocks (0.575 s) from the column to the wall: %.3f s", toward.seconds()));
+                helper.succeed();
+            });
+        });
+    }
 }
