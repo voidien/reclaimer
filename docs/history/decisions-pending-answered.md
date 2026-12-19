@@ -7,6 +7,16 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-19: 5 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1219b-da-bay-hold-args) Decided alone (a debug tool): `debug bay hold [margin]` takes the nearest vessel and a margin (default 2), not a place. Undo: a place argument for the bay.
+- (n1219b-da-tripwire-goes-on) Decided alone: an error in crash code is caught and the game goes on (before, it stopped the server's tick), since the trip-wire must catch to count. Undo: throw it on after counting, as the GameTest server does.
+- (n1219b-da-spot-defaults) Decided alone (a tool): spots start at 1,524,000, step 1,000, keep 500 blocks from any written number of 10,000 or more, and are held 3 days. Yours to undo.
+- (n1219b-da-mute-lets-chat) Decided alone (a debug tool): a muted client still sends chat and commands, so a test can drive the server meanwhile; everything else is dropped, not held. Undo: drop chat too.
+- (n1219b-da-restart-bare-flush) Closed the bare-save known issue by narrowing the reader, not by moving 19 tests to `RestartTests.saveLevelData`: they already wait (a flushing save joins NeoForge's IO worker), and moving them would add a disk check they don't need. Decided alone (tests).
+
 ## Moved 2026-12-19: 8 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
