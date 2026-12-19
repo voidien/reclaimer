@@ -27,8 +27,8 @@ public final class RepairBayPeripheral implements GenericPeripheral {
     }
 
     /**
-     * Asks for this bay's events on the calling computer: {@code vr_repair_done}, with the vessel's name and the blocks put back and
-     * mended ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
+     * Asks for this bay's events on the calling computer: {@code vr_repair_short}, with the vessel's name and what the bay lacks, and
+     * {@code vr_repair_done}, with the vessel's name and the blocks put back and mended ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
      */
     @LuaFunction
     public final boolean listen(RepairBayBlockEntity block, IComputerAccess computer) {

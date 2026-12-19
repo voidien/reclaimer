@@ -199,7 +199,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - start() -> string: Takes hold of the one vessel wholly inside the box again, after it was...
 - stop() -> string: Lets the held vessel go; it is not held again until it has left the...
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
-- events: vr_repair_done
+- events: vr_repair_done, vr_repair_short
 
 ## uplink-seat: Uplink Seat (void_reclaimer:uplink_seat)
 - getOccupant() -> string: That player's name, or an empty string

@@ -482,6 +482,7 @@ Events, after `listen()`:
 
 | Event | Values after the block's name | When |
 |---|---|---|
+| `vr_repair_short` | the vessel's name (`""` for an unnamed one) and what the bay lacks, the table `getWork` gives as `lack`: `{dust = kind}`, `{item = id}` or `{energy = FE a block}` | the bay's work on the vessel it holds went short. Told again when what it lacks changes, and for the same want again only once the bay has worked a second without going short: a bay on a trickle of power tells it once, not after every block |
 | `vr_repair_done` | the vessel's name (`""` for an unnamed one), the ghosts put back and the stages mended while it was held | the bay has repaired the vessel it held and let it go. A vessel that came in damaged has its copy taken now; if the copy still owed blocks, they are marked as ghosts and put back first, and the event waits for them |
 
 ## Uplink Seat (`UplinkSeatPeripheral`)
