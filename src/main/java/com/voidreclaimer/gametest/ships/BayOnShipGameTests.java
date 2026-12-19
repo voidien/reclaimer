@@ -109,7 +109,7 @@ public final class BayOnShipGameTests {
                         })
                         .thenWaitUntil(() -> helper.assertTrue(aboard.status() == Status.HOLDING && deck.ship().getUniqueId().equals(aboard.held()),
                                 "the bay aboard reads " + aboard.status() + ", holding " + aboard.held()))
-                        .thenExecute(() -> seen[0] = aboard.status() + " " + carrier.getUniqueId().equals(aboard.held()))
+                        .thenExecute(() -> seen[0] = aboard.status() + " " + carrier.getUniqueId().equals(aboard.held()) + " " + readsAboard(space, aboard, carrier))
                         .thenExecute(() -> {
                             if (fly) {
                                 fly(helper, space, carrier, deck, aboard, flight);
@@ -118,7 +118,7 @@ public final class BayOnShipGameTests {
                         .thenIdle(fly ? FLIGHT + 2 : 1)
                         .thenExecute(() -> {
                             tidy(space, carrier, deck);
-                            helper.assertTrue("HOLDING false".equals(seen[0]), "the bay holds (status, the carrier itself): " + seen[0]);
+                            helper.assertTrue("HOLDING false true".equals(seen[0]), "the bay holds (status, the carrier itself, debug bay names the carrier and is near): " + seen[0]);
                             helper.assertTrue(!fly || flight[0] == null, "a flying carrier's held deck " + flight[0]);
                         })
                         .thenSucceed();
@@ -162,6 +162,20 @@ public final class BayOnShipGameTests {
                 failed[0] = said + (refused ? "" : ", and the carrier could jump with it held");
             }
         });
+    }
+
+    /**
+     * Whether {@code debug bay}, read from beside the bay in the world, names the carrier the bay is aboard and puts it 0.0 blocks away
+     * (its place read in the world, not in the carrier's far plot).
+     */
+    private static boolean readsAboard(ServerLevel space, RepairBayBlockEntity bay, ServerSubLevel carrier) {
+        Vec3 beside = Ships.worldCentre(space, bay.getBlockPos());
+        for (String line : com.voidreclaimer.debug.BaysReadout.lines(space, beside)) {
+            if (line.startsWith("Repair Bay at") && line.contains(", aboard '" + carrier.getName() + "'")) {
+                return line.contains(", 0.0 blocks away");
+            }
+        }
+        return false;
     }
 
     private static void tidy(ServerLevel space, ServerSubLevel carrier, HeldDecks.Deck deck) {

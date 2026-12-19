@@ -1,7 +1,7 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.Config;
-
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.BayCopies;
 import com.voidreclaimer.station.BayHolds;
 import com.voidreclaimer.station.BayShape;
@@ -31,7 +31,7 @@ public final class BaysReadout {
         if (bays.isEmpty()) {
             return List.of("No Repair Bay is loaded in this level");
         }
-        bays.sort(Comparator.comparingDouble(bay -> Vec3.atCenterOf(bay.getBlockPos()).distanceTo(from)));
+        bays.sort(Comparator.comparingDouble(bay -> Ships.worldCentre(level, bay.getBlockPos()).distanceTo(from)));
         List<String> out = new ArrayList<>();
         for (RepairBayBlockEntity bay : bays) {
             BlockPos at = bay.getBlockPos();
@@ -39,8 +39,12 @@ public final class BaysReadout {
             BayShape.Box box = bay.box();
             String frame = box == null ? "no box"
                     : String.format(Locale.ROOT, "box %d x %d x %d from %s to %s", box.sizeX(), box.sizeY(), box.sizeZ(), xyz(box.min()), xyz(box.max()));
-            out.add(String.format(Locale.ROOT, "Repair Bay at %s, %.1f blocks away: %s, %s, %s%s", xyz(at), Vec3.atCenterOf(at).distanceTo(from),
-                    bay.isFormed() ? "formed" : "not formed", name(status), frame, bay.at() == null ? "" : ", at " + xyz(bay.at())));
+            // A bay aboard a ship (bay-on-ship): its place and box are in the carrier's plot; how far is read in the world, and the carrier named.
+            var carrier = Ships.shipAt(level, at);
+            String aboard = carrier == null ? "" : ", aboard " + vessel(carrier.getName() == null ? "" : carrier.getName()) + " (" + carrier.getUniqueId().toString().substring(0, 8) + ")";
+            out.add(String.format(Locale.ROOT, "Repair Bay at %s%s, %.1f blocks away: %s, %s, %s%s", xyz(at), aboard,
+                    Ships.worldCentre(level, at).distanceTo(from), bay.isFormed() ? "formed" : "not formed", name(status), frame,
+                    bay.at() == null ? "" : ", at " + xyz(bay.at())));
             if (!bay.isFormed()) {
                 continue;
             }
