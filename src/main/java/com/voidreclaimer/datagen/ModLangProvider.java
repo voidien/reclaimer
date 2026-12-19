@@ -1453,6 +1453,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
         add("subtitles.void_reclaimer.closing_alarm", "Collision alarm");
+        add("subtitles.void_reclaimer.crash_crunch", "Hull crunches");
 
         add(ModBlocks.VESSEL_SENSOR.get(), "Vessel Sensor");
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
