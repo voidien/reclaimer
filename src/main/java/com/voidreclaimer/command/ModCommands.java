@@ -1053,6 +1053,10 @@ public final class ModCommands {
             source.sendFailure(Component.literal("The test scene " + name + " has no tilted variant: only ring and bigring have"));
             return 0;
         }
+        if (ride != null && ride.wake() && com.voidreclaimer.link.Links.state(player).linked()) {
+            source.sendFailure(Component.literal("You are linked to a body already: wake first (link wake @s), then scene orbit aboard wake"));
+            return 0;
+        }
         if (ride != null && !com.voidreclaimer.debug.OrbitScene.hasDeck(ride.radius())) {
             source.sendFailure(Component.literal("The orbit scene has no deck " + ride.radius() + " blocks out: "
                     + java.util.Arrays.toString(com.voidreclaimer.debug.OrbitScene.RADII)));
@@ -1149,7 +1153,8 @@ public final class ModCommands {
 
     /**
      * {@code scene orbit aboard|shell [radius]}: the orbit scene with the player, or a shell of theirs, held on the deck of that radius (the
-     * first when none is given); {@code scene orbit shell [radius] take} takes that shell over at once by the real link (n1201s-scene-orbit-shell-take).
+     * first when none is given); {@code scene orbit shell [radius] take} takes that shell over at once by the real link (n1201s-scene-orbit-shell-take);
+     * {@code scene orbit aboard [radius] wake} leaves the body on that deck through its Uplink and wakes it there as it goes round (n1201f-orbit-aboard-wake).
      */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sceneRide(String word, boolean shell) {
         var radius = Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
@@ -1167,6 +1172,15 @@ public final class ModCommands {
             literal.then(Commands.literal("take")
                     .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
                             new com.voidreclaimer.debug.OrbitScene.Ride(true, com.voidreclaimer.debug.OrbitScene.RADII[0], false, true))));
+        }
+        if (!shell) {
+            // Stood on the deck at rest, left there through the body's own Uplink, then woken on it once the decks go round (n1201f-orbit-aboard-wake).
+            radius.then(Commands.literal("wake")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(false, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), false, false, true))));
+            literal.then(Commands.literal("wake")
+                    .executes(ctx -> scene(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"), false,
+                            new com.voidreclaimer.debug.OrbitScene.Ride(false, com.voidreclaimer.debug.OrbitScene.RADII[0], false, false, true))));
         }
         return literal.then(radius);
     }
