@@ -366,6 +366,7 @@ relics.scanEnergy=40.0
 relics.scanRange=12000
 relics.seedVaultRange=64.0
 relics.shardsALog=4
+repairBay.letGoTicks=5
 repairBay.maxSide=256
 replicator.energy=1.5
 replicator.naniteEnergy=1.0
