@@ -443,6 +443,8 @@ faces = [
     ('docking_clamp_face', 'docking clamp face: square steel collar with four yellow and black clamp jaws'),
     ('docking_clamp_side', 'steel casing with a yellow and black hazard band'),
     ('docking_clamp_back', 'plain steel back plate with four bolts'),
+    ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted)'),
+    ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted)'),
     ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
     ('asteroid_tug_side', 'rust-tinted steel casing with a hazard band'),
     ('asteroid_tug_back', 'rust-tinted steel back plate with four bolts'),

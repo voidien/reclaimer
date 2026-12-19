@@ -1,0 +1,42 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 240.0,
+    "void_reclaimer:ice": 40.0,
+    "void_reclaimer:metallic": 56.0,
+    "void_reclaimer:silicate": 88.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 240.0,
+    "void_reclaimer:ice": 40.0,
+    "void_reclaimer:metallic": 112.0,
+    "void_reclaimer:silicate": 112.0
+  },
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 8,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:repair_bay"
+  },
+  "ticks": 3600
+}
