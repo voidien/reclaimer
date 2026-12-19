@@ -192,6 +192,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
 
+## repair-bay: Repair Bay (void_reclaimer:repair_bay)
+- getStatus() -> table: Whether the bay is formed and why not
+
 ## uplink-seat: Uplink Seat (void_reclaimer:uplink_seat)
 - getOccupant() -> string: That player's name, or an empty string
 - getRange() -> number: How far the seat reaches now, in blocks

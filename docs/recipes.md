@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-223 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+225 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
 
 ## Replicator
 
@@ -211,6 +211,8 @@ Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Pla
 | `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate | 30 / 20 / 0 / 10 |  |  |
 | `probe_launcher` | Probe Launcher | blocks | 158 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate | 200 / 120 / 60 / 120 |  |  |
 | `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 45 / 30 / 60 |  |  |
+| `repair_bay` | Repair Bay | blocks | 56 / 88 / 40 / 240 | 180 s | 4 #void_reclaimer:components/motor, 8 #void_reclaimer:components/plate, 2 #void_reclaimer:components/circuit | 112 / 112 / 40 / 240 |  |  |
+| `repair_bay_frame` | Repair Bay Frame x8 | blocks | 2 / 4 / 0 / 8 | 10 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 8 |  |  |
 | `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit | 10 / 10 / 0 / 5 |  |  |
 | `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 80 / 60 / 40 / 100 |  |  |
 | `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 60 / 10 / 30 |  |  |

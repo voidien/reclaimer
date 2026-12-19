@@ -119,6 +119,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.STATION_CORE.get());
                 output.accept(ModItems.STATION_ANCHOR.get());
                 output.accept(ModItems.DOCKING_CLAMP.get());
+                output.accept(ModItems.REPAIR_BAY.get());
+                output.accept(ModItems.REPAIR_BAY_FRAME.get());
                 output.accept(ModItems.ASTEROID_TUG.get());
                 output.accept(ModItems.MAG_CLAMP.get());
                 output.accept(ModItems.GRAVITY_GENERATOR.get());

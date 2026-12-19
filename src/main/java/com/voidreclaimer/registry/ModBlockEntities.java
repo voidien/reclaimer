@@ -78,6 +78,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.StationAnchorBlockEntity>> STATION_ANCHOR = BLOCK_ENTITIES.register("station_anchor",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.StationAnchorBlockEntity::new, ModBlocks.STATION_ANCHOR.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.RepairBayBlockEntity>> REPAIR_BAY = BLOCK_ENTITIES.register("repair_bay",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.RepairBayBlockEntity::new, ModBlocks.REPAIR_BAY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.DockingClampBlockEntity>> DOCKING_CLAMP = BLOCK_ENTITIES.register("docking_clamp",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.DockingClampBlockEntity::new, ModBlocks.DOCKING_CLAMP.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.AsteroidTugBlockEntity>> ASTEROID_TUG = BLOCK_ENTITIES.register("asteroid_tug",

@@ -28,7 +28,7 @@ class BlockItemTooltipsTest {
             "hull_battery", "hull_camera", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_plating", "hull_truss", "ion_thruster", "iris_hatch",
             "jump_drive", "kinetic_drive_base", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "matter_extractor", "monolith_stone", "payload_chamber",
             "portal_frame", "probe_launcher", "pylon_stone", "quantum_receiver", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
-            "relay", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
+            "relay", "repair_bay", "repair_bay_frame", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
             "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "storage_link_cable", "survey_scanner", "swarm_dish", "terraforming_spire", "tether_anchor",
             "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
