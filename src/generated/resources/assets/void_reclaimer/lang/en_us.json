@@ -908,6 +908,7 @@
   "hud.void_reclaimer.boot.log.frame": "The Body tab shows its mounts and how much mass it carries.",
   "hud.void_reclaimer.closing": "IMPACT %s s · WILL BREAK",
   "hud.void_reclaimer.closing.short": "IMPACT %s s",
+  "hud.void_reclaimer.closing.tiny": "HIT %s",
   "hud.void_reclaimer.dampener_frame": "DAMPENER: %s",
   "hud.void_reclaimer.dampener_frame.rock": "ROCK",
   "hud.void_reclaimer.dampener_frame.space": "NO VESSEL",
