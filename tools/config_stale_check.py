@@ -7,6 +7,8 @@ kept it is warned about at load, and then to set the snapshot's line to the new 
 default changed with the line set and no entry went through unseen. This reads the branch's diff of the snapshot: for each option whose
 line changed value, `ConfigStale.java` must hold an entry for that option (its `Config` field, found by the name it is defined with, or
 for a feature toggle, which has no field, `Config.TOGGLES.get("key")`) with the old value. tools/verify.sh runs it when the snapshot changes.
+The client config is read the same way (backlog n1127d-client-config-snapshot): `client_config_defaults.txt` against `ClientConfig.java`
+and the lists of `client/ClientConfigStale.java`, whose entries name `ClientConfig.<FIELD>`.
 
     python3 tools/config_stale_check.py [BASE]     BASE: the commit the branch is diffed against (default origin/main)
 
@@ -20,6 +22,13 @@ import sys
 SNAPSHOT = 'src/test/resources/config_defaults.txt'
 CONFIG = 'src/main/java/com/voidreclaimer/Config.java'
 STALE = 'src/main/java/com/voidreclaimer/ConfigStale.java'
+# Each config the check reads: its snapshot, the file its options are defined in, the file of its lists, the class an entry names and
+# the class that holds the lists.
+SETS = [
+    (SNAPSHOT, CONFIG, STALE, 'Config', 'ConfigStale'),
+    ('src/test/resources/client_config_defaults.txt', 'src/main/java/com/voidreclaimer/ClientConfig.java',
+     'src/main/java/com/voidreclaimer/client/ClientConfigStale.java', 'ClientConfig', 'ClientConfigStale'),
+]
 
 LINE = re.compile(r'^([-+])([\w.]+)=(.*)$')
 FIELD = re.compile(r'^\s*([A-Z][A-Z0-9_]*)\s*=\s*BUILDER\b')
@@ -27,7 +36,15 @@ DEFINE = re.compile(r'\.define\w*\(\s*"(\w+)"')
 PUSH = re.compile(r'(?:\bBUILDER\b.*|^\s*)\.push\(\s*"(\w+)"\s*\)')  # on BUILDER's line, or a line of its own after a long comment
 POP = re.compile(r'\bBUILDER\.pop\(\s*\)')
 TOGGLE = re.compile(r'\btoggle\(\s*"(\w+)"')
-ENTRY = re.compile(r'new\s+Changed(Flag|Enum)?\(\s*Config\.([A-Z][A-Z0-9_]*(?:\.get\(\s*"\w+"\s*\))?)\s*,\s*("[^"]*"|[^,()]+?)\s*,')
+
+
+def entry_pattern(owner):
+    """An entry on a list naming a field of `owner` (Config or ClientConfig), with or without `ConfigStale.` before its record's name."""
+    return re.compile(r'new\s+(?:ConfigStale\.)?Changed(Flag|Enum)?\(\s*' + owner
+                      + r'\.([A-Z][A-Z0-9_]*(?:\.get\(\s*"\w+"\s*\))?)\s*,\s*("[^"]*"|[^,()]+?)\s*,')
+
+
+ENTRY = entry_pattern('Config')
 
 
 def changed_defaults(diff):
@@ -73,9 +90,10 @@ def toggle_field(key):
     return f'TOGGLES.get("{key}")'
 
 
-def entries(stale):
+def entries(stale, owner='Config'):
     """Each (field, old value) ConfigStale.java names, from its three lists; a toggle's `TOGGLES.get( "key" )` as `toggle_field` writes it."""
-    return [(re.sub(r'\s+', '', match.group(2)), match.group(3).strip()) for match in ENTRY.finditer(stale)]
+    pattern = ENTRY if owner == 'Config' else entry_pattern(owner)
+    return [(re.sub(r'\s+', '', match.group(2)), match.group(3).strip()) for match in pattern.finditer(stale)]
 
 
 def same(a, b):
@@ -87,16 +105,17 @@ def same(a, b):
         return a.lower() == b.lower()
 
 
-def problems(diff, config, stale):
-    """(missing, unsure): the entries to add, one line each, and the options whose field could not be found."""
+def problems(diff, config, stale, owner='Config', holder='ConfigStale'):
+    """(missing, unsure): the entries to add, one line each, and the options whose field could not be found. `owner` is the class an
+    entry names a field of, `holder` the class of the lists."""
     paths, names = fields_by_name(config)
-    kept = entries(stale)
+    kept = entries(stale, owner)
     missing, unsure = [], []
     for path, old, new in changed_defaults(diff):
         fields = {paths[path]} if path in paths else names.get(path.rsplit('.', 1)[-1], set())
         if not fields:
-            unsure.append(f'{path} changed from {old} to {new}, and no Config field is defined as "{path.rsplit(".", 1)[-1]}": '
-                          f'check by hand that ConfigStale.java holds its old value {old}')
+            unsure.append(f'{path} changed from {old} to {new}, and no {owner} field is defined as "{path.rsplit(".", 1)[-1]}": '
+                          f'check by hand that {holder}.java holds its old value {old}')
             continue
         if any(field in fields and same(was, old) for field, was in kept):
             continue
@@ -104,8 +123,9 @@ def problems(diff, config, stale):
         kind = ('ChangedFlag', 'changedFlags') if old.lower() in ('true', 'false') else \
             ('Changed', 'changed') if is_number(old) else ('ChangedEnum', 'changedEnums')
         value = f'"{old}"' if kind[0] == 'ChangedEnum' else old
-        missing.append(f'{path}: its default went from {old} to {new} and ConfigStale.java has no entry with the old value: add '
-                       f'new {kind[0]}(Config.{field}, {value}, "<today>") to ConfigStale.{kind[1]}(), so an old config file that kept '
+        record = kind[0] if holder == 'ConfigStale' else 'ConfigStale.' + kind[0]
+        missing.append(f'{path}: its default went from {old} to {new} and {holder}.java has no entry with the old value: add '
+                       f'new {record}({owner}.{field}, {value}, "<today>") to {holder}.{kind[1]}(), so an old config file that kept '
                        f'{old} is warned about at load')
     return missing, unsure
 
@@ -120,23 +140,28 @@ def is_number(text):
 
 def main():
     base = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
-    diff = subprocess.run(['git', 'diff', base, '--', SNAPSHOT], capture_output=True, text=True, check=True).stdout
-    if not diff:
-        print('ok    the stale-config snapshot is as on ' + base)
-        return 0
-    with open(CONFIG, encoding='utf-8') as f:
-        config = f.read()
-    with open(STALE, encoding='utf-8') as f:
-        stale = f.read()
-    missing, unsure = problems(diff, config, stale)
-    for line in unsure:
-        print('warning: ' + line)
-    for line in missing:
-        print('FAIL: ' + line)
-    if missing:
+    failed = False
+    for snapshot, config_path, stale_path, owner, holder in SETS:
+        diff = subprocess.run(['git', 'diff', base, '--', snapshot], capture_output=True, text=True, check=True).stdout
+        if not diff:
+            print(f'ok    {snapshot} is as on {base}')
+            continue
+        with open(config_path, encoding='utf-8') as f:
+            config = f.read()
+        with open(stale_path, encoding='utf-8') as f:
+            stale = f.read()
+        missing, unsure = problems(diff, config, stale, owner, holder)
+        for line in unsure:
+            print('warning: ' + line)
+        for line in missing:
+            print('FAIL: ' + line)
+        if missing:
+            failed = True
+        else:
+            print(f'ok    every default changed in {snapshot} has its old value in {holder}.java')
+    if failed:
         print('A changed default with no entry leaves an old config file on the old value with no warning (ConfigStaleTest, known issue L218).')
         return 1
-    print(f'ok    every default changed in {SNAPSHOT} has its old value in ConfigStale.java')
     return 0
 
 

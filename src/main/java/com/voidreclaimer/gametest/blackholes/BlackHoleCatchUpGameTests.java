@@ -1743,12 +1743,17 @@ public final class BlackHoleCatchUpGameTests {
             int[] since = {-1};
             // How far back its rows were stamped while it waited for its landing: the ticks it catches up, the cap's and no more.
             long[] back = {0};
+            // The game tick and the real time of the wake, and the real time its outcome was first seen: the wait's length in each.
+            long[] woke = {-1, 0, 0};
             double step = OrbitMath.circularSpeed(hole.strength(), out * hole.edge()) / 20.0;
             helper.onEachTick(() -> {
                 if (flight.deck == null || flight.deck.ship().isRemoved()) {
                     return;
                 }
                 long tick = space.getGameTime();
+                if (woke[0] >= 0 && woke[2] == 0 && ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent()) {
+                    woke[2] = System.nanoTime();
+                }
                 back[0] = Math.max(back[0], tick - ShipCatchUp.stamp(space, flight.deck.ship().getUniqueId(), tick));
                 Vec3 now = middle(flight.deck);
                 if (after[0] == null && last[0] != null && now.distanceTo(last[0]) > 10 * step + 2) {
@@ -1763,11 +1768,16 @@ public final class BlackHoleCatchUpGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(flight.deck != null, "the deck is not built"))
                     .thenIdle(5)
-                    .thenExecute(() -> wake(helper, flight, away, false, true))
+                    .thenExecute(() -> {
+                        woke[0] = space.getGameTime();
+                        woke[1] = System.nanoTime();
+                        wake(helper, flight, away, false, true);
+                    })
                     .thenWaitUntil(() -> {
                         helper.assertTrue(ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).isPresent(), "the deck was never caught up");
                         helper.assertTrue(since[0] >= 0, "the deck was caught up but never moved: "
-                                + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()));
+                                + ShipCatchUp.last(space, flight.deck.ship().getUniqueId()) + ", " + waitedFor(woke,
+                                        ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get()));
                     })
                     .thenExecute(() -> {
                         ShipCatchUp.Outcome outcome = ShipCatchUp.last(space, flight.deck.ship().getUniqueId()).get();
@@ -1777,11 +1787,18 @@ public final class BlackHoleCatchUpGameTests {
                         double turned = angle(hole.centre(), before[0], after[0]);
                         double want = circle * seconds / r;
                         Vec3 v = speed(flight.deck);
-                        VoidReclaimer.LOGGER.info("CATCHUP wake: {}; {} -> {}, {} r, turned {} rad (want {}), going {} (circle {})", outcome.why(), before[0],
+                        VoidReclaimer.LOGGER.info("CATCHUP wake: {}, {}; {} -> {}, {} r, turned {} rad (want {}), going {} (circle {})", outcome.why(),
+                                waitedFor(woke, outcome), before[0],
                                 after[0], String.format(Locale.ROOT, "%.3f", d / hole.edge()), String.format(Locale.ROOT, "%.4f", turned),
                                 String.format(Locale.ROOT, "%.4f", want), String.format(Locale.ROOT, "%.3f", v.length()),
                                 String.format(Locale.ROOT, "%.3f", circle));
                         helper.assertTrue(outcome.moved().isPresent(), "the deck stayed: " + outcome.why());
+                        // Its wait for its landing is counted in ticks, 5 s of them on a player's server: held to that here (paceTheWait),
+                        // or a machine slow to make the landing's chunks leaves it where it woke (red main on e25ab833a).
+                        long waited = outcome.tick() - woke[0];
+                        long millis = (woke[2] - woke[1]) / 1_000_000L;
+                        helper.assertTrue(waited <= 1 || millis >= (waited - 1) * 45, "its wait of " + waited + " ticks for its landing went by in "
+                                + millis + " ms, not a normal server's " + waited * 50 + ": the GameTest server's flat-out ticks were not held");
                         List<String> heard = TestEventListeners.CAUGHT_UP.getOrDefault(flight.deck.ship().getUniqueId(), List.of());
                         helper.assertTrue(heard.size() == 1 && heard.get(0).startsWith(String.format(Locale.ROOT, "%.1f s, ", seconds)),
                                 "an addon heard the catch-up as " + heard + ", not once for " + seconds + " s");
@@ -2105,6 +2122,34 @@ public final class BlackHoleCatchUpGameTests {
         return path.fate() == OrbitPath.Fate.LOST ? Optional.empty() : Optional.of(path.end().at());
     }
 
+    /** How long a catch-up woken at game tick {@code woke[0]} and real time {@code woke[1]} waited for its landing, seen ended at {@code woke[2]}. */
+    private static String waitedFor(long[] woke, ShipCatchUp.Outcome outcome) {
+        return "waited " + (outcome.tick() - woke[0]) + " ticks for its landing in " + (woke[2] - woke[1]) / 1_000_000L + " ms";
+    }
+
+    /** A normal server's tick, which the catch-up's wait for its landing ({@code ships.catchUpWaitTicks}) is counted in. */
+    private static final long TICK_NANOS = 50_000_000L;
+    /** The game tick {@link #paceTheWait} last held: one hold a tick, however many decks wait. */
+    private static long pacedTick = -1;
+
+    /**
+     * Holds the server thread for a normal server's tick, once a tick. The catch-up waits for its landing to load and tick up to
+     * {@code ships.catchUpWaitTicks} (100) ticks, at least 5 s on a player's server; the GameTest server ticks flat out, so on a loaded CI
+     * runner the same 100 ticks went by in well under a second while the landing's new chunks and entities were still loading, and the deck
+     * stayed, NOT_READY (red main on e25ab833a, seed 3797596211, fix-catchup-not-ready). Held, the wait is at least as long in real time as a
+     * player's; the chunk tasks left on the main thread run after the tick ({@code GameTestChunkTasksMixin}).
+     */
+    private static void paceTheWait(long tick) {
+        if (tick == pacedTick) {
+            return;
+        }
+        pacedTick = tick;
+        long end = System.nanoTime() + TICK_NANOS;
+        for (long left = TICK_NANOS; left > 0; left = end - System.nanoTime()) {
+            java.util.concurrent.locks.LockSupport.parkNanos(left);
+        }
+    }
+
     /** A free deck on a circle round the black hole nearest spawn, and the chunks forced round it as it flies. */
     private static final class Flight {
         final Set<Long> forced = new HashSet<>();
@@ -2125,10 +2170,16 @@ public final class BlackHoleCatchUpGameTests {
             this.out = out;
         }
 
-        /** Keeps the 3 x 3 chunks round the deck's middle forced, and lets go of any other this flight forced. */
+        /**
+         * Keeps the 3 x 3 chunks round the deck's middle forced, and lets go of any other this flight forced; while the deck is behind,
+         * holds the tick to a normal server's length ({@link #paceTheWait(long)}).
+         */
         void follow() {
             if (deck == null || deck.ship().isRemoved()) {
                 return;
+            }
+            if (ShipCatchUp.isBehind(space, deck.ship().getUniqueId())) {
+                paceTheWait(space.getGameTime());
             }
             ChunkPos at = new ChunkPos(BlockPos.containing(middle(deck)));
             Set<Long> wanted = new HashSet<>();
