@@ -120,6 +120,14 @@ public final class PhotoScript {
                                     com.voidreclaimer.Config.GFORCE_INSTANT_LIMIT.get().floatValue()));
                             return 1;
                         }))))
+                // A made-up collision warning for the warning band's row (crash damage PR 4b), as if the server had told it: "seconds" to
+                // impact, so under 3 the alarm sounds too. It holds until the server tells one; "closing -1" clears it.
+                .then(Commands.literal("closing").then(Commands.argument("seconds", FloatArgumentType.floatArg(-1f, 60f)).executes(c -> {
+                    float seconds = FloatArgumentType.getFloat(c, "seconds");
+                    com.voidreclaimer.client.hud.ClientClosing.hold(seconds < 0f ? com.voidreclaimer.network.ClosingWarningPayload.CLEAR
+                            : new com.voidreclaimer.network.ClosingWarningPayload(seconds, 20f));
+                    return 1;
+                })))
                 // A made-up black hole for the pilot's black hole row (black holes Phase 2), as if the server had told it: its edge "edge"
                 // blocks round, its edge "out" blocks east of the player, with the usual inner band (twice the edge), so "out" under "edge"
                 // shows the band's row; "band" sets the band's outer side instead, in blocks from the middle, 0 for a server that wears

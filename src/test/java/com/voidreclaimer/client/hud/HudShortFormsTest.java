@@ -103,7 +103,8 @@ public class HudShortFormsTest {
         JsonObject lang = lang();
         int room = HudSlots.leftOfHotbarRoom(SMALLEST_GUI);
         for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.black_hole.tiny", new Object[] {"1.3k"},
-                "hud.void_reclaimer.black_hole_band.tiny", new Object[] {"1.3k"}, "hud.void_reclaimer.g_force.short", new Object[] {"999.9"}).entrySet()) {
+                "hud.void_reclaimer.black_hole_band.tiny", new Object[] {"1.3k"}, "hud.void_reclaimer.g_force.short", new Object[] {"999.9"},
+                "hud.void_reclaimer.closing.short", new Object[] {"10.0"}).entrySet()) {
             String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
             assertTrue(MARK + width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px and its mark) is wider than the "
                     + room + " px at GUI " + SMALLEST_GUI);
