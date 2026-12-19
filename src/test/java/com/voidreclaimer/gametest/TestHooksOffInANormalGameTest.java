@@ -389,8 +389,8 @@ class TestHooksOffInANormalGameTest {
     @Test
     void theChunkSaveHookIsOffForEveryChunk() {
         // The hook the audit found least covered: whatever the chunk, a normal game saves it.
-        assertFalse(GameTestFilter.skipsChunkSave(true), "a whole chunk");
-        assertFalse(GameTestFilter.skipsChunkSave(false), "a chunk still being generated");
+        assertFalse(GameTestFilter.skipsChunkSave(true, 0L), "a whole chunk");
+        assertFalse(GameTestFilter.skipsChunkSave(false, 0L), "a chunk still being generated");
         assertFalse(GameTestFilter.isTestRun(), "a normal game is no test run");
     }
 }

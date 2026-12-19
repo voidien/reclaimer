@@ -31,7 +31,7 @@ public final class RestartTests {
      * How far round the chunk {@link #unloadOnly} lets forced chunks go, in chunks: a forced chunk's ticket (level 31) keeps a holder on every
      * chunk whose level stays within {@link ChunkLevel#MAX_LEVEL}, and a chunk whose holder stays is never written by an unload.
      */
-    static final int RELEASE_RADIUS = ChunkLevel.MAX_LEVEL - 31;
+    public static final int RELEASE_RADIUS = ChunkLevel.MAX_LEVEL - 31;
 
     private RestartTests() {}
 
@@ -108,14 +108,14 @@ public final class RestartTests {
     }
 
     /** Whether the chunk's last unload is done: its holder gone, its write handed over, its entities stored. */
-    static boolean unloaded(ServerLevel level, ChunkPos chunk) {
+    public static boolean unloaded(ServerLevel level, ChunkPos chunk) {
         ChunkMap map = level.getChunkSource().chunkMap;
         return map.getVisibleChunkIfPresent(chunk.toLong()) == null
                 && !((ChunkMapAccessor) map).void_reclaimer$pendingUnloads().containsKey(chunk.toLong())
                 && !level.areEntitiesLoaded(chunk.toLong());
     }
 
-    static String heldBy(ServerLevel level, ChunkPos chunk) {
+    public static String heldBy(ServerLevel level, ChunkPos chunk) {
         var tickets = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets().get(chunk.toLong());
         return "its own tickets " + (tickets == null ? "none" : tickets.toString()) + ", entities loaded " + level.areEntitiesLoaded(chunk.toLong());
     }
