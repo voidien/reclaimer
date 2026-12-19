@@ -227,8 +227,9 @@ public final class BayWorkGameTests {
     }
 
     /**
-     * A held deck with a ghost Create can't place (an end gateway's) on its arm and a plating's ghost hanging past it: the bay puts back the
-     * plating it can reach, is done without the two, and does not read working for ever (bay-unfillable-ghost).
+     * A held deck's arm lost three platings, the middle one's ghost now one Create can't place (an end gateway's): the bay puts back the
+     * plating beside the hull, is done without the two past it, and does not read working for ever (bay-unfillable-ghost). The one it can't
+     * place lies beside the one it puts back, so the hanging one is reached only by stepping through it.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theBayIsDoneWithoutGhostsItCanNotReach(GameTestHelper helper) {
@@ -237,14 +238,14 @@ public final class BayWorkGameTests {
         Block plating = plating();
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
-                level.setBlock(top.west(), plating.defaultBlockState(), 3);
-                level.setBlock(top.east(), plating.defaultBlockState(), 3);
-                level.setBlock(top.east(2), plating.defaultBlockState(), 3);
+                for (int dx = 1; dx <= 3; dx++) {
+                    level.setBlock(top.east(dx), plating.defaultBlockState(), 3);
+                }
             });
             helper.runAfterDelay(5, () -> {
-                BlockPos reachable = plot(deck, -1, 0);
-                BlockPos unplaceable = plot(deck, 1, 0);
-                BlockPos hanging = plot(deck, 2, 0);
+                BlockPos reachable = plot(deck, 1, 0);
+                BlockPos unplaceable = plot(deck, 2, 0);
+                BlockPos hanging = plot(deck, 3, 0);
                 UUID vessel = deck.ship().getUniqueId();
                 for (BlockPos ghost : new BlockPos[] {hanging, unplaceable, reachable}) {
                     Ghosts.breakLeaving(space, ghost, false, null);
