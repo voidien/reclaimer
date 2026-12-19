@@ -10,6 +10,13 @@ answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.m
 
 ### Built
 
+- (n1219b-idea-look-narrow) **`tools/ship.sh`'s look check could shoot only the screens a branch can change.** detail-box-repeat changed one method of `ReplicatorScreen` and the text of its detail box, yet the check shot all 135 looks (about 16 minutes, the whole machine held), of which one is the Replicator's. When every file `tools/look_guard.py due` names is one screen class with a `/vrphoto screen` twin (and nothing shared, such as `CutLines` or a HUD class), the ship could pass that screen's name as `look-regress.sh check PATTERN`, which exists already, and run the whole set on any other change. It would cut such ships by about 12 minutes; the risk is a screen class that draws another's parts, so the map from class to look names would be a short written list, with the full check its fallback. Later recommended: it is a tool, and the full check is the safe default.
+  - *Moved 2026-12-19 from "Ideas for the owner":* the owner's answer on the Running page (`n1219b-idea-look-narrow`): The ship's look check could shoot only the screen a branch changes: **Build it** Built in look-narrow: `tools/look_guard.py narrow`; a ship whose client files are all listed screens shoots only their looks.
+
+## Moved 2026-12-19: 1 idea(s)
+
+### Built
+
 - (n1219b-idea-bay-needs-cc) **A Repair Bay's "needs" list in CC: every block and item the work still wants.** `getStatus` names only the first lack; a list would let a CC program fetch the lot at once. From the copy-saved review. Later recommended: the bay works without it.
   - *Moved 2026-12-19 from "Ideas for the owner":* the owner's answer on the Running page (`n1219b-idea-bay-needs-cc`): A Repair Bay's "needs" list in CC: every block and item the work still wants: **Build it** Built in bay-needs-cc (9c48d5794): the Repair Bay's `getNeeds()`.
 

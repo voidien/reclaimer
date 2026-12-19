@@ -1,0 +1,3 @@
+## Docs: answers-1219f (2026-12-19, solo 12-19b)
+- The owner answered 3 of the Running page's 4 open rows (export of 17:14): n1219b-q-needs-shape and n1219b-da-detail-box-cut Keep, n1219b-idea-look-narrow Build it (built in look-narrow). The three rows went to `docs/history/running-decisions-answered.md`, their "Decisions pending" bullets to `docs/history/decisions-pending-answered.md` (`--move-answered`), the idea to `docs/history/ideas-answered-and-built.md` (`--prune-ideas`). The page (version 1797722602-afdd) holds 2 open rows: n1219b-da-bay-kept-catchup and the new n1219b-da-look-narrow-list.
+- Not seen in a client: docs only.
