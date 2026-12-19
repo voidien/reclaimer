@@ -174,7 +174,12 @@ public final class RepairWork {
      * included. Only what is loaded: the caller asks whether the vessel's plot is wholly loaded.
      */
     public static int left(ServerLevel level, ServerSubLevel ship) {
-        return count(level, ship, 0).left();
+        return count(level, ship, 0, place -> false).left();
+    }
+
+    /** {@link #left}, leaving out the ghosts {@code leftOut} names by their place in the plot (a Repair Bay's, bay-ghost-box). */
+    public static int left(ServerLevel level, ServerSubLevel ship, Predicate<BlockPos> leftOut) {
+        return count(level, ship, 0, leftOut).left();
     }
 
     /**
@@ -199,6 +204,11 @@ public final class RepairWork {
      * PR 10). The blocks the look found worn are read again now, so one mended since is not counted.
      */
     public static Count count(ServerLevel level, ServerSubLevel ship, int maxAge) {
+        return count(level, ship, maxAge, place -> false);
+    }
+
+    /** {@link #count(ServerLevel, ServerSubLevel, int)}, leaving out the ghosts {@code leftOut} names by their place in the plot. */
+    public static Count count(ServerLevel level, ServerSubLevel ship, int maxAge, Predicate<BlockPos> leftOut) {
         int cracks = 0;
         int stages = 0;
         for (BlockPos pos : WearCensus.of(level, ship, maxAge).worn()) {
@@ -211,8 +221,8 @@ public final class RepairWork {
             }
         }
         int ghosts = 0;
-        for (BlockState ghost : Ghosts.of(level, ship.getUniqueId()).values()) {
-            if (fromItems(ItemRequirement.of(ghost, null))) {
+        for (Map.Entry<BlockPos, BlockState> ghost : Ghosts.of(level, ship.getUniqueId()).entrySet()) {
+            if (!leftOut.test(ghost.getKey()) && fromItems(ItemRequirement.of(ghost.getValue(), null))) {
                 ghosts++;
             }
         }

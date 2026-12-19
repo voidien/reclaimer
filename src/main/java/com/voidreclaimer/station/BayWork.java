@@ -10,9 +10,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A Repair Bay's work on the vessel it holds (crash plan PR 8, bay-work; the owner's answers of 2026-12-18): its ghosts put back and its
@@ -78,15 +81,16 @@ final class BayWork {
         BayShape.Box box = bay.box();
         int fe = BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
         BlockPos pad = bay.getBlockPos();
+        Predicate<BlockPos> out = leftOut(level, box, ship);
         while (pace.ready()) {
-            RepairWork.Look look = RepairWork.next(level, pad, ship, skipped::containsKey);
+            RepairWork.Look look = RepairWork.next(level, pad, ship, place -> skipped.containsKey(place) || out.test(place));
             if (look.job().isEmpty()) {
                 restUntil = now + REST_TICKS;
                 if (look.wants().isPresent()) {
                     shortOf(look.wants(), 0);
                     return false;
                 }
-                return nothingToDo(level, ship, now);
+                return nothingToDo(level, ship, now, out);
             }
             if (!bay.energy().spend(fe)) {
                 shortOf(Optional.empty(), fe);
@@ -117,7 +121,7 @@ final class BayWork {
      * Nothing can be done now: done when nothing is left, the whole plot was looked at and the bay did some work on it (a vessel that came
      * in with nothing to repair stays held until its flyer thrusts, as before the bay repaired), else working round what waits.
      */
-    private boolean nothingToDo(ServerLevel level, ServerSubLevel ship, long now) {
+    private boolean nothingToDo(ServerLevel level, ServerSubLevel ship, long now, Predicate<BlockPos> out) {
         lack = Optional.empty();
         energyShort = 0;
         if (now - doneLooked < DONE_LOOK) {
@@ -127,7 +131,7 @@ final class BayWork {
             return false;
         }
         doneLooked = now;
-        left = RepairWork.left(level, ship);
+        left = RepairWork.left(level, ship, out);
         boolean loaded = plotLoaded(level, ship);
         if (left == 0 && loaded && mended + filled > 0) {
             return true;
@@ -159,6 +163,24 @@ final class BayWork {
             }
         }
         return true;
+    }
+
+    /**
+     * The ghosts of {@code ship} the bay leaves alone, by their place in its plot: one whose block would land outside the bay's box, or where
+     * the world has a block (the frame's, or one built there), so a vessel put back never grows past the box or into a block
+     * (bay-ghost-box). They are not counted as left either, so the bay can be done without them. A ghost's place in the plot is empty; a
+     * block there (a worn one) is the vessel's own, inside the box, and is never left out.
+     */
+    static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, ServerSubLevel ship) {
+        AABB room = box == null ? null : BayHoldRules.box(box);
+        return place -> {
+            if (room == null || !level.isLoaded(place) || !level.getBlockState(place).isAir()) {
+                return false;
+            }
+            Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(place));
+            BlockPos cell = BlockPos.containing(at);
+            return !room.contains(at) || !level.isLoaded(cell) || !level.getBlockState(cell).isAir();
+        };
     }
 
     /** A new hold: nothing done, nothing skipped. */

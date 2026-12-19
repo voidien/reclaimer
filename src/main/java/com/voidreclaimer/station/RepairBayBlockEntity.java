@@ -413,7 +413,8 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     @Nullable
     public com.voidreclaimer.helper.RepairWork.Count leftNow() {
         return held != null && heldShip != null && level instanceof ServerLevel server && !heldShip.isRemoved()
-                ? com.voidreclaimer.helper.RepairWork.count(server, heldShip, com.voidreclaimer.blockwear.WearCensus.READOUT_TICKS) : null;
+                ? com.voidreclaimer.helper.RepairWork.count(server, heldShip, com.voidreclaimer.blockwear.WearCensus.READOUT_TICKS,
+                        BayWork.leftOut(server, box, heldShip)) : null;
     }
 
     /** What the last hold this bay took did with the vessel's copy, or null (none taken since it loaded). */

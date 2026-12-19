@@ -178,6 +178,55 @@ public final class BayWorkGameTests {
     }
 
     /**
+     * A held deck whose arm lost three platings: the bay puts back the one inside its box, leaves the one whose cell in the world holds a
+     * block (stone set there) and the one past its box, and is done without them, the two still ghosts and two platings still in its chest
+     * (bay-ghost-box).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theBayLeavesGhostsOutsideItsBoxOrInABlock(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_526_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Block plating = plating();
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                for (int dx = 1; dx <= 4; dx++) {
+                    level.setBlock(top.east(dx), plating.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                BlockPos inside = plot(deck, 1, 0);
+                BlockPos blocked = plot(deck, 3, 0);
+                BlockPos past = plot(deck, 4, 0);
+                for (BlockPos ghost : new BlockPos[] {past, blocked, inside}) {
+                    Ghosts.breakLeaving(space, ghost, false, null);
+                }
+                BlockPos stone = BlockPos.containing(deck.world(Vec3.atCenterOf(blocked)));
+                space.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+                RepairBayBlockEntity bay = bay(space, pos);
+                chest(space, pos).setItem(0, new ItemStack(plating, 3));
+                bay.energy().receiveEnergy(1_000, false);
+                UUID vessel = deck.ship().getUniqueId();
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()
+                                + ", " + BaysReadout.lines(space, Vec3.atCenterOf(pos))))
+                        .thenExecute(() -> {
+                            BlockState put = space.getBlockState(inside);
+                            java.util.Set<BlockPos> ghosts = Ghosts.of(space, vessel).keySet();
+                            int kept = chest(space, pos).getItem(0).getCount();
+                            int filled = bay.filled();
+                            space.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+                            tidy(space, pos, deck);
+                            helper.assertTrue(put.is(plating) && filled == 1, "the bay put back " + filled + ", the inside place holds " + put);
+                            helper.assertTrue(ghosts.equals(java.util.Set.of(blocked, past)), "the ghosts left are " + ghosts + ", not the blocked "
+                                    + blocked + " and the one past the box " + past);
+                            helper.assertTrue(kept == 2, "the chest kept " + kept + " plating, not 2");
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * Short of what the work takes, the bay says what, on use and to a computer: with nothing to hand the nearest work, a ghost, wants hull
      * plating; given that, it wants the 200 FE a block costs and takes nothing; given 200 FE it puts the ghost back and then wants Metallic
      * dust for the crack; given dust and energy it mends it and is done.
