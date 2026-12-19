@@ -44,6 +44,7 @@ public final class FrameCost {
     public static final String CLOUD_SCANNER_STAGE = "render/CloudScannerRenderer stage";
     public static final String DEBUG_BLACK_HOLE_STAGE = "render/DebugBlackHole stage";
     public static final String HELPER_LINKS_STAGE = "render/HelperLinksRenderer stage";
+    public static final String REPAIR_BAY_OUTLINE_STAGE = "render/RepairBayOutline stage";
     public static final String ORBIT_PATH_STAGE = "render/OrbitPathRenderer stage";
     public static final String RELIC_BEACON_STAGE = "render/RelicBeaconRenderer stage";
     public static final String SPACE_SPECKS_STAGE = "render/SpaceSpecksRenderer stage";
@@ -193,6 +194,7 @@ public final class FrameCost {
     // Our screens: each one's whole render while it is open, the vanilla drawing it calls (background, slots, items) included.
     public static final String PHOTO_MODE_SCREEN = "camera/PhotoModeScreen render";
     public static final String ARTIFICIAL_MASS_SCREEN = "screen/ArtificialMassScreen render";
+    public static final String REPAIR_BAY_SCREEN = "screen/RepairBayScreen render";
     public static final String ASSEMBLY_SCREEN = "screen/AssemblyScreen render";
     public static final String BACKUP_CORE_SCREEN = "screen/BackupCoreScreen render";
     public static final String BODY_INVENTORY_SCREEN = "screen/BodyInventoryScreen render";
@@ -316,7 +318,7 @@ public final class FrameCost {
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
-            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, HELPER_LINKS_STAGE, REPAIR_BAY_OUTLINE_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,
@@ -342,7 +344,7 @@ public final class FrameCost {
             CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, AMBIENCE_SOUNDS_TICK, ZERO_GRAVITY, ITEM_SLEEP_SHIPS,
             PHOTO_MODE_SCREEN, ARTIFICIAL_MASS_SCREEN, ASSEMBLY_SCREEN, BACKUP_CORE_SCREEN, BODY_INVENTORY_SCREEN, CONTROL_SCREEN,
             FABRICATOR_SCREEN, GRAVITY_GENERATOR_SCREEN, HUD_SETTINGS_SCREEN, JUMP_LIST_SCREEN, MATTER_EXTRACTOR_SCREEN, MODULE_WHEEL_SCREEN, MONOLITH_SCREEN,
-            PROBE_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
+            PROBE_SCREEN, REPAIR_BAY_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
             PHOTO_MODE_SCREEN_TICK, BACKUP_CORE_SCREEN_TICK, CONTROL_SCREEN_TICK, BODY_INVENTORY_SCREEN_TICK, FABRICATOR_SCREEN_TICK, MODULE_WHEEL_SCREEN_TICK,
             PROBE_SCREEN_TICK, REPLICATOR_SCREEN_TICK, SHELL_PICKER_SCREEN_TICK, REPLICATOR_BACKGROUND,
             REPLICATOR_BACKDROP,

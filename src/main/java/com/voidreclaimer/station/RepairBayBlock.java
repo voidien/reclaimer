@@ -18,7 +18,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The Repair Bay: the controller of a bay. Built on one of the 12 edges of a box whose other edge blocks are Repair Bay Frame, it forms
- * the bay ({@link RepairBayBlockEntity}). Use with empty hands says whether it is formed, and why not.
+ * the bay ({@link RepairBayBlockEntity}). Use with empty hands opens its screen ({@link RepairBayMenu}): whether it is formed, and why not,
+ * and the vessel it holds.
  */
 public class RepairBayBlock extends BaseEntityBlock {
     public static final MapCodec<RepairBayBlock> CODEC = simpleCodec(RepairBayBlock::new);
@@ -79,7 +80,12 @@ public class RepairBayBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         bay.recheck();
-        player.displayClientMessage(bay.statusLine().withStyle(bay.isFormed() ? ChatFormatting.AQUA : ChatFormatting.RED), true);
+        // Its screen (crash plan PR 11, bay-look); a spectator gets none, and the line in the action bar instead.
+        if (player.isSpectator()) {
+            player.displayClientMessage(bay.statusLine().withStyle(bay.isFormed() ? ChatFormatting.AQUA : ChatFormatting.RED), true);
+        } else {
+            player.openMenu(bay);
+        }
         return InteractionResult.CONSUME;
     }
 }
