@@ -65,6 +65,34 @@
     ],
     "subtitle": "subtitles.void_reclaimer.ambience_wreck_electrics"
   },
+  "closing_alarm": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.note_block.bit",
+        "pitch": 1.6,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.closing_alarm"
+  },
+  "crash_crunch": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "entity.zombie.attack_iron_door",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "type": "event",
+        "name": "block.anvil.land",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.crash_crunch"
+  },
   "dampener": {
     "sounds": [
       {

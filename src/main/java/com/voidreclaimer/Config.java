@@ -151,6 +151,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
+    public static final ModConfigSpec.IntValue REPAIR_BAY_MAX_SIDE;
     public static final ModConfigSpec.IntValue ANCHOR_MAX_BLOCKS;
     public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
@@ -881,6 +882,11 @@ public final class Config {
                 .defineInRange("coreChestMaxSlots", 512, 1, 512);
         CORE_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Core's chest gains (16, the owner's answer of 2026-11-12: the most slots at 7,936 blocks).")
                 .defineInRange("coreChestBlocksPerSlot", 16, 1, 100_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The Repair Bay (station/RepairBayBlockEntity): a Repair Bay block and Repair Bay Frame along the 12 edges of a box.").push("repairBay");
+        REPAIR_BAY_MAX_SIDE = BUILDER.comment("The most blocks a side of a Repair Bay's box, counting the frame (the owner's answer of 2026-12-18: 256). The least is 3.")
+                .defineInRange("maxSide", 256, 3, 256);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

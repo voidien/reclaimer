@@ -587,6 +587,24 @@ public final class HelmPeripheral implements GenericPeripheral {
                 com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.get() ? com.voidreclaimer.Config.BLOCK_WEAR_G_LIMIT.get() : 0.0);
     }
 
+    /**
+     * What the vessel would meet along its motion, within ten seconds and 640 blocks (crash damage PR 5, the owner's answer of 2026-12-18),
+     * or nil when nothing is ahead or it goes no faster than {@code crash.safeSpeed}, under which a hit breaks nothing:
+     * {@code timeToImpact} (seconds, as it goes now), {@code closing} (blocks a second), {@code breakSpeed} (the speed that breaks the
+     * softer of the vessel's block and what it meets; {@code math.huge} when neither breaks), {@code willBreak} and {@code block} (the id
+     * of what it meets). It assumes what is ahead stands still. One look a tick for a vessel, however many scripts ask.
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getCollisionWarning(HelmBlockEntity helm) {
+        if (!(helm.getLevel() instanceof ServerLevel server)) {
+            return null;
+        }
+        var ship = Ships.shipAt(server, helm.getBlockPos());
+        var closing = ship == null ? null : com.voidreclaimer.ship.ClosingWarning.lookOnce(server, ship);
+        return closing == null ? null : ClosingTold.table(closing);
+    }
+
     /** What {@link #getG} gives for a reading, a load and a limit, all in g. */
     static Map<String, Double> g(double reading, double load, double limit) {
         return named(new String[] {"reading", "load", "limit"}, new double[] {reading, load, limit});

@@ -300,6 +300,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STATION_ANCHOR.get(), "Station Anchor");
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
+        add(ModItems.REPAIR_BAY.get(), "Repair Bay");
+        add(ModItems.REPAIR_BAY_FRAME.get(), "Repair Bay Frame");
         add(ModItems.MAG_CLAMP.get(), "Mag Clamp");
         add(ModItems.ASTEROID_TUG.get(), "Asteroid Tug");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
@@ -969,6 +971,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
+        add("replicator.void_reclaimer.description.repair_bay", "The heart of a Repair Bay, built in open space. Put it on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side: the bay forms when the edges close. Use it with empty hands to see whether it is formed, and why not.");
+        add("replicator.void_reclaimer.description.repair_bay_frame", "The edges of a Repair Bay's box: build it along all 12 edges, with the Repair Bay on one of them. Eight to a batch.");
+        add("message.void_reclaimer.repair_bay.formed", "Repair Bay formed: %s x %s x %s blocks.");
+        add("message.void_reclaimer.repair_bay.open", "Not formed: the frame has a gap at %s %s %s.");
+        add("message.void_reclaimer.repair_bay.open_nowhere", "Not formed: build Repair Bay Frame along the 12 edges of a box, with this block on one of them.");
+        add("message.void_reclaimer.repair_bay.too_small", "Not formed: the box must be at least %s blocks a side.");
+        add("message.void_reclaimer.repair_bay.too_big", "Not formed: the box can be at most %s blocks a side.");
+        add("message.void_reclaimer.repair_bay.unloaded_formed", "Part of the frame is too far away to check. The bay stays formed.");
+        add("message.void_reclaimer.repair_bay.unloaded_open", "Part of the frame is too far away to check. The bay stays unformed.");
+        add("message.void_reclaimer.repair_bay.on_ship", "Not formed: a Repair Bay must be built in open space, not aboard a vessel.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");
         add("station.void_reclaimer.name.anchor.before", "%s Anchor");
@@ -1452,6 +1464,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
+        add("subtitles.void_reclaimer.closing_alarm", "Collision alarm");
+        add("subtitles.void_reclaimer.crash_crunch", "Hull crunches");
 
         add(ModBlocks.VESSEL_SENSOR.get(), "Vessel Sensor");
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
@@ -3538,6 +3552,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("bio_engine", "A strong engine on Purified Water or Bio-Nutrient Slurry. It needs a shaft and a throttle, and fires only on ruined Earth.");
         blockLine("blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
+        blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");
+        blockLine("repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them.");
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");

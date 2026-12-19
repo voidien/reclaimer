@@ -13,6 +13,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue SPECKS_DENSITY;
     public static final ModConfigSpec.BooleanValue SWAY_ENABLED;
     public static final ModConfigSpec.DoubleValue SWAY_STRENGTH;
+    public static final ModConfigSpec.BooleanValue CRASH_SHAKE;
+    public static final ModConfigSpec.DoubleValue CRASH_SHAKE_STRENGTH;
     public static final ModConfigSpec.DoubleValue THRUSTER_VOLUME;
     public static final ModConfigSpec.DoubleValue AMBIENCE_VOLUME;
     public static final ModConfigSpec.BooleanValue CLOUD_SCANNER;
@@ -56,6 +58,10 @@ public final class ClientConfig {
                 .comment("Slight camera tilt and lag when accelerating or braking. Some players find it uncomfortable.")
                 .define("cameraSway", false);
         SWAY_STRENGTH = BUILDER.comment("Camera sway strength multiplier.").defineInRange("cameraSwayStrength", 1.0, 0.0, 3.0);
+        CRASH_SHAKE = BUILDER
+                .comment("A short camera shake when the vessel you are aboard crashes, harder the harder it hits. Some players find it uncomfortable.")
+                .define("crashShake", true);
+        CRASH_SHAKE_STRENGTH = BUILDER.comment("Crash shake strength multiplier: 0 turns it off, 2 is twice as strong.").defineInRange("crashShakeStrength", 1.0, 0.0, 2.0);
         BUILDER.pop();
 
         BUILDER.push("sensor");
