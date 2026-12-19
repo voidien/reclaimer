@@ -112,14 +112,15 @@ public final class BayHolds {
             holding.pushTicks = BayHoldRules.pushTicks(holding.pushTicks, flyerAsks(level, ship, holding, now));
             if (BayHoldRules.letsGo(holding.pushTicks, Config.REPAIR_BAY_LET_GO_TICKS.get())) {
                 held.remove(id);
-                holding.bay.letGo(id);
-                // Every other bay it is wholly inside lets it go too, or one round the holder would take it the next tick.
+                // Every other bay it is wholly inside lets it go too, or one round the holder would take it the next tick; the holder
+                // last, so its LetGo is told with every bay's state changed.
                 net.minecraft.world.phys.AABB hull = com.voidreclaimer.ship.motion.ShipCatchUp.box(ship);
                 for (RepairBayBlockEntity other : RepairBays.loaded(level)) {
                     if (other != holding.bay) {
-                        other.letGoIfInside(id, hull);
+                        other.letGoIfInside(id, hull, com.voidreclaimer.api.event.RepairBayEvent.LetGo.Reason.THRUST);
                     }
                 }
+                holding.bay.letGo(id, com.voidreclaimer.api.event.RepairBayEvent.LetGo.Reason.THRUST);
                 // Not stopped this step: the push the flyer just gave is its own, or the hold would eat it.
                 return;
             }
@@ -140,6 +141,16 @@ public final class BayHolds {
             holding.helmsFound = now;
         }
         for (BlockPos pos : holding.helms) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm && helm.flyingAsked()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether whoever flies one of {@code ship}'s Helms asks it to move or turn now, its Helms looked for afresh (a computer's {@code start()}). */
+    static boolean flyerAsks(ServerLevel level, ServerSubLevel ship) {
+        for (BlockPos pos : helmsOf(level, ship)) {
             if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm && helm.flyingAsked()) {
                 return true;
             }

@@ -395,6 +395,65 @@ public final class TestEventListeners {
         }
     }
 
+    /**
+     * What Repair Bays told of the vessels put in this map, oldest first (the extension test of {@code RepairBayEvent}): "taken", "done"
+     * with the blocks put back and the stages mended, and "let_go" with the reason in lower case. Vessels not in it are not written down.
+     */
+    public static final Map<UUID, List<String>> BAY_EVENTS = new ConcurrentHashMap<>();
+
+    /**
+     * For the vessels put in this map, what the bay's {@code status()} read as each {@code Done} and {@code LetGo} was told, oldest first:
+     * "done" or "let_go" and the status in lower case (the events are told once the bay's state has changed).
+     */
+    public static final Map<UUID, List<String>> BAY_STATUSES = new ConcurrentHashMap<>();
+
+    /** For the vessels in this set, the listener calls the bay's {@code stop()} inside each {@code LetGo}: it must find nothing held. */
+    public static final java.util.Set<UUID> BAY_STOP_IN_LET_GO = ConcurrentHashMap.newKeySet();
+
+    private static void bayEvent(com.voidreclaimer.api.event.RepairBayEvent event, String what) {
+        List<String> heard = BAY_EVENTS.get(event.getVessel());
+        if (heard != null) {
+            heard.add(what);
+        }
+    }
+
+    /** Whether the listener is inside the {@code stop()} it calls from a LetGo (server thread only). */
+    private static boolean stoppingInLetGo;
+
+    private static void bayStatus(com.voidreclaimer.api.event.RepairBayEvent event, String what) {
+        List<String> read = BAY_STATUSES.get(event.getVessel());
+        if (read != null && event.getLevel().getBlockEntity(event.getBay()) instanceof com.voidreclaimer.station.RepairBayBlockEntity bay) {
+            read.add(what + " " + bay.status().name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    @SubscribeEvent
+    static void onBayTaken(com.voidreclaimer.api.event.RepairBayEvent.Taken event) {
+        bayEvent(event, "taken");
+    }
+
+    @SubscribeEvent
+    static void onBayDone(com.voidreclaimer.api.event.RepairBayEvent.Done event) {
+        bayEvent(event, "done " + event.getPutBack() + " " + event.getMended());
+        bayStatus(event, "done");
+    }
+
+    @SubscribeEvent
+    static void onBayLetGo(com.voidreclaimer.api.event.RepairBayEvent.LetGo event) {
+        bayEvent(event, "let_go " + event.getReason().name().toLowerCase(java.util.Locale.ROOT));
+        bayStatus(event, "let_go");
+        // Not inside its own stop(): a bay telling LetGo before it lets go would recurse for ever; this way it tells a second LetGo.
+        if (!stoppingInLetGo && BAY_STOP_IN_LET_GO.contains(event.getVessel())
+                && event.getLevel().getBlockEntity(event.getBay()) instanceof com.voidreclaimer.station.RepairBayBlockEntity bay) {
+            stoppingInLetGo = true;
+            try {
+                bay.stop();
+            } finally {
+                stoppingInLetGo = false;
+            }
+        }
+    }
+
     /** This player's body can't dock or undock: the extension test of {@code BodyDockEvent}. */
     public static final String REFUSE_DOCK = "vr_test_refuse_dock";
     /** What each player's docks have done, oldest first: the event's name and the frame's id. */

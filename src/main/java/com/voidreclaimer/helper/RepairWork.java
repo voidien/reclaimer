@@ -174,18 +174,49 @@ public final class RepairWork {
      * included. Only what is loaded: the caller asks whether the vessel's plot is wholly loaded.
      */
     public static int left(ServerLevel level, ServerSubLevel ship) {
-        int left = 0;
-        for (BlockPos pos : WearCensus.of(level, ship, 0).worn()) {
-            if (level.isLoaded(pos) && SwarmMend.worn(level.getBlockState(pos))) {
-                left++;
+        return count(level, ship, 0).left();
+    }
+
+    /**
+     * The work left on a vessel, as {@link #left} counts it: its ghosts Create places from items, its worn blocks, and the stages those
+     * have to mend (one a mend; a failing block is three).
+     */
+    public record Count(int ghosts, int cracks, int stages) {
+        /** Ghosts and worn blocks: what {@link RepairWork#left} says. */
+        public int left() {
+            return ghosts + cracks;
+        }
+
+        /** One block's work each: a ghost put back, or a stage mended. */
+        public int steps() {
+            return ghosts + stages;
+        }
+    }
+
+    /**
+     * {@link #left}, by kind: the ghosts, the worn blocks and their stages, from a look through the vessel's blocks at most {@code maxAge}
+     * ticks old ({@link WearCensus}; 0 for the Repair Bay's done look, {@link WearCensus#READOUT_TICKS} for CC {@code getWork}, crash plan
+     * PR 10). The blocks the look found worn are read again now, so one mended since is not counted.
+     */
+    public static Count count(ServerLevel level, ServerSubLevel ship, int maxAge) {
+        int cracks = 0;
+        int stages = 0;
+        for (BlockPos pos : WearCensus.of(level, ship, maxAge).worn()) {
+            if (level.isLoaded(pos)) {
+                BlockState state = level.getBlockState(pos);
+                if (SwarmMend.worn(state)) {
+                    cracks++;
+                    stages += BlockWearStage.of(state) - BlockWearStage.WHOLE;
+                }
             }
         }
+        int ghosts = 0;
         for (BlockState ghost : Ghosts.of(level, ship.getUniqueId()).values()) {
             if (fromItems(ItemRequirement.of(ghost, null))) {
-                left++;
+                ghosts++;
             }
         }
-        return left;
+        return new Count(ghosts, cracks, stages);
     }
 
     /** Whether Create places a block of {@code needs} from items alone: one it can place, that only uses up items (not a tool's wear). */
