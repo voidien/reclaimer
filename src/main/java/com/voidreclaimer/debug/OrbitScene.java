@@ -100,11 +100,17 @@ public final class OrbitScene {
      * {@code stand} held standing on the deck as round the test hole ({@code scene orbit hole aboard stand}, the owner's Build it on
      * n1212c-idea-scene-aboard-stand: a rejoin check of a guest on the deck in one command). With {@code take} the shell, once set down, is
      * taken over at once by the real link ({@code scene orbit shell [radius] take}, backlog n1201s-scene-orbit-shell-take: {@link Links#requestLink},
-     * as {@code link force} asks it), so a takeover on a fast deck is one command.
+     * as {@code link force} asks it), so a takeover on a fast deck is one command. With {@code wake} ({@code scene orbit aboard [radius] wake},
+     * backlog n1201f-orbit-aboard-wake) the player, stood on the deck before the decks are sent round, leaves the body there through its own
+     * Uplink for a shell at the view, the decks go round, and the player wakes back on the fast deck ({@link OrbitWake}).
      */
-    public record Ride(boolean shell, int radius, boolean stand, boolean take) {
+    public record Ride(boolean shell, int radius, boolean stand, boolean take, boolean wake) {
         public Ride(boolean shell, int radius) {
             this(shell, radius, false, false);
+        }
+
+        public Ride(boolean shell, int radius, boolean stand, boolean take) {
+            this(shell, radius, stand, take, false);
         }
 
         public Ride(boolean shell, int radius, boolean stand) {
@@ -229,7 +235,8 @@ public final class OrbitScene {
     public static TestScenes.View build(ServerLevel level, BlockPos centre, @Nullable Ride ride, @Nullable ServerPlayer player) {
         removeAll(level);
         clear(level, centre, RADII);
-        DebugAttractor.set(level, new DebugAttractor.Attractor(Vec3.atCenterOf(centre), EDGE));
+        // The wake's decks stay at rest, with no pull, until the body is left aboard through its Uplink, which a moving deck refuses (i046).
+        DebugAttractor.set(level, ride != null && ride.wake() ? null : new DebugAttractor.Attractor(Vec3.atCenterOf(centre), EDGE));
         // 90 up and 40 back: no deck is more than 160 blocks from here across the ground, inside a simulation distance of 12 chunks.
         TestScenes.View view = new TestScenes.View(Vec3.atCenterOf(centre).add(0, 90, -40), 0f, 66f);
         StaleSceneDecks.built(PREFIX, decks(level, Vec3.atCenterOf(centre), OrbitMath.strength(EDGE), RADII, PREFIX, ride, player, view));
@@ -404,17 +411,34 @@ public final class OrbitScene {
                               TestScenes.View view) {
         BlockPos centreBlock = BlockPos.containing(centre);
         List<java.util.UUID> built = new ArrayList<>();
+        // The wake's launches, held back until its body is left aboard (OrbitWake): then the pull is set and every deck sent round at once.
+        boolean wake = ride != null && ride.wake() && player != null && PREFIX.equals(prefix);
+        List<Runnable> launches = new ArrayList<>();
+        Runnable go = () -> {
+            DebugAttractor.set(level, new DebugAttractor.Attractor(centre, EDGE));
+            launches.forEach(Runnable::run);
+        };
         for (Start start : starts(centre, gm, radii, prefix)) {
             Spot spot = spot(centreBlock, start.at());
             boolean riding = ride != null && start.name().equals(deckName(prefix, ride.radius()));
-            ServerSubLevel deck = deck(level, start.at(), spot);
+            ServerSubLevel deck = deck(level, start.at(), spot, riding && wake);
             if (deck != null) {
                 built.add(deck.getUniqueId());
                 deck.setName(start.name());
                 // Taken before the launch: the pose still lays the deck's own blocks where they were built.
                 Vec3 feet = !riding ? null : deck.logicalPose().transformPositionInverse(Vec3.atBottomCenterOf(spot.stand()).add(0, DROP, 0));
-                DebugAttractor.launch(deck, start.velocity());
-                if (feet != null && player != null) {
+                if (wake) {
+                    launches.add(() -> {
+                        if (!deck.isRemoved()) {
+                            DebugAttractor.launch(deck, start.velocity());
+                        }
+                    });
+                } else {
+                    DebugAttractor.launch(deck, start.velocity());
+                }
+                if (feet != null && player != null && wake) {
+                    ride(level, deck, feet, spot.yaw(), ride, player, view, () -> OrbitWake.start(level, deck, player, view, go), false);
+                } else if (feet != null && player != null) {
                     // Round a real hole the rider sits at the Helm, ready to fly (the owner's Build it on n1212c-idea-orbit-scene-helm),
                     // unless told to stand on the deck (n1212c-idea-scene-aboard-stand).
                     ride(level, deck, feet, spot.yaw(), ride, player, view, null, HOLE_PREFIX.equals(prefix) && !ride.stand());
@@ -430,14 +454,26 @@ public final class OrbitScene {
      * 2026-12-12: "make sure all have gravity generators so I can stand on the decks", "and maybe RCS, or gyro").
      */
     private static ServerSubLevel deck(ServerLevel level, BlockPos middle, Spot spot) {
+        return deck(level, middle, spot, false);
+    }
+
+    /**
+     * {@link #deck(ServerLevel, BlockPos, Spot)}, or with {@code flat} the wake's deck ({@link OrbitWake}): its top left clear for a
+     * Ship-size body, the only size an Uplink fits, which parks only where no box of it is in a block and every corner is in the field
+     * ({@code Holds.parkLift}): no Helm, the generator set in the deck itself, and a field of {@link OrbitWake#FIELD}.
+     */
+    private static ServerSubLevel deck(ServerLevel level, BlockPos middle, Spot spot, boolean flat) {
         for (int a = -DECK_HALF; a <= DECK_HALF; a++) {
             for (int b = -DECK_HALF; b <= DECK_HALF; b++) {
                 level.setBlock(middle.offset(a, 0, b), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
-        level.setBlock(middle.above(), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        // Its endless source takes the deck block under it: one block of the deck, so the deck stays whole.
-        FrameScenes.generator(level, spot.generator(), Direction.UP, FIELD);
+        if (!flat) {
+            level.setBlock(middle.above(), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        }
+        // Its endless source takes the deck block under it: one block of the deck, so the deck stays whole. The flat deck's generator
+        // takes a deck block, its source under the deck.
+        FrameScenes.generator(level, flat ? spot.generator().below() : spot.generator(), Direction.UP, flat ? OrbitWake.FIELD : FIELD);
         FrameScenes.gyroscope(level, middle.below());
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(middle, level, DECK_BLOCKS, null);
         return SubLevelAssemblyHelper.assembleBlocks(level, middle, gathered.blocks(), gathered.boundingBox());

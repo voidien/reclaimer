@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.OrbitScene;
+import com.voidreclaimer.debug.OrbitWake;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -341,6 +342,113 @@ public final class OrbitSceneRideGameTests {
                 tidy.run();
                 helper.fail("the scene built no " + OrbitScene.deckName(RADIUS));
             }
+        });
+    }
+
+    /**
+     * {@code scene orbit aboard wake} (backlog n1201f-orbit-aboard-wake): built twice over, one setup. A Frigate with no Uplink is stood on
+     * the 30 deck while it is at rest, gets an Uplink fitted, leaves the body there through it for a Mech shell at the view (the link keeps
+     * the deck), and after the decks have gone round {@link OrbitWake#WAKE_AFTER_TICKS} ticks is woken back onto the 30 deck, far round from
+     * where it was left, held standing on it; the shell stands at the view again, the scene's one shell.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "attractor_scene_wake")
+    public static void theOrbitSceneAboardWakeWakesThePlayerOnItsFastDeck(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos centre = TestScenes.origin(TestScenes.Scene.ORBIT);
+        List<long[]> forced = force(space, centre);
+        double drag = Config.SHIP_CLOUD_DRAG.get();
+        Vec3 above = Vec3.atCenterOf(centre).add(0, 90, -40);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
+        com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+        // What the scene says, for a failure's message.
+        List<net.minecraft.network.protocol.Packet<?>> chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        java.util.function.Supplier<String> said = () -> chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                .collect(java.util.stream.Collectors.joining(" | ", " (the scene said: ", ")"));
+        ServerSubLevel[] deck = new ServerSubLevel[1];
+        long[] leftAt = {-1};
+        long[] wokeAt = {-1};
+        Vector3d[] deckFrom = new Vector3d[1];
+        int[] waited = {0};
+        Runnable tidy = () -> {
+            TestPlayers.stopRecording(player);
+            Holds.release(player);
+            player.setData(com.voidreclaimer.registry.ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
+            TestPlayers.remove(player);
+            OrbitScene.removeAll(space);
+            DebugAttractor.set(space, null);
+            Config.SHIP_CLOUD_DRAG.set(drag);
+            for (long[] chunk : forced) {
+                space.setChunkForced((int) chunk[0], (int) chunk[1], false);
+            }
+        };
+        // At the test's top level, so it runs every tick: the player's tick, which a test player is not given, as a client's would run.
+        helper.onEachTick(() -> {
+            if (deck[0] == null) {
+                return;
+            }
+            Holds.decide(player);
+            player.doTick();
+            Holds.travel(player);
+            ServerSubLevel ship = deck[0];
+            if (leftAt[0] < 0) {
+                if (OrbitWake.leftOn(player, ship)) {
+                    leftAt[0] = space.getGameTime();
+                    deckFrom[0] = new Vector3d(ship.logicalPose().position());
+                    double fromView = player.position().distanceTo(above);
+                    if (!(fromView < 2.0)) {
+                        tidy.run();
+                        helper.fail("linked from the deck, the player is " + fromView + " blocks from the view, not in the shell there");
+                    }
+                } else if (++waited[0] > MOST_WAIT * 4) {
+                    Hold hold = Holds.of(player);
+                    tidy.run();
+                    helper.fail("the body was not left on " + ship.getName() + " through its Uplink within " + MOST_WAIT * 4 + " ticks: held " + hold
+                            + ", Uplink " + com.voidreclaimer.link.BodyUplink.has(player) + ", link " + Links.state(player).link() + said.get());
+                }
+                return;
+            }
+            if (wokeAt[0] < 0) {
+                if (Links.state(player).linked()) {
+                    if (space.getGameTime() - leftAt[0] > OrbitWake.WAKE_AFTER_TICKS + MOST_WAIT) {
+                        tidy.run();
+                        helper.fail("no wake " + (OrbitWake.WAKE_AFTER_TICKS + MOST_WAIT) + " ticks after the body was left on the deck" + said.get());
+                    }
+                    return;
+                }
+                wokeAt[0] = space.getGameTime();
+            }
+            if (space.getGameTime() - wokeAt[0] < 20) {
+                return;
+            }
+            Hold hold = Holds.of(player);
+            String told = said.get();
+            double went = new Vector3d(ship.logicalPose().position()).distance(deckFrom[0]);
+            double speed = com.voidreclaimer.ship.motion.ShipHistory.pointVelocity(ship, player.position()).length();
+            double fromView = player.position().distanceTo(above);
+            List<BodyHost> standing = shells(space, player);
+            double shellOff = standing.size() == 1 ? standing.get(0).position().distanceTo(above) : Double.NaN;
+            tidy.run();
+            helper.assertTrue(went > 30.0, "the deck went only " + went + " blocks round between the body being left and the check");
+            helper.assertTrue(speed > 5.0, "the deck goes only " + speed + " blocks a second where the player stands, not the fast orbit");
+            helper.assertTrue(hold != null && hold.ship.equals(ship.getUniqueId()) && hold.grounded,
+                    "woken, the player is not held standing on " + ship.getName() + ": " + hold + " at " + player.position() + told);
+            helper.assertTrue(fromView > 20.0, "woken, the player is still by the view: " + fromView + " blocks from it");
+            helper.assertTrue(standing.size() == 1 && shellOff < 2.0, "after the wake " + standing.size() + " scene shells of the player's stand, "
+                    + shellOff + " blocks from the view, not its one shell put back there");
+            helper.succeed();
+        });
+        helper.runAfterDelay(40, () -> {
+            Config.SHIP_CLOUD_DRAG.set(0.0);
+            OrbitScene.Ride ride = new OrbitScene.Ride(false, RADIUS, false, false, true);
+            OrbitScene.build(space, centre, ride, player);
+            OrbitScene.build(space, centre, ride, player);
+            ServerSubLevel built = named(space, OrbitScene.deckName(RADIUS));
+            long decks = scenesDecks(space);
+            if (built == null || decks != OrbitScene.RADII.length) {
+                tidy.run();
+                helper.fail("built twice, the scene has " + decks + " decks, not " + OrbitScene.RADII.length);
+            }
+            deck[0] = built;
         });
     }
 
