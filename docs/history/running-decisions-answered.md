@@ -2,6 +2,48 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-18: 39 answers
+
+- `n1218h-da-plag-reset` Leaving a world turns the pose lag off (it is in <code>ClientResets</code>, listed by <code>/vrclient statics</code>).: **Keep (recommended)** Kept as built.
+- `n1218h-da-plag-cap` The pose lag goes up to 40 ticks (two seconds).: **Keep (recommended)** Kept as built.
+- `n1218h-da-plag-seam` <code>/vrclient poselag</code> delays the client logical pose of a ship (a mixin into Sable <code>ClientSubLevel.tick</code>), not only the drawn one.: **Keep (recommended)** Kept as built.
+- `n1218h-da-catchup-wait-check` <code>caughtUp</code> fails a wait of more than one tick that went by faster than 45 ms a tick, and gives the wait ticks and milliseconds in its failure and log line.: **Keep (recommended)** Kept as built.
+- `n1218h-da-catchup-pace` The catch-up GameTests hold each tick to 50 ms of real time while their deck waits for its landing.: **Keep (recommended)** Kept as built.
+- `n1218h-da-ccfg-empty` The client stale-default lists start empty.: **Keep (recommended)** Kept as built.
+- `n1218h-da-ccfg-lists` The client two list options (<code>hud.clusterScales</code>, <code>hud.hiddenLayers</code>, empty by default) are left out of the defaults snapshot by name; any other string or list option fails the test.: **Keep (recommended)** Kept as built.
+- `n1218h-da-ccfg-class` The client config stale-default lists live in a new client-only <code>client/ClientConfigStale</code>, not in <code>ConfigStale</code>.: **Keep (recommended)** Kept as built.
+- `n1218h-da-gsave-nomove` Built the check of <code>t1128a-saves-util</code> (<code>GameSaveWaitsTest</code>: game code saves a level's data only through <code>Links.saveLevelDataNow</code>, which waits for the disk) and not its move of that helper to a neutral util.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pwhy-inset` <code>debug portal why</code> finds the pane a body is in through vanilla own 1.0E-7 inset of its box, so a face only touching the pane is left out.: **Keep (recommended)** Kept as built.
+- `n1218h-da-sremove-heard` Its <code>Heard:</code> line lists four of our events (ship crossed, body crossed, hold leave, main body gone) and Sable removal reason, not every event posted.: **Keep (recommended)** Kept as built.
+- `n1218h-da-sremove-hole` It takes the vessel into the real black hole nearest it and refuses outside deep space.: **Keep (recommended)** Kept as built.
+- `n1218h-da-sremove-name` The command is <code>debug ship remove-as-edge [ship]</code>, a new <code>ship</code> word under <code>debug</code>, as the backlog named it.: **Keep (recommended)** Kept as built.
+- `n1218h-da-apend-manual` The fold does not run <code>--archive-pending</code> by itself; it names it when the list is over or near its cap, as with <code>--archive-ideas</code>.: **Keep (recommended)** Kept as built.
+- `n1218h-da-apend-top` Undated bullets at the top of the list take the day of the first dated bullet below them.: **Keep (recommended)** Kept as built.
+- `n1218h-da-apend-day` A pending bullet is dated by the first row id with a date in it anywhere in the bullet, not only at its start as ideas are.: **Keep (recommended)** Kept as built.
+- `n1218h-da-apend-file` <code>--archive-pending</code> writes to <code>docs/history/decisions-pending-FIRST-to-LAST.md</code>, not <code>decisions-*</code>.: **Keep (recommended)** Kept as built.
+- `n1218h-da-flook-open` The client look of <code>scene portal_flyer</code> keeps known issue flyer-roll-crossing open and writes down what the scene needs, rather than changing the scene in a docs PR.: **Keep (recommended)** Kept as built.
+- `n1218h-da-srock-word` The command word is <code>ship_rock</code>, the scene's own id.: **Keep (recommended)** Kept as built.
+- `n1218h-da-srock-shape` The rock is a flat 9 x 9 x 5 of world blocks with a plane-mode Gravity Generator, not a real asteroid or a drifting rock.: **Keep (recommended)** Kept as built.
+- `n1218h-da-srock-paths` <code>scene ship_rock</code> is built for the three paths the ship-meets-walker review named (letting go over a hull, a sneaking player's edge stop, a moving deck), not crease-slide's.: **Keep (recommended)** Kept as built.
+- `n1218h-da-rtick-one` One watch at a time: a new one ends the old (its result still goes to whoever started it); no <code>stop</code> word.: **Keep (recommended)** Kept as built.
+- `n1218h-da-rtick-hook` The counter's hook in <code>ServerLevel.tickChunk</code> only changes an argument it passes on (<code>@ModifyArg</code>); with no watch running it costs one boolean read.: **Keep (recommended)** Kept as built.
+- `n1218h-da-rtick-length` <code>debug randomtick watch [&lt;pos&gt;] [ticks]</code> runs 300 ticks by default, 12,000 at most.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pflyer-tilt` The ship's 20&#176; is a pitch, bow down, not a roll.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pflyer-roll` The client's 30&#176; roll is set by a new client debug command, <code>/vrclient flyroll &lt;degrees&gt;</code>, not by a new server-to-client payload.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pflyer-push` The flyer is given the ship's speed when the drift starts; the crossing itself is left to the game.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pflyer-settings` It turns thrusters on and the dampener off in the player's own flight settings, and says so.: **Keep (recommended)** Kept as built.
+- `n1218h-da-pflyer-body` <code>scene portal_flyer</code> makes a body of another size class a basic Mech, and says so.: **Keep (recommended)** Kept as built.
+- `n1218h-idea-mp-poselag` Idea: <code>tools/client-test/mp.sh check-held --poselag N</code> sends <code>/vrclient poselag N</code> first, so the fast-deck held checks run on any deck in a single client.: **Later (recommended)** Stays an idea.
+- `n1218h-idea-look-skip-nodraw` Idea: <code>tools/look_guard.py due</code> skips the 16-minute look check when every changed <code>client/</code> file draws nothing (a list or a marker on such classes).: **Later (recommended)** Stays an idea.
+- `n1218h-idea-sremove-spare` Idea: an optional <code>spare</code> word for <code>debug ship remove-as-edge</code> that cancels the crossing and reports what an addon cancel keeps, removing nothing.: **Later (recommended)** Stays an idea.
+- `n1218h-idea-apend-count` Idea: the fold names <code>--archive-pending</code> with the exact count it would clear ("would move 53 bullets, 14,903 characters, enough").: **Later (recommended)** Stays an idea.
+- `n1218h-idea-pflyer-crew` Idea: <code>scene portal_flyer</code> sets the flyer down on the deck (feet on it, thrusters on) and checks before the drift that the portal counts it as crew.: **Later (recommended)** Stays an idea.
+- `n1218h-idea-ship-dropped-bullet` Idea: <code>tools/ship.sh</code> refuses a merge that deletes a whole bullet of <code>docs/debug-commands.md</code> no commit of the branch removed.: **Later (recommended)** Stays an idea.
+- `n1218h-idea-rtick-proxies` Idea: the farming-aboard tests that read farmland moisture as a stand-in assert the watch's real count instead.: **Build it** Building it 12-18 (branch rtick-watch-count: the vessel's farmland counted by the watch in both halves).
+- `n1218h-idea-pflyer-click` Idea: the scene's chat line carries a click-to-run <code>/vrclient flyroll 30</code>.: **Build it** Building it 12-18 (branch pflyer-click: the line runs /vrclient flyroll 30 on a click).
+- `n1218h-park-catchup-pace` Branch <code>fix-catchup-not-ready</code> (f9fcd8120, worktree reclaimer-w101), parked: the auto-mode classifier blocked its <code>tools/ship.sh</code>, and by the rule the session stopped. A test-only fix for main's red of 12-18 (aDeckWhoseParkedHelmHasNothingToPushWithCatchesUp, NOT_READY): the catch-up tests hold each tick to 50 ms while their deck waits, and fail a wait shorter than 45 ms a tick.: **Ship it (run its faults first)** Shipped as a455c3469; faults 3 of 3: faults 1-2 (pacing taken out, a two-tick wait) show here only under tools/gametest.sh --chunk-delay 20 (the landing loads within a tick at full speed), so their fault lines run under that delay; fault 3 (landing not held) as it is.
+- `n1218h-q-pending-archive` Should old bullets leave "Decisions pending" by age, word for word to <code>docs/history/</code>, as old ideas do with <code>--archive-ideas</code>?: **Build it** Built as 76e932d54 (15/15 faults): progress_fold.py --archive-pending [YYYY-MM-DD], three weeks back by default; at the wrap-up it moves 53 bullets (14,903 characters) dated 11-16..11-25 to docs/history/.
+
 ## Moved 2026-12-18: 98 answers
 
 - `n1218h-da-uplant-fabricator` <code>plant</code> at a Fabricator is refused like any block that keeps nothing; the Fabricator keeps its own <code>fabricator unreadable</code>.: **Keep (recommended)** Kept as built.
