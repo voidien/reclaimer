@@ -36,6 +36,75 @@ class BayShapeTest {
                 : frame.contains(pos) ? BayShape.Cell.FRAME : BayShape.Cell.OTHER, bay, maxSide);
     }
 
+    /** Frame blocks along the 12 edges of a box from {@code min} to {@code max}. */
+    private static Set<BlockPos> edges(BlockPos min, BlockPos max) {
+        Set<BlockPos> frame = new HashSet<>();
+        BayShape.Box box = new BayShape.Box(min, max);
+        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+            if (box.onEdge(pos)) {
+                frame.add(pos.immutable());
+            }
+        }
+        return frame;
+    }
+
+    /** As {@link #find}, with other Repair Bays at {@code bays} (not the one searching). */
+    private static BayShape.Result findWithBays(Set<BlockPos> frame, Set<BlockPos> bays, BlockPos bay, BayShape.Box last, Set<BlockPos> unloaded) {
+        return BayShape.find(pos -> unloaded.contains(pos) ? BayShape.Cell.UNKNOWN
+                : pos.equals(bay) ? BayShape.Cell.FRAME
+                : bays.contains(pos) ? BayShape.Cell.BAY
+                : frame.contains(pos) ? BayShape.Cell.FRAME : BayShape.Cell.OTHER, bay, MAX_SIDE, last);
+    }
+
+    /** Two bays sharing a wall each form their own box, wherever their blocks sit on it (the default of 2026-12-18's review). */
+    @Test
+    void twoBaysSharingAWallEachFormTheirOwnBox() {
+        BayShape.Box a = new BayShape.Box(MIN, MIN.offset(4, 4, 4));
+        BayShape.Box b = new BayShape.Box(MIN.offset(4, 0, 0), MIN.offset(8, 4, 4));
+        Set<BlockPos> frame = edges(a.min(), a.max());
+        frame.addAll(edges(b.min(), b.max()));
+        BlockPos bayA = MIN.offset(0, 2, 0);
+        for (BlockPos bayB : new BlockPos[] {MIN.offset(4, 2, 0), MIN.offset(8, 2, 0)}) {
+            assertEquals(a, findWithBays(frame, Set.of(bayB), bayA, null, Set.of()).box(), "A, with B's at " + bayB);
+            assertEquals(b, findWithBays(frame, Set.of(bayA), bayB, null, Set.of()).box(), "B at " + bayB);
+        }
+    }
+
+    @Test
+    void aStrayFrameBlockOnAFaceOrALinePastACornerLeavesTheBoxClosed() {
+        BayShape.Box box = new BayShape.Box(MIN, MIN.offset(4, 4, 4));
+        BlockPos bay = MIN.offset(4, 2, 4);
+        Set<BlockPos> stray = edges(box.min(), box.max());
+        stray.add(MIN.offset(3, 2, 4));
+        assertEquals(box, find(stray, Set.of(), bay, MAX_SIDE).box(), "a stray block on a face beside the bay");
+        Set<BlockPos> line = edges(box.min(), box.max());
+        for (int i = 1; i <= 3; i++) {
+            line.add(MIN.offset(4 + i, 4, 4));
+            line.add(MIN.offset(-i, 0, 0));
+        }
+        for (BlockPos at : new BlockPos[] {bay, MIN, MIN.offset(4, 4, 4), MIN.offset(2, 0, 0)}) {
+            assertEquals(box, find(line, Set.of(), at, MAX_SIDE).box(), "lines running on past two corners, the bay at " + at);
+        }
+    }
+
+    /** A gap in the box the bay formed unforms it at once, though the search would meet a cell not loaded first. */
+    @Test
+    void aGapInTheBoxFormedBeforeBeatsACellNotLoaded() {
+        BayShape.Box box = new BayShape.Box(MIN, MIN.offset(199, 4, 4));
+        Set<BlockPos> frame = edges(box.min(), box.max());
+        Set<BlockPos> unloaded = new HashSet<>();
+        for (BlockPos pos : frame) {
+            if (pos.getX() - MIN.getX() >= 160) {
+                unloaded.add(pos);
+            }
+        }
+        assertEquals(BayShape.Problem.UNLOADED, findWithBays(frame, Set.of(), MIN, box, unloaded).problem(), "whole but partly unloaded");
+        frame.remove(MIN.above(2));
+        BayShape.Result result = findWithBays(frame, Set.of(), MIN, box, unloaded);
+        assertEquals(BayShape.Problem.OPEN, result.problem(), "a gap two above the bay");
+        assertEquals(MIN.above(2), result.at());
+    }
+
     @Test
     void aClosedBoxFormsFromTheBayAnywhereOnItsEdges() {
         Set<BlockPos> frame = edges(5, 4, 7);
@@ -100,10 +169,13 @@ class BayShapeTest {
         assertEquals(BayShape.Problem.UNLOADED, result.problem(), "an unloaded corner");
         assertNull(result.box());
         assertEquals(BayShape.Problem.UNLOADED, find(frame, Set.of(MIN.offset(5, 2, 0)), MIN, MAX_SIDE).problem(), "an unloaded edge block");
-        // A gap that is known beats a cell that is not: the frame is open whatever the unloaded part holds.
+        // In the box the bay formed, a gap that is known beats a cell that is not: that box is open whatever the unloaded part holds. With
+        // no box from before, the frame lines running into the unloaded cell could close another one, so it keeps its state.
         Set<BlockPos> open = new HashSet<>(frame);
         open.remove(MIN.offset(0, 4, 2));
-        assertEquals(BayShape.Problem.OPEN, find(open, Set.of(MIN.offset(5, 2, 0)), MIN, MAX_SIDE).problem());
+        BayShape.Box formed = new BayShape.Box(MIN, MIN.offset(5, 4, 3));
+        assertEquals(BayShape.Problem.OPEN, findWithBays(open, Set.of(), MIN, formed, Set.of(MIN.offset(5, 2, 0))).problem());
+        assertEquals(BayShape.Problem.UNLOADED, find(open, Set.of(MIN.offset(5, 2, 0)), MIN, MAX_SIDE).problem());
     }
 
     @Test

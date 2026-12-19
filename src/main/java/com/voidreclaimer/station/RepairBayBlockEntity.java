@@ -75,7 +75,7 @@ public class RepairBayBlockEntity extends BlockEntity {
             status = Status.ON_SHIP;
             at = null;
         } else {
-            BayShape.Result result = BayShape.find(RepairBays.cells(server, worldPosition), worldPosition, RepairBays.maxSide());
+            BayShape.Result result = BayShape.find(RepairBays.cells(server, worldPosition), worldPosition, RepairBays.maxSide(), formed ? box : null);
             at = result.at();
             if (result.formed()) {
                 formed = true;
