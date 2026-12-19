@@ -974,7 +974,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
-        add("replicator.void_reclaimer.description.repair_bay", "The heart of a Repair Bay, built in open space. Put it on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side: the bay forms when the edges close. Use it with empty hands to see whether it is formed, and why not.");
+        add("replicator.void_reclaimer.description.repair_bay", "The heart of a Repair Bay, built in open space. Put it on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side: the bay forms when the edges close. Formed, it holds a vessel flown wholly inside still and repairs it, paid from the storage and Dust Tanks beside it and with Forge Energy. Use it with empty hands to see whether it is formed, and why not.");
         add("replicator.void_reclaimer.description.repair_bay_frame", "The edges of a Repair Bay's box: build it along all 12 edges, with the Repair Bay on one of them. Eight to a batch.");
         add("message.void_reclaimer.repair_bay.formed", "Repair Bay formed: %s x %s x %s blocks.");
         add("message.void_reclaimer.repair_bay.open", "Not formed: the frame has a gap at %s %s %s.");
@@ -988,6 +988,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
+        add("message.void_reclaimer.repair_bay.working", "Repairing the vessel (so far put back: %s, mended: %s). Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.short_energy", "Repairs wait: each block needs %s FE. Power the bay, or put a battery beside it.");
+        add("message.void_reclaimer.repair_bay.short_dust", "Repairs wait: the bay needs %s dust in a Dust Tank beside it.");
+        add("message.void_reclaimer.repair_bay.short_item", "Repairs wait: the bay needs %s in storage beside it or linked to it by cable.");
+        add("message.void_reclaimer.repair_bay.short_nothing", "Repairs wait for what they need.");
+        add("message.void_reclaimer.repair_bay.done", "Repairs done: the vessel is free to fly out.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");
         add("station.void_reclaimer.name.anchor.before", "%s Anchor");

@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipCatchUp;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.AABB;
  * block near it is placed or broken ({@link RepairBays#changed}), and every {@link #UNLOADED_LOOK} ticks while part of its frame is
  * not loaded; then it keeps what it was. Built aboard a vessel it does not form (the default of n1218k-q-bay-on-ship).
  * Formed, it holds still the one vessel wholly inside its box ({@link BayHoldRules}, {@link BayHolds}; crash plan PR 7), until its flyer
- * thrusts or {@link #letGo} is called; repairing it comes later (PR 8).
+ * thrusts or its work is done: the bay puts back its ghosts and mends its cracks ({@link BayWork}; crash plan PR 8), paid from the storage
+ * round the bay block and its own Forge Energy ({@link BayEnergy}).
  */
 public class RepairBayBlockEntity extends BlockEntity {
     /** Ticks between looks while part of the frame is not loaded. */
@@ -52,7 +54,13 @@ public class RepairBayBlockEntity extends BlockEntity {
         /** Formed, with two or more vessels wholly inside: it holds none. */
         CROWDED,
         /** Formed, the one vessel inside let go: it is not held again until it has left the box. */
-        LET_GO
+        LET_GO,
+        /** Holding a vessel and repairing it. */
+        WORKING,
+        /** Holding a vessel with work left the bay can't pay for: {@link #lack} or {@link #energyShort} says what. */
+        SHORT,
+        /** Formed, the one vessel inside repaired and let go: it is not held again until it has left the box. */
+        DONE
     }
 
     private boolean formed;
@@ -73,6 +81,15 @@ public class RepairBayBlockEntity extends BlockEntity {
     private Set<UUID> letGo = new HashSet<>();
     /** The names of the vessels wholly inside at the last judging, for {@code debug bay}. */
     private List<String> inside = List.of();
+    /** Their ids, in the same order. */
+    private List<UUID> insideIds = List.of();
+    /** The vessel held, as Sable has it this tick, or null. */
+    @Nullable
+    private ServerSubLevel heldShip;
+    /** The vessels let go because their work was done, while they are still inside. */
+    private Set<UUID> done = new HashSet<>();
+    private final BayEnergy energy = new BayEnergy(this);
+    private final BayWork work = new BayWork();
 
     public RepairBayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.REPAIR_BAY.get(), pos, state);
@@ -85,8 +102,23 @@ public class RepairBayBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel server) {
             if (bay.status == Status.FORMED && bay.box != null) {
                 bay.judgeHold(server);
+                if (bay.held != null && bay.heldShip != null && bay.work.tick(server, bay, bay.heldShip)) {
+                    UUID repaired = bay.held;
+                    AABB hull = ShipCatchUp.box(bay.heldShip);
+                    bay.done.add(repaired);
+                    bay.letGo(repaired);
+                    // Every other bay it is wholly inside lets it go too, as on thrust (BayHolds), or one round this would take it next tick.
+                    for (RepairBayBlockEntity other : RepairBays.loaded(server)) {
+                        if (other != bay) {
+                            other.letGoIfInside(repaired, hull);
+                        }
+                    }
+                }
             } else {
                 bay.endHold();
+            }
+            if (bay.held == null) {
+                bay.work.release();
             }
         }
     }
@@ -97,6 +129,7 @@ public class RepairBayBlockEntity extends BlockEntity {
         UUID own = Ships.idAt(server, worldPosition);
         List<UUID> ids = new ArrayList<>();
         List<String> names = new ArrayList<>();
+        List<ServerSubLevel> ships = new ArrayList<>();
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(server, new BoundingBox3d(room))) {
             if (!(access instanceof ServerSubLevel ship) || ship.isRemoved() || ship.getUniqueId().equals(own)) {
                 continue;
@@ -110,6 +143,7 @@ public class RepairBayBlockEntity extends BlockEntity {
             if (BayHoldRules.inside(room, ShipCatchUp.box(ship))) {
                 ids.add(ship.getUniqueId());
                 names.add(ship.getName() == null ? "" : ship.getName());
+                ships.add(ship);
             }
         }
         BayHoldRules.Verdict verdict = BayHoldRules.judge(ids, letGo);
@@ -122,8 +156,11 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         held = verdict.held();
         heldName = held == null ? "" : names.get(ids.indexOf(held));
+        heldShip = held == null ? null : ships.get(ids.indexOf(held));
         hold = verdict.kind();
         inside = List.copyOf(names);
+        insideIds = List.copyOf(ids);
+        done.retainAll(letGo);
     }
 
     /** Holds nothing, forgets the vessels let go: the frame opened, or the bay is gone. */
@@ -133,9 +170,12 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         held = null;
         heldName = "";
+        heldShip = null;
         hold = BayHoldRules.Kind.EMPTY;
         letGo = new HashSet<>();
         inside = List.of();
+        insideIds = List.of();
+        done = new HashSet<>();
     }
 
     /**
@@ -150,6 +190,7 @@ public class RepairBayBlockEntity extends BlockEntity {
             }
             held = null;
             heldName = "";
+            heldShip = null;
             hold = BayHoldRules.Kind.LET_GO;
         }
     }
@@ -173,6 +214,45 @@ public class RepairBayBlockEntity extends BlockEntity {
     /** The held vessel's name, "" for none or an unnamed one. */
     public String heldName() {
         return heldName;
+    }
+
+    /** The bay's Forge Energy: its buffer, filled from any side, and the batteries touching it. */
+    public BayEnergy energy() {
+        return energy;
+    }
+
+    /** What the held vessel's work lacks, while {@link Status#SHORT} for an item or dust; none otherwise. */
+    public java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> lack() {
+        return work.lack();
+    }
+
+    /** The Forge Energy a block costs, while {@link Status#SHORT} of energy; 0 otherwise. */
+    public int energyShort() {
+        return work.energyShort();
+    }
+
+    /** Blocks mended a stage, and ghosts put back, on the vessel worked last (since it was held). */
+    public int mended() {
+        return work.mended();
+    }
+
+    public int filled() {
+        return work.filled();
+    }
+
+    /** What was left on that vessel at the last look at whether it is done; -1 before one. */
+    public int left() {
+        return work.left();
+    }
+
+    /** Places the bay could not work and leaves a while (a mod refused it, a player stood there). */
+    public int skipped() {
+        return work.skipped();
+    }
+
+    /** The Forge Energy a block costs this bay, for its size ({@link BayWorkRules#fePerBlock}). */
+    public int fePerBlock() {
+        return BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
     }
 
     /** The names of the vessels wholly inside at the last look ("" for an unnamed one). */
@@ -235,9 +315,13 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         return switch (hold) {
             case EMPTY -> Status.FORMED;
-            case HOLDING -> Status.HOLDING;
+            case HOLDING -> switch (work.state()) {
+                case IDLE -> Status.HOLDING;
+                case WORKING -> Status.WORKING;
+                case SHORT -> Status.SHORT;
+            };
             case CROWDED -> Status.CROWDED;
-            case LET_GO -> Status.LET_GO;
+            case LET_GO -> insideIds.size() == 1 && done.contains(insideIds.get(0)) ? Status.DONE : Status.LET_GO;
         };
     }
 
@@ -258,9 +342,29 @@ public class RepairBayBlockEntity extends BlockEntity {
             case TOO_SMALL -> Component.translatable(key, BayShape.MIN_SIDE);
             case TOO_BIG -> Component.translatable(key, RepairBays.maxSide());
             case UNLOADED -> Component.translatable(key + (formed ? "_formed" : "_open"));
-            case ON_SHIP, CROWDED, LET_GO -> Component.translatable(key);
+            case ON_SHIP, CROWDED, LET_GO, DONE -> Component.translatable(key);
             case HOLDING -> heldName.isEmpty() ? Component.translatable(key + "_unnamed") : Component.translatable(key, heldName);
+            case WORKING -> Component.translatable(key, work.filled(), work.mended());
+            case SHORT -> shortLine();
         };
+    }
+
+    /** What the work lacks: Forge Energy for a block, dust of a kind, or an item to put a block back with. */
+    private MutableComponent shortLine() {
+        String key = "message.void_reclaimer.repair_bay.short";
+        if (work.energyShort() > 0) {
+            return Component.translatable(key + "_energy", work.energyShort());
+        }
+        com.voidreclaimer.helper.RepairWork.Lack lack = work.lack().orElse(null);
+        if (lack == null) {
+            return Component.translatable(key + "_nothing");
+        }
+        if (lack.dust()) {
+            return Component.translatable(key + "_dust", level == null ? Component.literal(lack.id().toString())
+                    : com.voidreclaimer.dust.DustKinds.name(level.registryAccess(), lack.id()));
+        }
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(lack.id());
+        return Component.translatable(key + "_item", item == net.minecraft.world.item.Items.AIR ? Component.literal(lack.id().toString()) : item.getDescription());
     }
 
     @Override
@@ -296,6 +400,7 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         formed = box != null;
         status = formed ? Status.FORMED : Status.OPEN;
+        energy.load(tag.getInt("bay_energy"));
     }
 
     @Override
@@ -306,5 +411,6 @@ public class RepairBayBlockEntity extends BlockEntity {
             tag.putLong("bay_min", box.min().asLong());
             tag.putLong("bay_max", box.max().asLong());
         }
+        tag.putInt("bay_energy", energy.stored());
     }
 }

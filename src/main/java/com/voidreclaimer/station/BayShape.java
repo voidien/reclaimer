@@ -65,6 +65,11 @@ public final class BayShape {
             return max.getZ() - min.getZ() + 1;
         }
 
+        /** The longest of the three sides, counting the frame: what a Repair Bay's Forge Energy a block goes by. */
+        public int longestSide() {
+            return Math.max(sizeX(), Math.max(sizeY(), sizeZ()));
+        }
+
         /** Whether {@code pos} is on one of the 12 edges: on the box's outside at least two ways. */
         public boolean onEdge(BlockPos pos) {
             if (pos.getX() < min.getX() || pos.getX() > max.getX() || pos.getY() < min.getY() || pos.getY() > max.getY()

@@ -109,18 +109,48 @@ public final class RepairWork {
         Map<Job, Double> away = new HashMap<>();
         // Only the vessels whose bounds come within reach of the pad: not every sub-level of the dimension.
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(padAt, padAt).inflate(range)))) {
-            if (!(access instanceof ServerSubLevel ship) || ship.isRemoved()) {
-                continue;
-            }
-            for (BlockPos pos : worn(level, ship)) {
-                consider(ship, new Job(pos, false), padAt, range, from, skipped, near, away);
-            }
-            for (BlockPos place : Ghosts.places(level, ship.getUniqueId())) {
-                if (level.isLoaded(place)) {
-                    consider(ship, new Job(place, true), padAt, range, from, skipped, near, away);
+            if (access instanceof ServerSubLevel ship && !ship.isRemoved()) {
+                for (Job job : jobsOn(level, ship)) {
+                    consider(ship, job, padAt, range, from, skipped, near, away);
                 }
             }
         }
+        return choose(level, pad, near, away);
+    }
+
+    /**
+     * The same look over {@code ship} alone, whatever its distance from the pad, nearest the pad first: a Repair Bay works only the vessel
+     * it holds (crash plan PR 8, bay-work).
+     */
+    public static Look next(ServerLevel level, BlockPos pad, ServerSubLevel ship, Predicate<BlockPos> skipped) {
+        Vec3 padAt = Ships.worldCentre(level, pad);
+        if (padAt == null || ship.isRemoved()) {
+            return Look.NOTHING;
+        }
+        List<Job> near = new ArrayList<>();
+        Map<Job, Double> away = new HashMap<>();
+        for (Job job : jobsOn(level, ship)) {
+            consider(ship, job, padAt, Double.POSITIVE_INFINITY, padAt, skipped, near, away);
+        }
+        return choose(level, pad, near, away);
+    }
+
+    /** {@code ship}'s worn blocks as last looked through ({@link #worn}) and its ghosts whose places are loaded. */
+    private static List<Job> jobsOn(ServerLevel level, ServerSubLevel ship) {
+        List<Job> jobs = new ArrayList<>();
+        for (BlockPos pos : worn(level, ship)) {
+            jobs.add(new Job(pos, false));
+        }
+        for (BlockPos place : Ghosts.places(level, ship.getUniqueId())) {
+            if (level.isLoaded(place)) {
+                jobs.add(new Job(place, true));
+            }
+        }
+        return jobs;
+    }
+
+    /** The nearest of {@code near} the pad's storage can pay for now; with none, what the nearest of the rest wants. The storage is read once. */
+    private static Look choose(ServerLevel level, BlockPos pad, List<Job> near, Map<Job, Double> away) {
         if (near.isEmpty()) {
             return Look.NOTHING;
         }
@@ -139,6 +169,39 @@ public final class RepairWork {
     }
 
     /**
+     * How much work is left on {@code ship} that could be done at all, whatever the storage holds: its worn blocks as they are now (looked
+     * through afresh) and its kept ghosts whose block Create places from items, a ghost a player stands in or that hangs on other ghosts
+     * included. Only what is loaded: the caller asks whether the vessel's plot is wholly loaded.
+     */
+    public static int left(ServerLevel level, ServerSubLevel ship) {
+        int left = 0;
+        for (BlockPos pos : WearCensus.of(level, ship, 0).worn()) {
+            if (level.isLoaded(pos) && SwarmMend.worn(level.getBlockState(pos))) {
+                left++;
+            }
+        }
+        for (BlockState ghost : Ghosts.of(level, ship.getUniqueId()).values()) {
+            if (fromItems(ItemRequirement.of(ghost, null))) {
+                left++;
+            }
+        }
+        return left;
+    }
+
+    /** Whether Create places a block of {@code needs} from items alone: one it can place, that only uses up items (not a tool's wear). */
+    private static boolean fromItems(ItemRequirement needs) {
+        if (needs.isInvalid()) {
+            return false;
+        }
+        for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+            if (one.usage != ItemRequirement.ItemUseType.CONSUME) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * What {@code job} wants that the storage lacks: the first kind of dust its mend is short of, in id order, or the first item its
      * block is put back with. None when it needs nothing more, or can't be done whatever the storage held (no longer worn, a player in
      * the place, a block Create can't place from an item).
@@ -153,13 +216,8 @@ public final class RepairWork {
                 return Optional.empty();
             }
             ItemRequirement needs = ItemRequirement.of(ghost.get(), null);
-            if (needs.isInvalid()) {
+            if (!fromItems(needs)) {
                 return Optional.empty();
-            }
-            for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
-                if (one.usage != ItemRequirement.ItemUseType.CONSUME) {
-                    return Optional.empty();
-                }
             }
             for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
                 if (storage.count(one.stack) < one.stack.getCount()) {
@@ -222,6 +280,11 @@ public final class RepairWork {
      * cause {@code void_reclaimer:drone}). Whether it did.
      */
     public static boolean mend(ServerLevel level, BlockPos pad, BlockPos pos) {
+        return mend(level, pad, pos, BlockWearStage.DRONE);
+    }
+
+    /** The same, mended as {@code cause} ({@link BlockWearStage#BAY} for a Repair Bay). */
+    public static boolean mend(ServerLevel level, BlockPos pad, BlockPos pos, ResourceLocation cause) {
         if (!level.isLoaded(pos)) {
             return false;
         }
@@ -235,7 +298,7 @@ public final class RepairWork {
         if (paid == null) {
             return false;
         }
-        if (BlockWearStage.mend(level, pos, 1, BlockWearStage.DRONE) == BlockWearStage.NOT_WORN) {
+        if (BlockWearStage.mend(level, pos, 1, cause) == BlockWearStage.NOT_WORN) {
             DustPay.unpay(sources, paid);
             return false;
         }
@@ -351,11 +414,11 @@ public final class RepairWork {
 
         /** Whether the storage holds what {@code needs} takes. A block Create can't place from an item, or one that only wears a tool, is not put back. */
         boolean holds(ItemRequirement needs) {
-            if (needs.isInvalid()) {
+            if (!fromItems(needs)) {
                 return false;
             }
             for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
-                if (one.usage != ItemRequirement.ItemUseType.CONSUME || count(one.stack) < one.stack.getCount()) {
+                if (count(one.stack) < one.stack.getCount()) {
                     return false;
                 }
             }

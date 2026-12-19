@@ -7,6 +7,7 @@
     "void_reclaimer:reaction_wheel_gyroscope",
     "void_reclaimer:rcs_thruster",
     "void_reclaimer:station_anchor",
+    "void_reclaimer:repair_bay",
     "void_reclaimer:data_monolith",
     "void_reclaimer:cargo_railgun",
     "void_reclaimer:railgun_catcher",

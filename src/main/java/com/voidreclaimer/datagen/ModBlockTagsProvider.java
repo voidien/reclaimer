@@ -210,7 +210,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.CARGO_RAILGUN,
                 ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL, ModBlockEntities.SWARM_DISH,
                 ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER, ModBlockEntities.GREENHOUSE, ModBlockEntities.JUMP_DRIVE,
-                ModBlockEntities.MATTER_EXTRACTOR);
+                ModBlockEntities.MATTER_EXTRACTOR, ModBlockEntities.REPAIR_BAY);
         ModBlocks.BLOCKS.getEntries().forEach(entry -> {
             BlockState state = entry.get().defaultBlockState();
             if (stores.stream().anyMatch(type -> type.get().isValid(state))) {
@@ -232,6 +232,6 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         tag(com.voidreclaimer.registry.ModTags.NOT_LINKED);
         tag(com.voidreclaimer.registry.ModTags.STORAGE_LINK_CABLES).add(ModBlocks.STORAGE_LINK_CABLE.get());
-        tag(com.voidreclaimer.registry.ModTags.READS_STORAGE_LINKS).add(ModBlocks.FABRICATOR.get(), ModBlocks.BLUEPRINT_PRINTER.get());
+        tag(com.voidreclaimer.registry.ModTags.READS_STORAGE_LINKS).add(ModBlocks.FABRICATOR.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.REPAIR_BAY.get());
     }
 }
