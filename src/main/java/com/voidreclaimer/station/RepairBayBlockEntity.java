@@ -551,6 +551,17 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
                         BayWork.leftOut(server, box, Ships.shipAt(server, worldPosition), heldShip)) : null;
     }
 
+    /**
+     * What the rest of the work on the held vessel wants, against the storage beside the bay ({@link com.voidreclaimer.helper.RepairWork#bill}),
+     * or null when the bay holds none; reads only (`debug bay bill`).
+     */
+    @Nullable
+    public com.voidreclaimer.helper.RepairWork.Bill bill() {
+        return held != null && heldShip != null && level instanceof ServerLevel server && !heldShip.isRemoved()
+                ? com.voidreclaimer.helper.RepairWork.bill(server, worldPosition, heldShip,
+                        BayWork.leftOut(server, box, Ships.shipAt(server, worldPosition), heldShip)) : null;
+    }
+
     /** What the last hold this bay took did with the vessel's copy, or null (none taken since it loaded). */
     @Nullable
     public BayCopies.Outcome copied() {
