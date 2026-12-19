@@ -1032,6 +1032,25 @@ public final class ModCommands {
         return diff.get().copied();
     }
 
+    /** Which block data the copy of the ship named {@code name}, or of the nearest ship when it is null, keeps and whether it would load; read only. */
+    private static int bayDataCheck(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        String called = ship.get().getName() == null ? ship.get().getUniqueId().toString() : ship.get().getName();
+        var copy = com.voidreclaimer.station.BayCopies.of(source.getLevel(), ship.get().getUniqueId());
+        if (copy.isEmpty()) {
+            source.sendSuccess(() -> Component.literal(called + " has no copy at a Repair Bay: a bay takes one when it holds the vessel undamaged."), false);
+            return 0;
+        }
+        var check = com.voidreclaimer.debug.BayDataCheck.check(source.getLevel(), copy.get());
+        for (String line : com.voidreclaimer.debug.BayDataCheck.lines(called, check)) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return check.kept();
+    }
+
     /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
     private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var ship = debugShip(source, name);
@@ -2282,7 +2301,14 @@ public final class ModCommands {
                                         .then(Commands.argument("ship", StringArgumentType.greedyString())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                         sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
-                                                .executes(ctx -> bayDiff(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
+                                                .executes(ctx -> bayDiff(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                                // Which block data a vessel's copy keeps and whether each would load (the copy-saved review's idea; read only).
+                                .then(Commands.literal("datacheck")
+                                        .executes(ctx -> bayDataCheck(ctx.getSource(), null))
+                                        .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                                .executes(ctx -> bayDataCheck(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
                         .then(Commands.literal("clamp").executes(ctx -> {
                             com.voidreclaimer.debug.ClampsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
