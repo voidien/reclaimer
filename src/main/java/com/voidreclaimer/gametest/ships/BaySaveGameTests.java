@@ -137,6 +137,66 @@ public final class BaySaveGameTests {
         });
     }
 
+    private static final BlockPos REAL = new BlockPos(1_554_000, 120, 8);
+
+    /**
+     * A repaired vessel and its bay, in one chunk, unloaded and loaded again for real ({@link VesselReloads}, whose chunks the harness saves
+     * since chunk-reload-keep): the bay loaded from its chunk is a new block entity, reads the vessel done and does not hold it again, and
+     * the copy and the frame came back with it. The case {@link #aRepairedVesselStaysLetGoWhileSableHasItUnloaded} stood in for. Its own
+     * batch, as the reload lets go of the forced chunks near it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "bay_save_real_reload")
+    public static void aRepairedVesselStaysLetGoThroughARealReload(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Block plating = BayWorkGameTests.plating();
+        TestAreas.inEntityTickingArea(helper, space, REAL, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, REAL, 1, new Quaterniond(), (level, top) -> level.setBlock(top.east(), plating.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                Ghosts.breakLeaving(space, BayWorkGameTests.plot(deck, 1, 0), false, null);
+                RepairBayBlockEntity bay = BayWorkGameTests.bay(space, REAL);
+                BlockPos at = BayWorkGameTests.min(REAL);
+                java.util.UUID id = deck.ship().getUniqueId();
+                var steps = helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.SHORT, "the bay is " + bay.status()))
+                        .thenExecute(() -> {
+                            BayWorkGameTests.chest(space, REAL).setItem(0, new ItemStack(plating, 1));
+                            bay.energy().receiveEnergy(1_000, false);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()));
+                VesselReloads.Reload reload = VesselReloads.reload(helper, steps, space, deck::ship);
+                steps.thenIdle(20)
+                        .thenExecute(() -> {
+                            String seen = space.getBlockEntity(at) instanceof RepairBayBlockEntity back
+                                    ? (back != bay) + " " + back.isFormed() + " " + back.status() + " " + back.held()
+                                    : "no bay but " + space.getBlockState(at);
+                            ServerSubLevel again = reload.after();
+                            BayCopies.forget(space, id);
+                            BayWorkGameTests.tidy(space, REAL, new HeldDecks.Deck(again, deck.top()));
+                            helper.assertTrue(seen.equals("true true DONE null"), "the bay loaded from its chunk (new, formed, status, held) is " + seen);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** Removes the deck the real reload test left, after a failure too. */
+    @AfterBatch(batch = "bay_save_real_reload")
+    public static void afterBaySaveRealReload(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space == null) {
+            return;
+        }
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(REAL);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        for (var one : java.util.List.copyOf(SubLevelContainer.getContainer(space).getAllSubLevels())) {
+            if (one instanceof ServerSubLevel ship && !ship.isRemoved() && ("Held deck " + REAL.getX()).equals(ship.getName())) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
+        RepairBayGameTests.clear(space, BayWorkGameTests.min(REAL), BayWorkGameTests.max(REAL));
+        space.setChunkForced(chunk.x, chunk.z, false);
+    }
+
 
     /** Removes a deck the reload test left unloaded or loaded, after a failure too. */
     @AfterBatch(batch = "bay_save_reload")
