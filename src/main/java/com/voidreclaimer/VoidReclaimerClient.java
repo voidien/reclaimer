@@ -74,6 +74,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.LaunchStreakPayload.clientHandler = com.voidreclaimer.client.render.DeepSpaceEffects::onLaunchStreak;
         com.voidreclaimer.network.HeldStatePayload.clientHandler = com.voidreclaimer.client.hold.HeldClient::onState;
         com.voidreclaimer.network.GForceStatePayload.clientHandler = com.voidreclaimer.client.hud.ClientGForceState::onState;
+        com.voidreclaimer.network.ClosingWarningPayload.clientHandler = com.voidreclaimer.client.hud.ClientClosing::onWarning;
         com.voidreclaimer.network.CrashShakePayload.clientHandler = com.voidreclaimer.client.camera.CrashShake::onShake;
         com.voidreclaimer.network.ServerConfigPayload.clientHandler = com.voidreclaimer.client.ClientConfigSync::onServerConfig;
         com.voidreclaimer.network.BlackHoleNearPayload.clientHandler = com.voidreclaimer.client.hud.ClientBlackHole::onNear;
