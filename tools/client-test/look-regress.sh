@@ -55,6 +55,15 @@ fi
 # shellcheck source=look_lib.sh
 source tools/client-test/look_lib.sh
 look_init look-regress || exit 1
+# The baseline is shot at GUI scale 2, the primary checkout's. A checkout left at auto (0: 3 in this window) or 3 draws every screen at
+# another size, and every look reads changed (closing-warning's ship, 2026-12-19: 119 of 121). Pinned for the run; look_done puts the
+# checkout's own options back.
+LOOK_SCALE=2
+if [ -e run/options.txt ] && [ "$(sed -n 's/^guiScale:\(.*\)$/\1/p' run/options.txt | head -n 1)" != "$LOOK_SCALE" ]; then
+    look_keep run/options.txt
+    if grep -q '^guiScale:' run/options.txt; then sed -i "s/^guiScale:.*/guiScale:$LOOK_SCALE/" run/options.txt
+    else echo "guiScale:$LOOK_SCALE" >> run/options.txt; fi
+fi
 # The client with JEI's item list off (LOOK_NOJEI: a new item would otherwise change every container's picture).
 look_start || exit 1
 # A fixed place and sky behind every screen: the arena, built the same each time, then survival with a Drone body and nothing held.
