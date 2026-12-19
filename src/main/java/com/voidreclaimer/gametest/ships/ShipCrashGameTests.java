@@ -294,6 +294,91 @@ public final class ShipCrashGameTests {
         });
     }
 
+    /**
+     * A rock (a 5 x 5 deck with no Helm, so no vessel) drifting at 12 into a resting vessel (a 3 x 3 deck with glass along its back and a
+     * pilot at its Helm): the vessel's glass breaks, its crew gets a crash report for it, and its pilot is shaken, as the rock is the
+     * heavier and moves the vessel hard (sublevel-crash).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aHeavyRockDriftingIntoAVesselBreaksReportsAndShakes(GameTestHelper helper) {
+        setup();
+        rammedByARock(helper, new BlockPos(1_548_008, 120, 8), 2, 12, true);
+    }
+
+    /**
+     * A rock of one block drifting at 20 into the same vessel: its glass breaks and its crew gets a report, but the vessel, much the heavier,
+     * hardly moves, so its pilot is not shaken (the shake goes by the vessel's own change of speed). At 12 a rock that light breaks no glass:
+     * a hit breaks by the mass of the body whose speed it stopped ({@code CrashRules.hardness}), a rock's as a vessel's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSmallRockDriftingIntoAVesselBreaksAndReports(GameTestHelper helper) {
+        setup();
+        rammedByARock(helper, new BlockPos(1_548_008, 120, 40), 0, 20, false);
+    }
+
+    /** The vessel at {@code pos}, a rock {@code 2 * half + 1} blocks square west of it, sent east at {@code speed}; {@code shaken}: whether its pilot must be shaken. */
+    private static void rammedByARock(GameTestHelper helper, BlockPos pos, int half, double speed, boolean shaken) {
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            clear(space, pos);
+            HeldDecks.Deck vessel = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+                for (int dz = -1; dz <= 1; dz++) {
+                    level.setBlock(top.below().offset(-1, 0, dz), Blocks.GLASS.defaultBlockState(), 3);
+                }
+            });
+            HeldDecks.Deck rock = HeldDecks.build(space, pos.offset(-5 - half, 0, 0), half, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(10, () -> {
+                com.voidreclaimer.ship.HelmBlockEntity helm = null;
+                for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, vessel.ship())) {
+                    if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                        helm = found;
+                    }
+                }
+                Vec3 seat = vessel.world(vessel.top());
+                net.minecraft.server.level.ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+                if (helm == null || !helm.seat(pilot)) {
+                    TestPlayers.remove(pilot);
+                    vessel.remove(space);
+                    rock.remove(space);
+                    helper.fail(helm == null ? "no Helm aboard" : "the pilot could not sit at the Helm");
+                    return;
+                }
+                pilot.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS,
+                        com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
+                pilot.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
+                TestPlayers.Recorder shakes = TestPlayers.record(pilot, com.voidreclaimer.network.CrashShakePayload.TYPE);
+                int glassBefore = glassOn(space, vessel);
+                ShipSpeed.set(rock.ship(), new Vec3(speed, 0, 0));
+                helper.runAfterDelay(40, () -> {
+                    int glassAfter = glassOn(space, vessel);
+                    com.voidreclaimer.ship.CrashReport.Tally report = com.voidreclaimer.ship.CrashReport.last(vessel.ship().getUniqueId());
+                    com.voidreclaimer.network.CrashShakePayload shake = shakes.lastSent(com.voidreclaimer.network.CrashShakePayload.class);
+                    TestPlayers.remove(pilot);
+                    vessel.remove(space);
+                    rock.remove(space);
+                    String facts = "glass " + glassBefore + " then " + glassAfter + ", report " + report + ", shake " + (shake == null ? "none" : shake.g() + " g");
+                    helper.assertTrue(glassBefore == 3 && glassAfter < 3, "the rock broke none of the vessel's glass: " + facts);
+                    helper.assertTrue(report != null && report.broken() > 0, "the vessel's crew got no crash report: " + facts);
+                    helper.assertTrue((shake != null) == shaken, (shaken ? "the pilot was not shaken: " : "the pilot was shaken by a rock that hardly moved the vessel: ") + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** The glass along the vessel's back row, read at its places in the plot ({@code Ships.blocksOf} lists only block entities). */
+    private static int glassOn(ServerLevel space, HeldDecks.Deck deck) {
+        BlockPos deckAt = BlockPos.containing(deck.top().x, deck.top().y - 0.5, deck.top().z);
+        int glass = 0;
+        for (int dz = -1; dz <= 1; dz++) {
+            if (space.getBlockState(deckAt.offset(-1, 0, dz)).is(Blocks.GLASS)) {
+                glass++;
+            }
+        }
+        return glass;
+    }
+
     /** What a piloted crash test checks once the deck has flown into the wall; {@code front} is the deck's glass, in its plot, from before. */
     private interface Piloted {
         void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, List<BlockPos> front, TestPlayers.Recorder shakes);
