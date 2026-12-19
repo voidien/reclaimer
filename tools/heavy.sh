@@ -591,7 +591,7 @@ is_heavy() { # PID: this script itself (bash heavy.sh, or heavy.sh run by its pa
 
 # Sets wstate (queued, running, done or none) and wline (the words), for the job named by $wtarget ($wkind: file or pid).
 wait_state() {
-    local c cands t pid table holder holder2 tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f
+    local c cands t pid table holder holder2 tickets live=0 rank=0 n=0 found="" took child ahead="" shown=0 more=0 rec st ended out f guess
     wstate="" wline="" wout=""
     if [ "$wkind" = pid ]; then
         cands=$(family "$wtarget")
@@ -632,6 +632,10 @@ wait_state() {
         done
         [ "$more" -eq 0 ] || ahead+=" and $more more"
         wline="queued, position $rank of $live (ahead: ${ahead:-nothing})"
+        # When it starts, as --queue guesses it for this ticket (n1218k-idea-heavy-eta: an agent waited 25 minutes at place 2 not knowing),
+        # read from --queue's own lines in a subshell, so its variables never touch these.
+        guess=$(show_queue 2>/dev/null | awk -v p="pid $found waiting" 'seen && /^      guess: / { sub(/^      guess: /, ""); print; exit } index($0, p) { seen = 1 }')
+        [ -z "$guess" ] || wline+="; $guess"
         return 0
     fi
     for c in $cands; do
