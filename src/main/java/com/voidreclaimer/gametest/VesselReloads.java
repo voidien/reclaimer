@@ -76,6 +76,8 @@ public final class VesselReloads {
                         ChunkPos one = new ChunkPos(forced);
                         if (one.getChessboardDistance(reload.chunk) <= RestartTests.RELEASE_RADIUS) {
                             reload.released.add(one);
+                            // Saved even on a run that skips saves, so the world blocks the test set in it come back (gametest-reload-world-chunk).
+                            GameTestFilter.keepSaving(forced);
                             level.setChunkForced(one.x, one.z, false);
                         }
                     }

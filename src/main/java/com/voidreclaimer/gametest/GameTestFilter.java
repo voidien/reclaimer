@@ -101,13 +101,28 @@ public final class GameTestFilter {
      * Whether {@code ChunkMap} leaves this chunk unsaved (GameTestChunkSaveMixin): every chunk on a run that skips saves, and on any other
      * GameTest run a chunk still being generated ({@code whole} false), which no test touches and the generator makes again the same way.
      * Never in a player's game, which is no test run: {@code TestHooksOffInANormalGameTest} checks it.
+     *
+     * <p>A whole chunk a test named with {@link #keepSaving} is saved even on a run that skips saves, so an in-process reload
+     * ({@code VesselReloads}) reads back what the test set in it, not what the generator makes.
      */
-    public static boolean skipsChunkSave(boolean whole) {
-        return skipsChunkSave(SKIP_SAVES, isTestRun(), whole);
+    public static boolean skipsChunkSave(boolean whole, long chunk) {
+        return skipsChunkSave(SKIP_SAVES, isTestRun(), whole, KEPT.contains(chunk));
     }
 
-    static boolean skipsChunkSave(boolean skipsSaves, boolean testRun, boolean whole) {
-        return skipsSaves || testRun && !whole;
+    static boolean skipsChunkSave(boolean skipsSaves, boolean testRun, boolean whole, boolean kept) {
+        return skipsSaves && !(whole && kept) || testRun && !whole;
+    }
+
+    /** The chunks (by {@code ChunkPos.toLong()}, in any level) saved even on a run that skips saves: a test reloads them in process. */
+    private static final java.util.Set<Long> KEPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Saves the chunk at {@code chunk} from now to the end of the run, on a run that skips saves too (the known issue
+     * gametest-reload-world-chunk, fixed 2026-12-19): call it before letting go of the chunk for an in-process reload. Kept for the run, as
+     * a later reload of the same spot wants it again and one chunk's writes cost nothing; a position in any level, as a test's spot is apart.
+     */
+    public static void keepSaving(long chunk) {
+        KEPT.add(chunk);
     }
 
     /**

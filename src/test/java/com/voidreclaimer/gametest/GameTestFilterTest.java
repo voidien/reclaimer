@@ -74,11 +74,15 @@ class GameTestFilterTest {
     void aChunkIsLeftUnsavedOnlyOnATestRun() {
         // GameTestChunkSaveMixin's whole condition, every case (n1201a-r-tests-in-jar): the save skip and the test run, a whole chunk or not.
         for (boolean whole : new boolean[] {true, false}) {
-            assertFalse(GameTestFilter.skipsChunkSave(false, false, whole), "a player's game saves every chunk, whole: " + whole);
-            assertTrue(GameTestFilter.skipsChunkSave(true, true, whole), "a run that skips saves writes none, whole: " + whole);
+            assertFalse(GameTestFilter.skipsChunkSave(false, false, whole, false), "a player's game saves every chunk, whole: " + whole);
+            assertTrue(GameTestFilter.skipsChunkSave(true, true, whole, false), "a run that skips saves writes none, whole: " + whole);
         }
-        assertFalse(GameTestFilter.skipsChunkSave(false, true, true), "a run with real saves writes a whole chunk");
-        assertTrue(GameTestFilter.skipsChunkSave(false, true, false), "but no chunk still being generated");
+        assertFalse(GameTestFilter.skipsChunkSave(false, true, true, false), "a run with real saves writes a whole chunk");
+        assertTrue(GameTestFilter.skipsChunkSave(false, true, false, false), "but no chunk still being generated");
+        // A chunk a test reloads in process (keepSaving) is written even when the run skips saves, but only whole (gametest-reload-world-chunk).
+        assertFalse(GameTestFilter.skipsChunkSave(true, true, true, true), "a kept whole chunk is written on a run that skips saves");
+        assertTrue(GameTestFilter.skipsChunkSave(true, true, false, true), "a kept chunk still being generated is not");
+        assertFalse(GameTestFilter.skipsChunkSave(false, true, true, true), "a run with real saves writes a kept chunk as any other");
     }
 
     @Test
