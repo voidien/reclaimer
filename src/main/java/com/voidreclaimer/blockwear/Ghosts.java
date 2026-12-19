@@ -185,6 +185,11 @@ public final class Ghosts {
         return !(state.isAir() || state.canBeReplaced() || state.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST));
     }
 
+    /** Whether {@code state} broken aboard a vessel would leave a ghost (a Repair Bay's copy keeps only those, bay-copy). */
+    public static boolean leavesAGhost(BlockState state) {
+        return ghostly(state);
+    }
+
     /** For a test, or a pack's own tool: leaves a ghost of a state as saved, which may be a block no mod here knows. */
     public static void leaveSaved(ServerLevel level, UUID vessel, BlockPos pos, CompoundTag state) {
         Data data = data(level);

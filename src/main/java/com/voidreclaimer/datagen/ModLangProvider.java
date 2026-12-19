@@ -988,6 +988,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
+        add("message.void_reclaimer.repair_bay.copy", "Copy kept: %s blocks.");
+        add("message.void_reclaimer.repair_bay.copy_one", "Copy kept: 1 block.");
         add("message.void_reclaimer.repair_bay.working", "Repairing the vessel (so far put back: %s, mended: %s). Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.short_energy", "Repairs wait: each block needs %s FE. Power the bay, or put a battery beside it.");
         add("message.void_reclaimer.repair_bay.short_dust", "Repairs wait: the bay needs %s dust in a Dust Tank beside it.");

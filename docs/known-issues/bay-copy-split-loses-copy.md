@@ -1,0 +1,4 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+reachable: unchecked
+
+When Sable splits a vessel a Repair Bay has a copy of, it keeps the vessel's id (and so the copy, `station/BayCopies`) on whichever part it likes, not the larger (measured 2026-11-19). When the main body is the part that loses the id, it is a new vessel with no copy: the pieces that broke off it can't come back until a clean hold copies it afresh. The part that kept the id is not marked with the whole ship when it lacks more of the copy than it holds (`BayCopies.Kind.SPLIT`, n1218k-da-bay-copy-split), and keeps the copy unused. Carrying the copy to the larger part needs Sable to say which part is which (it says nothing of a split). Found by the bay-copy review (crash plan PR 9). (`bay-copy-split-loses-copy`, 2026-12-19) (`bay-copy-split-loses-copy`, 2026-12-19)

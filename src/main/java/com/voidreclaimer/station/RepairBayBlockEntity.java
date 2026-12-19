@@ -32,7 +32,8 @@ import net.minecraft.world.phys.AABB;
  * not loaded; then it keeps what it was. Built aboard a vessel it does not form (the default of n1218k-q-bay-on-ship).
  * Formed, it holds still the one vessel wholly inside its box ({@link BayHoldRules}, {@link BayHolds}; crash plan PR 7), until its flyer
  * thrusts or its work is done: the bay puts back its ghosts and mends its cracks ({@link BayWork}; crash plan PR 8), paid from the storage
- * round the bay block and its own Forge Energy ({@link BayEnergy}).
+ * round the bay block and its own Forge Energy ({@link BayEnergy}). Taking hold of a vessel takes its copy, or marks what broke off it
+ * from the copy as ghosts ({@link BayCopies}; PR 9).
  */
 public class RepairBayBlockEntity extends BlockEntity {
     /** Ticks between looks while part of the frame is not loaded. */
@@ -79,6 +80,9 @@ public class RepairBayBlockEntity extends BlockEntity {
     private String heldName = "";
     /** The vessels let go that are still inside: not held again until they have left the box. */
     private Set<UUID> letGo = new HashSet<>();
+    /** What the last hold taken did with the vessel's copy (bay-copy), for {@code debug bay}; not saved. */
+    @Nullable
+    private BayCopies.Outcome copied;
     /** The names of the vessels wholly inside at the last judging, for {@code debug bay}. */
     private List<String> inside = List.of();
     /** Their ids, in the same order. */
@@ -153,6 +157,10 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         if (verdict.held() != null) {
             BayHolds.take(server, verdict.held(), this);
+            if (!verdict.held().equals(held)) {
+                // Taken hold of just now: its copy is taken, or what broke off it is marked from the copy (bay-copy).
+                copied = BayCopies.taken(server, ships.get(ids.indexOf(verdict.held())));
+            }
         }
         held = verdict.held();
         heldName = held == null ? "" : names.get(ids.indexOf(held));
@@ -255,6 +263,12 @@ public class RepairBayBlockEntity extends BlockEntity {
         return BayWorkRules.fePerBlock(Config.REPAIR_BAY_FE_PER_BLOCK.get(), box == null ? 0 : box.longestSide());
     }
 
+    /** What the last hold this bay took did with the vessel's copy, or null (none taken since it loaded). */
+    @Nullable
+    public BayCopies.Outcome copied() {
+        return copied;
+    }
+
     /** The names of the vessels wholly inside at the last look ("" for an unnamed one). */
     public List<String> inside() {
         return inside;
@@ -343,7 +357,7 @@ public class RepairBayBlockEntity extends BlockEntity {
             case TOO_BIG -> Component.translatable(key, RepairBays.maxSide());
             case UNLOADED -> Component.translatable(key + (formed ? "_formed" : "_open"));
             case ON_SHIP, CROWDED, LET_GO, DONE -> Component.translatable(key);
-            case HOLDING -> heldName.isEmpty() ? Component.translatable(key + "_unnamed") : Component.translatable(key, heldName);
+            case HOLDING -> withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed") : Component.translatable(key, heldName));
             case WORKING -> Component.translatable(key, work.filled(), work.mended());
             case SHORT -> shortLine();
         };
@@ -365,6 +379,16 @@ public class RepairBayBlockEntity extends BlockEntity {
         }
         net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(lack.id());
         return Component.translatable(key + "_item", item == net.minecraft.world.item.Items.AIR ? Component.literal(lack.id().toString()) : item.getDescription());
+    }
+
+    /** The holding line, and how many blocks the held vessel's copy keeps when it has one (bay-copy). */
+    private MutableComponent withCopy(MutableComponent line) {
+        if (held != null && level instanceof ServerLevel server) {
+            BayCopies.of(server, held).ifPresent(copy -> line.append(" ").append(copy.size() == 1
+                    ? Component.translatable("message.void_reclaimer.repair_bay.copy_one")
+                    : Component.translatable("message.void_reclaimer.repair_bay.copy", copy.size())));
+        }
+        return line;
     }
 
     @Override

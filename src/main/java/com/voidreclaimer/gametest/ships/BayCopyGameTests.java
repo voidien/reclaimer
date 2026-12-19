@@ -1,0 +1,477 @@
+package com.voidreclaimer.gametest.ships;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.debug.BaysReadout;
+import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.BayCopies;
+import com.voidreclaimer.station.BayCopy;
+import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.RepairBayBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.RepairBayBlockEntity.Status;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+
+/**
+ * A Repair Bay's copy of the vessel it holds (crash plan PR 9, bay-copy): taken when the bay takes hold of an undamaged vessel, taken again
+ * after its builder changed it, dropped with the vessel; a piece that broke off comes back as ghosts on the next hold; a place already a
+ * ghost keeps its own; and the copy outlives a restart. Each box stands well inside one chunk of the test's forced area.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BayCopyGameTests {
+    private BayCopyGameTests() {}
+
+    /** The deck's middle block, in its plot. */
+    private static BlockPos middle(HeldDecks.Deck deck) {
+        return BlockPos.containing(deck.top().x, deck.top().y - 0.5, deck.top().z);
+    }
+
+    /** A new Repair Bay at {@code min}: the old one's block goes first, so the hold is taken afresh, as a vessel flying in again. */
+    private static RepairBayBlockEntity bay(ServerLevel space, BlockPos min, BlockPos max) {
+        return RepairBayGameTests.build(space, min, max, min);
+    }
+
+    private static int count(ServerLevel space, ServerSubLevel ship) {
+        return StationAssembly.blocksOf(space, ship).size();
+    }
+
+    /** The copy line the holding bay's use adds: its key and block count, or "none". */
+    private static String copyPart(RepairBayBlockEntity bay) {
+        for (Component part : bay.statusLine().getSiblings()) {
+            if (part.getContents() instanceof TranslatableContents text && text.getKey().equals("message.void_reclaimer.repair_bay.copy")) {
+                return "copy " + text.getArgs()[0];
+            }
+        }
+        return "none";
+    }
+
+    /**
+     * A deck with a chest of iron and a pane of glass on it, held clean: its copy is taken, every block, the chest without what it held; the
+     * use line says so, and {@code debug bay}. A block its builder adds before the next hold is in the copy taken then. The deck removed for
+     * good, its copy goes. A crack is damage: the copy is not taken again, and a block lost meanwhile comes back as a ghost.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void aCleanHoldSavesTheVesselsCopyAndAChangedOneSavesItAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_520_008, 120, 8);
+        BlockPos min = pos.offset(-3, -2, -3);
+        BlockPos max = pos.offset(3, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, Blocks.CHEST.defaultBlockState(), 3);
+                ((ChestBlockEntity) level.getBlockEntity(top)).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+                level.setBlock(top.east(), Blocks.GLASS.defaultBlockState(), 3);
+                level.setBlock(top.south(), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos added = middle(deck).above().west();
+            BlockPos hull = middle(deck).above().south();
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity first = bay(space, min, max);
+                long[] savedAt = new long[1];
+                RepairBayBlockEntity[] second = new RepairBayBlockEntity[1];
+                RepairBayBlockEntity[] third = new RepairBayBlockEntity[1];
+                Runnable tidy = () -> {
+                    Ghosts.forget(space, id);
+                    if (!deck.ship().isRemoved()) {
+                        deck.remove(space);
+                    }
+                    RepairBayGameTests.clear(space, min, max);
+                };
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(first.status() == Status.HOLDING, "the bay does not hold the deck: " + first.status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            int blocks = count(space, deck.ship());
+                            List<String> lines = BaysReadout.lines(space, Vec3.atCenterOf(pos));
+                            String use = copyPart(first);
+                            List<String> extra = new ArrayList<>();
+                            copy.ifPresent(kept -> kept.palette().forEach(state -> state.getAllKeys().stream()
+                                    .filter(key -> !key.equals("Name") && !key.equals("Properties")).forEach(extra::add)));
+                            boolean chest = copy.isPresent() && copy.get().palette().stream().anyMatch(state -> state.getString("Name").equals("minecraft:chest"));
+                            String facts = "copy " + copy + ", the deck's blocks " + blocks + ", did " + first.copied() + ", use " + use + ", debug " + lines;
+                            if (copy.isEmpty() || copy.get().size() != 12 || blocks != 12 || !chest || !extra.isEmpty()
+                                    || first.copied() == null || first.copied().kind() != BayCopies.Kind.SAVED || !use.equals("copy 12")
+                                    || lines.stream().noneMatch(line -> line.contains("Copy: 12 blocks"))) {
+                                tidy.run();
+                                helper.fail("a clean hold did not keep the whole deck, its chest bare (" + extra + "): " + facts);
+                            }
+                            savedAt[0] = copy.get().savedAt();
+                            // The builder adds a block before the deck flies in again.
+                            space.setBlock(added, Blocks.GLASS.defaultBlockState(), 3);
+                        })
+                        .thenIdle(2)
+                        .thenExecute(() -> second[0] = bay(space, min, max))
+                        .thenWaitUntil(() -> helper.assertTrue(second[0].status() == Status.HOLDING, "the new bay does not hold the deck: " + second[0].status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            if (copy.isEmpty() || copy.get().size() != 13 || copy.get().savedAt() <= savedAt[0]) {
+                                tidy.run();
+                                helper.fail("a changed deck held clean again did not save its copy again: " + copy + " (first saved at " + savedAt[0] + ")");
+                            }
+                            savedAt[0] = copy.get().savedAt();
+                            // Then a crack in the hull, and the added glass gone with no ghost of its own: the crack is damage, so the
+                            // copy is not taken again over the loss, and the glass comes back as a ghost.
+                            space.setBlock(hull, space.getBlockState(hull).setValue(BlockWearStage.STAGE, BlockWearStage.WORN), 3);
+                            space.setBlock(added, Blocks.AIR.defaultBlockState(), 3);
+                        })
+                        .thenIdle(2)
+                        .thenExecute(() -> third[0] = bay(space, min, max))
+                        .thenWaitUntil(() -> helper.assertTrue(third[0].status() == Status.HOLDING, "the third bay does not hold the deck: " + third[0].status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            Map<BlockPos, CompoundTag> ghosts = Ghosts.raw(space, id);
+                            if (copy.isEmpty() || copy.get().size() != 13 || copy.get().savedAt() != savedAt[0] || ghosts.size() != 1
+                                    || !ghosts.containsKey(added) || !ghosts.get(added).getString("Name").equals("minecraft:glass")) {
+                                tidy.run();
+                                helper.fail("a cracked deck's lost glass did not come back as a ghost from the copy kept: copy " + copy + ", ghosts " + ghosts
+                                        + ", did " + third[0].copied());
+                            }
+                            deck.remove(space);
+                        })
+                        .thenIdle(2)
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            tidy.run();
+                            helper.assertTrue(copy.isEmpty(), "the copy of a deck removed for good is kept: " + copy);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A deck with an arm held clean, then the arm's end cut off as a vessel of its own and its root broken (a ghost); the end is taken away
+     * (the default of n1218k-q-bay-copy-pieces leaves it be; here it would crowd the bay). The next hold marks the end's two blocks from the
+     * copy as ghosts beside the root's, all three standing, and the copy is kept as it was.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aPieceBrokenOffComesBackAsGhostsOnTheNextHold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_521_008, 120, 8);
+        BlockPos min = pos.offset(-4, -2, -3);
+        BlockPos max = pos.offset(4, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                BlockPos root = top.below().east(2);
+                level.setBlock(root, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(root.east(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(root.east().above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos root = middle(deck).east(2);
+            List<BlockPos> end = List.of(root.east(), root.east().above());
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity first = bay(space, min, max);
+                long[] savedAt = new long[1];
+                RepairBayBlockEntity[] second = new RepairBayBlockEntity[1];
+                Runnable tidy = () -> {
+                    Ghosts.forget(space, id);
+                    HeldDecks.removeShipsNear(space, pos, 12);
+                    RepairBayGameTests.clear(space, min, max);
+                };
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(first.status() == Status.HOLDING, "the bay does not hold the deck: " + first.status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            if (copy.isEmpty() || copy.get().size() != 12) {
+                                tidy.run();
+                                helper.fail("the clean deck's copy is " + copy);
+                            }
+                            savedAt[0] = copy.get().savedAt();
+                            // The end is cut out as a vessel of its own first, then the root is broken: breaking the root first would
+                            // have Sable split the arm off by itself, and Sable keeps the id on whichever part it likes (measured
+                            // 2026-11-19), so the deck might be the piece. Cut this way the deck keeps it every run.
+                            SubLevelAssemblyHelper.assembleBlocks(space, end.get(0), end, new BoundingBox3i(end.get(0), end.get(1)));
+                            Ghosts.breakLeaving(space, root, false, null);
+                        })
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            for (ServerSubLevel ship : HeldDecks.shipsNear(space, pos, 12)) {
+                                if (!ship.getUniqueId().equals(id)) {
+                                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                                }
+                            }
+                            boolean gone = end.stream().allMatch(at -> space.getBlockState(at).isAir());
+                            Map<BlockPos, CompoundTag> ghosts = Ghosts.raw(space, id);
+                            if (deck.ship().isRemoved() || !gone || !ghosts.keySet().equals(java.util.Set.of(root))) {
+                                tidy.run();
+                                helper.fail("the arm did not break off as set up: deck removed " + deck.ship().isRemoved() + ", end gone " + gone + ", ghosts " + ghosts);
+                            }
+                            second[0] = bay(space, min, max);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(second[0].status() == Status.HOLDING, "the new bay does not hold the deck: " + second[0].status()))
+                        .thenExecute(() -> {
+                            Map<BlockPos, CompoundTag> ghosts = new LinkedHashMap<>(Ghosts.raw(space, id));
+                            Map<BlockPos, ?> standing = Ghosts.of(space, id);
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            BayCopies.Outcome did = second[0].copied();
+                            tidy.run();
+                            String facts = "ghosts " + ghosts + ", standing " + standing.keySet() + ", copy " + copy + ", did " + did;
+                            helper.assertTrue(ghosts.size() == 3 && ghosts.keySet().containsAll(end) && ghosts.containsKey(root),
+                                    "the end that broke off did not come back as ghosts: " + facts);
+                            helper.assertTrue(end.stream().allMatch(at -> ghosts.get(at).getString("Name").equals("minecraft:iron_block")),
+                                    "the end's ghosts are not its blocks: " + facts);
+                            helper.assertTrue(standing.size() == 3, "the end's ghosts do not all stand: " + facts);
+                            helper.assertTrue(did != null && did.kind() == BayCopies.Kind.MARKED && did.blocks() == 2, "the hold did not say it marked two: " + facts);
+                            helper.assertTrue(copy.isPresent() && copy.get().size() == 12 && copy.get().savedAt() == savedAt[0] && !copy.get().owed(),
+                                    "a damaged hold changed the copy: " + facts);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A deck held clean, then two corners gone: one with a ghost of glass (its own, left by whatever broke it), one with none. The next
+     * hold leaves a ghost of iron at the bare corner from the copy, and the glass ghost stays glass and the oldest: not left again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPlaceAlreadyAGhostKeepsItsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_522_008, 120, 8);
+        BlockPos min = pos.offset(-3, -2, -3);
+        BlockPos max = pos.offset(3, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos glassCorner = middle(deck).north().west();
+            BlockPos bareCorner = middle(deck).south().east();
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity first = bay(space, min, max);
+                RepairBayBlockEntity[] second = new RepairBayBlockEntity[1];
+                Runnable tidy = () -> {
+                    Ghosts.forget(space, id);
+                    deck.remove(space);
+                    RepairBayGameTests.clear(space, min, max);
+                };
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(first.status() == Status.HOLDING, "the bay does not hold the deck: " + first.status()))
+                        .thenExecute(() -> {
+                            if (BayCopies.of(space, id).map(BayCopy::size).orElse(0) != 9) {
+                                tidy.run();
+                                helper.fail("the clean deck's copy is " + BayCopies.of(space, id));
+                            }
+                            space.setBlock(glassCorner, Blocks.AIR.defaultBlockState(), 3);
+                            Ghosts.leave(space, id, glassCorner, Blocks.GLASS.defaultBlockState());
+                            space.setBlock(bareCorner, Blocks.AIR.defaultBlockState(), 3);
+                        })
+                        .thenIdle(2)
+                        .thenExecute(() -> second[0] = bay(space, min, max))
+                        .thenWaitUntil(() -> helper.assertTrue(second[0].status() == Status.HOLDING, "the new bay does not hold the deck: " + second[0].status()))
+                        .thenExecute(() -> {
+                            Map<BlockPos, CompoundTag> ghosts = new LinkedHashMap<>(Ghosts.raw(space, id));
+                            tidy.run();
+                            List<BlockPos> order = List.copyOf(ghosts.keySet());
+                            helper.assertTrue(order.equals(List.of(glassCorner, bareCorner)), "the ghosts are not the two corners, the glass one first: " + ghosts);
+                            helper.assertTrue(ghosts.get(glassCorner).getString("Name").equals("minecraft:glass"),
+                                    "the ghost already there was left again from the copy: " + ghosts);
+                            helper.assertTrue(ghosts.get(bareCorner).getString("Name").equals("minecraft:iron_block"), "the bare corner's ghost is not its block: " + ghosts);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A deck with a long arm held clean, then the deck cut out as a vessel of its own, so the arm keeps the id, as Sable may leave it in a
+     * real split: the arm lacks more of the copy than it holds, so the next hold marks none of the deck's blocks on it, says why, and keeps
+     * the copy as it was (n1218k-da-bay-copy-split).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aScrapPieceThatKeptTheIdIsNotMarkedWithTheWholeShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_523_008, 120, 8);
+        BlockPos min = pos.offset(-4, -2, -3);
+        BlockPos max = pos.offset(4, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                for (int x = 2; x <= 3; x++) {
+                    level.setBlock(top.below().east(x), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos middle = middle(deck);
+            BlockPos root = middle.east(2);
+            List<BlockPos> plate = new ArrayList<>();
+            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-1, 0, -1), middle.offset(1, 0, 1))) {
+                plate.add(at.immutable());
+            }
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity first = bay(space, min, max);
+                long[] savedAt = new long[1];
+                RepairBayBlockEntity[] second = new RepairBayBlockEntity[1];
+                Runnable tidy = () -> {
+                    Ghosts.forget(space, id);
+                    HeldDecks.removeShipsNear(space, pos, 12);
+                    RepairBayGameTests.clear(space, min, max);
+                };
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(first.status() == Status.HOLDING, "the bay does not hold the deck: " + first.status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            if (copy.isEmpty() || copy.get().size() != 11) {
+                                tidy.run();
+                                helper.fail("the clean deck's copy is " + copy);
+                            }
+                            savedAt[0] = copy.get().savedAt();
+                            // The deck goes off as its own vessel; the arm, the original, keeps the id. Its root is broken off the deck
+                            // side, leaving a ghost, so the arm reads as damaged.
+                            SubLevelAssemblyHelper.assembleBlocks(space, plate.get(0), plate, new BoundingBox3i(plate.get(0), plate.get(plate.size() - 1)));
+                            Ghosts.leave(space, id, middle.east(), Blocks.IRON_BLOCK.defaultBlockState());
+                        })
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            for (ServerSubLevel ship : HeldDecks.shipsNear(space, pos, 12)) {
+                                if (!ship.getUniqueId().equals(id)) {
+                                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                                }
+                            }
+                            boolean armHere = !space.getBlockState(root).isAir() && plate.stream().allMatch(at -> space.getBlockState(at).isAir());
+                            if (deck.ship().isRemoved() || !armHere) {
+                                tidy.run();
+                                helper.fail("the deck did not go off as set up: the arm removed " + deck.ship().isRemoved() + ", only the arm left " + armHere);
+                            }
+                            second[0] = bay(space, min, max);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(second[0].status() == Status.HOLDING, "the new bay does not hold the arm: " + second[0].status()))
+                        .thenExecute(() -> {
+                            Map<BlockPos, CompoundTag> ghosts = new LinkedHashMap<>(Ghosts.raw(space, id));
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            BayCopies.Outcome did = second[0].copied();
+                            List<String> lines = BaysReadout.lines(space, Vec3.atCenterOf(pos));
+                            tidy.run();
+                            String facts = "ghosts " + ghosts + ", copy " + copy + ", did " + did + ", debug " + lines;
+                            helper.assertTrue(ghosts.size() <= 1, "the arm that kept the id was marked with the deck's blocks: " + facts);
+                            helper.assertTrue(did != null && did.kind() == BayCopies.Kind.SPLIT, "the hold did not say the arm looks split off: " + facts);
+                            helper.assertTrue(copy.isPresent() && copy.get().size() == 11 && copy.get().savedAt() == savedAt[0], "the copy changed: " + facts);
+                            helper.assertTrue(lines.stream().anyMatch(line -> line.contains("so marked nothing")), "debug bay does not say why: " + facts);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A deck with a Docking Clamp holding two blocks of a docked visitor (they lie in the deck's plot, as a dock moves them): a clean hold
+     * copies the deck and the clamp, not the visitor's blocks, so they are never marked as ghosts once it has undocked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDockedVisitorsBlocksAreNotCopied(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_524_008, 120, 8);
+        BlockPos min = pos.offset(-3, -2, -3);
+        BlockPos max = pos.offset(3, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.DOCKING_CLAMP.get().defaultBlockState(), 3);
+                level.setBlock(top.north(), Blocks.GLASS.defaultBlockState(), 3);
+                level.setBlock(top.north().above(), Blocks.GLASS.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            BlockPos clampAt = middle(deck).above();
+            List<BlockPos> visitor = List.of(clampAt.north(), clampAt.north().above());
+            DockingClampBlockEntity clamp = (DockingClampBlockEntity) space.getBlockEntity(clampAt);
+            CompoundTag saved = clamp.saveWithFullMetadata(space.registryAccess());
+            saved.putLongArray("docked", visitor.stream().mapToLong(BlockPos::asLong).toArray());
+            saved.putString("docked_name", "Visitor");
+            clamp.loadWithComponents(saved, space.registryAccess());
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity bay = bay(space, min, max);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenExecute(() -> {
+                            Optional<BayCopy> copy = BayCopies.of(space, id);
+                            boolean docked = clamp.isDocked();
+                            List<Long> places = new ArrayList<>();
+                            copy.ifPresent(kept -> {
+                                for (long place : kept.places()) {
+                                    places.add(place);
+                                }
+                            });
+                            deck.remove(space);
+                            RepairBayGameTests.clear(space, min, max);
+                            helper.assertTrue(docked, "the clamp does not hold its visitor's cells as set up");
+                            helper.assertTrue(copy.isPresent() && copy.get().size() == 10 && visitor.stream().noneMatch(at -> places.contains(at.asLong())),
+                                    "the copy holds the docked visitor's blocks: " + copy + ", visitor " + visitor);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    private static final UUID RESTART_VESSEL = new UUID(0xBAC0L, 0x9E57L);
+
+    /** The copy the restart pair keeps: a block of glass, and two of a mod that is gone, kept whole. */
+    private static BayCopy restartCopy() {
+        Map<Long, CompoundTag> blocks = new LinkedHashMap<>();
+        CompoundTag glass = new CompoundTag();
+        glass.putString("Name", "minecraft:glass");
+        CompoundTag gone = new CompoundTag();
+        gone.putString("Name", "gone_mod:hull");
+        CompoundTag properties = new CompoundTag();
+        properties.putString("facing", "north");
+        gone.put("Properties", properties);
+        blocks.put(new BlockPos(20_000_000, 70, 20_000_000).asLong(), glass);
+        blocks.put(new BlockPos(20_000_001, 70, 20_000_000).asLong(), gone);
+        blocks.put(new BlockPos(20_000_002, 70, 20_000_000).asLong(), gone);
+        return BayCopy.of(blocks, 4242).owing(true);
+    }
+
+    /** The copies are the level's saved data: one kept before a real stop is there after it, a block no mod here knows included. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBayCopyOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BayCopies.put(space, RESTART_VESSEL, restartCopy());
+        helper.assertTrue(BayCopies.of(space, RESTART_VESSEL).isPresent(), "the copy was not kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBayCopyOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Optional<BayCopy> kept = BayCopies.of(space, RESTART_VESSEL);
+        BayCopies.forget(space, RESTART_VESSEL);
+        helper.assertTrue(kept.equals(Optional.of(restartCopy())), "after the restart the copy is " + kept + ", not " + restartCopy());
+        helper.succeed();
+    }
+}
