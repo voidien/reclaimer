@@ -2026,6 +2026,7 @@
   "message.void_reclaimer.orbit_off": "Orbit camera: OFF.",
   "message.void_reclaimer.orbit_on": "Orbit camera: ON. The mouse looks around me; %s stops it.",
   "message.void_reclaimer.orbit_third_person": "The orbit camera works in third person: %s changes the view.",
+  "message.void_reclaimer.other_crash_mod": "%s is loaded: it breaks ship blocks in a crash as Void Reclaimer does, so a crash breaks blocks twice, and what it breaks leaves no ghost to repair. Turn its damage off in its config, or remove it.",
   "message.void_reclaimer.pack_full": "PACK FULL",
   "message.void_reclaimer.parking_hold_off": "Parking hold: OFF. The vessel drifts while nobody is at the Helm.",
   "message.void_reclaimer.parking_hold_on": "Parking hold: ON. The vessel holds still while nobody is at the Helm.",
