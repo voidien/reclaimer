@@ -10,9 +10,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
@@ -20,7 +24,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * tells of an attach or a detach, so a script asks: the block's {@code listen()} puts its computer here and {@code stopListening()}
  * takes it off. A computer that was shut down, moved or cut off is found when the next event is queued to it (CC throws
  * {@link NotAttachedException}) and dropped then. Lua functions run on CC's threads and events on the server's, so the map and its sets
- * are concurrent ones. An event may also wait a short while for a listener to come ({@link #hold}). Emptied when the server stops; never saved, so a script calls {@code listen()} again each time it starts.
+ * are concurrent ones. An event may also wait a short while for a listener to come ({@link #hold}). A place's listeners are forgotten
+ * when its chunk unloads ({@link #forget}): CC detaches the block from every computer then, wired modems' included, and hands a new
+ * attachment when it comes back, so the old ones could only wait to be found gone. Emptied when the server stops; never saved, so a
+ * script calls {@code listen()} again each time it starts and each time its block's chunk loads again.
  */
 public final class ListeningComputers {
     private static final Map<GlobalPos, Set<IComputerAccess>> LISTENERS = new ConcurrentHashMap<>();
@@ -201,6 +208,33 @@ public final class ListeningComputers {
             lines.add("  " + event.event() + (left >= 0 ? ": " + left + " ticks left" : ": out of time " + -left + " ticks ago, thrown out at the next hold"));
         }
         return lines;
+    }
+
+    /**
+     * Forgets the listeners of every place in chunk {@code chunkX}, {@code chunkZ} of {@code dimension}, and returns how many places
+     * it dropped. What is kept for a place ({@link #hold}) stays, as it runs out on its own.
+     */
+    public static int forget(ResourceKey<Level> dimension, int chunkX, int chunkZ) {
+        int[] dropped = {0};
+        LISTENERS.keySet().removeIf(place -> {
+            BlockPos pos = place.pos();
+            boolean in = place.dimension().equals(dimension) && pos.getX() >> 4 == chunkX && pos.getZ() >> 4 == chunkZ;
+            if (in) {
+                dropped[0]++;
+            }
+            return in;
+        });
+        return dropped[0];
+    }
+
+    /** A chunk unloading forgets the listeners of its places ({@link #forget}). */
+    @SubscribeEvent
+    static void onChunkUnload(ChunkEvent.Unload event) {
+        if (LISTENERS.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        ChunkPos chunk = event.getChunk().getPos();
+        forget(level.dimension(), chunk.x, chunk.z);
     }
 
     @SubscribeEvent
