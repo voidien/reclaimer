@@ -9712,6 +9712,35 @@ Known issues: none.
 - Why the Closes: heavy-eta and gametest-spot-reserve were built this stretch (heavy-wait-eta d1954d696, gametest-spot 4e78b29d7) without the line; look-clean-progress was built on 12-17 as look-clean-world (9f70ca875), fault-plane-pairs as screen-plane-pairs (210b08732, ScreenPlaneTest's stay-apart cases); neither note named its idea.
 - Parked: `chunk-reload-probe` (pushed at 6369e7b1e), whose three tests fail on purpose: the GameTest harness's in-process chunk reload loses blocks (`docs/known-issues/gametest-reload-world-chunk.md`).
 
+## Tools: bay-bill, a Repair Bay's whole bill (`bay-bill`, built under the standing yes)
+- `/void_reclaimer debug bay bill`, read only: for the nearest Repair Bay that holds a vessel, everything the rest of its work wants (the items its ghosts are put back with, the dust its worn blocks' stages are mended with, the Forge Energy for every step) against what is to hand now, and what is short. `debug bay` names only the first lack; the CC `getStatus` too (the idea n1219b-idea-bay-needs-cc asks for a CC list, still open; this debug command is no API).
+- Code: `RepairWork.Bill` and `RepairWork.bill` (beside `count`, reading the storage with the work's own `Storage`, so the bill can't drift from what the work pays), `RepairBayBlockEntity.bill()` (as `leftNow()`), `debug/BayBill` (the lines), `ModCommands.bayBill`.
+- Tests: `BayBillTest` (3 unit tests: every short line, all to hand, nothing left) and `BayBillGameTests.aHeldVesselsBillIsItsItemsDustAndEnergyAgainstWhatIsToHand` (a held deck with a ghost and a failing plating, one plating in the chest, dust in the tank and no energy: 1 ghost, 1 crack in 3 stages, 1 plating wanted and held, 0.45 Metallic and 0.15 Silicate, short of energy alone). Faults checked with `tools/fault.py`: see the ship log.
+- Not seen in a client: no text a player reads (a debug command's lines).
+- Ref: the standing yes for read-only debug commands (owner, 2026-11-16); GameTest spot 1,553,000 (`tools/gametest_spot.py`).
+
+## Tests: bay-save-reload, a repaired vessel stays let go through a real reload (`bay-save-reload`)
+- `BaySaveGameTests.aRepairedVesselStaysLetGoThroughARealReload`: a deck repaired by its bay and let go, then the deck and the bay's chunk unloaded and loaded again for real (`VesselReloads`, whose chunks the harness now saves, chunk-reload-keep): the bay loaded from its chunk is a new block entity, formed, reads `DONE` and holds nothing. The real case bay-save-done's Sable-only unload and hand tick stood in for, and the "Left:" line of chunk-reload-keep. Its own batch (`bay_save_real_reload`) with an `@AfterBatch` cleanup; spot 1,554,000 (`tools/gametest_spot.py`).
+- Tests: the new GameTest passes; faults (the bay's load dropping its let-go set, its done set, and the harness not keeping the chunk) in the ship log.
+- Not seen in a client: test only.
+- Ref: bay-save-done (2232f37a3), chunk-reload-keep.
+
+## Tests: chunk-reload-keep, an in-process chunk reload keeps its world blocks on every run (`chunk-reload-keep`)
+- Root cause of the known issue gametest-reload-world-chunk (deleted here): not Sable, the bay or deep space, but our own `GameTestChunkSaveMixin`, which on a skip-saves run (every local `tools/gametest.sh` and `tools/verify.sh` run; CI runs real saves) writes no chunk, so a chunk that unloads comes back as the generator made it. The probe's tests (`ChunkReloadGameTests`, parked on `chunk-reload-probe` at 6369e7b1e, cherry-picked here) passed only with real saves.
+- Fix: `GameTestFilter.keepSaving(chunk)` names a chunk that is saved even on a skip-saves run (whole chunks only); `VesselReloads.reload` names every forced chunk it lets go, and so do the probe's tests. The mixin asks `skipsChunkSave(whole, pos)`. A player's game never skips a save (`TestHooksOffInANormalGameTest`, unchanged).
+- Tests: `ChunkReloadGameTests` (3: deep space alone, deep space with a vessel, the Overworld) now pass on a skip-saves run; `GameTestFilterTest.aChunkIsLeftUnsavedOnlyOnATestRun` gained the kept cases. Faults: see the ship log.
+- A trap found by the fault check: the test world is kept between runs, so a chunk a run saved (this fix saves it) is read back by a later run that saves nothing, and the deep-space tests passed with the fix taken out (the Overworld test, made new each run, failed). The chest now holds random counts of diamonds and emeralds, so only this run's save passes (the game time can't tell runs apart: a run that saves nothing starts from the same saved time each time, and a game-time count passed the fault check falsely once); with the fix out all three fail, with it all three pass. A reload test should check a value only its own run could have written.
+- Left: `BaySaveGameTests` keeps its Sable-only unload and hand tick (bay-save-done); a real-reload case could be added now that the harness keeps the bay's chunk.
+- Not seen in a client: test harness only.
+- Ref: known issue gametest-reload-world-chunk; the gametest skill's "No chunk saves" line updated.
+
+## Wrap-up of the 12-19b stretch, second part (`wrap-1219c`, docs only)
+- The fold of the notes merged after `wrap-1219b` (5b08964e6): bay-bill (7bcb70921), ci-record-1219e (2b9d5af13), chunk-reload-keep and bay-save-reload.
+- Client look: the bay aboard a turned carrier, `aTurnedCarriersBayHoldsADeckInside` run in the live client with the run frozen (`/tick freeze`, `/tick step 2`): the bay's outline is cyan when formed and green when holding, drawn on the carrier's 90°-turned frame, where the deck sits. This was the one look `wrap-1219b` left open ("Not seen in a client: a carrier's bay outline in flight"); it covers bay-on-ship-work (607fe771c). Shots: `~/Projects/reclaimer-audit/solo-1219b/wrapup/carrier2.png`, `carrier-steps.png`.
+- The probe un-parked: `chunk-reload-keep` fixed the harness fault behind `chunk-reload-probe` (our own `GameTestChunkSaveMixin` skipped every chunk save on a local run), so the parked branch is deleted from the remote.
+- Looked for more approved work before the wrap-up: the open "Build it" lines left in `docs/approved-ideas.md` are held by the owner's answers (i021, n1117a-turn-chain-fuzz), wait on Mission (n1207a-workflow-tools) or on data (n1207a-lookup-feedback: `build/lookup-misses.txt` holds 3 misses, "bay", "flare" and "waypoint", and all three match a row now, so there are no synonyms to add yet); the debug-tools backlog's open lines are all Later.
+- Tests: none new; docs only.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

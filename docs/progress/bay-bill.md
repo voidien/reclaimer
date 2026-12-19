@@ -1,7 +1,0 @@
-## Tools: bay-bill, a Repair Bay's whole bill (`bay-bill`, built under the standing yes)
-
-- `/void_reclaimer debug bay bill`, read only: for the nearest Repair Bay that holds a vessel, everything the rest of its work wants (the items its ghosts are put back with, the dust its worn blocks' stages are mended with, the Forge Energy for every step) against what is to hand now, and what is short. `debug bay` names only the first lack; the CC `getStatus` too (the idea n1219b-idea-bay-needs-cc asks for a CC list, still open; this debug command is no API).
-- Code: `RepairWork.Bill` and `RepairWork.bill` (beside `count`, reading the storage with the work's own `Storage`, so the bill can't drift from what the work pays), `RepairBayBlockEntity.bill()` (as `leftNow()`), `debug/BayBill` (the lines), `ModCommands.bayBill`.
-- Tests: `BayBillTest` (3 unit tests: every short line, all to hand, nothing left) and `BayBillGameTests.aHeldVesselsBillIsItsItemsDustAndEnergyAgainstWhatIsToHand` (a held deck with a ghost and a failing plating, one plating in the chest, dust in the tank and no energy: 1 ghost, 1 crack in 3 stages, 1 plating wanted and held, 0.45 Metallic and 0.15 Silicate, short of energy alone). Faults checked with `tools/fault.py`: see the ship log.
-- Not seen in a client: no text a player reads (a debug command's lines).
-- Ref: the standing yes for read-only debug commands (owner, 2026-11-16); GameTest spot 1,553,000 (`tools/gametest_spot.py`).
