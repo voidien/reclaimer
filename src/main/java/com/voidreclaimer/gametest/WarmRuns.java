@@ -111,6 +111,7 @@ public final class WarmRuns {
             "com.voidreclaimer.network.ImpactReports",
             "com.voidreclaimer.network.PlayerCache",
             "com.voidreclaimer.ship.ClosingWarning",
+            "com.voidreclaimer.ship.CrashReport",
             "com.voidreclaimer.ship.DockingAutopilots",
             "com.voidreclaimer.ship.HelmSeats",
             "com.voidreclaimer.ship.MagClamps",
