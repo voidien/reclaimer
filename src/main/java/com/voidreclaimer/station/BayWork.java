@@ -176,6 +176,11 @@ final class BayWork {
         restUntil = Long.MIN_VALUE / 2;
     }
 
+    /** A new hold now, between ticks (a computer's {@code start()}): nothing done, so its status reads afresh at once. */
+    void restart() {
+        start(null);
+    }
+
     State state() {
         return state;
     }

@@ -54,25 +54,25 @@ import org.joml.Vector3d;
 public final class BayWorkGameTests {
     private BayWorkGameTests() {}
 
-    private static BlockPos min(BlockPos pos) {
+    static BlockPos min(BlockPos pos) {
         return pos.offset(-3, -2, -3);
     }
 
-    private static BlockPos max(BlockPos pos) {
+    static BlockPos max(BlockPos pos) {
         return pos.offset(3, 4, 3);
     }
 
-    private static Block plating() {
+    static Block plating() {
         return ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow().block().get();
     }
 
     /** The place in the deck's plot of the block set {@code dx, dz} from the middle of its top layer (the deck is not turned). */
-    private static BlockPos plot(HeldDecks.Deck deck, int dx, int dz) {
+    static BlockPos plot(HeldDecks.Deck deck, int dx, int dz) {
         return BlockPos.containing(deck.top().add(dx, 0.5, dz));
     }
 
     /** The bay, with an empty chest west of it and an empty Dust Tank north of it. */
-    private static RepairBayBlockEntity bay(ServerLevel space, BlockPos pos) {
+    static RepairBayBlockEntity bay(ServerLevel space, BlockPos pos) {
         BlockPos bay = min(pos);
         for (BlockPos at : new BlockPos[] {bay.west(), bay.north()}) {
             space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
@@ -82,15 +82,15 @@ public final class BayWorkGameTests {
         return RepairBayGameTests.build(space, min(pos), max(pos), bay);
     }
 
-    private static ChestBlockEntity chest(ServerLevel space, BlockPos pos) {
+    static ChestBlockEntity chest(ServerLevel space, BlockPos pos) {
         return (ChestBlockEntity) space.getBlockEntity(min(pos).west());
     }
 
-    private static DustSource tank(ServerLevel space, BlockPos pos) {
+    static DustSource tank(ServerLevel space, BlockPos pos) {
         return space.getCapability(DustSources.BLOCK, min(pos).north(), null);
     }
 
-    private static void tidy(ServerLevel space, BlockPos pos, HeldDecks.Deck deck) {
+    static void tidy(ServerLevel space, BlockPos pos, HeldDecks.Deck deck) {
         if (!deck.ship().isRemoved()) {
             Ghosts.forget(space, deck.ship().getUniqueId());
         }

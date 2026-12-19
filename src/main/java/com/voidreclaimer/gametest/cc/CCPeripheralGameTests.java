@@ -296,7 +296,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.RepairBayPeripheral();
             var bay = com.voidreclaimer.gametest.ships.RepairBayGameTests.build(level, min, max, min);
-            requireMethods(helper, Lookup.of(level, min), "Repair Bay", "getStatus");
+            requireMethods(helper, Lookup.of(level, min), "Repair Bay", "getStatus", "getWork", "start", "stop", "listen", "stopListening");
             bay.recheck();
             java.util.Map<String, Object> formed = lua.getStatus(bay);
             helper.assertTrue(Boolean.TRUE.equals(formed.get("formed")) && "formed".equals(formed.get("status")), "getStatus " + formed);

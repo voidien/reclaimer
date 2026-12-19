@@ -165,6 +165,14 @@ public final class BayCopies {
      * chunks: a copied place in one not loaded is left for now. At most one walk of the vessel's blocks, once a hold.
      */
     public static Outcome taken(ServerLevel level, ServerSubLevel ship) {
+        return taken(level, ship, true);
+    }
+
+    /**
+     * {@link #taken(ServerLevel, ServerSubLevel)}, but with {@code mayMark} false a damaged vessel's missing blocks are not marked: it
+     * answers {@link Kind#MARKED} with none, its copy and owed left as they were (the Repair Bay's done look marks at most once a hold).
+     */
+    public static Outcome taken(ServerLevel level, ServerSubLevel ship, boolean mayMark) {
         UUID id = ship.getUniqueId();
         Data data = data(level);
         BayCopy copy = data.copies.get(id);
@@ -194,6 +202,9 @@ public final class BayCopies {
         }
         if (copy == null) {
             return new Outcome(Kind.NO_COPY, 0);
+        }
+        if (!mayMark) {
+            return new Outcome(Kind.MARKED, 0);
         }
         Map<Long, Optional<UUID>> owners = new HashMap<>();
         int room = Config.BLOCK_WEAR_MOST_GHOSTS.get() - ghosts.size();
