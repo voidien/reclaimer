@@ -1051,6 +1051,21 @@ public final class ModCommands {
         return check.kept();
     }
 
+    /** The bill for the rest of the nearest holding Repair Bay's work: items, dust and energy wanted against what is to hand; read only. */
+    private static int bayBill(CommandSourceStack source) {
+        var bay = com.voidreclaimer.debug.BayBill.nearestHolding(source.getLevel(), source.getPosition());
+        var bill = bay.map(com.voidreclaimer.station.RepairBayBlockEntity::bill);
+        if (bill.isEmpty()) {
+            source.sendFailure(Component.literal("No Repair Bay loaded here holds a vessel"));
+            return 0;
+        }
+        for (String line : com.voidreclaimer.debug.BayBill.lines(com.voidreclaimer.debug.BayBill.head(bay.get()), bill.get(),
+                bay.get().fePerBlock(), bay.get().energy().stored())) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return bill.get().steps();
+    }
+
     /** Every entity in the plot of the ship named {@code name} in this level, or of the nearest ship when it is null. */
     private static int plotEntities(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var ship = debugShip(source, name);
@@ -2308,7 +2323,9 @@ public final class ModCommands {
                                         .then(Commands.argument("ship", StringArgumentType.greedyString())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                         sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
-                                                .executes(ctx -> bayDataCheck(ctx.getSource(), StringArgumentType.getString(ctx, "ship"))))))
+                                                .executes(ctx -> bayDataCheck(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                                // Everything the rest of the nearest holding bay's work wants against what is to hand (standing yes; read only).
+                                .then(Commands.literal("bill").executes(ctx -> bayBill(ctx.getSource()))))
                         .then(Commands.literal("clamp").executes(ctx -> {
                             com.voidreclaimer.debug.ClampsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));

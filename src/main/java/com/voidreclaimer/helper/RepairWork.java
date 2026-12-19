@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -228,6 +229,80 @@ public final class RepairWork {
             }
         }
         return new Count(ghosts, cracks, stages);
+    }
+
+    /**
+     * Everything the rest of the work on a vessel wants, against what the pad's storage holds now ({@link #bill}; `debug bay bill`): the
+     * items its ghosts are put back with and the dust its worn blocks' stages are mended with, each by id. {@code ghosts} are
+     * those Create places from items, {@code unloaded} of them in a place not loaded now (their items are in the bill: the work puts them
+     * back once it loads); {@code notFromItems} ghosts are never put back.
+     */
+    public record Bill(Map<ResourceLocation, Long> items, Map<ResourceLocation, Long> itemsHeld, Map<ResourceLocation, Float> dust,
+                       Map<ResourceLocation, Float> dustHeld, int ghosts, int unloaded, int notFromItems, int cracks, int stages) {
+        /** One block's work each, as {@link Count#steps}: a ghost put back, or a stage mended. */
+        public int steps() {
+            return ghosts + stages;
+        }
+    }
+
+    /**
+     * The bill for the rest of the work on {@code ship}, read from the storage around {@code pad} the way the work pays (reads only): its
+     * worn blocks from a look at most {@link WearCensus#READOUT_TICKS} old, each stage at what {@link SwarmMend#cost} asks; its ghosts but
+     * those {@code leftOut} names, as {@link #count} has them.
+     */
+    public static Bill bill(ServerLevel level, BlockPos pad, ServerSubLevel ship, Predicate<BlockPos> leftOut) {
+        Storage storage = new Storage(level, pad);
+        Map<ResourceLocation, Long> items = new TreeMap<>();
+        Map<ResourceLocation, ItemStack> like = new HashMap<>();
+        int ghosts = 0;
+        int unloaded = 0;
+        int notFromItems = 0;
+        for (Map.Entry<BlockPos, BlockState> ghost : Ghosts.of(level, ship.getUniqueId()).entrySet()) {
+            if (leftOut.test(ghost.getKey())) {
+                continue;
+            }
+            ItemRequirement needs = ItemRequirement.of(ghost.getValue(), null);
+            if (!fromItems(needs)) {
+                notFromItems++;
+                continue;
+            }
+            ghosts++;
+            if (!level.isLoaded(ghost.getKey())) {
+                unloaded++;
+            }
+            for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(one.stack.getItem());
+                items.merge(id, (long) one.stack.getCount(), Long::sum);
+                like.putIfAbsent(id, one.stack);
+            }
+        }
+        Map<ResourceLocation, Long> itemsHeld = new TreeMap<>();
+        like.forEach((id, stack) -> itemsHeld.put(id, storage.count(stack)));
+        Map<ResourceLocation, Float> dust = new TreeMap<>();
+        int cracks = 0;
+        int stages = 0;
+        for (BlockPos pos : WearCensus.of(level, ship, WearCensus.READOUT_TICKS).worn()) {
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (!SwarmMend.worn(state)) {
+                continue;
+            }
+            int left = BlockWearStage.of(state) - BlockWearStage.WHOLE;
+            cracks++;
+            stages += left;
+            SwarmMend.cost(level, state).amounts().forEach((kind, amount) -> dust.merge(kind, amount * left, Float::sum));
+        }
+        Map<ResourceLocation, Float> dustHeld = new TreeMap<>();
+        for (ResourceLocation kind : dust.keySet()) {
+            float held = 0f;
+            for (DustSource source : storage.dust()) {
+                held += source.held().get(kind);
+            }
+            dustHeld.put(kind, held);
+        }
+        return new Bill(items, itemsHeld, dust, dustHeld, ghosts, unloaded, notFromItems, cracks, stages);
     }
 
     /** Whether Create places {@code state} from items alone: a ghost of it can be put back from storage. */
