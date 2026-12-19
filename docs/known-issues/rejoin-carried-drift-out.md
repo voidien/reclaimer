@@ -1,4 +1,6 @@
 area: Black holes
-status: open
+status: blocked
+waits: a look on a LAN game (the play test); the tool to reproduce it here, n1213a-idea-holdack, was answered Later
+checked: 2026-12-18
 
 An armed guest carried back aboard a vessel orbiting a black hole was flung 13 to 15 blocks off the deck within the first 10 s of the carried frame's coast (`rejoin-drift-recheck`, 2026-12-13). Fixed by `rejoin-drift-cause` (landed 2026-12-13 with `rejoin-resend-place`): a pilot left in the Helm's chair is set on its base, a server teleport inside the frame keeps the frame's speed (`ShipFrame.serverMoved`), relief waits out the coast, and the paced carry keeps its speed; LAN looks 6 and 7 read 0.0 blocks off the frame from 3 s to 85 s. Left open, not yet seen in a LAN client: vanilla's resend of the carry's teleport (sent 20 or more ticks on, absolute, to the place set at the carry) put the guest about 15 blocks behind their place on the hull; `rejoin-resend-place` now moves that awaited place with the hull each tick (`ship/motion/CarriedResend`, GameTest `aResendOfACarriedGuestsTeleportLandsOnTheirPlaceOnTheHull`), but no look has forced a resend (a client that holds back its confirmations would: idea `n1213a-idea-holdack`). Also left: the server's vanilla gravity on the guest between packets, and the server's copy of the guest staying where the carry or the last resend put it while the hull moves on. Delete this file once a look shows the guest on the deck through a resend.
