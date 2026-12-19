@@ -8,3 +8,8 @@ PR 4b of the crash plan (`docs/design/ships-and-stations.md`, "Crash damage: the
 
 Tests: `ClosingHudLineTest` (amber at 10 and 3 s, red under 3 s, the colours, one decimal and never negative, the long and short forms with their marks); `HudGateTest` (the line waits); `HudShortFormsTest` (the smallest form with its mark fits one row on GUI 320 at "10.0"); `HudSlotsTest` (the band at its tallest, flying and seated, has the row).
 Faults: 4 of 4 caught (red at exactly 3 s, a negative time, the short form's key, the gate's line not waiting).
+Not seen in a client: the heavy queue held other lanes' ships the whole time and the test client refuses to start beside them; for the stretch's batch look, `/vrphoto closing 4.2` (amber) and `/vrphoto closing 1.5` (red) with a HUD Link fitted, then `quick.sh hud closing` for GUI 320.
+Left: the CC method and event (`closing-cc`).
+
+## Decisions pending (for the owner)
+- (n1218k-da-closing-hud-line) The collision warning's row reads "IMPACT 4.2 s · WILL BREAK", short "IMPACT 4.2 s", "HIT 4.2" on the smallest GUI; amber with ▲ from 10 s, red with ■ under 3 s (as the alarm), no blinking; it stands just under the G-force meter in the warning band. Decided alone (wording and layout).
