@@ -288,23 +288,10 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-sd-cut) What falls off the face is cut away: shapes and lines clipped to the face, a text drawn only when it starts on the face and fits its height, cut at the right edge. Screen look, decided alone.
 - (n1218h-da-sd-ticker) The screen block gets a server ticker that checks once a second, only while a scene is kept, that each computer still reaches it, as the projector's does. Implementation detail, decided alone.
 - (n1218h-da-sd-formatting) A text's formatting codes are taken out, as the HUD's are. Wording detail, decided alone.
-- (n1218h-da-swall-axis) The wall check walks one column a sample, along the axis the camera looks along most there, not all three axes: a thin wall seen edge-on is thin on screen anyway, and three axes would read nine more blocks a sample. Implementation detail, decided alone.
-- (n1218h-da-swall-sections) Empty 16-block sections are skipped whole in the SENSOR picture (the client's chunk sections), which pays for the wall check; the benchmark's own `collect` is left as it was, so its numbers stay comparable. Implementation detail, decided alone.
 - n1218h-da-fsi-history: ships-and-stations.md's per-script bullets stay as history with a pointer to the index ahead of them, since each holds facts the table does not.
 - (n1218h-da-ab-args) `ab.sh FILE REF N [PATTERN] [FRAMES]`: the backlog's three arguments first, as written there; PATTERN defaults to FILE's class name (its rows carry it), FRAMES to the game's 300.
 - (n1218h-da-ab-settle) 2 s settle after each swap before measuring, then ab_swap's random 0 to 5 s jitter (`VR_AB_SETTLE` changes it): a swap stalls a few frames, and the jitter already kept periodic costs from falling on one side.
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
-- (n1218h-da-lookup-flare) The lookup's miss `flare` maps to weather (`flare: weather storm sun`, `solar: weather sun`), the solar flare being a space weather; the miss `waypoint` got no line, since its row came after the miss. Tools, decided alone.
-- (n1218h-da-owake-word) The variant is a word after the radius, `scene orbit aboard [radius] wake`, as `scene orbit shell [radius] take` is. Debug tool wording, decided alone.
-- (n1218h-da-owake-rest) The decks wait at rest with no pull until the body is left, then all go round at once: the Uplink refuses a moving deck (i046), and only this order reaches the case through the real link. Debug scene layout, decided alone.
-- (n1218h-da-owake-delay) The wake comes by itself 5 s after the decks go round, the 30 deck about two fifths of a lap from where the body was left, so the arrival is one command; the Uplink key or `link wake @s` before then wakes sooner. Debug tool timing, decided alone.
-- (n1218h-da-owake-flat) The wake's deck is flat (no Helm, the generator in the deck, a 24-block field) so a Ship-size body, the smallest an Uplink fits, parks on it; the Helm is left off since the wake case needs no flying. Debug scene layout, decided alone.
-- (n1218h-da-owake-fit) A body with no working Uplink gets one made from nothing in an empty utility mount, never replacing a module, as `scene mk2` fits its Link; one it does not fit is told `body preset @s ship`. Debug tool setup, decided alone.
-- (n1218h-da-pclick-run) The link runs the command on a click (not puts it in the chat box, as `scene orbit aboard`'s take-over link does), as the idea asked, and has no hover text, so its unit test needs no registries. Debug tool wording and behaviour, decided alone.
-- (n1218h-da-rtick-control) Only the vessel's farmland moved to the watch; the world's control farmland still counts by moisture, since one watch runs at a time and the control only has to show the world ticks at all. Test implementation, decided alone.
-- (n1218h-da-shold-queue) A held settle waits in its own tick-counted queue drained at the end of a server tick, not a later `TickTask` (whose tick is no delay); with the switch off the settle is the same `TickTask` as before. Debug tool implementation, decided alone.
-- (n1218h-da-shold-word) The command is `debug portal settlehold [ticks]`, beside `debug portal why` and `crew`, 0 to 200 ticks, not kept over a restart. Debug tool wording, decided alone.
-- (n1218h-da-shold-facts) The waiting hold word shows as a photo-facts line (the backlog's "a client readout (photo facts)"), not a chat command: it is the client thread's own state. Debug tool layout, decided alone.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -10315,6 +10302,14 @@ Faults caught: 9 of 9 (`tools/heavy.sh --checks`, faults in `~/Projects/reclaime
 Not seen in a client: test helper only.
 
 Left: the crease and jam unit tests (`BodyBoxesCreaseTest`, `HeldJamTest`) build their wedges from turned `BodyBoxes.Box`es or a world read, not blocks, so they stay as they are; a box form of the same shapes could follow if the owner wants it. `ClickRewindGameTests`' pit (a slot 7 across, from 2 up) could switch too; left alone to keep the PR to one file of tests.
+
+## Docs: ci-record-1218g, the full CI's green run on a8fe961f3 recorded, two known issues given a status (2026-12-18, ci-record-1218g)
+- `python3 tools/ci_gh.py --record`: the GitHub Actions run on a8fe961f3 (fold-1218d, on top of fix-sensor-thin-wall 59246670b, the tenth game-code merge since the last record) was green in 1629 s, seed 2835256863 (run 50426302406). No red since the last record (574819d45).
+- `docs/known-issues/video-screen-setfeed-big-id.md`: answered (the owner kept it as built, row n1217d-camscreen-cc-setfeed). `rejoin-carried-drift-out.md`: blocked on a look in a LAN game. HANDOFF's pack line names the 59246670b pack.
+
+Tests: none (docs only).
+Not seen in a client: docs only.
+Left: nothing.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
