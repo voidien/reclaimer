@@ -526,7 +526,8 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
             echo "warning: this branch touches client rendering or assets ($look_list), but $look_dir holds no look baseline, so the look check is skipped (record one: tools/heavy.sh tools/client-test/look-regress.sh record)" >&2
         else
             local look_key look_status=0
-            look_key=$(git rev-parse HEAD:src 2>/dev/null)
+            # The key is the src/ tree and the look tools' own: a fix to the look check (look-gui-scale, 2026-12-19) must not reuse a result it made wrong.
+            look_key=$(git rev-parse HEAD:src 2>/dev/null) && look_key="$look_key $(git rev-parse HEAD:tools/client-test 2>/dev/null)"
             mkdir -p "$look_cache"
             if [ -n "$look_key" ] && [ "$(cat "$look_cache/key" 2>/dev/null)" = "$look_key" ] && [ -f "$look_cache/status" ]; then
                 look_status=$(cat "$look_cache/status")
