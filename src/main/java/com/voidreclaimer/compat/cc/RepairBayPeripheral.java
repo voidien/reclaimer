@@ -20,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 public final class RepairBayPeripheral implements GenericPeripheral {
     /** What {@link #start} answers while the vessel inside is flown: it stays let go, for the hold would let it go again at once. */
     public static final String PILOT_THRUSTING = "pilot_thrusting";
+    /** What {@link #start} answers while the vessel inside moves faster than the bay takes one: it stays let go until it slows. */
+    public static final String TOO_FAST = "too_fast";
 
     @Override
     public String id() {
@@ -108,10 +110,13 @@ public final class RepairBayPeripheral implements GenericPeripheral {
     /**
      * Takes hold of the one vessel wholly inside the box again, after it was let go ({@link #stop}, its flyer's thrust or done) and before
      * it left; returns the status, as {@link #getStatus} has it, or {@code pilot_thrusting} while its pilot (or a Helm script) thrusts,
-     * when it stays let go.
+     * when it stays let go, or {@code too_fast} while it moves faster than {@code repairBay.captureSpeed}, when it stays let go too.
      */
     @LuaFunction(mainThread = true)
     public final String start(RepairBayBlockEntity bay) {
+        if (bay.tooFastToStart()) {
+            return TOO_FAST;
+        }
         return bay.start() ? status(bay) : PILOT_THRUSTING;
     }
 

@@ -89,6 +89,68 @@ public final class BayHoldGameTests {
     }
 
     /**
+     * A deck moving at 10 blocks a second through a long bay is not taken (above {@code repairBay.captureSpeed}, 7): it keeps its speed, the
+     * bay reads formed and {@code debug bay} names it too fast; slowed to 3 inside, it is taken and held still (bay-capture-speed).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDeckTooFastIsNotTakenUntilItSlows(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_546_008, 120, 8);
+        BlockPos min = min(pos);
+        BlockPos max = pos.offset(44, 4, 3);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos.offset(20, 0, 0), 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
+                RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
+                Object[] seen = new Object[4];
+                helper.startSequence()
+                        .thenIdle(15)
+                        .thenExecute(() -> {
+                            seen[0] = bay.status() + ", held " + bay.held() + ", speed " + String.format(Locale.ROOT, "%.2f", deck.speed().length());
+                            seen[1] = BaysReadout.lines(space, Vec3.atCenterOf(pos));
+                            ShipSpeed.set(deck.ship(), new Vec3(3, 0, 0));
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "slowed to 3 the deck is not taken: " + bay.status()))
+                        .thenExecute(() -> {
+                            // Let go, then sent off at 10: a computer's start() leaves it let go (too_fast), not neither held nor let go.
+                            bay.stop();
+                            ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
+                        })
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            boolean tooFast = bay.tooFastToStart();
+                            bay.start();
+                            seen[2] = tooFast + " " + bay.held() + " " + bay.status();
+                            ShipSpeed.set(deck.ship(), new Vec3(3, 0, 0));
+                        })
+                        .thenIdle(3)
+                        .thenExecute(() -> {
+                            boolean tooFast = bay.tooFastToStart();
+                            bay.start();
+                            seen[3] = tooFast + " " + bay.status();
+                        })
+                        .thenIdle(10)
+                        .thenExecute(() -> {
+                            helper.assertTrue("true null LET_GO".equals(seen[2]), "start() at 10 blocks a second (too fast, held, status): " + seen[2]);
+                            helper.assertTrue("false HOLDING".equals(seen[3]), "start() at 3 blocks a second (too fast, status): " + seen[3]);
+                            double speed = deck.speed().length();
+                            boolean ours = deck.ship().getUniqueId().equals(bay.held());
+                            deck.remove(space);
+                            RepairBayGameTests.clear(space, min, max);
+                            helper.assertTrue(seen[0].equals("FORMED, held null, speed 10.00"), "at 10 blocks a second the bay and deck read " + seen[0]);
+                            @SuppressWarnings("unchecked")
+                            List<String> lines = (List<String>) seen[1];
+                            helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Too fast to take (above 7.0 blocks a second)") && line.contains("at 10.0 blocks a second")),
+                                    "debug bay does not name the deck too fast: " + lines);
+                            helper.assertTrue(ours && speed < 0.01, "slowed, the deck is held " + ours + " at speed " + speed);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * A pilot at the deck's Helm: a tap of a key shorter than the grace leaves the deck held; thrust held for it lets the deck go, it flies
      * out north under its own thruster, and once out the bay holds nothing (it was not taken again).
      */

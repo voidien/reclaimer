@@ -72,6 +72,21 @@ class BayHoldRulesTest {
     }
 
     @Test
+    void aVesselTooFastIsNotTakenAndALetGoOneStaysLetGo() {
+        BayHoldRules.Verdict fast = BayHoldRules.judge(List.of(A), Set.of(), Set.of(A));
+        assertEquals(BayHoldRules.Kind.EMPTY, fast.kind(), "one too fast is not taken");
+        assertNull(fast.held());
+        BayHoldRules.Verdict slowed = BayHoldRules.judge(List.of(A), fast.letGo(), Set.of());
+        assertEquals(A, slowed.held(), "slowed down inside, it is taken");
+        BayHoldRules.Verdict letGo = BayHoldRules.judge(List.of(A), Set.of(A), Set.of(A));
+        assertEquals(BayHoldRules.Kind.LET_GO, letGo.kind(), "one let go and fast is still let go, not forgotten");
+        assertEquals(Set.of(A), letGo.letGo());
+        assertEquals(BayHoldRules.Kind.CROWDED, BayHoldRules.judge(List.of(A, B), Set.of(), Set.of(A)).kind(), "a fast one still makes a crowd");
+        assertTrue(BayHoldRules.slowEnough(7.0, 7.0), "at the limit it is taken");
+        assertFalse(BayHoldRules.slowEnough(7.01, 7.0));
+    }
+
+    @Test
     void onlyThrustHeldForTheWholeGraceLetsGo() {
         int needed = 5;
         int ticks = 0;

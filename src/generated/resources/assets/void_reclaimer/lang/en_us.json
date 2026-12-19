@@ -3521,6 +3521,8 @@
   "void_reclaimer.configuration.cameraSwayStrength": "Camera sway strength",
   "void_reclaimer.configuration.cameraSwayStrength.tooltip": "Camera sway strength multiplier.\nDefault: 1.0",
   "void_reclaimer.configuration.capacity": "Capacity",
+  "void_reclaimer.configuration.captureSpeed": "Capture speed",
+  "void_reclaimer.configuration.captureSpeed.tooltip": "The fastest, in blocks a second, a vessel wholly inside a Repair Bay's box may move for the bay to take hold of it (the owner's answer of 2026-12-19: 7). A faster one is not held until it slows, so the bay is a dock, not a free brake.\nDefault: 7.0",
   "void_reclaimer.configuration.carbon": "Carbon",
   "void_reclaimer.configuration.carbon.tooltip": "Default: 5.0",
   "void_reclaimer.configuration.carbonChain": "Carbon chain",

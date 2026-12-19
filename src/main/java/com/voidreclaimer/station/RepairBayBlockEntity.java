@@ -100,6 +100,8 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private List<UUID> insideIds = List.of();
     /** The vessels themselves, in the same order. */
     private List<ServerSubLevel> insideShips = List.of();
+    /** The vessels inside too fast to take at the last look, with their speeds, for {@code debug bay}. */
+    private List<String> tooFast = List.of();
     /** The vessel held, as Sable has it this tick, or null. */
     @Nullable
     private ServerSubLevel heldShip;
@@ -258,9 +260,23 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     }
 
     /**
+     * Whether a computer's {@code start()} finds the one vessel inside let go and moving faster than {@code repairBay.captureSpeed}: it
+     * stays let go, as the bay takes no vessel that fast (bay-capture-speed).
+     */
+    public boolean tooFastToStart() {
+        if (!(level instanceof ServerLevel server) || status != Status.FORMED || box == null || held != null) {
+            return false;
+        }
+        judgeHold(server);
+        return held == null && insideIds.size() == 1 && letGo.contains(insideIds.get(0)) && !insideShips.get(0).isRemoved()
+                && speedOf(insideShips.get(0)) > Config.REPAIR_BAY_CAPTURE_SPEED.get();
+    }
+
+    /**
      * A computer's {@code start()}: the one vessel wholly inside, let go and not yet gone out, is held again now, its work counted afresh (a
      * vessel repaired already stays held, as one that came in whole).
      * False, and it stays let go, while its pilot (or with nobody seated a Helm script) thrusts: the hold would let it go again at once.
+     * It also stays let go while it moves faster than {@code repairBay.captureSpeed} ({@link #tooFastToStart}).
      * True otherwise, whatever the bay does: {@link #status} says that (holding, crowded, an empty box, or not formed).
      */
     public boolean start() {
@@ -280,6 +296,10 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         if (BayHolds.flyerAsks(server, insideShips.get(0))) {
             return false;
         }
+        if (speedOf(insideShips.get(0)) > Config.REPAIR_BAY_CAPTURE_SPEED.get()) {
+            // Faster than the bay takes: it stays let go (taken off the list it would be judged too fast, neither held nor let go).
+            return true;
+        }
         letGo.remove(one);
         done.remove(one);
         // Out of the tick: the last hold's work would read on until the next one starts it afresh.
@@ -295,6 +315,9 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         List<UUID> ids = new ArrayList<>();
         List<String> names = new ArrayList<>();
         List<ServerSubLevel> ships = new ArrayList<>();
+        Set<UUID> fast = new HashSet<>();
+        List<String> fastNow = new ArrayList<>();
+        double most = Config.REPAIR_BAY_CAPTURE_SPEED.get();
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(server, new BoundingBox3d(room))) {
             if (!(access instanceof ServerSubLevel ship) || ship.isRemoved() || ship.getUniqueId().equals(own)) {
                 continue;
@@ -309,9 +332,16 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
                 ids.add(ship.getUniqueId());
                 names.add(ship.getName() == null ? "" : ship.getName());
                 ships.add(ship);
+                // One held already is held still; a new one is taken only once it is slow (bay-capture-speed), so the bay is no free brake.
+                double speed = speedOf(ship);
+                if (!ship.getUniqueId().equals(held) && !BayHoldRules.slowEnough(speed, most)) {
+                    fast.add(ship.getUniqueId());
+                    fastNow.add(String.format(java.util.Locale.ROOT, "%s at %.1f blocks a second", ship.getName() == null ? "an unnamed vessel" : ship.getName(), speed));
+                }
             }
         }
-        BayHoldRules.Verdict verdict = BayHoldRules.judge(ids, letGo);
+        tooFast = List.copyOf(fastNow);
+        BayHoldRules.Verdict verdict = BayHoldRules.judge(ids, letGo, fast);
         letGo = new HashSet<>(verdict.letGo());
         UUID was = held;
         String wasName = heldName;
@@ -344,6 +374,17 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
     }
 
+    /** A vessel's speed in blocks a second, as Sable's body has it; 0 with no body. */
+    private static double speedOf(ServerSubLevel ship) {
+        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+        return body == null || !body.isValid() ? 0 : body.getLinearVelocity(new org.joml.Vector3d()).length();
+    }
+
+    /** The vessels wholly inside at the last look that were too fast to take, each with its speed ({@code debug bay}). */
+    public List<String> tooFast() {
+        return tooFast;
+    }
+
     /** Holds nothing, forgets the vessels let go: the frame opened ({@code tell}: a {@link RepairBayEvent.LetGo} is told), or the bay is gone. */
     private void endHold(boolean tell) {
         UUID ended = held;
@@ -359,6 +400,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         inside = List.of();
         insideIds = List.of();
         insideShips = List.of();
+        tooFast = List.of();
         done = new HashSet<>();
         // Told once the hold has ended, as every other let-go.
         if (ended != null && tell && level instanceof ServerLevel server) {
