@@ -42,6 +42,10 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.MASS_DRIVER_LAUNCH, definition()
                 .subtitle("subtitles.void_reclaimer.mass_driver_launch")
                 .with(vanilla("entity.generic.explode").pitch(0.7).volume(0.6)));
+        // The collision warning's alarm (closing-warning): a vanilla stand-in until real audio exists.
+        add(ModSounds.CLOSING_ALARM, definition()
+                .subtitle("subtitles.void_reclaimer.closing_alarm")
+                .with(vanilla("block.note_block.bit").pitch(1.6).volume(0.9)));
         add(ModSounds.SHIELD_UP, definition()
                 .subtitle("subtitles.void_reclaimer.shield_up")
                 .with(vanilla("block.beacon.activate").pitch(0.8)));

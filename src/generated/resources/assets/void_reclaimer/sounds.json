@@ -65,6 +65,17 @@
     ],
     "subtitle": "subtitles.void_reclaimer.ambience_wreck_electrics"
   },
+  "closing_alarm": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.note_block.bit",
+        "pitch": 1.6,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.closing_alarm"
+  },
   "dampener": {
     "sounds": [
       {
