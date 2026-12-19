@@ -52,8 +52,10 @@ public final class ShipRandomTickGameTests {
     }
 
     /**
-     * Wet farmland with no water near dries by one step each random tick, so its moisture counts the random ticks it was given. The
-     * same farmland stands in the world and on a vessel's deck in deep space. With a test player a few blocks away both dry; with no
+     * Wet farmland with no water near dries by one step each random tick, so its moisture counts the random ticks it was given, up to
+     * eight (then it is dirt, which does not random tick). The same farmland stands in the world and on a vessel's deck in deep space.
+     * The vessel's is counted by {@code debug randomtick watch} (the real count, any block; n1218h-idea-rtick-proxies, the owner's
+     * Build it of 2026-12-18), its moisture kept only as a cross-check; the world's, the control, by its moisture (one watch at a time). With a test player a few blocks away both dry; with no
      * player near (the player logged out) neither does, the vessel's as the world's, though both stay loaded (the world's chunks are
      * forced and the vessel is still there). The rule is vanilla's, applied by Sable to the plot: crops aboard a station with no
      * player near grow nothing, as a farm in the world doesn't.
@@ -94,13 +96,14 @@ public final class ShipRandomTickGameTests {
                     String watchRefused = RandomTickWatch.arm(space, aboard, TICKS * 2, result -> {});
                     helper.runAfterDelay(TICKS, () -> {
                         List<String> seen = new ArrayList<>();
-                        int watched = RandomTickWatch.countSoFar();
+                        int aboardNear = RandomTickWatch.countSoFar();
                         RandomTickWatch.stop();
-                        int aboardNear = ticksSeen(space.getBlockState(aboard));
+                        int aboardNearDried = ticksSeen(space.getBlockState(aboard));
                         int ashoreNear = ticksSeen(space.getBlockState(ashore));
                         boolean tracked = ship.getTrackingPlayers().contains(player.getUUID());
-                        seen.add("with a player near: " + aboardNear + " random ticks aboard (the player tracks the vessel: " + tracked + "), " + ashoreNear + " in the world");
-                        seen.add("debug randomtick watch counted " + watched + " aboard" + (watchRefused == null ? "" : " (refused: " + watchRefused + ")"));
+                        seen.add("with a player near: debug randomtick watch counted " + aboardNear + " random ticks aboard"
+                                + (watchRefused == null ? "" : " (refused: " + watchRefused + ")") + ", its farmland dried by " + aboardNearDried
+                                + " (the player tracks the vessel: " + tracked + "), " + ashoreNear + " in the world");
                         // The readout (debug randomtick) on the same farmland, set wet again so it random ticks, while the player is near.
                         String name = player.getGameProfile().getName();
                         space.setBlock(aboard, WET, 3);
@@ -109,14 +112,17 @@ public final class ShipRandomTickGameTests {
                         helper.runAfterDelay(5, () -> {
                             space.setBlock(aboard, WET, 3);
                             space.setBlock(ashore, WET, 3);
+                            String aloneRefused = RandomTickWatch.arm(space, aboard, TICKS * 2, result -> {});
                             helper.runAfterDelay(TICKS, () -> {
-                                int aboardAlone = ticksSeen(space.getBlockState(aboard));
+                                int aboardAlone = RandomTickWatch.countSoFar();
+                                RandomTickWatch.stop();
                                 int ashoreAlone = ticksSeen(space.getBlockState(ashore));
                                 boolean stillThere = AeronauticsGameTests.shipNamed(space, pos) != null && !ship.isRemoved();
                                 int trackers = ship.getTrackingPlayers().size();
                                 // Still wet (nothing ticked it), so the readout says why not: the vessel has no tracker and nothing forces its ticks.
                                 RandomTickReadout.Facts readAlone = RandomTickReadout.read(space, aboard);
-                                seen.add("with no player near: " + aboardAlone + " random ticks aboard (the vessel still there: " + stillThere + ", "
+                                seen.add("with no player near: debug randomtick watch counted " + aboardAlone + " random ticks aboard"
+                                        + (aloneRefused == null ? "" : " (refused: " + aloneRefused + ")") + " (the vessel still there: " + stillThere + ", "
                                         + trackers + " players tracking it), " + ashoreAlone + " in the world");
                                 // Clean up first, so a failed check leaves nothing for the next run.
                                 rule.set(speedBefore, server);
@@ -124,10 +130,11 @@ public final class ShipRandomTickGameTests {
                                 space.setBlock(ashore, Blocks.AIR.defaultBlockState(), 3);
                                 space.setBlock(ashore.below(), Blocks.AIR.defaultBlockState(), 3);
                                 helper.assertTrue(aboardNear > 0, "the farmland aboard the vessel was never random ticked with a player near: " + seen);
-                                helper.assertTrue(watched == aboardNear, "debug randomtick watch's count aboard is not the farmland's own: " + seen);
+                                helper.assertTrue(aboardNearDried == Math.min(aboardNear, FarmBlock.MAX_MOISTURE + 1),
+                                        "the farmland aboard did not dry by the watch's count (to dirt at eight): " + seen);
                                 helper.assertTrue(ashoreNear > 0, "the world's farmland near a player was never random ticked, so the test shows nothing: " + seen);
                                 helper.assertTrue(stillThere, "the vessel went while no player was near, so its farmland could not tick: " + seen);
-                                helper.assertTrue(aboardAlone == 0, "the farmland aboard the vessel was random ticked with no player near: " + seen);
+                                helper.assertTrue(aloneRefused == null && aboardAlone == 0, "the farmland aboard the vessel was random ticked with no player near: " + seen);
                                 helper.assertTrue(ashoreAlone == 0, "the world's farmland was random ticked with no player near: " + seen);
                                 List<String> nearLines = RandomTickReadout.lines(readNear);
                                 helper.assertTrue(readNear.where().contains("in the plot of ship \"vr_test_" + x + "\""),
