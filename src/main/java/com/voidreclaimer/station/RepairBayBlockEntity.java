@@ -86,7 +86,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private String heldName = "";
     /** On a client, what the work lacks as its server's copy last sent it ({@link #LACK}); the server reads its work instead. */
     private java.util.Optional<com.voidreclaimer.helper.RepairWork.Lack> shownLack = java.util.Optional.empty();
-    /** The vessels let go that are still inside: not held again until they have left the box. */
+    /** The vessels let go that are still inside: not held again until they have left the box. Saved with the block (bay-save-done). */
     private Set<UUID> letGo = new HashSet<>();
     /** What the last hold taken did with the vessel's copy (bay-copy), for {@code debug bay}; not saved. */
     @Nullable
@@ -105,8 +105,10 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     /** The vessel held, as Sable has it this tick, or null. */
     @Nullable
     private ServerSubLevel heldShip;
-    /** The vessels let go because their work was done, while they are still inside. */
+    /** The vessels let go because their work was done, while they are still inside. Saved with the block (bay-save-done). */
     private Set<UUID> done = new HashSet<>();
+    /** {@link #letGo} and {@link #done} as last marked for saving, to mark the chunk again only when they change. */
+    private int keptHash;
     private final BayEnergy energy = new BayEnergy(this);
     private final BayWork work = new BayWork();
     /** Whether the done look of this hold has marked blocks the copy owed already: it marks at most once a hold (review, 2026-12-19). */
@@ -153,6 +155,12 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             }
             bay.tellShort(server);
             bay.sendIfChanged(server, pos, state);
+            // The vessels let go and done are saved with the block: its chunk is marked for saving when they change.
+            int kept = bay.letGo.hashCode() * 31 + bay.done.hashCode();
+            if (kept != bay.keptHash) {
+                bay.keptHash = kept;
+                bay.setChanged();
+            }
         }
     }
 
@@ -343,7 +351,15 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         }
         tooFast = List.copyOf(fastNow);
         BayHoldRules.Verdict verdict = BayHoldRules.judge(ids, letGo, fast);
-        letGo = new HashSet<>(verdict.letGo());
+        Set<UUID> stillLetGo = new HashSet<>(verdict.letGo());
+        // A vessel let go that Sable has not loaded yet (its chunk loads after the bay's frame, or is queued for the next tick) is kept
+        // let go, or a bay loading before the vessel it repaired would forget it and take it again (bay-save-done).
+        for (UUID id : letGo) {
+            if (!stillLetGo.contains(id) && notLoadedYet(server, id)) {
+                stillLetGo.add(id);
+            }
+        }
+        letGo = stillLetGo;
         UUID was = held;
         String wasName = heldName;
         if (was != null && !was.equals(verdict.held())) {
@@ -740,6 +756,9 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         if (box != null && !box.onEdge(worldPosition)) {
             // Data copied to another place (a schematic, a blueprint): the box was the old place's.
             box = null;
+            tag = tag.copy();
+            tag.remove("bay_let_go");
+            tag.remove("bay_done");
         }
         formed = box != null;
         status = formed ? Status.FORMED : Status.OPEN;
@@ -754,6 +773,35 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             shownLack = com.voidreclaimer.helper.RepairWork.Lack.read(tag.getString(LACK));
         }
         energy.load(tag.getInt("bay_energy"));
+        // Saved so a vessel let go, or repaired and let go, still inside when the level loads again is not held again (bay-save-done).
+        letGo = readIds(tag, "bay_let_go");
+        done = readIds(tag, "bay_done");
+        done.retainAll(letGo);
+    }
+
+    /** Whether Sable knows {@code id} as a sub-level saved in a chunk that is not loaded yet (or loaded but not yet read). */
+    private static boolean notLoadedYet(ServerLevel server, UUID id) {
+        dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(server);
+        return container != null && container.getSubLevel(id) == null && container.getHoldingChunkMap().getHoldingSubLevel(id) != null;
+    }
+
+    private static Set<UUID> readIds(CompoundTag tag, String key) {
+        Set<UUID> ids = new HashSet<>();
+        for (net.minecraft.nbt.Tag id : tag.getList(key, net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+            if (id instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) {
+                ids.add(net.minecraft.nbt.NbtUtils.loadUUID(array));
+            }
+        }
+        return ids;
+    }
+
+    private static void putIds(CompoundTag tag, String key, Set<UUID> ids) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        ids.stream().sorted().forEach(id -> list.add(net.minecraft.nbt.NbtUtils.createUUID(id)));
+        tag.put(key, list);
     }
 
     @Override
@@ -765,5 +813,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             tag.putLong("bay_max", box.max().asLong());
         }
         tag.putInt("bay_energy", energy.stored());
+        putIds(tag, "bay_let_go", letGo);
+        putIds(tag, "bay_done", done);
     }
 }
