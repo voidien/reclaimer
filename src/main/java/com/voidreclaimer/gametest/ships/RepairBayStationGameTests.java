@@ -17,8 +17,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class RepairBayStationGameTests {
     private RepairBayStationGameTests() {}
 
+    /** A bay built in the world and assembled into a station forms aboard it (bay-on-ship: it did not, reading on_ship, until 2026-12-19). */
     @GameTest(template = "empty", timeoutTicks = 400)
-    public static void aRepairBayAboardAStationDoesNotForm(GameTestHelper helper) {
+    public static void aRepairBayAboardAStationForms(GameTestHelper helper) {
         BlockPos anchor = new BlockPos(1_490_000, 200, 3_000);
         String name = "Bay aboard " + anchor.getX();
         TestAreas.inLoadedArea(helper, anchor, 3, () -> {
@@ -36,7 +37,7 @@ public final class RepairBayStationGameTests {
                     RepairBayBlockEntity bay = StationGameTests.heartOf(level, name, RepairBayBlockEntity.class);
                     helper.assertTrue(bay != null, "no Repair Bay aboard " + name);
                     bay.recheck();
-                    helper.assertTrue(!bay.isFormed() && bay.status() == RepairBayBlockEntity.Status.ON_SHIP, "aboard, the bay reads " + bay.status());
+                    helper.assertTrue(bay.isFormed() && bay.status() == RepairBayBlockEntity.Status.FORMED, "aboard, the bay reads " + bay.status());
                 } finally {
                     StationRigs.remove(level.getServer(), level, anchor, name);
                 }

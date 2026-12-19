@@ -983,7 +983,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.too_big", "Not formed: the box can be at most %s blocks a side.");
         add("message.void_reclaimer.repair_bay.unloaded_formed", "Part of the frame is too far away to check. The bay stays formed.");
         add("message.void_reclaimer.repair_bay.unloaded_open", "Part of the frame is too far away to check. The bay stays unformed.");
-        add("message.void_reclaimer.repair_bay.on_ship", "Not formed: a Repair Bay must be built in open space, not aboard a vessel.");
+        add("message.void_reclaimer.repair_bay.on_ship", "Not formed: the vessel this bay was built on is gone.");
         add("message.void_reclaimer.repair_bay.holding", "Holding %s still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
@@ -998,7 +998,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.strip.too_small", "Not formed: too small");
         add("screen.void_reclaimer.repair_bay.strip.too_big", "Not formed: too big");
         add("screen.void_reclaimer.repair_bay.strip.unloaded", "Part not loaded");
-        add("screen.void_reclaimer.repair_bay.strip.on_ship", "Aboard: not formed");
+        add("screen.void_reclaimer.repair_bay.strip.on_ship", "Its vessel is gone");
         add("screen.void_reclaimer.repair_bay.frame.size", "Size: %s x %s x %s");
         add("screen.void_reclaimer.repair_bay.frame.closed", "All 12 edges closed");
         add("screen.void_reclaimer.repair_bay.frame.unloaded", "Part of it is too far to check");
@@ -1012,8 +1012,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.frame.too_small_how", "Make the box bigger");
         add("screen.void_reclaimer.repair_bay.frame.too_big", "Largest box: %s a side");
         add("screen.void_reclaimer.repair_bay.frame.too_big_how", "Make the box smaller");
-        add("screen.void_reclaimer.repair_bay.frame.on_ship", "Built aboard a vessel");
-        add("screen.void_reclaimer.repair_bay.frame.on_ship_how", "A bay forms in open space only");
+        add("screen.void_reclaimer.repair_bay.frame.on_ship", "Built on a vessel that is gone");
+        add("screen.void_reclaimer.repair_bay.frame.on_ship_how", "Build it again elsewhere");
         add("screen.void_reclaimer.repair_bay.vessel.held", "%s, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_unnamed", "A vessel, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_how", "Thrust to fly out");
