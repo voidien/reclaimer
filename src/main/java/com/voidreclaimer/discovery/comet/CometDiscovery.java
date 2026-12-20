@@ -48,7 +48,7 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
     static final String HEAD_AT = "head_at";
     private static final long TUMBLE_SALT = 0x7E3B_1E00_C03EL;
 
-    public static final CometDiscovery DEFAULTS = new CometDiscovery(6.0, 200, 600, 4, 160, 128, CometTail.DEFAULT);
+    public static final CometDiscovery DEFAULTS = new CometDiscovery(10.0, 200, 600, 4, 160, 128, CometTail.DEFAULT);
 
     public static final MapCodec<CometDiscovery> CODEC = RecordCodecBuilder.<CometDiscovery>mapCodec(instance -> instance.group(
             Codec.doubleRange(0.01, 1000).optionalFieldOf("speed", DEFAULTS.speed).forGetter(CometDiscovery::speed),

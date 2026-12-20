@@ -178,6 +178,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PORTAL_FRAMES).add(ModBlocks.PORTAL_FRAME.get());
         tag(ModBlocks.ASTEROID_ORES).add(ModBlocks.ASTEROID_IRON_ORE.get(), ModBlocks.ASTEROID_COPPER_ORE.get(), ModBlocks.ASTEROID_ZINC_ORE.get(), ModBlocks.ASTEROID_GOLD_ORE.get(), ModBlocks.ASTEROID_COAL_ORE.get(), ModBlocks.ASTEROID_LEAD_ORE.get(), ModBlocks.ASTEROID_NICKEL_ORE.get(), ModBlocks.ASTEROID_LITHIUM_ORE.get(), ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), ModBlocks.ASTEROID_REDSTONE_ORE.get(), ModBlocks.ASTEROID_QUARTZ_ORE.get(), ModBlocks.ASTEROID_PLATINUM_ORE.get());
         tag(ModBlocks.RICH_ROCK).add(ModBlocks.RICH_ASTEROID_SILICATE.get(), ModBlocks.RICH_ASTEROID_ICE.get(), ModBlocks.RICH_ASTEROID_CARBON.get(), ModBlocks.RICH_ASTEROID_METALLIC.get());
+        // A rock shower's ores: the early ones, which come in rocks of any size, so a shower never brings a late ore early.
+        tag(ModBlocks.SHOWER_ORES).add(ModBlocks.ASTEROID_IRON_ORE.get(), ModBlocks.ASTEROID_COPPER_ORE.get(), ModBlocks.ASTEROID_COAL_ORE.get(), ModBlocks.ASTEROID_QUARTZ_ORE.get());
         tag(ModBlocks.PROSPECTED).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         tag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.ASTEROID_SILICATE.get(), ModBlocks.ASTEROID_ICE.get(),
                 ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get())
