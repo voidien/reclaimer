@@ -143,9 +143,9 @@ public final class ExtensionGameTests {
     @GameTest(template = "empty")
     public static void datapackDustKindIsRegistered(GameTestHelper helper) {
         var kinds = DustKinds.all(helper.getLevel().registryAccess());
-        helper.assertTrue(kinds.size() == 5, "expected 4 built-in kinds + plasma, got " + kinds);
+        helper.assertTrue(kinds.size() == 6, "expected 5 built-in kinds + plasma, got " + kinds);
         helper.assertTrue(kinds.get(0).id().equals(DustKinds.METALLIC), "built-in order changed: " + kinds);
-        helper.assertTrue(kinds.get(4).id().equals(PLASMA), "plasma not last: " + kinds);
+        helper.assertTrue(kinds.get(5).id().equals(PLASMA), "plasma not last: " + kinds);
         helper.assertTrue(DustKinds.name(helper.getLevel().registryAccess(), PLASMA).getString().equals("Plasma"), "inline name ignored");
         helper.assertTrue(DustKinds.pick(kinds, 0.999).equals(DustKinds.CARBON), "a weight-0 kind took part in cloud generation");
         helper.succeed();

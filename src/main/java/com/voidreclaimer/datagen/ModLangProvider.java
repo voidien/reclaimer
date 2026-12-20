@@ -185,6 +185,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("dust.void_reclaimer.silicate", "Silicate");
         add("dust.void_reclaimer.ice", "Ice");
         add("dust.void_reclaimer.carbon", "Carbon");
+        add("dust.void_reclaimer.comet", "Comet Dust");
         add("component.void_reclaimer.plate", "Plate");
         add("component.void_reclaimer.motor", "Motor");
         add("component.void_reclaimer.circuit", "Circuit");

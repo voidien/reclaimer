@@ -53,9 +53,9 @@ public final class DustMeterLayer {
 
     private DustMeterLayer() {}
 
-    /** The dust kinds, one row each, in display order. */
+    /** The dust kinds, one row each, in display order: a kind no generated cloud has only while some is held ({@link DustKinds#shown}). */
     private static List<DustKinds.Entry> kinds(Player player) {
-        return KINDS.get(player.registryAccess(), () -> DustKinds.all(player.registryAccess()));
+        return DustKinds.shown(KINDS.get(player.registryAccess(), () -> DustKinds.all(player.registryAccess())), player.getData(ModAttachments.DUST));
     }
 
     /** Whether the meter shows for {@code player}: in deep space, or anywhere while they carry dust. */

@@ -334,7 +334,8 @@ class DustFieldTest {
         assertNotEquals(center, StarterNebula.center(99L, spawn), "direction depends on the seed");
 
         DustField withNebula = new DustField(1234L, center, DustKinds.builtinEntries());
-        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+        // Every kind found in clouds; Comet Dust (weight 0) only ever comes from a comet's tail.
+        for (ResourceLocation kind : DustKinds.BUILTIN.entrySet().stream().filter(e -> e.getValue().cloudWeight() > 0).map(java.util.Map.Entry::getKey).toList()) {
             DustCloud pocket = StarterNebula.pockets(center).stream().filter(c -> c.kind().equals(kind)).findFirst().orElseThrow();
             DustField.Sample sample = withNebula.sample(pocket.center());
             assertTrue(sample.inCloud() && sample.density() > 0.3, kind + " pocket too thin: " + sample.density());

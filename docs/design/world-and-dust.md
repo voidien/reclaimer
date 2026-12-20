@@ -123,7 +123,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **PRs, in order** (each its own branch and note; GameTests and fault checks as every feature):
 1. `explore-plan` (docs): this section.
-2. `comet-dust`: the dust kind `comet` ("Comet Dust"), `cloud_weight` 0, order 4, its colour and placeholder icon; a unit test that generated clouds are unchanged with it.
+2. `comet-dust` (built 2026-12-19): the dust kind `comet` ("Comet Dust"), `cloud_weight` 0, order 4, colour `0xE6B8FF`, a placeholder icon; generated clouds are unchanged with it (`CometDustTest`); the dust meter shows its row only while some is held (`DustKinds.shown`); the Matter Extractor yields only the four cloud kinds.
 3. `discovery-registry`: the API records, both registries, the clock, the two events, the config, the debug command, a `notice` type (a HUD line only), the GameTest pack entry and its GameTest; `extension-points.md` rows.
 4. `discovery-hud`: the synced state, the HUD line under the weather's (a Storm Scanner sees `warning_seconds` ahead; without one the line comes when it starts), and the HUD mark to where it is.
 5. `comet-path`: pure path maths (a straight pass whose closest approach is 200 to 600 blocks from an eligible player, its length its speed times its time), unit-tested.
