@@ -6,6 +6,7 @@
 - Tests: `DiscoverySkyTest` (the warning window's edges, no warning for an entry without one, never-due, gone and under-way entries left out, soonest first, a run at its type's `where`, the cap); `DiscoveryLayerTest` (a run shows without a Scanner and beats one coming, one coming only with a Scanner, seconds rounded up, an entry past the player's milestone or gone shows nothing, the soonest-ending run first, the turns, the marks nearest first with labels); `MarkerShapeTest`, `DebugMarkersTest`, `HudGateTest` and `HudPiecesTest` cover the new shape and layer. GameTest `DiscoverySkyGameTests` (an entry 40 s off shows as coming only if told 60 s ahead, a started run shows at its spot, both go as it ends and the plan is dropped), with a test-pack entry `test_warned`.
 - Faults (tools/fault.py, run by the ship): the warning window ignored, a run under way also warned of, the line shown without a Scanner, the milestone ignored, the turns never given, the server telling a run at the wrong place.
 - Not seen in a client: no discovery entry ships yet to start one (the comet comes in `comet-head`); to look at with the comet's first client check, together with `/vrphoto markers` for the new mark.
+- `DiscoverySky.Under` keeps its own Vec3 codec: with it in the outer class, touching `Under` before `DiscoverySky` failed to initialise either (a class-init cycle; found by `cloud-bloom`'s test).
 - Known issues: none.
 - CC: none yet (the Storm Scanner is a module, not a block).
 
