@@ -6,7 +6,7 @@
   "warning_seconds": 300,
   "duration_seconds": 600,
   "color": 15120639,
-  "speed": 6.0,
+  "speed": 10.0,
   "nearest": 200,
   "farthest": 600,
   "radius": 4,

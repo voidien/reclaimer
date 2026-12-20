@@ -36,7 +36,7 @@ class GameTestPackShadowsTest {
     private record Shadow(String fingerprint, String why) {}
 
     private static final Map<String, Shadow> LISTED = Map.of(
-            "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("90915748a530",
+            "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("0d62eda704d5",
                     "every_seconds 0, so a comet comes on the GameTest server only by a test (CometHeadTest holds the rest the same)"),
             "void_reclaimer/void_reclaimer/discovery/rock_shower.json", new Shadow("fded2b8ba22e",
                     "every_seconds 0, so a rock shower comes on the GameTest server only by a test (RockShowerTest holds the rest the same)"),
