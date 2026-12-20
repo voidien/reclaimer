@@ -1,0 +1,9 @@
+{
+  "type": "void_reclaimer:notice",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "every_seconds": 0,
+  "duration_seconds": 2,
+  "color": 65280,
+  "name": {"text": "Test notice"},
+  "message": {"text": "A test notice has begun"}
+}

@@ -37,6 +37,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELM_HOLD_DAMPING;
     public static final ModConfigSpec.IntValue HELM_SCRIPT_TIMEOUT;
     public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
+    public static final ModConfigSpec.BooleanValue DISCOVERY_ENABLED;
+    public static final ModConfigSpec.DoubleValue DISCOVERY_RATE_SCALE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
     public static final ModConfigSpec.DoubleValue WEATHER_ROCK_DAMAGE;
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MIN_HOURS;
@@ -772,6 +774,13 @@ public final class Config {
         WEATHER_ROCK_DAMAGE = BUILDER.comment("The share of a body's health one debris rock takes.").defineInRange("rockDamage", 0.04, 0.0, 1.0);
         WEATHER_FLARE_WARNING_PER_TIER = BUILDER.comment("Seconds the Dyson swarm adds to the warning of weather tagged #void_reclaimer:swarm_watched (the solar flare), for each Dyson tier reached.")
                 .defineInRange("flareWarningPerTier", 15, 0, 3600);
+        BUILDER.pop();
+
+        BUILDER.comment("Discoveries: what happens now and then in deep space. Each is a datapack file in void_reclaimer/discovery.").push("discovery");
+        DISCOVERY_ENABLED = BUILDER.comment("Whether discoveries come by themselves at all. Off ends the ones under way.")
+                .define("enabled", true);
+        DISCOVERY_RATE_SCALE = BUILDER.comment("Multiplies every discovery's gap between runs: 2 makes them come half as often, 0.5 twice as often, 0 never by themselves.")
+                .defineInRange("rateScale", 1.0, 0.0, 1000.0);
         BUILDER.pop();
 
         BUILDER.comment("Crashes: a body flying into something.").push("crash");

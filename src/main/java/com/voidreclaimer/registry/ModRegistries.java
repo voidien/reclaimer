@@ -42,6 +42,10 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.weather.WeatherEffectType> WEATHER_EFFECT_TYPES =
             new RegistryBuilder<>(VoidReclaimerRegistries.WEATHER_EFFECT_TYPE).create();
 
+    /** Synced: a client reads the synced discovery entries with it, and refuses a server whose types it lacks. */
+    public static final Registry<com.voidreclaimer.api.discovery.DiscoveryType> DISCOVERY_TYPES =
+            new RegistryBuilder<>(VoidReclaimerRegistries.DISCOVERY_TYPE).sync(true).create();
+
     public static final Registry<com.voidreclaimer.api.hint.HintCondition> HINT_CONDITIONS =
             new RegistryBuilder<>(VoidReclaimerRegistries.HINT_CONDITION).create();
 
@@ -72,6 +76,7 @@ public final class ModRegistries {
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
         com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
+        com.voidreclaimer.discovery.BuiltinDiscoveryTypes.TYPES.register(modBus);
         com.voidreclaimer.control.ControlSettings.SETTINGS.register(modBus);
         com.voidreclaimer.control.GridJoins.JOINS.register(modBus);
         com.voidreclaimer.marks.display.DisplayTargets.TARGETS.register(modBus);
@@ -86,6 +91,7 @@ public final class ModRegistries {
         event.register(WEATHER_EXPOSURE_TYPES);
         event.register(WEATHER_EFFECT_TYPES);
         event.register(HINT_CONDITIONS);
+        event.register(DISCOVERY_TYPES);
         event.register(CONTROL_SETTINGS);
         event.register(GRID_JOINS);
         event.register(DISPLAY_TARGETS);
@@ -103,6 +109,7 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.SIZE_CLASS, SizeClass.CODEC, SizeClass.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SPACE_WEATHER, com.voidreclaimer.api.weather.SpaceWeather.CODEC, com.voidreclaimer.api.weather.SpaceWeather.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.DISCOVERY, com.voidreclaimer.api.discovery.Discovery.CODEC, com.voidreclaimer.api.discovery.Discovery.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.BLACK_HOLE_KIND, com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC,
                 com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.HINT, com.voidreclaimer.api.hint.Hint.CODEC, com.voidreclaimer.api.hint.Hint.CODEC);
