@@ -9,7 +9,7 @@ The known issue L14 (thruster trails drawn only for the local player), also name
 
 Tests: `ShownThrustGameTests.othersAreShownTheKeysAPlayerThrustsWith` (end to end through the attachment sync, as `WallPinGameTests` reads it: a watcher tracking the player is sent the keys without the flags once, again nothing while they stay the same, then none after letting go; the player is sent nothing) and `keysThatFireNoThrusterShowNothing` (low power, thrusters switched off, then shown again); `FlightInputTest.keysOnlyKeepsTheDirectionKeysAndDropsTheFlags`.
 
-Faults caught (`tools/fault.py`, 5 of 5, `main ShownThrust`): the active-thrusters check dropped; the power check dropped; `sendsTo` true for the player itself; the attachment never set; `keysOnly` keeping the flags.
+Faults caught (`tools/fault.py`, 5 of 5, `main ShownThrust`): the active-thrusters check dropped; the power check dropped; `sendsTo` true for the player itself; the attachment never set; `keysOnly` keeping the flags. After the reviewer's fixes the end-to-end test caught 3 of 3 more: the sync sent to the player alone (`holder == to`); `sendsTo` always true (its own keys sent back); the change check dropped (the same keys sent every tick).
 
 Client look (`reclaimer-audit/explore-1219c/look-remote-thrust.sh`, two clients: the test client hosting a LAN game as Dev, a second client as Tester2 put 10 blocks in front of it; shots `reclaimer-w55/build/client-shots/remote-thrust-*`): with Tester2 holding Space and Dev idle, Dev's screen showed the subtitle "Thrusters fire" (subtitles on for the look), absent in the shot before, and a faint line of trail dots under Tester2 as it rose. The trail is small at that distance; its colour and size are the local trail's.
 
