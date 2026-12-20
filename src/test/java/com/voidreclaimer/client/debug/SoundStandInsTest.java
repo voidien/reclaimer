@@ -46,6 +46,12 @@ class SoundStandInsTest {
     }
 
     @Test
+    void anotherNamespaceIsAStandIn() {
+        assertEquals(SoundStandIns.State.STAND_IN, SoundStandIns.state("void_reclaimer", List.of("minecraft:block.fire.ambient")));
+        assertEquals(SoundStandIns.State.STAND_IN, SoundStandIns.state("void_reclaimer", List.of("create:whistle")));
+    }
+
+    @Test
     void aPackAboveAddsSoundsUnlessItReplaces() {
         JsonObject base = json("{\"thruster\": {\"sounds\": [\"block.fire.ambient\"], \"subtitle\": \"a\"}, \"crash_crunch\": {\"sounds\": [\"x\"]}}");
         JsonObject adds = json("{\"thruster\": {\"sounds\": [\"void_reclaimer:thruster1\"]}}");
