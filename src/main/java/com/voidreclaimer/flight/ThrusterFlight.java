@@ -415,14 +415,14 @@ public final class ThrusterFlight {
     }
 
     /**
-     * Drag from the dust cloud around the player, or a comet's tail, whichever is denser; the same on client and server (a shared seed, and
-     * the comet's place as the level's synced discoveries say).
+     * Drag from the dust cloud around the player, thickened by a cloud bloom under way, or a comet's tail, whichever is denser; the same on
+     * client and server (a shared seed, and the bloom and the comet's place as the level's synced discoveries say).
      */
     static FlightPhysics.CloudDrag cloudDrag(Player player) {
         DustField field = DustField.of(player.level());
         net.minecraft.world.phys.Vec3 centre = player.getBoundingBox().getCenter();
-        double density = Math.max(field == null ? 0.0 : field.sample(centre).density(),
-                CometTails.density(player.level(), centre));
+        double cloud = field == null ? 0.0 : com.voidreclaimer.discovery.bloom.CloudBlooms.boost(player.level(), centre, field.sample(centre).density());
+        double density = Math.max(cloud, CometTails.density(player.level(), centre));
         if (density <= 0.0) {
             return FlightPhysics.CloudDrag.NONE;
         }

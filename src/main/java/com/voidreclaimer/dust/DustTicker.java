@@ -1,5 +1,6 @@
 package com.voidreclaimer.dust;
 
+import com.voidreclaimer.discovery.bloom.CloudBlooms;
 import com.voidreclaimer.discovery.comet.CometTails;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
@@ -29,7 +30,8 @@ public final class DustTicker {
         if (field != null) {
             DustField.Sample sample = field.sample(player.getBoundingBox().getCenter());
             if (sample.inCloud()) {
-                gain(player, sample.cloud().kind(), sample.density());
+                // A cloud bloom under way thickens the cloud (exploration plan item 9), as the client's drag sees it too.
+                gain(player, sample.cloud().kind(), CloudBlooms.boost(player.level(), player.getBoundingBox().getCenter(), sample.density()));
             }
         }
         // A comet's tail, a moving cloud of Comet Dust (exploration plan item 7), gathered as a cloud is, on top of any cloud here.
