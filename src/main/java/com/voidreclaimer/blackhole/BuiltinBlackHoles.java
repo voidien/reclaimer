@@ -37,10 +37,17 @@ public final class BuiltinBlackHoles {
         return java.util.Collections.unmodifiableMap(kinds);
     }
 
-    /** The kind's own table rolled {@code rolls} times a minute, and {@code dust} of each built-in dust kind a minute. */
+    /**
+     * The kind's own table rolled {@code rolls} times a minute, and {@code dust} of each built-in dust kind found in clouds a minute (not
+     * Comet Dust, which only a comet's tail carries).
+     */
     private static ExtractorYield extractorYield(double rolls, float dust) {
         Map<net.minecraft.resources.ResourceLocation, Float> each = new LinkedHashMap<>();
-        DustKinds.BUILTIN.keySet().forEach(kind -> each.put(kind, dust));
+        DustKinds.BUILTIN.forEach((kind, value) -> {
+            if (value.cloudWeight() > 0) {
+                each.put(kind, dust);
+            }
+        });
         return ExtractorYield.of(rolls, each);
     }
 
