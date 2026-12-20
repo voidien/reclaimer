@@ -8,7 +8,7 @@ Item 7 of `docs/design/world-and-dust.md`, "Exploration: discoveries": behind ea
 
 Tests: `CometTailTest` (unit: away from the sun, thinning along and out, ending at its length and rim, its reach covering it, a pack leaving out any field), `CometTailsTest` (unit: no comet no tail, a notice or a gone entry none, the tail behind the head and none on the sun's side or past its length, the densest of two, each run its own entry's tail), `CometHeadTest` (the `tail` field's default and round trip). `CometTailGameTests.behindTheHeadABodyGathersCometDust` (main suite, batch `comet_tail`): a started comet, a body 40 blocks behind its head gathers Comet Dust in a tick, one 40 blocks on the sun's side none, and after the comet ends the one behind none.
 
-Seen to fail: FAULTS_RESULT
+Seen to fail: all 7 faults caught (tools/fault.py, run before the ship): a non-comet entry given a tail, the first tail wins, not the densest, the entry's own tail ignored, the tail field not read from the entry, a tail gives no dust, a tail gives the cloud kind, not Comet Dust, the tail on the sun's side.
 
 Known issues: none. The head's place is sent once a second, so the tail keeps to where the head was up to a second ago (6 blocks at the default speed).
 
