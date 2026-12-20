@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param color       RGB used for HUD meters, labels and the cloud scanner mesh
  * @param cloudWeight relative chance that a generated cloud is of this kind; 0 keeps it out of generated clouds
  * @param name        display name; without one the translation key {@code dust.<namespace>.<path>} is used
- * @param order       sort position in the HUD and in cloud generation (ties sort by id); the built-in kinds use 0-3
+ * @param order       sort position in the HUD and in cloud generation (ties sort by id); the built-in kinds use 0-4 (4 is Comet Dust, in no generated cloud)
  * @param icon        GUI sprite (9x9, under {@code textures/gui/sprites/}) drawn beside amounts in the HUD and the Replicator;
  *                    without one a square in {@code color} is drawn
  */
