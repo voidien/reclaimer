@@ -10,6 +10,7 @@
 - Not seen in a client: no client check yet; the thinner cloud's drag and the wreck are to be looked at with the comet's first client check (`debug discovery start void_reclaimer:wreck_surfacing` in a cloud, past Expansion).
 - Known issues: none.
 - CC: none (a discovery, no block).
+- Old wording: none.
 
 ## Decisions pending (for the owner)
 - (n1219d-q-wreck-surfacing-thin) The cloud thins to 0.3 of its density at the spot, fading out at 96 blocks, over 300 s at each end of the run (`thin_to`, `radius`, `ramp_seconds`).
