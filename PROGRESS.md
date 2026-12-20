@@ -359,6 +359,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1219d-da-wreck-surfacing-body) The surfaced wreck is a Sable body that does not move (`void_reclaimer:surfaced_wreck`), not plain blocks, so the Relic Scanner can find it after the run by its name, with no new saved data.
 - (n1219d-da-wreck-surfacing-wait) A wreck whose blocks would land on anything not air (an asteroid at the cloud's centre), outside the height or in an unloaded chunk waits a second and tries again rather than moving; one that never fits is never built.
 - (n1219d-da-rogue-wreck-test-pack) The GameTest pack replaces the built-in rogue wreck with a copy that comes only by command (`every_seconds` 0, listed in `GameTestPackShadowsTest`), as the comet, rock shower, bloom and surfacing copies do, so no scheduled wreck lands in another test's area.
+- (n1220a-da-look-window-corner) The test client's window is moved to the screen's corner as it starts, since Xvfb 26 maps it 152 px down (`look-window-corner`).
+- (n1220a-da-look-baseline-corner) The look baseline was recorded again from `look-window-corner`, the whole window in every picture; the shifted baseline of 12-20 02:34 is kept aside (`look-window-corner`).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9578,6 +9580,31 @@ Old wording: none.
 - Known issues: none.
 - CC: none (a discovery, no block).
 - Old wording: none.
+
+## Docs: explore-look, the exploration features in a client (2026-12-20)
+The client looks of the exploration stretch, on main after wreck-surfacing (`e2a2bc50c`) and again after look-window-corner, a Drone body with a HUD Link fitted and 40 Comet Dust (`/void_reclaimer debug discovery start`; shots in `reclaimer-w57/build/client-shots/explore-look2-*`, `explore-look3-*`):
+
+Client look:
+- **Rock shower** (`rock-shower`): the top-centre line "Rock shower, 591 s left" in tan, the mark "Rock shower 80 b", six to a dozen small stone rocks with blue ore drifting past, the toast "Discovered: Rock Shower / Press R to read it in the Codex." (`discovery-log`); the rocks stayed as drifting rocks after `debug discovery end` with the player near, as the rule says.
+- **Comet** (`comet-head`, `discovery-hud`): the line "Comet, 592 s left" in violet and the mark "Comet 1777 b" toward the head.
+- **Dust meter** (`comet-dust`): the Comet Dust row, violet, 40, in the body's cluster under the toggles, once the window was at the screen's corner (`look-window-corner`; before it the meter was below the picture).
+- **Wreck surfacing** (`wreck-surfacing`): no HUD line for a player before Expansion, as its entry's milestone says (the run was under way, 500 blocks off).
+
+Not seen in a client: the comet's head and tail up close (the head forms within 160 blocks of a player, the comet passed about 1,750 blocks off) and the drag in its tail; a cloud bloom (clouds are invisible by design); a rogue wreck or a surfaced wreck (both past Expansion).
+
+Old wording: none.
+
+## Tooling: look-window-corner, the test client's window at the screen's corner (2026-12-20)
+Since the machine's display update of 2026-12-19 22:33 (Xvfb 21 to 26), the test client's window mapped at 0,152 on the 1280x720 Xvfb, not at its corner, so every shot (`quick.sh shot`, the look scripts, `look-regress.sh`) lost the bottom 152 px: the hotbar, the body's cluster and the dust meter. The exploration stretch's client looks showed no dust meter for that reason, not because of the HUD Link (`/vrclient hudgate` said the HUD was complete).
+
+- `tools/client-test/quick.sh`: `corner_window` moves the game's window to 0,0 (`xdotool windowmove`; with no window manager it is granted as asked) while `start` waits for the world and once it has joined, so the loading-line check and every shot see the whole window again.
+- The look baseline (`~/Projects/reclaimer-audit/look-baselines`, outside git) was recorded again from this branch, the whole window in every picture. The shifted one of 2026-12-20 02:34 is kept whole in `~/Projects/reclaimer-audit/look-baselines-xvfb26-shifted-2026-12-20`.
+
+Tests: none new (a shell placement; the record's pictures are the check). Seen: `xdotool getwindowgeometry` gave 0,152 before; after the fix the record of 12-20 04:30 (135 looks) shows the whole window: the Codex panel centred with its bottom row, and the toasts at the bottom right.
+
+Client look: the codex look, old and new side by side: the old one 152 px low with its bottom cut off, the new one whole.
+
+Old wording: none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
