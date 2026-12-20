@@ -465,6 +465,15 @@ public final class BodyRules {
         return grouped;
     }
 
+    /** A swap line's arguments: the first {@link #MODULES_NAMED} names, then how many more there are when there are more. */
+    public static Object[] namedLineArgs(List<Component> names) {
+        List<Object> words = new ArrayList<>(names.subList(0, Math.min(names.size(), MODULES_NAMED)));
+        if (names.size() > MODULES_NAMED) {
+            words.add(names.size() - MODULES_NAMED);
+        }
+        return words.toArray();
+    }
+
     /** How many returned modules a swap's line names before it counts the rest. */
     public static final int MODULES_NAMED = 3;
 }

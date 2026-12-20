@@ -459,11 +459,11 @@ public final class Bodies {
             // The Replicator's screen hides the shell as it appears: say it is there, with what it keeps and how to get it back.
             List<Component> kept = BodyRules.namesGrouped(oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty())
                     .map(ItemStack::getHoverName).toList());
-            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept, kept.size());
+            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept);
         }
         String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(names.size()) : null;
         if (line != null) {
-            sayNamed(player, line, names, names.size());
+            sayNamed(player, line, names);
         }
         return done;
     }
@@ -472,12 +472,8 @@ public final class Bodies {
      * A grey chat line naming up to {@link BodyRules#MODULES_NAMED} of {@code count} modules, then the count of the rest. Chat, not the
      * action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
      */
-    private static void sayNamed(ServerPlayer player, String key, List<Component> names, int count) {
-        List<Object> words = new ArrayList<>(names.subList(0, Math.min(names.size(), BodyRules.MODULES_NAMED)));
-        if (count > BodyRules.MODULES_NAMED) {
-            words.add(count - BodyRules.MODULES_NAMED);
-        }
-        player.displayClientMessage(Component.translatable(key, words.toArray()).withStyle(ChatFormatting.GRAY), false);
+    private static void sayNamed(ServerPlayer player, String key, List<Component> names) {
+        player.displayClientMessage(Component.translatable(key, BodyRules.namedLineArgs(names)).withStyle(ChatFormatting.GRAY), false);
     }
 
     /**

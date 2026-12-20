@@ -76,6 +76,13 @@ class BodyRefusalWordsTest {
         assertEquals("Thruster Mk I", ((Component) count.getArgs()[1]).getString());
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         assertEquals("%s %s", lang.get(count.getKey()).getAsString(), "the count before the name");
+        List<Component> six = List.of(Component.literal("A"), Component.literal("B"), Component.literal("C"), Component.literal("D"),
+                Component.literal("E"), Component.literal("F"));
+        Object[] args = BodyRules.namedLineArgs(six);
+        assertEquals(4, args.length, "three names and a count");
+        assertEquals(3, args[3], "the rest counted");
+        assertEquals(2, BodyRules.namedLineArgs(six.subList(0, 2)).length, "two names, no count");
+        assertEquals(3, BodyRules.namedLineArgs(six.subList(0, 3)).length, "three names, no count");
     }
 
     @Test
