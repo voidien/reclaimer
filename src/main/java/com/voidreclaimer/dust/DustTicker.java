@@ -1,5 +1,6 @@
 package com.voidreclaimer.dust;
 
+import com.voidreclaimer.discovery.WreckSurfacings;
 import com.voidreclaimer.discovery.bloom.CloudBlooms;
 import com.voidreclaimer.discovery.comet.CometTails;
 import com.voidreclaimer.Config;
@@ -9,6 +10,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -30,8 +32,9 @@ public final class DustTicker {
         if (field != null) {
             DustField.Sample sample = field.sample(player.getBoundingBox().getCenter());
             if (sample.inCloud()) {
-                // A cloud bloom under way thickens the cloud (exploration plan item 9), as the client's drag sees it too.
-                gain(player, sample.cloud().kind(), CloudBlooms.boost(player.level(), player.getBoundingBox().getCenter(), sample.density()));
+                // A cloud bloom under way thickens the cloud and a wreck surfacing thins it (exploration plan item 9), as the client's drag sees it too.
+                Vec3 centre = player.getBoundingBox().getCenter();
+                gain(player, sample.cloud().kind(), CloudBlooms.boost(player.level(), centre, WreckSurfacings.thin(player.level(), centre, sample.density())));
             }
         }
         // A comet's tail, a moving cloud of Comet Dust (exploration plan item 7), gathered as a cloud is, on top of any cloud here.

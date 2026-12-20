@@ -1,3 +1,0 @@
-## Docs: area-notes-trim (2026-12-19; the owner's yes)
-- Three area notes stood within 3% of their 3,000-character cap (`ContextSizeTest`), so the next rule found in them would have failed a verify: `space/hold` 2,996, `link` 2,971, `control` 2,951. Tightened wording, no rule dropped: now 2,905, 2,878 and 2,899. The hold note's pointer to the out-of-repo plan `~/.claude/plans/piped-toasting-ocean.md` moved to `docs/design/ships-and-stations.md`, "Held bodies", which its Read-first line names. The notes are review-caught invariants loaded only when work touches the area; a lasting fix for a full one (a higher cap, or splitting an area) is the owner's call.
-- Not seen in a client: docs only.

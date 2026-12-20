@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:rogue_wreck",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "milestone": "void_reclaimer:expansion",
+  "every_seconds": 0,
+  "jitter": 0.5,
+  "warning_seconds": 300,
+  "duration_seconds": 1800,
+  "color": 14702653,
+  "speed": 0.5,
+  "nearest": 48,
+  "farthest": 128,
+  "build_distance": 160,
+  "most_length": 20
+}
