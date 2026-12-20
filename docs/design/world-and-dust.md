@@ -135,4 +135,4 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 11. `sound-list`: a read-only list of our sound events with no sound of their own. Built 2026-12-20 as the client command `/vrclient sounds` (`sound-stand-ins`), read from the `sounds.json` every loaded pack gives, so a resource pack's audio shows at once; our blocks on a vanilla sound type are not listed.
 12. Next stretch, after the owner has seen the drafts: strange signals and megastructure ruins; Comet Dust's recipes come with the ruins' restoration and the Mk II's radar, its first uses.
 
-**Defaults taken alone** go on the Running page and in each PR's note: the comet's speed (half the Mech's top speed, so a Mech catches it), its tail's size and yield, the head's size, the rock shower's count and the bloom's strength; none is shown in a client until its PR says so.
+**Defaults taken alone** go on the Running page and in each PR's note: its tail's size and yield, the head's size, the rock shower's count and the bloom's strength; none is shown in a client until its PR says so.
