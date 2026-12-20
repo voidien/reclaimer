@@ -123,6 +123,7 @@ Socket names and module kinds tab-complete.
 | `debug discovery list` | Read-only. Every discovery entry of this level's dimension with its type and when it comes next ("only by command" for `every_seconds` 0), each run under way (ends in, spot), and saved rows no pack has, kept and never started (`command/DiscoveryCommand`, `discovery/DiscoveryClock`) |
 | `debug discovery next` | Read-only. The soonest planned discovery in this level and how long until it |
 | `debug discovery start <id>` | Starts that discovery now where the command runs (its type may move the spot; a `DiscoveryStartEvent` listener may move or refuse it). A bare id is ours |
+| `debug discovery found` | Read-only. The kinds of discovery you have found, in the order found (`discovery/DiscoveryFinds`): what the milestone criterion `discovered` reads. You find one by coming within 256 blocks of a run of it while it is under way |
 | `debug discovery end` | Ends every discovery run under way in this level, each with its type's end and a `DiscoveryEndEvent` |
 
 ### Fill reserves
