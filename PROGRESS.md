@@ -159,6 +159,7 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
+- (n1220b-idea-orphan-drop-on-removed) **Let an orphan rock go from the saved list when Sable removes it for good** (the builder of `rock-orphans-saved`): listen for Sable's removed-for-good notice, as towed rocks do, and drop the id, closing the known issue `rock-orphans-saved` (a rock mined away during its run stays on the list until the 1024 cap pushes it out) and making `debug discovery list` count only rocks that can come back. On the Running page, Later recommended. (section: world)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -295,6 +296,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
 - (n1219d-q-shower-size) Each rock is a rough ball of radius 1.5 to 3 blocks (about 15 to 110 blocks); `radius_min` and `radius_max` (`rock-shower`).
 - (n1220b-q-shower-early-ores) **Which ores are "early" for a rock shower:** built as iron, copper, coal and quartz, the asteroid ores that come in rocks of any size; zinc (needed for brass) is in large rocks only, so it is left out. Which ores is balance, so it is a question on the Running page; built this way until you say.
+- (n1220b-q-orphan-load-rule) Built as "a rock found when it loads is always kept as a drifting rock, never removed": the reviewer showed the run's keep rule (a player within 128 or a Mag Clamp) would remove nearly every one, since Sable loads a body at view distance and a clamp is known only once its own vessel loads. Also taken alone: the clock keeps at most 1024 such rocks, the oldest let go; the load is noticed by a once-a-second look-up, not a Sable hook (`rock-orphans-saved`).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9626,6 +9628,41 @@ Known issues: unchanged, still open.
 - Tests: `RockShowerTest.aShowersOresAreTheEarlyOnesFoundInRocksOfAnySize` (every shower ore is an asteroid ore whose vein comes in rocks of any size, and every such ore is in the tag; it reads the generated tags); `RockShowerTest`'s empty-file test names the new default. `tools/fault.py`: 3 of 3 caught (platinum added to the tag; coal dropped from it; the code's default back at `asteroid_ores`). No new GameTest: `RockShowerGameTests` already checks a shower's ore comes from its entry's tag, and the tag is data.
 - Not seen in a client: a shower's rocks (the tag only changes which ore a rock carries).
 - Known issues: none.
+
+## Docs: answers-1220, the owner's answers of 2026-12-20 moved (2026-12-20, answers-1220)
+- The owner answered all 79 open rows of the Running Decisions page (78 as recommended; `n1219d-q-comet-speed` changed to 10 b/s, built in `comet-speed-10`, def592fb7; `n1219d-q-shower-ore` built in `shower-ores`, 62c07cbdb; `n1220a-q-rock-orphans-saved` Build it, `rock-orphans-saved`, in review). The 79 answered lines moved word for word to `docs/history/running-decisions-answered.md` (`build.py trim ... all`); the page (version 1797782599-b8c2) keeps one open row, `n1220b-q-shower-early-ores`.
+- The fold of `comet-speed-10`, `shower-ores` and `handoff-room-1220`, with the page's answers: 71 answered "Decisions pending" bullets to `docs/history/decisions-pending-answered.md`; the idea `n1220a-idea-remote-thrust-pose` (Later) to `docs/approved-ideas.md`.
+- Tests: none (docs only; `ContextSizeTest` reads the caps).
+- Not seen in a client: nothing to see (docs only).
+- Known issues: none.
+
+## Docs: fold-1220c, the last notes of the 12-20 answers stretch (2026-12-20, fold-1220c)
+- Folds `answers-1220` and `rock-orphans-saved`. The archived answer line of `n1220a-q-rock-orphans-saved` in `docs/history/running-decisions-answered.md` said "Building ... in review": it now names the merge (6fc533139) and the rule the review changed (row `n1220b-q-orphan-load-rule`). The Running page is at version 1797784682-2601 with 3 open rows.
+- Tests: none (docs only).
+- Not seen in a client: nothing to see (docs only).
+- Known issues: none.
+
+## Discovery: rock-orphans-saved, an ended run's unloaded rocks are kept as drifting rocks when they load (2026-12-20)
+The owner's Build it on `n1220a-q-rock-orphans-saved`: a comet's head or a shower's rock that Sable had put away with its chunk (everyone flew off) when its run ended stayed a still ship named `void_reclaimer:comet_head` or `void_reclaimer:shower_rock` for good. Now the run's end keeps its id in the saved discovery clock, and when it loads it is kept, renamed `void_reclaimer:drifting_rock`, never removed.
+
+- **Saved data** (`discovery/DiscoveryClock`): a third field of the clock's `Saved`, `orphans`, a list of `{ship: "<uuid as text>"}` (the record `DiscoveryClock.Orphan`), oldest first, under the clock's `clock` tag beside `next` and `runs`. An older save with no list reads as none; a row that cannot be read is let go and the rest kept; an id that never loads again is harmless. Kept once per id; at most 1024 (`MOST_ORPHANS`), the oldest let go past it and left as before (a still ship).
+- **The ends:** `CometDiscovery.end` keeps the head's id when the run named a head that is not loaded; `RockShowerDiscovery.end` does the same for each of its rocks not loaded, and finishes the loaded ones as before (`RockBodies.orphan`). Every call of a run's end records so, a GameTest's run's too.
+- **The keep** (`RockBodies.finishOrphans`), once a second at the top of `DiscoveryTicker.second`, before the `discovery.enabled` check (those runs are over either way): each kept rock that is loaded now is let go and renamed a drifting rock, whoever is near and whatever holds it. A load is noticed by looking the ids up in Sable's container each second (no Sable hook needed; `SubLevelObserver.onSubLevelAdded` was the other way, but acting from inside Sable's own add is riskier).
+- **Debug:** `debug discovery list` ends with the rocks waiting to load, their count and the first five ids (8 characters), listed in `docs/debug-commands.md`.
+- **Harness:** `VesselReloads.away` (`gametest/VesselReloads`), the first half of `reload` alone with a step while the vessel is away and no wait for it to load; `reload` is built on it, unchanged.
+- **Docs:** item 6 of "Exploration: discoveries" and the data layer's `DiscoveryClock` line in `docs/design/world-and-dust.md`. `docs/known-issues/comet-head-unloaded-at-end.md` deleted (fixed); a new one, `docs/known-issues/rock-orphans-saved.md`; the list rebuilt.
+
+Tests: `DiscoveryClockOrphansTest` (unit, fastTest: a kept rock comes back from a save; a save from before the list reads with none and keeps its `next`; a row that cannot be read is let go and the rest kept; a rock is kept once; past 1024 the oldest goes; a finished rock is let go). `RockOrphanGameTests` (main suite, at 1_571_000 and 1_572_000): `anUnloadedHeadIsKeptAsADriftingRockWhenItLoads` (a batch of its own: a real unload with `VesselReloads.away`; the comet's end while the head is away keeps its id; the chunk loads again with the only player 168 blocks off, past the comet's 128; Sable loads it as a new object and the real ticker renames it a drifting rock and lets its row go; the batch's tidy-up loads the chunk and removes the head and the player after a failure or a timeout) and `aShowersEndKeepsOnlyTheRocksItCannotFind` (a loaded rock is finished and not kept, an id not loaded is kept).
+
+Seen to fail: the 12 faults of `~/Projects/reclaimer-audit/rock-orphans-saved/faults.txt`, run by `tools/ship.sh --faults` in the ship's hold, where a fault not caught stops the ship: the comet's end keeping nothing, the ticker never keeping, a loaded rock not renamed, a loaded rock removed, a kept row never let go, the shower's end keeping nothing or keeping its loaded rocks too, and the clock's save, read, cap, once-only and oldest-first. The first version's 12 faults were all caught before the review.
+
+Reviewer: two must-fix findings. (1) Sable loads a stored body at view distance (about 12 chunks, more with Sodium), past `keep_within` 128, and the first version judged it within a second, so a rock a player flew back to was nearly always removed, with anything built on it; its "stays" GameTest at 108 blocks with forced chunks never happens in play. (2) A Mag Clamp is known (`MagClamps.HELD`) only once its own block entity loads, so a clamped rock could be judged first and removed. Done: a rock found when it loads is always kept as a drifting rock, never removed, and `keep_within` is no longer saved. Also fixed from the review: the wording that only the clock's runs are kept (any call of a run's end records, GameTests' too); the "removed" GameTest replaced, the remaining one checks the head was really unloaded and loaded again as a new object and renamed; its batch's tidy-up loads the chunk, removes the head and removes the player after a failure or a timeout. Not done: a rock mined away during its run is recorded for nothing, a known issue, bounded by the 1024 cap.
+
+Known issues: `docs/known-issues/rock-orphans-saved.md` (a rock removed for good during its run is recorded for nothing until 1024 newer rows push it out).
+
+Not seen in a client: nothing on a screen changes; a rock left behind is renamed as its chunk loads, at most a second after it shows.
+
+CC: none (no block or item).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
