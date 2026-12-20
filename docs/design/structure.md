@@ -25,6 +25,8 @@ src/main/java/com/voidreclaimer/
 ├── mixin/                        Mixins (only where no NeoForge event exists); config: void_reclaimer.mixins.json; patches of other mods that may change, void_reclaimer.compat.mixins.json (not required)
 ├── flight/                       Phase 2: ThrusterFlight physics (shared), stats, input, settings, server checks
 ├── dust/                         Phase 3: DustNoise sampler, cloud queries, accumulation
+├── discovery/                    deep-space discoveries (docs/design/world-and-dust.md, "Exploration"): the clock and types
+│   └── comet/                    comets: the pass (CometPath), the head and the tail
 ├── replicator/                   Phase 4: recipe type, DustCost, milestones, queue logic, ReplicatorData
 ├── salvage/                      Phase 4: Salvage Tool and dust refunds
 ├── nanite/                       Phase 4: Nanite Swarm (build in empty space)
