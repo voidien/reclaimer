@@ -247,6 +247,12 @@ public final class DriftingRocks {
      */
     @Nullable
     public static ServerSubLevel lift(ServerLevel level, List<BlockPos> rock, Motion motion) {
+        return lift(level, rock, motion, NAME);
+    }
+
+    /** The same, naming the ship {@code name} (a rogue wreck's, {@code discovery/RogueWreckDiscovery}). */
+    @Nullable
+    public static ServerSubLevel lift(ServerLevel level, List<BlockPos> rock, Motion motion, String name) {
         if (rock.isEmpty()) {
             return null;
         }
@@ -262,7 +268,7 @@ public final class DriftingRocks {
         if (ship == null) {
             return null;
         }
-        ship.setName(NAME);
+        ship.setName(name);
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         if (handle != null && handle.isValid()) {
             handle.addLinearAndAngularVelocity(motion.velocity(), motion.spin());
@@ -272,11 +278,16 @@ public final class DriftingRocks {
 
     /** The drifting rocks in {@code level} now. */
     public static List<ServerSubLevel> drifting(ServerLevel level) {
+        return named(level, NAME);
+    }
+
+    /** The ships of {@code level} named {@code name} now, not removed. */
+    public static List<ServerSubLevel> named(ServerLevel level, String name) {
         List<ServerSubLevel> out = new ArrayList<>();
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container != null) {
             for (var sub : container.getAllSubLevels()) {
-                if (sub instanceof ServerSubLevel ship && !ship.isRemoved() && NAME.equals(ship.getName())) {
+                if (sub instanceof ServerSubLevel ship && !ship.isRemoved() && name.equals(ship.getName())) {
                     out.add(ship);
                 }
             }
