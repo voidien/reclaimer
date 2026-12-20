@@ -3,6 +3,7 @@ package com.voidreclaimer.relic;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.discovery.RogueWreckDiscovery;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.network.RelicScanPayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -49,25 +50,46 @@ public final class RelicScanner {
         return longest <= SMALL_UP_TO ? Size.SMALL : longest <= MEDIUM_UP_TO ? Size.MEDIUM : longest <= LARGE_UP_TO ? Size.LARGE : Size.HUGE;
     }
 
-    /** The nearest wreck of each size within {@code range} of {@code from} that still has something to give, biggest first. */
+    /**
+     * The nearest wreck of each size within {@code range} of {@code from} (across the plane) that still has something to give, biggest first:
+     * the relic regions' wrecks, and the rogue wrecks drifting by ({@code discovery/RogueWreckDiscovery}, under way or left over).
+     */
     public static List<Mark> scan(ServerLevel level, BlockPos from, int range) {
+        List<Candidate> found = new ArrayList<>();
         RelicField field = Relics.fieldOf(level);
-        if (field == null) {
-            return List.of();
-        }
-        RelicsCleared cleared = level.getData(ModAttachments.RELICS_CLEARED);
-        List<Relics.Entry> designs = Relics.designs(level);
-        Map<Size, Mark> nearest = new LinkedHashMap<>();
-        for (RelicField.Spot spot : field.near(from.getX(), from.getZ(), range)) {
-            Relics.Entry entry = cleared.has(spot.regionX(), spot.regionZ()) ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
-            if (entry != null) {
-                Size size = sizeOf(entry.design().shape().maxLength());
-                nearest.putIfAbsent(size, new Mark(spot.at(), size.ordinal(), entry.design().signal()));
+        if (field != null) {
+            RelicsCleared cleared = level.getData(ModAttachments.RELICS_CLEARED);
+            List<Relics.Entry> designs = Relics.designs(level);
+            for (RelicField.Spot spot : field.near(from.getX(), from.getZ(), range)) {
+                Relics.Entry entry = cleared.has(spot.regionX(), spot.regionZ()) ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
+                if (entry != null) {
+                    found.add(new Candidate(spot.at(), entry.design().shape().maxLength(), entry.design().signal()));
+                }
             }
         }
+        for (RogueWreckDiscovery.Heard rogue : RogueWreckDiscovery.heard(level)) {
+            found.add(new Candidate(BlockPos.containing(rogue.at()), rogue.length(), rogue.signal()));
+        }
+        return nearestOfEachSize(found, from, range);
+    }
+
+    /** A wreck the scanner could mark: where, its longest side, its signal. */
+    public record Candidate(BlockPos at, int length, net.minecraft.resources.ResourceLocation signal) {}
+
+    /** The nearest of {@code found} of each size within {@code range} of {@code from} across the plane, biggest first; pure. */
+    public static List<Mark> nearestOfEachSize(List<Candidate> found, BlockPos from, int range) {
+        Map<Size, Mark> nearest = new LinkedHashMap<>();
+        found.stream().filter(c -> plane(c.at(), from) <= range).sorted(java.util.Comparator.comparingDouble(c -> plane(c.at(), from))).forEach(c -> {
+            Size size = sizeOf(c.length());
+            nearest.putIfAbsent(size, new Mark(c.at(), size.ordinal(), c.signal()));
+        });
         List<Mark> marks = new ArrayList<>(nearest.values());
         marks.sort((a, b) -> b.size() - a.size());
         return marks;
+    }
+
+    private static double plane(BlockPos at, BlockPos from) {
+        return Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ());
     }
 
     /** A ping, asked for by a key. */

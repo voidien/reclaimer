@@ -172,14 +172,15 @@ public final class MilestoneProgress {
     }
 
     /**
-     * Whether a milestone is a discovery rather than a goal (a schematic a wreck teaches, a relic log, the whole archive): the Objectives
+     * Whether a milestone is a discovery rather than a goal (a schematic a wreck teaches, a relic log, the whole archive, a comet or other
+     * discovery found): the Objectives
      * panel leaves those to be found.
      */
     public static boolean discovery(MilestoneCriterion criterion) {
         if (criterion instanceof MilestoneCriteria.AllOf all) {
             return all.criteria().stream().anyMatch(MilestoneProgress::discovery);
         }
-        return criterion instanceof MilestoneCriteria.Taught || criterion instanceof MilestoneCriteria.LogDecoded
+        return criterion instanceof MilestoneCriteria.Taught || criterion instanceof MilestoneCriteria.LogDecoded || criterion instanceof MilestoneCriteria.Discovered
                 || criterion instanceof MilestoneCriteria.ArchiveComplete || criterion instanceof MilestoneCriteria.Always || criterion instanceof MilestoneCriteria.Never;
     }
 }
