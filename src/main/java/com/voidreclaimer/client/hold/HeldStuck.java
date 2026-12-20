@@ -19,8 +19,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * A held body that stays where it is while its movement keys are pressed is told how to get away (the owner's answer of 2026-11-24,
- * Running page row n1124d-mech-wedged-on-rock): "Held by the rock: Space lets go" on the action bar. In the replay of 2026-11-24 a
- * Mech wedged in a slot of an asteroid stood still under W, A, S and D with nothing on screen to say why; the jump key lifted it off.
+ * Running page row n1124d-mech-wedged-on-rock): "Held by the rock: tap Space, then fly off" on the action bar. It said "Space lets
+ * go" until 2026-12-20: Space held down only hovers, and the rock takes the body back. In the replay of 2026-11-24 a Mech wedged in a slot of an asteroid stood still under W, A, S and D with nothing on screen to say why; the jump key lifted it off.
  *
  * <p>The watch is pure ({@link #step}): the feet in the frame's own coordinates, so a body carried by a moving ship counts as still.
  */
