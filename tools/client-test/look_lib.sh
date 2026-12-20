@@ -251,6 +251,17 @@ look_scene_place() {
 # key, LOOK_JADE_KEY (KP_1, as the run folder's options.txt binds it; empty for none). Jade's key toggles, so "on" presses it again only
 # after an "off" pressed it: the state before is back either way.
 LOOK_CLIENT_TOML=${LOOK_CLIENT_TOML:-}
+# Whether Jade's panel shows, by its saved config (LOOK_JADE_JSON, run/config/jade/jade.json): "displayTooltip" not false. Its key does
+# nothing in a display mode other than TOGGLE, so then it says no too (nothing to press).
+look_jade_shown() {
+    local json=${LOOK_JADE_JSON:-$LOOK_ROOT/run/config/jade/jade.json}
+    [ -f "$json" ] || return 0
+    python3 -I -c '
+import json, sys
+general = json.load(open(sys.argv[1])).get("general", {})
+sys.exit(0 if general.get("displayTooltip", True) and general.get("displayMode", "TOGGLE") == "TOGGLE" else 1)' "$json"
+}
+
 look_goggles() {
     local toml=${LOOK_CLIENT_TOML:-$LOOK_ROOT/run/config/void_reclaimer-client.toml}
     case "$1" in
@@ -258,7 +269,11 @@ look_goggles() {
             grep -q '^\s*hiddenLayers = \[' "$toml" 2>/dev/null \
                 || { echo "look_goggles: no hiddenLayers line in $toml (start the client once first)" >&2; return 1; }
             [ -n "${LOOK_GOGGLES_KEPT:-}" ] || { cp -a "$toml" "$LOOK_TMP/goggles-toml" && LOOK_GOGGLES_KEPT=$toml; }
-            if [ -z "${LOOK_JADE_PRESSED:-}" ] && [ -n "${LOOK_JADE_KEY-KP_1}" ]; then $Q key "${LOOK_JADE_KEY-KP_1}"; LOOK_JADE_PRESSED=1; fi
+            # Jade's key is a toggle that saves its state to jade.json: pressed only while that says the panel shows, so a look that starts
+            # with it hidden leaves it hidden (no file: Jade's default, shown).
+            if [ -z "${LOOK_JADE_PRESSED:-}" ] && [ -n "${LOOK_JADE_KEY-KP_1}" ] && look_jade_shown; then
+                $Q key "${LOOK_JADE_KEY-KP_1}"; LOOK_JADE_PRESSED=1
+            fi
             sed -i \
                 -e 's/^\(\s*hiddenLayers = \)\[\s*\]/\1["create:goggle_info"]/' \
                 -e '/create:goggle_info/!s/^\(\s*hiddenLayers = \)\[/\1["create:goggle_info", /' "$toml"
