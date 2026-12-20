@@ -65,7 +65,7 @@ public record RockShowerDiscovery(int countMin, int countMax, double radiusMin, 
     private static final Codec<TagKey<Block>> BLOCK_TAG = ModCodecs.ID.xmap(id -> TagKey.create(Registries.BLOCK, id), TagKey::location);
 
     public static final RockShowerDiscovery DEFAULTS = new RockShowerDiscovery(6, 12, 1.5, 3.0, VoidReclaimer.id("asteroid_silicate"),
-            TagKey.create(Registries.BLOCK, VoidReclaimer.id("asteroid_ores")), 0.15, 96, 32, 2.0, 160, 128);
+            TagKey.create(Registries.BLOCK, VoidReclaimer.id("shower_ores")), 0.15, 96, 32, 2.0, 160, 128);
 
     public static final MapCodec<RockShowerDiscovery> CODEC = RecordCodecBuilder.<RockShowerDiscovery>mapCodec(instance -> instance.group(
             Codec.intRange(0, 64).optionalFieldOf("count_min", DEFAULTS.countMin).forGetter(RockShowerDiscovery::countMin),
