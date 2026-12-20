@@ -1859,6 +1859,7 @@
   "message.void_reclaimer.fabricator.tree.cycle": "The saved patterns for %s need it to make it.",
   "message.void_reclaimer.fabricator.tree.no_pattern": "No saved pattern makes %s (%s short). A recipe row's star saves its pattern.",
   "message.void_reclaimer.fabricator.tree.no_room": "The output can't hold all that makes.",
+  "message.void_reclaimer.fabricator.tree.not_made": "This Fabricator has no recipe for %s (%s short): bring it, or make it another way.",
   "message.void_reclaimer.fabricator.tree.queued": "Fabricating %s x %s in %s runs",
   "message.void_reclaimer.fabricator.tree.too_big": "That takes more than %s runs.",
   "message.void_reclaimer.far_screen.cannot_open": "That machine's screen can't be opened from afar",

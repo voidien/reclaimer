@@ -75,6 +75,23 @@ class FabricatorRefusalTest {
         }
     }
 
+    /**
+     * A tree short of an item a recipe in the list makes says the star saves its pattern; short of one no recipe in the list makes
+     * (Andesite Casing, made by hand with Create) it says this Fabricator can't make it, since there is no row to star
+     * ({@code n1220c-da-fab-tree-not-made}).
+     */
+    @Test
+    void aTreeShortOfAnItemNoRecipeMakesSaysSoNotTheStar() throws IOException {
+        assertEquals(Fabricator.TREE_NO_PATTERN, Fabricator.noPatternKey(true));
+        assertEquals(Fabricator.TREE_NOT_MADE, Fabricator.noPatternKey(false));
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        String line = lang.get(Fabricator.TREE_NOT_MADE).getAsString();
+        assertFalse(line.contains("star"), "the line for an item no recipe makes sends the player to a star there is none of: " + line);
+        assertTrue(line.contains("no recipe"), "the line for an item no recipe makes does not say there is none: " + line);
+        assertTrue(line.indexOf("%s") >= 0 && line.indexOf("%s") != line.lastIndexOf("%s"), "the line lost the item or the count: " + line);
+        assertTrue(lang.get(Fabricator.TREE_NO_PATTERN).getAsString().contains("star"), "the no-pattern line lost the star");
+    }
+
     @Test
     void everyRefusalHasItsLine() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
