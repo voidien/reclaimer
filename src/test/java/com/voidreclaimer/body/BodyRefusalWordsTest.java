@@ -9,6 +9,9 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -59,6 +62,22 @@ class BodyRefusalWordsTest {
      * made in the Replicator, whose screen hid the shell, and the Drone's sensor and tools seemed lost). With none on it the line only says
      * the shell is there; with some it names them as the returned line does, and says the way back: scrap the shell, then use its wreck.
      */
+    /** A swap line names a module once, with how many there are: a full Drone's shell read "Thruster Mk I, Thruster Mk I and 4 more". */
+    @Test
+    void aSwapLineNamesEachModuleOnceWithItsCount() throws IOException {
+        List<Component> grouped = BodyRules.namesGrouped(List.of(Component.literal("Dust Sensor"), Component.literal("Thruster Mk I"),
+                Component.literal("Thruster Mk I"), Component.literal("Tool Claw"), Component.literal("Thruster Mk I")));
+        assertEquals(3, grouped.size(), "three kinds, three names");
+        assertEquals("Dust Sensor", grouped.get(0).getString());
+        assertEquals("Tool Claw", grouped.get(2).getString());
+        TranslatableContents count = (TranslatableContents) grouped.get(1).getContents();
+        assertEquals("message.void_reclaimer.body.named_count", count.getKey());
+        assertEquals(3, count.getArgs()[0], "the count of the repeated one");
+        assertEquals("Thruster Mk I", ((Component) count.getArgs()[1]).getString());
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        assertEquals("%s %s", lang.get(count.getKey()).getAsString(), "the count before the name");
+    }
+
     @Test
     void theMechStepSaysTheOldDroneKeepsItsModulesAndHowToGetThem() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();

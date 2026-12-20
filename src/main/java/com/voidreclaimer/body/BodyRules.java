@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -445,6 +446,23 @@ public final class BodyRules {
     public static String droneShellLeftKey(int modules) {
         String key = "message.void_reclaimer.body.drone_shell_left";
         return modules <= 0 ? key : modules <= MODULES_NAMED ? key + "_" + modules : key + "_more";
+    }
+
+    /**
+     * The names for a swap's line with repeats joined, "4 Thruster Mk I", in the order first seen: a full Drone's shell read "Dust Sensor,
+     * Thruster Mk I, Thruster Mk I and 4 more" (the client look of 2026-12-20). A line's key and its count go by the size of this list.
+     */
+    public static List<Component> namesGrouped(List<Component> names) {
+        Map<String, Component> first = new LinkedHashMap<>();
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Component name : names) {
+            first.putIfAbsent(name.getString(), name);
+            counts.merge(name.getString(), 1, Integer::sum);
+        }
+        List<Component> grouped = new ArrayList<>();
+        first.forEach((text, name) -> grouped.add(counts.get(text) == 1 ? name
+                : Component.translatable("message.void_reclaimer.body.named_count", counts.get(text), name)));
+        return grouped;
     }
 
     /** How many returned modules a swap's line names before it counts the rest. */

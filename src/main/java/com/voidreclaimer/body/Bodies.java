@@ -452,18 +452,18 @@ public final class Bodies {
         }
         // The names first: giving a stack back moves it into the inventory and leaves this one empty, and an empty stack reads as Air.
         List<ItemStack> modules = BodyRules.modulesAmong(change.returned());
-        List<Component> names = modules.stream().limit(BodyRules.MODULES_NAMED).map(ItemStack::getHoverName).toList();
+        List<Component> names = BodyRules.namesGrouped(modules.stream().map(ItemStack::getHoverName).toList());
         BodyRules.Check done = commit(player, change, source, inventorySlot);
         if (done == BodyRules.Check.OK && oldDrone != null) {
             com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
             // The Replicator's screen hides the shell as it appears: say it is there, with what it keeps and how to get it back.
-            List<ItemStack> kept = oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty()).toList();
-            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept.stream().limit(BodyRules.MODULES_NAMED).map(ItemStack::getHoverName)
-                    .toList(), kept.size());
+            List<Component> kept = BodyRules.namesGrouped(oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty())
+                    .map(ItemStack::getHoverName).toList());
+            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept, kept.size());
         }
-        String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
+        String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(names.size()) : null;
         if (line != null) {
-            sayNamed(player, line, names, modules.size());
+            sayNamed(player, line, names, names.size());
         }
         return done;
     }
@@ -473,7 +473,7 @@ public final class Bodies {
      * action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
      */
     private static void sayNamed(ServerPlayer player, String key, List<Component> names, int count) {
-        List<Object> words = new ArrayList<>(names);
+        List<Object> words = new ArrayList<>(names.subList(0, Math.min(names.size(), BodyRules.MODULES_NAMED)));
         if (count > BodyRules.MODULES_NAMED) {
             words.add(count - BodyRules.MODULES_NAMED);
         }
