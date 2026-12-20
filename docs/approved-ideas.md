@@ -1217,6 +1217,12 @@ From the agent's read; none built (the first two change what the code does, the 
 - (n1219b-idea-summary-count-drift) **A section summary's 7-day count goes stale with no word from `due`.** Tooling's paragraph, kept at 15:00 saying 154 changes landed in the 7 days, was refused by `tools/mission/summaries.py check` minutes later (153: a 12-12 merge left the window), while `due` and `tools/stretch-status.sh` said nothing was due; `due` skips moved counts on purpose (`test_due_names_a_section_after_a_new_merge_in_it_only`), so nothing will ask for a new one. Have the 7- and 30-day sentences name a fixed span ("from 12 to 19 December"), or let `due` list a paragraph `check` refuses. Later recommended: Mission's tools wait while Mission is paused (2026-12-05). (section: tooling)
   - *Moved 2026-12-19 from "Ideas for the owner":* the owner's answer on the Running page (`n1219b-idea-summary-count-drift`): A section summary's 7-day count goes stale with no word from <code>due</code>: **Later (recommended)** Left for later (docs/approved-ideas.md).
 
+### Moved from "Ideas for the owner" on 2026-12-20
+
+- (n1220a-idea-remote-thrust-pose) **Another player's thrust animation from what the server shows.** `BodyAnimatable.thrusting` counts any steady motion of another player as thrust, since its keys were not known; `SHOWN_THRUST` now says them, so a drifting player would stop playing its thrust pose, and its model, trail and sound would agree. Small, client-only (the reviewer's idea, `remote-thrust`).
+  - *Moved 2026-12-20 from "Ideas for the owner":* the owner's answer on the Running page (`n1220a-idea-remote-thrust-pose`): Another player's thrust animation from what the server shows: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+
+
 
 
 

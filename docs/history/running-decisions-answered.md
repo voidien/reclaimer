@@ -2,6 +2,88 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-20: 79 answers
+
+- `n1220a-da-trace-from-login` The server's <code>[carried-trace]</code> lines also start at an armed guest's login: **Keep (recommended)** Kept.
+- `n1220a-da-remote-thrust` Another player's thrusters show their trail and make their sound: the trail from the body's middle, the sound heard within 16 blocks: **Keep (recommended)** Kept.
+- `n1220a-da-look-jade-state` A look presses Jade's show-panel key only while Jade's saved config says the panel shows: **Keep (recommended)** Kept.
+- `n1220a-da-ccrun-sextants` <code>quick.sh ccrun</code> prints CC's drawing characters as Unicode sextants: **Keep (recommended)** Kept.
+- `n1220a-da-look-baseline-corner` The look pictures were recorded again with the whole window: **Keep (recommended)** Kept.
+- `n1220a-da-look-window-corner` The test client's window is moved to the screen's corner as it starts: **Keep (recommended)** Kept.
+- `n1219d-da-look-baseline-xvfb26` The look check's pictures were recorded again after the machine's display update: **Keep (recommended)** Kept.
+- `n1219d-da-rogue-wreck-test-pack` The GameTest pack's rogue wreck comes only by command: **Keep (recommended)** Kept.
+- `n1219d-da-wreck-surfacing-wait` A surfacing wreck that would land on something waits and tries again; one that never fits is never built: **Keep (recommended)** Kept.
+- `n1219d-da-wreck-surfacing-body` A surfaced wreck is a still Sable body, not plain blocks: **Keep (recommended)** Kept.
+- `n1219d-da-shower-test-pack` The GameTest pack's rock shower comes only by command: **Keep (recommended)** Kept.
+- `n1219d-da-rock-bodies` The comet head's placing, lifting and ending code is shared with the shower's rocks: **Keep (recommended)** Kept.
+- `n1219d-da-shower-forming` A shower rock forms by the comet head's rule, as the run starts and each second after: **Keep (recommended)** Kept.
+- `n1219d-da-shower-state` A shower run saves only its rocks' ids; the plan is worked out again: **Keep (recommended)** Kept.
+- `n1219d-da-rogue-wreck-wait` A rogue wreck that would land on something waits a second and tries again: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-log-orders` Discoveries comes after Restoration in the Codex; its milestones after the schematics: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-log-ship-word` The Rogue Wreck page may say "ship" (story text), excused from the word check: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-log-icons` The Discoveries pages' icons are our own items (packed ice, a relic hull, iron ore, grains, scrap): **Keep (recommended)** Kept.
+- `n1219d-da-rogue-wreck-scanner` The Relic Scanner hears a rogue wreck before it is built, and leftover ones afterwards: **Keep (recommended)** Kept.
+- `n1219d-da-comet-tail-sync` The tail is placed from the comet's place as the synced discoveries say, once a second: **Keep (recommended)** Kept.
+- `n1219d-da-comet-test-pack` The GameTest pack's comet comes only by command: **Keep (recommended)** Kept.
+- `n1219d-da-comet-tumble` The head tumbles slowly, at most one turn a minute, as a drifting rock: **Keep (recommended)** Kept.
+- `n1219d-da-comet-forming` The head waits while anyone is within its size plus 3 blocks, or a block there is not air: **Keep (recommended)** Kept.
+- `n1219d-da-comet-state` A comet run saves only its head's id and last place; its path is worked out again: **Keep (recommended)** Kept.
+- `n1219d-da-bloom-sensor` The Dust Sensor shows a cloud's own density during a bloom, not the bloomed one: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-found-command` <code>debug discovery found</code> lists your finds: **Keep (recommended)** Kept.
+- `n1219d-da-sound-list` <code>/vrclient sounds</code> lists our sounds as own audio, a vanilla stand-in or silent: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-mark` Discovery marks: a hash in the entry's colour, the nearest three labelled: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-row` The discovery line shares the weather's row at the top, the two taking 3-second turns: **Keep (recommended)** Kept.
+- `n1219d-da-comet-meter-row` The dust meter shows Comet Dust's row only while some is held: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-debug` <code>debug discovery list|next|start|end</code>; start puts the run where the command runs: **Keep (recommended)** Kept.
+- `n1219d-da-discovery-notice-line` The notice's chat line reads "Detected: NAME", sent only to those who may see it: **Keep (recommended)** Kept.
+- `n1219b-da-bay-kept-catchup` The orbit catch-up leaves any vessel inside a formed Repair Bay's box where it woke: **Keep (recommended)** Kept.
+- `n1219b-da-look-narrow-list` Which screens the narrowed look check trusts (your Build it on look-narrow): **Keep (recommended)** Kept.
+- `n1220a-idea-remote-thrust-pose` Another player's thrust animation from what the server shows: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-idea-discovery-wrecks` <code>debug discovery wrecks</code>: every rogue wreck left drifting: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-idea-milestone-needs` Say in the docs what every new milestone needs: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-idea-heavy-checks` One heavy run for a builder's GameTests and faults: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-idea-look-refuse-client` Look checks refuse while a test client runs in the checkout: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-idea-look-display-stack` The look check names a changed display stack: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- `n1219d-q-discovery-log-names` Names: the Codex category "Discoveries", the pages' titles and the five found_* milestones: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-log-text` The five Discoveries pages' text: my drafts, for you to rewrite: **I will rewrite them (recommended)** Yours to rewrite; the drafts ship until then (docs/design/lore-drafts.md, "Discovery log").
+- `n1219d-q-discovered-criterion` A new milestone criterion "discovered" for datapacks and addons: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-found` You find a kind of discovery by coming within 256 blocks of one, kept for good: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-hud-who` Who sees a discovery on the HUD: everyone past its milestone while it runs; a Storm Scanner sees it coming: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-where` An addon's discovery type can say where its run is now, so its HUD mark follows it: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-type-api` The discovery type API: a once-a-second call, a start, an end: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-saved-shape` The saved discovery clock, and a run from a removed pack kept untouched: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-missed-turn` A discovery whose time comes with nobody there waits a whole new gap: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-discovery-defaults` A discovery file's left-out fields: no jitter, no warning, white: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-bloom-gather` A bloom gives more of the cloud's own kind, with more drag to match: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-bloom-numbers` A cloud bloom: about every 2 hours, an hour long, doubling a cloud's density near its centre: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-wreck-surfacing-stays` A surfaced wreck stays after its run; nothing removes it: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-wreck-surfacing-design` Any relic design up to 40 blocks long, by weight, with its usual loot: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-wreck-surfacing-build` The surfacing wreck is built once a player past Expansion is within 160 blocks of the cloud's centre: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-wreck-surfacing-cadence` A wreck surfacing about every 4 hours of play, warned 5 minutes ahead, 30 minutes long, past Expansion: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-wreck-surfacing-thin` A wreck surfacing: the nearest cloud thins to 0.3 at its centre, out to 96 blocks, over 5 minutes in and out: **Keep: as built (recommended)** Kept as built.
+- `n1220a-q-rock-orphans-saved` Rocks left when nobody was near at a run's end: keep their ids in the save, to finish them when they load: **Build it (recommended)** Building: rock-orphans-saved, built and in review.
+- `n1219d-q-shower-flight` The rocks start 96 blocks upstream and drift past at 2 blocks a second, so they form in sight: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-shower-keep` When the shower ends its rocks go, unless you are within 128 blocks or a Mag Clamp holds one: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-shower-rhythm` A rock shower about every 3 hours of play, warned 5 minutes ahead, 10 minutes long, for everyone: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-shower-ore` Shower rocks are space stone with about 15% ore, from every asteroid ore, platinum and void alloy too: **A tag of its own, early ores only (recommended)** Built: a tag of its own, #void_reclaimer:shower_ores, iron, copper, coal and quartz (shower-ores, 62c07cbdb); which ores is a new row, n1220b-q-shower-early-ores.
+- `n1219d-q-shower-count` A rock shower brings 6 to 12 rocks, each a rough ball of radius 1.5 to 3 (about 15 to 110 blocks): **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-rogue-wreck-designs` Any relic design up to 20 blocks long, by weight, with its usual loot and prize: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-rogue-wreck-stays` A rogue wreck stays after its run, drifting, as loot; nothing removes it: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-rogue-wreck-cadence` A rogue wreck about every 2 hours of play, warned 300 s ahead, past Expansion: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-rogue-wreck-build` A rogue wreck is built once a player past Expansion is within 160 blocks of its place: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-rogue-wreck-speed` A rogue wreck drifts at 0.5 blocks a second, passing 48 to 128 blocks off: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-tail-yield` A tail gives Comet Dust as a cloud of the same density would, with the same drag: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-tail-shape` The tail: 160 blocks long, 6 blocks round at the head widening to 30, pointing away from the sun: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-color` Comet Dust is pale violet (0xE6B8FF) with a placeholder comet icon: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-no-milestone` Every player in deep space can meet a comet: no milestone, every 3,600 s, warned 300 s ahead, 600 s long: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-keep` When the comet's time ends, its head goes unless you are within 128 blocks or a Mag Clamp holds it: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-head-ice` The head is packed ice with about one block in four blue ice: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-head-size` The head is a rough ball of ice of radius 4 (about 270 blocks): **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-approach` The head forms only once you are within 160 blocks of the comet's place on its path: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-pass-distance` A pass comes 200 to 600 blocks from the player it was planned for: **Keep: as built (recommended)** Kept as built.
+- `n1219d-q-comet-speed` The comet's head flies at 6 blocks a second: **Faster (10 b/s): a chase for a Ship** Built: the comet goes 10 blocks a second, a chase for a Ship (comet-speed-10, def592fb7).
+- `n1219d-q-comet-pass` A comet's path: a straight, mostly level pass 200 to 600 blocks from you at its middle: **Keep: as built (recommended)** Kept as built.
+
 ## Moved 2026-12-19: 3 answers
 
 - `n1219b-idea-look-narrow` The ship's look check could shoot only the screen a branch changes: **Build it** Built in look-narrow: `tools/look_guard.py narrow`; a ship whose client files are all listed screens shoots only their looks.
