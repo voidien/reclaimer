@@ -26,6 +26,9 @@ public final class BuiltinDiscoveryTypes {
 
     /** A rock shower: small rocks of stone and ore drifting past side by side ({@code discovery/shower/RockShowerDiscovery}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> ROCK_SHOWER = TYPES.register("rock_shower", () -> new DiscoveryType(RockShowerDiscovery.CODEC));
+    /** A relic wreck hidden in a dust cloud, coming to light as the cloud thins ({@link WreckSurfacingDiscovery}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> WRECK_SURFACING = TYPES.register("wreck_surfacing",
+            () -> new DiscoveryType(WreckSurfacingDiscovery.CODEC));
 
     private BuiltinDiscoveryTypes() {}
 }

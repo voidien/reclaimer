@@ -48,7 +48,7 @@ import org.joml.Vector3d;
  * @param design        the one design it drifts as, else any short enough
  */
 public record RogueWreckDiscovery(double speed, double nearest, double farthest, double buildDistance, int mostLength,
-                                  Optional<ResourceLocation> design) implements DiscoveryType.Settings {
+                                  Optional<ResourceLocation> design) implements DiscoveryType.Settings, WreckRun {
     /** The name of a rogue wreck's Sable body. */
     public static final String NAME = "void_reclaimer:rogue_wreck";
     /** The state's key for the design chosen as the run starts. */
@@ -78,6 +78,11 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
         return BuiltinDiscoveryTypes.ROGUE_WRECK.get();
     }
 
+    @Override
+    public String bodyName() {
+        return NAME;
+    }
+
     /** The run's path: worked out from the run alone, so nothing of it is saved. */
     public CometPath path(DiscoveryRun run) {
         return CometPath.plan(run.spot(), run.seed(), speed, (int) Math.max(1, (run.endTick() - run.startTick() + 19) / 20), nearest, farthest, run.startTick());
@@ -99,6 +104,11 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
 
     @Override
     public CompoundTag start(ServerLevel level, DiscoveryRun run, Discovery entry, RandomSource random) {
+        return startState(level, run, design, mostLength);
+    }
+
+    /** A wreck run's first state: the design it chose ({@link #choose}, among the level's relic designs), if any. */
+    static CompoundTag startState(ServerLevel level, DiscoveryRun run, Optional<ResourceLocation> design, int mostLength) {
         CompoundTag state = new CompoundTag();
         Relics.Entry chosen = choose(run.seed(), Relics.designs(level), Relics.Entry::id, e -> e.design().shape().maxLength(),
                 e -> e.design().weight(), design, mostLength);
@@ -128,7 +138,7 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
         if (!near(point, DiscoveryTicker.eligible(level, entry).stream().map(ServerPlayer::position).toList(), buildDistance)) {
             return;
         }
-        ServerSubLevel body = build(level, run, chosen, BlockPos.containing(point), path.velocity().scale(20.0));
+        ServerSubLevel body = build(level, run.seed(), chosen, BlockPos.containing(point), path.velocity().scale(20.0), NAME);
         if (body != null) {
             run.state().putUUID(BODY, body.getUniqueId());
         }
@@ -140,12 +150,12 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
     }
 
     /**
-     * Builds {@code chosen} about {@code middle} and lifts it into a body named {@link #NAME} going at {@code velocity} blocks a second; null,
+     * Builds {@code chosen} about {@code middle} from {@code seed} and lifts it into a body named {@code name} going at {@code velocity} blocks a second; null,
      * with nothing written, while any of its blocks would land outside the level's height, in a chunk not loaded, or on a block not air.
      */
     @Nullable
-    static ServerSubLevel build(ServerLevel level, DiscoveryRun run, Relics.Entry chosen, BlockPos middle, Vec3 velocity) {
-        RelicField.Spot spot = new RelicField.Spot(0, 0, middle, run.seed(), Math.floorMod(run.seed(), Rotation.values().length));
+    static ServerSubLevel build(ServerLevel level, long seed, Relics.Entry chosen, BlockPos middle, Vec3 velocity, String name) {
+        RelicField.Spot spot = new RelicField.Spot(0, 0, middle, seed, Math.floorMod(seed, Rotation.values().length));
         List<Relics.Placed> blocks = Relics.build(level.getServer(), spot, chosen);
         List<BlockPos> solid = new ArrayList<>();
         for (Relics.Placed block : blocks) {
@@ -160,7 +170,7 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
             return null;
         }
         Relics.write(level, chosen, blocks, at -> true);
-        return DriftingRocks.lift(level, solid, new DriftingRocks.Motion(new Vector3d(velocity.x, velocity.y, velocity.z), new Vector3d()), NAME);
+        return DriftingRocks.lift(level, solid, new DriftingRocks.Motion(new Vector3d(velocity.x, velocity.y, velocity.z), new Vector3d()), name);
     }
 
     /** The design the run chose as it started, if a pack still has it. */
@@ -188,6 +198,13 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
         return DriftingRocks.named(level, NAME);
     }
 
+    /** Every wreck body a discovery made that is loaded in {@code level}: the rogue wrecks and the surfaced ones. */
+    static List<ServerSubLevel> wreckBodies(ServerLevel level) {
+        List<ServerSubLevel> out = new ArrayList<>(bodies(level));
+        out.addAll(DriftingRocks.named(level, WreckSurfacingDiscovery.NAME));
+        return out;
+    }
+
     /**
      * A rogue wreck the Relic Scanner hears: where it is, its longest side and its design's signal.
      *
@@ -196,8 +213,9 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
     public record Heard(Vec3 at, int length, ResourceLocation signal, @Nullable UUID body) {}
 
     /**
-     * The rogue wrecks of {@code level} for the Relic Scanner: each run of this type under way (where it is now, with its design's size and
-     * signal, built or not), then each body named {@link #NAME} no run accounts for (its plot's longest side, a distress signal).
+     * The discoveries' wrecks of {@code level} for the Relic Scanner: each run under way of a type that builds one ({@link WreckRun}: a rogue
+     * wreck, a surfacing wreck; where it is now, with its design's size and signal, built or not), then each such body no run accounts for
+     * (its plot's longest side, a distress signal).
      */
     public static List<Heard> heard(ServerLevel level) {
         List<Heard> out = new ArrayList<>();
@@ -206,7 +224,7 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
         DiscoveryClock clock = DiscoveryClock.existing(level);
         for (DiscoveryRun run : clock == null ? List.<DiscoveryRun>of() : clock.runs()) {
             Discovery entry = registry.getOptional(run.entry()).orElse(null);
-            if (entry != null && entry.settings() instanceof RogueWreckDiscovery rogue) {
+            if (entry != null && entry.settings() instanceof WreckRun) {
                 Relics.Entry chosen = designOf(level, run);
                 if (chosen == null) {
                     continue;
@@ -215,10 +233,10 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
                 if (id != null) {
                     counted.add(id);
                 }
-                out.add(new Heard(rogue.where(level, run, entry), chosen.design().shape().maxLength(), chosen.design().signal(), id));
+                out.add(new Heard(entry.settings().where(level, run, entry), chosen.design().shape().maxLength(), chosen.design().signal(), id));
             }
         }
-        for (ServerSubLevel ship : bodies(level)) {
+        for (ServerSubLevel ship : wreckBodies(level)) {
             if (!counted.contains(ship.getUniqueId())) {
                 var box = ship.getPlot().getBoundingBox();
                 int longest = Math.max(box.maxX() - box.minX(), Math.max(box.maxY() - box.minY(), box.maxZ() - box.minZ())) + 1;
