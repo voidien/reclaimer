@@ -4,7 +4,9 @@
 - The Matter Extractor's built-in yields keep to the four cloud kinds (`BuiltinBlackHoles.extractorYield`), so a black hole is no source of Comet Dust; the generated black-hole files are unchanged.
 - Tests: `CometDustTest` (weight 0 and never picked, clouds identical with and without it over three seeds, the meter's rows); `DustKindIconTest` covers its sprite; `DustFieldTest`'s starter-nebula check now covers the cloud kinds; `BlackHoleKindCodecTest` names the four kinds; `ExtensionGameTests.datapackDustKindIsRegistered` counts five built-ins and plasma.
 - Faults (tools/fault.py, run by the ship): Comet Dust weighed into clouds, the meter showing it with none held, the Extractor yielding it.
-- Known issues: none. Not seen in a client: the meter's fifth row (shown only once Comet Dust is held, which nothing gives yet but `debug`/creative commands); to look at with `comet-tail`.
+- The body inventory's reserves pane narrows its bars so the longest name still ends inside the pane (`DustMeterLayer.namedBarWidth`): "Comet Dust" ran past its right edge at the 50 px bars.
+- Client look: `/vrphoto screen body_inventory` with 37 Comet Dust held shows five rows, "37 Comet Dust" last with the comet icon and its name inside the pane after the bars narrowed; with none held the same four rows as before. The HUD's bottom-left meter was not seen: in the test world the body cluster drew nothing with or without the change (no HUD Link fitted; to look at again with `comet-tail`).
+- Known issues: none.
 - CC: the Cortex pocket computer's list of dust kinds now includes `void_reclaimer:comet` (it lists the registry).
 
 ## Decisions pending (for the owner)

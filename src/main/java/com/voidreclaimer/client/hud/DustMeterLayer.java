@@ -115,6 +115,19 @@ public final class DustMeterLayer {
                 (graphics, x, y, slotRoom) -> drawRows(graphics, mc, player, x, y, 1f, names, TRACK, bar));
     }
 
+    /**
+     * The bars' width for rows drawn with their names in {@code room} px: {@link #BAR_WIDTH}, narrowed so the longest amount and name still
+     * end inside it (Comet Dust's name is longer than the cloud kinds'), never under {@link #MIN_BAR}.
+     */
+    public static int namedBarWidth(Font font, Player player, int room) {
+        DustData dust = player.getData(ModAttachments.DUST);
+        int named = 0;
+        for (DustKinds.Entry entry : kinds(player)) {
+            named = Math.max(named, font.width(DustMeterAmount.text(dust.get(entry.id()))) + NAME_GAP + font.width(entry.kind().displayName(entry.id())));
+        }
+        return barWidth(room, named);
+    }
+
     /** {@link #drawRows(GuiGraphics, Minecraft, Player, int, int, float, boolean, int, int)} with bars {@link #BAR_WIDTH} wide. */
     public static void drawRows(GuiGraphics graphics, Minecraft mc, Player player, int x, int y, float alpha, boolean names, int track) {
         drawRows(graphics, mc, player, x, y, alpha, names, track, BAR_WIDTH);
