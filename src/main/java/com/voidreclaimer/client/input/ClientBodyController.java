@@ -49,6 +49,7 @@ public final class ClientBodyController {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) {
+            com.voidreclaimer.client.render.body.RemoteExhaust.forget();
             return;
         }
         while (ModKeyMappings.MODULE_WHEEL.consumeClick()) {

@@ -34,9 +34,11 @@ public final class RemoteThrusterSound extends AbstractTickableSoundInstance {
     }
 
     private void follow() {
-        x = player.getX();
-        y = player.getY();
-        z = player.getZ();
+        // The body's middle, where its trail is drawn from: a big body's feet are far below its thrusters.
+        net.minecraft.world.phys.Vec3 middle = player.getBoundingBox().getCenter();
+        x = middle.x;
+        y = middle.y;
+        z = middle.z;
     }
 
     @Override
