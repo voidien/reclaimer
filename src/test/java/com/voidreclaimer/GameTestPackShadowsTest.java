@@ -49,7 +49,9 @@ class GameTestPackShadowsTest {
             "void_reclaimer/void_reclaimer/discovery/cloud_bloom.json", new Shadow("9133edd24c83",
                     "every_seconds 0, so a cloud bloom comes on the GameTest server only by a test"),
             "void_reclaimer/void_reclaimer/discovery/wreck_surfacing.json", new Shadow("3d09393446da",
-                    "every_seconds 0, so a wreck surfacing comes on the GameTest server only by a test"));
+                    "every_seconds 0, so a wreck surfacing comes on the GameTest server only by a test"),
+            "void_reclaimer/void_reclaimer/discovery/rogue_wreck.json", new Shadow("178a393902f0",
+                    "every_seconds 0, so a rogue wreck comes on the GameTest server only by a test"));
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
