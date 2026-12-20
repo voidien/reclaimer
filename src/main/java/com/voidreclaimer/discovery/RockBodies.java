@@ -24,7 +24,7 @@ import org.joml.Vector3dc;
 /**
  * Rocks a discovery makes as moving Sable bodies (a comet's head, a rock shower's rocks): set in the world, lifted with
  * {@link DriftingRocks#lift}, found again by id, and at the run's end removed or left as drifting rocks; one not loaded then is kept in
- * the discovery clock and finished so when it loads.
+ * the discovery clock and kept as a drifting rock when it loads.
  */
 public final class RockBodies {
     private RockBodies() {}
@@ -102,16 +102,17 @@ public final class RockBodies {
 
     /**
      * A run's rock that is not loaded as the run ends (Sable put it away with its chunk): kept in the level's discovery clock until it loads,
-     * then finished as the run would have ({@link #finishOrphans}).
+     * then kept as a drifting rock ({@link #finishOrphans}).
      */
-    public static void orphan(ServerLevel level, UUID ship, double keepWithin) {
-        DiscoveryClock.of(level).orphan(ship, keepWithin);
+    public static void orphan(ServerLevel level, UUID ship) {
+        DiscoveryClock.of(level).orphan(ship);
     }
 
     /**
-     * Each rock {@code clock} keeps for an ended run that is loaded now is finished as its run would have ({@link #finish}, with the
-     * run's {@code keep_within} and the players here now) and let go. The number finished. Rocks of runs made outside the clock (GameTests
-     * make those) are never in it, so this never touches them.
+     * Each rock {@code clock} keeps for an ended run that is loaded now is let go and kept, renamed a drifting rock ({@link DriftingRocks#NAME}),
+     * never removed, whoever is near and whatever holds it (n1220b-q-orphan-load-rule): Sable loads a body at view distance, past a run's
+     * {@code keep_within}, and a Mag Clamp is known only once its own vessel has loaded, so the run's end rule would remove nearly every
+     * one, and what was built on it. The number kept. Every call of a run's end records the rocks it cannot find, a GameTest's run's too.
      */
     public static int finishOrphans(ServerLevel level, DiscoveryClock clock) {
         int done = 0;
@@ -119,7 +120,7 @@ public final class RockBodies {
             ServerSubLevel ship = find(level, row.ship());
             if (ship != null) {
                 clock.finished(row);
-                finish(level, ship, row.keepWithin());
+                ship.setName(DriftingRocks.NAME);
                 done++;
             }
         }

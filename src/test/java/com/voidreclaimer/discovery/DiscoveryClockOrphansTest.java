@@ -18,12 +18,12 @@ class DiscoveryClockOrphansTest {
     private static final UUID SECOND = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
     @Test
-    void aKeptRockComesBackFromASaveWithItsKeepWithin() {
+    void aKeptRockComesBackFromASave() {
         DiscoveryClock clock = new DiscoveryClock();
-        clock.orphan(FIRST, 128);
-        clock.orphan(SECOND, 64);
+        clock.orphan(FIRST);
+        clock.orphan(SECOND);
         DiscoveryClock read = DiscoveryClock.load(clock.save(new CompoundTag(), null), null);
-        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST, 128), new DiscoveryClock.Orphan(SECOND, 64)), read.orphans());
+        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST), new DiscoveryClock.Orphan(SECOND)), read.orphans());
     }
 
     @Test
@@ -42,23 +42,22 @@ class DiscoveryClockOrphansTest {
     @Test
     void aRowThatCannotBeReadIsLetGoAndTheRestKept() {
         DiscoveryClock clock = new DiscoveryClock();
-        clock.orphan(FIRST, 128);
+        clock.orphan(FIRST);
         CompoundTag saved = clock.save(new CompoundTag(), null);
         CompoundTag bad = new CompoundTag();
         bad.putString("ship", "not an id");
-        bad.putDouble("keep_within", 10);
         ListTag rows = saved.getCompound("clock").getList("orphans", Tag.TAG_COMPOUND);
         rows.add(0, bad);
         DiscoveryClock read = DiscoveryClock.load(saved, null);
-        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST, 128)), read.orphans());
+        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST)), read.orphans());
     }
 
     @Test
     void aRockIsKeptOnceTheFirstRowStanding() {
         DiscoveryClock clock = new DiscoveryClock();
-        clock.orphan(FIRST, 128);
-        clock.orphan(FIRST, 5);
-        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST, 128)), clock.orphans());
+        clock.orphan(FIRST);
+        clock.orphan(FIRST);
+        assertEquals(List.of(new DiscoveryClock.Orphan(FIRST)), clock.orphans());
         assertTrue(clock.isDirty());
     }
 
@@ -66,7 +65,7 @@ class DiscoveryClockOrphansTest {
     void pastTheMostTheOldestIsLetGo() {
         DiscoveryClock clock = new DiscoveryClock();
         for (int i = 0; i <= DiscoveryClock.MOST_ORPHANS; i++) {
-            clock.orphan(new UUID(0, i), 1);
+            clock.orphan(new UUID(0, i));
         }
         List<DiscoveryClock.Orphan> kept = clock.orphans();
         assertEquals(DiscoveryClock.MOST_ORPHANS, kept.size());
@@ -77,10 +76,10 @@ class DiscoveryClockOrphansTest {
     @Test
     void aFinishedRockIsLetGo() {
         DiscoveryClock clock = new DiscoveryClock();
-        clock.orphan(FIRST, 128);
-        clock.orphan(SECOND, 64);
-        clock.finished(new DiscoveryClock.Orphan(FIRST, 128));
-        assertEquals(List.of(new DiscoveryClock.Orphan(SECOND, 64)), clock.orphans());
+        clock.orphan(FIRST);
+        clock.orphan(SECOND);
+        clock.finished(new DiscoveryClock.Orphan(FIRST));
+        assertEquals(List.of(new DiscoveryClock.Orphan(SECOND)), clock.orphans());
         assertEquals(Tag.TAG_LIST, DiscoveryClock.Saved.CODEC.encodeStart(NbtOps.INSTANCE, clock.saved()).getOrThrow() instanceof CompoundTag c
                 ? c.get("orphans").getId() : -1);
     }

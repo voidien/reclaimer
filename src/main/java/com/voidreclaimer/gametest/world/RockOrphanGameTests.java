@@ -35,8 +35,8 @@ import org.joml.Vector3d;
 
 /**
  * The rocks of an ended run that Sable had put away with their chunk (rock-orphans-saved): the run's end keeps them in the saved discovery
- * clock, and when one loads again the clock's second finishes it as the run would have, by its {@code keep_within} and the players then.
- * Each test's run is made outside the clock, as the other discovery tests' are, and its end called by hand; the finishing is the real
+ * clock, and when one loads again the clock's second keeps it as a drifting rock, never removing it (n1220b-q-orphan-load-rule). Each
+ * test's run is made outside the clock, as the other discovery tests' are, and its end called by hand; the keeping is the real
  * once-a-second ticker's.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -44,9 +44,11 @@ import org.joml.Vector3d;
 public final class RockOrphanGameTests {
     private static final ResourceLocation COMET = VoidReclaimer.id("comet");
     private static final ResourceLocation SHOWER = VoidReclaimer.id("rock_shower");
-    private static final BlockPos GOES = new BlockPos(1_570_000, 230, 0);
     private static final BlockPos STAYS = new BlockPos(1_571_000, 230, 0);
     private static final BlockPos SHOWER_AT = new BlockPos(1_572_000, 230, 0);
+    /** The reload test's head and player, for its batch's tidy-up after a failure or a timeout. */
+    private static UUID headId;
+    private static ServerPlayer farPlayer;
 
     private RockOrphanGameTests() {}
 
@@ -69,19 +71,22 @@ public final class RockOrphanGameTests {
     }
 
     /**
-     * A comet's head put away with its chunk as its run ends is kept in the clock with the comet's {@code keep_within}; when its chunk loads
-     * again with a player {@code offset} blocks past that keep, the ticker finishes it and lets it go: {@code stays} says whether it should
-     * be left, as a drifting rock, or removed.
+     * A comet's head that Sable has really put away with its chunk as its run ends is kept in the clock; when its chunk loads again, with
+     * the only player past the comet's {@code keep_within}, Sable loads it as a new object and the ticker keeps it, renamed a drifting rock,
+     * and lets its row go. A batch of its own: a reload lets go of the forced chunks round it.
      */
-    private static void endWhileAway(GameTestHelper helper, BlockPos pos, double past, boolean stays) {
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "rock_orphan_stays")
+    public static void anUnloadedHeadIsKeptAsADriftingRockWhenItLoads(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = STAYS;
         ChunkPos chunk = new ChunkPos(pos);
         Discovery entry = entry(space, COMET);
         CometDiscovery comet = (CometDiscovery) entry.settings();
         long now = space.getGameTime();
         DiscoveryRun run = new DiscoveryRun(COMET, now, now + 20, Vec3.atCenterOf(pos), 91L + pos.getX(), new CompoundTag());
         ServerSubLevel[] head = new ServerSubLevel[1];
-        ServerPlayer[] player = new ServerPlayer[1];
+        headId = null;
+        farPlayer = null;
         space.setChunkForced(chunk.x, chunk.z, true);
         var steps = helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(space.shouldTickBlocksAt(chunk.toLong()), "the chunk does not tick yet"))
@@ -89,53 +94,36 @@ public final class RockOrphanGameTests {
                     BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
                     head[0] = stillHead(space, pos, run, comet);
                     helper.assertTrue(head[0] != null, "no head was made");
+                    headId = head[0].getUniqueId();
                 });
         VesselReloads.Reload away = VesselReloads.away(helper, steps, space, () -> head[0], () -> {
+            helper.assertTrue(VesselReloads.loaded(space, headId) == null, "the head is still loaded as its run ends");
             comet.end(space, run, entry);
-            UUID id = head[0].getUniqueId();
-            var row = DiscoveryClock.of(space).orphans().stream().filter(one -> one.ship().equals(id)).findFirst();
-            helper.assertTrue(row.isPresent(), "the clock did not keep the head its run could not find");
-            helper.assertTrue(row.get().keepWithin() == comet.keepWithin(), "the head is kept with " + row.get().keepWithin() + ", not the comet's "
-                    + comet.keepWithin());
+            helper.assertTrue(waiting(space, headId), "the clock did not keep the head its run could not find");
             Vec3 middle = Vec3.atCenterOf(pos);
-            player[0] = TestPlayers.survivalInDeepSpace(helper, middle.x, middle.y, middle.z + comet.keepWithin() + past);
+            farPlayer = TestPlayers.survivalInDeepSpace(helper, middle.x, middle.y, middle.z + comet.keepWithin() + 40);
         });
-        steps.thenWaitUntil(() -> helper.assertFalse(waiting(space, away.before().getUniqueId()),
-                        "the head has not loaded and been finished yet"))
+        steps.thenWaitUntil(() -> {
+                    ServerSubLevel back = VesselReloads.loaded(space, headId);
+                    helper.assertTrue(back != null, "the head has not loaded again yet");
+                    helper.assertFalse(waiting(space, headId), "the head has loaded and its row is still kept");
+                })
                 .thenExecute(() -> {
-                    UUID id = away.before().getUniqueId();
-                    ServerSubLevel back = VesselReloads.loaded(space, id);
+                    ServerSubLevel back = VesselReloads.loaded(space, headId);
+                    boolean reloaded = back != null && back != away.before();
                     String name = back == null ? null : back.getName();
                     try {
-                        if (stays) {
-                            helper.assertTrue(back != null, "the head was removed with a player " + -past + " blocks inside its keep");
-                            helper.assertTrue(DriftingRocks.NAME.equals(name), "the head left behind is named " + name + ", not a drifting rock");
-                        } else {
-                            helper.assertTrue(back == null, "the head stayed, named " + name + ", with nobody within " + comet.keepWithin());
-                        }
+                        helper.assertTrue(reloaded, "the head after the reload is the one before it: it was never unloaded");
+                        helper.assertTrue(DriftingRocks.NAME.equals(name), "the head that loaded again is named " + name + ", not a drifting rock");
                     } finally {
-                        tidy(space, pos);
-                        TestPlayers.remove(player[0]);
+                        tidy(space);
                     }
                 })
                 .thenSucceed();
     }
 
-    /** A head put away as its run ended is removed when it loads with nobody within the comet's keep. A batch of its own: a reload. */
-    @GameTest(template = "empty", timeoutTicks = 900, batch = "rock_orphan_goes")
-    public static void anUnloadedHeadIsRemovedWhenItLoadsWithNobodyNear(GameTestHelper helper) {
-        endWhileAway(helper, GOES, 40, false);
-    }
-
-    /** A head put away as its run ended stays, as a drifting rock, when it loads with a player within the comet's keep. */
-    @GameTest(template = "empty", timeoutTicks = 900, batch = "rock_orphan_stays")
-    public static void anUnloadedHeadStaysAsADriftingRockWhenItLoadsWithAPlayerNear(GameTestHelper helper) {
-        endWhileAway(helper, STAYS, -20, true);
-    }
-
     /**
-     * A shower's end finishes each of its rocks that is loaded and keeps each it cannot find, with the shower's {@code keep_within}; a run
-     * with no rocks leaves nothing.
+     * A shower's end finishes each of its rocks that is loaded and keeps in the clock each it cannot find.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShowersEndKeepsOnlyTheRocksItCannotFind(GameTestHelper helper) {
@@ -166,8 +154,6 @@ public final class RockOrphanGameTests {
             helper.assertTrue(finished, "the loaded rock with nobody near was not removed at the run's end");
             helper.assertFalse(keptLoaded, "the clock kept the rock that was loaded at the run's end");
             helper.assertTrue(keptAway.isPresent(), "the clock did not keep the rock the run could not find");
-            helper.assertTrue(keptAway.get().keepWithin() == shower.keepWithin(), "the rock is kept with " + keptAway.get().keepWithin()
-                    + ", not the shower's " + shower.keepWithin());
             helper.succeed();
         });
     }
@@ -177,32 +163,34 @@ public final class RockOrphanGameTests {
         DiscoveryClock.of(space).forgetOrphan(row.ship());
     }
 
-    /** Removes the test's rock if it is loaded, forgets its row and lets go of its chunk; also after a failure. */
-    private static void tidy(ServerLevel space, BlockPos pos) {
-        Vec3 middle = Vec3.atCenterOf(pos);
-        for (var ship : java.util.List.copyOf(SubLevelContainer.getContainer(space).getAllSubLevels())) {
-            if (ship instanceof ServerSubLevel one && !one.isRemoved() && RockBodies.position(one).distanceTo(middle) < 16) {
-                DiscoveryClock.of(space).forgetOrphan(one.getUniqueId());
-                SubLevelContainer.getContainer(space).removeSubLevel(one, SubLevelRemovalReason.REMOVED);
+    /**
+     * Removes the reload test's head and player and forgets its row; loads its chunk first, so a head left away by a failure comes back to
+     * be removed (VesselReloads' rule); also after a failure or a timeout.
+     */
+    private static void tidy(ServerLevel space) {
+        ChunkPos chunk = new ChunkPos(STAYS);
+        if (headId != null) {
+            DiscoveryClock.of(space).forgetOrphan(headId);
+            space.setChunkForced(chunk.x, chunk.z, true);
+            space.getChunk(chunk.x, chunk.z);
+            ServerSubLevel left = VesselReloads.loaded(space, headId);
+            if (left != null) {
+                SubLevelContainer.getContainer(space).removeSubLevel(left, SubLevelRemovalReason.REMOVED);
             }
+            headId = null;
         }
-        ChunkPos chunk = new ChunkPos(pos);
+        if (farPlayer != null) {
+            TestPlayers.remove(farPlayer);
+            farPlayer = null;
+        }
         space.setChunkForced(chunk.x, chunk.z, false);
-    }
-
-    @AfterBatch(batch = "rock_orphan_goes")
-    public static void afterGoes(ServerLevel level) {
-        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
-        if (space != null) {
-            tidy(space, GOES);
-        }
     }
 
     @AfterBatch(batch = "rock_orphan_stays")
     public static void afterStays(ServerLevel level) {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (space != null) {
-            tidy(space, STAYS);
+            tidy(space);
         }
     }
 }

@@ -20,8 +20,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * A level's discovery clock, saved with the level: each entry's next start (game time), the runs under way, and the rocks an ended run
- * could not find because Sable had put them away with their chunk ({@link Orphan}), each finished as its run would have when it loads
- * again ({@link RockBodies#finishOrphans}). An id no pack has any more keeps its row as saved, and is never started (CLAUDE.md,
+ * could not find because Sable had put them away with their chunk ({@link Orphan}), each kept as a drifting rock when it loads again
+ * ({@link RockBodies#finishOrphans}). An id no pack has any more keeps its row as saved, and is never started (CLAUDE.md,
  * extensibility rule 9); should the pack come back, its row counts on.
  */
 public final class DiscoveryClock extends SavedData {
@@ -31,13 +31,12 @@ public final class DiscoveryClock extends SavedData {
     public static final int MOST_ORPHANS = 1024;
 
     /**
-     * A rock of an ended run (a comet's head, a shower's rock) that was not loaded when the run ended: the Sable id of its body, and how
-     * near a player must be when it loads again for it to stay, as a drifting rock, rather than be removed (the run's {@code keep_within}).
+     * A rock of an ended run (a comet's head, a shower's rock) that was not loaded when the run ended: the Sable id of its body. When it
+     * loads again it is kept, renamed a drifting rock, never removed (n1220b-q-orphan-load-rule).
      */
-    public record Orphan(UUID ship, double keepWithin) {
+    public record Orphan(UUID ship) {
         public static final Codec<Orphan> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                UUIDUtil.STRING_CODEC.fieldOf("ship").forGetter(Orphan::ship),
-                Codec.DOUBLE.fieldOf("keep_within").forGetter(Orphan::keepWithin)
+                UUIDUtil.STRING_CODEC.fieldOf("ship").forGetter(Orphan::ship)
         ).apply(instance, Orphan::new));
     }
 
@@ -103,11 +102,11 @@ public final class DiscoveryClock extends SavedData {
      * Keeps {@code ship}, a rock its run could not find as it ended, until it loads; once only (a second call keeps the first row). Past
      * {@link #MOST_ORPHANS} the oldest is let go.
      */
-    public void orphan(UUID ship, double keepWithin) {
+    public void orphan(UUID ship) {
         if (orphans.stream().anyMatch(row -> row.ship().equals(ship))) {
             return;
         }
-        orphans.add(new Orphan(ship, keepWithin));
+        orphans.add(new Orphan(ship));
         while (orphans.size() > MOST_ORPHANS) {
             orphans.remove(0);
         }
