@@ -112,24 +112,35 @@ public final class RecipeRows {
     }
 
     /**
-     * Where a searched list puts a row, lower first: 0 when the typed text is a whole word of the row's name (or all of it), 1 when it is
-     * only part of a word, or nothing was typed. Both in lower case. The Fabricator sorts by this before "can make it" (replay of
-     * 2026-11-24, n1124f-fab-search-whole-word): "press" listed five wooden Pressure Plates the body could make and no Mechanical Press,
-     * which it could not make yet and so sat under the list's five rows.
+     * Where a searched list puts a row, lower first, both texts in lower case: 0 when the name is the typed text, 1 when the name starts
+     * with it as whole words, 2 when it is a whole word elsewhere in the name, 3 when the name starts with it as part of a word, 4 for any
+     * other match, or when nothing was typed (so an empty search keeps the list's own order). The Fabricator sorts by this before "can make
+     * it". Replay of 2026-11-24 (n1124f-fab-search-whole-word): "press" listed five wooden Pressure Plates the body could make and no
+     * Mechanical Press. Survival playthrough of 2026-12-20 (n1220c-da-fab-search-exact-first): "shaft" put Shaft fourth, under Auger
+     * Shaft and Gantry Shaft, and "iron nugget" put Cast Iron Nugget over Iron Nugget.
      */
     public static int searchRank(String name, String typed) {
         if (typed.isEmpty()) {
-            return 1;
+            return 4;
         }
+        if (name.equals(typed)) {
+            return 0;
+        }
+        int rank = 4;
         for (int at = name.indexOf(typed); at >= 0; at = name.indexOf(typed, at + 1)) {
             int end = at + typed.length();
             boolean starts = at == 0 || !Character.isLetterOrDigit(name.charAt(at - 1));
             boolean ends = end == name.length() || !Character.isLetterOrDigit(name.charAt(end));
+            if (at == 0 && ends) {
+                return 1;
+            }
             if (starts && ends) {
-                return 0;
+                rank = 2;
+            } else if (at == 0) {
+                rank = Math.min(rank, 3);
             }
         }
-        return 1;
+        return rank;
     }
 
     /**

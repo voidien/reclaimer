@@ -629,7 +629,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     }
 
     /**
-     * The list as the search box filters it: a name with the typed text as a whole word first ({@link RecipeRows#searchRank}), then what
+     * The list as the search box filters it: the name that is the typed text first, then names starting with it, then names with it as a
+     * whole word ({@link RecipeRows#searchRank}), then what
      * the body can make, then by name. A row the keyboard is on keeps its recipe: when
      * a job queued from it changes what the body can afford, the list scrolls and the focus moves with that recipe, so a second Enter
      * makes the same thing again.

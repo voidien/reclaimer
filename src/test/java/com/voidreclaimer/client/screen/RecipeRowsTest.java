@@ -181,16 +181,43 @@ class RecipeRowsTest {
     /** A searched Fabricator list puts a whole-word match first: "press" finds the Mechanical Press before five Pressure Plates. */
     @Test
     void aWholeWordMatchRanksFirst() {
-        assertEquals(0, RecipeRows.searchRank("mechanical press", "press"), "the press is not a whole-word match for press");
-        assertEquals(1, RecipeRows.searchRank("oak pressure plate", "press"), "a pressure plate ranks with the press");
-        assertEquals(0, RecipeRows.searchRank("press", "press"), "the whole name is not a whole-word match");
+        assertEquals(2, RecipeRows.searchRank("mechanical press", "press"), "the press is not a whole-word match for press");
+        assertEquals(4, RecipeRows.searchRank("oak pressure plate", "press"), "a pressure plate ranks with the press");
+        assertEquals(0, RecipeRows.searchRank("press", "press"), "the whole name is not the name");
         assertEquals(0, RecipeRows.searchRank("andesite alloy", "andesite alloy"), "two words typed are not matched whole");
-        assertEquals(0, RecipeRows.searchRank("micro-alloy sheet", "alloy"), "a word after a hyphen is not whole");
-        assertEquals(0, RecipeRows.searchRank("compressor press", "press"), "a later whole word was missed after a part-word match");
-        assertEquals(1, RecipeRows.searchRank("mechanical press", "pres"), "part of a word ranks as a whole word");
-        assertEquals(1, RecipeRows.searchRank("mechanical press", ""), "an empty search ranks rows apart");
+        assertEquals(2, RecipeRows.searchRank("micro-alloy sheet", "alloy"), "a word after a hyphen is not whole");
+        assertEquals(2, RecipeRows.searchRank("compressor press", "press"), "a later whole word was missed after a part-word match");
+        assertEquals(4, RecipeRows.searchRank("mechanical press", "pres"), "part of a word inside ranks as a whole word");
+        assertEquals(4, RecipeRows.searchRank("mechanical press", ""), "an empty search ranks rows apart");
         List<String> names = new java.util.ArrayList<>(List.of("oak pressure plate", "mechanical press", "birch pressure plate"));
         names.sort(java.util.Comparator.<String>comparingInt(name -> RecipeRows.searchRank(name, "press")).thenComparing(name -> name));
         assertEquals(List.of("mechanical press", "birch pressure plate", "oak pressure plate"), names);
+    }
+
+    /**
+     * The name that is the search comes first, then names starting with it, then the rest, each group in its old order (playthrough of
+     * 2026-12-20, n1220c-da-fab-search-exact-first): "shaft" put Shaft fourth and "iron nugget" put Cast Iron Nugget first.
+     */
+    @Test
+    void theNameThatIsTheSearchRanksFirst() {
+        assertEquals(1, RecipeRows.searchRank("shaft x", "shaft"), "a name starting with the whole word does not rank next");
+        assertEquals(1, RecipeRows.searchRank("iron nugget block", "iron nugget"), "a name starting with two whole words does not rank next");
+        assertEquals(3, RecipeRows.searchRank("shafting", "shaft"), "a name starting with part of a word ranks with whole words");
+        assertEquals(List.of("shaft", "auger shaft", "gantry shaft"),
+                searched(List.of("auger shaft", "gantry shaft", "shaft"), "shaft"), "Shaft was not first for shaft");
+        assertEquals(List.of("iron nugget", "cast iron nugget"),
+                searched(List.of("cast iron nugget", "iron nugget"), "iron nugget"), "Iron Nugget was not first for iron nugget");
+        assertEquals(List.of("shaft", "shaft gear", "auger shaft", "gantry shaft", "shafting", "camshafts"),
+                searched(List.of("camshafts", "auger shaft", "shafting", "shaft gear", "gantry shaft", "shaft"), "shaft"),
+                "the groups are out of order, or a group lost its old order");
+        List<String> old = List.of("gantry shaft", "shaft", "auger shaft", "cast iron nugget");
+        assertEquals(old, searched(old, ""), "an empty search changed the order");
+    }
+
+    /** The rows a search keeps, sorted by {@link RecipeRows#searchRank} alone, a stable sort, as the Fabricator's sort does first. */
+    private static List<String> searched(List<String> rows, String typed) {
+        List<String> kept = new java.util.ArrayList<>(rows.stream().filter(name -> name.contains(typed)).toList());
+        kept.sort(java.util.Comparator.comparingInt(name -> RecipeRows.searchRank(name, typed)));
+        return kept;
     }
 }
