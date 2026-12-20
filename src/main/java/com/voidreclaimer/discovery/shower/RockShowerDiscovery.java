@@ -38,7 +38,8 @@ import net.minecraft.world.phys.Vec3;
  * forms where its line is now once a player who may see the shower is within {@code approach} of it, as a comet's head does: a rough ball
  * ({@link CometHead#blob}) of {@code rock} with about {@code ore_share} of its blocks one ore of the block tag {@code ores}, lifted into a
  * Sable body named {@link #NAME} at its line's velocity. When the run is over each rock with nobody within {@code keep_within} (and no Mag
- * Clamp on it) is removed; the others stay as drifting rocks.
+ * Clamp on it) is removed; the others stay as drifting rocks. A rock Sable has put away with its chunk then is kept as a drifting rock when
+ * it loads again ({@link RockBodies#finishOrphans}).
  *
  * @param countMin   the fewest rocks
  * @param countMax   the most rocks
@@ -189,8 +190,17 @@ public record RockShowerDiscovery(int countMin, int countMax, double radiusMin, 
 
     @Override
     public void end(ServerLevel level, DiscoveryRun run, Discovery entry) {
-        for (ServerSubLevel ship : rocks(level, run)) {
-            RockBodies.finish(level, ship, keepWithin);
+        CompoundTag made = run.state().getCompound(ROCKS);
+        for (String key : made.getAllKeys()) {
+            if (!made.hasUUID(key)) {
+                continue;
+            }
+            ServerSubLevel ship = RockBodies.find(level, made.getUUID(key));
+            if (ship != null) {
+                RockBodies.finish(level, ship, keepWithin);
+            } else {
+                RockBodies.orphan(level, made.getUUID(key)); // Put away with its chunk: kept as a drifting rock when it loads.
+            }
         }
     }
 }

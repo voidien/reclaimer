@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  * within {@code approach} of the path's point now and that place is loaded and empty, a rough ball of packed and blue ice
  * ({@link CometHead#blob}) is set there and lifted into a Sable body named {@link #NAME}, moving at the path's velocity with a slow tumble.
  * When the comet's time is over its head is removed, unless a player is within {@code keep_within} or a Mag Clamp holds it: then it stays,
- * a drifting rock.
+ * a drifting rock. A head Sable has put away with its chunk then is kept as a drifting rock when it loads again ({@link RockBodies#finishOrphans}).
  *
  * @param speed      blocks a second along the path
  * @param nearest    the pass's nearest point to the planning player, at mid-pass, at least this far
@@ -122,9 +122,13 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
 
     @Override
     public void end(ServerLevel level, DiscoveryRun run, Discovery entry) {
+        if (!run.state().hasUUID(HEAD)) {
+            return; // Never formed.
+        }
         ServerSubLevel ship = head(level, run);
         if (ship == null) {
-            return; // Never formed, or put away with its chunk: then it stays where it was left (docs/known-issues).
+            RockBodies.orphan(level, run.state().getUUID(HEAD)); // Put away with its chunk: kept as a drifting rock when it loads.
+            return;
         }
         RockBodies.finish(level, ship, keepWithin);
     }
