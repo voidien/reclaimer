@@ -20,6 +20,8 @@ Not seen in a client: the rocks (stone and ore balls drifting at 2 blocks a seco
 
 CC: none (no block or item).
 
+Old wording: none.
+
 ## Decisions pending (for the owner)
 - (n1219d-q-shower-count) A rock shower has 6 to 12 rocks; `count_min` and `count_max` (`rock-shower`).
 - (n1219d-q-shower-size) Each rock is a rough ball of radius 1.5 to 3 blocks (about 15 to 110 blocks); `radius_min` and `radius_max` (`rock-shower`).
