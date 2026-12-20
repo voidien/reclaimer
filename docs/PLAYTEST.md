@@ -28,7 +28,7 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 ## 1. Spawn and flight
 - [ ] A new world puts you in deep space: black sky, stars, a small distant sun, no gravity, no hunger bar (an energy bar sits in its place).
 - [ ] WASD thrust along where you look, Space and Shift go up and down. Top speed is about 10 m/s for the starter drone. With the dampener on (Z) you stop when you let go; off, you drift.
-- [ ] Drifting through space shows specks streaking past; speed and dampener state show right of the hotbar.
+- [ ] Drifting through space shows specks streaking past; speed and dampener state show in the bottom-left cluster once the HUD Link is installed (before it, only warnings show).
 - [ ] You look like a small probe-like drone in third person (F5), brighter than pure black.
 - [ ] Energy slowly charges in sunlight and drops with thrust. At 0 you are in low power: thrusters offline, no damage.
 - **Skip:** `/void_reclaimer energy set @s 100`.
@@ -41,7 +41,7 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 ## 3. Replicator and the first body parts
 - [ ] **R** opens the Replicator; the game keeps running. Tabs: Tools, Modules, Parts, Blocks, Raw, Logs, Body. Locked recipes show `???` and a hint.
 - [ ] Awakening is granted at once (Scaffold, Dust Sensor, Thruster Mk I, Rotor Arm). **First Dust** appears with the first dust and unlocks the Drone Kit, Core Mk I, tools and the four Raw recipes.
-- [ ] Queue a **Drone Kit** (40 metallic, 20 silicate, 80 s). Dust is taken when queued; cancelling refunds it. A finished job lands in the inventory (or the buffer; "Collect output").
+- [ ] You start as a Drone (Body tab: Drone, every section installed), so no kit comes first. Queue a job such as the Dust Sensor. Dust is taken when queued; cancelling refunds it. A finished job lands in the inventory (or the buffer; "Collect output").
 - [ ] Body tab: install parts from the inventory; wrong ones are dimmed with a reason. Check locked inventory rows grey out and storage pods unlock more.
 - [ ] Craft a **Dust Sensor** and install it in a sensor slot: readout inside a cloud, **B** pulse (5 energy, 10 s cooldown), **N** scanner mesh.
 - [ ] Jobs pause in low power.
@@ -52,7 +52,7 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 - [ ] **Nanite Swarm** (tool module, empty hand): right-click builds the offhand block or Scaffold in empty space ahead; sneak + scroll changes range (outline shown). Costs energy.
 - [ ] **Salvage Tool** breaks Scaffold, Tether Anchor and Backup Core with no drop and refunds dust.
 - [ ] **Tether Anchor**: right-click to clip; you drift up to 16 blocks then get pulled back. Hold **G** to recall (long hold teleports for 25 energy, 60 s cooldown).
-- [ ] **Backup Core** (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; "DROPS" marker points at your items. Two dust kinds reach **Diversified** (Solar Core, Electrolyzer, Spinner, Cloud Siphon).
+- [ ] **Backup Core** (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; the "WRECK n b" marker points at your items once the HUD Link is installed. Two dust kinds reach **Diversified** (Solar Core, Electrolyzer, Spinner, Cloud Siphon).
 - **Skip:** `milestone grant @s void_reclaimer:first_structure` and `diversified`.
 
 ## 5. Asteroids and the Mech
