@@ -21,6 +21,8 @@ public final class DustKinds {
     public static final ResourceLocation SILICATE = VoidReclaimer.id("silicate");
     public static final ResourceLocation ICE = VoidReclaimer.id("ice");
     public static final ResourceLocation CARBON = VoidReclaimer.id("carbon");
+    /** Comet Dust: only a comet's tail carries it, so it has no weight in generated clouds (docs/design/world-and-dust.md, "Exploration"). */
+    public static final ResourceLocation COMET = VoidReclaimer.id("comet");
 
     /** The built-in kinds, exactly as datagen writes them; also used by unit tests. */
     public static final Map<ResourceLocation, DustKind> BUILTIN = builtin();
@@ -142,6 +144,26 @@ public final class DustKinds {
         return weight <= 0 ? 0 : (int) Math.max(1, Math.round(total / weight));
     }
 
+    /**
+     * The kinds the dust meter shows a row for, in their order: every kind found in generated clouds, and a kind in none of them (Comet Dust,
+     * a datapack's weight-0 kind) only while some is held, so the meter does not name a dust before the player has met it. The same list
+     * when nothing is left out.
+     */
+    public static List<Entry> shown(List<Entry> kinds, DustData held) {
+        boolean all = true;
+        for (Entry entry : kinds) {
+            if (!meterRow(entry, held)) {
+                all = false;
+                break;
+            }
+        }
+        return all ? kinds : kinds.stream().filter(entry -> meterRow(entry, held)).toList();
+    }
+
+    private static boolean meterRow(Entry entry, DustData held) {
+        return entry.kind().cloudWeight() > 0 || held.get(entry.id()) > 0f;
+    }
+
     @Nullable
     public static DustKind get(RegistryAccess access, ResourceLocation id) {
         return access.registry(VoidReclaimerRegistries.DUST_KIND).map(registry -> registry.get(id)).orElse(null);
@@ -170,6 +192,7 @@ public final class DustKinds {
         map.put(SILICATE, new DustKind(0xD9B38C, 0.35, 1, icon(SILICATE)));
         map.put(ICE, new DustKind(0x9FE3FF, 0.20, 2, icon(ICE)));
         map.put(CARBON, new DustKind(0x6E6A80, 0.15, 3, icon(CARBON)));
+        map.put(COMET, new DustKind(0xE6B8FF, 0.0, 4, icon(COMET)));
         return Map.copyOf(map);
     }
 }
