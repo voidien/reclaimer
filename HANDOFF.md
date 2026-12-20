@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-18.
+Last updated 2026-12-20.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -17,6 +17,7 @@ Last updated 2026-12-18.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
 - **A guest back aboard an orbiting vessel (2026-12-12):** built through `rejoin-dampener-frame`, `rejoin-holdack` and `rejoin-disarm` (2026-12-19); left: the known issues `rejoin-quiet-past-frame-range`, `rejoin-standing-guest-stale-place` and `rejoin-server-gravity-between-packets` (state: `docs/history/handoff-built-2026-12-12.md`).
 - **The display scene API (the owner, 2026-12-15):** the Mk II's `ar` global became one `display` API over monitors, Holo Projectors, the 2D HUD and the Mk II's AR; all 17 calls answered (https://claude.ai/artifact/BHeUixwEGwLvmxtFed9DaT); the design: `docs/design/ui.md`, "Display scene API". PR plan built through `ar-mesh` (12-18; ui.md's Built paragraphs); follow-ups: rows n1217p-idea-mirror-monitors, n1217r-idea-ghost-buffer, n1218c-idea-mesh-buffer.
+- **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
 - **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen: `python3 tools/ci_gh.py` reads it (`docs/testing.md`, "CI"). The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
 
