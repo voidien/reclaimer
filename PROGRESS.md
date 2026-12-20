@@ -159,6 +159,7 @@ From the agents' reads; none built.
 - (n1204q-i-ship-area-word-suggest) **The warning could offer the title already reworded** ("Ships, the helm ..." for "the Helm walks ...") by using the matcher's keyword scoring, so the fix is a copy and paste on a phone.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
+- (n1220a-idea-remote-thrust-pose) **Another player's thrust animation from what the server shows.** `BodyAnimatable.thrusting` counts any steady motion of another player as thrust, since its keys were not known; `SHOWN_THRUST` now says them, so a drifting player would stop playing its thrust pose, and its model, trail and sound would agree. Small, client-only (the reviewer's idea, `remote-thrust`).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -361,6 +362,10 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1219d-da-rogue-wreck-test-pack) The GameTest pack replaces the built-in rogue wreck with a copy that comes only by command (`every_seconds` 0, listed in `GameTestPackShadowsTest`), as the comet, rock shower, bloom and surfacing copies do, so no scheduled wreck lands in another test's area.
 - (n1220a-da-look-window-corner) The test client's window is moved to the screen's corner as it starts, since Xvfb 26 maps it 152 px down (`look-window-corner`).
 - (n1220a-da-look-baseline-corner) The look baseline was recorded again from `look-window-corner`, the whole window in every picture; the shifted baseline of 12-20 02:34 is kept aside (`look-window-corner`).
+- (n1220a-da-ccrun-sextants) `quick.sh ccrun` prints CC's drawing characters as Unicode sextants and its other bytes as ISO-8859-1, through `tools/client-test/cc_text.py` (`ccrun-drawing-chars`).
+- (n1220a-da-look-jade-state) `look_goggles off` presses Jade's toggle only while `jade.json` says the panel shows, so a look leaves it as it found it (`look-jade-state`).
+- (n1220a-da-remote-thrust) Another player's thrusters show their trail, from the body's middle, and play their thruster sound, heard to about 16 blocks; protocol 21, so the play-test pack needs a rebuild to carry it (`remote-thrust`).
+- (n1220a-q-rock-orphans-saved) Orphan comet heads and shower rocks are left as they are until the owner says whether the saved discovery clock may keep their ids to finish them when they load (`rock-orphans-note`).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9605,6 +9610,62 @@ Tests: none new (a shell placement; the record's pictures are the check). Seen: 
 Client look: the codex look, old and new side by side: the old one 152 px low with its bottom cut off, the new one whole.
 
 Old wording: none.
+
+## Tooling: ccrun-drawing-chars, CC's drawing characters read right in `quick.sh ccrun` (2026-12-20)
+The known issue `quick-ccrun`: `quick.sh ccrun` printed what a CC computer showed as CC's own bytes, so the frame round an error's source line (CC's drawing characters, 128 to 159) came out as odd marks in a terminal.
+
+- `tools/client-test/cc_text.py FILE`: prints a file a CC computer wrote as UTF-8: 160 to 255 as ISO-8859-1, 128 to 159 as the Unicode sextant with the same cells lit (U+1FB00 on, the left half as U+258C, an empty cell as a space). `quick.sh ccrun` prints `/vrrun.out` through it.
+- `docs/debug-commands.md`, the `ccrun` row, names it. Deleted `docs/known-issues/quick-ccrun.md`.
+
+Tests: `tools/test_quick_ccrun.py`: `test_cc_drawing_characters_print_as_the_sextants_with_the_same_cells_lit` (raw bytes through `quick.sh ccrun`) and `test_every_drawing_character_is_the_unicode_block_with_its_cells` (all 32 by their Unicode names, and the bounds 128 and 159).
+
+Faults caught (`tools/fault.py`, 3 of 3, `tool python3 tools/test_quick_ccrun.py`): `ccrun` printing with `cat` again; the sextants not skipping the left half; byte 159 left out (missed at first; the test now reads 159 too and catches it).
+
+Not seen in a client: the tool's test runs `quick.sh ccrun` against a stand-in computer; the mapping is checked against Python's Unicode names (16.0). Whether a terminal font draws the sextants is the terminal's.
+
+Known issues: none.
+
+## Tooling: look-jade-state, a look leaves Jade's panel as it found it (2026-12-20)
+The known issue `look-scene-camera`: `look_goggles off` (and `look_scene`, which calls it) hid Jade's panel by pressing its show-overlay key, a toggle, so a look that started with the panel already hidden turned it on for its shots.
+
+- `tools/client-test/look_lib.sh`: `look_jade_shown` reads Jade's saved config (`LOOK_JADE_JSON`, else `run/config/jade/jade.json`; Jade's toggle saves it, read in its `JadeClient` key handling): the panel shows unless `general.displayTooltip` is false, and the key does anything only in the `TOGGLE` display mode. `look_goggles off` presses the key only when the panel shows; `on` presses it back only if `off` did, as before. No file is Jade's default, shown.
+- `tools/verify.sh` runs the new `tools/test_look_goggles.py` when `look_lib` changes, and `tools/test_quick_ccrun.py` when `cc_text.py` changes too (missed by `ccrun-drawing-chars`).
+
+Tests: `tools/test_look_goggles.py` (a shown panel pressed off and back on with the goggle lines hidden; a hidden panel left alone; no file pressed as shown; a mode with no toggle pressed nothing).
+
+Faults caught (`tools/fault.py`, 3 of 3, `tool python3 tools/test_look_goggles.py`): the key pressed whatever the file says; the display mode not read; no file read as hidden.
+
+Not seen in a client: the test runs `look_goggles` against a stand-in `quick.sh`; that Jade saves its toggle to `jade.json` was read from its `JadeClient` (`JsonConfig.save` after `setDisplayTooltip`), not watched.
+
+Known issues: none.
+
+## Flight: remote-thrust, another player's thrusters show their trail and make their sound (2026-12-20)
+The known issue L14 (thruster trails drawn only for the local player), also named in `docs/PLAYTEST.md` §9d ("another player's thrusters show no exhaust trail and make no sound"). Flight runs on each player's own client, and another client knew neither its keys nor whether its thrusters may fire: energy and the thruster switch are synced to their owner alone.
+
+- `flight/ShownThrust`: each server tick, a player's direction keys while its thrusters are active and powered (`ThrusterFlight.isActive`, `Energy.canPowerSystems`), else none, go into the new transient attachment `ModAttachments.SHOWN_THRUST`, set only when it changes. It syncs to everyone who sees the player but the player itself (`ShownThrust.sendsTo`), so the owner's own keys are never overwritten by a late echo.
+- `FlightInput.keysOnly()`: the six direction keys without the engaged, boost and speed-limit flags, so a flag alone sends nothing.
+- `client/render/body/RemoteExhaust`, from `ClientBodyController`'s tick: for each other player in the level showing thrust, the trail (its cosmetic trail, when it has a thruster fitted) from the middle of its body against the thrust, along that body's heading with its roll as the server heard it (`BodyTurning.of`, from the synced `BODY_HEARD`; the thruster mounts are probed only for the local player's model), and `client/sound/RemoteThrusterSound`, the thruster loop where that player is, fading in and out as the local one does, heard to about 16 blocks (linear attenuation at volume 0.35) from the body's middle. No sound starts while the master, players or thruster volume is 0, a sound is let go only once it stops itself, and the list is emptied when the world changes or the client leaves it. `ClientBodyController.puff` is the trail's particle step, shared by both.
+- `ModPayloads.PROTOCOL_VERSION` 20 to 21: a client without the new attachment cannot read its sync. The play-test pack from 59246670b keeps protocol 20 and the old behaviour; `docs/PLAYTEST.md` §9d says so.
+- Deleted `docs/known-issues/L14.md`. `docs/design/body.md`'s cosmetics line names the remote trail.
+
+Tests: `ShownThrustGameTests.othersAreShownTheKeysAPlayerThrustsWith` (end to end through the attachment sync, as `WallPinGameTests` reads it: a watcher tracking the player is sent the keys without the flags once, again nothing while they stay the same, then none after letting go; the player is sent nothing) and `keysThatFireNoThrusterShowNothing` (low power, thrusters switched off, then shown again); `FlightInputTest.keysOnlyKeepsTheDirectionKeysAndDropsTheFlags`.
+
+Faults caught (`tools/fault.py`, 5 of 5, `main ShownThrust`): the active-thrusters check dropped; the power check dropped; `sendsTo` true for the player itself; the attachment never set; `keysOnly` keeping the flags. After the reviewer's fixes the end-to-end test caught 3 of 3 more: the sync sent to the player alone (`holder == to`); `sendsTo` always true (its own keys sent back); the change check dropped (the same keys sent every tick).
+
+Client look (`reclaimer-audit/explore-1219c/look-remote-thrust.sh`, two clients: the test client hosting a LAN game as Dev, a second client as Tester2 put 10 blocks in front of it; shots `reclaimer-w55/build/client-shots/remote-thrust-*`): with Tester2 holding Space and Dev idle, Dev's screen showed the subtitle "Thrusters fire" (subtitles on for the look), absent in the shot before, and a faint line of trail dots under Tester2 as it rose. The trail is small at that distance; its colour and size are the local trail's.
+
+Reviewer (rule 9, networking; checked against the NeoForge 21.1.265 sources: the sync reaches a late tracker through `sendPairingData`, and the client calls are safe on a remote player): two must-fixes, both fixed in the branch: (1) with the players volume at 0 the engine silences a started sound without stopping it, so dropping sounds the engine no longer played started a new instance every tick, each left ticking until the next world change (now: let go only when stopped, none started at a volume of 0, the list emptied with the world); (2) the GameTests could not catch a broken sync registration or a sync every tick (now end to end). Minor ones fixed: the trail now follows the body's heard roll (the known issue's roll half is gone); the sound is at the body's middle; the list no longer keeps the last world after leaving it. Left as it was: the local trail does not check power while the remote one does, so in low power the owner sees its own trail and others see none (older than this branch).
+
+Known issues: the remote trail comes from the body's middle, not its thrusters' mounts. A remote thruster sound silenced by a volume turned to 0 mid-thrust stays silent until that player lets go and thrusts again.
+
+## Docs: rock-orphans-note, the orphan rocks' fix waits on the owner (2026-12-20)
+The known issue of comet heads and shower rocks left behind when their chunk was put away at a run's end (`comet-head`, `rock-shower`) now says what was tried and what waits.
+
+- `docs/known-issues/comet-head-unloaded-at-end.md`: a sweep in `DiscoveryTicker.second` finishing any loaded `comet_head` or `shower_rock` ship no run names was tried and dropped, because `CometHeadGameTests` and `RockShowerGameTests` make runs outside the clock and the sweep would touch their rocks mid-test; the fix that holds saves the unfound ids in `DiscoveryClock`, saved data, so it is the owner's question (`n1220a-q-rock-orphans-saved`, Build it recommended).
+
+Tests: none; a docs change (the known-issues list is rebuilt by `tools/known_issues.py`).
+
+Known issues: unchanged, still open.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
