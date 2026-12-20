@@ -17,6 +17,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUICK = os.path.join(HERE, 'client-test', 'quick.sh')
 RUNNER = os.path.join(HERE, 'client-test', 'vrrun.lua')
+CC_TEXT = os.path.join(HERE, 'client-test', 'cc_text.py')
 COMPUTERS = os.path.join('run', 'saves', 'vrtest', 'computercraft', 'computer')
 
 # xt.py as computer 7's shell: `type "mkdir X"` makes X in its folder; `type` refuses a text with a tab (as the real one refuses what it
@@ -35,8 +36,14 @@ if sys.argv[1] == 'type':
 elif sys.argv[1:] == ['key', 'Return'] and open('typed.txt').read().startswith('vrrun '):
     run = os.environ.get('FAKE_RUN', 'ok')
     where = os.path.join(%r, os.environ.get('VR_CC_ID') or '7')
-    with open(os.path.join(where, 'vrrun.out'), 'w') as out:
-        out.write('ran ' + open('typed.txt').read()[6:] + '\\n' + ('No such program' if run == 'failed' else 'second line'))
+    if run == 'frame':
+        # CC's own bytes: two drawing characters (128 + 12 and 128 + 28), a word and an ISO-8859-1 e acute.
+        with open(os.path.join(where, 'vrrun.out'), 'wb') as out:
+            out.write(b'\\x8c\\x9c bad\\xe9\\n')
+        run = 'ok'
+    else:
+        with open(os.path.join(where, 'vrrun.out'), 'w') as out:
+            out.write('ran ' + open('typed.txt').read()[6:] + '\\n' + ('No such program' if run == 'failed' else 'second line'))
     if run != 'hang':
         with open(os.path.join(where, 'vrrun.done'), 'w') as done:
             done.write(run)
@@ -57,6 +64,7 @@ def ccrun(*args, env_add=None, stale=False):
         os.makedirs(os.path.join(root, 'tools', 'client-test'))
         shutil.copy(QUICK, os.path.join(root, 'tools', 'client-test', 'quick.sh'))
         shutil.copy(RUNNER, os.path.join(root, 'tools', 'client-test', 'vrrun.lua'))
+        shutil.copy(CC_TEXT, os.path.join(root, 'tools', 'client-test', 'cc_text.py'))
         with open(os.path.join(root, 'tools', 'client-test', 'xt.py'), 'w') as xt:
             xt.write(FAKE_XT)
         os.makedirs(os.path.join(root, COMPUTERS, '3'))
@@ -79,6 +87,24 @@ def ccrun(*args, env_add=None, stale=False):
 
 
 class QuickCcrun(unittest.TestCase):
+    def test_cc_drawing_characters_print_as_the_sextants_with_the_same_cells_lit(self):
+        result, files, calls = ccrun('frame', env_add={'FAKE_RUN': 'frame'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # 12 lights the middle row (cells 3 and 4), 28 the middle row and the bottom left (3, 4 and 5).
+        self.assertEqual(result.stdout, '\U0001FB0B\U0001FB1A bad\u00e9\n')
+
+    def test_every_drawing_character_is_the_unicode_block_with_its_cells(self):
+        import sys
+        import unicodedata
+        sys.path.insert(0, os.path.join(HERE, 'client-test'))
+        import cc_text
+        self.assertEqual(cc_text.drawing(0), ' ')
+        for n in range(1, 32):
+            cells = ''.join(str(k + 1) for k in range(5) if n >> k & 1)
+            want = 'LEFT HALF BLOCK' if cells == '135' else 'BLOCK SEXTANT-' + cells
+            self.assertEqual(unicodedata.name(cc_text.drawing(n)), want, 'drawing character %d' % (128 + n))
+        self.assertEqual(cc_text.cc_text(b'a\xa9\x80\x9f'), 'a\u00a9 \U0001FB1D', 'ISO-8859-1 above 159, plain below 128, 128 and 159 drawn')
+
     def test_a_program_that_ends_well_prints_what_it_showed(self):
         result, files, calls = ccrun('hello', 'a', 'b')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

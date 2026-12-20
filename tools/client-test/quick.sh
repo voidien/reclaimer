@@ -716,7 +716,8 @@ ccrun)
     limit=${VR_CC_WAIT:-30}
     "$ROOT/tools/client-test/quick.sh" wait file "$dir/vrrun.done" "$limit" > /dev/null 2>&1
     waited=$?
-    [ ! -f "$dir/vrrun.out" ] || cat "$dir/vrrun.out"
+    # CC's own bytes, its drawing characters as Unicode (cc_text.py), so a terminal reads them.
+    [ ! -f "$dir/vrrun.out" ] || python3 -I "$ROOT/tools/client-test/cc_text.py" "$dir/vrrun.out"
     [ -z "$(tail -c 1 "$dir/vrrun.out" 2>/dev/null)" ] || echo
     if [ $waited -ne 0 ]; then
         echo "quick.sh ccrun: $1 did not end in ${limit}s (waiting for input or a key? VR_CC_WAIT sets the limit); what it showed so far is above" >&2
