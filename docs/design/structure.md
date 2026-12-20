@@ -50,6 +50,7 @@ src/main/java/com/voidreclaimer/
 ├── starship/                     Test Starship placeholder entity (RD model/animation check), StarshipDrift
 ├── display/                      Holo Projector: HoloDisplay, block and block entity, Readouts, ReadoutKinds
 ├── asteroid/                     Phase 6: AsteroidField/AsteroidBody (pure), AsteroidChunkGenerator, AsteroidBlock, Drilling
+├── discovery/                    things that happen now and then (the clock, the notice type); comet/: a comet's path and head
 ├── machine/                      Phase 7: machine blocks, block entities, menus, transport
 ├── dyson/                        the Dyson Sphere: tiers, the saved satellites and trusses (DysonSphereData), launches
 ├── launch/                       the Launch Complex: the pad (LaunchPad, pure), the Launch Controller, the launch animation

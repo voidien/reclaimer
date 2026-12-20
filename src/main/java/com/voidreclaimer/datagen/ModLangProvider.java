@@ -1611,6 +1611,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.discovery.under", "%s, %s s left");
         add("hud.void_reclaimer.discovery.mark", "%s %s b");
         add("message.void_reclaimer.discovery.notice", "Detected: %s");
+        add("discovery.void_reclaimer.comet", "Comet");
         add("discovery.void_reclaimer.rogue_wreck", "Rogue Wreck");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");

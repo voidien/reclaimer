@@ -3,6 +3,7 @@ package com.voidreclaimer.discovery;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.discovery.DiscoveryType;
+import com.voidreclaimer.discovery.comet.CometDiscovery;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -13,6 +14,8 @@ public final class BuiltinDiscoveryTypes {
     /** Only a line to the players who may see it, as it starts. */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> NOTICE = TYPES.register("notice", () -> new DiscoveryType(NoticeDiscovery.CODEC));
 
+    /** A comet: an ice head on a straight pass, made as a player comes near ({@code discovery/comet/CometDiscovery}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> COMET = TYPES.register("comet", () -> new DiscoveryType(CometDiscovery.CODEC));
     /** A small wreck drifting slowly past, built and lifted into a Sable body once a player comes near its path ({@link RogueWreckDiscovery}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> ROGUE_WRECK = TYPES.register("rogue_wreck", () -> new DiscoveryType(RogueWreckDiscovery.CODEC));
 
