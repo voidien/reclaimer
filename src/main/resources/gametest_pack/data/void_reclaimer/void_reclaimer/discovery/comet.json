@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:comet",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "every_seconds": 0,
+  "jitter": 0.25,
+  "warning_seconds": 300,
+  "duration_seconds": 600,
+  "color": 15120639,
+  "speed": 6.0,
+  "nearest": 200,
+  "farthest": 600,
+  "radius": 4,
+  "approach": 160,
+  "keep_within": 128
+}

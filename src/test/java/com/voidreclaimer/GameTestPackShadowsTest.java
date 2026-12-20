@@ -36,6 +36,8 @@ class GameTestPackShadowsTest {
     private record Shadow(String fingerprint, String why) {}
 
     private static final Map<String, Shadow> LISTED = Map.of(
+            "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("f5498dc0656d",
+                    "every_seconds 0, so a comet comes on the GameTest server only by a test (CometHeadTest holds the rest the same)"),
             "void_reclaimer/void_reclaimer/monolith_shape/monolith.json", new Shadow("bab84d3e5c26",
                     "two one-block layers so a GameTest structure holds a whole Monolith"),
             "void_reclaimer/void_reclaimer/monolith_shape/pylon.json", new Shadow("c8f050b978a9",
