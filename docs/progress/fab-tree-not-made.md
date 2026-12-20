@@ -5,7 +5,7 @@
 - `docs/design/replicator-and-tools.md`, "Trees", says it.
 - The lang was written by hand into `src/generated/.../en_us.json`, in key order, as datagen writes it: a test client held the machine, so `runData` did not run. The next `runData` should leave it as it is.
 - Tests: unit `FabricatorRefusalTest.aTreeShortOfAnItemNoRecipeMakesSaysSoNotTheStar` (the key for a listed item and an unlisted one; the new line names no star, says there is no recipe and keeps the item and count; the old line keeps its star). Faults (`tools/fault.py`, unit, light lane): 2 of 2 caught (the old key for both; the old wording under the new key). `madeHere` reads the recipe manager and has no test of its own; no GameTest ran.
-- Not seen in a client: the spawning session will look at the panel short of Andesite Casing.
+- Client look: in the test client (vrtest arena, a Fabricator set beside the player, a Shaft and a Block of Iron in the inventory, the Mechanical Press starred), a right-click on the press row showed in the tree panel, amber, on four lines inside the panel: "This Fabricator has no recipe for Andesite Casing (1 short): bring it, or make it another way." (shot `build/client-shots/fabnm.png`). The old star line was not looked at again here; its key is unchanged and the unit test keeps it.
 
 ## Decisions pending (for the owner)
 - (n1220c-da-fab-tree-not-made) Decided alone (wording): a Fabricator tree short of an item no recipe in its list makes says "This Fabricator has no recipe for Andesite Casing (4 short): bring it, or make it another way." in place of the star advice; a locked own recipe counts as none. Undo it: say the wording you want.
