@@ -126,6 +126,11 @@ hashes() { find build/classes/java/main -name '*.class' -exec md5sum {} + | LC_A
 # The white "Loading terrain..." line, as a share of the strip of screen it sits in. The screen is built for a 1280x720 window.
 loading_text() { import -window root -crop 260x28+510+207 +repage png:- 2>/dev/null | convert - -threshold 96% -format '%[fx:mean*1000]' info: 2>/dev/null; }
 
+# The game's window at the screen's corner, where every shot and crop expects it: Xvfb 26 (the machine's update of 2026-12-19) maps a new
+# window 152 px down where Xvfb 21 mapped it at 0,0, which pushed the bottom of every shot (the hotbar, the body's cluster, the dust meter)
+# off the screen. With no window manager the move is granted as asked.
+corner_window() { local w; for w in $(xdotool search --onlyvisible --name 'Minecraft' 2>/dev/null); do xdotool windowmove "$w" 0 0 2>/dev/null; done; }
+
 # A picture with many colours and without the loading line: the world is on screen.
 # WAIT_WORLD_SECONDS sets the limit (150); WAIT_WORLD_STRICT=1 makes a world that never settles a failure, not "going on".
 wait_world() {
@@ -142,8 +147,10 @@ wait_world() {
             return 1
         fi
         [ $SECONDS -lt $deadline ] || { echo "no 'joined the game' after $limit s; a first run needs tools/client-test/bootstrap_world.sh" >&2; return 1; }
+        corner_window
         sleep 0.5
     done
+    corner_window
     until [ $SECONDS -ge $deadline ]; do
         colours=$(import -window root -resize 160x90 png:- 2>/dev/null | identify -format '%k' - 2>/dev/null)
         text=$(loading_text)
