@@ -58,6 +58,7 @@ public final class DiscoveryTicker {
         DiscoveryClock clock = DiscoveryClock.of(level);
         if (!Config.DISCOVERY_ENABLED.get()) {
             endAll(level);
+            DiscoverySky.clear(level);
             return;
         }
         long now = level.getGameTime();
@@ -92,6 +93,7 @@ public final class DiscoveryTicker {
                 clock.setDirty();
             }
         }
+        DiscoverySky.update(level, clock);
     }
 
     private static boolean hasClock(ServerLevel level) {
@@ -139,6 +141,7 @@ public final class DiscoveryTicker {
         DiscoveryClock clock = DiscoveryClock.of(level);
         clock.runs.add(started);
         clock.setDirty();
+        DiscoverySky.update(level, clock);
         return Optional.of(started);
     }
 
@@ -162,6 +165,7 @@ public final class DiscoveryTicker {
         clock.setDirty();
         entry.settings().end(level, run, entry);
         NeoForge.EVENT_BUS.post(new DiscoveryEndEvent(level, run, entry));
+        DiscoverySky.update(level, clock);
     }
 
     /** The soonest planned start in {@code level}, by entry id, among the entries still known here. */

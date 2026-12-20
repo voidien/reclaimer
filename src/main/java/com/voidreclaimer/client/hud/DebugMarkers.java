@@ -51,6 +51,8 @@ public final class DebugMarkers {
             new Spot(MarkerShape.GATE, "", 0, -62, true, 700),
             new Spot(MarkerShape.BLACK_HOLE, "", -36, 16, false, 12_400),
             new Spot(MarkerShape.BLACK_HOLE, "", 120, -40, true, 26_000),
+            // A discovery under way: a comet in Comet Dust's violet.
+            new Spot(MarkerShape.DISCOVERY, "", 18, 20, false, 430),
             // A pinned block in view and one far off at the edge (the Control tab's "show on HUD"; one on a moving ship needs a real ship).
             new Spot(MarkerShape.PIN, "", -20, 18, false, 18),
             new Spot(MarkerShape.PIN, "", -110, -30, true, 2400),
@@ -133,6 +135,9 @@ public final class DebugMarkers {
         }
         if (shape == MarkerShape.BURN) {
             return new Look(OrbitBurnLayer.COLOR, Component.translatable("hud.void_reclaimer.orbit_burn.time", "2.1", "3"));
+        }
+        if (shape == MarkerShape.DISCOVERY) {
+            return new Look(0xFFE6B8FF, Component.translatable("hud.void_reclaimer.discovery.mark", Component.literal("Comet"), blocks));
         }
         if (shape == MarkerShape.BLACK_HOLE) {
             return new Look(BlackHoleMarkLayer.COLOUR, Component.translatable("hud.void_reclaimer.black_hole_mark", blocks));

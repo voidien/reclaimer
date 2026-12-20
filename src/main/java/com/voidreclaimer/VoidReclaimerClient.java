@@ -271,6 +271,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.SwarmStatusLayer.ID, com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SwarmStatusLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("black_hole_marks"), com.voidreclaimer.client.hud.BlackHoleMarkLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("discovery_marks"), com.voidreclaimer.client.hud.DiscoveryLayer::render);
         // After the found marks: a full mark of one they show already is only its kind, beside theirs.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("gravimeter"), com.voidreclaimer.client.hud.GravimeterLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("relic_scanner"), com.voidreclaimer.client.hud.RelicScannerLayer::render);

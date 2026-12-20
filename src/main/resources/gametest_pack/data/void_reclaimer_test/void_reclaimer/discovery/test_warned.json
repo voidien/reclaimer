@@ -1,0 +1,9 @@
+{
+  "type": "void_reclaimer:notice",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "every_seconds": 0,
+  "warning_seconds": 60,
+  "duration_seconds": 4,
+  "color": 16711680,
+  "name": {"text": "Test warned"}
+}

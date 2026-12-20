@@ -33,6 +33,14 @@ public record DiscoveryType(MapCodec<? extends Settings> codec) {
             return new CompoundTag();
         }
 
+        /**
+         * Where the run is now, for the HUD's mark and line ({@code discovery/DiscoverySky}), asked once a second while it is under way:
+         * its spot by default; a type whose run moves, such as a comet, says where it has got to.
+         */
+        default Vec3 where(ServerLevel level, DiscoveryRun run, Discovery entry) {
+            return run.spot();
+        }
+
         /** Once a second while the run is under way, after its start and before its end. */
         default void second(ServerLevel level, DiscoveryRun run, Discovery entry) {}
 

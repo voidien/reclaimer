@@ -313,6 +313,12 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.weather.WeatherState.STREAM_CODEC)
                     .build());
 
+    /** A level's discoveries as its clients see them: the ones due soon and the runs under way (discovery-hud). Synced, never saved. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.discovery.DiscoverySky>> DISCOVERY_SKY = ATTACHMENT_TYPES.register("discovery_sky",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.discovery.DiscoverySky.NONE)
+                    .sync(com.voidreclaimer.discovery.DiscoverySky.STREAM_CODEC)
+                    .build());
+
     /** Ruined Earth level only: whether the Climate Shield is up. Saved with the level and synced to every client in it, for the sky. */
     public static final Supplier<AttachmentType<Boolean>> CLIMATE_SHIELD = ATTACHMENT_TYPES.register("climate_shield",
             () -> AttachmentType.builder(() -> false)
