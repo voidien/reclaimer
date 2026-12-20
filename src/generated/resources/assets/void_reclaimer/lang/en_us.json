@@ -592,6 +592,7 @@
   "direction.void_reclaimer.south_west": "south-west",
   "direction.void_reclaimer.west": "west",
   "discovery.void_reclaimer.comet": "Comet",
+  "discovery.void_reclaimer.rock_shower": "Rock shower",
   "dust.void_reclaimer.carbon": "Carbon",
   "dust.void_reclaimer.ice": "Ice",
   "dust.void_reclaimer.metallic": "Metallic",

@@ -1,0 +1,21 @@
+{
+  "type": "void_reclaimer:rock_shower",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "every_seconds": 0,
+  "jitter": 0.5,
+  "warning_seconds": 300,
+  "duration_seconds": 600,
+  "color": 13148272,
+  "count_min": 6,
+  "count_max": 12,
+  "radius_min": 1.5,
+  "radius_max": 3.0,
+  "rock": "void_reclaimer:asteroid_silicate",
+  "ores": "void_reclaimer:asteroid_ores",
+  "ore_share": 0.15,
+  "distance": 96,
+  "spread": 32,
+  "speed": 2.0,
+  "approach": 160,
+  "keep_within": 128
+}

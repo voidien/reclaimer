@@ -10,24 +10,16 @@ import com.voidreclaimer.api.discovery.DiscoveryType;
 import com.voidreclaimer.asteroid.DriftingRocks;
 import com.voidreclaimer.discovery.BuiltinDiscoveryTypes;
 import com.voidreclaimer.discovery.DiscoveryTicker;
-import com.voidreclaimer.ship.MagClamps;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import com.voidreclaimer.discovery.RockBodies;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
-import org.joml.Vector3dc;
 
 /**
  * The {@code comet} type (docs/design/world-and-dust.md, "Exploration: discoveries", item 6): a pass along a {@link CometPath} planned from
@@ -102,43 +94,13 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
     /** Sets the head's ice round {@code middle} and lifts it; null, with nothing left in the world, if the place is not loaded and empty or Sable made no ship. */
     @Nullable
     ServerSubLevel form(ServerLevel level, BlockPos middle, CometPath path, long seed) {
-        int reach = CometHead.reach(radius);
-        BlockPos low = middle.offset(-reach, -reach, -reach);
-        BlockPos high = middle.offset(reach, reach, reach);
-        if (level.isOutsideBuildHeight(low) || level.isOutsideBuildHeight(high) || !level.hasChunksAt(low, high)) {
-            return null;
-        }
-        List<BlockPos> offsets = CometHead.blob(radius, seed);
-        List<BlockPos> blocks = new ArrayList<>(offsets.size());
-        for (BlockPos offset : offsets) {
-            BlockPos pos = middle.offset(offset);
-            if (!level.getBlockState(pos).isAir()) {
-                return null; // Never set over anything: it waits for the path to move on.
-            }
-            blocks.add(pos);
-        }
-        for (int i = 0; i < blocks.size(); i++) {
-            level.setBlock(blocks.get(i), (CometHead.blue(offsets.get(i), seed) ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState(), 3);
-        }
-        ServerSubLevel ship = DriftingRocks.lift(level, blocks, motion(path, seed));
-        if (ship == null) {
-            blocks.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3));
-            return null;
-        }
-        ship.setName(NAME);
-        return ship;
+        return RockBodies.form(level, middle, CometHead.blob(radius, seed),
+                offset -> (CometHead.blue(offset, seed) ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState(), motion(path, seed), NAME);
     }
 
     /** The head's push, the path's velocity in blocks a second, and its tumble, up to {@link #MOST_TUMBLE} about a way set by {@code seed}. */
     static DriftingRocks.Motion motion(CometPath path, long seed) {
-        Vec3 velocity = path.velocity().scale(20.0);
-        RandomSource random = RandomSource.create(seed ^ TUMBLE_SALT);
-        double y = random.nextDouble() * 2.0 - 1.0;
-        double angle = random.nextDouble() * Math.PI * 2.0;
-        double ring = Math.sqrt(1.0 - y * y);
-        double tumble = random.nextDouble() * MOST_TUMBLE;
-        return new DriftingRocks.Motion(new Vector3d(velocity.x, velocity.y, velocity.z),
-                new Vector3d(ring * Math.cos(angle), y, ring * Math.sin(angle)).mul(tumble));
+        return RockBodies.motion(path.velocity().scale(20.0), seed ^ TUMBLE_SALT, MOST_TUMBLE);
     }
 
     @Override
@@ -161,11 +123,7 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
         if (ship == null) {
             return; // Never formed, or put away with its chunk: then it stays where it was left (docs/known-issues).
         }
-        if (MagClamps.isHeld(ship.getUniqueId()) || CometHead.stays(position(ship), everyone(level), keepWithin)) {
-            ship.setName(DriftingRocks.NAME);
-        } else {
-            SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-        }
+        RockBodies.finish(level, ship, keepWithin);
     }
 
     /** The run's head, if it formed and is loaded here now. */
@@ -174,12 +132,7 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
         if (!run.state().hasUUID(HEAD)) {
             return null;
         }
-        UUID id = run.state().getUUID(HEAD);
-        SubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container != null && container.getSubLevel(id) instanceof ServerSubLevel ship && !ship.isRemoved()) {
-            return ship;
-        }
-        return null;
+        return RockBodies.find(level, run.state().getUUID(HEAD));
     }
 
     private static void remember(CompoundTag state, ServerSubLevel ship) {
@@ -192,11 +145,10 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
     }
 
     private static Vec3 position(ServerSubLevel ship) {
-        Vector3dc at = ship.logicalPose().position();
-        return new Vec3(at.x(), at.y(), at.z());
+        return RockBodies.position(ship);
     }
 
     private static List<Vec3> everyone(ServerLevel level) {
-        return level.players().stream().filter(player -> !player.isSpectator()).map(ServerPlayer::position).toList();
+        return RockBodies.everyone(level);
     }
 }

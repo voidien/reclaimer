@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.discovery.DiscoveryType;
 import com.voidreclaimer.discovery.comet.CometDiscovery;
+import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -16,6 +17,9 @@ public final class BuiltinDiscoveryTypes {
 
     /** A comet: an ice head on a straight pass, made as a player comes near ({@code discovery/comet/CometDiscovery}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> COMET = TYPES.register("comet", () -> new DiscoveryType(CometDiscovery.CODEC));
+
+    /** A rock shower: small rocks of stone and ore drifting past side by side ({@code discovery/shower/RockShowerDiscovery}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> ROCK_SHOWER = TYPES.register("rock_shower", () -> new DiscoveryType(RockShowerDiscovery.CODEC));
 
     private BuiltinDiscoveryTypes() {}
 }

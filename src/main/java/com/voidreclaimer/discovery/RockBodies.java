@@ -1,0 +1,112 @@
+package com.voidreclaimer.discovery;
+
+import com.voidreclaimer.asteroid.DriftingRocks;
+import com.voidreclaimer.discovery.comet.CometHead;
+import com.voidreclaimer.ship.MagClamps;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/**
+ * Rocks a discovery makes as moving Sable bodies (a comet's head, a rock shower's rocks): set in the world, lifted with
+ * {@link DriftingRocks#lift}, found again by id, and at the run's end removed or left as drifting rocks.
+ */
+public final class RockBodies {
+    private RockBodies() {}
+
+    /**
+     * Sets {@code offsets} round {@code middle}, each as {@code blockAt} says, and lifts them into a ship named {@code name} moving by
+     * {@code motion}; null, with nothing left in the world, if any of the place is outside the build height, not loaded or not air (never
+     * set over anything), or Sable made no ship.
+     */
+    @Nullable
+    public static ServerSubLevel form(ServerLevel level, BlockPos middle, List<BlockPos> offsets, Function<BlockPos, BlockState> blockAt,
+            DriftingRocks.Motion motion, String name) {
+        int reach = 0;
+        for (BlockPos offset : offsets) {
+            reach = Math.max(reach, Math.max(Math.abs(offset.getX()), Math.max(Math.abs(offset.getY()), Math.abs(offset.getZ()))));
+        }
+        BlockPos low = middle.offset(-reach, -reach, -reach);
+        BlockPos high = middle.offset(reach, reach, reach);
+        if (offsets.isEmpty() || level.isOutsideBuildHeight(low) || level.isOutsideBuildHeight(high) || !level.hasChunksAt(low, high)) {
+            return null;
+        }
+        List<BlockPos> blocks = new ArrayList<>(offsets.size());
+        for (BlockPos offset : offsets) {
+            BlockPos pos = middle.offset(offset);
+            if (!level.getBlockState(pos).isAir()) {
+                return null;
+            }
+            blocks.add(pos);
+        }
+        for (int i = 0; i < blocks.size(); i++) {
+            level.setBlock(blocks.get(i), blockAt.apply(offsets.get(i)), 3);
+        }
+        ServerSubLevel ship = DriftingRocks.lift(level, blocks, motion);
+        if (ship == null) {
+            blocks.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3));
+            return null;
+        }
+        ship.setName(name);
+        return ship;
+    }
+
+    /** A push of {@code velocity} blocks a second and a tumble of up to {@code mostTumble} radians a second about a way set by {@code seed}. */
+    public static DriftingRocks.Motion motion(Vec3 velocity, long seed, double mostTumble) {
+        RandomSource random = RandomSource.create(seed);
+        double y = random.nextDouble() * 2.0 - 1.0;
+        double angle = random.nextDouble() * Math.PI * 2.0;
+        double ring = Math.sqrt(1.0 - y * y);
+        double tumble = random.nextDouble() * mostTumble;
+        return new DriftingRocks.Motion(new Vector3d(velocity.x, velocity.y, velocity.z),
+                new Vector3d(ring * Math.cos(angle), y, ring * Math.sin(angle)).mul(tumble));
+    }
+
+    /** The ship {@code id}, if it is loaded in {@code level} now and not removed. */
+    @Nullable
+    public static ServerSubLevel find(ServerLevel level, UUID id) {
+        SubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container != null && container.getSubLevel(id) instanceof ServerSubLevel ship && !ship.isRemoved()) {
+            return ship;
+        }
+        return null;
+    }
+
+    /**
+     * A run's rock at its end: it stays, renamed a drifting rock ({@link DriftingRocks#NAME}), if a player is within {@code keepWithin} or a
+     * Mag Clamp holds it, else it is removed. Whether it stayed.
+     */
+    public static boolean finish(ServerLevel level, ServerSubLevel ship, double keepWithin) {
+        if (MagClamps.isHeld(ship.getUniqueId()) || CometHead.stays(position(ship), everyone(level), keepWithin)) {
+            ship.setName(DriftingRocks.NAME);
+            return true;
+        }
+        SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        return false;
+    }
+
+    /** Where {@code ship} is in the world. */
+    public static Vec3 position(ServerSubLevel ship) {
+        Vector3dc at = ship.logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    /** Where every player of {@code level} who is not spectating is. */
+    public static List<Vec3> everyone(ServerLevel level) {
+        return level.players().stream().filter(player -> !player.isSpectator()).map(ServerPlayer::position).toList();
+    }
+}

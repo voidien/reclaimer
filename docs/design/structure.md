@@ -26,7 +26,8 @@ src/main/java/com/voidreclaimer/
 ├── flight/                       Phase 2: ThrusterFlight physics (shared), stats, input, settings, server checks
 ├── dust/                         Phase 3: DustNoise sampler, cloud queries, accumulation
 ├── discovery/                    deep-space discoveries (docs/design/world-and-dust.md, "Exploration"): the clock and types
-│   └── comet/                    comets: the pass (CometPath), the head and the tail
+│   ├── comet/                    comets: the pass (CometPath), the head and the tail
+│   └── shower/                   rock showers: the plan (ShowerPlan) and the type
 ├── replicator/                   Phase 4: recipe type, DustCost, milestones, queue logic, ReplicatorData
 ├── salvage/                      Phase 4: Salvage Tool and dust refunds
 ├── nanite/                       Phase 4: Nanite Swarm (build in empty space)
@@ -50,7 +51,6 @@ src/main/java/com/voidreclaimer/
 ├── starship/                     Test Starship placeholder entity (RD model/animation check), StarshipDrift
 ├── display/                      Holo Projector: HoloDisplay, block and block entity, Readouts, ReadoutKinds
 ├── asteroid/                     Phase 6: AsteroidField/AsteroidBody (pure), AsteroidChunkGenerator, AsteroidBlock, Drilling
-├── discovery/                    things that happen now and then (the clock, the notice type); comet/: a comet's path and head
 ├── machine/                      Phase 7: machine blocks, block entities, menus, transport
 ├── dyson/                        the Dyson Sphere: tiers, the saved satellites and trusses (DysonSphereData), launches
 ├── launch/                       the Launch Complex: the pad (LaunchPad, pure), the Launch Controller, the launch animation
