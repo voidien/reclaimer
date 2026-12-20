@@ -81,11 +81,11 @@ Sequenced Assembly on a belt (Deployer, Spout, Press in order; the transitional 
 - [ ] **Sub-Light Quantum Receiver**: Micro-Alloy Sheet base; Deploy Solar Cell, Deploy Composite Plate, Deploy Precision Mechanism, Spout Coolant Fluid; no press.
 - **Skip:** `/give @s void_reclaimer:dyson_swarm_satellite_payload 4`, `.../dyson_shell_truss_module 4`, `.../quantum_receiver`.
 
-## 8. Mass Driver, the first launch
-- [ ] Replicator Blocks tab (Diversified): Kinetic Drive Base, Payload Chamber, Magnetic Barrel Nozzle.
-- [ ] Stack them vertically: Drive Base at the bottom (shaft through two opposite faces), Payload Chamber above, Nozzle on top. Drive the base with a Create motor.
-- [ ] Put a payload in the chamber (right-click or a belt, funnel or hopper). **Nothing happens below 64 RPM**; at 64 RPM the wind-up is 20 s, at 256 RPM about 3 s.
-- [ ] On firing: launch sound, cloud particles at the nozzle, and a blue streak across the sky towards the sun. `dyson get` rises by one.
+## 8. Launch Complex, the first launch
+The Launch Complex replaced the Mass Driver on 2026-12-09 (`docs/design/plans.md`, "Launch complex"); the three Mass Driver blocks have no recipe now.
+- [ ] At Starship the pinned objective becomes **First Launches** with a card, "What one satellite needs": a Swarm Satellite Payload, a **Launch Controller** (Replicator, at Starship) in the middle of one side of an empty 15 x 15 pad ringed by 55 Scaffold or Portal Frame blocks, 64 RPM or more at 2,048 SU on its shaft (one Solar Tracker Mk II geared up), and the payload loaded by hand, funnel or hopper.
+- [ ] On firing: the launch rumble for a body on the pad, and `dyson get` rises by one; the objective moves on to **Dense Swarm**.
+- **Skip:** `/void_reclaimer scene launch` builds a complete complex with payloads that launches on its own (2 satellites in under 40 s, seen 2026-12-20).
 - [ ] Satellites: 1 to 50 is sky tier 1, 51 or more tier 2. Trusses: 50 is tier 3 (swarm lattice), 2000 is tier 4 (shell complete). Each tier adds an AI log entry (placeholder text).
 - [ ] The Quantum Receiver turns once any truss is launched; its output grows with the trusses launched; a beam to the sun is drawn.
 - **Skip:** `/void_reclaimer dyson set satellites 60`, `... trusses 50`, `... trusses 2000`.
