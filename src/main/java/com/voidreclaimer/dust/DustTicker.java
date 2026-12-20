@@ -32,12 +32,14 @@ public final class DustTicker {
         if (!sample.inCloud()) {
             return;
         }
+        // A cloud bloom under way thickens the cloud (exploration plan item 9), as the client's drag sees it too.
+        double density = com.voidreclaimer.discovery.bloom.CloudBlooms.boost(player.level(), player.getBoundingBox().getCenter(), sample.density());
         double speed = player.getData(ModAttachments.FLIGHT_TRACKER).lastSpeed();
-        float gain = gainPerTick(sample.density(), speed, Config.DUST_TRICKLE.get(), Config.DUST_SCOOP.get())
+        float gain = gainPerTick(density, speed, Config.DUST_TRICKLE.get(), Config.DUST_SCOOP.get())
                 * com.voidreclaimer.body.Bodies.stats(player).dustIntake();
         DustData old = player.getData(ModAttachments.DUST);
         ResourceLocation kind = sample.cloud().kind();
-        DustGainEvent gainEvent = NeoForge.EVENT_BUS.post(new DustGainEvent(player, kind, sample.density(), gain));
+        DustGainEvent gainEvent = NeoForge.EVENT_BUS.post(new DustGainEvent(player, kind, density, gain));
         if (gainEvent.isCanceled()) {
             return;
         }

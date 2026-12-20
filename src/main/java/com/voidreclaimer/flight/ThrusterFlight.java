@@ -413,13 +413,17 @@ public final class ThrusterFlight {
         return velocity;
     }
 
-    /** Drag from the dust cloud around the player; the same on client and server (shared seed). */
+    /**
+     * Drag from the dust cloud around the player, thickened by a cloud bloom under way; the same on client and server (a shared seed, and
+     * the bloom as the level's synced discoveries say).
+     */
     static FlightPhysics.CloudDrag cloudDrag(Player player) {
         DustField field = DustField.of(player.level());
         if (field == null) {
             return FlightPhysics.CloudDrag.NONE;
         }
-        double density = field.sample(player.getBoundingBox().getCenter()).density();
+        net.minecraft.world.phys.Vec3 centre = player.getBoundingBox().getCenter();
+        double density = com.voidreclaimer.discovery.bloom.CloudBlooms.boost(player.level(), centre, field.sample(centre).density());
         if (density <= 0.0) {
             return FlightPhysics.CloudDrag.NONE;
         }

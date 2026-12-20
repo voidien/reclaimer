@@ -19,5 +19,9 @@ public final class BuiltinDiscoveryTypes {
     /** A small wreck drifting slowly past, built and lifted into a Sable body once a player comes near its path ({@link RogueWreckDiscovery}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> ROGUE_WRECK = TYPES.register("rogue_wreck", () -> new DiscoveryType(RogueWreckDiscovery.CODEC));
 
+    /** A dust cloud that thickens for a while, then thins again ({@code discovery/bloom}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> CLOUD_BLOOM = TYPES.register("cloud_bloom",
+            () -> new DiscoveryType(com.voidreclaimer.discovery.bloom.CloudBloomDiscovery.CODEC));
+
     private BuiltinDiscoveryTypes() {}
 }

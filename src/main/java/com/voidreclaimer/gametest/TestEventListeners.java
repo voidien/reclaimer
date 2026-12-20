@@ -1183,8 +1183,15 @@ public final class TestEventListeners {
         PLANETS_RESTORED.incrementAndGet();
     }
 
+    /** A test player with this tag has the density of each dust gain kept in {@link #GAIN_DENSITY}, by player. */
+    public static final String RECORD_GAIN_DENSITY = "vr_test_record_gain_density";
+    public static final Map<UUID, Double> GAIN_DENSITY = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onDustGain(DustGainEvent event) {
+        if (event.getEntity().getTags().contains(RECORD_GAIN_DENSITY)) {
+            GAIN_DENSITY.put(event.getEntity().getUUID(), event.getDensity());
+        }
         if (event.getEntity().getTags().contains(NO_DUST)) {
             event.setCanceled(true);
         } else if (event.getEntity().getTags().contains(FIXED_DUST)) {

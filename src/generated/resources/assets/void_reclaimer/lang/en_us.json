@@ -602,6 +602,7 @@
   "direction.void_reclaimer.south_east": "south-east",
   "direction.void_reclaimer.south_west": "south-west",
   "direction.void_reclaimer.west": "west",
+  "discovery.void_reclaimer.cloud_bloom": "Cloud bloom",
   "discovery.void_reclaimer.comet": "Comet",
   "discovery.void_reclaimer.rogue_wreck": "Rogue Wreck",
   "dust.void_reclaimer.carbon": "Carbon",
