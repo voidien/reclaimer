@@ -98,7 +98,8 @@ public final class CodexGameTests {
         List<Codex.Section> sections = Codex.sections(access, Codex.ordered(access));
         List<String> headings = sections.stream().map(section -> section.category().map(key -> key.location().toString()).orElse("other")).toList();
         helper.assertTrue(headings.equals(List.of("void_reclaimer:basics", "void_reclaimer_test:test_category", "void_reclaimer:making",
-                "void_reclaimer:self", "void_reclaimer:vessels", "void_reclaimer:restoration", "other")), "headings: " + headings);
+                "void_reclaimer:self", "void_reclaimer:vessels", "void_reclaimer:restoration", "void_reclaimer:discoveries", "other")),
+                "headings: " + headings);
         helper.assertTrue(pages(sections.get(0)).indexOf(BuiltinCodex.FLIGHT.location()) == 0, "Flight doesn't open Basics: " + pages(sections.get(0)));
         helper.assertTrue(pages(sections.get(1)).equals(List.of(TEST_CATEGORY_PAGE)), "the pack's category: " + pages(sections.get(1)));
         helper.assertTrue(sections.get(1).title().getString().equals("A pack's category"), "the pack's heading: " + sections.get(1).title().getString());
