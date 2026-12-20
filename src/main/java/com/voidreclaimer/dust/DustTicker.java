@@ -1,5 +1,7 @@
 package com.voidreclaimer.dust;
 
+import com.voidreclaimer.discovery.bloom.CloudBlooms;
+import com.voidreclaimer.discovery.comet.CometTails;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.DustGainEvent;
@@ -13,7 +15,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Server-side dust collection. Inside a cloud the AI scoops dust of the cloud's kind: a slow trickle while still,
- * much more while flying through it. Both scale with local density. Dust never gives energy.
+ * much more while flying through it. Both scale with local density. A comet's tail gives Comet Dust the same way. Dust never gives energy.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DustTicker {
@@ -25,20 +27,26 @@ public final class DustTicker {
             return;
         }
         DustField field = DustField.of(player.level());
-        if (field == null) {
-            return;
+        if (field != null) {
+            DustField.Sample sample = field.sample(player.getBoundingBox().getCenter());
+            if (sample.inCloud()) {
+                // A cloud bloom under way thickens the cloud (exploration plan item 9), as the client's drag sees it too.
+                gain(player, sample.cloud().kind(), CloudBlooms.boost(player.level(), player.getBoundingBox().getCenter(), sample.density()));
+            }
         }
-        DustField.Sample sample = field.sample(player.getBoundingBox().getCenter());
-        if (!sample.inCloud()) {
-            return;
+        // A comet's tail, a moving cloud of Comet Dust (exploration plan item 7), gathered as a cloud is, on top of any cloud here.
+        double tail = CometTails.density(player.level(), player.getBoundingBox().getCenter());
+        if (tail > 0.0) {
+            gain(player, DustKinds.COMET, tail);
         }
-        // A cloud bloom under way thickens the cloud (exploration plan item 9), as the client's drag sees it too.
-        double density = com.voidreclaimer.discovery.bloom.CloudBlooms.boost(player.level(), player.getBoundingBox().getCenter(), sample.density());
+    }
+
+    /** {@code player} gathers one tick of {@code kind} at {@code density}, 0 to 1, as inside a cloud: a trickle while still, more while flying. */
+    static void gain(ServerPlayer player, ResourceLocation kind, double density) {
         double speed = player.getData(ModAttachments.FLIGHT_TRACKER).lastSpeed();
         float gain = gainPerTick(density, speed, Config.DUST_TRICKLE.get(), Config.DUST_SCOOP.get())
                 * com.voidreclaimer.body.Bodies.stats(player).dustIntake();
         DustData old = player.getData(ModAttachments.DUST);
-        ResourceLocation kind = sample.cloud().kind();
         DustGainEvent gainEvent = NeoForge.EVENT_BUS.post(new DustGainEvent(player, kind, density, gain));
         if (gainEvent.isCanceled()) {
             return;

@@ -11,5 +11,6 @@
   "farthest": 600,
   "radius": 4,
   "approach": 160,
-  "keep_within": 128
+  "keep_within": 128,
+  "tail": {"length": 160, "head_radius": 6, "end_radius": 30}
 }

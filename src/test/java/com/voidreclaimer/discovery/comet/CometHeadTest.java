@@ -40,8 +40,8 @@ class CometHeadTest {
     @Test
     void anEmptyFileTakesTheDefaultsAndSettingsComeBackWhole() {
         CometDiscovery empty = decode(new JsonObject());
-        assertEquals(new CometDiscovery(6.0, 200, 600, 4, 160, 128), empty);
-        CometDiscovery own = new CometDiscovery(3.5, 50, 75, 6, 90, 40);
+        assertEquals(new CometDiscovery(6.0, 200, 600, 4, 160, 128, CometTail.DEFAULT), empty);
+        CometDiscovery own = new CometDiscovery(3.5, 50, 75, 6, 90, 40, new CometTail(80, 4, 12));
         var json = CometDiscovery.CODEC.codec().encodeStart(JsonOps.INSTANCE, own).getOrThrow();
         assertEquals(own, CometDiscovery.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow());
     }

@@ -43,8 +43,10 @@ import org.joml.Vector3dc;
  * @param radius     the head's radius in blocks (each of its axes 0.8 to 1.2 of it, by the run's seed)
  * @param approach   how near a player who may see it comes to the path's point now for the head to form
  * @param keepWithin how near a player is to the head, when its time is over, for it to stay
+ * @param tail       the tail behind the head, away from the sun: a moving cloud of Comet Dust ({@link CometTails})
  */
-public record CometDiscovery(double speed, double nearest, double farthest, double radius, double approach, double keepWithin)
+public record CometDiscovery(double speed, double nearest, double farthest, double radius, double approach, double keepWithin,
+        CometTail tail)
         implements DiscoveryType.Settings {
     /** The name a comet's head goes by, as a ship. */
     public static final String NAME = "void_reclaimer:comet_head";
@@ -54,7 +56,7 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
     static final String HEAD_AT = "head_at";
     private static final long TUMBLE_SALT = 0x7E3B_1E00_C03EL;
 
-    public static final CometDiscovery DEFAULTS = new CometDiscovery(6.0, 200, 600, 4, 160, 128);
+    public static final CometDiscovery DEFAULTS = new CometDiscovery(6.0, 200, 600, 4, 160, 128, CometTail.DEFAULT);
 
     public static final MapCodec<CometDiscovery> CODEC = RecordCodecBuilder.<CometDiscovery>mapCodec(instance -> instance.group(
             Codec.doubleRange(0.01, 1000).optionalFieldOf("speed", DEFAULTS.speed).forGetter(CometDiscovery::speed),
@@ -62,7 +64,8 @@ public record CometDiscovery(double speed, double nearest, double farthest, doub
             Codec.doubleRange(0, 100_000).optionalFieldOf("farthest", DEFAULTS.farthest).forGetter(CometDiscovery::farthest),
             Codec.doubleRange(1, 16).optionalFieldOf("radius", DEFAULTS.radius).forGetter(CometDiscovery::radius),
             Codec.doubleRange(1, 1024).optionalFieldOf("approach", DEFAULTS.approach).forGetter(CometDiscovery::approach),
-            Codec.doubleRange(0, 1024).optionalFieldOf("keep_within", DEFAULTS.keepWithin).forGetter(CometDiscovery::keepWithin)
+            Codec.doubleRange(0, 1024).optionalFieldOf("keep_within", DEFAULTS.keepWithin).forGetter(CometDiscovery::keepWithin),
+            CometTail.CODEC.optionalFieldOf("tail", DEFAULTS.tail).forGetter(CometDiscovery::tail)
     ).apply(instance, CometDiscovery::new)).validate(comet -> comet.farthest >= comet.nearest ? DataResult.success(comet)
             : DataResult.error(() -> "a comet's farthest pass " + comet.farthest + " is nearer than its nearest " + comet.nearest));
 
