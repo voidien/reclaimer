@@ -193,6 +193,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private TreeRecipes.Quote treeQuote;
     /** The ids of the recipes the list has, so the panel plans only from patterns the player could queue. */
     private java.util.Set<net.minecraft.resources.ResourceLocation> allIds = java.util.Set.of();
+    /** The ids of the items the list's recipes make, for the line of a tree short of an item none makes. */
+    private java.util.Set<String> allMade = java.util.Set.of();
     private KitButton treeLess;
     private KitButton treeMore;
     private KitButton treeQueue;
@@ -291,6 +293,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         all = list;
         allIds = all.stream().map(RecipeHolder::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        allMade = Fabricator.madeHere(minecraft.level, minecraft.player);
         names.clear();
         for (RecipeHolder<?> holder : all) {
             names.put(holder, holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName().getString().toLowerCase(Locale.ROOT));
@@ -797,7 +800,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                     formatSeconds(ready.ticks() / 20.0)));
             colour = Kit.TEXT;
         } else if (treeQuote instanceof TreeRecipes.Quote.Cannot cannot) {
-            lines.add(Fabricator.cannotText(cannot.why(), menu.far() != null, pay()));
+            lines.add(Fabricator.cannotText(cannot.why(), menu.far() != null, pay(), allMade::contains));
             colour = Kit.CAUTION;
         } else if (treeQuote instanceof TreeRecipes.Quote.NoRoom) {
             lines.add(Component.translatable("message.void_reclaimer.fabricator.tree.no_room"));
