@@ -47,7 +47,7 @@ class RockShowerTest {
         assertEquals(RockShowerDiscovery.DEFAULTS, empty);
         assertEquals(6, empty.countMin());
         assertEquals(12, empty.countMax());
-        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "asteroid_ores"), empty.ores().location());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "shower_ores"), empty.ores().location());
         var json = RockShowerDiscovery.CODEC.codec().encodeStart(JsonOps.INSTANCE, RockShowerDiscovery.DEFAULTS).getOrThrow();
         assertEquals(RockShowerDiscovery.DEFAULTS, RockShowerDiscovery.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow());
         JsonObject bare = new JsonObject();
@@ -139,5 +139,30 @@ class RockShowerTest {
             assertTrue(count > 50, "an ore kind came " + count + " times in 1,200");
         }
         assertEquals(-1, ShowerPlan.oreKind(3L, 0), "a rock of an empty tag has no ore");
+    }
+    @Test
+    void aShowersOresAreTheEarlyOnesFoundInRocksOfAnySize() throws IOException {
+        Path tags = ROOT.resolve("src/generated/resources/data/void_reclaimer/tags/block");
+        List<String> shower = values(tags.resolve("shower_ores.json"));
+        List<String> all = values(tags.resolve("asteroid_ores.json"));
+        assertTrue(!shower.isEmpty(), "a shower needs some ore");
+        for (String ore : shower) {
+            assertTrue(all.contains(ore), ore + " is not an asteroid ore");
+            var vein = com.voidreclaimer.asteroid.BuiltinVeins.ALL.values().stream().filter(v -> v.block().toString().equals(ore)).findFirst();
+            assertTrue(vein.isPresent(), ore + " has no built-in vein");
+            assertEquals(0.0, vein.get().minRadius(), 1e-9, ore + " comes only in big rocks, so it is not an early ore");
+        }
+        for (var vein : com.voidreclaimer.asteroid.BuiltinVeins.ALL.values()) {
+            String ore = vein.block().toString();
+            if (all.contains(ore) && vein.minRadius() == 0.0 && vein.depth() == 0.0) {
+                assertTrue(shower.contains(ore), ore + " comes in rocks of any size but a shower never brings it");
+            }
+        }
+    }
+
+    private static List<String> values(Path tag) throws IOException {
+        List<String> out = new java.util.ArrayList<>();
+        JsonParser.parseString(Files.readString(tag)).getAsJsonObject().getAsJsonArray("values").forEach(v -> out.add(v.getAsString()));
+        return out;
     }
 }

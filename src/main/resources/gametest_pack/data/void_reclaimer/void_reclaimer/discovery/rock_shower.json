@@ -11,7 +11,7 @@
   "radius_min": 1.5,
   "radius_max": 3.0,
   "rock": "void_reclaimer:asteroid_silicate",
-  "ores": "void_reclaimer:asteroid_ores",
+  "ores": "void_reclaimer:shower_ores",
   "ore_share": 0.15,
   "distance": 96,
   "spread": 32,

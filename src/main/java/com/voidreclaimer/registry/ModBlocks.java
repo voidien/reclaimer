@@ -376,6 +376,8 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidCrystalBlock> CRYSTAL_METALLIC = crystal("crystal_metallic", DustKinds.METALLIC, MapColor.COLOR_LIGHT_GRAY);
     /** Rock with ore in it. */
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
+    /** The ores a rock shower's rocks carry: the early ones, those in rocks of any size (the owner's answer on n1219d-q-shower-ore). */
+    public static final TagKey<Block> SHOWER_ORES = BlockTags.create(VoidReclaimer.id("shower_ores"));
     /** Rock that gives more dust when ground up. */
     public static final TagKey<Block> RICH_ROCK = BlockTags.create(VoidReclaimer.id("rich_rock"));
     /** What an Ore Prospector marks. */
