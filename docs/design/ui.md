@@ -107,12 +107,12 @@ The owner asked whether a CC program can draw on the HUD (CC: Tweaked can't, and
 | `hint`, `boot` | Shown |
 | `falling` (FALLING), `g_force_edge`, `link_static` | Shown: warnings and effects |
 | `dust_sensor`, `gravimeter`, `ore_prospector`, `relic_scanner`, `signal_mapper`, `swarm_status`, `wreck_finder`, `rock_markers` (the Storm Scanner's rocks, and a watch drone's) | Shown: a fitted sensor's own display |
-| `top_centre` | Shown: every line is a warning or a sensor's (the unreadable main body's alert, the Dust Sensor's lines, the followed ore, the weather) |
+| `top_centre` | Shown: every line is a warning or a sensor's (the unreadable main body's alert, the Dust Sensor's lines, the followed ore, the weather, a discovery's, which shares the weather's row) |
 | `bottom_left` (the body's cluster) | In part: the flight line shows only when it warns (thrusters offline, no thrusters, falling, falling fast, too heavy); the dampener or hover line, the speed, the speed limit near vessels, the afterburner and the tool line wait; the dust meter and the warning band (LOW POWER or THRUSTERS OFF, the tether, the black hole row, the Orbital Computer's panel, the G-force meter) show |
 | `right_of_hotbar` (the vessel's cluster) | In part: the pilot's rows and the gravity felt wait; the ring-stop warning and the orbit camera's line show |
 | `toggle_icons`, `held_down`, `pilot` (the attitude indicator), `flight` (a big body's nose marker) | Waits |
 | `prograde`, `docking`, `orbit_burn`, `planetary_grid` | Waits |
-| `death_marker`, `black_hole_marks`, `station_markers`, `pinned_blocks`, `way_home` | Waits |
+| `death_marker`, `black_hole_marks`, `discovery_marks`, `station_markers`, `pinned_blocks`, `way_home` | Waits |
 | `pinned_objective`, `signal_bars`, `experience_bar` (the capacity bar) | Waits |
 | `program_panels` (CC programs' panels, `hud-link-cc`) | Waits |
 | Vanilla's own (hotbar, crosshair, chat, the rest) and other mods' layers | Never gated |

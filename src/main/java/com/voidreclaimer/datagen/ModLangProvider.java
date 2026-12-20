@@ -1606,6 +1606,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.weather.unnamed", "Storm");
         add("hud.void_reclaimer.weather.forming", "Weather forming: %s s");
         add("hud.void_reclaimer.weather.strength", "%s, strength %s%%");
+        add("hud.void_reclaimer.discovery.coming", "%s in %s s");
+        add("hud.void_reclaimer.discovery.under", "%s, %s s left");
+        add("hud.void_reclaimer.discovery.mark", "%s %s b");
         add("message.void_reclaimer.discovery.notice", "Detected: %s");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");
@@ -2916,6 +2919,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.rock_markers", "Rock marks");
         add("hud.void_reclaimer.layer.wreck_finder", "Wreck marks");
         add("hud.void_reclaimer.layer.black_hole_marks", "Black hole marks");
+        add("hud.void_reclaimer.layer.discovery_marks", "Discovery marks");
         add("hud.void_reclaimer.layer.gravimeter", "Gravimeter marks");
         add("hud.void_reclaimer.layer.relic_scanner", "Relic marks");
         add("hud.void_reclaimer.layer.ore_prospector", "Ore marks");

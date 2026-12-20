@@ -125,14 +125,14 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 1. `explore-plan` (docs): this section.
 2. `comet-dust`: the dust kind `comet` ("Comet Dust"), `cloud_weight` 0, order 4, its colour and placeholder icon; a unit test that generated clouds are unchanged with it.
 3. `discovery-registry`: **Built 2026-12-19.** `api/discovery` (`Discovery`, `DiscoveryType` with its `Settings`, `DiscoveryRun`), `discovery/` (`DiscoveryClock` saved per level, `DiscoveryTicker` once a second, `DiscoverySchedule`, the `notice` type, a chat line as it starts), the two events, `discovery.enabled` and `discovery.rateScale`, `debug discovery`.
-4. `discovery-hud`: the synced state, the HUD line under the weather's (a Storm Scanner sees `warning_seconds` ahead; without one the line comes when it starts), and the HUD mark to where it is.
+4. `discovery-hud`: **Built 2026-12-20.** The synced state (`discovery/DiscoverySky`, a level attachment never saved: the entries due within their warning and the runs under way, where each is now by `DiscoveryType.Settings.where`), the HUD line in the weather's row, the two taking turns while both have one (a Storm Scanner sees `warning_seconds` ahead; without one the line comes when it starts), and a mark where each run is (`client/hud/DiscoveryLayer`, `MarkerShape.DISCOVERY`).
 5. `comet-path`: pure path maths (a straight pass whose closest approach is 200 to 600 blocks from an eligible player, its length its speed times its time), unit-tested.
 6. `comet-head`: the head as a Sable body of ice rock, made when a player comes near its place on the path and given the path's velocity; once the comet's time is over it is removed only with nobody near and nothing docked to it, else it stays as a drifting rock.
 7. `comet-tail`: a moving volume of Comet Dust behind the head, away from the sun: gathered as a cloud's dust and dragging as a cloud does, on both sides from the synced path (no particles, as every cloud).
 8. `rogue-wreck`: a discovery type that builds a small wreck from the relic templates as a Sable body drifting slowly along a path, heard by the Relic Scanner.
 9. `rock-shower`, `cloud-bloom`, `wreck-surfacing`: the three rare events, one PR each.
 10. `discovery-log`: a Codex category "Discoveries" whose pages show once the player has found what they name (a per-player saved list of found discovery types), drafted text.
-11. `sound-list`: `debug sounds missing`, read-only: our blocks on a vanilla sound type and our sound events with no sound of their own.
+11. `sound-list`: a read-only list of our sound events with no sound of their own. Built 2026-12-20 as the client command `/vrclient sounds` (`sound-stand-ins`), read from the `sounds.json` every loaded pack gives, so a resource pack's audio shows at once; our blocks on a vanilla sound type are not listed.
 12. Next stretch, after the owner has seen the drafts: strange signals and megastructure ruins; Comet Dust's recipes come with the ruins' restoration and the Mk II's radar, its first uses.
 
 **Defaults taken alone** go on the Running page and in each PR's note: the comet's speed (half the Mech's top speed, so a Mech catches it), its tail's size and yield, the head's size, the rock shower's count and the bloom's strength; none is shown in a client until its PR says so.

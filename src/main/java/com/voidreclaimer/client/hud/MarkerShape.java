@@ -56,6 +56,8 @@ public final class MarkerShape {
 
     /** Where the Orbital Computer says to point the thrust for a circle: a hollow diamond round a dot, a target to put the nose on. */
     public static final MarkerShape BURN = of("burn", "..#..", ".#.#.", "#.#.#", ".#.#.", "..#..");
+    /** A discovery under way (a comet, a rogue wreck, a rock shower): a hash, as of something to chart. Its entry's colour tells them apart. */
+    public static final MarkerShape DISCOVERY = of("discovery", ".#.#.", "#####", ".#.#.", "#####", ".#.#.");
     /** The prograde mark (where a piloted ship is going): a ring with a dot and three fins, as a flight instrument draws it. */
     public static final MarkerShape PROGRADE = of("prograde", FLIGHT_SIZE,
             ".....#.....",
@@ -84,7 +86,7 @@ public final class MarkerShape {
             "...........");
 
     /** Every kind of mark, each of which must have a shape of its own. */
-    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN, BURN);
+    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN, BURN, DISCOVERY);
 
     private final String name;
     private final List<String> rows;

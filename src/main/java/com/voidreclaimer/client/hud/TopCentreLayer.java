@@ -82,7 +82,10 @@ public final class TopCentreLayer {
             if (!alert && !watching) {
                 OreProspectorLayer.piece(mc, most, out);
             }
+            int beforeWeather = out.size();
             WeatherLayer.piece(mc, most, out);
+            // A discovery's line shares the weather's row, taking turns while both have one (DiscoveryLayer).
+            DiscoveryLayer.piece(mc, most, out, out.size() > beforeWeather ? beforeWeather : -1);
             return out;
         });
         if (pieces.isEmpty()) {

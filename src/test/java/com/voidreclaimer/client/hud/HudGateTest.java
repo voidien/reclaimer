@@ -17,7 +17,7 @@ class HudGateTest {
     /** The rule as the owner gave it: only these wait whole. */
     private static final Set<String> WAITING = Set.of("void_reclaimer:toggle_icons", "void_reclaimer:pilot", "void_reclaimer:held_down",
             "void_reclaimer:flight", "void_reclaimer:prograde", "void_reclaimer:docking", "void_reclaimer:planetary_grid",
-            "void_reclaimer:pinned_objective", "void_reclaimer:signal_bars", "void_reclaimer:black_hole_marks", "void_reclaimer:death_marker",
+            "void_reclaimer:pinned_objective", "void_reclaimer:signal_bars", "void_reclaimer:black_hole_marks", "void_reclaimer:discovery_marks", "void_reclaimer:death_marker",
             "void_reclaimer:way_home", "void_reclaimer:station_markers", "void_reclaimer:pinned_blocks", "void_reclaimer:orbit_burn", "void_reclaimer:program_panels",
             "minecraft:experience_bar");
     /** And these clusters in part. */
