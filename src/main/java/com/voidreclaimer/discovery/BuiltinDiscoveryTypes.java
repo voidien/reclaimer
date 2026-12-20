@@ -16,6 +16,8 @@ public final class BuiltinDiscoveryTypes {
 
     /** A comet: an ice head on a straight pass, made as a player comes near ({@code discovery/comet/CometDiscovery}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> COMET = TYPES.register("comet", () -> new DiscoveryType(CometDiscovery.CODEC));
+    /** A small wreck drifting slowly past, built and lifted into a Sable body once a player comes near its path ({@link RogueWreckDiscovery}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> ROGUE_WRECK = TYPES.register("rogue_wreck", () -> new DiscoveryType(RogueWreckDiscovery.CODEC));
 
     private BuiltinDiscoveryTypes() {}
 }
