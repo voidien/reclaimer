@@ -23,7 +23,8 @@ import org.joml.Vector3dc;
 
 /**
  * Rocks a discovery makes as moving Sable bodies (a comet's head, a rock shower's rocks): set in the world, lifted with
- * {@link DriftingRocks#lift}, found again by id, and at the run's end removed or left as drifting rocks.
+ * {@link DriftingRocks#lift}, found again by id, and at the run's end removed or left as drifting rocks; one not loaded then is kept in
+ * the discovery clock and finished so when it loads.
  */
 public final class RockBodies {
     private RockBodies() {}
@@ -97,6 +98,32 @@ public final class RockBodies {
         }
         SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         return false;
+    }
+
+    /**
+     * A run's rock that is not loaded as the run ends (Sable put it away with its chunk): kept in the level's discovery clock until it loads,
+     * then finished as the run would have ({@link #finishOrphans}).
+     */
+    public static void orphan(ServerLevel level, UUID ship, double keepWithin) {
+        DiscoveryClock.of(level).orphan(ship, keepWithin);
+    }
+
+    /**
+     * Each rock {@code clock} keeps for an ended run that is loaded now is finished as its run would have ({@link #finish}, with the
+     * run's {@code keep_within} and the players here now) and let go. The number finished. Rocks of runs made outside the clock (GameTests
+     * make those) are never in it, so this never touches them.
+     */
+    public static int finishOrphans(ServerLevel level, DiscoveryClock clock) {
+        int done = 0;
+        for (DiscoveryClock.Orphan row : clock.orphans()) {
+            ServerSubLevel ship = find(level, row.ship());
+            if (ship != null) {
+                clock.finished(row);
+                finish(level, ship, row.keepWithin());
+                done++;
+            }
+        }
+        return done;
     }
 
     /** Where {@code ship} is in the world. */

@@ -56,6 +56,7 @@ public final class DiscoveryTicker {
             return;
         }
         DiscoveryClock clock = DiscoveryClock.of(level);
+        RockBodies.finishOrphans(level, clock); // Even with discoveries off: these runs are over.
         if (!Config.DISCOVERY_ENABLED.get()) {
             endAll(level);
             DiscoverySky.clear(level);

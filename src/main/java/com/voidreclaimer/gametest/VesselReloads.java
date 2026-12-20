@@ -17,7 +17,8 @@ import net.minecraft.world.level.ChunkPos;
  * and loads it again, without a restart test's two servers. {@link #reload} adds to a sequence: it lets go of every forced chunk within
  * {@link RestartTests#RELEASE_RADIUS} of the vessel, waits until Sable has dropped the vessel and the chunk it stands in has unloaded,
  * forces those chunks again and waits until Sable has loaded the vessel again, as a new object with the same id, with every block of it
- * loaded. Each wait is on what it waits for, never a count of ticks, so it runs until the test's own timeout.
+ * loaded. Each wait is on what it waits for, never a count of ticks, so it runs until the test's own timeout. {@link #away} is its
+ * first half alone, with a step while the vessel is away, for a test of what happens as it loads.
  *
  * <p>It lets go of the forced chunks round the vessel, other tests' too: a test that calls it gets a batch of its own. Another ticket on
  * the chunk (a ship's, a relay's, a player's) keeps the vessel loaded, and the test times out naming the chunk's tickets. A test that
@@ -64,6 +65,24 @@ public final class VesselReloads {
      * now). Read the vessel Sable loaded again from the returned {@link Reload} in a later step.
      */
     public static Reload reload(GameTestHelper helper, GameTestSequence steps, ServerLevel level, Supplier<ServerSubLevel> vessel) {
+        Reload reload = away(helper, steps, level, vessel, () -> {});
+        steps.thenWaitUntil(() -> {
+            ServerSubLevel back = loaded(level, reload.id);
+            helper.assertTrue(back != null && back != reload.before, "Sable has not loaded the vessel " + reload.id + " again");
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(level, back)) {
+                helper.assertTrue(level.isLoaded(p), "the vessel's block at " + p.toShortString() + " is not loaded yet");
+            }
+            reload.after = back;
+        });
+        return reload;
+    }
+
+    /**
+     * The first half of {@link #reload}: adds to {@code steps} the unload of the vessel {@code vessel} gives when the steps reach it, then
+     * {@code whileAway} (run while Sable has put it away), then forces its chunks again, with no wait for it to load: for a test of what
+     * happens as it loads ({@code RockOrphanGameTests}). {@link Reload#after} is never set.
+     */
+    public static Reload away(GameTestHelper helper, GameTestSequence steps, ServerLevel level, Supplier<ServerSubLevel> vessel, Runnable whileAway) {
         Reload reload = new Reload();
         steps.thenExecute(() -> {
                     ServerSubLevel ship = vessel.get();
@@ -86,17 +105,10 @@ public final class VesselReloads {
                         "Sable has not dropped the vessel " + reload.id + " (" + (dropped(level, reload.id) ? "dropped" : "still loaded")
                                 + ") or chunk " + reload.chunk + " has not unloaded: " + RestartTests.heldBy(level, reload.chunk)))
                 .thenExecute(() -> {
+                    whileAway.run();
                     for (ChunkPos one : reload.released) {
                         level.setChunkForced(one.x, one.z, true);
                     }
-                })
-                .thenWaitUntil(() -> {
-                    ServerSubLevel back = loaded(level, reload.id);
-                    helper.assertTrue(back != null && back != reload.before, "Sable has not loaded the vessel " + reload.id + " again");
-                    for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(level, back)) {
-                        helper.assertTrue(level.isLoaded(p), "the vessel's block at " + p.toShortString() + " is not loaded yet");
-                    }
-                    reload.after = back;
                 });
         return reload;
     }

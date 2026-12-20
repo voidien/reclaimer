@@ -36,7 +36,7 @@ final class DiscoveryCommand {
                                 .executes(ctx -> start(ctx.getSource(), ResourceLocationArgument.getId(ctx, "id")))));
     }
 
-    /** Each line of {@code list} for {@code level}: every entry of this dimension, every run, and saved rows no pack has. */
+    /** Each line of {@code list} for {@code level}: every entry of this dimension, every run, saved rows no pack has, and rocks waiting to load. */
     static List<String> lines(ServerLevel level) {
         var registry = DiscoveryTicker.registry(level);
         long now = level.getGameTime();
@@ -62,6 +62,12 @@ final class DiscoveryCommand {
             if (!registry.containsKey(row.getKey())) {
                 lines.add("kept: " + row.getKey() + ", no pack has it, never started");
             }
+        }
+        List<DiscoveryClock.Orphan> orphans = clock.orphans();
+        if (!orphans.isEmpty()) {
+            lines.add("rocks of ended runs waiting to load, finished then: " + orphans.size() + ": " + String.join(", ",
+                    orphans.stream().limit(5).map(row -> row.ship().toString().substring(0, 8) + " (stays with a player within "
+                            + Math.round(row.keepWithin()) + ")").toList()) + (orphans.size() > 5 ? ", ..." : ""));
         }
         if (lines.isEmpty()) {
             lines.add("No discoveries in " + level.dimension().location());
