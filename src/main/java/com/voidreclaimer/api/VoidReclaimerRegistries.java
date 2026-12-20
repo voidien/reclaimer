@@ -58,6 +58,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.blackhole.BlackHoleKind>> BLACK_HOLE_KIND = key("black_hole_kind");
     /** Synced datapack registry: kinds of bad weather. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.SpaceWeather>> SPACE_WEATHER = key("space_weather");
+    /** Synced datapack registry: what happens now and then in deep space (a comet, a notice), each with its type's own fields. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.discovery.Discovery>> DISCOVERY = key("discovery");
     /** Synced datapack registry: one-time hint cards, each shown to a player once. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.hint.Hint>> HINT = key("hint");
     /** Synced datapack registry: the Codex's pages, one per system, shown once their milestone is reached. */
@@ -70,6 +72,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.WeatherExposureType>> WEATHER_EXPOSURE_TYPE = key("weather_exposure_type");
     /** Code registry: what weather does to a body. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.WeatherEffectType>> WEATHER_EFFECT_TYPE = key("weather_effect_type");
+    /** Code registry, synced: the kinds of discovery, each holding the codec of an entry's own fields. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.discovery.DiscoveryType>> DISCOVERY_TYPE = key("discovery_type");
     /** Code registry: what tool modules do. */
     public static final ResourceKey<Registry<ToolModuleType>> TOOL_MODULE_TYPE = key("tool_module_type");
     /** Code registry: what a Holo Projector can show as a readout. */

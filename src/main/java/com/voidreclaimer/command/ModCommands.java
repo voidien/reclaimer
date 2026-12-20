@@ -1603,6 +1603,7 @@ public final class ModCommands {
                                                 .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), false, true))))))
                 .then(Commands.literal("debug")
                         .then(RelicCommand.signalWordsNode())
+                        .then(DiscoveryCommand.node())
                         .then(Commands.literal("listeners")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> listeners(ctx.getSource(),
