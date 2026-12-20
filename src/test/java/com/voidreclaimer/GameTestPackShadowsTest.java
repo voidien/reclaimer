@@ -38,6 +38,8 @@ class GameTestPackShadowsTest {
     private static final Map<String, Shadow> LISTED = Map.of(
             "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("90915748a530",
                     "every_seconds 0, so a comet comes on the GameTest server only by a test (CometHeadTest holds the rest the same)"),
+            "void_reclaimer/void_reclaimer/discovery/rock_shower.json", new Shadow("1d00669cd765",
+                    "every_seconds 0, so a rock shower comes on the GameTest server only by a test (RockShowerTest holds the rest the same)"),
             "void_reclaimer/void_reclaimer/monolith_shape/monolith.json", new Shadow("bab84d3e5c26",
                     "two one-block layers so a GameTest structure holds a whole Monolith"),
             "void_reclaimer/void_reclaimer/monolith_shape/pylon.json", new Shadow("c8f050b978a9",

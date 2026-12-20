@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.discovery.DiscoveryType;
 import com.voidreclaimer.discovery.comet.CometDiscovery;
+import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -22,6 +23,9 @@ public final class BuiltinDiscoveryTypes {
     /** A dust cloud that thickens for a while, then thins again ({@code discovery/bloom}). */
     public static final DeferredHolder<DiscoveryType, DiscoveryType> CLOUD_BLOOM = TYPES.register("cloud_bloom",
             () -> new DiscoveryType(com.voidreclaimer.discovery.bloom.CloudBloomDiscovery.CODEC));
+
+    /** A rock shower: small rocks of stone and ore drifting past side by side ({@code discovery/shower/RockShowerDiscovery}). */
+    public static final DeferredHolder<DiscoveryType, DiscoveryType> ROCK_SHOWER = TYPES.register("rock_shower", () -> new DiscoveryType(RockShowerDiscovery.CODEC));
 
     private BuiltinDiscoveryTypes() {}
 }
