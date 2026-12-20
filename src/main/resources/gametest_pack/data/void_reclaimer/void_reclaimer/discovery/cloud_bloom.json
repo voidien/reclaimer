@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:cloud_bloom",
+  "dimensions": [
+    "void_reclaimer:deep_space"
+  ],
+  "every_seconds": 0,
+  "jitter": 0.5,
+  "warning_seconds": 300,
+  "duration_seconds": 3600,
+  "color": 8377599,
+  "radius": 160,
+  "strength": 1.0,
+  "ramp_seconds": 300,
+  "search": 512
+}
