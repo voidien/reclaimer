@@ -50,6 +50,14 @@ public final class RockOrphanGameTests {
     private static UUID headId;
     private static ServerPlayer farPlayer;
 
+    static {
+        // A warm run starts with no head or player of an earlier run's, as a cold server does.
+        com.voidreclaimer.gametest.WarmRuns.onBegin(() -> {
+            headId = null;
+            farPlayer = null;
+        });
+    }
+
     private RockOrphanGameTests() {}
 
     private static Discovery entry(ServerLevel space, ResourceLocation id) {
