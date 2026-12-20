@@ -32,7 +32,7 @@ import net.minecraft.world.level.Level;
 public record Discovery(List<ResourceKey<Level>> dimensions, Optional<ResourceLocation> milestone, int everySeconds, float jitter, int warningSeconds,
                         int durationSeconds, int color, Optional<Component> name, DiscoveryType.Settings settings) {
     private static final MapCodec<DiscoveryType.Settings> SETTINGS =
-            ModRegistries.DISCOVERY_TYPES.byNameCodec().dispatchMap("type", DiscoveryType.Settings::type, DiscoveryType::codec);
+            ModCodecs.byName(ModRegistries.DISCOVERY_TYPES).dispatchMap("type", DiscoveryType.Settings::type, DiscoveryType::codec);
 
     public static final Codec<Discovery> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimensions").forGetter(Discovery::dimensions),
