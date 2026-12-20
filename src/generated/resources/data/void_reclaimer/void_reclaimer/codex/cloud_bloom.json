@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:found_cloud_bloom",
+  "category": "void_reclaimer:discoveries",
+  "icon": "void_reclaimer:metallic_grains",
+  "order": 160
+}

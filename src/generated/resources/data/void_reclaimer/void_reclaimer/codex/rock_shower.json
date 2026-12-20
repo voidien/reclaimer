@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:found_rock_shower",
+  "category": "void_reclaimer:discoveries",
+  "icon": "void_reclaimer:asteroid_iron_ore",
+  "order": 150
+}
