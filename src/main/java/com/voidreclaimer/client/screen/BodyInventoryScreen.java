@@ -162,7 +162,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
             PaneHeader.title(graphics, font, x1 + 3, topPos + RESERVES_HEADER_Y, x2 - 3, Component.translatable("menu.void_reclaimer.inventory.dust"));
-            DustMeterLayer.drawRows(graphics, minecraft, player, x1 + 3, topPos + RESERVES_ROWS_Y, 1f, true, DustMeterLayer.TRACK);
+            // The bars narrow so the longest name still ends inside the pane (Comet Dust's).
+            DustMeterLayer.drawRows(graphics, minecraft, player, x1 + 3, topPos + RESERVES_ROWS_Y, 1f, true, DustMeterLayer.TRACK,
+                    DustMeterLayer.namedBarWidth(font, player, x2 - x1 - 6));
         }
     }
 
