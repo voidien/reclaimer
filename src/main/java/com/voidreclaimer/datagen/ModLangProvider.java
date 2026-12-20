@@ -3348,6 +3348,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.modules_returned_2", "%s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_3", "%s, %s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_more", "%s, %s, %s and %s more returned: fit them once their sections are in.");
+        add("message.void_reclaimer.body.drone_shell_left", "My old Drone stays here as a Remote Shell.");
+        // A module named more than once in a swap line, "4 Thruster Mk I" (BodyRules.namesGrouped).
+        add("message.void_reclaimer.body.named_count", "%s %s");
+        add("message.void_reclaimer.body.drone_shell_left_1",
+                "My old Drone stays here as a Remote Shell, with its %s. Sneak and use it to scrap it, then use the wreck to take it.");
+        add("message.void_reclaimer.body.drone_shell_left_2",
+                "My old Drone stays here as a Remote Shell, with its %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
+        add("message.void_reclaimer.body.drone_shell_left_3",
+                "My old Drone stays here as a Remote Shell, with its %s, %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
+        add("message.void_reclaimer.body.drone_shell_left_more", "My old Drone stays here as a Remote Shell, with its %s, %s, %s and %s more."
+                + " Sneak and use it to scrap it, then use the wreck to take them.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
         add("message.void_reclaimer.body.returned", "Parts that no longer fit your body were returned to your inventory.");

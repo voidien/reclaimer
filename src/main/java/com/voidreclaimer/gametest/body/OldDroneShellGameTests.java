@@ -45,7 +45,23 @@ public final class OldDroneShellGameTests {
             BodyData drone = Bodies.data(player);
             player.getInventory().items.set(0, new ItemStack(ModItems.MECH_TORSO.get()));
             long partsHeld = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null || Parts.section(stack) != null).count();
+            List<net.minecraft.network.protocol.Packet<?>> chat = TestPlayers.recordPackets(player,
+                    net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "the torso swap refused");
+            // The Replicator's screen hides the shell as it appears, so a chat line says it is there, naming what it keeps.
+            int kept = drone.modules().size() - 1;
+            List<net.minecraft.network.chat.contents.TranslatableContents> told = chat.stream()
+                    .map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet))
+                    .filter(packet -> !packet.overlay())
+                    .map(packet -> packet.content().getContents())
+                    .filter(net.minecraft.network.chat.contents.TranslatableContents.class::isInstance)
+                    .map(net.minecraft.network.chat.contents.TranslatableContents.class::cast)
+                    .filter(words -> words.getKey().equals(BodyRules.droneShellLeftKey(kept))).toList();
+            helper.assertTrue(told.size() == 1, "the swap said " + told.size() + " times that the old Drone stays with its " + kept + " modules");
+            int named = Math.min(kept, BodyRules.MODULES_NAMED);
+            helper.assertTrue(told.get(0).getArgs().length == named + (kept > named ? 1 : 0), "the line names " + told.get(0).getArgs().length
+                    + " things for " + kept + " modules");
+            TestPlayers.stopRecording(player);
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a Mech");
             long partsNow = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null || Parts.section(stack) != null).count();
             helper.assertTrue(partsNow == partsHeld - 1, "the swap handed the old Drone's parts out: " + partsHeld + " part stacks before, " + partsNow + " after");

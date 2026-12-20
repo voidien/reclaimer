@@ -452,21 +452,28 @@ public final class Bodies {
         }
         // The names first: giving a stack back moves it into the inventory and leaves this one empty, and an empty stack reads as Air.
         List<ItemStack> modules = BodyRules.modulesAmong(change.returned());
-        List<Component> names = modules.stream().limit(BodyRules.MODULES_NAMED).map(ItemStack::getHoverName).toList();
+        List<Component> names = BodyRules.namesGrouped(modules.stream().map(ItemStack::getHoverName).toList());
         BodyRules.Check done = commit(player, change, source, inventorySlot);
         if (done == BodyRules.Check.OK && oldDrone != null) {
             com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
+            // The Replicator's screen hides the shell as it appears: say it is there, with what it keeps and how to get it back.
+            List<Component> kept = BodyRules.namesGrouped(oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty())
+                    .map(ItemStack::getHoverName).toList());
+            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept);
         }
-        String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
+        String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(names.size()) : null;
         if (line != null) {
-            // A chat line, not the action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
-            List<Object> words = new ArrayList<>(names);
-            if (modules.size() > BodyRules.MODULES_NAMED) {
-                words.add(modules.size() - BodyRules.MODULES_NAMED);
-            }
-            player.displayClientMessage(Component.translatable(line, words.toArray()).withStyle(ChatFormatting.GRAY), false);
+            sayNamed(player, line, names);
         }
         return done;
+    }
+
+    /**
+     * A grey chat line naming up to {@link BodyRules#MODULES_NAMED} of {@code count} modules, then the count of the rest. Chat, not the
+     * action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
+     */
+    private static void sayNamed(ServerPlayer player, String key, List<Component> names) {
+        player.displayClientMessage(Component.translatable(key, BodyRules.namedLineArgs(names)).withStyle(ChatFormatting.GRAY), false);
     }
 
     /**

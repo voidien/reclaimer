@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -434,6 +435,43 @@ public final class BodyRules {
         String key = "message.void_reclaimer.body.";
         return modules <= 0 ? null : modules == 1 ? key + "module_returned" : modules <= MODULES_NAMED ? key + "modules_returned_" + modules
                 : key + "modules_returned_more";
+    }
+
+    /**
+     * The line for the Mech step that left the old Drone as a Remote Shell holding {@code modules} modules ({@link #leftBehind}). The swap is
+     * made in the Replicator, whose screen hides the shell as it appears, so without a word the Drone's sensor and tools seemed lost (the
+     * playthrough of 2026-12-20). With none on it the line only says the shell is there; with some it names them as
+     * {@link #modulesReturnedKey} does and says how to get them back: scrap the shell, then salvage its wreck.
+     */
+    public static String droneShellLeftKey(int modules) {
+        String key = "message.void_reclaimer.body.drone_shell_left";
+        return modules <= 0 ? key : modules <= MODULES_NAMED ? key + "_" + modules : key + "_more";
+    }
+
+    /**
+     * The names for a swap's line with repeats joined, "4 Thruster Mk I", in the order first seen: a full Drone's shell read "Dust Sensor,
+     * Thruster Mk I, Thruster Mk I and 4 more" (the client look of 2026-12-20). A line's key and its count go by the size of this list.
+     */
+    public static List<Component> namesGrouped(List<Component> names) {
+        Map<String, Component> first = new LinkedHashMap<>();
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Component name : names) {
+            first.putIfAbsent(name.getString(), name);
+            counts.merge(name.getString(), 1, Integer::sum);
+        }
+        List<Component> grouped = new ArrayList<>();
+        first.forEach((text, name) -> grouped.add(counts.get(text) == 1 ? name
+                : Component.translatable("message.void_reclaimer.body.named_count", counts.get(text), name)));
+        return grouped;
+    }
+
+    /** A swap line's arguments: the first {@link #MODULES_NAMED} names, then how many more there are when there are more. */
+    public static Object[] namedLineArgs(List<Component> names) {
+        List<Object> words = new ArrayList<>(names.subList(0, Math.min(names.size(), MODULES_NAMED)));
+        if (names.size() > MODULES_NAMED) {
+            words.add(names.size() - MODULES_NAMED);
+        }
+        return words.toArray();
     }
 
     /** How many returned modules a swap's line names before it counts the rest. */
