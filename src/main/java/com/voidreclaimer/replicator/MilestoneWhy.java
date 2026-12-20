@@ -67,6 +67,9 @@ public final class MilestoneWhy {
         if (criterion instanceof MilestoneCriteria.DimensionVisited visited) {
             return "set foot in " + visited.dimension() + (context.dimensionsVisited().contains(visited.dimension()) ? "" : ": not yet");
         }
+        if (criterion instanceof MilestoneCriteria.Discovered found) {
+            return "found a " + found.discoveryType() + (context.discovered().contains(found.discoveryType()) ? "" : ": not yet");
+        }
         if (criterion instanceof MilestoneCriteria.SectorsRestored sectors) {
             return "sectors restored: " + context.sectorsRestored() + "/" + sectors.count();
         }

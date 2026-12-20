@@ -29,6 +29,7 @@ final class DiscoveryCommand {
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
                 .then(Commands.literal("next").executes(ctx -> next(ctx.getSource())))
                 .then(Commands.literal("end").executes(ctx -> end(ctx.getSource())))
+                .then(Commands.literal("found").executes(ctx -> found(ctx.getSource())))
                 .then(Commands.literal("start")
                         .then(Commands.argument("id", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(DiscoveryTicker.registry(ctx.getSource().getLevel()).keySet(), builder))
@@ -84,6 +85,14 @@ final class DiscoveryCommand {
         long seconds = Math.max(0, (soonest.get().getValue() - level.getGameTime()) / DiscoverySchedule.TICKS_A_SECOND);
         source.sendSuccess(() -> Component.literal("Next: " + soonest.get().getKey() + " in " + seconds + " s"), false);
         return 1;
+    }
+
+    /** Read-only: the kinds of discovery the player running it has found, in the order found. */
+    private static int found(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        java.util.List<ResourceLocation> types = source.getPlayerOrException().getData(com.voidreclaimer.registry.ModAttachments.DISCOVERY_FINDS).types();
+        source.sendSuccess(() -> Component.literal(types.isEmpty() ? "Found nothing yet"
+                : "Found " + types.size() + ": " + String.join(", ", types.stream().map(ResourceLocation::toString).toList())), false);
+        return types.size();
     }
 
     private static int end(CommandSourceStack source) {

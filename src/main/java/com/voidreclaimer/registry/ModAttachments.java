@@ -319,6 +319,13 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.discovery.DiscoverySky.STREAM_CODEC)
                     .build());
 
+    /** Per-player: the kinds of discovery found (a comet, a rogue wreck...), for the milestone criterion {@code discovered}. Saved, kept on death. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.discovery.DiscoveryFinds>> DISCOVERY_FINDS = ATTACHMENT_TYPES.register("discovery_finds",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.discovery.DiscoveryFinds.NONE)
+                    .serialize(com.voidreclaimer.discovery.DiscoveryFinds.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** Ruined Earth level only: whether the Climate Shield is up. Saved with the level and synced to every client in it, for the sky. */
     public static final Supplier<AttachmentType<Boolean>> CLIMATE_SHIELD = ATTACHMENT_TYPES.register("climate_shield",
             () -> AttachmentType.builder(() -> false)
