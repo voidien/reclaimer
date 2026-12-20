@@ -95,10 +95,22 @@ public final class Milestones {
      */
     public static final ResourceKey<Milestone> CARGO_RELAY = key("cargo_relay");
 
+    /**
+     * A kind of discovery found (discovery-log): one milestone per built-in discovery type, each opening that kind's Codex page under
+     * Discoveries. A find is a discovery, not a goal, so the Objectives panel leaves these to be found ({@code MilestoneProgress.discovery}).
+     */
+    public static final ResourceKey<Milestone> FOUND_COMET = key("found_comet");
+    public static final ResourceKey<Milestone> FOUND_ROGUE_WRECK = key("found_rogue_wreck");
+    public static final ResourceKey<Milestone> FOUND_ROCK_SHOWER = key("found_rock_shower");
+    public static final ResourceKey<Milestone> FOUND_CLOUD_BLOOM = key("found_cloud_bloom");
+    public static final ResourceKey<Milestone> FOUND_WRECK_SURFACING = key("found_wreck_surfacing");
+
     public static final int STRUCTURE_BLOCKS = 10;
     /** Relic logs come after everything else, in the order they are reached. */
     private static final int ARCHIVE_ORDER = 100;
     private static final int SCHEMATIC_ORDER = 300;
+    /** Discoveries found come after the schematics (300 and up), in their own block. */
+    private static final int DISCOVERY_ORDER = 400;
     /** Ark White comes only from the very biggest ship wrecks. */
     private static final int HUGE_WRECK = 100;
 
@@ -121,6 +133,11 @@ public final class Milestones {
     /** A story's one log, the first and only of its kind, at a set place in the log order. */
     private static void storyLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
         map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, 1), order));
+    }
+
+    /** A kind of discovery found, its milestone checked at {@code order}. */
+    private static void found(Map<ResourceKey<Milestone>, Milestone> map, ResourceKey<Milestone> key, String type, int order) {
+        map.put(key, new Milestone(new MilestoneCriteria.Discovered(VoidReclaimer.id(type)), order));
     }
 
     public record Entry(ResourceKey<Milestone> key, Milestone milestone) {}
@@ -279,6 +296,13 @@ public final class Milestones {
         storyLog(map, "forty_seats", Relics.LOTS_SHIP, 140);
         storyLog(map, "bearing_held", Relics.WATCH_POST, 141);
         storyLog(map, "standing_order", Relics.UNFINISHED_ORDER, 142);
+        // The discovery log (discovery-log): one per kind of discovery, in a block of their own after the schematics. A type no mod
+        // registers yet is just an id: its milestone is not reached until it can be found. Last here, as the lines above say.
+        found(map, FOUND_COMET, "comet", DISCOVERY_ORDER);
+        found(map, FOUND_ROGUE_WRECK, "rogue_wreck", DISCOVERY_ORDER + 1);
+        found(map, FOUND_ROCK_SHOWER, "rock_shower", DISCOVERY_ORDER + 2);
+        found(map, FOUND_CLOUD_BLOOM, "cloud_bloom", DISCOVERY_ORDER + 3);
+        found(map, FOUND_WRECK_SURFACING, "wreck_surfacing", DISCOVERY_ORDER + 4);
         return Map.copyOf(map);
     }
 }

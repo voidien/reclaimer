@@ -61,3 +61,17 @@ Each kind's words arrive broken and fill in as the scanner closes in: far off on
 - **Distress:** "**To anyone** receiving: forty-one **aboard**, no fuel for a second burn. We are not asking for rescue. **Please take the seeds.**"
 - **Industrial:** "**Freighter seven** to dispatch: hold at half, drills seized. **Awaiting orders.** Awaiting orders. **Awaiting orders.**"
 - **Anomaly:** "**If you can hear** this, you are **the next one.** I have been waiting **to tell you** what I saw."
+
+## Discovery log (drafts, 2026-12-20)
+
+The Codex's "Discoveries" pages, one for each kind of discovery, each shown once the AI has found one (`discovery-log`, 2026-12-20; `docs/design/world-and-dust.md`, "Exploration: discoveries"). Drafted on the owner's briefing answer of 2026-12-19 ("I draft, the owner rewrites"): **drafts, for the owner to rewrite** (one row, `n1219d-q-discovery-log-text`, on the Running page). They are in `ModLangProvider` word for word, marked `// DRAFT (owner rewrites)`, and held to this file by `DiscoveryLogTest`; a rewrite changes both. In the AI's own voice, as the Codex's other pages: what it is, what it is good for, how to find the next.
+
+**Comet.** Ice on a long path, older than anything I have records of. It sheds as it warms: the dust behind it points away from the sun, whichever way it flies. The dust is like no cloud's. The Storm Scanner hears one coming five minutes out. The head is ice and can be cut; what is left of it drifts on after the tail is gone.
+
+**Rogue Wreck.** A ship that never stopped. Whoever flew it is not answering. It keeps the heading it had when the engines quit, slow enough to board, and the Relic Scanner hears its core like any other wreck's. Match its speed before you cut in.
+
+**Rock Shower.** A rock broke up somewhere upstream, and its pieces are coming through. They drift slowly and are full of ore. They don't come back: what isn't mined drifts on.
+
+**Cloud Bloom.** A cloud that has thickened for a while, denser than it should be, then thins again. The drag tells you first. An hour of good gathering, if you are near.
+
+**Wreck Surfacing.** A cloud thinned, and something was inside it. It has been there longer than the cloud has.

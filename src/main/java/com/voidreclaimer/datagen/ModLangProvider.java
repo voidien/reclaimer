@@ -2332,6 +2332,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex_category.void_reclaimer.self", "Self");
         add("codex_category.void_reclaimer.vessels", "Vessels");
         add("codex_category.void_reclaimer.restoration", "Restoration");
+        add("codex_category.void_reclaimer.discoveries", "Discoveries");
         add("codex_category.void_reclaimer.other", "Other");
         // Codex pages (BuiltinCodex): one system each, in the AI's voice; a placeholder is a keybind the entry's data gives.
         add("codex.void_reclaimer.flight.title", "Flight");
@@ -2394,6 +2395,38 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.earth.title", "Ruined Earth");
         add("codex.void_reclaimer.earth.text", "Earth lies through the Atmospheric Portal, ruined. A Terraforming Spire heals the "
                 + "256-block sector it stands in, one Spire to a sector, and sixteen sectors, four by four, make the ground whole.");
+        // DRAFT (owner rewrites): discovery-log, 2026-12-20
+        add("codex.void_reclaimer.comet.title", "Comet");
+        add("codex.void_reclaimer.comet.text", "Ice on a long path, older than anything I have records of. It sheds as it warms: the dust behind it points away from the sun, whichever way it flies. The dust is like no cloud's. The Storm Scanner hears one coming five minutes out. The head is ice and can be cut; what is left of it drifts on after the tail is gone.");
+        add("codex.void_reclaimer.rogue_wreck.title", "Rogue Wreck");
+        add("codex.void_reclaimer.rogue_wreck.text", "A ship that never stopped. Whoever flew it is not answering. It keeps the heading it had when the engines quit, slow enough to board, and the Relic Scanner hears its core like any other wreck's. Match its speed before you cut in.");
+        add("codex.void_reclaimer.rock_shower.title", "Rock Shower");
+        add("codex.void_reclaimer.rock_shower.text", "A rock broke up somewhere upstream, and its pieces are coming through. They drift slowly and are full of ore. They don't come back: what isn't mined drifts on.");
+        add("codex.void_reclaimer.cloud_bloom.title", "Cloud Bloom");
+        add("codex.void_reclaimer.cloud_bloom.text", "A cloud that has thickened for a while, denser than it should be, then thins again. The drag tells you first. An hour of good gathering, if you are near.");
+        add("codex.void_reclaimer.wreck_surfacing.title", "Wreck Surfacing");
+        add("codex.void_reclaimer.wreck_surfacing.text", "A cloud thinned, and something was inside it. It has been there longer than the cloud has.");
+        // The discovery milestones' words (discovery-log): the name, and a log that points to the page.
+        add("milestone.void_reclaimer.found_comet", "Comet");
+        add("milestone.void_reclaimer.found_comet.hint", "Find a comet");
+        add("log.void_reclaimer.found_comet.title", "Discovered: Comet");
+        add("log.void_reclaimer.found_comet.text", "A new page in the Codex, under Discoveries.");
+        add("milestone.void_reclaimer.found_rogue_wreck", "Rogue Wreck");
+        add("milestone.void_reclaimer.found_rogue_wreck.hint", "Find a rogue wreck");
+        add("log.void_reclaimer.found_rogue_wreck.title", "Discovered: Rogue Wreck");
+        add("log.void_reclaimer.found_rogue_wreck.text", "A new page in the Codex, under Discoveries.");
+        add("milestone.void_reclaimer.found_rock_shower", "Rock Shower");
+        add("milestone.void_reclaimer.found_rock_shower.hint", "Find a rock shower");
+        add("log.void_reclaimer.found_rock_shower.title", "Discovered: Rock Shower");
+        add("log.void_reclaimer.found_rock_shower.text", "A new page in the Codex, under Discoveries.");
+        add("milestone.void_reclaimer.found_cloud_bloom", "Cloud Bloom");
+        add("milestone.void_reclaimer.found_cloud_bloom.hint", "Find a cloud bloom");
+        add("log.void_reclaimer.found_cloud_bloom.title", "Discovered: Cloud Bloom");
+        add("log.void_reclaimer.found_cloud_bloom.text", "A new page in the Codex, under Discoveries.");
+        add("milestone.void_reclaimer.found_wreck_surfacing", "Wreck Surfacing");
+        add("milestone.void_reclaimer.found_wreck_surfacing.hint", "Find a wreck surfacing");
+        add("log.void_reclaimer.found_wreck_surfacing.title", "Discovered: Wreck Surfacing");
+        add("log.void_reclaimer.found_wreck_surfacing.text", "A new page in the Codex, under Discoveries.");
         add("jei.void_reclaimer.time", "%s s");
         add("jei.void_reclaimer.or", "or");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
