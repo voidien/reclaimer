@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:found_wreck_surfacing",
+  "category": "void_reclaimer:discoveries",
+  "icon": "void_reclaimer:relic_scrap",
+  "order": 170
+}

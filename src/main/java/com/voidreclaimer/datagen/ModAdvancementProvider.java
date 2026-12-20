@@ -119,6 +119,12 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         schematic(tree, Milestones.PAINT_ARK_WHITE, ModItems.HULL_PLATING_MK1);
         schematic(tree, Milestones.PAINT_MIND_BLACK, ModItems.HULL_PLATING_MK1);
         schematic(tree, Milestones.PAINT_HAZARD_STRIPES, ModItems.HULL_PLATING_MK1);
+        // The discovery log: each kind of discovery found, hidden until found, as the schematics; the icon is its Codex page's.
+        found(tree, Milestones.FOUND_COMET, "asteroid_packed_ice");
+        found(tree, Milestones.FOUND_ROGUE_WRECK, "relic_hull");
+        found(tree, Milestones.FOUND_ROCK_SHOWER, "asteroid_iron_ore");
+        found(tree, Milestones.FOUND_CLOUD_BLOOM, "metallic_grains");
+        found(tree, Milestones.FOUND_WRECK_SURFACING, "relic_scrap");
         return tree;
     }
 
@@ -128,6 +134,11 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
 
     private static void schematic(Map<ResourceKey<Milestone>, Node> tree, ResourceKey<Milestone> key, ItemLike icon) {
         tree.put(key, new Node(Milestones.AWAKENING, icon, AdvancementType.TASK, true));
+    }
+
+    private static void found(Map<ResourceKey<Milestone>, Node> tree, ResourceKey<Milestone> key, String icon) {
+        tree.put(key, new Node(Milestones.AWAKENING, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(VoidReclaimer.id(icon)),
+                AdvancementType.TASK, true));
     }
 
     private static ResourceLocation id(String name) {

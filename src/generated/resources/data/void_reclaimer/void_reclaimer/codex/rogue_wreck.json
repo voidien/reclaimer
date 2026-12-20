@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:found_rogue_wreck",
+  "category": "void_reclaimer:discoveries",
+  "icon": "void_reclaimer:relic_hull",
+  "order": 140
+}
