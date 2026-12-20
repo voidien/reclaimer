@@ -73,12 +73,21 @@ class SoundStandInsTest {
 
     @Test
     void theShippedSoundsJsonHasNoSilentEvent() throws Exception {
-        java.nio.file.Path path = java.nio.file.Path.of("src/generated/resources/assets/void_reclaimer/sounds.json");
+        java.nio.file.Path path = root().resolve("src/generated/resources/assets/void_reclaimer/sounds.json");
         JsonObject shipped = json(java.nio.file.Files.readString(path));
         List<ResourceLocation> events = shipped.keySet().stream()
                 .map(k -> ResourceLocation.fromNamespaceAndPath("void_reclaimer", k)).toList();
         for (SoundStandIns.Row row : SoundStandIns.rows(shipped, events)) {
             org.junit.jupiter.api.Assertions.assertNotEquals(SoundStandIns.State.SILENT, row.state(), row.id() + " plays something");
         }
+    }
+
+    /** The checkout's root, found by its CLAUDE.md, so the test reads the same file from any working folder. */
+    private static java.nio.file.Path root() {
+        java.nio.file.Path path = java.nio.file.Path.of("").toAbsolutePath();
+        while (!java.nio.file.Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
     }
 }
