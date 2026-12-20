@@ -59,6 +59,7 @@ public final class ClientBodyController {
         }
         if (!mc.isPaused()) {
             spawnTrail(player);
+            com.voidreclaimer.client.render.body.RemoteExhaust.tick(mc, player);
         }
     }
 
@@ -77,8 +78,6 @@ public final class ClientBodyController {
         if (thrust.lengthSqr() < 1.0E-6) {
             return;
         }
-        int rgb = trail.color(cosmetics.accent());
-        Vector3f color = new Vector3f((rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f);
         Vec3 exhaust = thrust.normalize().scale(-1);
         double scale = player.getScale();
         Vec3 velocity = player.getDeltaMovement().add(exhaust.scale(0.15));
@@ -90,9 +89,16 @@ public final class ClientBodyController {
         if (origins.isEmpty()) {
             origins = List.of(player.getBoundingBox().getCenter().add(exhaust.scale(0.6 * scale)));
         }
+        puff(player, trail, cosmetics.accent(), origins, velocity);
+    }
+
+    /** One tick of a trail's exhaust from each of {@code origins}, for the local player or another ({@code RemoteExhaust}). */
+    public static void puff(net.minecraft.world.entity.player.Player player, Trail trail, int accent, List<Vec3> origins, Vec3 velocity) {
+        int rgb = trail.color(accent);
+        Vector3f color = new Vector3f((rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f);
+        float size = TRAIL_SIZE * (float) Math.max(0.5, player.getScale());
         for (Vec3 origin : origins) {
-            player.level().addParticle(new DustParticleOptions(color, TRAIL_SIZE * (float) Math.max(0.5, scale)),
-                    origin.x, origin.y, origin.z, velocity.x, velocity.y, velocity.z);
+            player.level().addParticle(new DustParticleOptions(color, size), origin.x, origin.y, origin.z, velocity.x, velocity.y, velocity.z);
         }
     }
 

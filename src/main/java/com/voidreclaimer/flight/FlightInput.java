@@ -102,6 +102,11 @@ public record FlightInput(byte bits, boolean speedLimit) {
         return forwardAxis() != 0 || strafeAxis() != 0 || verticalAxis() != 0;
     }
 
+    /** The six direction keys alone: no engaged, boost or speed limit (what others are shown, {@link ShownThrust}). */
+    public FlightInput keysOnly() {
+        return new FlightInput((byte) (bits & (FORWARD | BACK | LEFT | RIGHT | UP | DOWN)));
+    }
+
     private int axis(int positive, int negative) {
         return ((bits & positive) != 0 ? 1 : 0) - ((bits & negative) != 0 ? 1 : 0);
     }

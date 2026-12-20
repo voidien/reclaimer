@@ -153,7 +153,7 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] A guest standing on the deck of a fast-moving vessel (the Helm at full speed): no "moved too quickly" in the server log, no snapping back.
   Before the test, `tools/client-test/mp.sh check-held` runs this on the dev machine under 150 ms of lag: a second player let go three times from a deck at 60 b/s, then `PASS` or `WARN` from `debug speedcheck`'s pull-back counts.
 
-Known, so you don't report them again: another player's thrusters show no exhaust trail and make no sound.
+Known, so you don't report them again: in the pack from 59246670b another player's thrusters show no exhaust trail and make no sound. Fixed on `main` since `remote-thrust` (2026-12-20, protocol 21): a pack built after it shows both.
 
 ## 9e. Sharing the play-test pack
 - **The mod:** `./gradlew build` makes `build/libs/void_reclaimer-0.1.0.jar`.
