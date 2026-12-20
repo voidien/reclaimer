@@ -7,6 +7,7 @@
 - Not seen in a client: a bloom changes no picture (clouds are invisible by core design); the HUD line and mark are discovery-hud's, to look at with the comet's check.
 - Known issues: none (the Dust Sensor's view during a bloom is a row below).
 - CC: none (no block).
+- Old wording: none.
 
 ## Decisions pending (for the owner)
 - (n1219d-q-bloom-numbers) A cloud bloom about every 2 hours of play (jitter half that), warned 5 minutes ahead, lasting an hour; at its spot the cloud doubles in density (never past full), fading to nothing 160 blocks out, over 5 minutes in and 5 out; it comes in the cloud nearest the player, within 512 blocks.

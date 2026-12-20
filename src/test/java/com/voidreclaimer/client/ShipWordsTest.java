@@ -17,10 +17,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The owner's names (docs/design/ui.md, "Names"): the Ship size class shows as Frigate and ships built from blocks are vessels, so no
- * text the player reads says "ship" but the story's own ships, in the relic and schematic logs. Ids keep "ship".
+ * text the player reads says "ship" but the story's own ships, in the relic and schematic logs (and the Rogue Wreck's Codex page, a story ship). Ids keep "ship".
  */
 class ShipWordsTest {
     private static final Pattern SHIP = Pattern.compile("(?i)\\bships?\\b(?!/)");
+    /** Story text outside the logs: the Rogue Wreck's Codex page is a story ship's (discovery-log, a draft the owner rewrites). */
+    private static final java.util.Set<String> STORY = java.util.Set.of("codex.void_reclaimer.rogue_wreck.text");
 
     @Test
     void onlyTheStorySaysShip() throws Exception {
@@ -53,7 +55,7 @@ class ShipWordsTest {
 
     /** Whether the text under {@code key} says ship where the player reads it. A package path such as ship/motion is code, not a word. */
     static boolean says(String key, String text) {
-        return !key.startsWith("log.") && SHIP.matcher(text).find();
+        return !key.startsWith("log.") && !STORY.contains(key) && SHIP.matcher(text).find();
     }
 
     private static JsonObject lang() throws Exception {
