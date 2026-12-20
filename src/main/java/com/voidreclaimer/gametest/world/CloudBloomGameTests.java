@@ -56,19 +56,22 @@ public final class CloudBloomGameTests {
         TestAreas.inLoadedArea(helper, BlockPos.containing(point), 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, point.x, point.y, point.z);
             player.addTag(TestEventListeners.RECORD_GAIN_DENSITY);
-            // The gain is read at the body's box centre, a little above its feet: the cloud's own density there.
-            double plain = field.sample(player.getBoundingBox().getCenter()).density();
+            // The gain is read at the body's box centre, a little above its feet, after the tick's move: the cloud's own density there
+            // is read at the same place once the tick is over (a body can drift a little in a tick).
             try {
                 TestEventListeners.GAIN_DENSITY.remove(player.getUUID());
                 player.doTick();
                 Double during = TestEventListeners.GAIN_DENSITY.get(player.getUUID());
+                double plain = field.sample(player.getBoundingBox().getCenter()).density();
                 helper.assertTrue(during != null && during > plain + 1e-3 && during <= 2.0 * plain + 1e-6,
                         "during the bloom the body gathered as at " + during + ", the cloud being " + plain);
                 DiscoveryTicker.endAll(space);
                 TestEventListeners.GAIN_DENSITY.remove(player.getUUID());
                 player.doTick();
                 Double after = TestEventListeners.GAIN_DENSITY.get(player.getUUID());
-                helper.assertTrue(after != null && Math.abs(after - plain) < 1e-6, "after the bloom the body gathered as at " + after + ", the cloud being " + plain);
+                double plainAfter = field.sample(player.getBoundingBox().getCenter()).density();
+                helper.assertTrue(after != null && Math.abs(after - plainAfter) < 1e-6,
+                        "after the bloom the body gathered as at " + after + ", the cloud being " + plainAfter);
             } finally {
                 DiscoveryTicker.endAll(space);
                 TestEventListeners.GAIN_DENSITY.remove(player.getUUID());
