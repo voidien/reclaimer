@@ -36,7 +36,7 @@ class GameTestPackShadowsTest {
     private record Shadow(String fingerprint, String why) {}
 
     private static final Map<String, Shadow> LISTED = Map.of(
-            "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("f5498dc0656d",
+            "void_reclaimer/void_reclaimer/discovery/comet.json", new Shadow("90915748a530",
                     "every_seconds 0, so a comet comes on the GameTest server only by a test (CometHeadTest holds the rest the same)"),
             "void_reclaimer/void_reclaimer/discovery/rock_shower.json", new Shadow("1d00669cd765",
                     "every_seconds 0, so a rock shower comes on the GameTest server only by a test (RockShowerTest holds the rest the same)"),
@@ -45,7 +45,9 @@ class GameTestPackShadowsTest {
             "void_reclaimer/void_reclaimer/monolith_shape/pylon.json", new Shadow("c8f050b978a9",
                     "two one-block layers so a GameTest structure holds a whole pylon"),
             "void_reclaimer/void_reclaimer/terraform_profile/restored.json", new Shadow("22a049026b6c",
-                    "the built-in swaps plus one of its own (dried kelp to moss), replaced as a datapack would, for SpireGameTests"));
+                    "the built-in swaps plus one of its own (dried kelp to moss), replaced as a datapack would, for SpireGameTests"),
+            "void_reclaimer/void_reclaimer/discovery/cloud_bloom.json", new Shadow("9133edd24c83",
+                    "every_seconds 0, so a cloud bloom comes on the GameTest server only by a test"));
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();

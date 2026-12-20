@@ -71,6 +71,7 @@ public final class DiscoveryTicker {
                 end(level, run, entry.get());
             } else {
                 entry.get().settings().second(level, run, entry.get());
+                DiscoveryFinds.note(level, run, entry.get());
                 clock.setDirty();
             }
         }
@@ -141,6 +142,7 @@ public final class DiscoveryTicker {
         DiscoveryClock clock = DiscoveryClock.of(level);
         clock.runs.add(started);
         clock.setDirty();
+        DiscoveryFinds.note(level, started, entry);
         DiscoverySky.update(level, clock);
         return Optional.of(started);
     }

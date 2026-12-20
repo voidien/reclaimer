@@ -1,0 +1,16 @@
+{
+  "type": "void_reclaimer:cloud_bloom",
+  "dimensions": [
+    "void_reclaimer:deep_space"
+  ],
+  "every_seconds": 0,
+  "duration_seconds": 60,
+  "color": 8377599,
+  "name": {
+    "text": "Test bloom"
+  },
+  "radius": 2048,
+  "strength": 1.0,
+  "ramp_seconds": 0,
+  "search": 400
+}

@@ -185,6 +185,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("dust.void_reclaimer.silicate", "Silicate");
         add("dust.void_reclaimer.ice", "Ice");
         add("dust.void_reclaimer.carbon", "Carbon");
+        add("dust.void_reclaimer.comet", "Comet Dust");
         add("component.void_reclaimer.plate", "Plate");
         add("component.void_reclaimer.motor", "Motor");
         add("component.void_reclaimer.circuit", "Circuit");
@@ -1612,9 +1613,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.discovery.notice", "Detected: %s");
         add("discovery.void_reclaimer.comet", "Comet");
         add("discovery.void_reclaimer.rock_shower", "Rock shower");
+        add("discovery.void_reclaimer.rogue_wreck", "Rogue Wreck");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");
         add("weather.void_reclaimer.thunderstorm", "Thunderstorm");
+        add("discovery.void_reclaimer.cloud_bloom", "Cloud bloom");
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
         add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");

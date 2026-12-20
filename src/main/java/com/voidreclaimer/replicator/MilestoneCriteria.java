@@ -29,6 +29,7 @@ public final class MilestoneCriteria {
         TYPES.register("dyson_launched", () -> DysonLaunched.CODEC);
         TYPES.register("items_made", () -> ItemsMade.CODEC);
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
+        TYPES.register("discovered", () -> Discovered.CODEC);
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
         TYPES.register("shield_raised", () -> ShieldRaised.CODEC);
         TYPES.register("log_decoded", () -> LogDecoded.CODEC);
@@ -399,6 +400,26 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<DimensionVisited> codec() {
+            return CODEC;
+        }
+    }
+
+    /**
+     * The player has found a kind of discovery: been near a run of it while it was under way ({@code discovery/DiscoveryFinds}). The id is a
+     * {@code void_reclaimer:discovery_type}, such as {@code void_reclaimer:comet}; a bare one is ours.
+     */
+    public record Discovered(ResourceLocation discoveryType) implements MilestoneCriterion {
+        public static final MapCodec<Discovered> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ModCodecs.ID.fieldOf("discovery_type").forGetter(Discovered::discoveryType)
+        ).apply(instance, Discovered::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.discovered().contains(discoveryType);
+        }
+
+        @Override
+        public MapCodec<Discovered> codec() {
             return CODEC;
         }
     }

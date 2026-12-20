@@ -53,9 +53,9 @@ public final class DustMeterLayer {
 
     private DustMeterLayer() {}
 
-    /** The dust kinds, one row each, in display order. */
+    /** The dust kinds, one row each, in display order: a kind no generated cloud has only while some is held ({@link DustKinds#shown}). */
     private static List<DustKinds.Entry> kinds(Player player) {
-        return KINDS.get(player.registryAccess(), () -> DustKinds.all(player.registryAccess()));
+        return DustKinds.shown(KINDS.get(player.registryAccess(), () -> DustKinds.all(player.registryAccess())), player.getData(ModAttachments.DUST));
     }
 
     /** Whether the meter shows for {@code player}: in deep space, or anywhere while they carry dust. */
@@ -113,6 +113,19 @@ public final class DustMeterLayer {
         boolean names = mc.screen != null && withNames <= room;
         return new HudPiece(names ? withNames : width, height(kinds.size()),
                 (graphics, x, y, slotRoom) -> drawRows(graphics, mc, player, x, y, 1f, names, TRACK, bar));
+    }
+
+    /**
+     * The bars' width for rows drawn with their names in {@code room} px: {@link #BAR_WIDTH}, narrowed so the longest amount and name still
+     * end inside it (Comet Dust's name is longer than the cloud kinds'), never under {@link #MIN_BAR}.
+     */
+    public static int namedBarWidth(Font font, Player player, int room) {
+        DustData dust = player.getData(ModAttachments.DUST);
+        int named = 0;
+        for (DustKinds.Entry entry : kinds(player)) {
+            named = Math.max(named, font.width(DustMeterAmount.text(dust.get(entry.id()))) + NAME_GAP + font.width(entry.kind().displayName(entry.id())));
+        }
+        return barWidth(room, named);
     }
 
     /** {@link #drawRows(GuiGraphics, Minecraft, Player, int, int, float, boolean, int, int)} with bars {@link #BAR_WIDTH} wide. */

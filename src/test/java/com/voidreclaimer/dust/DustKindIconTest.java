@@ -27,7 +27,7 @@ class DustKindIconTest {
 
     @Test
     void everyBuiltInKindHasItsSprite() throws Exception {
-        for (String kind : new String[] {"metallic", "silicate", "ice", "carbon"}) {
+        for (String kind : new String[] {"metallic", "silicate", "ice", "carbon", "comet"}) {
             byte[] png;
             try (var in = DustKindIconTest.class.getResourceAsStream("/assets/void_reclaimer/textures/gui/sprites/hud/dust_" + kind + ".png")) {
                 assertTrue(in != null, "missing sprite for " + kind);
