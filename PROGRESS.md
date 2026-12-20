@@ -9667,6 +9667,19 @@ Tests: none; a docs change (the known-issues list is rebuilt by `tools/known_iss
 
 Known issues: unchanged, still open.
 
+## Black holes: rejoin-gravity-measured, the server's copy of a carried guest measured (2026-12-20, rejoin-gravity-measured)
+- The known issue `rejoin-server-gravity-between-packets` now carries a measurement, read from rejoin-disarm's look 13 server trace (no new run): from the carry on, the server's copy has gravity 0.0 every tick and holds its height within 0.1 block for 60 s; the one tick of downward speed it brings into the carry is taken off by drag in about 10 s. The hold before the carry is still unmeasured, so the issue stays open, narrowed.
+- Tests: none (docs only; the numbers are from `~/Projects/reclaimer-audit/solo-1218/rejoin-disarm/trace-server-13.txt`).
+- Not seen in a client: no new look; the next look starts `carried-trace` at the login.
+- Known issues: `rejoin-server-gravity-between-packets` narrowed, kept open.
+
+## Debug tools: trace-from-login, the server's carried trace starts at an armed guest's login (2026-12-20, trace-from-login)
+- `debug/CarriedTrace` starts the server's `[carried-trace]` lines (`S` and `P`, with `-Dvoid_reclaimer.record=true` only, as before) at the login of a guest back and armed by the crew-away ledger (`CrewAway.armed`), a lowest-priority login handler so the ledger has armed them first, and logs `[carried-trace] NAME is back and armed: the server's trace starts at the login`; the carry starts the trace again. So the hold before a carry, which the known issue `rejoin-server-gravity-between-packets` could not measure, shows. Row `n1220a-da-trace-from-login`.
+- `docs/debug-commands.md`: the `[carried-trace]` row says so.
+- Tests: `CarriedTraceLoginTest` (`startsAtLogin`: only with `-D` and only for an armed guest). Faults caught (`tools/fault.py`, 2 of 2, `unit *CarriedTraceLoginTest`): the `-D` check dropped; the armed check dropped.
+- Client look: two `mp.sh` runs on a dedicated server, the rejoin-disarm look (`~/Projects/reclaimer-audit/explore-1219c/trace-login/look.sh`, `VR_HOLDACK=40`; logs and traces `look14.log`, `look15.log`, `trace-server-14.txt`, `trace-server-15.txt` there), read from the server's `P` lines. Look 15, a guest standing and hovering on the deck in its Gravity Generator's field: the trace started at the login (05:47:11.61) and the carry came 3.9 s later (80 ticks). In the hold the server's copy had gravity 0.0 (no field where it waited) and came back with a stale saved speed of 9.68 b/s down, which drag took to 1.96 b/s by the carry; each tick the server's own move dropped it by that tick's speed (0.49 block at most, at the first tick) and the next tick put it back at its login place, so nothing added up. From the carry on, 1,199 ticks (60 s), gravity 0.0 and its height on the hull -1.739 to -1.740 every tick: no sink at all. Look 14, the same guest seated at the Helm: from the login gravity 0.08 (the field's, set by `ZeroGravity.update` where its pull can be stood under) with a still speed of 1.57 b/s down, and its height within 0.37 block for 60 s, as the seat holds a passenger and vanilla moves no passenger by its speed.
+- Known issues: `rejoin-server-gravity-between-packets` deleted: measured, the hovering guest's server copy does not sink, neither in the hold nor after the carry (above). None new: the stale saved speed only dips the server's copy within a tick before the next puts it back.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
