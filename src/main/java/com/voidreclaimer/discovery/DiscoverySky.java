@@ -29,9 +29,6 @@ public record DiscoverySky(List<Coming> coming, List<Under> under) {
     /** The most rows of each kind sent, so the packet stays bounded however many entries a pack adds. */
     public static final int MOST = 16;
 
-    private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
-
     /**
      * An entry due soon.
      *
@@ -53,6 +50,11 @@ public record DiscoverySky(List<Coming> coming, List<Under> under) {
      * @param seed      the run's seed, for a client that works out the rest of a run as the server does
      */
     public record Under(ResourceLocation entry, long startTick, long endTick, Vec3 where, long seed) {
+        // Here, not in the outer class: the outer class's codec reads this one, so a codec of the outer class read here made a cycle, and
+        // touching Under before DiscoverySky failed to initialise either (found by CloudBloomsTest).
+        private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
+                ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+
         static final StreamCodec<ByteBuf, Under> STREAM_CODEC = StreamCodec.composite(
                 ResourceLocation.STREAM_CODEC, Under::entry, ByteBufCodecs.VAR_LONG, Under::startTick, ByteBufCodecs.VAR_LONG, Under::endTick,
                 VEC3, Under::where, ByteBufCodecs.VAR_LONG, Under::seed, Under::new);

@@ -105,7 +105,7 @@ class BlackHoleKindCodecTest {
         assertEquals(List.of(4.0, 8.0, 16.0), yields.stream().map(ExtractorYield::rollsPerMinute).toList());
         List<Float> dust = List.of(60f, 120f, 240f);
         for (int i = 0; i < yields.size(); i++) {
-            assertEquals(DustKinds.BUILTIN.keySet(), yields.get(i).dustPerMinute().keySet());
+            assertEquals(java.util.Set.of(DustKinds.METALLIC, DustKinds.SILICATE, DustKinds.ICE, DustKinds.CARBON), yields.get(i).dustPerMinute().keySet(), "every cloud kind, and no Comet Dust");
             for (float each : yields.get(i).dustPerMinute().values()) {
                 assertEquals(dust.get(i), each);
             }
