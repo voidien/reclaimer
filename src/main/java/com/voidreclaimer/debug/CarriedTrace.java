@@ -75,6 +75,26 @@ public final class CarriedTrace {
         }
     }
 
+    /**
+     * A guest back and armed at their login ({@link com.voidreclaimer.blackhole.CrewAway#armed}): the server's trace starts there, so the
+     * hold before their carry shows in its {@code P} lines (where the server's copy is, its speed and its gravity); the carry starts it
+     * again (trace-from-login, 2026-12-20, for the known issue rejoin-server-gravity-between-packets). Lowest, so after the ledger's own
+     * login handler has armed them.
+     */
+    @net.neoforged.bus.api.SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        Player player = event.getEntity();
+        if (startsAtLogin(ON, !player.level().isClientSide && com.voidreclaimer.blackhole.CrewAway.armed(player.getUUID()))) {
+            LEFT.put(player, TICKS);
+            VoidReclaimer.LOGGER.info("[carried-trace] {} is back and armed: the server's trace starts at the login", player.getGameProfile().getName());
+        }
+    }
+
+    /** Whether the server's trace starts at a login: only with {@code -D} ({@code on}) and for a guest back and armed. */
+    static boolean startsAtLogin(boolean on, boolean armed) {
+        return on && armed;
+    }
+
     /** Whether {@code player}'s trace runs this tick. */
     public static boolean running(Player player) {
         Integer left = on(player) ? LEFT.get(player) : null;
