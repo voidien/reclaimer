@@ -249,8 +249,11 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_wait)'; then
     run quick-wait python3 tools/test_quick_wait.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|client-test/vrrun|test_quick_ccrun)'; then
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|client-test/vrrun|client-test/cc_text|test_quick_ccrun)'; then
     run quick-ccrun python3 tools/test_quick_ccrun.py
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_lib|test_look_goggles)'; then
+    run look-goggles python3 tools/test_look_goggles.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(client-test/jfr|test_jfr_top)'; then
     run jfr-top python3 tools/test_jfr_top.py
