@@ -720,6 +720,37 @@ public final class TestEventListeners {
         }
     }
 
+    /** Every start and end of a test pack discovery ({@code void_reclaimer_test}), as "start ID at X Y Z" and "end ID". */
+    public static final java.util.List<String> DISCOVERY_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Where a test pack discovery's start is moved to, if set. */
+    public static volatile net.minecraft.world.phys.Vec3 DISCOVERY_MOVE_TO;
+    /** Whether a test pack discovery's start is cancelled. */
+    public static volatile boolean DISCOVERY_REFUSE;
+
+    @SubscribeEvent
+    static void onDiscoveryStart(com.voidreclaimer.api.event.DiscoveryStartEvent event) {
+        if (!event.getId().getNamespace().equals("void_reclaimer_test")) {
+            return;
+        }
+        if (DISCOVERY_REFUSE) {
+            event.setCanceled(true);
+            DISCOVERY_LOG.add("refused " + event.getId());
+            return;
+        }
+        if (DISCOVERY_MOVE_TO != null) {
+            event.setSpot(DISCOVERY_MOVE_TO);
+        }
+        net.minecraft.world.phys.Vec3 spot = event.getSpot();
+        DISCOVERY_LOG.add("start " + event.getId() + " at " + (int) Math.floor(spot.x) + " " + (int) Math.floor(spot.y) + " " + (int) Math.floor(spot.z));
+    }
+
+    @SubscribeEvent
+    static void onDiscoveryEnd(com.voidreclaimer.api.event.DiscoveryEndEvent event) {
+        if (event.getRun().entry().getNamespace().equals("void_reclaimer_test")) {
+            DISCOVERY_LOG.add("end " + event.getRun().entry());
+        }
+    }
+
     /** A crash does nothing. */
     public static final String NO_CRASH = "vr_test_no_crash";
 

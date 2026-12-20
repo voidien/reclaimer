@@ -120,6 +120,10 @@ Socket names and module kinds tab-complete.
 | `weather start <id>` | Starts a kind of weather now, warning and all. A bare id is ours (`ion_storm`; `command/BareIds`) |
 | `weather lightning` | One strike now from where you stand, storm or not, by the config's numbers (`earth/Lightning`, `debug/LightningDebug`): it hits the highest thing within `earth.lightningSeek` (16) of you, unless a raised Monolith or a lightning rod near it takes it, and says what it hit, where, and on which ship or whose section (also a `[lightning]` line in the log). In survival and in flight you are the highest thing there, so you are struck: a tenth of a section and a quarter of your energy, never below the last tenth. Use it to see a strike's flash and wear, and a rod or a Monolith take one, without waiting for a Thunderstorm |
 | `weather stop` | Ends it |
+| `debug discovery list` | Read-only. Every discovery entry of this level's dimension with its type and when it comes next ("only by command" for `every_seconds` 0), each run under way (ends in, spot), and saved rows no pack has, kept and never started (`command/DiscoveryCommand`, `discovery/DiscoveryClock`) |
+| `debug discovery next` | Read-only. The soonest planned discovery in this level and how long until it |
+| `debug discovery start <id>` | Starts that discovery now where the command runs (its type may move the spot; a `DiscoveryStartEvent` listener may move or refuse it). A bare id is ours |
+| `debug discovery end` | Ends every discovery run under way in this level, each with its type's end and a `DiscoveryEndEvent` |
 
 ### Fill reserves
 | Command | What it does |

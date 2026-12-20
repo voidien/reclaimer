@@ -1606,6 +1606,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.weather.unnamed", "Storm");
         add("hud.void_reclaimer.weather.forming", "Weather forming: %s s");
         add("hud.void_reclaimer.weather.strength", "%s, strength %s%%");
+        add("message.void_reclaimer.discovery.notice", "Detected: %s");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");
         add("weather.void_reclaimer.thunderstorm", "Thunderstorm");
