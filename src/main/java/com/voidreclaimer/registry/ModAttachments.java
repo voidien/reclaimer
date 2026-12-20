@@ -77,6 +77,16 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> FlightInput.NONE).build());
 
     /**
+     * The thruster keys others see a player firing ({@link com.voidreclaimer.flight.ShownThrust}): its direction keys while its thrusters
+     * fire, else none. Transient: the server sets it each tick it changes, and it goes to everyone who can see the player but the player
+     * itself, whose own keys are its own; their clients draw its trail and play its thruster sound from it.
+     */
+    public static final Supplier<AttachmentType<FlightInput>> SHOWN_THRUST = ATTACHMENT_TYPES.register("shown_thrust",
+            () -> AttachmentType.builder(() -> FlightInput.NONE)
+                    .sync(com.voidreclaimer.flight.ShownThrust::sendsTo, FlightInput.STREAM_CODEC)
+                    .build());
+
+    /**
      * A flying body's roll about its look, in degrees, positive to the right (held bodies, plan step 2.10; {@link
      * com.voidreclaimer.flight.FlightAttitude}). Transient, neither saved nor synced: flight runs on the client, which sets it from the roll
      * keys, and a big body's client tells the server its roll (body_heard), so the server's boxes roll with it. A turn the server gives the

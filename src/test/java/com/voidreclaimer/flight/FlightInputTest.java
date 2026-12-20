@@ -35,6 +35,17 @@ class FlightInputTest {
     }
 
     @Test
+    void keysOnlyKeepsTheDirectionKeysAndDropsTheFlags() {
+        FlightInput keys = FlightInput.of(true, false, true, false, true, false);
+        FlightInput flagged = keys.withEngaged(true).withBoost(true).withSpeedLimit(true);
+        assertEquals(keys, flagged.keysOnly());
+        for (int bits = 0; bits < 64; bits++) {
+            assertEquals(new FlightInput((byte) bits), new FlightInput((byte) bits).keysOnly(), "bits " + bits);
+        }
+        assertEquals(FlightInput.NONE, FlightInput.NONE.withBoost(true).keysOnly());
+    }
+
+    @Test
     void engagedIsAFlagThatIsNotAKey() {
         FlightInput keys = FlightInput.of(true, false, false, true, true, false);
         FlightInput engaged = keys.withEngaged(true);
