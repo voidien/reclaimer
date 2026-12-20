@@ -436,6 +436,17 @@ public final class BodyRules {
                 : key + "modules_returned_more";
     }
 
+    /**
+     * The line for the Mech step that left the old Drone as a Remote Shell holding {@code modules} modules ({@link #leftBehind}). The swap is
+     * made in the Replicator, whose screen hides the shell as it appears, so without a word the Drone's sensor and tools seemed lost (the
+     * playthrough of 2026-12-20). With none on it the line only says the shell is there; with some it names them as
+     * {@link #modulesReturnedKey} does and says how to get them back: scrap the shell, then salvage its wreck.
+     */
+    public static String droneShellLeftKey(int modules) {
+        String key = "message.void_reclaimer.body.drone_shell_left";
+        return modules <= 0 ? key : modules <= MODULES_NAMED ? key + "_" + modules : key + "_more";
+    }
+
     /** How many returned modules a swap's line names before it counts the rest. */
     public static final int MODULES_NAMED = 3;
 }

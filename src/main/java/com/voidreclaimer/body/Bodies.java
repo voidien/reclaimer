@@ -456,17 +456,28 @@ public final class Bodies {
         BodyRules.Check done = commit(player, change, source, inventorySlot);
         if (done == BodyRules.Check.OK && oldDrone != null) {
             com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
+            // The Replicator's screen hides the shell as it appears: say it is there, with what it keeps and how to get it back.
+            List<ItemStack> kept = oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty()).toList();
+            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept.stream().limit(BodyRules.MODULES_NAMED).map(ItemStack::getHoverName)
+                    .toList(), kept.size());
         }
         String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(modules.size()) : null;
         if (line != null) {
-            // A chat line, not the action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
-            List<Object> words = new ArrayList<>(names);
-            if (modules.size() > BodyRules.MODULES_NAMED) {
-                words.add(modules.size() - BodyRules.MODULES_NAMED);
-            }
-            player.displayClientMessage(Component.translatable(line, words.toArray()).withStyle(ChatFormatting.GRAY), false);
+            sayNamed(player, line, names, modules.size());
         }
         return done;
+    }
+
+    /**
+     * A grey chat line naming up to {@link BodyRules#MODULES_NAMED} of {@code count} modules, then the count of the rest. Chat, not the
+     * action bar: three names are wider than the action bar, which does not wrap, and chat can be read again.
+     */
+    private static void sayNamed(ServerPlayer player, String key, List<Component> names, int count) {
+        List<Object> words = new ArrayList<>(names);
+        if (count > BodyRules.MODULES_NAMED) {
+            words.add(count - BodyRules.MODULES_NAMED);
+        }
+        player.displayClientMessage(Component.translatable(key, words.toArray()).withStyle(ChatFormatting.GRAY), false);
     }
 
     /**
