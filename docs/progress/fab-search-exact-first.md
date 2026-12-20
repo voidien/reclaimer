@@ -4,7 +4,7 @@
 - The Replicator's search does not share it: `DesignSearch.shows` only filters (every typed word, any order), and `ReplicatorScreen.recipesFor` sorts by unlocked, then time, so the same issue may show there; left alone (not shared, see the idea below).
 - `docs/design/ui.md`, "The Fabricator's search order", says it.
 - Tests: unit `RecipeRowsTest.theNameThatIsTheSearchRanksFirst` ("shaft" puts Shaft first, then Shaft Gear, then Auger and Gantry Shaft, then Shafting and Camshafts, each group in its input order; "iron nugget" puts Iron Nugget before Cast Iron Nugget; an empty search leaves the order alone) and `aWholeWordMatchRanksFirst` updated to the new ranks. Faults (`tools/fault.py`, unit, light lane): 4 of 4 caught (no exact-name rank; the whole-word start ranked as a whole word; a part-word start ranked with the rest; an empty search ranking rows apart).
-- Not seen in a client: the test client held the machine; the owner will look.
+- Client look: in the test client (vrtest, `/void_reclaimer debug screen fabricator`), "shaft" typed in the search listed Shaft x8 first, then Auger Shaft x2, Auger Shaft, Gantry Shaft x8 and Crankshaft (shot `build/client-shots/fabsearch-shaft.png`). "iron nugget" was not typed in the client; the unit test covers it.
 
 ## Decisions pending (for the owner)
 - (n1220c-da-fab-search-exact-first) Decided alone (screen layout): the Fabricator's search lists the name that is the typed text first, then names starting with it, then whole-word matches, then the rest, each group in the old order (what the body can make, then by name); an empty search keeps today's order. Undo it: the old order (whole-word matches first, then what the body can make).
