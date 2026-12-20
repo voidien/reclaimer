@@ -39,6 +39,12 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> ROCK = key("rock");
     public static final ResourceKey<CodexEntry> HELM = key("helm");
     public static final ResourceKey<CodexEntry> EARTH = key("earth");
+    /** The Discoveries pages (discovery-log), each shown once the player has found that kind of discovery. */
+    public static final ResourceKey<CodexEntry> COMET = key("comet");
+    public static final ResourceKey<CodexEntry> ROGUE_WRECK = key("rogue_wreck");
+    public static final ResourceKey<CodexEntry> ROCK_SHOWER = key("rock_shower");
+    public static final ResourceKey<CodexEntry> CLOUD_BLOOM = key("cloud_bloom");
+    public static final ResourceKey<CodexEntry> WRECK_SURFACING = key("wreck_surfacing");
 
     /** What the AI is and how it gets about: flight, energy, dust and the sensor. */
     public static final ResourceKey<CodexCategory> BASICS = category("basics");
@@ -50,6 +56,8 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexCategory> VESSELS = category("vessels");
     /** Earth and its restoration. */
     public static final ResourceKey<CodexCategory> RESTORATION = category("restoration");
+    /** What the AI has found out there: comets, rogue wrecks and the other kinds of discovery. */
+    public static final ResourceKey<CodexCategory> DISCOVERIES = category("discoveries");
 
     /** The built-in categories, ten apart so a pack can put its own between them. */
     public static final Map<ResourceKey<CodexCategory>, CodexCategory> CATEGORIES = Map.of(
@@ -57,7 +65,8 @@ public final class BuiltinCodex {
             MAKING, new CodexCategory(10, Optional.empty()),
             SELF, new CodexCategory(20, Optional.empty()),
             VESSELS, new CodexCategory(30, Optional.empty()),
-            RESTORATION, new CodexCategory(40, Optional.empty()));
+            RESTORATION, new CodexCategory(40, Optional.empty()),
+            DISCOVERIES, new CodexCategory(50, Optional.empty()));
 
     private static final String[] MOVE = {"key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak"};
 
@@ -98,6 +107,12 @@ public final class BuiltinCodex {
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
                         "key.void_reclaimer.free_look")));
         map.put(EARTH, entry(EARTH, RESTORATION, Milestones.EARTHFALL, 120, "portal_frame", List.of(), "terraforming_spire", "terraforming_spire"));
+        // The discovery log: each page opens once its kind has been found (discovery-log); no keys, Ponder or recipes.
+        map.put(COMET, entry(COMET, DISCOVERIES, Milestones.FOUND_COMET, 130, "asteroid_packed_ice", List.of(), null, null));
+        map.put(ROGUE_WRECK, entry(ROGUE_WRECK, DISCOVERIES, Milestones.FOUND_ROGUE_WRECK, 140, "relic_hull", List.of(), null, null));
+        map.put(ROCK_SHOWER, entry(ROCK_SHOWER, DISCOVERIES, Milestones.FOUND_ROCK_SHOWER, 150, "asteroid_iron_ore", List.of(), null, null));
+        map.put(CLOUD_BLOOM, entry(CLOUD_BLOOM, DISCOVERIES, Milestones.FOUND_CLOUD_BLOOM, 160, "metallic_grains", List.of(), null, null));
+        map.put(WRECK_SURFACING, entry(WRECK_SURFACING, DISCOVERIES, Milestones.FOUND_WRECK_SURFACING, 170, "relic_scrap", List.of(), null, null));
         return map;
     }
 

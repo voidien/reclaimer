@@ -1,0 +1,7 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:discovered",
+    "discovery_type": "void_reclaimer:wreck_surfacing"
+  },
+  "order": 404
+}

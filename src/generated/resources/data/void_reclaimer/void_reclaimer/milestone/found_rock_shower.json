@@ -1,0 +1,7 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:discovered",
+    "discovery_type": "void_reclaimer:rock_shower"
+  },
+  "order": 402
+}

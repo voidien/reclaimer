@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:found_comet",
+  "category": "void_reclaimer:discoveries",
+  "icon": "void_reclaimer:asteroid_packed_ice",
+  "order": 130
+}
