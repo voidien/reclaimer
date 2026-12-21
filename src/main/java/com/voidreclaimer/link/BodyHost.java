@@ -306,6 +306,12 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         }
     }
 
+    /** A wreck is named a wreck ({@link HostRole#nameKey}); {@link #getName} still prefers a custom name. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return net.minecraft.network.chat.Component.translatable(role().nameKey());
+    }
+
     public HostRole role() {
         return HostRole.values()[entityData.get(ROLE)];
     }

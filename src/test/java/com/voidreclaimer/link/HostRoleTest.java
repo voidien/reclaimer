@@ -26,4 +26,11 @@ class HostRoleTest {
         assertEquals(HostRole.SHELL, HostRole.parse(""));
         assertEquals(HostRole.SHELL, HostRole.parse("from_a_newer_version"));
     }
+
+    @Test
+    void onlyAWreckIsNamedAWreck() {
+        assertEquals("entity.void_reclaimer.body_host.wreck", HostRole.WRECK.nameKey());
+        assertEquals("entity.void_reclaimer.body_host", HostRole.SHELL.nameKey());
+        assertEquals("entity.void_reclaimer.body_host", HostRole.MIRROR.nameKey());
+    }
 }
