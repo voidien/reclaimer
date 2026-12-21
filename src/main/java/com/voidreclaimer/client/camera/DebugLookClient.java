@@ -5,6 +5,7 @@ import com.voidreclaimer.client.hud.ToolReach;
 import com.voidreclaimer.debug.DebugLook;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.DebugLookPayload;
+import com.voidreclaimer.space.hold.AimLook;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
@@ -26,7 +27,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * far the middle of the screen is off the point, and turns the player's view as the mouse would. A camera that moves as the view turns
  * (a cockpit, a big body's lagging view) takes a few frames; it stops when the view is within {@link DebugLook#CLOSE_DEGREES} or after
  * {@link #MOST_FRAMES}, and says in chat and the log where it ended and what the crosshair is on. Photo mode owns its own camera and is
- * left alone: the look waits until it is left.
+ * left alone: the look waits until it is left. A body held in a frame it walks in is turned by its hold's look ({@link AimLook}), which
+ * its view is drawn from; set alone, its world yaw and pitch would be set back from that look at once.
  * What it names last is the client's own pick, which goes from the eyes: in a cockpit that is not the middle of the screen.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -95,6 +97,10 @@ public final class DebugLookClient {
             return;
         }
         frames++;
+        // A held body that walks in its frame looks by its hold's look, which each tick and the held camera set its view from: turn that.
+        if (AimLook.aim(player, to.subtract(from))) {
+            return;
+        }
         DebugLook.Angles angles = DebugLook.angles(from, to, player.getYRot());
         player.setYRot(angles.yaw());
         player.setXRot(angles.pitch());
