@@ -548,6 +548,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
         simpleBlockWithItem(ModBlocks.DENSE_CORE.get(), cubeAll(ModBlocks.DENSE_CORE.get()));
+        // A poured pool of dust takes water's model, only its particle: the fluid renderer draws it.
+        simpleBlock(ModBlocks.DUST_POOL.get(), models().getExistingFile(mcLoc("block/water")));
     }
 
     /** A ship light's cube: what {@code cubeAll} makes, with tint index 0 on every face for a dye to colour. */

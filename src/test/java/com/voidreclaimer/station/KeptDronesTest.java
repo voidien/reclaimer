@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -60,6 +61,19 @@ class KeptDronesTest {
         List<KeptDrones.Drone> first = A.compareTo(B) < 0 ? List.of(a) : List.of(b);
         assertEquals(first, KeptDrones.choose(List.of(a, b), 2));
         assertEquals(first, KeptDrones.choose(List.of(b, a), 2));
+    }
+
+    @Test
+    void aDroneKeptAtTheLastLookStaysKeptWhenOneLeftOutDriftsCloser() {
+        // Cap 5: the core and two tank drones. C was left out and has drifted nearer than either kept drone.
+        KeptDrones.Drone working = new KeptDrones.Drone(A, ChunkPos.asLong(9, 9), ChunkPos.asLong(12, 12), 900);
+        KeptDrones.Drone parked = new KeptDrones.Drone(B, ChunkPos.asLong(1, 0), ChunkPos.asLong(4, 4), 100);
+        KeptDrones.Drone drifted = new KeptDrones.Drone(C, ChunkPos.asLong(0, 1), ChunkPos.asLong(6, 6), 16);
+        List<KeptDrones.Drone> all = List.of(working, parked, drifted);
+        assertEquals(List.of(drifted, parked), KeptDrones.choose(all, 5), "with no last look, the nearest");
+        assertEquals(List.of(parked, working), KeptDrones.choose(all, 5, Set.of(A, B)), "the kept two stay; the drifted one waits");
+        assertEquals(List.of(parked, drifted), KeptDrones.choose(all, 5, Set.of(B)), "room left goes to the nearest");
+        assertEquals(List.of(parked), KeptDrones.choose(all, 3, Set.of(A, B)), "a smaller cap keeps the nearer of the kept");
     }
 
     @Test

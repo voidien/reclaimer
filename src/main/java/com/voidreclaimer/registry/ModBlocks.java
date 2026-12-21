@@ -555,6 +555,15 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_METALLIC = asteroid("rich_asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
 
+    /**
+     * A bucket of dust poured into the world by an open Create pipe end, of the kind its block entity keeps (the fluid {@code void_reclaimer:dust}'s
+     * own id, as each fluid's block): water's block, no collision, no drop, replaceable, still everywhere ({@link com.voidreclaimer.dust.DustPoolBlock}).
+     */
+    public static final DeferredBlock<com.voidreclaimer.dust.DustPoolBlock> DUST_POOL = BLOCKS.registerBlock("dust",
+            com.voidreclaimer.dust.DustPoolBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).replaceable().noCollission().strength(100.0F)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).noLootTable().liquid().sound(SoundType.EMPTY));
+
     /** The heavy middle of a big asteroid; placed, it makes a small field of its own. It needs a drill, as rock does ({@code #void_reclaimer:needs_drill}). */
     public static final DeferredBlock<com.voidreclaimer.asteroid.DenseCoreBlock> DENSE_CORE = BLOCKS.registerBlock("dense_core",
             com.voidreclaimer.asteroid.DenseCoreBlock::new,
