@@ -173,6 +173,82 @@ public final class DroneIndexGameTests {
         });
     }
 
+    /**
+     * A row with no drone behind it (a crash leaves one, {@code drone-index-2}) goes once its chunk is loaded and two looks in a row find
+     * nothing there. These rows stay: a drone that is there, one whose last place is in a chunk that is not loaded, and one whose owner is
+     * away, who may be flying it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aGhostRowLeavesTheIndexAndNoOtherDoes(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_593_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            MinecraftServer server = space.getServer();
+            Vec3 at = Vec3.atCenterOf(origin);
+            HelperDrone ghost = HelperDrone.spawn(space, at, HelperLinks.EMPTY, null);
+            HelperDrone there = HelperDrone.spawn(space, at.add(2.0, 0.0, 0.0), HelperLinks.EMPTY, null);
+            HelperDrone awayOwners = HelperDrone.spawn(space, at.add(-2.0, 0.0, 0.0), HelperLinks.EMPTY, new UUID(0x1D3L, 2L));
+            HelperDrone unloaded = HelperDrone.spawn(space, at.add(0.0, 2.0, 0.0), HelperLinks.EMPTY, null);
+            Vec3 far = at.add(0.0, 0.0, 4_000.0);
+            helper.assertFalse(space.isLoaded(BlockPos.containing(far)), "the far place is loaded, so this proves nothing");
+            unloaded.setPos(far);
+            // A plain discard keeps the row, as a crash does.
+            ghost.discard();
+            awayOwners.discard();
+            helper.assertTrue(row(server, ghost.getUUID()).isPresent(), "the ghost has no row to start with");
+            helper.assertTrue(row(server, unloaded.getUUID()).filter(row -> row.place().distanceTo(far) < 1.0e-6).isPresent(),
+                    "the drone gone far has its row at " + row(server, unloaded.getUUID()));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(row(server, ghost.getUUID()).isEmpty(), "the ghost's row is still in the index"))
+                    .thenIdle(250)
+                    .thenExecute(() -> {
+                        boolean kept = row(server, there.getUUID()).isPresent();
+                        boolean farKept = row(server, unloaded.getUUID()).isPresent();
+                        boolean awayKept = row(server, awayOwners.getUUID()).isPresent();
+                        there.discard();
+                        for (HelperDrone drone : List.of(there, unloaded, awayOwners)) {
+                            DroneIndex.forget(server, drone.getUUID(), Long.MAX_VALUE);
+                        }
+                        helper.assertTrue(kept, "a drone that is there lost its row");
+                        helper.assertTrue(farKept, "a drone in a chunk that is not loaded lost its row");
+                        helper.assertTrue(awayKept, "a drone whose owner is away lost its row");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A drone its owner flies is no entity in any level, but it has not ended: its row outlasts the looks for ghosts. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aFlownDroneKeepsItsRowWhileItIsFlown(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_594_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            ServerLevel space = player.serverLevel();
+            MinecraftServer server = space.getServer();
+            HelperDrone drone = HelperDrone.spawn(space, player.position().add(0.0, 0.0, 4.0), HelperLinks.EMPTY, player.getUUID());
+            UUID id = drone.getUUID();
+            AtomicReference<Links.Result> result = new AtomicReference<>();
+            ShellReach.request(player, id, 100, result::set);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the takeover has not ended"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(result.get() == Links.Result.LINKED, "the takeover ended " + result.get());
+                        helper.assertTrue(space.getEntity(id) == null, "the drone flown is still an entity, so this proves nothing");
+                    })
+                    .thenIdle(250)
+                    .thenExecute(() -> {
+                        boolean flown = Links.state(player).linked();
+                        boolean kept = row(server, id).isPresent();
+                        DroneIndex.forget(server, id, Long.MAX_VALUE);
+                        space.getEntitiesOfClass(Entity.class, new AABB(origin).inflate(32.0), entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+                        helper.assertTrue(flown, "the link ended before the looks, so this proves nothing");
+                        helper.assertTrue(kept, "a drone lost its row while its owner flew it");
+                        done(helper, List.of(player));
+                    });
+        });
+    }
+
     private static final UUID RESTART_OWNER = new UUID(0x1D3L, 0xD20EL);
     private static final BlockPos RESTART_SPOT = new BlockPos(507_000, 80, 0);
     /** Where the drone is when its chunk unloads: in its spawn chunk, so only the unload's write has it there, not the once-a-second look. */
