@@ -54,6 +54,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.registry.ModMenus.MENUS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
         ModMaterials.init();
+        com.voidreclaimer.dust.DustFluid.init();
         ModFluids.FLUID_TYPES.register(modBus);
         ModFluids.FLUIDS.register(modBus);
         ModItems.ITEMS.register(modBus);
