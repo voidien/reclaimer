@@ -2,6 +2,35 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-21: 6 answers
+
+- `n1221b-portal-old-rings` A lit portal smaller than the new least, in a saved world: **It keeps working (recommended)** To build with the ring width.
+- `n1221b-portal-ring-width` The portal's least inside: 5 high, and how wide?: **5 high, 3 wide (recommended)** To build: PortalShape, the Igniter's message, scenes and tests.
+- `n1221b-tank-to-replicator` How dust in a tank reaches your Replicator: **Your Replicator pays from Dust Tanks within 8 b, after your own store (recommended)** To build.
+- `n1221b-away-loading` What keeps drones gathering when you are far away: **A Station Core keeps its chunk and its drones' collect points loaded (recommended)** To build, with a config cap.
+- `n1221b-drone-tank-or-owner` With a tank set, who the drone gives its dust to: **The tank only (recommended)** To build: a tank-linked drone gives to the tank only and waits when it is full.
+- `n1221b-drone-tank-link` How a collecting drone is told to unload into a Dust Tank: **Sneak-use the drone on a Dust Tank, as a ferry's destination is set (recommended)** To build: a collect drone linked to a Dust Tank by sneak-use.
+
+## Moved 2026-12-21: 17 answers
+
+- `n1220d-shield-balance` The Climate Shield: 113 h of dust by hand, about 40 h with 8 helper drones: **Keep the costs: drones are the lever (recommended); Let drones also unload into a Dust Tank, so they gather while you are away** Costs kept. "We need an automated option, more automation": drones into a Dust Tank, with four questions (n1221b-drone-*, n1221b-away-loading, n1221b-tank-to-replicator).
+- `n1220d-portal-mech-fit` A Mech catches the portal's bottom frame: **A bigger ring (5 high inside)** To build after two questions (n1221b-portal-ring-width, n1221b-portal-old-rings).
+- `n1220d-objective-order` The pinned objective stays on "A Hundred Sails": **Move the swarm logs later (recommended)** Building next: A Hundred Sails 56 to 67, Upkeep 62 to 68.
+- `n1220d-earth-first-fall` The first Earth arrival: the Mech died in 5 s: **Auto-engage on the first arrival (recommended)** Building next: the body arrives hovering on its first arrival.
+- `n1220d-idea-leaked-shells` A harness line for shells a test leaves behind: **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-pace-fluids` pace.py prices fluids and Siphons: **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-walk-readout` A per-tick walk readout: **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-faces-line-of-sight` debug faces: "open but not seen": **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-fold-without-link` The folded satellite line without the HUD Link: **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-held-look-up` "Look up to lift off" when held: **Later (recommended)** Later: stays an idea.
+- `n1220d-idea-gslot` quick.sh gslot / gstar: **Later (recommended)** Later: stays an idea.
+- `n1221a-da-debug-density` debug density reads the dust density where you stand: **Keep (recommended)** Kept as built.
+- `n1220d-da-fab-made-by` The Fabricator's no-recipe line names the way: **Keep (recommended)** Kept as built.
+- `n1220d-da-replicator-search-rank` The Replicator's search: exact name first: **Keep (recommended)** Kept as built.
+- `n1220d-da-why-plain-lines` milestone why words the numberless criteria: **Keep (recommended)** Kept as built.
+- `n1220d-da-wreck-name` A wreck is named "Wreck": **Keep (recommended)** Kept as built.
+- `n1220d-da-flight-speed-source` debug flight reads the client's move: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-20: 13 answers
 
 - `n1220c-idea-planner-recipe-type` The Fabricator's "no recipe" line names how the item is made: **Build it** Built the same night without JEI, from the recipe manager: fab-made-by (row n1220d-da-fab-made-by).
