@@ -229,4 +229,110 @@ public final class HelperCollectGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * The owner's answers of 2026-12-21 (rows n1221b-drone-tank-link, n1221b-drone-tank-or-owner): a collector linked to a Dust Tank brings
+     * its dust there and never to its owner, near as the owner is; with the tank full it waits at its point and says so once; and one whose
+     * tank is in an unloaded chunk waits without loading it. Its own batch, for the tiny tank.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "tankCollector")
+    public static void aCollectorLinkedToADustTankFillsItNotItsOwnerAndWaitsWhenItIsFull(GameTestHelper helper) {
+        withFastCollecting(helper, new Vec3(0, 80, -91_000), (space, cloud, centre) -> {
+            removeDrones(space, centre);
+            BlockPos tankAt = centre.east(5);
+            BlockPos far = centre.offset(3000, 0, 0);
+            helper.assertTrue(!space.hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far chunk was loaded before the test");
+            space.setBlockAndUpdate(tankAt, com.voidreclaimer.registry.ModBlocks.DUST_TANK.get().defaultBlockState());
+            com.voidreclaimer.dust.DustTankBlockEntity dustTank = (com.voidreclaimer.dust.DustTankBlockEntity) space.getBlockEntity(tankAt);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, centre.getX() + 3.5, centre.getY(), centre.getZ() + 0.5);
+            owner.setData(ModAttachments.DUST, DustData.EMPTY);
+            owner.addTag(TestEventListeners.NO_DUST);
+            var said = TestPlayers.recordPackets(owner, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(centre).add(0, 2, 0),
+                    new HelperLinks(Optional.empty(), Optional.of(tankAt), Optional.empty(), Optional.of(centre)), owner.getUUID());
+            HelperDrone farTank = HelperDrone.spawn(space, Vec3.atCenterOf(centre).add(0, 2, 0),
+                    new HelperLinks(Optional.empty(), Optional.of(far), Optional.empty(), Optional.of(centre)), null);
+            Runnable tidy = () -> {
+                removeDrones(space, centre);
+                space.removeBlock(tankAt, false);
+                TestPlayers.remove(owner);
+                Config.HELPER_TANK.set(50.0);
+                Config.HELPER_COLLECT_RATE.set(1.0);
+            };
+            java.util.function.LongSupplier told = () -> said.stream().filter(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line
+                    && line.overlay() && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                    && words.getKey().equals("message.void_reclaimer.helper.tank_full")).count();
+            helper.runAfterDelay(200, () -> {
+                try {
+                    float inTank = dustTank.held().get(cloud.kind());
+                    helper.assertTrue(inTank > 0.4f, "the Dust Tank got " + inTank + "; drone " + drone.collectPhase() + " tank " + drone.tank().total());
+                    helper.assertTrue(owner.getData(ModAttachments.DUST).total() == 0f, "dust reached the owner of a tank-linked drone");
+                    helper.assertTrue(farTank.collectPhase() == Collecting.Phase.WAITING && farTank.tank().total() >= 0.5f,
+                            "a drone whose tank is not loaded: " + farTank.collectPhase() + " holding " + farTank.tank().total());
+                    helper.assertTrue(!space.hasChunk(far.getX() >> 4, far.getZ() >> 4), "a drone loaded its unloaded tank's chunk");
+                    helper.assertTrue(told.getAsLong() == 0, "the owner was told of a full tank before it was full");
+                    float room = com.voidreclaimer.dust.DustTankBlockEntity.capacity() - inTank;
+                    helper.assertTrue(dustTank.dustSource().give(java.util.Map.of(cloud.kind(), room), false), "the tank could not be filled");
+                } catch (RuntimeException e) {
+                    tidy.run();
+                    throw e;
+                }
+                float top = com.voidreclaimer.dust.DustTankBlockEntity.capacity();
+                SpireGameTests.until(helper, 300, () -> told.getAsLong() > 0 && drone.collectPhase() == Collecting.Phase.WAITING, () -> {
+                    try {
+                        helper.assertTrue(told.getAsLong() == 1, "the owner was told " + told.getAsLong() + " times");
+                        helper.assertTrue(drone.tank().total() >= 0.5f, "a waiting drone's tank should be full: " + drone.tank().total());
+                        helper.assertTrue(Math.abs(dustTank.held().get(cloud.kind()) - top) < 1.0e-2f, "a full tank changed: " + dustTank.held().get(cloud.kind()));
+                        helper.assertTrue(owner.getData(ModAttachments.DUST).total() == 0f, "a full tank sent its drone's dust to the owner");
+                        helper.assertTrue(Math.sqrt(drone.distanceToSqr(Vec3.atCenterOf(centre))) < 6.0, "the drone does not wait at its point");
+                    } finally {
+                        tidy.run();
+                    }
+                    helper.succeed();
+                }, tidy);
+            });
+        });
+    }
+
+    /**
+     * Linking a collector to a Dust Tank (row n1221b-drone-tank-link): sneak-use on a tank sets it, and a collect point set after keeps it;
+     * a ferry's chest is no tank, so a collect point set on a ferry's links drops it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSneakUseOnADustTankLinksACollectorAndAFerrysChestIsDropped(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(0, 80, 95_000);
+        TestAreas.inEntityTickingArea(helper, pos, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos tankAt = pos.east(2), chestAt = pos.west(2);
+            space.setBlockAndUpdate(tankAt, com.voidreclaimer.registry.ModBlocks.DUST_TANK.get().defaultBlockState());
+            space.setBlockAndUpdate(chestAt, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            try {
+                net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                player.setShiftKeyDown(true);
+                stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(tankAt), net.minecraft.core.Direction.UP, tankAt, false)));
+                HelperLinks linked = com.voidreclaimer.helper.HelperDroneItem.links(stack);
+                helper.assertTrue(linked.destination().equals(Optional.of(tankAt)) && !linked.collecting(), "sneak-use on a Dust Tank: " + linked);
+                stack.use(space, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                linked = com.voidreclaimer.helper.HelperDroneItem.links(stack);
+                helper.assertTrue(linked.collecting() && linked.destination().equals(Optional.of(tankAt)), "a collect point after the tank: " + linked);
+
+                net.minecraft.world.item.ItemStack ferry = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
+                ferry.set(com.voidreclaimer.registry.ModDataComponents.HELPER_LINKS.get(),
+                        new HelperLinks(Optional.of(pos.north(2)), Optional.of(chestAt), Optional.empty(), Optional.empty()).madeIn(space.dimension()));
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ferry);
+                ferry.use(space, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                linked = com.voidreclaimer.helper.HelperDroneItem.links(ferry);
+                helper.assertTrue(linked.collecting() && linked.destination().isEmpty(), "a ferry made a collector kept its chest: " + linked);
+            } finally {
+                player.setShiftKeyDown(false);
+                space.removeBlock(tankAt, false);
+                space.removeBlock(chestAt, false);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
 }

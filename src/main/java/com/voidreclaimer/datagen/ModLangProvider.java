@@ -1367,6 +1367,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.destination", "To: %s");
         add("tooltip.void_reclaimer.helper.mine", "Mine near: %s");
         add("tooltip.void_reclaimer.helper.collect", "Collect dust at: %s (brought to you)");
+        add("tooltip.void_reclaimer.helper.collect_to_tank", "Collect dust at: %s (brought to its Dust Tank)");
+        add("tooltip.void_reclaimer.helper.dust_tank", "Dust Tank: %s");
         add("tooltip.void_reclaimer.helper.repair", "Repairs vessels near the Charging Pad at: %s");
         add("tooltip.void_reclaimer.helper.watch", "Watches from the Charging Pad at: %s");
         add("message.void_reclaimer.helper.watch_set", "Watch job set: it watches from the Charging Pad at %s %s %s. Release the drone.");
@@ -1395,6 +1397,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");
         add("message.void_reclaimer.helper.status.gathering", "Gathering dust. Holding %s.");
         add("message.void_reclaimer.helper.status.to_owner", "Bringing dust to its owner. Holding %s.");
+        add("message.void_reclaimer.helper.status.to_tank", "Bringing dust to its Dust Tank. Holding %s.");
         add("message.void_reclaimer.helper.mine_set", "Mine point set: %s %s %s. Sneak-use the inventory to bring the rock to.");
         add("message.void_reclaimer.helper.status.to_rock", "Flying to asteroid rock. Carrying %s.");
         add("message.void_reclaimer.helper.status.digging", "Digging. Carrying %s.");
@@ -1406,6 +1409,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.not_a_container", "That block holds no items and is not asteroid rock.");
         add("message.void_reclaimer.helper.picked_up", "Helper Drone taken back.");
         add("message.void_reclaimer.helper.owner_full", "A full Helper Drone waits at its collect point: your store has no room.");
+        add("message.void_reclaimer.helper.tank_full", "A full Helper Drone waits at its collect point: its Dust Tank is full or not loaded.");
+        add("message.void_reclaimer.helper.tank_set", "Dust Tank set: %s %s %s. Release the drone; it brings what it gathers there, not to you.");
+        add("message.void_reclaimer.helper.tank_set_no_point", "Dust Tank set: %s %s %s. Now sneak-use it in the open where it should gather.");
+        add("message.void_reclaimer.helper.collect_set_tank", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to its Dust Tank.");
         add("message.void_reclaimer.helper.empty", "nothing");
         add("message.void_reclaimer.helper.carrying", "%s x %s");
         add("message.void_reclaimer.helper.carrying_fluid", "%s mB %s");

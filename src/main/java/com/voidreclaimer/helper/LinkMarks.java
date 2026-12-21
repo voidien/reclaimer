@@ -71,6 +71,10 @@ public final class LinkMarks {
     public static String phaseWord(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing,
                                    Watching.Phase watching) {
         Enum<?> phase = links.watching() ? watching : links.repairing() ? repairing : links.collecting() ? collecting : links.mining() ? mining : ferry;
+        if (links.collecting() && links.destination().isPresent() && collecting == Collecting.Phase.TO_OWNER) {
+            // A collector with a Dust Tank brings its dust there, not to its owner (row n1221b-drone-tank-link).
+            return "to_tank";
+        }
         String word = phase.name().toLowerCase(java.util.Locale.ROOT);
         return links.watching() ? "watch_" + word : links.repairing() ? "repair_" + word : word;
     }
@@ -98,7 +102,8 @@ public final class LinkMarks {
             return repairing == Repairing.Phase.TO_PAD ? links.repair() : Optional.empty();
         }
         if (links.collecting()) {
-            return collecting == Collecting.Phase.TO_POINT ? links.collect() : Optional.empty();
+            return collecting == Collecting.Phase.TO_POINT ? links.collect()
+                    : collecting == Collecting.Phase.TO_OWNER ? links.destination() : Optional.empty();
         }
         if (links.mining()) {
             return switch (mining) {
