@@ -54,6 +54,20 @@ class HintCardLayoutTest {
     }
 
     /**
+     * sat-card-fold (2026-12-20): a card is up for its seconds times the Notification Time of the time it could show, and the time it
+     * waited behind the docking readout does not count. "What one satellite needs", 20 s, goes at 20 s, or 30 s after a 10 s wait.
+     */
+    @Test
+    void aCardIsUpForItsTimeLessTheTimeItWaited() {
+        assertTrue(HintCardLayout.up(19_999L, 0L, 20, 1.0));
+        assertFalse(HintCardLayout.up(20_000L, 0L, 20, 1.0), "a card stood past its time");
+        assertTrue(HintCardLayout.up(29_999L, 10_000L, 20, 1.0), "the time it waited counted");
+        assertFalse(HintCardLayout.up(30_000L, 10_000L, 20, 1.0));
+        assertTrue(HintCardLayout.up(39_999L, 0L, 20, 2.0), "the Notification Time was left out");
+        assertFalse(HintCardLayout.up(10_000L, 0L, 20, 0.5));
+    }
+
+    /**
      * The docking readout under the crosshair ends 62 px under the middle; on a short screen the card would cover it (the T14 saw the
      * "Helm linked" hint over it at GUI 640 x 360), so the card waits. On a tall screen they never meet and nothing changes.
      */

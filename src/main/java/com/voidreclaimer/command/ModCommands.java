@@ -3055,7 +3055,9 @@ public final class ModCommands {
         com.voidreclaimer.hint.Hints.Showing showing = com.voidreclaimer.hint.Hints.showing(player);
         long left = Math.max(0L, showing.endsAt() - player.server.getTickCount());
         source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ", on show: "
-                + (showing.id() == null ? "none" : showing.id() + " (" + left / 20 + " s left)")), false);
+                + (showing.id() == null ? "none" : showing.id() + " (" + left / 20 + " s left)")
+                + (showing.folded().isEmpty() ? "" : "; folded under the objective: " + showing.folded().stream().map(ResourceLocation::toString)
+                        .collect(java.util.stream.Collectors.joining(", ")))), false);
         net.minecraft.core.Registry<com.voidreclaimer.api.hint.Hint> hints = source.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT);
         for (var entry : com.voidreclaimer.hint.Hints.ordered(hints)) {
             ResourceLocation id = entry.getKey().location();
