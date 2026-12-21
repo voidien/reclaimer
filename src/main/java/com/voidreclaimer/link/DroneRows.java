@@ -177,6 +177,12 @@ public final class DroneRows {
         return state.known(id).filter(LinkState.KnownShell::gone).isPresent();
     }
 
+    /** Whether {@code player} is linked to the drone {@code id} or has it in an outbox: it is no entity then, but it has not ended. */
+    public static boolean holds(ServerPlayer player, UUID id) {
+        LinkState state = Links.state(player);
+        return state.link().filter(link -> link.shell().equals(id)).isPresent() || state.outbox(id).isPresent();
+    }
+
     @Nullable
     private static ServerPlayer owner(HelperDrone drone) {
         return drone.owner() == null || drone.level().getServer() == null ? null : drone.level().getServer().getPlayerList().getPlayer(drone.owner());

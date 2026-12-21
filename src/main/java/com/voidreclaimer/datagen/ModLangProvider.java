@@ -1519,9 +1519,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
+        add(ModBlocks.DUST_POOL.get(), "Dust");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");
+            add(fluid.block().get(), fluid.name());
         }
         add("message.void_reclaimer.drill.needed", "This rock needs a powered Mechanical Drill or Matter Harvester.");
         add("item.void_reclaimer.nanite_swarm.tooltip", "Tool module: with an empty hand, right-click builds the offhand block (or Scaffold) in empty space; sneak + right-click builds against a block.");

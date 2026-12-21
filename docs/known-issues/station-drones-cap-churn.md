@@ -1,3 +1,0 @@
-area: Ships and stations (Sable, Aeronautics, the ship layer)
-
-A Station Core with more drones than its chunk cap fits ranks them by where they are now at each look (every 100 ticks), nearest first. A drone left out keeps ticking while it is still in a held chunk, drifts into the next one and stops; at the next look it is the nearest and pushes out the farthest working drone, whose chunks are let go mid-route, so it freezes there. With five tank drones parked at a cap of 9 this swaps a drone every look, and each swap loads two far chunks at once on the server thread. The fix: keep the last plan's drones first and fill only the room left nearest first. (`station-drones`, 2026-12-21; found in review)

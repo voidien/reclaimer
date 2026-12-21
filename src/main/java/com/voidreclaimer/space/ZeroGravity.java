@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  *       flag is only cleared on entities this mod set it on.</li>
  *   <li>Fall damage is cancelled; gravity-affected blocks are held in place by {@code FallingBlockMixin}.</li>
  * </ul>
- * Fluids still flow normally.
+ * Vanilla's fluids still flow normally; ours keep still where they were poured ({@code machine/PouredFluid}).
  *
  * <p>A Gravity Generator's field brings gravity back ({@link GravityFields}). Where its pull is near world-down
  * ({@link #stands}), this is not zero-G: living things get their {@code generic.gravity} back at the field's strength and stand and walk

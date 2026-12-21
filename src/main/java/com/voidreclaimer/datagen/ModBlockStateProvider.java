@@ -215,6 +215,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
+        // Our fluids' blocks take water's own model, which is only its particle: the fluid renderer draws them.
+        for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
+            simpleBlock(fluid.block().get(), models().getExistingFile(mcLoc("block/water")));
+        }
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
         wearingCube(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()), modLoc("block/gondola_hull"));
@@ -544,6 +548,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
         simpleBlockWithItem(ModBlocks.DENSE_CORE.get(), cubeAll(ModBlocks.DENSE_CORE.get()));
+        // A poured pool of dust takes water's model, only its particle: the fluid renderer draws it.
+        simpleBlock(ModBlocks.DUST_POOL.get(), models().getExistingFile(mcLoc("block/water")));
     }
 
     /** A ship light's cube: what {@code cubeAll} makes, with tint index 0 on every face for a dye to colour. */

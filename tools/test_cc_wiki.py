@@ -67,7 +67,7 @@ class ReadsTheCode(unittest.TestCase):
 
     def test_coverage(self):
         cov = wiki.coverage(M)
-        self.assertEqual(sorted(t for t, *_ in cov['missing']), ['dense_core', 'relic_core', 'relic_locker'])
+        self.assertEqual(sorted(t for t, *_ in cov['missing']), ['dense_core', 'dust', 'relic_core', 'relic_locker'])
         self.assertTrue(all(r != 'NO REASON ON THE PAGE' for *_, r in cov['missing']))
         self.assertIn('vessel_sensor', cov['plain'])
         self.assertIn(('pocket', 'cortex', 'void_reclaimer:cortex', 'void_reclaimer:cortex'), cov['upgrades'])

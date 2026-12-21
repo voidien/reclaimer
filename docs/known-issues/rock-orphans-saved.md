@@ -1,3 +1,0 @@
-area: World, flight and dust
-
-A comet's head or shower rock removed for good during its run (mined away, or removed by a command) is not found when its run ends, so the run records its id in the saved discovery clock as if Sable had only put it away; the id never loads again and its row stays, doing nothing, until 1024 newer rows push it out (`DiscoveryClock.MOST_ORPHANS`). Harmless but for the row; a fix would drop the id when Sable says the ship was removed for good (`SubLevelObserver.onSubLevelRemoved` with `REMOVED`, as `TowedRocks` does) (`rock-orphans-saved`). (`rock-orphans-saved`, 2026-12-20)

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.ChunkPos;
  * a ferry one (where it is). Which drones are the station's (row {@code n1221h-station-drones-which}): a drone whose destination is a block
  * aboard the core's ship, or, for a core in the world, a world block in the core's own chunk; a tank drone is one with a collect point, a
  * miner one with a mine point, a ferry one with a source and no collect or mine point whose source is at a station with a Station Core,
- * this one or another. The nearest come first, while the cap
+ * this one or another. Those the last look kept come first, then the nearest, while the cap
  * allows: the core's chunk and each kept drone's chunks are counted apart, so the station never keeps more than {@code cap} chunks, even
  * when drones that shared a chunk part.
  */
@@ -78,10 +79,20 @@ public final class KeptDrones {
         return hasSource && sourceCored ? FERRY_COST : 0;
     }
 
-    /** The drones kept: the nearest first (ties by id, so a look always picks the same), while their chunks and the core's fit in {@code cap}. */
+    /** The drones kept when none was kept before: {@link #choose(Collection, int, Set)} with no last look. */
     public static List<Drone> choose(Collection<Drone> drones, int cap) {
+        return choose(drones, cap, Set.of());
+    }
+
+    /**
+     * The drones kept: those the last look kept ({@code keptBefore}) first, then the nearest (ties by id, so a look always picks the same),
+     * while their chunks and the core's fit in {@code cap}. A drone kept stays kept while it still fits, so one left out that drifts
+     * closer never pushes out a drone at work, whose chunks would be let go mid-route.
+     */
+    public static List<Drone> choose(Collection<Drone> drones, int cap, Set<UUID> keptBefore) {
         List<Drone> sorted = new ArrayList<>(drones);
-        sorted.sort(Comparator.comparingDouble(Drone::distanceSq).thenComparing(Drone::id));
+        sorted.sort(Comparator.comparing((Drone drone) -> !keptBefore.contains(drone.id()))
+                .thenComparingDouble(Drone::distanceSq).thenComparing(Drone::id));
         List<Drone> kept = new ArrayList<>();
         int room = cap - 1;
         for (Drone drone : sorted) {

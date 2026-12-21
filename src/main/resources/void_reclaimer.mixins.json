@@ -17,6 +17,8 @@
     "EarthWeatherMixin",
     "DeepSpaceFrostMixin",
     "CreateBlockBreakMixin",
+    "CreateOpenPipeDustMixin",
+    "CreateHosePulleyDustMixin",
     "LivingEntityTravelMixin",
     "LevelBlockEntityTickCostMixin",
     "ServerLevelEntityTickCostMixin",
