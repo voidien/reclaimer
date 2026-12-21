@@ -1392,7 +1392,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     /** The drone as an item, with its links, its battery and what its tank holds. */
     public ItemStack toItem() {
         ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
-        item.set(ModDataComponents.HELPER_LINKS.get(), links.withShips(linkShips));
+        item.set(ModDataComponents.HELPER_LINKS.get(), linksWithShips());
         if (battery < 1f) {
             item.set(ModDataComponents.HELPER_BATTERY.get(), battery);
         }
@@ -1520,6 +1520,11 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     /** The ship kept for the link at {@code pos}, if any: for tests and debug readouts. */
     public java.util.Optional<UUID> linkShip(BlockPos pos) {
         return java.util.Optional.ofNullable(linkShips.get(pos));
+    }
+
+    /** The drone's links with the ship each was made on, as its item carries them: {@link #links} alone names no ships. */
+    public HelperLinks linksWithShips() {
+        return links.withShips(linkShips);
     }
 
     @Override
