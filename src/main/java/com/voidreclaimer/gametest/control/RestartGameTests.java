@@ -2561,15 +2561,17 @@ public final class RestartGameTests {
             anchor.setOwner(ANCHOR_OWNER);
             anchor.chest().insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5), false);
             anchor.energy().receiveEnergy(anchor.energyCapacity() / 2, false);
-            helper.runAfterDelay(5, () -> {
+            // It takes hold at its own block entity's tick, which in a new ship's plot can come later than a fixed few ticks on a slow
+            // machine (GitHub run 50865833024: holding false 5 ticks on): wait for the hold itself, the test's timeout ending the wait.
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(anchor.holding(), "the Anchor did not take hold before the save: holds "
+                    + anchor.holds() + ", holding " + anchor.holding() + "; " + anchor.setDownFacts(space))).thenExecute(() -> {
                 String id = deck.ship().getUniqueId().toString();
                 var told = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
-                helper.assertTrue(anchor.holds() && anchor.holding() && told.equals(java.util.List.of("anchored " + id)),
-                        "the Anchor did not take hold before the save: holds " + anchor.holds() + ", holding " + anchor.holding() + ", told " + told);
+                helper.assertTrue(anchor.holds() && told.equals(java.util.List.of("anchored " + id)),
+                        "the Anchor took hold but not as it should before the save: holds " + anchor.holds() + ", told " + told);
                 VoidReclaimer.LOGGER.info("Anchor crash: saved with {} FE of {}", anchor.storedEnergy(), anchor.energyCapacity());
                 server.saveEverything(true, true, true);
-                helper.runAfterDelay(20, RestartTests::crash);
-            });
+            }).thenExecuteAfter(20, RestartTests::crash);
         });
     }
 
