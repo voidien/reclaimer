@@ -181,6 +181,27 @@ public final class HudSlots {
         return band > 0 ? ceiling + band + 2 * HudPlate.PAD + WARNING_GAP : ceiling;
     }
 
+    /**
+     * The highest the stack at the bottom left reaches however short the room, its plate included: the warning band's rows whole from
+     * {@code bottom} ({@code band} px, 0 for none), or with no warning the body's cluster's lowest piece ({@code lowest} px, 0 for none),
+     * which always shows ({@link #bodyClusterKept}). A folded hint's line under the pinned objective keeps above it ({@link #foldFits}).
+     */
+    public static int leastStackTop(int bottom, int lowest, int band) {
+        if (band > 0) {
+            return bottom - band - HudPlate.PAD;
+        }
+        return lowest > 0 ? bottom - lowest - HudPlate.PAD : bottom;
+    }
+
+    /**
+     * Whether a folded hint's line under the pinned objective, its plate's foot at {@code foldFoot}, shows: only where it keeps a pixel over
+     * the least the stack at the bottom left takes ({@link #leastStackTop}), which never gives way; the body's cluster's top pieces then
+     * wait for it, as for the objective (sat-card-fold, 2026-12-20: at a Helm on a ship at 320 x 240 the line met the warning band).
+     */
+    public static boolean foldFits(int foldFoot, int leastStackTop) {
+        return foldFoot + 1 <= leastStackTop;
+    }
+
     /** The tops of pieces {@code heights} tall, stacked upward in order from {@code bottom}: the first is the lowest. */
     public static int[] up(int bottom, int... heights) {
         int[] tops = new int[heights.length];

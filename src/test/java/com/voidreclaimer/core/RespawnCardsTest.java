@@ -91,6 +91,14 @@ class RespawnCardsTest {
     }
 
     @Test
+    void theNoLinkLineShowsOnlyForAWreckWithoutTheHudLink() {
+        assertEquals(java.util.Optional.of("screen.void_reclaimer.respawn.no_link"), RespawnCards.noLinkLineKey(3, false),
+                "a wreck and no Link: no marker will lead back, so say it");
+        assertEquals(java.util.Optional.empty(), RespawnCards.noLinkLineKey(3, true), "with the Link the death marker shows");
+        assertEquals(java.util.Optional.empty(), RespawnCards.noLinkLineKey(0, false), "no wreck, nothing to lead back to");
+    }
+
+    @Test
     void aRebuildKeepsTheChoiceWhileItsCardCanStillBeChosen() {
         assertEquals("core b", RespawnCards.kept("core b", java.util.List.of("spawn", "core a", "core b"), "spawn"));
         assertEquals("spawn", RespawnCards.kept("core b", java.util.List.of("spawn", "core a"), "spawn"), "a core that lost its last charge");

@@ -374,12 +374,19 @@ public final class DeathScreenCores {
         }
         // Under the screen's two buttons, what the way back will take: the wreck's stacks and the new body's (n1123e-death-trips).
         int under = event.getScreen().height / 4 + BUTTONS_END + GAP * 2;
-        RespawnCards.wreckLineKey(wreckStacks).ifPresent(key -> {
-            int row = 0;
-            for (var text : font.split(Component.translatable(key, wreckStacks, carryStacks), width)) {
+        int row = 0;
+        if (RespawnCards.wreckLineKey(wreckStacks).isPresent()) {
+            for (var text : font.split(Component.translatable(RespawnCards.wreckLineKey(wreckStacks).get(), wreckStacks, carryStacks), width)) {
                 graphics.drawCenteredString(font, text, left + width / 2, under + row++ * font.lineHeight, Kit.TEXT);
             }
-        });
+        }
+        // Without the HUD Link no death marker will show (it waits for the Link): say so, in amber (the 12-20 playthrough, item 21).
+        var noLink = RespawnCards.noLinkLineKey(wreckStacks, com.voidreclaimer.client.hud.HudGate.complete());
+        if (noLink.isPresent()) {
+            for (var text : font.split(Component.translatable(noLink.get()), width)) {
+                graphics.drawCenteredString(font, text, left + width / 2, under + row++ * font.lineHeight, Kit.CAUTION);
+            }
+        }
         if (!cards.isEmpty()) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.respawn.title"), X, TOP - 12, Kit.ACCENT);
         }

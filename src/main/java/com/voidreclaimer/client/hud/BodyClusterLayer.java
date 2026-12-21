@@ -26,6 +26,8 @@ public final class BodyClusterLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("bottom_left");
     /** The stack's top this frame, its plate's pad included, the screen's height when nothing shows: the chat rises over it. */
     private static int top = Integer.MAX_VALUE;
+    /** The least the stack takes however short the room ({@link HudSlots#leastStackTop}), in GUI px: the screen's height when nothing shows. */
+    private static int leastTop = Integer.MAX_VALUE;
     /** The stack's right edge this frame, plate and all, or far left when nothing shows: the action bar keeps right of it. */
     private static int right = Integer.MIN_VALUE / 2;
     /** The stack's pieces, gathered once a tick for the room there: their lines are made and measured then. */
@@ -87,6 +89,7 @@ public final class BodyClusterLayer {
         boolean onShip = piloting && com.voidreclaimer.client.input.ClientPilotController.readout().onShip();
         int bottom = scale.frameAbove(guiHeight, HudSlots.bodyClusterBottom(guiHeight, attitude, onShip));
         int bandHeight = band.stream().mapToInt(HudPiece::height).sum();
+        leastTop = scale.guiTop(guiHeight, HudSlots.leastStackTop(bottom, pieces.isEmpty() ? 0 : pieces.get(0).height(), bandHeight));
         if (!pieces.isEmpty()) {
             int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
             // No higher than the pinned objective's foot, its plate and a pixel, with the warning band's room over it: on a short screen
@@ -152,12 +155,18 @@ public final class BodyClusterLayer {
     /** A frame it is hidden in or draws nothing ({@link HiddenLayers}): the chat and the action bar make no room for it. */
     static void clear(int guiHeight) {
         top = guiHeight;
+        leastTop = guiHeight;
         right = Integer.MIN_VALUE / 2;
     }
 
     /** The stack's top this frame: the screen's height when nothing shows. */
     public static int top() {
         return top;
+    }
+
+    /** The least the stack takes this frame however short the room, in GUI px ({@link HudSlots#leastStackTop}). */
+    public static int leastTop() {
+        return leastTop;
     }
 
     /** The stack's right edge this frame, or far left when nothing shows. */
