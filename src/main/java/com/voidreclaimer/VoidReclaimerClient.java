@@ -257,6 +257,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.CHAT, com.voidreclaimer.client.render.camera.CameraBench.ID, com.voidreclaimer.client.render.camera.CameraBench::render);
         // The gravity overlay (/vrclient gravity, a debug tool): over the chat, off until asked.
         event.registerAbove(VanillaGuiLayers.CHAT, com.voidreclaimer.client.debug.GravityOverlay.ID, com.voidreclaimer.client.debug.GravityOverlay::render);
+        // The hold-lift readout (/vrclient holdlift, a debug tool): over the chat, off until asked.
+        event.registerAbove(VanillaGuiLayers.CHAT, com.voidreclaimer.client.debug.HoldLiftOverlay.ID, com.voidreclaimer.client.debug.HoldLiftOverlay::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
         // The body's cluster at the bottom left (the UI redo), drawn before the chat, which rises over it.

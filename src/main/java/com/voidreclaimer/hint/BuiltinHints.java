@@ -72,8 +72,10 @@ public final class BuiltinHints {
         map.put(BELT_HOLD, new Hint(id(HintConditions.HOLDS_BELT_HOLDER), Optional.empty(), Optional.empty(), 90, Hint.DEFAULT_SECONDS));
         // What one satellite needs (n1126a-launch-needs-list): First Launches follows Starship at once, and the replay of 2026-11-25 stood at
         // payload step 6 of 8 after 2 h 40 min with neither power nor pad begun, for nothing listed the parts in one place. It comes with
-        // Starship, which also opens the Launch Controller, and is kept in the Journal; a world with a satellite up never shows it.
-        map.put(FIRST_LAUNCH, new Hint(id(HintConditions.ALWAYS), Optional.of(id(HintConditions.FIRST_SATELLITE)), Optional.of(Milestones.STARSHIP), 100, 40));
+        // Starship, which also opens the Launch Controller, and is kept in the Journal; a world with a satellite up never shows it. After
+        // 20 s (40 until 2026-12-20) the card folds to its title under the pinned objective until the first launch (sat-card-fold, the
+        // owner's answer of 2026-12-20: the full card stood over the right of the view).
+        map.put(FIRST_LAUNCH, new Hint(id(HintConditions.ALWAYS), Optional.of(id(HintConditions.FIRST_SATELLITE)), Optional.of(Milestones.STARSHIP), 100, 20));
         // The ship cameras' three pieces (cam-help): nothing on the blocks says that the Feed Card is what joins them, so each card says
         // it the first time its piece reaches the inventory, in the order a player most often makes them: camera, card, screen.
         map.put(HULL_CAMERA, new Hint(id(HintConditions.HOLDS_HULL_CAMERA), Optional.empty(), Optional.empty(), 110, Hint.DEFAULT_SECONDS));

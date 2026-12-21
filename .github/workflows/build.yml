@@ -128,6 +128,7 @@ jobs:
           python3 tools/test_look_goggles.py
           python3 tools/test_parked_report.py
           python3 tools/test_reachability.py
+          python3 tools/test_pace.py
           python3 tools/test_run_log.py
           python3 tools/test_verify_order.py
           python3 tools/decision-page/test_build.py

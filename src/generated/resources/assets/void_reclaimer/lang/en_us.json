@@ -2418,7 +2418,7 @@
   "milestone.void_reclaimer.shield_thanks": "What They Left",
   "milestone.void_reclaimer.shield_thanks.hint": "See what the villagers do once the Shield is up",
   "milestone.void_reclaimer.starship": "Starship",
-  "milestone.void_reclaimer.starship.hint": "Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet",
+  "milestone.void_reclaimer.starship.hint": "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet",
   "narrator.void_reclaimer.body.chosen": "Its modules listed",
   "narrator.void_reclaimer.body.colour": "%s %s of %s",
   "narrator.void_reclaimer.body.install": "Install %s",

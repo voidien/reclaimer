@@ -85,6 +85,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.OrbitBurn",
             "com.voidreclaimer.debug.PlaytestRecorder",
+            "com.voidreclaimer.debug.PaceWatch",
             "com.voidreclaimer.debug.DebugBurn",
             "com.voidreclaimer.debug.RingScene",
             "com.voidreclaimer.debug.SceneArrival",

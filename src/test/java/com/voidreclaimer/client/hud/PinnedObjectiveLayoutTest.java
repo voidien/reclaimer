@@ -91,4 +91,12 @@ class PinnedObjectiveLayoutTest {
         assertEquals(3, PinnedObjectiveLayout.BAR);
         assertEquals((1 + PinnedObjectiveLayout.MOST_LINES) * PinnedObjectiveLayout.LINE + 3, PinnedObjectiveLayout.HEIGHT);
     }
+
+    /** sat-card-fold: the folded hint's plate keeps a pixel off the bar's foot, where the objective's plate ends, and its own plate is counted. */
+    @Test
+    void aFoldedHintsLineKeepsAPixelOffTheBarAndCountsItsPlate() {
+        assertEquals(1, PinnedObjectiveLayout.FOLD_GAP - HudPlate.PAD);
+        assertEquals(PinnedObjectiveLayout.FOLD_GAP + PinnedObjectiveLayout.FOLD_TEXT + HudPlate.PAD, PinnedObjectiveLayout.FOLD);
+        assertEquals(13, PinnedObjectiveLayout.FOLD);
+    }
 }
