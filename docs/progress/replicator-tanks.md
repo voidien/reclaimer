@@ -2,6 +2,7 @@
 
 The owner's answer of 2026-12-21 (`n1221b-tank-to-replicator`): "Your Replicator pays from Dust Tanks within 8 b, after your own store."
 
+- Looks changed: scene:arena-drone (not this change: the Drone body's legs a frame further on in their idle swing, 0.117% of the sheet along the model's edges, as in `first-fall`; known issue `look-arena-drone-idle-swing` filed for a root-cause fix)
 - `replicator/NearbyDust` finds every dust store block (`DustSources.BLOCK`: a Dust Tank, a Matter Extractor's store, an addon's) within the new config `replicator.tankRange` (8 blocks, 0 turns it off) of the body, nearest first, reading loaded chunks only.
 - `replicator/TankShares` (pure): the pool a price is chosen from (body and stores together) and the split: the body pays each kind up to what it holds, then the stores in order.
 - `Replicator.queue` chooses the price from the pool and pays the split (each store's share checked with `simulate` first, so nothing is taken when one would refuse). Blueprints pay the same way.
