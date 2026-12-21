@@ -215,6 +215,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
+        // Our fluids' blocks take water's own model, which is only its particle: the fluid renderer draws them.
+        for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
+            simpleBlock(fluid.block().get(), models().getExistingFile(mcLoc("block/water")));
+        }
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
         wearingCube(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()), modLoc("block/gondola_hull"));
