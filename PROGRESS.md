@@ -300,6 +300,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1220d-da-replicator-search-rank) Decided alone, from the owner's Build it (screen order): the Replicator ranks searched designs as the Fabricator does, exact name first, before unlocked-then-time order. Undo it: its list back to unlocked, then time, under a search.
 - (n1220d-da-why-plain-lines) Decided alone (a debug aid's wording): `milestone why` words the shield, archive, schematic, always and never criteria instead of printing their class names. Undo it: the class names back.
 - (n1220d-da-wreck-name) Decided alone (wording): a wreck (a body host whose role is a wreck) is named "Wreck" wherever the game names the entity (Jade, death messages), not "Remote Shell"; shells and the body's mirror keep "Remote Shell". Undo it: every body host named "Remote Shell" again.
+- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` counts the body's intake and samples where the ticker does; same row as dust-here.
+- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` reads the density and the rates it gives, in plain words like `debug pace`; yours to undo on the Running page.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9559,6 +9561,24 @@ Sample, `python3 tools/pace.py dyson_swarm_satellite_payload 4` with no measured
 - `link/HostRole.nameKey`: a wreck's translation key is `entity.void_reclaimer.body_host.wreck` ("Wreck", through `ModLangProvider` and `runData`); a shell and a mirror keep `entity.void_reclaimer.body_host` ("Remote Shell"). `link/BodyHost.getTypeName` reads it from the synced role, so Jade, death messages and anything else naming the entity call a wreck a wreck; a custom name still wins (`Entity.getName`).
 - Tests: unit `HostRoleTest.onlyAWreckIsNamedAWreck`. Faults (`tools/fault.py`, light lane): the wreck's key given to every role, and the wreck given the shell's key: 2 of 2 caught.
 - Not seen in a client: the wreck's Jade line, to look at with a wreck in view (kill a linked shell, or `debug` a death as the Mech) in a later client look.
+
+## 2026-12-21: `debug density` counts the body as the ticker does (`density-body`)
+- Found by dust-here's own client look (2026-12-21): at the spot where the machine-rate pass measured 3.91 Ice a minute holding still, `debug density` read "density 0.42 ... still: 2.53 a minute". `DustTicker` samples the cloud at the middle of the player's box (a Mech's is a few blocks above its feet: `debug flight` read density 0.60 there) and multiplies the gain by the body's dust intake (`Bodies.stats(player).dustIntake()`); the readout sampled at the feet and left the intake out.
+- `debug/DensityReadout`: run by a player, it samples at the middle of the player's box and multiplies the still and flying lines by the body's intake, naming it ("the body's intake x1.50") when it is not 1. A collecting drone's line stays the bare rate times `helper.collectRate`, as `HelperDrone.gather` counts it.
+- Tests: unit `DensityReadoutTest.aBodysIntakeScalesItsOwnGainButNotADrones` (4 in the class). Faults (`tools/fault.py`, light lane): the intake left off the still line, off the flying line, and given to the drone: 3 of 3 caught.
+- Client look of dust-here (on d78f0bd28, world vrplay): at the cloud's middle -73 901 121 it reads "Ice cloud, density 0.64 here." and "a collecting drone here: 3.85 a minute, a 50.00 tank every 12.98 min" (the pass measured 3.48 to 3.62 a drone there: the trips home and the waits take the rest); outside every cloud, at 0 100 0, "No dust cloud here (`dust locate` finds the nearest)."; at 7 901 121 the 0.42 above, which this fixes.
+
+## 2026-12-21: `debug density` reads the dust density where you stand (`dust-here`)
+- The machine-rate pass of 2026-12-21 (playthrough log items 113 to 118) had no chat readout of a cloud's density: only photo mode's G panel showed it, so the pass worked it out from a 5-minute `debug pace` lap. Built under the standing yes for read-only debug commands, once the stretch's approved work was done.
+- `debug/DensityReadout`: `/void_reclaimer debug density` prints the cloud's kind and its density where the command runs, then the dust a minute that gives holding still, flying at 10 b/s, and a collecting helper drone on that spot, with how long the drone takes to fill its tank; from the config's `dust.trickle`, `dust.scoop`, `helper.collectRate` and `helper.tank`, through `DustTicker.gainPerTick` as the ticker and `HelperDrone.gather` count it. Outside every cloud it says so. It changes nothing.
+- `docs/debug-commands.md`: the command's row and a task row.
+- Tests: unit `DensityReadoutTest` (3: the rates at density 0.65, a drone's share and tank from the config, outside every cloud). Faults (`tools/fault.py`, light lane): the drone's share ignored, the flying speed not turned into blocks a tick, the tank time inverted, the outside-a-cloud line skipped: 4 of 4 caught. No GameTest of its own: the density it prints is `DustField.sample`, which `DebugReadoutGameTests` already reads.
+- Not seen in a client: the readout's lines, to run in a cloud in a later client look (the pass measured 3.91 a minute still at about density 0.65, which the readout should match).
+
+## 2026-12-21: The stretch's last fold, and density-body's client look (`fold-1221a`)
+- The notes of dust-here and density-body folded into `PROGRESS.md`.
+- Client look of density-body (on da6f553e3, world vrplay): at 7 901 121, where the machine-rate pass measured 3.91 Ice a minute holding still, `debug density` reads "Ice cloud, density 0.42 here.", "still: 3.79 a minute; flying at 10 b/s: 41.70 a minute (the body's intake x1.50)" and "a collecting drone here: 2.53 a minute". A correction to density-body's note: the middle of the player's box reads the same 0.42 there as the feet did, so the body's intake was the whole gap; the "density 0.60" of `debug flight` (its top-speed line) is the drag's own reading, a different sample, not chased.
+- Tests: docs only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
