@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.api.milestone.MilestoneContext;
+import com.voidreclaimer.api.milestone.MilestoneCriterion;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import java.util.Optional;
@@ -409,6 +410,26 @@ class ReplicatorLogicTest {
         assertTrue(starship.get(0).startsWith("[ ]   all of"), starship.get(0));
         assertTrue(starship.get(1).startsWith("  [met] milestone void_reclaimer:expansion reached"), starship.get(1));
         assertTrue(starship.get(2).startsWith("  [ ]   items made: 0/4, missing"), starship.get(2));
+    }
+
+    @Test
+    void whyNamesTheCriteriaWithNoNumbersInWords() {
+        MilestoneContext none = MilestoneContext.of(DustData.EMPTY);
+        // The shield up with the archive not decoded, and the other way round, so neither line can read the other's flag.
+        MilestoneContext up = new MilestoneContext(DustData.EMPTY, DustData.EMPTY, 0, Float.MAX_VALUE, 0, java.util.Set.of(), java.util.Set.of(), 0, true,
+                java.util.Map.of(), false, java.util.Set.of(), 0L, 0L, java.util.Set.of());
+        MilestoneContext decoded = new MilestoneContext(DustData.EMPTY, DustData.EMPTY, 0, Float.MAX_VALUE, 0, java.util.Set.of(), java.util.Set.of(), 0,
+                false, java.util.Map.of(), true, java.util.Set.of(), 0L, 0L, java.util.Set.of());
+        MilestoneCriterion shield = Milestones.BUILTIN.get(Milestones.CLIMATE_SHIELD).criterion();
+        assertEquals(List.of("[ ]   the Climate Shield raised: not yet"), MilestoneWhy.explain(shield, none));
+        assertEquals(List.of("[met] the Climate Shield raised"), MilestoneWhy.explain(shield, up));
+        assertEquals(List.of("[ ]   the Climate Shield raised: not yet"), MilestoneWhy.explain(shield, decoded));
+        assertEquals(List.of("[ ]   every log in the archive decoded: not yet"), MilestoneWhy.explain(new MilestoneCriteria.ArchiveComplete(), up));
+        assertEquals(List.of("[met] every log in the archive decoded"), MilestoneWhy.explain(new MilestoneCriteria.ArchiveComplete(), decoded));
+        assertEquals(List.of("[ ]   taught by a schematic found in a wreck"),
+                MilestoneWhy.explain(new MilestoneCriteria.Taught(java.util.Optional.empty(), 0), none));
+        assertEquals(List.of("[met] reached on coming online"), MilestoneWhy.explain(MilestoneCriteria.Always.INSTANCE, none));
+        assertEquals(List.of("[ ]   granted by the game when it happens, never by a check"), MilestoneWhy.explain(MilestoneCriteria.Never.INSTANCE, none));
     }
 
     @Test

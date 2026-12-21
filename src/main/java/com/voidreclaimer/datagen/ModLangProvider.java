@@ -1360,6 +1360,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HELPER_DRONE.get(), "Helper Drone");
         add(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), "Helper Drone");
         add(com.voidreclaimer.registry.ModEntities.BODY_HOST.get(), "Remote Shell");
+        add("entity.void_reclaimer.body_host.wreck", "Wreck");
         add("replicator.void_reclaimer.description.helper_drone", "A small flying worker. Sneak-use it on the inventory to take from (or on asteroid rock to mine near), then on the inventory to bring to, and release it: it ferries items 16 at a time, or digs the rock block by block and brings it. Sneak-use it in the air to set a collect point: released, it gathers the cloud's dust there and brings it to you. Sneak-use the drone with an empty hand to take it back.");
         add("tooltip.void_reclaimer.helper.source", "From: %s");
         add("tooltip.void_reclaimer.helper.destination", "To: %s");
