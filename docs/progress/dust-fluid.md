@@ -8,7 +8,7 @@ The owner's answers of 2026-12-21 (rows `n1221c-*`, "Dust as a Create fluid"): d
 - `machine/MachineSetup`: the Dust Tank offers it both ways; the Matter Extractor only gives (its fill is refused).
 - No new block or item, so no new CC peripheral: the Dust Tank's and the Matter Extractor's peripherals already read the dust they hold, which is what moves.
 - Docs: `docs/design/world-and-dust.md` ("Dust as a fluid"), `docs/design/extension-points.md` (the component).
-- Tests: unit `DustMeasureTest`; GameTests `DustFluidGameTests.aDustTankTakesAndGivesDustAsFluidAndAMatterExtractorOnlyGives` and `aCreatePumpMovesDustWithItsKindAndAnOpenPipeEndLetsNoneOut` (a real pump, pipe and Create Fluid Tank).
+- Tests: unit `DustMeasureTest`; GameTests `DustFluidGameTests.aDustTankTakesAndGivesDustAsFluidAndAMatterExtractorOnlyGives` and `aCreatePumpMovesDustWithItsKindAndAnOpenPipeEndLetsNoneOut` (a real pump, pipe and Create Fluid Tank). And `aCreateTankKeepsItsDustAndKindThroughASaveAndLoad`: a Create Fluid Tank filled with 8 ice dust, saved and loaded as a chunk's save does it, still holds 800 mB of ice (its fault, the `dust_kind` component with no saved codec, loaded 800 mB of no kind).
 - Found on the way: any of our fluids that flows and has no block is poured away by an open Create pipe end the same way (an idea on the page, `n1221g-idea-open-pipe-fluids`).
 
 Not seen in a client: the fluid shows only inside Create's tanks and pipes and in JEI, and the tint was not looked at.

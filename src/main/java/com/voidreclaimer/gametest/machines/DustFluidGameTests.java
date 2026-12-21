@@ -139,4 +139,37 @@ public final class DustFluidGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * A Create Fluid Tank holding dust keeps it, kind and all, when saved and loaded again (a world reload): the stack's kind is a data
+     * component, saved with the tank's content.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCreateTankKeepsItsDustAndKindThroughASaveAndLoad(GameTestHelper helper) {
+        BlockPos pos = AREA.offset(0, 0, 40);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState(), 3);
+            helper.startSequence().thenExecuteAfter(2, () -> {
+                try {
+                    IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
+                    helper.assertTrue(fluids != null, "the Create tank offers no fluid handler");
+                    FluidStack ice = DustFluid.stack(DustKinds.ICE, 8f);
+                    int filled = fluids.fill(ice, IFluidHandler.FluidAction.EXECUTE);
+                    helper.assertTrue(filled == 800, "the Create tank took " + filled + " of 800 mB of ice dust");
+                    net.minecraft.world.level.block.entity.BlockEntity tank = level.getBlockEntity(pos);
+                    net.minecraft.nbt.CompoundTag saved = tank.saveWithFullMetadata(level.registryAccess());
+                    net.minecraft.world.level.block.entity.BlockEntity loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos,
+                            level.getBlockState(pos), saved, level.registryAccess());
+                    helper.assertTrue(loaded instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity, "the tank did not load: " + saved);
+                    FluidStack back = ((com.simibubi.create.content.fluids.tank.FluidTankBlockEntity) loaded).getTankInventory().getFluid();
+                    helper.assertTrue(back.getAmount() == 800 && DustFluid.kindOf(back).equals(java.util.Optional.of(DustKinds.ICE)),
+                            "the loaded tank holds " + back.getAmount() + " mB of " + DustFluid.kindOf(back) + ", not 800 of ice; saved " + saved.get("TankContent"));
+                } finally {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }).thenSucceed();
+        });
+    }
 }
