@@ -19,6 +19,7 @@ public final class GameTestFilter {
     public static final String SKIP_SAVES_PROPERTY = "void_reclaimer.gametestSkipChunkSaves";
     public static final String TICK_RATE_PROPERTY = "void_reclaimer.gametestTickRate";
     public static final String CHUNK_DELAY_PROPERTY = "void_reclaimer.gametestChunkDelay";
+    public static final String ENTITY_DELAY_PROPERTY = "void_reclaimer.gametestEntityDelay";
     public static final String LANE_PROPERTY = "void_reclaimer.gametestLane";
     /** The batch of a {@code @GameTest} that names none (the annotation's own default). */
     public static final String DEFAULT_BATCH = "defaultBatch";
@@ -28,6 +29,7 @@ public final class GameTestFilter {
     private static final boolean SKIP_SAVES = skipsChunkSaves(Boolean.getBoolean(SKIP_SAVES_PROPERTY), System.getProperty(PROPERTY));
     private static final long TICK_NANOS = tickNanos(System.getProperty(TICK_RATE_PROPERTY));
     private static final int CHUNK_DELAY = chunkDelay(System.getProperty(CHUNK_DELAY_PROPERTY));
+    private static final int ENTITY_DELAY = chunkDelay(System.getProperty(ENTITY_DELAY_PROPERTY));
 
     private GameTestFilter() {}
 
@@ -69,6 +71,15 @@ public final class GameTestFilter {
     /** How many ticks this run holds chunks back, or 0 (GameTestChunkDelayMixin, GameTestPlotDelayMixin). */
     public static int chunkDelay() {
         return CHUNK_DELAY;
+    }
+
+    /**
+     * How many ticks this run holds a world chunk's block entities back from ticking after they are first asked to, or 0
+     * (GameTestPlotDelayMixin; {@code tools/gametest.sh --entity-delay}): as a chunk whose entities are still loading on the IO worker,
+     * which a busy runner shows for hundreds of ticks, though the level already says it ticks entities.
+     */
+    public static int entityDelay() {
+        return ENTITY_DELAY;
     }
 
     /** Whether the chunk tasks of tick {@code tick} wait for a later one (GameTestChunkDelayMixin). Always false unless a run asks. */

@@ -4,6 +4,7 @@ package com.voidreclaimer.helper;
  * The dust-collecting job's phases, pure: a drone flies to its collect point, gathers cloud dust there into its tank,
  * and when the tank is full flies to its owner and hands the dust over; with the owner out of reach, or the owner's own
  * storage with no room for any of it, it waits at its collect point and looks again after a while. Without a collect point it idles.
+ * A drone linked to a Dust Tank flies there instead in {@link Phase#TO_OWNER}, and "the owner near" means the tank has room.
  */
 public final class Collecting {
     public enum Phase { IDLE, TO_POINT, GATHERING, TO_OWNER, WAITING }
