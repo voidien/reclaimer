@@ -94,7 +94,9 @@ public final class RemoteShellGameTests {
             ServerLevel level = player.serverLevel();
             use(player, ModItems.MECH_SHELL.get());
             List<BodyHost> found = shells(player);
-            helper.assertTrue(found.size() == 1, "found " + found.size() + " shells");
+            helper.assertTrue(found.size() == 1, "found " + found.size() + " shells: " + found.stream().map(host -> host.role() + " of "
+                    + (player.getUUID().equals(host.owner()) ? "the player" : String.valueOf(host.owner())) + " " + host.getUUID() + " at "
+                    + host.blockPosition().toShortString() + ", " + host.tickCount + " ticks old").toList());
             BodyHost shell = found.get(0);
             helper.assertTrue(player.getMainHandItem().isEmpty(), "the item was not used up");
             helper.assertTrue(shell.role() == HostRole.SHELL && player.getUUID().equals(shell.owner()), "not the player's shell");
