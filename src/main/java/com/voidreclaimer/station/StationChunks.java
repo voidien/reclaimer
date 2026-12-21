@@ -159,7 +159,8 @@ public final class StationChunks {
         Vec3 world = Ships.worldCentre(level, pos);
         long coreChunk = ChunkPos.asLong(SectionPos.blockToSectionCoord(world.x), SectionPos.blockToSectionCoord(world.z));
         UUID coreShip = ship == null ? null : ship.getUniqueId();
-        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get());
+        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get(),
+                keptDrones(level, station));
         forgetPlan(level.dimension(), station);
         Plan plan = new Plan(coreChunk, new LinkedHashMap<>());
         Map<UUID, UUID> following = FOLLOWING.computeIfAbsent(level.dimension(), key -> new HashMap<>());

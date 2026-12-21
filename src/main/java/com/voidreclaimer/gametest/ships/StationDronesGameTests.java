@@ -171,6 +171,11 @@ public final class StationDronesGameTests {
                     StationChunks.tickCore(space, coreA, a);
                     helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID())), "with a cap of 3 station A keeps "
                             + StationChunks.keptDrones(space, a) + ", not the nearest, the tank drone, alone");
+                    // The miner, left out, drifts nearer than the kept tank drone: the tank drone at work stays kept (station-drones-steady).
+                    miner.teleportTo(coreA.getX() + 0.5, coreA.getY() + 1.5, coreA.getZ() + 0.5);
+                    StationChunks.tickCore(space, coreA, a);
+                    helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID())), "with a cap of 3 station A keeps "
+                            + StationChunks.keptDrones(space, a) + ", not the tank drone it kept before: the miner that drifted nearer pushed it out");
                     Config.STATION_LOADED_CHUNKS.set(2);
                     StationChunks.tickCore(space, coreA, a);
                     helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(ferry.getUUID())), "with a cap of 2 station A keeps "
