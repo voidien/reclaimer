@@ -374,7 +374,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getRange() -> number: How far it reaches, in blocks
 - getWatchSignal() -> number: The redstone strength the pad gives now, 0 to 15
 - listen() -> boolean: Asks for this pad's events on the calling computer
-- setCollect(id: string, x: number, y: number, z: number): Sets the drone to collect cloud dust at the position and bring it to...
+- setCollect(id: string, x: number, y: number, z: number, [tankX: number], [tankY: number], [tankZ: number]): Sets the drone to collect cloud dust at the position and bring it to...
 - setFerry(id: string, sourceX: number, sourceY: number, sourceZ: number, destinationX: number, destinationY: number, destinationZ: number): Sets the drone to ferry
 - setMine(id: string, mineX: number, mineY: number, mineZ: number, destinationX: number, destinationY: number, destinationZ: number): Sets the drone to mine
 - setRepair(id: string): Sets the drone to repair round this pad (block wear PR 7)
