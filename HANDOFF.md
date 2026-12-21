@@ -11,11 +11,9 @@ Last updated 2026-12-20.
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 59246670b (12-18 evening, with the owner's patched Sable): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-5924667*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 20; main is 21: rebuild it).
 - **Next (the owner, 12-15): the parked branch:** `orbit-log` (w87; a Later); `join-on-moving-deck` and `hold-login-load` landed 12-17 (edba45864, cfa26c448). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
-- **Ship cameras (12-16):** all built (`docs/history/handoff-built-2026-12-12.md`).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
-- **A guest back aboard an orbiting vessel (2026-12-12):** built through `rejoin-dampener-frame`, `rejoin-holdack` and `rejoin-disarm` (2026-12-19); its three known issues closed by `rejoin-quiet-frame`, `rejoin-standing-report` and `trace-from-login` (12-20) (state: `docs/history/handoff-built-2026-12-12.md`).
 - **The display scene API (the owner, 2026-12-15):** the Mk II's `ar` global became one `display` API over monitors, Holo Projectors, the 2D HUD and the Mk II's AR; all 17 calls answered (https://claude.ai/artifact/BHeUixwEGwLvmxtFed9DaT); the design: `docs/design/ui.md`, "Display scene API". PR plan built through `ar-mesh` (12-18; ui.md's Built paragraphs); follow-ups: rows n1217p-idea-mirror-monitors, n1217r-idea-ghost-buffer, n1218c-idea-mesh-buffer.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
@@ -25,7 +23,7 @@ Last updated 2026-12-20.
 
 **The owner's pages:** every default taken alone gets a row on the Running Decisions page, https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs (open rows grouped by topic). The audit of 2026-11-13 and its 13 answers: https://claude.ai/artifact/STtBuAoXGUd5GqvSmh1bFf. The Next Stretch Calls of 2026-11-16 and their 21 answers: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6.
 
-**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs, with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
+**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs (and again from a new world to the Starship and a first launch, 2026-12-20: `~/Projects/reclaimer-audit/playthrough-1220/log.md`), with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
