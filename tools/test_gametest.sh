@@ -55,6 +55,16 @@ run() { # canned-text [gametest.sh args...]   prints the status; the output is i
 }
 log=$tmp/build/gametest-main.log
 
+# A run starts with none of the last one's saved data of ours: a drone index left there names drones that are gone (2026-12-21).
+data=$tmp/run/world/data
+leftover() { mkdir -p "$data"; touch "$data/void_reclaimer_drone_index.dat" "$data/void_reclaimer_ghosts.dat" "$data/random_sequences.dat"; }
+leftover
+VR_KEEP_WORLD=1 run "$passed" main > /dev/null
+check "a kept world keeps our saved data" "random_sequences.dat void_reclaimer_drone_index.dat void_reclaimer_ghosts.dat" "$(ls "$data" | xargs)"
+run "$passed" main > /dev/null
+check "a run drops our saved data, and only ours" random_sequences.dat "$(ls "$data" | xargs)"
+rm -rf "$tmp/run" "$tmp/build"
+
 # The run before's log is kept as .prev; the first run has none to keep.
 check "a green run" 0 "$(run "$passed BENCH one" main)"
 check "the first run keeps no .prev" no "$([ -e "$log.prev" ] && echo yes || echo no)"
