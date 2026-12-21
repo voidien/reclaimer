@@ -381,6 +381,7 @@ replicator.printCells=2
 replicator.printReach=16.0
 replicator.salvageRefund=0.5
 replicator.salvageTurtleFuel=1
+replicator.tankRange=8.0
 sensor.humRange=512.0
 sensor.pulseCooldown=10
 sensor.pulseEnergyCost=5.0

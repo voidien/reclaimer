@@ -197,6 +197,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue STARTER_CARBON;
 
     public static final ModConfigSpec.DoubleValue REPLICATOR_ENERGY;
+    public static final ModConfigSpec.DoubleValue REPLICATOR_TANK_RANGE;
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
     public static final ModConfigSpec.IntValue SALVAGE_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
@@ -1006,6 +1007,9 @@ public final class Config {
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
         REPLICATOR_ENERGY = BUILDER.comment("Energy per second while the Replicator is working.").defineInRange("energy", 1.5, 0.0, 1000.0);
+        // The owner's answer of 2026-12-21 (row n1221b-tank-to-replicator): 8 blocks.
+        REPLICATOR_TANK_RANGE = BUILDER.comment("How near a Dust Tank (or any other dust store block) must be for the Replicator to pay from it, after the body's own store, in blocks. 0: never.")
+                .defineInRange("tankRange", 8.0, 0.0, 64.0);
         SALVAGE_REFUND = BUILDER
                 .comment("Fraction of a block's Replicator dust cost refunded when the Salvage Tool dismantles it.")
                 .defineInRange("salvageRefund", 0.5, 0.0, 1.0);
