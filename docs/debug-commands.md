@@ -31,7 +31,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Hold the player still, stop a body settling or drifting | `debug still` | Ready-made setups |
 | Check how a second player looks and syncs, alone (multiplayer) | `debug standin add`, `debug standin follow` | Ready-made setups |
 | Turn thrusters on or off without a key; right-click (use) a block from far away | `debug thrusters on\|off`, `debug use <pos>` | Ready-made setups |
-| Use or aim at one face of a block on rough rock; which faces are buried | `debug use <pos> [face] [sneak]`, `debug look <pos> <face>`, `debug faces <pos>` | Ready-made setups |
+| Use or aim at one face of a block on rough rock; which faces are buried | `debug use <pos> <face> [sneak]`, `debug look <pos> <face>`, `debug faces <pos>` | Ready-made setups |
 | Hold, park or let go a body on a ship | `debug hold <targets> [up]` | Ready-made setups |
 | Why a body is or is not held, why a parked body creeps or slips | `debug held`, `debug held letgo`, `/vrclient held` (the client's copy beside the server's) | Ready-made setups, Client state |
 | Why thrust or flight speed is what it is | `debug flight`, `debug speedcheck`, `debug frame` | Ready-made setups |
