@@ -155,7 +155,7 @@ public final class VoidReclaimerClient {
         };
     }
 
-    /** Our fluids use vanilla water's textures, tinted. */
+    /** Our fluids use vanilla water's textures, tinted; poured into the world, the gases are drawn faint and speckled (machine/FluidLook). */
     private static void onRegisterClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
@@ -172,6 +172,14 @@ public final class VoidReclaimerClient {
                 @Override
                 public int getTintColor() {
                     return fluid.tint();
+                }
+
+                // A block poured into the world: a gas faint and speckled, a liquid its plain tint (machine/FluidLook).
+                @Override
+                public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter,
+                                        net.minecraft.core.BlockPos pos) {
+                    return com.voidreclaimer.machine.FluidLook.worldTint(fluid.tint(), state.getFluidType().isLighterThanAir(),
+                            pos.getX(), pos.getY(), pos.getZ());
                 }
             }, fluid.type());
         }
