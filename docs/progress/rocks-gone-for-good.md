@@ -2,5 +2,5 @@
 - A comet's head or a shower's rock removed for good during its run (mined away, or by a command) was taken for one Sable had put away with its chunk, so the run's end saved a row that nothing could ever finish. Now Sable's own word that a ship is gone for good (`RockBodies.init`) is kept in the level's discovery clock for the session, and the run's end keeps no row for such a rock.
 - Not covered: a world closed between the rock's end and its run's end still keeps one row, which does nothing (at most 1024 are kept). Rows saved before this stay until newer ones push them out.
 - The known issue `rock-orphans-saved` is closed.
-- GameTest: `RockOrphanGameTests.aHeadMinedAwayDuringItsRunLeavesNoRow`. Fault: the clock forgets what Sable removed; caught (1 of 1).
+- GameTest: `RockOrphanGameTests.aHeadMinedAwayDuringItsRunLeavesNoRow`. It ends the run on the tick the head is mined away and again once Sable has let it go: Sable marks an emptied body removed at once but tells its observers a tick later, and the first draft missed a run ending in between. Faults: the clock forgets what Sable removed, the run's end ignores a body marked removed; caught (2 of 2, in the ship that merged this).
 - Not seen in a client: only a saved row changes.

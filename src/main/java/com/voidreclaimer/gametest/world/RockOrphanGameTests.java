@@ -183,16 +183,22 @@ public final class RockOrphanGameTests {
             UUID id = head.getUniqueId();
             List.copyOf(com.voidreclaimer.station.StationAssembly.blocksOf(space, head))
                     .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            helper.assertTrue(head.isRemoved(), "the head mined away is not marked removed at once");
+            // The run's end on the same tick, before Sable lets the head go, and then one after it.
+            endLeavesNoRow(helper, space, run, comet, entry, id, "as it is mined away");
+            SubLevelContainer container = SubLevelContainer.getContainer(space);
             helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(head.isRemoved(), "the head mined away is not removed yet"))
-                    .thenExecute(() -> {
-                        comet.end(space, run, entry);
-                        boolean kept = waiting(space, id);
-                        DiscoveryClock.of(space).forgetOrphan(id);
-                        helper.assertFalse(kept, "the clock keeps a row for a head that was mined away and can never load");
-                    })
+                    .thenWaitUntil(() -> helper.assertTrue(container.getSubLevel(id) == null, "Sable still holds the head mined away"))
+                    .thenExecute(() -> endLeavesNoRow(helper, space, run, comet, entry, id, "after Sable let it go"))
                     .thenSucceed();
         });
+    }
+
+    private static void endLeavesNoRow(GameTestHelper helper, ServerLevel space, DiscoveryRun run, CometDiscovery comet, Discovery entry, UUID id, String when) {
+        comet.end(space, run, entry);
+        boolean kept = waiting(space, id);
+        DiscoveryClock.of(space).forgetOrphan(id);
+        helper.assertFalse(kept, "the clock keeps a row for a mined-away head that can never load, its run ending " + when);
     }
 
     /** Lets go of a row this test made for a rock that will never load. */

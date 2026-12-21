@@ -114,6 +114,15 @@ public final class RockBodies {
     }
 
     /**
+     * Whether {@code ship} lost its last block and Sable has yet to let it go: it is marked removed at once, but leaves its container, and
+     * reaches {@link #init}'s observer, only on the container's next tick. One that unloads leaves the container as it is marked.
+     */
+    private static boolean isEmptied(ServerLevel level, UUID ship) {
+        SubLevelContainer container = SubLevelContainer.getContainer(level);
+        return container != null && container.getSubLevel(ship) instanceof ServerSubLevel there && there.isRemoved();
+    }
+
+    /**
      * A run's rock at its end: it stays, renamed a drifting rock ({@link DriftingRocks#NAME}), if a player is within {@code keepWithin} or a
      * Mag Clamp holds it, else it is removed. Whether it stayed.
      */
@@ -133,7 +142,7 @@ public final class RockBodies {
      */
     public static void orphan(ServerLevel level, UUID ship) {
         DiscoveryClock clock = DiscoveryClock.of(level);
-        if (!clock.tookGone(ship)) {
+        if (!clock.tookGone(ship) && !isEmptied(level, ship)) {
             clock.orphan(ship);
         }
     }
