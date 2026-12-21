@@ -553,10 +553,12 @@ public final class AnchorHoldGameTests {
                     List<AnchorMissed.Line> left = AnchorMissed.of(server, LOAD_GRACE_OWNER);
                     List<String> heardAfter = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
                     boolean graceAfter = anchor.debugLines().stream().anyMatch(l -> l.startsWith("Waiting for its station: "));
+                    // When it loaded and last ticked: an Anchor whose chunk's block entities never ran (still loading its entities) says so here.
+                    String ticked = anchor.setDownFacts(space);
                     space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                     helper.assertFalse(graceAfter, "debug anchor still says it waits for its station after the grace");
-                    String after = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s", holdingAfter,
-                            toldAfter, left, heardAfter);
+                    String after = String.format(Locale.ROOT, "says it holds %s, told it ran out %s, the owner's ledger %s, addons heard %s; %s", holdingAfter,
+                            toldAfter, left, heardAfter, ticked);
                     helper.assertTrue(left.isEmpty(), "with no station after the grace, the Anchor kept its away owner's line: " + after);
                     helper.assertTrue(heardAfter.equals(List.of("let_go " + id)), "with no station after the grace, addons did not hear it let go once: " + after);
                     helper.assertTrue(!holdingAfter && !toldAfter, "with no station after the grace, the Anchor still says it holds or ran out: " + after);

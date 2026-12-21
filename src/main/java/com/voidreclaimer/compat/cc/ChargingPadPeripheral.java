@@ -180,7 +180,14 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         table.put("status", drone.mark().name().toLowerCase(Locale.ROOT));
         table.put("job", DroneJobs.job(links));
         table.put("complete", links.complete());
-        table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f);
+        table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f
+                || drone.fluidTag() != null);
+        // The fluid aboard (the owner's answer n1221g-cc-drone-fluid): its id as saved, so one from a missing mod still names itself.
+        net.minecraft.nbt.CompoundTag fluid = drone.fluidTag();
+        if (fluid != null) {
+            table.put("fluid", fluid.getString("id"));
+        }
+        table.put("fluidAmount", fluid == null ? 0 : fluid.getInt("amount"));
         table.put("yours", DroneJobs.notYours(pad, drone).isEmpty());
         put(table, "source", links.source());
         put(table, "destination", links.destination());

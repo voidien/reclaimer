@@ -726,6 +726,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("title.void_reclaimer.shield_up", "Shield Up");
         add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
         add("title.void_reclaimer.engage.subtitle", "Hold %s to engage your thrusters");
+        add("title.void_reclaimer.engage.first_subtitle", "Thrusters engaged. Next time, hold %s");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
         add("screen.void_reclaimer.monolith.raise_shield.not_ready", "Charge all four Shield Pylons first.");
         add("screen.void_reclaimer.monolith.shield_up", "The Climate Shield is up.");
@@ -1414,6 +1415,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.collect_set_tank", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to its Dust Tank.");
         add("message.void_reclaimer.helper.empty", "nothing");
         add("message.void_reclaimer.helper.carrying", "%s x %s");
+        add("message.void_reclaimer.helper.carrying_fluid", "%s mB %s");
         add("message.void_reclaimer.helper.status.going_home", "Low: flying off to charge. Carrying %s.");
         add("message.void_reclaimer.helper.status.charging", "Charging. It goes back to work when it can. Carrying %s.");
         add("message.void_reclaimer.helper.status.idle", "Idle: set both links and release it again. Carrying %s.");

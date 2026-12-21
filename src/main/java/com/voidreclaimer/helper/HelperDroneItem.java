@@ -190,6 +190,10 @@ public class HelperDroneItem extends Item {
         if (cargo != null) {
             drone.setCargo(cargo.copyTag());
         }
+        net.minecraft.world.item.component.CustomData fluid = stack.get(ModDataComponents.HELPER_FLUID.get());
+        if (fluid != null) {
+            drone.setFluidTag(fluid.copyTag());
+        }
         if (player == null || !player.getAbilities().instabuild) {
             stack.shrink(1);
         }

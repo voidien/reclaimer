@@ -141,6 +141,22 @@ public final class CCDroneJobGameTests {
             Map<String, Object> collecting = only(lua.getDrones(pad), id);
             helper.assertTrue("collect".equals(collecting.get("job")) && at(collecting.get("collect"), pos.above(4)) && !collecting.containsKey("mine"), "a collect job reads back: " + collecting);
 
+            // The fluid aboard (n1221g-cc-drone-fluid): none, a fluid that reads, and one from a mod that is gone, named as saved.
+            helper.assertTrue(Integer.valueOf(0).equals(collecting.get("fluidAmount")) && !collecting.containsKey("fluid"), "a drone with no fluid reads some: " + collecting);
+            near.setFluidTag((net.minecraft.nbt.CompoundTag) new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1_500)
+                    .save(level.registryAccess()));
+            Map<String, Object> wet = only(lua.getDrones(pad), id);
+            helper.assertTrue("minecraft:water".equals(wet.get("fluid")) && Integer.valueOf(1_500).equals(wet.get("fluidAmount"))
+                    && Boolean.TRUE.equals(wet.get("carrying")), "1,500 mB of water aboard reads as: " + wet + "; the drone's fluid as saved " + near.fluidTag());
+            net.minecraft.nbt.CompoundTag gone = new net.minecraft.nbt.CompoundTag();
+            gone.putString("id", "gone_mod:sludge");
+            gone.putInt("amount", 700);
+            near.setFluidTag(gone);
+            Map<String, Object> unread = only(lua.getDrones(pad), id);
+            helper.assertTrue("gone_mod:sludge".equals(unread.get("fluid")) && Integer.valueOf(700).equals(unread.get("fluidAmount")),
+                    "a fluid from a gone mod reads as: " + unread);
+            near.setFluidTag(null);
+
             near.setCarried(new ItemStack(Items.COBBLESTONE, 3));
             String busy = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
             helper.assertTrue(busy != null && busy.contains("carrying") && near.links().collecting(), "a drone that carries something keeps its job: " + busy);
