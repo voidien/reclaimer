@@ -1,0 +1,7 @@
+## 2026-12-21: The endgame fed by an away farm, tried in the client (`endgame-run-1221`)
+- **What was tried** (the test client, by commands, on 22f9becc3 with `ferry-tank-links` and `storm-leaves-walkers`): a Station Core with a Dust Tank beside it in deep space, tank drones with a collect point in an Ice cloud 275 blocks off, and the player on ruined Earth the whole time, time sped up with `/tick sprint`.
+- **It works with nobody near:** 4, 8 and 16 drones on one point each brought 3.33 dust a minute a drone (3.48 to 3.62 with the player beside them). A core and tank assembled into a ship gave the same 3.33.
+- **The Climate Shield's 75,056 dust** is then an estimated 47 h with 8 drones or 23.5 h with 16, one kind at a time, with the player free to be elsewhere; the older estimate, with 8 drones and the player standing in the cloud, was about 38 h.
+- **Drones spread out bring less:** 8 drones at 8 points in 8 chunks brought about 10 a minute of a possible 24, because the core's 9-chunk cap (`station.loadedChunks`) keeps 4 of them. As built; the question is row n1221i-station-drones-count.
+- **To know:** a Dust Tank holds 1,000 of a kind, so 16 drones fill one in 19 minutes and then wait; Shield Cells are made only in the player's own Replicator; carrying them to Earth without the player was not tried.
+- Tests: none new; a look, not a change. The full log: `~/Projects/reclaimer-audit/playthrough-1220/log.md`, items 121 on.
