@@ -183,6 +183,32 @@ public final class VoidReclaimerClient {
                 }
             }, fluid.type());
         }
+        // Dust: a faint shimmer in its kind's colour (row n1221c-dust-fluid-look); vanilla water's textures stand in until its own are drawn.
+        event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+            @Override
+            public net.minecraft.resources.ResourceLocation getStillTexture() {
+                return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_still");
+            }
+
+            @Override
+            public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_flow");
+            }
+
+            @Override
+            public int getTintColor() {
+                return 0x99C0C0C0;
+            }
+
+            @Override
+            public int getTintColor(net.neoforged.neoforge.fluids.FluidStack stack) {
+                net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+                return com.voidreclaimer.dust.DustFluid.kindOf(stack)
+                        .filter(kind -> level != null)
+                        .map(kind -> 0x99000000 | (com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), kind) & 0xFFFFFF))
+                        .orElse(getTintColor());
+            }
+        }, com.voidreclaimer.dust.DustFluid.TYPE.get());
     }
 
     /**
