@@ -9,4 +9,4 @@ A fix found in review of `station-drones` (its known issue `station-drones-plot-
 
 Not seen in a client: nothing a player reads changed.
 
-Known issues: `station-drones-plot-point` fixed (deleted).
+Known issues: `station-drones-plot-point` fixed (deleted); `station-drones-reused-plot` filed (a gone ship's plot given to another ship).

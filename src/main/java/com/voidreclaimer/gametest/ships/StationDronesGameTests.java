@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.DroneIndex;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.registry.ModBlocks;
@@ -208,7 +209,7 @@ public final class StationDronesGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aDronesPointAboardAShipIsHeldWhereTheShipIsInTheWorld(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_584_000, Y, 0);
+        BlockPos pos = new BlockPos(1_597_000, Y, 0);
         // The next chunk east, inside the forced three by three around the core: a ship in a chunk not loaded is stored by Sable at once.
         BlockPos at = pos.east(24);
         TestAreas.inEntityTickingArea(helper, pos, 5, () -> {
@@ -236,6 +237,8 @@ public final class StationDronesGameTests {
                             + ChunkPos.asLong(point) + ")");
                 } finally {
                     removeDrones(space, pos);
+                    // A discard keeps the index row, and its point's plot is another ship's once the deck is gone.
+                    DroneIndex.forget(space.getServer(), drone.getUUID(), Long.MAX_VALUE);
                     if (!deck.ship().isRemoved()) {
                         deck.remove(space);
                     }
