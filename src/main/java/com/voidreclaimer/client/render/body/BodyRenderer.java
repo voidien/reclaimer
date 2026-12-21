@@ -241,12 +241,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         explode = amount;
     }
 
-    /** Holds every body in its rest pose, playing no animation, until it is let go ({@code /vrphoto still}, for a picture that is the same every time). */
+    /** Holds every body on the first frame of its idle animation until it is let go ({@code /vrphoto still}, for a picture that is the same every time). */
     public static void setStill(boolean on) {
         still = on;
     }
 
-    /** Whether bodies play no animation now: held still for a picture, or spread apart. */
+    /** Whether bodies hold still now, on their idle's first frame: for a picture, or spread apart. */
     static boolean holdsStill() {
         return still || explode > 0f;
     }

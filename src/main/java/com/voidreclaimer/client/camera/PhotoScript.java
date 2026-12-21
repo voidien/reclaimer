@@ -101,7 +101,7 @@ public final class PhotoScript {
                     later(mc -> PhotoDebug.setLabels(on));
                     return 1;
                 })))
-                // Every body held in its rest pose, no animation played, so a picture of one is the same every time (look-regress.sh's scenes).
+                // Every body held on its idle animation's first frame, so a picture of one is the same every time (look-regress.sh's scenes).
                 .then(Commands.literal("still").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     com.voidreclaimer.client.render.body.BodyRenderer.setStill(BoolArgumentType.getBool(c, "on"));
                     return 1;

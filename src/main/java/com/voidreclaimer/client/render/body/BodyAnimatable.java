@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -91,10 +92,26 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             return PlayState.STOP;
         }
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        if (frame == null || BodyRenderer.holdsStill()) {
+        if (frame == null) {
             return PlayState.STOP;
         }
         BodyLook.Pose pose = pose(wearer);
+        AnimationController<BodyAnimatable> controller = state.getController();
+        if (BodyRenderer.holdsStill()) {
+            // The idle's first frame, not the bare model: a Mech's animations fold its hammer and its thrusters' flames away, and with
+            // none playing they all show. Held once it has eased in, so the easing itself is not held half way.
+            String idle = animation(frame, BodyLook.fallbacks(BodyLook.Pose.IDLE));
+            if (idle == null) {
+                return PlayState.STOP;
+            }
+            controller.setAnimationSpeed(controller.getAnimationState() == AnimationController.State.RUNNING ? 0.0 : 1.0);
+            return state.setAndContinue(RawAnimation.begin().thenLoop(idle));
+        }
+        if (controller.getAnimationSpeed() == 0.0) {
+            // Let go: it eases back in from the held frame.
+            controller.setAnimationSpeed(1.0);
+            controller.forceAnimationReset();
+        }
         List<String> keys = new ArrayList<>();
         boolean layered = frame.spec() != null && frame.spec().hasLayerFor(BodyLook.MODULE_WORK);
         if (wearer.swinging && pose != BodyLook.Pose.LOW_POWER && !layered) {
@@ -104,14 +121,21 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             keys.add(BodyLook.IDLE_LONG);
         }
         keys.addAll(BodyLook.fallbacks(pose));
+        String name = animation(frame, keys);
+        return name == null ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(name));
+    }
+
+    /** The first of {@code keys} the body's rig has an animation for, or null. */
+    @Nullable
+    private static String animation(BodyRenderer.Frame frame, List<String> keys) {
         ResourceLocation file = frame.animationResource();
         for (String key : keys) {
             String name = frame.spec() != null ? frame.spec().animation(key) : BodyLook.animationName(frame.rig(), key);
             if (name != null && hasAnimation(file, name)) {
-                return state.setAndContinue(RawAnimation.begin().thenLoop(name));
+                return name;
             }
         }
-        return PlayState.STOP;
+        return null;
     }
 
     private static boolean hasAnimation(ResourceLocation file, String name) {
