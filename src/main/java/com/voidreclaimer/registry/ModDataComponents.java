@@ -124,6 +124,12 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Float>> HELPER_BATTERY = COMPONENTS.registerComponentType("helper_battery",
             builder -> builder.persistent(com.mojang.serialization.Codec.floatRange(0f, 1f)).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT));
     /** The dust in a Helper Drone item's tank, what a collector taken back still held (replay finding 78, 2026-11-26). Absent means none. */
+    /**
+     * The dust kind a stack of {@code void_reclaimer:dust} fluid carries (the owner's answer of 2026-12-21, row n1221c-dust-fluid-one): one
+     * fluid, the kind on the stack. Bare ids are ours; an unknown kind is kept as saved.
+     */
+    public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> DUST_KIND = COMPONENTS.registerComponentType("dust_kind",
+            builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
     public static final Supplier<DataComponentType<com.voidreclaimer.dust.DustData>> HELPER_TANK = COMPONENTS.registerComponentType("helper_tank",
             builder -> builder.persistent(com.voidreclaimer.dust.DustData.CODEC).networkSynchronized(com.voidreclaimer.dust.DustData.STREAM_CODEC));
     /**
