@@ -68,6 +68,9 @@ public final class VoidReclaimerClient {
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.flowing().get(), net.minecraft.client.renderer.RenderType.translucent());
             }
         });
+        // A pool of dust poured into the world renders see-through (a mod fluid's default layer is solid).
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                com.voidreclaimer.dust.DustFluid.SOURCE.get(), net.minecraft.client.renderer.RenderType.translucent()));
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
         com.voidreclaimer.network.EngageThrustersPayload.clientHandler = com.voidreclaimer.client.input.ClientFlightController::engageNow;
         com.voidreclaimer.network.PinPlacesPayload.clientHandler = com.voidreclaimer.client.hud.ClientPinPlaces::onPlaces;
@@ -155,7 +158,7 @@ public final class VoidReclaimerClient {
         };
     }
 
-    /** Our fluids use vanilla water's textures, tinted. */
+    /** Our fluids use vanilla water's textures, tinted; poured into the world, the gases are drawn faint and speckled (machine/FluidLook). */
     private static void onRegisterClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
@@ -172,6 +175,14 @@ public final class VoidReclaimerClient {
                 @Override
                 public int getTintColor() {
                     return fluid.tint();
+                }
+
+                // A block poured into the world: a gas faint and speckled, a liquid its plain tint (machine/FluidLook).
+                @Override
+                public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter,
+                                        net.minecraft.core.BlockPos pos) {
+                    return com.voidreclaimer.machine.FluidLook.worldTint(fluid.tint(), state.getFluidType().isLighterThanAir(),
+                            pos.getX(), pos.getY(), pos.getZ());
                 }
             }, fluid.type());
         }
@@ -199,6 +210,17 @@ public final class VoidReclaimerClient {
                         .filter(kind -> level != null)
                         .map(kind -> 0x99000000 | (com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), kind) & 0xFFFFFF))
                         .orElse(getTintColor());
+            }
+
+            // A pool poured into the world: its kind is its block entity's, which the chunk being drawn holds.
+            @Override
+            public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter,
+                                    net.minecraft.core.BlockPos pos) {
+                net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+                if (level != null && getter.getBlockEntity(pos) instanceof com.voidreclaimer.dust.DustPoolBlockEntity pool && pool.kind() != null) {
+                    return 0x99000000 | (com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), pool.kind()) & 0xFFFFFF);
+                }
+                return getTintColor();
             }
         }, com.voidreclaimer.dust.DustFluid.TYPE.get());
     }

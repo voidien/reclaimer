@@ -1521,6 +1521,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
+        add(ModBlocks.DUST_POOL.get(), "Dust");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");

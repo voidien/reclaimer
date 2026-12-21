@@ -2,6 +2,7 @@ package com.voidreclaimer.dust;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModFluids;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -26,10 +26,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 /**
  * Dust as a fluid (the owner's answers of 2026-12-21, rows {@code n1221c-*}): one fluid, {@code void_reclaimer:dust}, that carries its kind
  * as the {@code void_reclaimer:dust_kind} component, so Create's pipes, pumps and tanks move any kind, an addon's too, without a fluid each.
- * {@link #MB_PER_DUST} millibuckets are one dust ("a bucket is 10 dust"). It has no block and no bucket: it never stands in the world. It is
- * a plain {@link Fluid}, not a flowing one, because an open Create pipe end takes a flowing fluid with no block and pours it away into
- * nothing (Create 6.0.10's {@code OpenEndedPipe.provideFluidToSpace}); a fluid that does not flow it refuses, so an open end lets none out.
- * A stack with no kind is no dust and is refused everywhere.
+ * {@link #MB_PER_DUST} millibuckets are one dust ("a bucket is 10 dust"). It has no bucket. In the world it stands as a {@link DustPoolBlock}
+ * (the owner's answer of 2026-12-21, n1221h-fluid-blocks-which), poured by an open Create pipe end a bucket at a time and drained back by
+ * one, its kind kept by the pool's block entity ({@link DustPour}). It is a plain {@link Fluid}, not a flowing one: a pool never spreads or
+ * falls, and Create's own pour, which takes only a flowing fluid, never sees it. A stack with no kind is no dust and is refused everywhere.
  */
 public final class DustFluid {
     /** Millibuckets in one dust: the owner's answer, a bucket is 10 dust. */
@@ -50,7 +50,7 @@ public final class DustFluid {
     /** Loads this class, so its registrations are made before the registries close: from {@link VoidReclaimer}. */
     public static void init() {}
 
-    /** The fluid itself: always a source, never in the world, no bucket. */
+    /** The fluid itself: always a source, still where it stands, no bucket. */
     private static final class Still extends Fluid {
         @Override
         public FluidType getFluidType() {
@@ -84,17 +84,20 @@ public final class DustFluid {
 
         @Override
         public float getHeight(FluidState state, BlockGetter level, BlockPos pos) {
-            return 0f;
+            return getOwnHeight(state);
         }
 
+        // A source's height, as water's: the fluid renderer draws a pool's top there.
         @Override
         public float getOwnHeight(FluidState state) {
-            return 0f;
+            return 8f / 9f;
         }
 
+        // No block of its own, though a pool stands in the world: whatever builds a block from the fluid alone (Create's hose pulley) would
+        // set down a pool with no kind, its dust lost, so it must find none and refuse. DustPour sets the pool, which knows the kind.
         @Override
         protected BlockState createLegacyBlock(FluidState state) {
-            return Blocks.AIR.defaultBlockState();
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         }
 
         @Override
@@ -104,7 +107,7 @@ public final class DustFluid {
 
         @Override
         public int getAmount(FluidState state) {
-            return 0;
+            return 8;
         }
 
         @Override
