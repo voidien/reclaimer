@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-20.
+Last updated 2026-12-21.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -16,6 +16,7 @@ Last updated 2026-12-20.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
 - **The display scene API (the owner, 2026-12-15):** the Mk II's `ar` global became one `display` API over monitors, Holo Projectors, the 2D HUD and the Mk II's AR; all 17 calls answered (https://claude.ai/artifact/BHeUixwEGwLvmxtFed9DaT); the design: `docs/design/ui.md`, "Display scene API". PR plan built through `ar-mesh` (12-18; ui.md's Built paragraphs); follow-ups: rows n1217p-idea-mirror-monitors, n1217r-idea-ghost-buffer, n1218c-idea-mesh-buffer.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
+- **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). The fluid PRs' open rows are on the Running page (`n1221i-*`); the next step waits on its answers.
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
 - **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen: `python3 tools/ci_gh.py` reads it (`docs/testing.md`, "CI"). The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
 
@@ -23,13 +24,13 @@ Last updated 2026-12-20.
 
 **The owner's pages:** every default taken alone gets a row on the Running Decisions page, https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs (open rows grouped by topic). The audit of 2026-11-13 and its 13 answers: https://claude.ai/artifact/STtBuAoXGUd5GqvSmh1bFf. The Next Stretch Calls of 2026-11-16 and their 21 answers: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6.
 
-**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs (and again from a new world to the Starship and a first launch, then from Dyson tier 2 to the Climate Shield with grinds skipped by command and priced by `tools/pace.py` at hand and helper-drone rates, 2026-12-20: `~/Projects/reclaimer-audit/playthrough-1220/log.md`), with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
+**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs (and again on 2026-12-20, new world to the Climate Shield, grinds priced by `tools/pace.py`: `~/Projects/reclaimer-audit/playthrough-1220/log.md`), with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
 **Full CI** last ran green on 22f9becc3 (2026-12-21, on GitHub Actions, 2304 s: batch order seed 586792652; run 50913769637). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
-What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
+What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 
 ## Waiting on the owner (do not decide alone)
 - **Swap the agents to their own Forgejo user** (row `n1128c-forge-agent-user` on the Running Decisions page; the five steps: `docs/machine.md`). Open until the owner has done it: name it in every close.
