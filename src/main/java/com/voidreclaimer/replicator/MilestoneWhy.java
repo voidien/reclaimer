@@ -76,6 +76,21 @@ public final class MilestoneWhy {
         if (criterion instanceof MilestoneCriteria.LogDecoded log) {
             return "logs of " + log.kind() + " decoded: " + context.logsDecoded().getOrDefault(log.kind(), 0) + "/" + log.order();
         }
+        if (criterion instanceof MilestoneCriteria.ShieldRaised) {
+            return "the Climate Shield raised" + (context.shieldUp() ? "" : ": not yet");
+        }
+        if (criterion instanceof MilestoneCriteria.ArchiveComplete) {
+            return "every log in the archive decoded" + (context.archiveComplete() ? "" : ": not yet");
+        }
+        if (criterion instanceof MilestoneCriteria.Taught) {
+            return "taught by a schematic found in a wreck";
+        }
+        if (criterion instanceof MilestoneCriteria.Always) {
+            return "reached on coming online";
+        }
+        if (criterion instanceof MilestoneCriteria.Never) {
+            return "granted by the game when it happens, never by a check";
+        }
         return criterion.getClass().getSimpleName();
     }
 
