@@ -186,7 +186,8 @@ public final class DroneIndexGameTests {
             MinecraftServer server = space.getServer();
             Vec3 at = Vec3.atCenterOf(origin);
             HelperDrone ghost = HelperDrone.spawn(space, at, HelperLinks.EMPTY, null);
-            HelperDrone there = HelperDrone.spawn(space, at.add(2.0, 0.0, 0.0), HelperLinks.EMPTY, null);
+            HelperDrone[] there = new HelperDrone[1];
+            boolean[] lost = new boolean[1];
             HelperDrone awayOwners = HelperDrone.spawn(space, at.add(-2.0, 0.0, 0.0), HelperLinks.EMPTY, new UUID(0x1D3L, 2L));
             HelperDrone unloaded = HelperDrone.spawn(space, at.add(0.0, 2.0, 0.0), HelperLinks.EMPTY, null);
             Vec3 far = at.add(0.0, 0.0, 4_000.0);
@@ -199,17 +200,20 @@ public final class DroneIndexGameTests {
             helper.assertTrue(row(server, unloaded.getUUID()).filter(row -> row.place().distanceTo(far) < 1.0e-6).isPresent(),
                     "the drone gone far has its row at " + row(server, unloaded.getUUID()));
             helper.startSequence()
+                    // A drone writes a missing row again every 20 ticks from its first. Half a second off the index's looks (a multiple of 20),
+                    // so a row taken off it stays missing for some ticks and is seen.
+                    .thenWaitUntil(() -> helper.assertTrue(server.getTickCount() % 20 == 10, "not the tick to release the drone on"))
+                    .thenExecute(() -> there[0] = HelperDrone.spawn(space, at.add(2.0, 0.0, 0.0), HelperLinks.EMPTY, null))
                     .thenWaitUntil(() -> helper.assertTrue(row(server, ghost.getUUID()).isEmpty(), "the ghost's row is still in the index"))
-                    .thenIdle(250)
+                    .thenExecuteFor(250, () -> lost[0] |= row(server, there[0].getUUID()).isEmpty())
                     .thenExecute(() -> {
-                        boolean kept = row(server, there.getUUID()).isPresent();
                         boolean farKept = row(server, unloaded.getUUID()).isPresent();
                         boolean awayKept = row(server, awayOwners.getUUID()).isPresent();
-                        there.discard();
-                        for (HelperDrone drone : List.of(there, unloaded, awayOwners)) {
+                        there[0].discard();
+                        for (HelperDrone drone : List.of(there[0], unloaded, awayOwners)) {
                             DroneIndex.forget(server, drone.getUUID(), Long.MAX_VALUE);
                         }
-                        helper.assertTrue(kept, "a drone that is there lost its row");
+                        helper.assertFalse(lost[0], "a drone that is there lost its row");
                         helper.assertTrue(farKept, "a drone in a chunk that is not loaded lost its row");
                         helper.assertTrue(awayKept, "a drone whose owner is away lost its row");
                     })
