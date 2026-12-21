@@ -105,6 +105,19 @@ public final class ClientFlightController {
     }
 
     /**
+     * Engages the thrusters as Space would, when the server says so ({@code EngageThrustersPayload}: a body's first arrival over Earth,
+     * row n1220d-earth-first-fall). A body that can't engage them here is left alone; one that can keeps them engaged until it lands
+     * with no up-thrust held, as after Space.
+     */
+    public static void engageNow() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !ThrusterFlight.canEngage(player)) {
+            return;
+        }
+        player.setData(ModAttachments.FLIGHT_INPUT, player.getData(ModAttachments.FLIGHT_INPUT).withEngaged(true));
+    }
+
+    /**
      * Whether a bound key mapping whose modifier is Shift has its key down, such as the Ore Prospector's Shift+K: then Shift is that
      * binding's modifier, not thrust down ({@link ShiftThrust}). Any mod's mapping counts; {@code isDown} is false outside its context.
      * The Helm asks it too, for heave-down ({@link ClientPilotController}).

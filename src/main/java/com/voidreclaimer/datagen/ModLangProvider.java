@@ -726,6 +726,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("title.void_reclaimer.shield_up", "Shield Up");
         add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
         add("title.void_reclaimer.engage.subtitle", "Hold %s to engage your thrusters");
+        add("title.void_reclaimer.engage.first_subtitle", "Thrusters engaged. Next time, hold %s");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
         add("screen.void_reclaimer.monolith.raise_shield.not_ready", "Charge all four Shield Pylons first.");
         add("screen.void_reclaimer.monolith.shield_up", "The Climate Shield is up.");
