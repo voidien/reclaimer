@@ -61,6 +61,13 @@ public final class VoidReclaimerClient {
         // Each Holo Projector mode's picture: ours, then RegisterHoloRenderersEvent for addons, once every mod's listeners are in.
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
+        // Our fluids poured into the world render see-through, as water does (the default for a mod's fluid is solid).
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> {
+            for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.source().get(), net.minecraft.client.renderer.RenderType.translucent());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.flowing().get(), net.minecraft.client.renderer.RenderType.translucent());
+            }
+        });
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
         com.voidreclaimer.network.EngageThrustersPayload.clientHandler = com.voidreclaimer.client.input.ClientFlightController::engageNow;
         com.voidreclaimer.network.PinPlacesPayload.clientHandler = com.voidreclaimer.client.hud.ClientPinPlaces::onPlaces;
