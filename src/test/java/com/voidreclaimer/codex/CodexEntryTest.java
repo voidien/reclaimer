@@ -269,5 +269,7 @@ class CodexEntryTest {
         }
         String hint = lang.get("milestone.void_reclaimer.starship.hint").getAsString();
         assertTrue(hint.indexOf("rock") > 0 && hint.indexOf("rock") < hint.indexOf("Coolant Frame Plate"), "the rock comes before the plates: " + hint);
+        assertTrue(hint.indexOf("Fabricator") > 0 && hint.indexOf("Fabricator") < hint.indexOf("Coolant Frame Plate"),
+                "the Fabricator comes before the plates (playthrough 12-20, item 57): " + hint);
     }
 }

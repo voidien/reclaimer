@@ -1695,7 +1695,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.orbital_computer", "Orbital Computer");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
-        add("milestone.void_reclaimer.starship.hint", "Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
+        add("milestone.void_reclaimer.starship.hint", "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
                 + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
