@@ -527,13 +527,30 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return ProductionLayout.paysDustAlone(hasShiftDown(), dustSwitch);
     }
 
+    private long spendableTick = Long.MIN_VALUE;
+    private DustData spendable = DustData.EMPTY;
+
+    /**
+     * What the Replicator can pay from, as the server reads it: the body's store and the dust stores within {@code replicator.tankRange}
+     * (row n1221b-tank-to-replicator), read once a tick from what the client was sent of them.
+     */
+    private DustData spendable(LocalPlayer player) {
+        long now = player.level().getGameTime();
+        if (now != spendableTick) {
+            spendableTick = now;
+            spendable = com.voidreclaimer.replicator.TankShares.pooled(player.getData(ModAttachments.DUST),
+                    com.voidreclaimer.replicator.NearbyDust.around(player.level(), player.position()).stream().map(store -> store.source().held()).toList());
+        }
+        return spendable;
+    }
+
     /** Whether the chosen design can be queued now: what the Replicate button and the Replicate key both ask. */
     private boolean canReplicate(LocalPlayer player, ReplicatorData data) {
         if (selected == null || !data.isUnlocked(selected.value().milestone()) || data.queueFull()) {
             return false;
         }
         com.voidreclaimer.replicator.ReplicatorPrices.Chosen price = pricing(selected.value(), player);
-        return price.recipe().cost().canAfford(player.getData(ModAttachments.DUST)) && price.plan() != null;
+        return price.recipe().cost().canAfford(spendable(player)) && price.plan() != null;
     }
 
     /**
@@ -549,7 +566,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
         }
         com.voidreclaimer.replicator.CoreLinkPay.Row row = payRow(player);
-        return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), row.stacks(), row.inventory());
+        return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, spendable(player), row.stacks(), row.inventory());
     }
 
     /** What the Replicator pays from, as the server reads it: the inventory, then the HUD Link a working core carries ({@code CoreLinkPay}). */
@@ -747,7 +764,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     private void renderRecipes(GuiGraphics graphics, LocalPlayer player, ReplicatorData data, int mouseX, int mouseY) {
         List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
-        DustData dust = player.getData(ModAttachments.DUST);
+        DustData dust = spendable(player);
         int x = left + zones.listX();
         int y = top + zones.listTop();
         if (recipes.isEmpty()) {
@@ -917,7 +934,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             // REQUIRED first, as SE's Production does: the dust the body pays now, a short amount amber, then the parts with held/needed.
             int right = left + zones.detailX() + zones.detailWidth() - 4;
             PaneHeader.title(graphics, font, x, y, right, Component.translatable("replicator.void_reclaimer.required"));
-            List<Component> cost = drawCost(graphics, priced(selected.value()), minecraft.player.getData(ModAttachments.DUST), x, y + PaneHeader.HEIGHT + 2,
+            List<Component> cost = drawCost(graphics, priced(selected.value()), spendable(minecraft.player), x, y + PaneHeader.HEIGHT + 2,
                     mouseX, mouseY, right - x);
             if (cost != null && !cost.isEmpty()) {
                 hover = cost.get(0);
@@ -1044,7 +1061,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
         }
         return com.voidreclaimer.replicator.WhyNot.of(data.queueFull(), recipe.cost(), DustKinds.ordered(access, recipe.cost().amounts().keySet()),
-                minecraft.player.getData(ModAttachments.DUST), DustData.capacity(minecraft.player), kind -> DustKinds.name(access, kind), items).orElse(null);
+                spendable(minecraft.player), DustData.capacity(minecraft.player), kind -> DustKinds.name(access, kind), items).orElse(null);
     }
 
     /**

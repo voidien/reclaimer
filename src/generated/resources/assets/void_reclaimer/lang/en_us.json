@@ -4522,6 +4522,8 @@
   "void_reclaimer.configuration.tank": "Tank",
   "void_reclaimer.configuration.tankCapacity": "Tank capacity",
   "void_reclaimer.configuration.tankCapacity.tooltip": "The most of each dust kind a Dust Tank holds. A tank already holding more keeps it, and takes no more of that kind.\nDefault: 1000.0",
+  "void_reclaimer.configuration.tankRange": "Tank range",
+  "void_reclaimer.configuration.tankRange.tooltip": "How near a Dust Tank (or any other dust store block) must be for the Replicator to pay from it, after the body's own store, in blocks. 0: never.\nDefault: 8.0",
   "void_reclaimer.configuration.tearHardness": "Tear hardness",
   "void_reclaimer.configuration.tearHardness.tooltip": "How hard a block the inner band breaks for one tear: a harder one costs its hardness over this, so it holds longer and the blocks behind it wait for it. 1.5 is stone's: light alloy and hull plate cost one tear, armored plate over five. 0 makes every block cost one.\nDefault: 1.5",
   "void_reclaimer.configuration.tearsPerSecond": "Tears per second",
