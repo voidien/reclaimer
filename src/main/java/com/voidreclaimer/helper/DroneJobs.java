@@ -82,12 +82,24 @@ public final class DroneJobs {
 
     /** A collector: it gathers cloud dust at {@code at} and brings it to its owner. */
     public static Optional<String> collect(ServerLevel level, HelperDrone drone, BlockPos at) {
+        return collect(level, drone, at, Optional.empty());
+    }
+
+    /**
+     * A collector: it gathers cloud dust at {@code at} and brings it to the Dust Tank at {@code tank} (drone-tank), or to its owner with none
+     * given. A tank position must hold a loaded Dust Tank (any block offering {@code DustSources.BLOCK}) when the job is given.
+     */
+    public static Optional<String> collect(ServerLevel level, HelperDrone drone, BlockPos at, Optional<BlockPos> tank) {
         Optional<String> no = busy(drone);
         if (no.isEmpty() && !level.isInWorldBounds(at)) {
             no = Optional.of("no collect point at " + at.toShortString() + ": outside the world");
         }
+        if (no.isEmpty() && tank.isPresent() && HelperDrone.dustTankAt(level, tank.get()) == null) {
+            no = Optional.of("no Dust Tank at " + tank.get().toShortString() + " (or its chunk is not loaded)");
+        }
         if (no.isEmpty()) {
-            drone.assign(HelperLinks.EMPTY.withCollect(at));
+            HelperLinks links = HelperLinks.EMPTY.withCollect(at);
+            drone.assign(tank.map(pos -> links.withDestination(pos)).orElse(links));
         }
         return no;
     }
