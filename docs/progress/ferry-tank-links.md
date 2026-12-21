@@ -5,7 +5,7 @@
 - A source and a destination that share nothing (a chest and a tank) are refused with the reason, by hand and in `setFerry`; a miner still needs an inventory. What a block holds is `helper/Goods`.
 - Bug: a pad gave a drone with fluid aboard a new job, though its help says a loaded drone refuses one. It refuses now (`DroneJobs.busy`).
 - Tests: GameTest `HelperFluidFerryGameTests.sneakUseLinksAFerryBetweenTanksAndItCarriesTheirDust` (the links by hand, the refusals, and a drone that carries 30 Carbon Dust between two Dust Tanks) and more checks in `CCDroneJobGameTests.aComputerAtTheChargingPadGivesItsDronesTheirJobs`. Faults: a second tank is never a destination, a chest taken as a tank's destination, a miner sent to a tank, only inventories link, a drone with fluid aboard takes a new job, `setFerry` links a chest to a tank; caught (6 of 6).
-- Client look: LOOK.
+- Client look: in deep space with a Helper Drone in hand (`debug use ... sneak`), each message in the action bar: a first tank, a second tank, a chest after a tank (starts over with the chest as source), a tank after a chest (refused, "Nothing can move from the source to that block"), a bare block (`build/client-shots/ferry-sheet.png`); at GUI scale 3 the long ones wrap onto two lines (`ferry3-sheet.png`). The miner's refusal and the pad's `setFerry` words were not brought up.
 
 ## Decisions pending (for the owner)
 - (n1221j-ferry-tank-gesture) A Dust Tank used first on a drone is a collector's tank, and a second tank turns the pair into a ferry. Default: as built, no new key or mode.
