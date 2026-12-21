@@ -87,7 +87,7 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         return drones;
     }
 
-    /** Sets the drone to ferry: it takes from the inventory at the first position to the inventory at the second. */
+    /** Sets the drone to ferry: it takes from the inventory at the first position to the one at the second, or fluid between two tanks. */
     @LuaFunction(mainThread = true)
     public final void setFerry(ChargingPadBlockEntity pad, String id, int sourceX, int sourceY, int sourceZ, int destinationX, int destinationY, int destinationZ)
             throws LuaException {
