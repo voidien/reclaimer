@@ -1,3 +1,0 @@
-area: Ships and stations (Sable, Aeronautics, the ship layer)
-
-A miner whose mine point is aboard a ship (a rock fragment from `asteroid/Fracture`, linked by hand) and whose destination is a Cored station makes the core force that point's chunk in Sable's plot area, straight from the point's block position (`StationChunks`): the fragment itself is not held, so the miner's real work place is not kept and a cap slot is spent, and forcing a plot chunk outside Sable's own holders may load a stored ship's plot. The fix: skip a point in the plots, or hold the ship's world chunk. (`station-drones`, 2026-12-21; found in review)

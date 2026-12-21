@@ -2,11 +2,14 @@ package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.DroneIndex;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.StationChunks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -25,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A Station Core keeps its drones working with nobody near (the owner's answer of 2026-12-21, row n1221b-away-loading): its tank drones'
@@ -193,6 +197,54 @@ public final class StationDronesGameTests {
                     }
                     StationChunks.release(space, a);
                     StationChunks.release(space, b);
+                }
+            }).thenSucceed();
+        });
+    }
+
+    /**
+     * A drone whose point is aboard a ship (a rock fragment, say), a chunk off its Cored station: the core holds the chunk the ship is in,
+     * in the world, and never a chunk of the plots, Sable's own (station-drones-plot-point). A collect point stands in for a mine point (one
+     * code path for both), so no miner digs the little deck while the test looks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDronesPointAboardAShipIsHeldWhereTheShipIsInTheWorld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_597_000, Y, 0);
+        // The next chunk east, inside the forced three by three around the core: a ship in a chunk not loaded is stored by Sable at once.
+        BlockPos at = pos.east(24);
+        TestAreas.inEntityTickingArea(helper, pos, 5, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            removeDrones(space, pos);
+            HeldDecks.removeShipsNear(space, at, 12);
+            BlockPos chest = pos.east(2);
+            UUID station = core(space, pos);
+            fresh(space, chest, Blocks.CHEST.defaultBlockState());
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 1, new Quaterniond(), (level, top) -> {});
+            BlockPos point = BlockPos.containing(deck.top()).below();
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4).above(3)), HelperLinks.EMPTY.withCollect(point).withDestination(chest), null);
+            helper.startSequence().thenExecuteAfter(5, () -> {
+                try {
+                    helper.assertTrue(!deck.ship().isRemoved(), "the deck ship is gone before the look");
+                    helper.assertTrue(Ships.inPlots(space, point), "the point " + point + " is not in the plots: the deck did not assemble");
+                    StationChunks.tickCore(space, pos, station);
+                    helper.assertTrue(StationChunks.keptDrones(space, station).equals(Set.of(drone.getUUID())), "the station keeps "
+                            + StationChunks.keptDrones(space, station) + ", not its drone " + drone.getUUID());
+                    LongSet held = StationChunks.held(space, station);
+                    Vec3 shipAt = deck.world(deck.top());
+                    long shipChunk = ChunkPos.asLong(BlockPos.containing(shipAt));
+                    helper.assertTrue(held.equals(LongSet.of(chunk(pos), shipChunk)), "the station holds " + held + ", not its own chunk "
+                            + chunk(pos) + " and the ship's in the world " + shipChunk + " (the point's plot chunk is "
+                            + ChunkPos.asLong(point) + ")");
+                } finally {
+                    removeDrones(space, pos);
+                    // A discard keeps the index row, and its point's plot is another ship's once the deck is gone.
+                    DroneIndex.forget(space.getServer(), drone.getUUID(), Long.MAX_VALUE);
+                    if (!deck.ship().isRemoved()) {
+                        deck.remove(space);
+                    }
+                    space.removeBlock(chest, false);
+                    space.removeBlock(pos, false);
+                    StationChunks.release(space, station);
                 }
             }).thenSucceed();
         });
