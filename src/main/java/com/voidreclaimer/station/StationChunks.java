@@ -44,7 +44,7 @@ public final class StationChunks {
     /** Ticks between a core's looks at what it should keep loaded, and between the checks for gone stations. */
     static final int CHECK_TICKS = 100;
     /** Checks in a row a held station must be missing before its chunks are let go. */
-    static final int MISSES = 3;
+    public static final int MISSES = 3;
     /** Per level, per station id, the chunks it keeps loaded now. Rebuilt from NeoForge's saved tickets when a level loads. */
     private static final Map<ResourceKey<Level>, Map<UUID, LongSet>> HELD = new HashMap<>();
     /** Per level, per held station id, the checks in a row it has been missing there: a station in two levels counts in each. */
@@ -69,6 +69,11 @@ public final class StationChunks {
         Map<UUID, LongSet> held = HELD.get(level.dimension());
         LongSet chunks = held == null ? null : held.get(station);
         return chunks == null ? LongSets.EMPTY_SET : LongSets.unmodifiable(chunks);
+    }
+
+    /** How many checks in a row no loaded Station Core of {@code station} has been seen in {@code level}: at {@link #MISSES} it is let go. */
+    public static int missedChecks(ServerLevel level, UUID station) {
+        return missed(level).getOrDefault(station, 0);
     }
 
     /** Every station id with chunks held in {@code level}, for {@code debug stations}. */
