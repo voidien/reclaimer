@@ -27,4 +27,14 @@ public final class StormInSpace {
     public static boolean blows(Level level, boolean addonSays) {
         return addonSays && !ModDimensions.isDeepSpace(level);
     }
+
+    /**
+     * Whether the addon's storm pushes a body that its client finds under the open sky of {@code dimension}. Ruined Earth's weather moves
+     * nothing grounded ({@code docs/design/earth.md}, "Weather"), so there it pushes only a body flying on its thrusters: one on foot slid
+     * along the ground at 0.6 to 0.9 blocks a second with no key held, for as long as the storm lasted, and its clicks missed (known issue
+     * walking-mech-drifts, 2026-12-20). Elsewhere the addon decides.
+     */
+    public static boolean pushes(net.minecraft.resources.ResourceKey<Level> dimension, boolean onThrusters) {
+        return onThrusters || !com.voidreclaimer.earth.RuinedEarth.DIMENSION.equals(dimension);
+    }
 }

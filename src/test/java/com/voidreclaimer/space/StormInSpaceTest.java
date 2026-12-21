@@ -1,5 +1,6 @@
 package com.voidreclaimer.space;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,20 @@ class StormInSpaceTest {
         String tick = classText(ADDON + "client/StormClient.class");
         assertTrue(tick.contains(ASKED) && tick.contains(ASKED_AS) && tick.contains("onClientTick"),
                 "StormClient.onClientTick no longer calls Storm.hasWeather(Level): mixin/StormInSpaceMixin hooks nothing");
+    }
+
+    @Test
+    void theAddonsStormStillPushesInOneMethod() throws IOException {
+        String tick = classText(ADDON + "client/StormClient.class");
+        assertTrue(tick.contains("push") && tick.contains("(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/phys/Vec3;)V"),
+                "StormClient.push(LocalPlayer, Vec3) is gone: mixin/StormInSpaceMixin hooks nothing and a storm slides a body on foot on ruined Earth");
+    }
+
+    @Test
+    void onRuinedEarthAStormPushesOnlyABodyOnItsThrusters() {
+        assertFalse(StormInSpace.pushes(com.voidreclaimer.earth.RuinedEarth.DIMENSION, false), "a storm slides a body on foot on ruined Earth");
+        assertTrue(StormInSpace.pushes(com.voidreclaimer.earth.RuinedEarth.DIMENSION, true), "a flying body on ruined Earth feels no storm");
+        assertTrue(StormInSpace.pushes(net.minecraft.world.level.Level.OVERWORLD, false), "the addon's storm was changed outside our worlds");
     }
 
     @Test
