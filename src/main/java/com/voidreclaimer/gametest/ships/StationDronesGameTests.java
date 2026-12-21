@@ -1,0 +1,200 @@
+package com.voidreclaimer.gametest.ships;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.StationChunks;
+import com.voidreclaimer.station.StationCoreBlockEntity;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A Station Core keeps its drones working with nobody near (the owner's answer of 2026-12-21, row n1221b-away-loading): its tank drones'
+ * collect points, its miners' mine points, and the chunk each tank drone, miner and ferry between Cored stations is in, following the
+ * drone as it flies, nearest first within {@code station.loadedChunks} (row n1221h-station-drones-which).
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class StationDronesGameTests {
+    private static final int Y = 80;
+    private static final String CAP_BATCH = "station_drones_cap";
+
+    private StationDronesGameTests() {}
+
+    private static long chunk(BlockPos pos) {
+        return ChunkPos.asLong(pos);
+    }
+
+    private static void removeDrones(ServerLevel level, BlockPos pos) {
+        level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(120)).forEach(Entity::discard);
+    }
+
+    private static void fresh(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, state, 3);
+    }
+
+    private static UUID core(ServerLevel level, BlockPos pos) {
+        fresh(level, pos, ModBlocks.STATION_CORE.get().defaultBlockState());
+        return ((StationCoreBlockEntity) level.getBlockEntity(pos)).id();
+    }
+
+    /**
+     * A tank drone flies from its station to a collect point four chunks off, out of every chunk the test holds: the core keeps the
+     * collect point's chunk, and the chunk the drone is in follows it into each next one the tick it crosses, so it never stops at the
+     * edge of what is held and gets there with nobody near.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void aCoresTankDroneIsKeptLoadedChunkByChunkAsItFliesToItsCollectPoint(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_582_000, Y, 0);
+        BlockPos point = pos.east(16 * 4 + 8).above(2);
+        UUID[] station = {null};
+        HelperDrone[] watched = {null};
+        int[] run = {0};
+        int[] worst = {0};
+        LongSet visited = new LongOpenHashSet();
+        // Watched from the top level, every tick: a drone in a chunk its core does not hold stops there until the core's next look,
+        // 100 ticks on, so the longest run of ticks out of the held chunks says whether its chunk followed it.
+        helper.onEachTick(() -> {
+            HelperDrone drone = watched[0];
+            if (drone == null || drone.isRemoved() || !(drone.level() instanceof ServerLevel level)) {
+                return;
+            }
+            long now = drone.chunkPosition().toLong();
+            visited.add(now);
+            if (StationChunks.held(level, station[0]).contains(now)) {
+                run[0] = 0;
+            } else {
+                worst[0] = Math.max(worst[0], ++run[0]);
+            }
+        });
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            removeDrones(space, pos);
+            UUID id = core(space, pos);
+            station[0] = id;
+            BlockPos tank = pos.east(2);
+            fresh(space, tank, Blocks.CHEST.defaultBlockState());
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4)).add(0, 2, 0),
+                    HelperLinks.EMPTY.withDestination(tank).withCollect(point), null);
+            StationChunks.tickCore(space, pos, id);
+            Runnable tidy = () -> {
+                watched[0] = null;
+                removeDrones(space, pos);
+                space.removeBlock(tank, false);
+                space.removeBlock(pos, false);
+                StationChunks.release(space, id);
+            };
+            helper.assertTrue(StationChunks.keptDrones(space, id).equals(Set.of(drone.getUUID())),
+                    "the core does not keep its tank drone: " + StationChunks.keptDrones(space, id));
+            helper.assertTrue(StationChunks.held(space, id).contains(chunk(point)), "the core does not hold the collect point's chunk: "
+                    + StationChunks.held(space, id));
+            watched[0] = drone;
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(Math.abs(drone.getX() - (point.getX() + 0.5)) < 2.5,
+                            "the drone stopped on its way, at x " + drone.getX() + " of " + point.getX() + ", out of the held chunks for " + worst[0]
+                                    + " ticks at most"))
+                    .thenExecute(() -> {
+                        try {
+                            int far = (int) visited.longStream().filter(c -> ChunkPos.getX(c) > (pos.getX() >> 4) + 1).count();
+                            helper.assertTrue(far >= 3, "the drone crossed only " + far + " chunks past those the test holds");
+                            helper.assertTrue(worst[0] <= 2, "the drone was out of its core's chunks for " + worst[0] + " ticks in a row");
+                            helper.assertTrue(StationChunks.held(space, id).size() <= Config.STATION_LOADED_CHUNKS.get(),
+                                    "the core holds " + StationChunks.held(space, id).size() + " chunks, over its cap");
+                        } finally {
+                            tidy.run();
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * Which drones a core keeps, and the cap: a tank drone and a miner (two chunks each) and a ferry from another Cored station (one) are
+     * kept; a ferry from a station with no core and a ferry bound for another station are not. With a smaller cap the nearest that fit stay.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = CAP_BATCH)
+    public static void aCoreKeepsItsTankDronesMinersAndFerriesFromCoredStationsNearestFirstWithinItsCap(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_583_000, Y, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            removeDrones(space, pos);
+            BlockPos coreA = pos, chestA = pos.east(2), coreB = pos.east(16), chestB = pos.east(18), chestC = pos.west(14);
+            UUID a = core(space, coreA), b = core(space, coreB);
+            for (BlockPos chest : new BlockPos[] {chestA, chestB, chestC}) {
+                fresh(space, chest, Blocks.CHEST.defaultBlockState());
+            }
+            BlockPos collect = pos.east(16 * 5 + 8);
+            HelperDrone tank = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4).above(3)), HelperLinks.EMPTY.withDestination(chestA).withCollect(collect), null);
+            HelperDrone ferry = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(20).above(3)), HelperLinks.EMPTY.withSource(chestB).withDestination(chestA), null);
+            HelperDrone bare = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(6).above(3)), HelperLinks.EMPTY.withSource(chestC).withDestination(chestA), null);
+            BlockPos mine = pos.west(10);
+            HelperDrone miner = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(5).above(3)), HelperLinks.EMPTY.withMine(mine).withDestination(chestA), null);
+            HelperDrone toB = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(7).above(3)), HelperLinks.EMPTY.withSource(chestA).withDestination(chestB), null);
+            // A placed core joins the loaded station hearts at its first block-entity tick (NeoForge's onLoad), so the looks wait for it.
+            helper.startSequence().thenExecuteAfter(2, () -> {
+                try {
+                    StationChunks.tickCore(space, coreA, a);
+                    StationChunks.tickCore(space, coreB, b);
+                    Set<UUID> keptA = StationChunks.keptDrones(space, a);
+                    helper.assertTrue(keptA.equals(Set.of(tank.getUUID(), miner.getUUID(), ferry.getUUID())), "station A keeps " + keptA + ": the tank drone "
+                            + tank.getUUID() + ", the miner " + miner.getUUID() + " and the ferry " + ferry.getUUID() + " only; not the ferry from no core "
+                            + bare.getUUID() + " or the ferry to B " + toB.getUUID());
+                    LongSet heldA = StationChunks.held(space, a);
+                    helper.assertTrue(heldA.equals(LongSet.of(chunk(coreA), chunk(collect), chunk(mine), ferry.chunkPosition().toLong())),
+                            "station A holds " + heldA + ": its own chunk (where the tank drone and the miner are), the collect point's, the mine point's and the ferry's");
+                    Config.STATION_LOADED_CHUNKS.set(5);
+                    StationChunks.tickCore(space, coreA, a);
+                    helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID(), miner.getUUID())), "with a cap of 5 station A keeps "
+                            + StationChunks.keptDrones(space, a) + ", not the two nearest, the tank drone and the miner, alone");
+                    helper.assertTrue(StationChunks.keptDrones(space, b).equals(Set.of(toB.getUUID())), "station B keeps " + StationChunks.keptDrones(space, b)
+                            + ", not the ferry from A " + toB.getUUID());
+                    Config.STATION_LOADED_CHUNKS.set(3);
+                    StationChunks.tickCore(space, coreA, a);
+                    helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID())), "with a cap of 3 station A keeps "
+                            + StationChunks.keptDrones(space, a) + ", not the nearest, the tank drone, alone");
+                    Config.STATION_LOADED_CHUNKS.set(2);
+                    StationChunks.tickCore(space, coreA, a);
+                    helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(ferry.getUUID())), "with a cap of 2 station A keeps "
+                            + StationChunks.keptDrones(space, a) + ", not the ferry alone, the tank drone's two chunks not fitting");
+                    helper.assertTrue(StationChunks.held(space, a).size() <= 2, "with a cap of 2 station A holds " + StationChunks.held(space, a));
+                    Config.STATION_LOADED_CHUNKS.set(1);
+                    StationChunks.tickCore(space, coreA, a);
+                    helper.assertTrue(StationChunks.keptDrones(space, a).isEmpty() && StationChunks.held(space, a).equals(LongSet.of(chunk(coreA))),
+                            "with a cap of 1 station A keeps " + StationChunks.keptDrones(space, a) + " and holds " + StationChunks.held(space, a));
+                } finally {
+                    Config.STATION_LOADED_CHUNKS.set(Config.STATION_LOADED_CHUNKS.getDefault());
+                    removeDrones(space, pos);
+                    for (BlockPos block : new BlockPos[] {chestA, chestB, chestC, coreA, coreB}) {
+                        space.removeBlock(block, false);
+                    }
+                    StationChunks.release(space, a);
+                    StationChunks.release(space, b);
+                }
+            }).thenSucceed();
+        });
+    }
+
+    @AfterBatch(batch = CAP_BATCH)
+    public static void putTheCapBack(ServerLevel level) {
+        Config.STATION_LOADED_CHUNKS.set(Config.STATION_LOADED_CHUNKS.getDefault());
+    }
+}
