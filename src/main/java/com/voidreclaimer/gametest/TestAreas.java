@@ -22,12 +22,13 @@ public final class TestAreas {
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         // Scheduled ticks set before this are dropped, so wait a few ticks; then wait for the chunk to really tick, which on a
         // slow machine (CI) or a fresh world takes longer than a fixed delay. A chunk that never ticks gives up after 100 ticks:
-        // block tests do not need entity ticking. Tests that look up entities use inEntityTickingArea.
-        helper.runAfterDelay(5, () -> waitTicking(helper, space, pos, 0, () -> {
+        // block tests do not need entity ticking. Tests that look up entities use inEntityTickingArea. Then it waits, however long, for the
+        // chunk's block entities to tick (whenBlocksTick).
+        helper.runAfterDelay(5, () -> waitTicking(helper, space, pos, 0, () -> whenBlocksTick(helper, space, pos, () -> {
             BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
                     .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
             body.run();
-        }));
+        })));
     }
 
     /**
@@ -57,16 +58,31 @@ public final class TestAreas {
                 space.getChunk((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz);
             }
         }
-        helper.runAfterDelay(5, () -> whenEntitiesTick(helper, space, pos, () -> {
+        helper.runAfterDelay(5, () -> whenEntitiesTick(helper, space, pos, () -> whenBlocksTick(helper, space, pos, () -> {
             BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
                     .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
             body.run();
-        }));
+        })));
     }
 
     /** Runs {@code then} once the chunk at {@code pos} ticks entities, however long that takes: the test's own timeout ends the wait. */
     public static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
         waitTicking(helper, level, pos, -100_000, then);
+    }
+
+    /**
+     * Runs {@code then} once the block entities at {@code pos} tick ({@link PlotTicks#ticks}: the chunk at block-ticking status and its
+     * entities loaded), however long that takes, paced in real time: the test's own timeout ends the wait. The level calls a forced chunk
+     * entity-ticking as soon as its tickets say so, while its entities still load on the IO worker, and until they have, no block entity
+     * in it ticks: on the GitHub runner an Anchor's never ticked in the 120 ticks its test gave it (the red main of 7e7bd588c, run
+     * 50845736063). {@code tools/gametest.sh --entity-delay N} shows it.
+     */
+    public static void whenBlocksTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
+        if (PlotTicks.ticks(level, pos)) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> whenBlocksTick(helper, level, pos, then));
+        }
     }
 
     public static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
