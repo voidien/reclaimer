@@ -67,4 +67,19 @@ class FlightReportTest {
         assertTrue(lines.get(4).startsWith("Top speed in force: 10.6 b/s, set by the body's own top speed"), lines.get(4));
         assertTrue(lines.get(5).startsWith("Moving at 0.5 b/s"), lines.get(5));
     }
+
+    /**
+     * A player's client moves it, so the speed read is its client's last move, never the server's own step of it, which on the ground ends
+     * each tick at a tick of gravity (a still Mech on ruined Earth read "Moving at 1.6 b/s", mech-walk-sync); a body the server moves itself
+     * (held in a ship's frame) reads the server's speed.
+     */
+    @Test
+    void theSpeedReadIsTheClientsMoveUnlessTheServerMovesTheBody() {
+        net.minecraft.world.phys.Vec3 gravityTick = new net.minecraft.world.phys.Vec3(0.0, -0.0784, 0.0);
+        net.minecraft.world.phys.Vec3 still = net.minecraft.world.phys.Vec3.ZERO;
+        net.minecraft.world.phys.Vec3 walking = new net.minecraft.world.phys.Vec3(0.2, 0.0, -0.1);
+        assertEquals(still, FlightReport.seen(false, still, gravityTick), "a body standing still reads still, not the server's gravity tick");
+        assertEquals(walking, FlightReport.seen(false, walking, gravityTick), "a walking body reads its client's move");
+        assertEquals(walking, FlightReport.seen(true, still, walking), "a held body, which the server moves, reads the server's speed");
+    }
 }

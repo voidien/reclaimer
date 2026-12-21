@@ -82,6 +82,21 @@ public final class FlightReport {
         return lines;
     }
 
+    /**
+     * How far {@code player} moves a tick, as the server sees it: its client's last move ({@link ServerPlayer#getKnownMovement}), as a
+     * player's client moves it, or for a body the server moves itself (one held in a ship's frame, {@code space/hold}) the server's own speed.
+     * A player's own speed on the server is not its client's: vanilla's server step of it ends each tick at one tick of gravity, -0.0784 b/t
+     * on the ground, so a body standing still on ruined Earth read "Moving at 1.6 b/s" (playthrough 2026-12-20, item 97; mech-walk-sync).
+     */
+    static net.minecraft.world.phys.Vec3 moved(ServerPlayer player) {
+        return seen(com.voidreclaimer.space.hold.Holds.isHeld(player), player.getKnownMovement(), player.getDeltaMovement());
+    }
+
+    /** The speed a report reads, blocks a tick: the server's {@code own} for a body it moves itself ({@code serverMoves}), else the client's last {@code move}. */
+    static net.minecraft.world.phys.Vec3 seen(boolean serverMoves, net.minecraft.world.phys.Vec3 move, net.minecraft.world.phys.Vec3 own) {
+        return serverMoves ? own : move;
+    }
+
     private static String one(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
@@ -140,11 +155,11 @@ public final class FlightReport {
         FlightPhysics.CloudDrag cloud = ThrusterFlight.cloudDrag(player);
         Facts facts = new Facts(player.getScoreboardName(), inactiveReason(player), input.forwardAxis(), input.strafeAxis(), input.verticalAxis(), input.boost(),
                 input.engaged(), powered, energy.energy(), energy.capacity(), dampener, body.maxSpeed(), burn, droneCap, cloud.density(), cloud.speedPenalty(),
-                stats.acceleration(), weight, support, com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player).length(), player.getDeltaMovement().length());
+                stats.acceleration(), weight, support, com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player).length(), moved(player).length());
         List<String> lines = describe(facts);
         // The ship the server flies the body relative to. The client works out its own and flies by that one: the photo facts print it.
         lines.add("Ship frame, as the server has it: " + ShipFrame.readout(player) + "; in that frame the body moves at "
-                + one(player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND) + " b/s (the client's own frame: photo facts, `Client: flies in`)");
+                + one(moved(player).subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND) + " b/s (the client's own frame: photo facts, `Client: flies in`)");
         // The frame's speed three ways, its window and the pull it falls by (n1201d-debug-frame-speeds, n1129f-debug-flight-frame-line).
         lines.add(FrameReport.frameLine(FrameReport.facts(player)));
         lines.add(InteriorSpeedLimit.line(player));
