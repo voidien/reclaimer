@@ -491,6 +491,7 @@ station.anchorShortFallSpeed=1.0
 station.coreChestBlocksPerSlot=16
 station.coreChestMaxSlots=512
 station.coreChestSlots=16
+station.loadedChunks=9
 station.maxBlocks=50000
 station.range=8.0
 station.replicatorSpeed=2
