@@ -1,3 +1,0 @@
-area: Tests and tools (GameTest harness, CI, scripts)
-
-`debug look <pos>` and `debug look <pos> <face>` do not turn a body held by an asteroid's rock face (the hold rule, "held by the world's own frame"): in the test client on 2026-12-20 the view stayed at its yaw and pitch for all 60 frames (pitch 90 standing, "still 33 to 114 degrees off"), for a point and for a face alike; a body that is not held turns onto the face's centre at once. Its row already said a held body is not turned all the way; it is not turned at all. Until it is fixed, a held body aims with `debug use <pos> <face>`, which needs no aim (aim-face, 2026-12-20) (`aim-face`, 2026-12-20)
