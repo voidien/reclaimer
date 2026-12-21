@@ -7,6 +7,15 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-20: 4 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1220b-q-shower-early-ores) **Which ores are "early" for a rock shower:** built as iron, copper, coal and quartz, the asteroid ores that come in rocks of any size; zinc (needed for brass) is in large rocks only, so it is left out. Which ores is balance, so it is a question on the Running page; built this way until you say.
+- (n1220b-q-orphan-load-rule) Built as "a rock found when it loads is always kept as a drifting rock, never removed": the reviewer showed the run's keep rule (a player within 128 or a Mag Clamp) would remove nearly every one, since Sable loads a body at view distance and a clamp is known only once its own vessel loads. Also taken alone: the clock keeps at most 1024 such rocks, the oldest let go; the load is noticed by a once-a-second look-up, not a Sable hook (`rock-orphans-saved`).
+- (n1220c-da-held-tap-space) Decided alone (wording): the held-and-stuck line says "Held by the rock: tap Space, then fly off" (and "Held by the vessel: ..."), where it said "Space lets go", since a playthrough held Space down and the rock took the body back. Undo it to keep "Space lets go".
+- (n1220c-da-swap-shell-line) Decided alone (wording): the Mech step's chat line about the old Drone, "My old Drone stays here as a Remote Shell, with its A, B and C. Sneak and use it to scrap it, then use the wreck to take them." (and "My old Drone stays here as a Remote Shell." with no modules); grey chat like the modules-returned line. Undo it: say the wording you want, or ask for a different place (the action bar, a toast).
+
 ## Moved 2026-12-20: 71 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

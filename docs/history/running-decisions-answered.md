@@ -2,6 +2,18 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-20: 1 answers
+
+- `n1220c-idea-hold-lift-readout` A debug line: why a held body is not lifting: **Build it** Build it (the owner, in chat, 2026-12-20): built in this stretch.
+
+## Moved 2026-12-20: 5 answers
+
+- `n1220c-da-swap-shell-line` The Drone-to-Mech swap says where the old Drone's modules went: **Keep (recommended)** Kept as built (swap-shell-line, f21ced791).
+- `n1220c-da-held-tap-space` The held-by-the-rock line says "tap Space, then fly off": **Keep (recommended)** Kept as built (held-tap-space-hint, 93e5e2ba1).
+- `n1220b-idea-orphan-drop-on-removed` Let an orphan rock go from the saved list when Sable removes it for good: **Later (recommended)** Later: not built.
+- `n1220b-q-orphan-load-rule` An orphan comet or shower rock, when it loads again (rock-orphans-saved): **Keep: always a drifting rock (recommended)** Kept as built (rock-orphans-saved).
+- `n1220b-q-shower-early-ores` Which ores a rock shower brings (shower-ores): **Keep: iron, copper, coal and quartz (recommended)** Kept as built (shower-ores).
+
 ## Moved 2026-12-20: 79 answers
 
 - `n1220a-da-trace-from-login` The server's <code>[carried-trace]</code> lines also start at an armed guest's login: **Keep (recommended)** Kept.

@@ -8,3 +8,7 @@ Word for word from `HANDOFF.md`'s Next list, moved to make room (its cap is 8,00
 Moved 2026-12-20 (handoff-room-1220):
 
 - **Ship cameras (the owner's go, 12-16):** all 12 PRs built (through `cam-help`, 12-18); looks through `scene perf_cameras`; the plan: `docs/design/ships-and-stations.md`, "Ship cameras: the system".
+
+## Moved from HANDOFF.md, 2026-12-20
+- **Ship cameras (12-16):** all built (`docs/history/handoff-built-2026-12-12.md`).
+- **A guest back aboard an orbiting vessel (2026-12-12):** built through `rejoin-dampener-frame`, `rejoin-holdack` and `rejoin-disarm` (2026-12-19); its three known issues closed by `rejoin-quiet-frame`, `rejoin-standing-report` and `trace-from-login` (12-20) (state: `docs/history/handoff-built-2026-12-12.md`).

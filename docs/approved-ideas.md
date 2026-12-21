@@ -1221,6 +1221,8 @@ From the agent's read; none built (the first two change what the code does, the 
 
 - (n1220a-idea-remote-thrust-pose) **Another player's thrust animation from what the server shows.** `BodyAnimatable.thrusting` counts any steady motion of another player as thrust, since its keys were not known; `SHOWN_THRUST` now says them, so a drifting player would stop playing its thrust pose, and its model, trail and sound would agree. Small, client-only (the reviewer's idea, `remote-thrust`).
   - *Moved 2026-12-20 from "Ideas for the owner":* the owner's answer on the Running page (`n1220a-idea-remote-thrust-pose`): Another player's thrust animation from what the server shows: **Later (recommended)** Later: it waits in docs/approved-ideas.md, "Later", at the next prune.
+- (n1220b-idea-orphan-drop-on-removed) **Let an orphan rock go from the saved list when Sable removes it for good** (the builder of `rock-orphans-saved`): listen for Sable's removed-for-good notice, as towed rocks do, and drop the id, closing the known issue `rock-orphans-saved` (a rock mined away during its run stays on the list until the 1024 cap pushes it out) and making `debug discovery list` count only rocks that can come back. On the Running page, Later recommended. (section: world)
+  - *Moved 2026-12-20 from "Ideas for the owner":* the owner's answer on the Running page (`n1220b-idea-orphan-drop-on-removed`): Let an orphan rock go from the saved list when Sable removes it for good: **Later (recommended)** Later: not built.
 
 
 
