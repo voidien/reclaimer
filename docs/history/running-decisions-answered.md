@@ -2,6 +2,22 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-20: 13 answers
+
+- `n1220c-idea-planner-recipe-type` The Fabricator's "no recipe" line names how the item is made: **Build it** Built the same night without JEI, from the recipe manager: fab-made-by (row n1220d-da-fab-made-by).
+- `n1220c-idea-replicator-search-rank` The same exact-name-first order in the Replicator's search: **Build it** Built the same night: replicator-search-rank (row n1220d-da-replicator-search-rank).
+- `n1220c-idea-shell-waypoint` A HUD waypoint at the old Drone's shell after the Mech swap: **Later (recommended)** Left for later.
+- `n1220d-da-sat-card-fold` "What one satellite needs" folds to one line under the objective: **Keep (recommended)** Kept as built.
+- `n1220d-da-aim-face` debug use and debug look pick or take one face of a block: **Keep (recommended)** Kept as built.
+- `n1220d-da-pace-stopwatch` Pace stopwatch: /void_reclaimer debug pace: **Keep (recommended)** Kept as built.
+- `n1220d-da-pace-estimator` Pace estimator: tools/pace.py: **Keep (recommended)** Kept as built.
+- `n1220d-da-hold-lift-readout` The hold-lift readout is a client command, /vrclient holdlift: **Keep (recommended)** Kept as built.
+- `n1220d-da-gui-slots-stars` quick.sh gui lists slots and hit areas: **Keep (recommended)** Kept as built.
+- `n1220d-da-death-no-link-line` The death screen says no marker will lead back without the HUD Link: **Keep (recommended)** Kept as built.
+- `n1220d-da-starship-fab-first` The Starship hint names the Fabricator first: **Keep (recommended)** Kept as built.
+- `n1220c-da-fab-search-exact-first` The Fabricator's search puts the exact name first: **Keep (recommended)** Kept as built.
+- `n1220c-da-fab-tree-not-made` The Fabricator's planner says when no recipe there makes an item: **Keep (recommended)** Kept as built.
+
 ## Moved 2026-12-20: 1 answers
 
 - `n1220c-idea-hold-lift-readout` A debug line: why a held body is not lifting: **Build it** Build it (the owner, in chat, 2026-12-20): built in this stretch.
