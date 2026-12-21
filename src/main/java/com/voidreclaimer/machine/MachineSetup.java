@@ -48,6 +48,9 @@ public final class MachineSetup {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(com.voidreclaimer.api.dust.DustSources.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
                 (entity, side) -> entity.dustSource());
+        // Dust as a fluid both ways (the owner's answer of 2026-12-21, row n1221c-dust-fluid-blocks); the tank keeps saving dust.
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
+                (entity, side) -> new com.voidreclaimer.dust.DustFluidHandler(entity.dustSource(), com.voidreclaimer.dust.DustTankBlockEntity.capacity(), true));
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.VESSEL_SENSOR.get(),
@@ -126,6 +129,9 @@ public final class MachineSetup {
                 (entity, side) -> entity.items());
         event.registerBlockEntity(com.voidreclaimer.api.dust.DustSources.BLOCK, com.voidreclaimer.registry.ModBlockEntities.MATTER_EXTRACTOR.get(),
                 (entity, side) -> entity.dustSource());
+        // Out only (the same answer): its dust can be pumped away, and nothing pumped in.
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.MATTER_EXTRACTOR.get(),
+                (entity, side) -> new com.voidreclaimer.dust.DustFluidHandler(entity.dustSource(), com.voidreclaimer.dust.DustTankBlockEntity.capacity(), false));
         for (var end : java.util.List.of(com.voidreclaimer.registry.ModBlockEntities.CARGO_RAILGUN.get(), com.voidreclaimer.registry.ModBlockEntities.RAILGUN_CATCHER.get())) {
             event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, end, (entity, side) -> entity.energy());
             event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, end, (entity, side) -> entity.items());
