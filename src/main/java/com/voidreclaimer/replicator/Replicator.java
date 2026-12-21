@@ -81,20 +81,39 @@ public final class Replicator {
         ReplicatorRecipe recipe = recipe(player, id);
         Optional<HudLinks.Working> core = takeItems ? HudLinks.working(Bodies.data(player)) : Optional.empty();
         CoreLinkPay.Row row = CoreLinkPay.row(takeItems ? RecipeInputs.slots(player.getInventory()) : List.of(), core);
+        // The body's store pays first, then the dust stores nearby (row n1221b-tank-to-replicator), so the price is chosen from both.
+        DustData own = player.getData(ModAttachments.DUST);
+        List<NearbyDust.Store> stores = NearbyDust.around(player.level(), player.position());
+        List<com.voidreclaimer.api.dust.DustView> held = stores.stream().map(store -> store.source().held()).toList();
+        DustData pool = TankShares.pooled(own, held);
         ReplicatorPrices.Chosen chosen = recipe == null ? null
-                : ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), row.stacks(), row.inventory());
+                : ReplicatorPrices.choose(recipe, pool, row.stacks(), row.inventory());
         RecipeInputs.Plan plan = chosen == null ? RecipeInputs.NOTHING : chosen.plan();
         Optional<HudLinks.Place> fromCore = row.takesCore(plan) ? core.map(HudLinks.Working::place) : Optional.empty();
-        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), player.getData(ModAttachments.DUST), id, chosen == null ? null : chosen.recipe(),
+        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), pool, id, chosen == null ? null : chosen.recipe(),
                 plan == null ? null : plan.items(), currentBody(player), player.getRandom().nextInt(), fromCore);
         if (queued.result() == ReplicatorLogic.QueueResult.QUEUED) {
+            TankShares.Split split = TankShares.split(chosen.recipe().cost(), own, held);
+            for (int i = 0; i < stores.size(); i++) {
+                java.util.Map<ResourceLocation, Float> share = split.stores().get(i);
+                if (!share.isEmpty() && !stores.get(i).source().take(share, true)) {
+                    // Read a moment ago in this tick, so this can't happen; if it does, nothing is taken or paid.
+                    return ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST;
+                }
+            }
             if (fromCore.isPresent() && HudLinks.takeFrom(player, fromCore.get()).isEmpty()) {
                 // The core's Link was read a moment ago in this tick, so this can't happen; if it does, nothing is taken or paid.
                 return ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS;
             }
+            for (int i = 0; i < stores.size(); i++) {
+                java.util.Map<ResourceLocation, Float> share = split.stores().get(i);
+                if (!share.isEmpty()) {
+                    stores.get(i).source().take(share, false);
+                }
+            }
             plan.take(row.stacks());
             store(player, queued.data());
-            player.setData(ModAttachments.DUST, queued.dust());
+            player.setData(ModAttachments.DUST, split.body());
         } else {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator."
                     + queued.result().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY), true);
@@ -153,8 +172,8 @@ public final class Replicator {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator.other_body").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
-        ReplicatorLogic.Queued cancelled = ReplicatorLogic.cancel(
-                before, player.getData(ModAttachments.DUST), index, DustData.capacity(player));
+        DustData dustBefore = player.getData(ModAttachments.DUST);
+        ReplicatorLogic.Queued cancelled = ReplicatorLogic.cancel(before, dustBefore, index, DustData.capacity(player));
         if (cancelled.result() != ReplicatorLogic.QueueResult.QUEUED) {
             return false;
         }
@@ -168,7 +187,32 @@ public final class Replicator {
         }
         store(player, after);
         player.setData(ModAttachments.DUST, cancelled.dust());
+        refundOverflow(player, job.paid(), dustBefore, cancelled.dust());
         return true;
+    }
+
+    /**
+     * What of a cancelled job's dust the body's store had no room for goes back to a dust store nearby (row n1221b-tank-to-replicator: a
+     * job can be paid from one), each kind whole into the nearest that takes it; what none takes is lost, as with no store near.
+     */
+    private static void refundOverflow(ServerPlayer player, DustCost paid, DustData before, DustData after) {
+        List<NearbyDust.Store> stores = null;
+        for (java.util.Map.Entry<ResourceLocation, Float> entry : paid.amounts().entrySet()) {
+            ResourceLocation kind = entry.getKey();
+            float over = entry.getValue() - (after.get(kind) - before.get(kind));
+            if (over <= 1.0e-4f) {
+                continue;
+            }
+            if (stores == null) {
+                stores = NearbyDust.around(player.level(), player.position());
+            }
+            java.util.Map<ResourceLocation, Float> back = java.util.Map.of(kind, over);
+            for (NearbyDust.Store store : stores) {
+                if (store.source().give(back, false)) {
+                    break;
+                }
+            }
+        }
     }
 
     /**
