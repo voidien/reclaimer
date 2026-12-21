@@ -2020,7 +2020,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return recipesFor(data, tab);
     }
 
-    /** The designs of the category under chip {@code tab}, as the search box filters them; none for the bar's other tabs. */
+    /** The designs of the category under chip {@code tab}, as the search box filters and ranks them ({@link DesignSearch#rank}); none for the bar's other tabs. */
     private List<RecipeHolder<ReplicatorRecipe>> recipesFor(ReplicatorData data, int tab) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || tab >= categoryTabs) {
@@ -2033,7 +2033,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             String typed = search.getValue();
             list.removeIf(h -> !DesignSearch.shows(typed, data.isUnlocked(h.value().milestone()), h.value().displayName().getString()));
         }
+        String typed = searching() ? search.getValue() : "";
         list.sort(Comparator.<RecipeHolder<ReplicatorRecipe>, Boolean>comparing(h -> !data.isUnlocked(h.value().milestone()))
+                .thenComparingInt(h -> DesignSearch.rank(typed, h.value().displayName().getString()))
                 .thenComparing(h -> h.value().ticks())
                 .thenComparing(h -> h.id().toString()));
         return list;
