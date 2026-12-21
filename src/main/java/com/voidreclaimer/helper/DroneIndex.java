@@ -1,15 +1,20 @@
 package com.voidreclaimer.helper;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.DroneRows;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +34,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
 
 /**
  * One saved index of every helper drone in the world: its owner, its dimension, its links and its last place (Control Panel plan PR 58,
@@ -45,11 +52,19 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
  * <p>Each row keeps the drone's link number ({@link HelperDrone#linkEpoch}): an old copy a crash left on the disk never writes over a
  * newer copy's row, nor takes it off. A row that can't be read (a hand edit, a later format) is kept as saved and written back untouched
  * (extensibility rule 9).
+ *
+ * <p>A crash can leave a ghost: the index is written at an autosave, but a drone's chunk when it unloads, so a drone picked up, its chunk
+ * unloaded and saved without it, comes back in the index alone. The index looks for those every {@link #LOOK_TICKS} ticks
+ * ({@link #dropGhosts}): a ghost linked to a Station Core would take one of its chunks for good, and stay on the Control Panel's lists.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DroneIndex extends SavedData {
+    private static final Logger LOGGER = LogUtils.getLogger();
     /** The file's name in the overworld's {@code data} folder. */
     public static final String NAME = "void_reclaimer_drone_index";
+
+    /** How often the index looks for ghosts, in ticks. A row goes at the second look in a row that finds no drone, so 5 to 10 seconds on. */
+    static final int LOOK_TICKS = 100;
 
     /** A drone as the index knows it: who owns it (none for a drone no one released), where it is, and its links and link number. */
     public record Row(UUID drone, Optional<UUID> owner, ResourceKey<Level> dimension, Vec3 place, HelperLinks links, long epoch) {
@@ -74,6 +89,8 @@ public final class DroneIndex extends SavedData {
 
     private final Map<UUID, Row> rows = new LinkedHashMap<>();
     private final List<Tag> unread = new ArrayList<>();
+    /** The rows the last look found no drone for. Not saved: a load starts looking again. */
+    private Set<UUID> missing = Set.of();
 
     private static final SavedData.Factory<DroneIndex> FACTORY = new SavedData.Factory<>(DroneIndex::new, (tag, registries) -> load(tag), null);
 
@@ -169,6 +186,53 @@ public final class DroneIndex extends SavedData {
         DroneIndex index = of(server);
         if (remove(index.rows, id, epoch)) {
             index.setDirty();
+        }
+    }
+
+    /**
+     * Whether nothing stands behind {@code row}: its chunk is loaded with its entities, no drone of that id is in any level, and no player
+     * flies it or has it in an outbox. An owner who is away may be flying it, and nobody can tell, so that row stays.
+     */
+    private static boolean ghost(MinecraftServer server, Row row) {
+        ServerLevel level = server.getLevel(row.dimension());
+        BlockPos at = BlockPos.containing(row.place());
+        if (level == null || !level.isLoaded(at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))
+                || row.owner().filter(owner -> server.getPlayerList().getPlayer(owner) == null).isPresent()) {
+            return false;
+        }
+        for (ServerLevel any : server.getAllLevels()) {
+            if (any.getEntity(row.drone()) instanceof HelperDrone) {
+                return false;
+            }
+        }
+        return server.getPlayerList().getPlayers().stream().noneMatch(player -> DroneRows.holds(player, row.drone()));
+    }
+
+    /**
+     * Takes off every row that this look and the last both found a ghost: one look alone could fall between a drone's leaving one place and
+     * arriving at another. A row taken off a drone that is there after all is written again as the drone arrives.
+     */
+    private void dropGhosts(MinecraftServer server) {
+        Set<UUID> found = new HashSet<>();
+        for (Row row : rows()) {
+            if (!ghost(server, row)) {
+                continue;
+            }
+            if (missing.contains(row.drone())) {
+                LOGGER.info("Helper Drone {}: taken off the drone index, no drone is at its last place {} in {}", row.drone(), row.place(), row.dimension().location());
+                remove(rows, row.drone(), row.epoch());
+                setDirty();
+            } else {
+                found.add(row.drone());
+            }
+        }
+        missing = found;
+    }
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % LOOK_TICKS == 0) {
+            of(event.getServer()).dropGhosts(event.getServer());
         }
     }
 
