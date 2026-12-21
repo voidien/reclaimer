@@ -1,8 +1,0 @@
-## 2026-12-20: `milestone why` says what a numberless criterion waits on (`why-plain-lines`)
-- The survival playthrough of 2026-12-20 (item 112): `milestone why @s void_reclaimer:climate_shield` printed the bare class name "ShieldRaised", and four more criteria fell to the same fallback.
-- `replicator/MilestoneWhy` now words them: "the Climate Shield raised" (": not yet" while it is down), "every log in the archive decoded" (": not yet"), "taught by a schematic found in a wreck", "reached on coming online" and "granted by the game when it happens, never by a check" (a `never` criterion, such as the first Monolith's). The class name stays only for an addon's own criterion type. `docs/debug-commands.md` row updated.
-- Tests: unit `ReplicatorLogicTest.whyNamesTheCriteriaWithNoNumbersInWords` (each of the five, met and not). Faults (`tools/fault.py`, heavy lane, as `ReplicatorLogicTest` is not in fastTest): the shield's "not yet" never added; the shield line dropped back to the class name; the archive read from the shield's flag, and the shield from the archive's (the first run missed the archive fault, as its contexts set both flags alike; the test now gives them different flags): 4 of 4 caught.
-- Not seen in a client: a debug command's chat line, read the same way the unit test reads it; to see with `milestone why @s void_reclaimer:climate_shield` in a later client look.
-
-## Decisions pending (for the owner)
-- (n1220d-da-why-plain-lines) Decided alone (a debug aid's wording): `milestone why` words the shield, archive, schematic, always and never criteria instead of printing their class names. Undo it: the class names back.

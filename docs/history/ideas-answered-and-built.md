@@ -6,6 +6,13 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-21: 1 idea(s)
+
+### Built
+
+- (n1220c-idea-replicator-search-rank) The Replicator's search could use the same `RecipeRows.searchRank` before its unlocked-then-time order: today "shaft" there lists designs by build time, so an exact name can sit under longer ones. A one-line sort change with the same unit test.
+  - *Moved 2026-12-21 from "Ideas for the owner":* the owner's answer on the Running page (`n1220c-idea-replicator-search-rank`): The same exact-name-first order in the Replicator's search: **Build it** Built the same night: replicator-search-rank (row n1220d-da-replicator-search-rank).
+
 ## Moved 2026-12-19: 1 idea(s)
 
 ### Built
