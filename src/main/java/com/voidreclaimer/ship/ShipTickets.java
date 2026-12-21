@@ -71,6 +71,26 @@ public final class ShipTickets {
         return ships;
     }
 
+    /** A ship held by this mod's ticket: its id, its name (null when it has none) and who holds it, by holder id. */
+    public record Held(UUID ship, @org.jetbrains.annotations.Nullable String name, java.util.List<UUID> holders) {}
+
+    /** Every ship of {@code level} our ticket holds, with its holders, for {@code debug tickets}. Read-only. */
+    public static java.util.List<Held> all(ServerLevel level) {
+        java.util.List<Held> held = new java.util.ArrayList<>();
+        container(level).collectForceLoadTickets().forEach((ship, tickets) -> {
+            java.util.List<UUID> holders = new java.util.ArrayList<>();
+            for (dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicket<?> ticket : tickets) {
+                if (ticket.type().equals(HOLD) && ticket.key() instanceof UUID holder) {
+                    holders.add(holder);
+                }
+            }
+            if (!holders.isEmpty()) {
+                held.add(new Held(ship.getUniqueId(), ship.getName(), java.util.List.copyOf(holders)));
+            }
+        });
+        return held;
+    }
+
     private static ServerSubLevelContainer container(ServerLevel level) {
         return (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
     }

@@ -2,6 +2,9 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.helper.DroneIndex;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.ship.ShipTickets;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -11,9 +14,12 @@ import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
@@ -26,6 +32,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -37,6 +44,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>Chunk tickets are owned by the station's id and saved by NeoForge, so a station is loaded again after a restart. A ticket whose
  * station has gone is let go: a held chunk is loaded, so a core in it would be loaded too, and a station id no loaded core has for
  * {@link #MISSES} checks in a row has gone (broken, or moved off another way). Breaking a core lets go at once.
+ *
+ * <p>Within the cap a core also keeps its drones working ({@link KeptDrones}): its tank drones' collect points, its miners' mine points,
+ * and the chunk each tank drone, miner and ferry between Cored stations is in, found in the saved drone index ({@link DroneIndex}), so a drone already stopped in a
+ * chunk nobody loads is woken. A kept drone's chunk follows it the moment it flies into the next one ({@link #onEnteringSection}), so it
+ * never stops at the edge of what is held.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class StationChunks {
@@ -44,11 +56,22 @@ public final class StationChunks {
     /** Ticks between a core's looks at what it should keep loaded, and between the checks for gone stations. */
     static final int CHECK_TICKS = 100;
     /** Checks in a row a held station must be missing before its chunks are let go. */
-    static final int MISSES = 3;
+    public static final int MISSES = 3;
     /** Per level, per station id, the chunks it keeps loaded now. Rebuilt from NeoForge's saved tickets when a level loads. */
     private static final Map<ResourceKey<Level>, Map<UUID, LongSet>> HELD = new HashMap<>();
     /** Per level, per held station id, the checks in a row it has been missing there: a station in two levels counts in each. */
     private static final Map<ResourceKey<Level>, Map<UUID, Integer>> MISSED = new HashMap<>();
+    /** Per level, what each station's core last chose to keep: its own chunk and its kept drones, by drone id. */
+    private static final Map<ResourceKey<Level>, Map<UUID, Plan>> PLANS = new HashMap<>();
+    /** Per level, the station each kept drone is kept by. */
+    private static final Map<ResourceKey<Level>, Map<UUID, UUID>> FOLLOWING = new HashMap<>();
+
+    /** A core's choice: its own chunk and the drones it keeps, each as it was last seen. */
+    private record Plan(long coreChunk, Map<UUID, KeptDrones.Drone> drones) {
+        LongSet chunks() {
+            return KeptDrones.chunks(coreChunk, drones.values());
+        }
+    }
 
     private StationChunks() {}
 
@@ -71,10 +94,22 @@ public final class StationChunks {
         return chunks == null ? LongSets.EMPTY_SET : LongSets.unmodifiable(chunks);
     }
 
+    /** How many checks in a row no loaded Station Core of {@code station} has been seen in {@code level}: at {@link #MISSES} it is let go. */
+    public static int missedChecks(ServerLevel level, UUID station) {
+        return missed(level).getOrDefault(station, 0);
+    }
+
     /** Every station id with chunks held in {@code level}, for {@code debug stations}. */
     public static Set<UUID> stations(ServerLevel level) {
         Map<UUID, LongSet> held = HELD.get(level.dimension());
         return held == null ? Set.of() : Set.copyOf(held.keySet());
+    }
+
+    /** The helper drones {@code station}'s core keeps working, by id, as its last look chose them (none for a station not held). */
+    public static Set<UUID> keptDrones(ServerLevel level, UUID station) {
+        Map<UUID, Plan> plans = PLANS.get(level.dimension());
+        Plan plan = plans == null ? null : plans.get(station);
+        return plan == null ? Set.of() : Set.copyOf(plan.drones().keySet());
     }
 
     /** Sets the chunks {@code station} keeps loaded to {@code wanted}, forcing the new ones and letting go of the rest. */
@@ -102,6 +137,7 @@ public final class StationChunks {
     public static void release(ServerLevel level, UUID station) {
         keep(level, station, LongSets.EMPTY_SET);
         missed(level).remove(station);
+        forgetPlan(level.dimension(), station);
         ShipTickets.releaseElsewhere(level, station, null);
     }
 
@@ -121,12 +157,97 @@ public final class StationChunks {
             return;
         }
         Vec3 world = Ships.worldCentre(level, pos);
-        keep(level, station, LongSet.of(ChunkPos.asLong(SectionPos.blockToSectionCoord(world.x), SectionPos.blockToSectionCoord(world.z))));
+        long coreChunk = ChunkPos.asLong(SectionPos.blockToSectionCoord(world.x), SectionPos.blockToSectionCoord(world.z));
+        UUID coreShip = ship == null ? null : ship.getUniqueId();
+        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get());
+        forgetPlan(level.dimension(), station);
+        Plan plan = new Plan(coreChunk, new LinkedHashMap<>());
+        Map<UUID, UUID> following = FOLLOWING.computeIfAbsent(level.dimension(), key -> new HashMap<>());
+        for (KeptDrones.Drone drone : kept) {
+            plan.drones().put(drone.id(), drone);
+            following.put(drone.id(), station);
+        }
+        PLANS.computeIfAbsent(level.dimension(), key -> new HashMap<>()).put(station, plan);
+        keep(level, station, plan.chunks());
         if (ship != null) {
             ShipTickets.hold(level, ship, station);
         }
         // A core carried to another ship (a split, a contraption) leaves its old ship's hold behind: let that go.
         ShipTickets.releaseElsewhere(level, station, ship == null ? null : ship.getUniqueId());
+    }
+
+    /** The drones in the saved index that work for the station whose core is at {@code core}, each where it is now. */
+    private static List<KeptDrones.Drone> candidates(ServerLevel level, Vec3 core, @Nullable UUID coreShip, long coreChunk) {
+        List<KeptDrones.Drone> drones = new java.util.ArrayList<>();
+        for (DroneIndex.Row row : DroneIndex.of(level.getServer()).rows()) {
+            if (!row.dimension().equals(level.dimension())) {
+                continue;
+            }
+            HelperLinks links = row.links();
+            BlockPos destination = links.destination().orElse(null);
+            if (!KeptDrones.atStation(destination, destination == null ? null : shipOf(level, links, destination), coreShip, coreChunk)) {
+                continue;
+            }
+            boolean sourceCored = links.source().map(source -> cored(level, source, shipOf(level, links, source))).orElse(false);
+            int cost = KeptDrones.cost(true, links.collect().isPresent(), links.mine().isPresent(), links.source().isPresent(), sourceCored);
+            if (cost == 0) {
+                continue;
+            }
+            // A loaded drone is where it is now; an unloaded one where the index last saw it, a chunk behind at most.
+            Vec3 at = level.getEntity(row.drone()) instanceof HelperDrone drone ? drone.position() : row.place();
+            Long point = links.collect().or(links::mine).map(spot -> ChunkPos.asLong(spot.getX() >> 4, spot.getZ() >> 4)).orElse(null);
+            drones.add(new KeptDrones.Drone(row.drone(), ChunkPos.asLong(SectionPos.blockToSectionCoord(at.x), SectionPos.blockToSectionCoord(at.z)),
+                    point, at.distanceToSqr(core)));
+        }
+        return drones;
+    }
+
+    /** The ship a link's block is on: the one the drone saved for it, else the one there now; null in the world. Reads no chunk. */
+    @Nullable
+    private static UUID shipOf(ServerLevel level, HelperLinks links, BlockPos pos) {
+        UUID saved = links.ships().get(pos);
+        return saved != null ? saved : Ships.idAt(level, pos);
+    }
+
+    /** Whether a Station Core is at the station of a block at {@code pos}: aboard its ship, or in the world in its chunk. */
+    private static boolean cored(ServerLevel level, BlockPos pos, @Nullable UUID ship) {
+        long chunk = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+        for (StationHeart heart : Stations.hearts(level)) {
+            if (heart instanceof StationCoreBlockEntity core
+                    && KeptDrones.atStation(pos, ship, Ships.idAt(level, core.getBlockPos()), ChunkPos.asLong(core.getBlockPos().getX() >> 4,
+                            core.getBlockPos().getZ() >> 4))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void forgetPlan(ResourceKey<Level> dimension, UUID station) {
+        Map<UUID, Plan> plans = PLANS.get(dimension);
+        Plan old = plans == null ? null : plans.remove(station);
+        Map<UUID, UUID> following = FOLLOWING.get(dimension);
+        if (old != null && following != null) {
+            old.drones().keySet().forEach(drone -> following.remove(drone, station));
+        }
+    }
+
+    /** A kept drone has flown into another chunk: its station keeps that one now, before it can stop at the edge of the old. */
+    @SubscribeEvent
+    static void onEnteringSection(EntityEvent.EnteringSection event) {
+        if (!event.didChunkChange() || !(event.getEntity() instanceof HelperDrone drone) || !(drone.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Map<UUID, UUID> following = FOLLOWING.get(level.dimension());
+        UUID station = following == null ? null : following.get(drone.getUUID());
+        Map<UUID, Plan> plans = PLANS.get(level.dimension());
+        Plan plan = station == null || plans == null ? null : plans.get(station);
+        KeptDrones.Drone was = plan == null ? null : plan.drones().get(drone.getUUID());
+        if (was == null) {
+            return;
+        }
+        long chunk = ChunkPos.asLong(event.getNewPos().x(), event.getNewPos().z());
+        plan.drones().put(was.id(), new KeptDrones.Drone(was.id(), chunk, was.pointChunk(), was.distanceSq()));
+        keep(level, station, plan.chunks());
     }
 
     @SubscribeEvent
@@ -159,6 +280,7 @@ public final class StationChunks {
                     }
                     it.remove();
                     missed.remove(station);
+                    forgetPlan(level.dimension(), station);
                     ShipTickets.releaseElsewhere(level, station, null);
                 }
             }
@@ -169,5 +291,7 @@ public final class StationChunks {
     static void onServerStopped(ServerStoppedEvent event) {
         HELD.clear();
         MISSED.clear();
+        PLANS.clear();
+        FOLLOWING.clear();
     }
 }

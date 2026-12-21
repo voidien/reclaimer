@@ -2,6 +2,46 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-21 (later): 6 answers
+
+- `n1221h-station-drones-which` Which drones does a Station Core keep working, and how do they count against its cap of 9 chunks?: **Miners too: their mine point and the chunk they are in** Built into station-drones: the rule as built, and each miner costs 2 chunks, its mine point's and its own.
+- `n1221h-fluid-buckets` Do their buckets pour them, as a water bucket does?: **Yes, a bucket pours a block and picks one up (recommended)** To build, with the fluid blocks.
+- `n1221h-fluid-look` How do the fluids look in the world?: **Water's textures tinted, as in tanks; The gases are see-through and shimmer; the liquids as above** To build: no texture of their own; the two gases see-through and shimmering.
+- `n1221h-fluid-touch` What does each fluid do to a body that touches it? (tick any): **Liquid Silicon is hot: it burns like lava (recommended); Coolant Fluid slows and chills, like powder snow but slower (recommended); Bio-Nutrient Slurry slows like honey (recommended); Nebulite Propellant catches fire near fire or lava and burns away** To build, all four.
+- `n1221h-fluid-zero-g` How does a poured fluid behave in deep space, with no gravity?: **In deep space a pour stays one still block where it was poured; on Earth it flows like water (recommended)** To build.
+- `n1221h-fluid-blocks-which` Which of our fluids get a block that can be poured into the world?: **All eight, dust included** To build: the seven fluids and dust get world blocks.
+
+## Moved 2026-12-21: 28 answers
+
+- `n1221g-idea-open-pipe-fluids` Idea: our other fluids are poured away by an open Create pipe: **no box ticked** No box ticked; the note: "Maybe think about adhering to what's expected and maybe create some blocks for our fluids, flowing in the real world. Maybe with their own effects if touched or the way they flow/look". Its questions are on the page (n1221h-fluid-*).
+- `n1221f-idea-debug-tickets` Idea: a debug tickets command: **Build it** To build.
+- `n1221f-idea-replicator-ship-tanks` Let the Replicator pay from tanks aboard a ship: **Build it** To build.
+- `n1221e-idea-rejoin-engage` Engage a Mech's thrusters when it rejoins in mid-air over Earth: **Later (recommended)** Later.
+- `n1221g-cc-drone-fluid` Should CC's getDrones list a drone's fluid?: **Add fluid and fluidAmount (recommended)** To build: the drone's CC surface gains fluid and fluidAmount.
+- `n1221f-station-chunks-cap` How many chunks may a Station Core keep loaded?: **9 (recommended)** Kept at 9 (e1c171c3e).
+- `n1221f-cc-collect-tank` Should CC's setCollect take a Dust Tank?: **Add optional tank coordinates to setCollect (recommended)** To build: setCollect takes optional tank coordinates.
+- `n1221g-ferry-fluid-refused` A ferry never lifts fluid its destination can't take: **Keep (recommended)** Kept; ships with fluid-ferry.
+- `n1221g-ferry-fluid-names` New names for the fluid ferry: **Keep (recommended)** Kept; ships with fluid-ferry.
+- `n1221f-dust-fluid-drain-most` A pump takes the kind a tank holds most: **Keep (recommended)** Kept; ships with dust-fluid.
+- `n1221f-dust-fluid-names` The new names for dust as a fluid: **Keep (recommended)** Kept; ships with dust-fluid.
+- `n1221f-station-chunks-anchor` Only a Station Core keeps its station loaded: **Keep (recommended)** Kept as built (e1c171c3e).
+- `n1221f-replicator-tank-range-config` The 8 blocks are a config number: **Keep (recommended)** Kept; ships with replicator-tanks.
+- `n1221f-replicator-any-store` Which blocks the Replicator pays from: **Keep (recommended)** Kept; ships with replicator-tanks.
+- `n1221f-drone-tank-words` The words for a collector linked to a Dust Tank: **Keep (recommended)** Kept; ships with drone-tank.
+- `n1221e-first-fall-words` The first arrival's subtitle: **Keep (recommended)** Kept as built (7e7bd588c).
+- `n1221d-ferry-long-run` What keeps a ferry flying between two far stations: **A ferry between two Cored stations keeps its own chunk loaded (recommended)** To build, within the Cores' cap.
+- `n1221d-ferry-fluid-or-items` A source holding both items and fluid: **Items first, then fluid, one kind a trip (recommended)** To build.
+- `n1221d-ferry-fluid-carry` How much fluid a trip carries: **5,000 mB (recommended)** To build, a config number.
+- `n1221d-ferry-fluid-drone` Which drone carries fluids: **The Helper Drone's ferry job carries fluid too (recommended)** To build.
+- `n1221c-dust-fluid-saves` A Dust Tank's save: **The tank keeps saving dust; the fluid is a view (recommended)** To build.
+- `n1221c-dust-station-to-station` Dust between two separate stations: **none ticked; note: "Ferry drone that can carry fluids, hence being able to carry dust and other fluids between stations."** To build: a ferry drone that carries any fluid, dust among them, between stations; its questions come first.
+- `n1221c-dust-fluid-look` How dust looks in a tank window or a glass pipe: **A faint shimmer in the kind's colour (recommended)** To build, a placeholder texture.
+- `n1221c-dust-fluid-open-end` Dust pumped out of an open pipe end: **Nothing comes out (recommended)** To build.
+- `n1221c-dust-fluid-create-tanks` Create's own Fluid Tanks holding dust: **Create's tanks may hold dust (recommended)** To build.
+- `n1221c-dust-fluid-blocks` Which of our blocks open to pipes: **Dust Tank both ways; Matter Extractor out only (recommended)** To build.
+- `n1221c-dust-fluid-rate` How much fluid one dust is: **1 dust = 100 mB (a bucket is 10 dust)** To build: a Dust Tank's 1,000 of a kind is 100 buckets through a pipe.
+- `n1221c-dust-fluid-shape` Dust in pipes: one fluid, or one per kind: **One dust fluid carrying its kind, as Create's potions (recommended)** To build.
+
 ## Moved 2026-12-21: 6 answers
 
 - `n1221b-portal-old-rings` A lit portal smaller than the new least, in a saved world: **It keeps working (recommended)** To build with the ring width.

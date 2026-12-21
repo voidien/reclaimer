@@ -35,6 +35,14 @@ class DroneJobsTest {
     }
 
     @Test
+    void aCollectorsDustTankIsItsDestinationAndKeepsItsPoint() {
+        HelperLinks links = HelperLinks.EMPTY.withCollect(A).withDestination(B);
+        assertEquals(Optional.of(A), links.collect());
+        assertEquals(Optional.of(B), links.destination());
+        assertEquals("collect", DroneJobs.job(links));
+    }
+
+    @Test
     void aRepairPadIsARepairer() {
         assertEquals("repair", DroneJobs.job(HelperLinks.EMPTY.withRepair(new net.minecraft.core.BlockPos(1, 2, 3))));
     }

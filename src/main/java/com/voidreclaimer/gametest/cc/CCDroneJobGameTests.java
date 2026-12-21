@@ -41,6 +41,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CCDroneJobGameTests {
+    private static final Optional<Integer> NONE = Optional.empty();
+
     private CCDroneJobGameTests() {}
 
     private static ChestBlockEntity chest(ServerLevel level, BlockPos pos) {
@@ -133,13 +135,44 @@ public final class CCDroneJobGameTests {
             helper.assertTrue(near.links().dimension().isPresent(), "the links are made in the drone's dimension");
 
             try {
-                lua.setCollect(pad, id, pos.getX(), pos.getY() + 4, pos.getZ());
+                lua.setCollect(pad, id, pos.getX(), pos.getY() + 4, pos.getZ(), NONE, NONE, NONE);
             } catch (LuaException e) {
                 helper.fail("setCollect: " + e.getMessage());
                 return;
             }
             Map<String, Object> collecting = only(lua.getDrones(pad), id);
-            helper.assertTrue("collect".equals(collecting.get("job")) && at(collecting.get("collect"), pos.above(4)) && !collecting.containsKey("mine"), "a collect job reads back: " + collecting);
+            helper.assertTrue("collect".equals(collecting.get("job")) && at(collecting.get("collect"), pos.above(4)) && !collecting.containsKey("mine")
+                    && !collecting.containsKey("destination"), "a collect job reads back: " + collecting);
+
+            // An optional Dust Tank position (the owner's answer of 2026-12-21, n1221f-cc-collect-tank): checked, then kept as the destination.
+            BlockPos tankAt = pos.south(3);
+            level.setBlockAndUpdate(tankAt, com.voidreclaimer.registry.ModBlocks.DUST_TANK.get().defaultBlockState());
+            String noTank = refusal(() -> lua.setCollect(pad, id, pos.getX(), pos.getY() + 5, pos.getZ(), Optional.of(air.getX()), Optional.of(air.getY()), Optional.of(air.getZ())));
+            helper.assertTrue(noTank != null && noTank.contains("no Dust Tank") && near.links().collect().equals(Optional.of(pos.above(4)))
+                    && near.links().destination().isEmpty(), "a tank position with no Dust Tank is refused and changes nothing: " + noTank + " " + near.links());
+            String part = refusal(() -> lua.setCollect(pad, id, pos.getX(), pos.getY() + 5, pos.getZ(), Optional.of(tankAt.getX()), Optional.of(tankAt.getY()), NONE));
+            helper.assertTrue(part != null && part.contains("all three") && near.links().destination().isEmpty(), "a tank position missing a number is refused: " + part);
+            String toTank = refusal(() -> lua.setCollect(pad, id, pos.getX(), pos.getY() + 5, pos.getZ(), Optional.of(tankAt.getX()), Optional.of(tankAt.getY()),
+                    Optional.of(tankAt.getZ())));
+            Map<String, Object> tanked = only(lua.getDrones(pad), id);
+            helper.assertTrue(toTank == null && "collect".equals(tanked.get("job")) && at(tanked.get("collect"), pos.above(5)) && at(tanked.get("destination"), tankAt),
+                    "a collect job with a Dust Tank reads back its tank as the destination: " + toTank + " " + tanked);
+
+            // The fluid aboard (n1221g-cc-drone-fluid): none, a fluid that reads, and one from a mod that is gone, named as saved.
+            helper.assertTrue(Integer.valueOf(0).equals(collecting.get("fluidAmount")) && !collecting.containsKey("fluid"), "a drone with no fluid reads some: " + collecting);
+            near.setFluidTag((net.minecraft.nbt.CompoundTag) new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1_500)
+                    .save(level.registryAccess()));
+            Map<String, Object> wet = only(lua.getDrones(pad), id);
+            helper.assertTrue("minecraft:water".equals(wet.get("fluid")) && Integer.valueOf(1_500).equals(wet.get("fluidAmount"))
+                    && Boolean.TRUE.equals(wet.get("carrying")), "1,500 mB of water aboard reads as: " + wet + "; the drone's fluid as saved " + near.fluidTag());
+            net.minecraft.nbt.CompoundTag gone = new net.minecraft.nbt.CompoundTag();
+            gone.putString("id", "gone_mod:sludge");
+            gone.putInt("amount", 700);
+            near.setFluidTag(gone);
+            Map<String, Object> unread = only(lua.getDrones(pad), id);
+            helper.assertTrue("gone_mod:sludge".equals(unread.get("fluid")) && Integer.valueOf(700).equals(unread.get("fluidAmount")),
+                    "a fluid from a gone mod reads as: " + unread);
+            near.setFluidTag(null);
 
             near.setCarried(new ItemStack(Items.COBBLESTONE, 3));
             String busy = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
@@ -623,13 +656,13 @@ public final class CCDroneJobGameTests {
             helper.assertTrue(Boolean.TRUE.equals(only(seen, mineId).get("yours")) && Boolean.FALSE.equals(only(seen, theirsId).get("yours"))
                     && Boolean.TRUE.equals(only(seen, nobodysId).get("yours")), "yours is wrong: " + seen);
 
-            String other = refusal(() -> lua.setCollect(pad, theirsId, dust.getX(), dust.getY(), dust.getZ()));
+            String other = refusal(() -> lua.setCollect(pad, theirsId, dust.getX(), dust.getY(), dust.getZ(), NONE, NONE, NONE));
             helper.assertTrue(other != null && other.contains("another player") && !theirs.links().collecting(), "another player's drone took a job: " + other);
             String otherClear = refusal(() -> lua.clearJob(pad, theirsId));
             helper.assertTrue(otherClear != null && otherClear.contains("another player"), "another player's drone had its job cleared: " + otherClear);
-            String own = refusal(() -> lua.setCollect(pad, mineId, dust.getX(), dust.getY(), dust.getZ()));
+            String own = refusal(() -> lua.setCollect(pad, mineId, dust.getX(), dust.getY(), dust.getZ(), NONE, NONE, NONE));
             helper.assertTrue(own == null && mine.links().collecting(), "the owner's drone was refused: " + own);
-            String free = refusal(() -> lua.setCollect(pad, nobodysId, dust.getX(), dust.getY(), dust.getZ()));
+            String free = refusal(() -> lua.setCollect(pad, nobodysId, dust.getX(), dust.getY(), dust.getZ(), NONE, NONE, NONE));
             helper.assertTrue(free == null && nobodys.links().collecting(), "a drone with no owner was refused: " + free);
 
             // A pad with no owner (placed by a machine, or before pads had owners) directs only drones with none.

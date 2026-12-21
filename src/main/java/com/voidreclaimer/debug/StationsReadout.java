@@ -57,10 +57,12 @@ public final class StationsReadout {
         return lines;
     }
 
-    /** The chunks a Station Core keeps loaded with nobody near ({@code StationChunks}), or nothing for a heart that keeps none. */
+    /** The chunks a Station Core keeps loaded with nobody near ({@code StationChunks}) and for how many of its drones, or nothing for a heart that keeps none. */
     private static String loaded(ServerLevel level, StationHeart heart) {
         int chunks = com.voidreclaimer.station.StationChunks.held(level, heart.id()).size();
-        return chunks == 0 ? "" : ", keeps " + chunks + (chunks == 1 ? " chunk" : " chunks") + " loaded";
+        int drones = com.voidreclaimer.station.StationChunks.keptDrones(level, heart.id()).size();
+        return chunks == 0 ? "" : ", keeps " + chunks + (chunks == 1 ? " chunk" : " chunks") + " loaded"
+                + (drones == 0 ? "" : " for itself and " + drones + (drones == 1 ? " drone" : " drones"));
     }
 
     /** The heart's block, by its id: an addon's heart reads as its own. */
