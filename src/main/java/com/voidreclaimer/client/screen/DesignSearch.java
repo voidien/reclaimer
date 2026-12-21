@@ -27,4 +27,13 @@ final class DesignSearch {
         }
         return true;
     }
+
+    /**
+     * Where a searched design sits, lower first (idea n1220c-idea-replicator-search-rank, the owner's Build it of 2026-12-20): the
+     * Fabricator's order ({@link RecipeRows#searchRank}), the name that is the typed text first, then names starting with it, then names with
+     * it as a whole word. With nothing typed every design ranks the same, so the list keeps its own order.
+     */
+    static int rank(String typed, String name) {
+        return RecipeRows.searchRank(name.toLowerCase(Locale.ROOT), typed.trim().toLowerCase(Locale.ROOT));
+    }
 }
