@@ -66,4 +66,13 @@ public final class RespawnCards {
         return wreckStacks <= 0 ? java.util.Optional.empty()
                 : java.util.Optional.of(wreckStacks == 1 ? "screen.void_reclaimer.respawn.wreck_line_one" : "screen.void_reclaimer.respawn.wreck_line");
     }
+
+    /**
+     * The lang key of the death screen's warning under the wreck line, "No HUD Link: no marker will lead back to the wreck": only when the
+     * death left a wreck and the HUD is not complete, since the death marker waits for the Link ({@code HudGate.WAITS}; the owner's answer
+     * on the 12-20 playthrough's item 21, over showing the marker without the Link).
+     */
+    public static java.util.Optional<String> noLinkLineKey(int wreckStacks, boolean hudComplete) {
+        return wreckStacks <= 0 || hudComplete ? java.util.Optional.empty() : java.util.Optional.of("screen.void_reclaimer.respawn.no_link");
+    }
 }
