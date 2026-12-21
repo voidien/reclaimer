@@ -123,6 +123,19 @@ def main():
         problems.append('a config default is not read, or a missing one is not None')
     if pace.config_default('trickle') is None or pace.config_default('craftTicks') is None:
         problems.append('Config.java no longer defines trickle or craftTicks once by those names: tools/pace.py reads them')
+    # Our fluids' buckets are filled by a Spout, vanilla's lava is not ours to price, and --drones says the time for all the dust.
+    filled = {out: r for r in pace.custom({}, {V + 'purified_water', 'minecraft:lava'}) for out in r['outputs']}
+    bucket = filled.get(V + 'purified_water_bucket')
+    if bucket is None or sorted((sorted(g)[0], n) for g, n in bucket['inputs']) != [('fluid:' + V + 'purified_water', 1000), ('minecraft:bucket', 1)]:
+        problems.append('a bucket of our fluid is not a bucket and 1000 mB of it: ' + str(bucket))
+    if 'minecraft:lava_bucket' in filled:
+        problems.append('a bucket of a fluid that is not ours is priced as if we made it')
+    world = make({'plate': replicator(V + 'plate', 1, {V + 'metallic': 300.0, V + 'ice': 120.0}, ticks=40)})
+    text = '\n'.join(pace.report(world, V + 'plate', 1, drones=2)[0])
+    if 'drones:    60.0 min for all 420 dust, 2 drones at 3.5' not in text:
+        problems.append('--drones does not give all the dust over the drones\' rate:\n' + text)
+    if 'drones:' in '\n'.join(pace.report(world, V + 'plate', 1)[0]):
+        problems.append('the drones line shows with no --drones')
     for problem in problems:
         print('FAIL: ' + problem)
     if problems:
