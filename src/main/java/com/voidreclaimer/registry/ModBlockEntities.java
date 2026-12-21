@@ -145,6 +145,9 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.shield.PylonBlockEntity>> SHIELD_PYLON = BLOCK_ENTITIES.register("shield_pylon",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shield.PylonBlockEntity::new, ModBlocks.SHIELD_PYLON.get()).build(null));
+    /** Which kind of dust a poured pool is. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.dust.DustPoolBlockEntity>> DUST_POOL = BLOCK_ENTITIES.register("dust",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.dust.DustPoolBlockEntity::new, ModBlocks.DUST_POOL.get()).build(null));
 
     private ModBlockEntities() {}
 }
