@@ -1,10 +1,15 @@
 package com.voidreclaimer.discovery;
 
 import com.voidreclaimer.asteroid.DriftingRocks;
+import com.voidreclaimer.discovery.comet.CometDiscovery;
 import com.voidreclaimer.discovery.comet.CometHead;
+import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
 import com.voidreclaimer.ship.MagClamps;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +33,27 @@ import org.joml.Vector3dc;
  */
 public final class RockBodies {
     private RockBodies() {}
+
+    /** Called when the mod is constructed: Sable says which ships are removed for good, and which only unload with their chunk. */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        if (reason == SubLevelRemovalReason.REMOVED && isRunRock(ship.getName())) {
+                            DiscoveryClock.of(server).removedForGood(ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** Whether a ship of this name is a rock of a run under way: a finished one is renamed a drifting rock. */
+    static boolean isRunRock(@Nullable String name) {
+        return CometDiscovery.NAME.equals(name) || RockShowerDiscovery.NAME.equals(name);
+    }
 
     /**
      * Sets {@code offsets} round {@code middle}, each as {@code blockAt} says, and lifts them into a ship named {@code name} moving by
@@ -97,15 +123,19 @@ public final class RockBodies {
             return true;
         }
         SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        DiscoveryClock.of(level).tookGone(ship.getUniqueId()); // This run is done with it.
         return false;
     }
 
     /**
      * A run's rock that is not loaded as the run ends (Sable put it away with its chunk): kept in the level's discovery clock until it loads,
-     * then kept as a drifting rock ({@link #finishOrphans}).
+     * then kept as a drifting rock ({@link #finishOrphans}). One removed for good during the run never loads, so it is not kept.
      */
     public static void orphan(ServerLevel level, UUID ship) {
-        DiscoveryClock.of(level).orphan(ship);
+        DiscoveryClock clock = DiscoveryClock.of(level);
+        if (!clock.tookGone(ship)) {
+            clock.orphan(ship);
+        }
     }
 
     /**

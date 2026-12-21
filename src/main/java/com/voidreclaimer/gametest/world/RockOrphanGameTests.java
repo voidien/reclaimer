@@ -17,6 +17,7 @@ import com.voidreclaimer.space.ModDimensions;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -46,6 +47,7 @@ public final class RockOrphanGameTests {
     private static final ResourceLocation SHOWER = VoidReclaimer.id("rock_shower");
     private static final BlockPos STAYS = new BlockPos(1_571_000, 230, 0);
     private static final BlockPos SHOWER_AT = new BlockPos(1_572_000, 230, 0);
+    private static final BlockPos MINED = new BlockPos(1_596_000, 230, 0);
     /** The reload test's head and player, for its batch's tidy-up after a failure or a timeout. */
     private static UUID headId;
     private static ServerPlayer farPlayer;
@@ -163,6 +165,33 @@ public final class RockOrphanGameTests {
             helper.assertFalse(keptLoaded, "the clock kept the rock that was loaded at the run's end");
             helper.assertTrue(keptAway.isPresent(), "the clock did not keep the rock the run could not find");
             helper.succeed();
+        });
+    }
+
+    /** A comet's head mined away to its last block during its run never loads again, so the run's end keeps no row for it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHeadMinedAwayDuringItsRunLeavesNoRow(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, MINED, 10, () -> {
+            Discovery entry = entry(space, COMET);
+            CometDiscovery comet = (CometDiscovery) entry.settings();
+            long now = space.getGameTime();
+            BlockPos.betweenClosed(MINED.offset(-6, -6, -6), MINED.offset(6, 6, 6)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            DiscoveryRun run = new DiscoveryRun(COMET, now, now + 200, Vec3.atCenterOf(MINED), 17L, new CompoundTag());
+            ServerSubLevel head = stillHead(space, MINED, run, comet);
+            helper.assertTrue(head != null, "no head was made");
+            UUID id = head.getUniqueId();
+            List.copyOf(com.voidreclaimer.station.StationAssembly.blocksOf(space, head))
+                    .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(head.isRemoved(), "the head mined away is not removed yet"))
+                    .thenExecute(() -> {
+                        comet.end(space, run, entry);
+                        boolean kept = waiting(space, id);
+                        DiscoveryClock.of(space).forgetOrphan(id);
+                        helper.assertFalse(kept, "the clock keeps a row for a head that was mined away and can never load");
+                    })
+                    .thenSucceed();
         });
     }
 
