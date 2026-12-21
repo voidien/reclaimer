@@ -166,6 +166,10 @@ neoForge {
             if (project.hasProperty('gametestChunkDelay')) {
                 systemProperty 'void_reclaimer.gametestChunkDelay', project.property('gametestChunkDelay')
             }
+            // -PgametestEntityDelay=N: a world chunk's block entities do not tick for N ticks after first asked (tools/gametest.sh --entity-delay)
+            if (project.hasProperty('gametestEntityDelay')) {
+                systemProperty 'void_reclaimer.gametestEntityDelay', project.property('gametestEntityDelay')
+            }
         }
 
         // Create Aeronautics / Sable tests, kept out of gameTestServer: ./gradlew runGameTestAeronautics
@@ -208,6 +212,10 @@ neoForge {
             // ./gradlew runGameTestServer -PgametestChunkDelay=20: chunk tasks wait for every 20th tick (tools/gametest.sh --chunk-delay)
             if (project.hasProperty('gametestChunkDelay')) {
                 systemProperty 'void_reclaimer.gametestChunkDelay', project.property('gametestChunkDelay')
+            }
+            // -PgametestEntityDelay=N: a world chunk's block entities do not tick for N ticks after first asked (tools/gametest.sh --entity-delay)
+            if (project.hasProperty('gametestEntityDelay')) {
+                systemProperty 'void_reclaimer.gametestEntityDelay', project.property('gametestEntityDelay')
             }
         }
 

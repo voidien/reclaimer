@@ -1,0 +1,3 @@
+area: Tests and tools (GameTest harness, CI, scripts)
+
+The look check's `scene:arena-drone` (`tools/client-test/look-regress.sh`, the Drone body preset in the arena) is not pinned in time: the Drone's legs idle-swing, and the shot catches them a frame earlier or later from one run to the next, about 0.12% of the sheet along the model's edges. It failed two ships that changed nothing near it (`first-fall`, 2026-12-21, 0.135%; `replicator-tanks`, 2026-12-21, 0.117%), each accepted into the baseline. The fix: hold the body's idle animation still in the look scenes (or shoot at a fixed animation tick), so the scene compares pixel for pixel. (`replicator-tanks`, 2026-12-21)

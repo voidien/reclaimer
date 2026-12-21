@@ -38,7 +38,7 @@ public final class StationsReadout {
             live.add(heart.id());
             double distance = heart.worldSpot().distanceTo(from);
             rows.add(new Row(distance, heart.stationName() + ": " + kind(heart) + ", " + size(level, heart) + ", Replicator x" + number(heart.replicatorSpeed())
-                    + ", " + seenBy(level, heart) + chest(heart) + ", " + away(distance, range)));
+                    + ", " + seenBy(level, heart) + chest(heart) + loaded(level, heart) + ", " + away(distance, range)));
         }
         for (StationList.Entry entry : level.getData(ModAttachments.STATIONS).stations()) {
             if (!live.contains(entry.id())) {
@@ -55,6 +55,14 @@ public final class StationsReadout {
         lines.add(rows.size() + (rows.size() == 1 ? " station" : " stations") + ", nearest first (a station's perks reach " + number(range) + " blocks)");
         rows.forEach(row -> lines.add("  " + row.text()));
         return lines;
+    }
+
+    /** The chunks a Station Core keeps loaded with nobody near ({@code StationChunks}) and for how many of its drones, or nothing for a heart that keeps none. */
+    private static String loaded(ServerLevel level, StationHeart heart) {
+        int chunks = com.voidreclaimer.station.StationChunks.held(level, heart.id()).size();
+        int drones = com.voidreclaimer.station.StationChunks.keptDrones(level, heart.id()).size();
+        return chunks == 0 ? "" : ", keeps " + chunks + (chunks == 1 ? " chunk" : " chunks") + " loaded"
+                + (drones == 0 ? "" : " for itself and " + drones + (drones == 1 ? " drone" : " drones"));
     }
 
     /** The heart's block, by its id: an addon's heart reads as its own. */

@@ -50,6 +50,7 @@ public final class VoidReclaimer {
         modBus.addListener(com.voidreclaimer.compat.cc.CCCompat::registerCapabilities);
         modBus.addListener(com.voidreclaimer.compat.cc.CCCompat::registerUpgradeTypes);
         modBus.addListener(com.voidreclaimer.machine.MachineSetup::registerCapabilities);
+        modBus.addListener(com.voidreclaimer.station.StationChunks::register);
         ModChunkGenerators.CHUNK_GENERATORS.register(modBus);
         com.voidreclaimer.registry.ModMenus.MENUS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);

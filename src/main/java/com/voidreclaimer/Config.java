@@ -124,6 +124,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue STATION_RANGE;
     public static final ModConfigSpec.DoubleValue HELPER_SPEED;
     public static final ModConfigSpec.IntValue HELPER_CARRY;
+    public static final ModConfigSpec.IntValue HELPER_FLUID_CARRY;
     public static final ModConfigSpec.DoubleValue HELPER_REACH;
     public static final ModConfigSpec.DoubleValue HELPER_SHIP_SPEED;
     public static final ModConfigSpec.IntValue HELPER_PAUSE;
@@ -153,6 +154,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
+    public static final ModConfigSpec.IntValue STATION_LOADED_CHUNKS;
     public static final ModConfigSpec.IntValue REPAIR_BAY_MAX_SIDE;
     public static final ModConfigSpec.IntValue REPAIR_BAY_LET_GO_TICKS;
     public static final ModConfigSpec.DoubleValue REPAIR_BAY_CAPTURE_SPEED;
@@ -195,6 +197,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue STARTER_CARBON;
 
     public static final ModConfigSpec.DoubleValue REPLICATOR_ENERGY;
+    public static final ModConfigSpec.DoubleValue REPLICATOR_TANK_RANGE;
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
     public static final ModConfigSpec.IntValue SALVAGE_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
@@ -692,6 +695,9 @@ public final class Config {
         BUILDER.comment("Helper drones.").push("helper");
         HELPER_SPEED = BUILDER.comment("Flight speed in blocks per tick.").defineInRange("speed", 0.35, 0.05, 2.0);
         HELPER_CARRY = BUILDER.comment("Items a drone carries per trip.").defineInRange("carry", 16, 1, 64);
+        // The owner's answer of 2026-12-21 (row n1221d-ferry-fluid-carry).
+        HELPER_FLUID_CARRY = BUILDER.comment("Millibuckets of fluid a ferrying drone carries per trip, when its source gave it no items. 0: drones carry no fluid.")
+                .defineInRange("fluidCarry", 5_000, 0, 1_000_000);
         HELPER_REACH = BUILDER.comment("How close to its hover point a drone must be to load or unload.").defineInRange("reach", 1.5, 0.5, 4.0);
         HELPER_SHIP_SPEED = BUILDER.comment("The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A drone following one goes with it on top of its own speed. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.")
                 .defineInRange("vesselSpeed", 10.0, 0.0, 100.0);
@@ -862,6 +868,9 @@ public final class Config {
                 .defineInRange("replicatorSpeed", 2, 1, 10);
         STATION_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Core will assemble into one station.")
                 .defineInRange("maxBlocks", 50_000, 2, 1_000_000);
+        // The owner's answer of 2026-12-21 (row n1221b-away-loading): a Station Core keeps its station loaded, with a cap.
+        STATION_LOADED_CHUNKS = BUILDER.comment("Most chunks one Station Core keeps loaded with nobody near: the one it stands in (and the station it is aboard), then, nearest first, two for each of its tank drones (its collect point and where it is) and miners (its mine point and where it is) and one for each ferry between Cored stations (where it is), while they fit. 0: none, a station unloads as it did.")
+                .defineInRange("loadedChunks", 9, 0, 64);
         ANCHOR_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Anchor, the small starter station core, will assemble into one station. Placeholder.")
                 .defineInRange("anchorMaxBlocks", 2_000, 2, 1_000_000);
         ANCHOR_REPLICATOR_SPEED = BUILDER.comment("Replicator progress per tick near a Station Anchor (1 = no bonus; a fraction is spread over ticks). Placeholder.")
@@ -998,6 +1007,9 @@ public final class Config {
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
         REPLICATOR_ENERGY = BUILDER.comment("Energy per second while the Replicator is working.").defineInRange("energy", 1.5, 0.0, 1000.0);
+        // The owner's answer of 2026-12-21 (row n1221b-tank-to-replicator): 8 blocks.
+        REPLICATOR_TANK_RANGE = BUILDER.comment("How near a Dust Tank (or any other dust store block) must be for the Replicator to pay from it, after the body's own store, in blocks. 0: never.")
+                .defineInRange("tankRange", 8.0, 0.0, 64.0);
         SALVAGE_REFUND = BUILDER
                 .comment("Fraction of a block's Replicator dust cost refunded when the Salvage Tool dismantles it.")
                 .defineInRange("salvageRefund", 0.5, 0.0, 1.0);

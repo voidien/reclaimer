@@ -1,6 +1,8 @@
 package com.voidreclaimer.helper;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.dust.DustSource;
+import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.api.event.HelperChargeEvent;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
@@ -54,6 +56,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -123,6 +127,11 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
      */
     @Nullable
     private CompoundTag unreadCargo;
+    /** The fluid aboard, from the ferry (n1221d-ferry-fluid-drone); one kind, at most {@code helper.fluidCarry} mB. */
+    private FluidStack fluid = FluidStack.EMPTY;
+    /** Fluid aboard that can't be read (a fluid of a mod that has gone), as it was saved; nothing unloads it. */
+    @Nullable
+    private CompoundTag unreadFluid;
     private int wait;
     /** The repair job's work in hand (block wear PR 7b), server side, not saved: a drone loaded again looks for its work afresh. */
     @Nullable
@@ -473,9 +482,45 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
     }
 
-    /** Whether it has a load aboard, read or not. */
+    /** Whether it has a load aboard, read or not, items or fluid. */
     private boolean loaded() {
-        return !carried.isEmpty() || unreadCargo != null;
+        return !carried.isEmpty() || unreadCargo != null || !fluid.isEmpty() || unreadFluid != null;
+    }
+
+    /** The fluid aboard. */
+    public FluidStack fluid() {
+        return fluid.copy();
+    }
+
+    /** For tests: the fluid aboard. */
+    public void setFluid(FluidStack stack) {
+        fluid = stack.copy();
+        unreadFluid = null;
+    }
+
+    /** The fluid aboard as saved (read or not), or null for none: on the item and in the save. */
+    @Nullable
+    public CompoundTag fluidTag() {
+        if (unreadFluid != null) {
+            return unreadFluid.copy();
+        }
+        return fluid.isEmpty() ? null : (CompoundTag) fluid.save(registryAccess());
+    }
+
+    /** Carries the fluid {@code saved}: read when it reads, else kept as saved. */
+    public void setFluidTag(@Nullable CompoundTag saved) {
+        fluid = FluidStack.EMPTY;
+        unreadFluid = null;
+        if (saved == null || saved.isEmpty()) {
+            return;
+        }
+        Optional<FluidStack> read = FluidStack.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), saved).result();
+        if (read.isPresent()) {
+            fluid = read.get();
+        } else {
+            LOGGER.warn("A Helper Drone carries fluid {} that can't be read (a missing mod?): it is kept as saved", saved.getString("id"));
+            unreadFluid = saved.copy();
+        }
     }
 
     @Nullable
@@ -573,6 +618,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 case TO_DESTINATION -> links.destination();
                 default -> Optional.empty();
             };
+        }
+        if (links.collecting()) {
+            // A collector's Dust Tank is a block, maybe on a ship: its collect point is a place in the open.
+            return collectPhase() == Collecting.Phase.TO_OWNER ? links.destination() : Optional.empty();
         }
         return switch (phase()) {
             case TO_SOURCE -> links.source();
@@ -1023,14 +1072,18 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private void tickCollecting(ServerLevel server) {
         Collecting.Phase phase = collectPhase();
         ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
+        // A Dust Tank set as its destination takes the dust, and its owner never does (row n1221b-drone-tank-or-owner): where the dust goes
+        // never depends on where the owner stands. A destination that is loaded and no tank (broken, or a chest kept from an older ferry
+        // job) is none, so the owner gets the dust as before.
+        boolean toTank = links.destination().filter(pos -> !server.isLoaded(pos) || dustTankAt(server, pos) != null).isPresent();
         double range = Config.HELPER_OWNER_RANGE.get();
         boolean ownerNear = player != null && player.level() == server && player.distanceToSqr(this) <= range * range;
         // An owner with no room for any of the tank's dust is not flown to (replay finding 77: the drone stayed on a full owner for good,
-        // 290 blocks from its point): it waits at its collect point, and tells the owner once.
-        boolean canGive = ownerNear && roomFor(player);
+        // 290 blocks from its point): it waits at its collect point, and tells the owner once. A full Dust Tank the same.
+        boolean canGive = toTank ? roomInTank(server) : ownerNear && roomFor(player);
         Optional<Vec3> target = switch (phase) {
             case TO_POINT, WAITING -> links.collect().map(this::spot);
-            case TO_OWNER -> canGive ? Optional.of(spot(player.blockPosition())) : Optional.empty();
+            case TO_OWNER -> !canGive ? Optional.empty() : toTank ? links.destination().flatMap(this::spotFor) : Optional.of(spot(player.blockPosition()));
             default -> Optional.empty();
         };
         boolean arrived = fly(target);
@@ -1038,7 +1091,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         switch (action) {
             case GATHER -> gather(server);
             case DELIVER -> {
-                if (player != null) {
+                if (toTank) {
+                    deliverToTank(server);
+                } else if (player != null) {
                     deliver(player);
                 }
             }
@@ -1050,14 +1105,53 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (next == Collecting.Phase.WAITING && phase != Collecting.Phase.WAITING) {
             wait = Config.HELPER_PAUSE.get();
         }
-        boolean ownerFull = full && ownerNear && !canGive;
-        if (ownerFull && !toldOwnerFull) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.owner_full"), true);
+        boolean cantGive = full && !canGive && (toTank || ownerNear);
+        if (cantGive && !toldOwnerFull && player != null) {
+            player.displayClientMessage(Component.translatable(toTank ? "message.void_reclaimer.helper.tank_full" : "message.void_reclaimer.helper.owner_full"), true);
         }
-        toldOwnerFull = ownerFull || toldOwnerFull && full && !canGive;
+        toldOwnerFull = cantGive && player != null || toldOwnerFull && full && !canGive;
         if (next != phase) {
             setCollectPhase(next);
         }
+    }
+
+    /**
+     * The Dust Tank (any block offering {@link DustSources#BLOCK}) at {@code pos}, or null: none there, or its chunk is not loaded, which is
+     * never loaded for this.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static DustSource dustTankAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getCapability(DustSources.BLOCK, pos, null) : null;
+    }
+
+    /** Whether the drone's Dust Tank is there and has room for some of each kind it holds any of, or of one kind at least. */
+    private boolean roomInTank(ServerLevel server) {
+        DustSource dustTank = links.destination().map(pos -> dustTankAt(server, pos)).orElse(null);
+        if (dustTank == null) {
+            return false;
+        }
+        return tank.amounts().entrySet().stream()
+                .anyMatch(entry -> entry.getValue() > 0f && dustTank.give(java.util.Map.of(entry.getKey(), Math.min(entry.getValue(), ROOM_PROBE)), true));
+    }
+
+    /** How much of a kind room is asked for: a drone with less than this of a kind asks for what it holds. */
+    private static final float ROOM_PROBE = 1.0e-3f;
+
+    /** Gives its Dust Tank what fits of each kind it holds; the rest stays aboard. */
+    private void deliverToTank(ServerLevel server) {
+        DustSource dustTank = links.destination().map(pos -> dustTankAt(server, pos)).orElse(null);
+        if (dustTank == null) {
+            return;
+        }
+        DustData left = tank;
+        for (var entry : tank.amounts().entrySet()) {
+            net.minecraft.resources.ResourceLocation kind = entry.getKey();
+            float given = TankDelivery.mostThatFits(entry.getValue(), amount -> dustTank.give(java.util.Map.of(kind, amount), true));
+            if (given > 0f && dustTank.give(java.util.Map.of(kind, given), false)) {
+                left = left.with(kind, Math.max(0f, entry.getValue() - given));
+            }
+        }
+        tank = left;
     }
 
     /** Gathers the cloud's dust where the drone hovers, as a still body would, times {@code helper.collectRate}. */
@@ -1158,8 +1252,51 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         return level.isLoaded(pos) ? level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) : null;
     }
 
-    /** Takes up to {@code helper.carry} items of the first non-empty slot of the inventory at {@code pos}. */
+    /**
+     * The fluid handler at {@code pos}, or null when there is none or its chunk is not loaded (a drone never loads a chunk,
+     * {@code helper/CLAUDE.md}).
+     */
+    @Nullable
+    public static IFluidHandler fluidsAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null) : null;
+    }
+
+    /** Loads items at the source; a load that took none takes one fluid instead ({@link Ferry#takesFluid}). */
     private void load(ServerLevel server, BlockPos pos) {
+        boolean before = loaded();
+        loadItems(server, pos);
+        boolean tookItems = !before && loaded();
+        int fluidCarry = Config.HELPER_FLUID_CARRY.get();
+        if (!Ferry.takesFluid(tookItems, before || loaded(), fluidCarry, false)) {
+            return;
+        }
+        IFluidHandler from = fluidsAt(server, pos);
+        if (from == null) {
+            return;
+        }
+        Optional<BlockPos> destination = links.destination();
+        IFluidHandler to = destination.map(at -> fluidsAt(server, at)).orElse(null);
+        boolean known = destination.isPresent() && server.isLoaded(destination.get());
+        for (int tank = 0; tank < from.getTanks(); tank++) {
+            FluidStack held = from.getFluidInTank(tank);
+            if (held.isEmpty()) {
+                continue;
+            }
+            FluidStack offer = held.copyWithAmount(fluidCarry);
+            boolean refuses = known && (to == null || to.fill(offer, IFluidHandler.FluidAction.SIMULATE) <= 0);
+            if (!Ferry.takesFluid(false, false, fluidCarry, refuses)) {
+                continue;
+            }
+            FluidStack taken = from.drain(offer, IFluidHandler.FluidAction.EXECUTE);
+            if (!taken.isEmpty()) {
+                fluid = taken;
+                return;
+            }
+        }
+    }
+
+    /** Takes up to {@code helper.carry} items of the first non-empty slot of the inventory at {@code pos}. */
+    private void loadItems(ServerLevel server, BlockPos pos) {
         IItemHandler handler = inventoryAt(server, pos);
         if (handler == null || unreadCargo != null) {
             return;
@@ -1182,8 +1319,15 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
     }
 
-    /** Gives what it carries to the inventory at {@code pos}; what does not fit stays aboard. */
+    /** Gives what it carries to the inventory, or the fluid to the tanks, at {@code pos}; what does not fit stays aboard. */
     private void unload(ServerLevel server, BlockPos pos) {
+        if (!fluid.isEmpty()) {
+            IFluidHandler tanks = fluidsAt(server, pos);
+            if (tanks != null) {
+                int filled = tanks.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
+                fluid = fluid.copyWithAmount(fluid.getAmount() - filled);
+            }
+        }
         IItemHandler handler = inventoryAt(server, pos);
         if (handler == null || carried.isEmpty()) {
             return;
@@ -1238,6 +1382,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         return links.collecting() ? Component.translatable("message.void_reclaimer.helper.dust", String.format(java.util.Locale.ROOT, "%.1f", tank.total()))
                 : unreadCargo != null ? Component.translatable("message.void_reclaimer.helper.carrying", Math.max(1, unreadCargo.getInt("count")),
                         Component.literal(unreadCargo.getString("id")))
+                : unreadFluid != null ? Component.translatable("message.void_reclaimer.helper.carrying_fluid", Math.max(1, unreadFluid.getInt("amount")),
+                        Component.literal(unreadFluid.getString("id")))
+                : !fluid.isEmpty() ? Component.translatable("message.void_reclaimer.helper.carrying_fluid", fluid.getAmount(), fluid.getHoverName())
                 : carried.isEmpty() ? Component.translatable("message.void_reclaimer.helper.empty")
                 : Component.translatable("message.void_reclaimer.helper.carrying", carried.getCount(), carried.getHoverName());
     }
@@ -1254,6 +1401,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
         if (unreadCargo != null) {
             item.set(ModDataComponents.HELPER_CARGO.get(), net.minecraft.world.item.component.CustomData.of(unreadCargo));
+        }
+        CompoundTag fluidAboard = fluidTag();
+        if (fluidAboard != null) {
+            item.set(ModDataComponents.HELPER_FLUID.get(), net.minecraft.world.item.component.CustomData.of(fluidAboard));
         }
         return item;
     }
@@ -1293,6 +1444,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     protected void readAdditionalSaveData(CompoundTag tag) {
         setLinks(tag.contains("links") ? HelperLinks.CODEC.parse(NbtOps.INSTANCE, tag.get("links")).result().orElse(HelperLinks.EMPTY) : HelperLinks.EMPTY);
         setCargo(tag.getCompound("carried"));
+        setFluidTag(tag.getCompound("fluid"));
         wait = tag.getInt("wait");
         setOwner(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         int phase = tag.getInt("phase");
@@ -1328,6 +1480,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             tag.put("carried", unreadCargo.copy());
         } else if (!carried.isEmpty()) {
             tag.put("carried", carried.save(registryAccess()));
+        }
+        CompoundTag fluidAboard = fluidTag();
+        if (fluidAboard != null) {
+            tag.put("fluid", fluidAboard);
         }
         tag.putInt("wait", wait);
         if (owner != null) {

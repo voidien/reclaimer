@@ -181,6 +181,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
 
     public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, StationCoreBlockEntity core) {
         core.goggles.tick(core);
+        // Each core on its own tick of the period, by its place, so many cores don't all look on one tick.
+        if (level instanceof net.minecraft.server.level.ServerLevel server
+                && Math.floorMod(level.getGameTime() + pos.hashCode(), StationChunks.CHECK_TICKS) == 0) {
+            StationChunks.tickCore(server, pos, core.id());
+        }
     }
 
     @Override

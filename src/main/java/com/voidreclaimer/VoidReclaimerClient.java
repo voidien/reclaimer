@@ -62,6 +62,7 @@ public final class VoidReclaimerClient {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
+        com.voidreclaimer.network.EngageThrustersPayload.clientHandler = com.voidreclaimer.client.input.ClientFlightController::engageNow;
         com.voidreclaimer.network.PinPlacesPayload.clientHandler = com.voidreclaimer.client.hud.ClientPinPlaces::onPlaces;
         com.voidreclaimer.network.BlockNamePayload.clientHandler = com.voidreclaimer.client.ClientBlockNames::onAnswer;
         com.voidreclaimer.compat.create.GoggleNames.names = com.voidreclaimer.client.ClientBlockNames::name;

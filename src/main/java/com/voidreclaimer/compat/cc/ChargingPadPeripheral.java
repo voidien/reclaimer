@@ -103,11 +103,20 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         refuse(DroneJobs.mine(level, drone(level, pad, id), new BlockPos(mineX, mineY, mineZ), new BlockPos(destinationX, destinationY, destinationZ)));
     }
 
-    /** Sets the drone to collect cloud dust at the position and bring it to its owner. */
+    /**
+     * Sets the drone to collect cloud dust at the position and bring it to its owner, or, with a second position, to the Dust Tank there
+     * (refused when no loaded Dust Tank is there, or only some of its three numbers are given).
+     */
     @LuaFunction(mainThread = true)
-    public final void setCollect(ChargingPadBlockEntity pad, String id, int x, int y, int z) throws LuaException {
+    public final void setCollect(ChargingPadBlockEntity pad, String id, int x, int y, int z, Optional<Integer> tankX, Optional<Integer> tankY,
+            Optional<Integer> tankZ) throws LuaException {
         ServerLevel level = level(pad);
-        refuse(DroneJobs.collect(level, drone(level, pad, id), new BlockPos(x, y, z)));
+        int given = (tankX.isPresent() ? 1 : 0) + (tankY.isPresent() ? 1 : 0) + (tankZ.isPresent() ? 1 : 0);
+        if (given != 0 && given != 3) {
+            throw new LuaException("a Dust Tank position needs all three numbers, x, y and z");
+        }
+        Optional<BlockPos> tank = given == 3 ? Optional.of(new BlockPos(tankX.get(), tankY.get(), tankZ.get())) : Optional.empty();
+        refuse(DroneJobs.collect(level, drone(level, pad, id), new BlockPos(x, y, z), tank));
     }
 
     /**
@@ -180,7 +189,14 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         table.put("status", drone.mark().name().toLowerCase(Locale.ROOT));
         table.put("job", DroneJobs.job(links));
         table.put("complete", links.complete());
-        table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f);
+        table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f
+                || drone.fluidTag() != null);
+        // The fluid aboard (the owner's answer n1221g-cc-drone-fluid): its id as saved, so one from a missing mod still names itself.
+        net.minecraft.nbt.CompoundTag fluid = drone.fluidTag();
+        if (fluid != null) {
+            table.put("fluid", fluid.getString("id"));
+        }
+        table.put("fluidAmount", fluid == null ? 0 : fluid.getInt("amount"));
         table.put("yours", DroneJobs.notYours(pad, drone).isEmpty());
         put(table, "source", links.source());
         put(table, "destination", links.destination());

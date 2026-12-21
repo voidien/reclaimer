@@ -124,6 +124,7 @@ public final class WarmRuns {
             "com.voidreclaimer.ship.motion.ShipCatchUp",
             "com.voidreclaimer.ship.motion.ShipSpeedLimit",
             "com.voidreclaimer.ship.motion.ShipSweeper",
+            "com.voidreclaimer.station.StationChunks",
             "com.voidreclaimer.station.Stations");
     private static int run;
     /** The run each ship was first seen in, by its id. */

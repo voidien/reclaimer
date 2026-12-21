@@ -99,6 +99,10 @@ public class StationCoreBlock extends BaseEntityBlock {
             Containers.dropContents(level, pos, core);
             if (!level.isClientSide()) {
                 core.dropKept(level);
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    // Broken, it keeps nothing loaded: the tickets are saved, so one left behind would load the place for good.
+                    StationChunks.release(server, core.id());
+                }
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
