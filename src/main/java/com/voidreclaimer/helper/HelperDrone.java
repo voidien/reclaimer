@@ -1,6 +1,8 @@
 package com.voidreclaimer.helper;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.dust.DustSource;
+import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.api.event.HelperChargeEvent;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
@@ -574,6 +576,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 default -> Optional.empty();
             };
         }
+        if (links.collecting()) {
+            // A collector's Dust Tank is a block, maybe on a ship: its collect point is a place in the open.
+            return collectPhase() == Collecting.Phase.TO_OWNER ? links.destination() : Optional.empty();
+        }
         return switch (phase()) {
             case TO_SOURCE -> links.source();
             case TO_DESTINATION -> links.destination();
@@ -1023,14 +1029,18 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private void tickCollecting(ServerLevel server) {
         Collecting.Phase phase = collectPhase();
         ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
+        // A Dust Tank set as its destination takes the dust, and its owner never does (row n1221b-drone-tank-or-owner): where the dust goes
+        // never depends on where the owner stands. A destination that is loaded and no tank (broken, or a chest kept from an older ferry
+        // job) is none, so the owner gets the dust as before.
+        boolean toTank = links.destination().filter(pos -> !server.isLoaded(pos) || dustTankAt(server, pos) != null).isPresent();
         double range = Config.HELPER_OWNER_RANGE.get();
         boolean ownerNear = player != null && player.level() == server && player.distanceToSqr(this) <= range * range;
         // An owner with no room for any of the tank's dust is not flown to (replay finding 77: the drone stayed on a full owner for good,
-        // 290 blocks from its point): it waits at its collect point, and tells the owner once.
-        boolean canGive = ownerNear && roomFor(player);
+        // 290 blocks from its point): it waits at its collect point, and tells the owner once. A full Dust Tank the same.
+        boolean canGive = toTank ? roomInTank(server) : ownerNear && roomFor(player);
         Optional<Vec3> target = switch (phase) {
             case TO_POINT, WAITING -> links.collect().map(this::spot);
-            case TO_OWNER -> canGive ? Optional.of(spot(player.blockPosition())) : Optional.empty();
+            case TO_OWNER -> !canGive ? Optional.empty() : toTank ? links.destination().flatMap(this::spotFor) : Optional.of(spot(player.blockPosition()));
             default -> Optional.empty();
         };
         boolean arrived = fly(target);
@@ -1038,7 +1048,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         switch (action) {
             case GATHER -> gather(server);
             case DELIVER -> {
-                if (player != null) {
+                if (toTank) {
+                    deliverToTank(server);
+                } else if (player != null) {
                     deliver(player);
                 }
             }
@@ -1050,14 +1062,53 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (next == Collecting.Phase.WAITING && phase != Collecting.Phase.WAITING) {
             wait = Config.HELPER_PAUSE.get();
         }
-        boolean ownerFull = full && ownerNear && !canGive;
-        if (ownerFull && !toldOwnerFull) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.owner_full"), true);
+        boolean cantGive = full && !canGive && (toTank || ownerNear);
+        if (cantGive && !toldOwnerFull && player != null) {
+            player.displayClientMessage(Component.translatable(toTank ? "message.void_reclaimer.helper.tank_full" : "message.void_reclaimer.helper.owner_full"), true);
         }
-        toldOwnerFull = ownerFull || toldOwnerFull && full && !canGive;
+        toldOwnerFull = cantGive && player != null || toldOwnerFull && full && !canGive;
         if (next != phase) {
             setCollectPhase(next);
         }
+    }
+
+    /**
+     * The Dust Tank (any block offering {@link DustSources#BLOCK}) at {@code pos}, or null: none there, or its chunk is not loaded, which is
+     * never loaded for this.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static DustSource dustTankAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getCapability(DustSources.BLOCK, pos, null) : null;
+    }
+
+    /** Whether the drone's Dust Tank is there and has room for some of each kind it holds any of, or of one kind at least. */
+    private boolean roomInTank(ServerLevel server) {
+        DustSource dustTank = links.destination().map(pos -> dustTankAt(server, pos)).orElse(null);
+        if (dustTank == null) {
+            return false;
+        }
+        return tank.amounts().entrySet().stream()
+                .anyMatch(entry -> entry.getValue() > 0f && dustTank.give(java.util.Map.of(entry.getKey(), Math.min(entry.getValue(), ROOM_PROBE)), true));
+    }
+
+    /** How much of a kind room is asked for: a drone with less than this of a kind asks for what it holds. */
+    private static final float ROOM_PROBE = 1.0e-3f;
+
+    /** Gives its Dust Tank what fits of each kind it holds; the rest stays aboard. */
+    private void deliverToTank(ServerLevel server) {
+        DustSource dustTank = links.destination().map(pos -> dustTankAt(server, pos)).orElse(null);
+        if (dustTank == null) {
+            return;
+        }
+        DustData left = tank;
+        for (var entry : tank.amounts().entrySet()) {
+            net.minecraft.resources.ResourceLocation kind = entry.getKey();
+            float given = TankDelivery.mostThatFits(entry.getValue(), amount -> dustTank.give(java.util.Map.of(kind, amount), true));
+            if (given > 0f && dustTank.give(java.util.Map.of(kind, given), false)) {
+                left = left.with(kind, Math.max(0f, entry.getValue() - given));
+            }
+        }
+        tank = left;
     }
 
     /** Gathers the cloud's dust where the drone hovers, as a still body would, times {@code helper.collectRate}. */

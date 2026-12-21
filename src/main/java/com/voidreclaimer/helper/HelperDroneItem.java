@@ -4,6 +4,7 @@ import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -78,6 +79,23 @@ public class HelperDroneItem extends Item {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && !links(stack).source().isPresent() && !links(stack).mining()
+                && level.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, pos, null) != null) {
+            // A Dust Tank (any block offering dust storage) is where a collector brings its dust instead of to its owner (the owner's answer of
+            // 2026-12-21, row n1221b-drone-tank-link), set as a ferry's destination is. A ferry or a miner goes on as before.
+            if (!level.isClientSide) {
+                HelperLinks links = links(stack);
+                boolean stale = !links.fitDimension(level.dimension());
+                HelperLinks set = (stale ? HelperLinks.EMPTY : links).withDestination(pos).madeIn(level.dimension());
+                stack.set(ModDataComponents.HELPER_LINKS.get(), set);
+                player.displayClientMessage(Component.translatable(set.collecting() ? "message.void_reclaimer.helper.tank_set" : "message.void_reclaimer.helper.tank_set_no_point",
+                        pos.getX(), pos.getY(), pos.getZ()), true);
+                if (stale) {
+                    player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.links_dropped"), false);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
             boolean rock = level.getBlockState(pos).is(ModBlocks.ASTEROID_BLOCKS);
             boolean container = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) != null;
@@ -123,9 +141,11 @@ public class HelperDroneItem extends Item {
             if (!level.isClientSide) {
                 BlockPos here = player.blockPosition();
                 HelperLinks links = links(stack);
-                // A collector has no destination, so links from another dimension are simply replaced.
-                stack.set(ModDataComponents.HELPER_LINKS.get(), (links.fitDimension(level.dimension()) ? links : HelperLinks.EMPTY).withCollect(here).madeIn(level.dimension()));
-                player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.collect_set", here.getX(), here.getY(), here.getZ()), true);
+                // Links from another dimension are simply replaced, a Dust Tank there with them.
+                HelperLinks set = tankOnly(level, links.fitDimension(level.dimension()) ? links : HelperLinks.EMPTY).withCollect(here).madeIn(level.dimension());
+                stack.set(ModDataComponents.HELPER_LINKS.get(), set);
+                player.displayClientMessage(Component.translatable(set.destination().isPresent() ? "message.void_reclaimer.helper.collect_set_tank"
+                        : "message.void_reclaimer.helper.collect_set", here.getX(), here.getY(), here.getZ()), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
@@ -192,7 +212,9 @@ public class HelperDroneItem extends Item {
             return;
         }
         if (links.collecting()) {
-            tooltip.add(link("tooltip.void_reclaimer.helper.collect", links.collect().orElse(null)));
+            tooltip.add(link(links.destination().isPresent() ? "tooltip.void_reclaimer.helper.collect_to_tank" : "tooltip.void_reclaimer.helper.collect",
+                    links.collect().orElse(null)));
+            links.destination().ifPresent(tankAt -> tooltip.add(link("tooltip.void_reclaimer.helper.dust_tank", tankAt)));
             return;
         }
         if (links.mining()) {
@@ -201,6 +223,18 @@ public class HelperDroneItem extends Item {
             tooltip.add(link("tooltip.void_reclaimer.helper.source", links.source().orElse(null)));
         }
         tooltip.add(link("tooltip.void_reclaimer.helper.destination", links.destination().orElse(null)));
+    }
+
+    /**
+     * The links with a destination kept only if it is a Dust Tank: a ferry's or a miner's chest made a collector would never take its
+     * dust. A destination in an unloaded chunk is kept, as it cannot be read without loading the chunk.
+     */
+    static HelperLinks tankOnly(Level level, HelperLinks links) {
+        BlockPos at = links.destination().orElse(null);
+        if (at == null || !level.isLoaded(at) || level.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, at, null) != null) {
+            return links;
+        }
+        return new HelperLinks(links.source(), Optional.empty(), links.mine(), links.collect(), links.dimension(), links.repair(), links.watch(), links.ships());
     }
 
     private static Component link(String key, BlockPos pos) {
