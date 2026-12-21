@@ -130,6 +130,13 @@ public final class ModDataComponents {
      * A Helper Drone item's cargo that can't be read (an item from a mod that has gone), as it was saved: the drone carries it again when
      * it is set down, and it reads again when its mod is back.
      */
+    /**
+     * The fluid a Helper Drone item's ferry had aboard when it was taken back (n1221d-ferry-fluid-drone), as the drone saved it, read or not:
+     * the drone carries it again when it is set down.
+     */
+    public static final Supplier<DataComponentType<net.minecraft.world.item.component.CustomData>> HELPER_FLUID = COMPONENTS.registerComponentType(
+            "helper_fluid", builder -> builder.persistent(net.minecraft.world.item.component.CustomData.CODEC)
+                    .networkSynchronized(net.minecraft.world.item.component.CustomData.STREAM_CODEC));
     public static final Supplier<DataComponentType<net.minecraft.world.item.component.CustomData>> HELPER_CARGO = COMPONENTS.registerComponentType(
             "helper_cargo", builder -> builder.persistent(net.minecraft.world.item.component.CustomData.CODEC)
                     .networkSynchronized(net.minecraft.world.item.component.CustomData.STREAM_CODEC));

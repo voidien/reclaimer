@@ -223,6 +223,7 @@ helper.batteryCapacity=2400.0
 helper.batteryLow=0.1
 helper.blockedRetry=100
 helper.carry=16
+helper.fluidCarry=5000
 helper.collectRate=1.0
 helper.coreCharge=4.0
 helper.coreRange=32.0

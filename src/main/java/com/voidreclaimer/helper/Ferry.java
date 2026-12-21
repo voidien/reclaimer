@@ -39,6 +39,15 @@ public final class Ferry {
         };
     }
 
+    /**
+     * Whether a load at the source takes fluid (the owner's answers of 2026-12-21, rows n1221d-ferry-fluid-*): items come first, and a trip
+     * carries one kind, so only a load that took no items and has nothing aboard; never with {@code helper.fluidCarry} at 0, nor for a
+     * destination known to take none of it (one in a chunk not loaded is not known, and is tried).
+     */
+    public static boolean takesFluid(boolean tookItems, boolean aboard, int fluidCarry, boolean destinationRefuses) {
+        return !tookItems && !aboard && fluidCarry > 0 && !destinationRefuses;
+    }
+
     /** Whether the drone is flying somewhere in this phase (the thrust animation). */
     public static boolean moving(Phase phase) {
         return phase == Phase.TO_SOURCE || phase == Phase.TO_DESTINATION;
