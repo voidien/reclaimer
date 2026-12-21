@@ -887,7 +887,8 @@ public final class Fabricator {
                     queued.made().getHoverName(), queued.plan().runs());
             case TreeOutcome.Refused refused -> Component.translatable(refusalKey(refused.reason(), far, pay));
             case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");
-            case TreeOutcome.Cannot cannot -> cannotText(cannot.why(), far, pay, item -> madeHere(player.level(), player).contains(item));
+            case TreeOutcome.Cannot cannot -> cannotText(cannot.why(), far, pay, item -> madeHere(player.level(), player).contains(item),
+                    item -> MadeBy.route(player.level(), item));
         };
         player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
     }
@@ -906,13 +907,21 @@ public final class Fabricator {
      * is told on the action bar and what the screen's tree panel shows, the same line in both.
      */
     public static Component cannotText(TreePlanner.Result why, boolean far, PayFrom pay, java.util.function.Predicate<String> listed) {
-        return farBodyPays(why, far, pay) ? Component.translatable(FAR_PAY_BODY) : cannotText(why, listed);
+        return cannotText(why, far, pay, listed, item -> java.util.Optional.empty());
+    }
+
+    /** As {@link #cannotText(TreePlanner.Result, boolean, PayFrom, java.util.function.Predicate)}, naming how an unlisted item is made ({@code route}, {@link MadeBy#route}). */
+    public static Component cannotText(TreePlanner.Result why, boolean far, PayFrom pay, java.util.function.Predicate<String> listed,
+                                       java.util.function.Function<String, java.util.Optional<String>> route) {
+        return farBodyPays(why, far, pay) ? Component.translatable(FAR_PAY_BODY) : cannotText(why, listed, route);
     }
 
     /** The line for a tree short of an item a recipe in the Fabricator's list makes, but no saved pattern: the star saves one. */
     public static final String TREE_NO_PATTERN = "message.void_reclaimer.fabricator.tree.no_pattern";
     /** The line for a tree short of an item no recipe in the Fabricator's list makes (Andesite Casing): there is no row to star. */
     public static final String TREE_NOT_MADE = "message.void_reclaimer.fabricator.tree.not_made";
+    /** As {@link #TREE_NOT_MADE}, naming the recipe type that makes it elsewhere ({@link MadeBy}): "Item Application (Create)". */
+    public static final String TREE_MADE_BY = "message.void_reclaimer.fabricator.tree.made_by";
 
     /**
      * The line for a tree short of an item no saved pattern makes: how to save one when a recipe in the list makes it ({@code listed}), or
@@ -944,8 +953,20 @@ public final class Fabricator {
      * recipe in the Fabricator's list makes an item ({@link #madeHere}), for the line of a tree short of one.
      */
     public static Component cannotText(TreePlanner.Result why, java.util.function.Predicate<String> listed) {
+        return cannotText(why, listed, item -> java.util.Optional.empty());
+    }
+
+    /**
+     * As {@link #cannotText(TreePlanner.Result, java.util.function.Predicate)}; a tree short of an item no listed recipe makes names the way
+     * it is made elsewhere when {@code route} knows one ({@link #TREE_MADE_BY}; n1220c-idea-planner-recipe-type).
+     */
+    public static Component cannotText(TreePlanner.Result why, java.util.function.Predicate<String> listed,
+                                       java.util.function.Function<String, java.util.Optional<String>> route) {
         return switch (why) {
-            case TreePlanner.Result.NoPattern none -> Component.translatable(noPatternKey(listed.test(none.item())), itemName(none.item()), none.missing());
+            case TreePlanner.Result.NoPattern none -> listed.test(none.item())
+                    ? Component.translatable(TREE_NO_PATTERN, itemName(none.item()), none.missing())
+                    : route.apply(none.item()).<Component>map(way -> Component.translatable(TREE_MADE_BY, itemName(none.item()), none.missing(), way))
+                            .orElseGet(() -> Component.translatable(TREE_NOT_MADE, itemName(none.item()), none.missing()));
             case TreePlanner.Result.Cycle loop -> Component.translatable("message.void_reclaimer.fabricator.tree.cycle", itemName(loop.item()));
             case TreePlanner.Result.TooBig big -> Component.translatable("message.void_reclaimer.fabricator.tree.too_big", TreeRecipes.MOST_RUNS);
             case TreePlanner.Result.BadRequest bad -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
