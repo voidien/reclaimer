@@ -8,4 +8,4 @@
 - Not seen in a client: the guard refuses a client while the main session's runs; `debug flight` standing still on ruined Earth should now read "Moving at 0.0 b/s".
 
 ### Decisions pending (for the owner)
-- None: a debug readout's source (tools and debug aids are decided alone).
+- Decided alone, yours to undo (row `n1220d-da-flight-speed-source`): `debug flight`'s speed reads the client's last move (`getKnownMovement`), the server's own speed only for a body held in a ship's frame.
