@@ -16,6 +16,8 @@ Every step below is a file a real block needed (see the Docking Clamp, commit 46
 6. `ModRecipeProvider`: a Replicator recipe, with a milestone and a placeholder price noted in the progress file.
 7. `ModLangProvider`: the name, every message, and a line in `addReplicatorDescriptions` (`RecipeDescriptionTest` fails without it).
 8. Run `./gradlew runData` and commit `src/generated`.
+   A block with no recipe, Replicator row or loot table (a fluid's block, one that only appears) needs a line in `docs/wiki/sources.txt` saying how a
+   player gets it; `python3 tools/test_mod_wiki.py` checks it in seconds, `tools/verify.sh` only at the end of a ship.
 
 **Art:** placeholder textures are allowed: add them to `docs/art/ASSETS.md` with `python3 tools/art/asset_list.py`.
 
