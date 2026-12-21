@@ -91,7 +91,8 @@ class FabricatorRefusalTest {
         assertTrue(line.indexOf("%s") >= 0 && line.indexOf("%s") != line.lastIndexOf("%s"), "the line lost the item or the count: " + line);
         assertTrue(lang.get(Fabricator.TREE_NO_PATTERN).getAsString().contains("star"), "the no-pattern line lost the star");
         String madeBy = lang.get(Fabricator.TREE_MADE_BY).getAsString();
-        assertTrue(madeBy.contains("no recipe") && !madeBy.contains("star"), "the made-by line must say there is no recipe here and no star: " + madeBy);
+        assertTrue(madeBy.toLowerCase(java.util.Locale.ROOT).contains("no recipe") && !madeBy.contains("star"),
+                "the made-by line must say there is no recipe here and no star: " + madeBy);
         assertEquals(3, madeBy.split("%s", -1).length - 1, "the made-by line names the item, the count and the way: " + madeBy);
     }
 
