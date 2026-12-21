@@ -71,7 +71,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
     private PlayState playLayer(int index, AnimationState<BodyAnimatable> state) {
         Entity entity = state.getData(DataTickets.ENTITY);
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        if (!(entity instanceof LivingEntity wearer) || frame == null || frame.spec() == null || BodyRenderer.exploding()) {
+        if (!(entity instanceof LivingEntity wearer) || frame == null || frame.spec() == null || BodyRenderer.holdsStill()) {
             return PlayState.STOP;
         }
         BodyLook.Pose pose = pose(wearer);
@@ -91,7 +91,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             return PlayState.STOP;
         }
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        if (frame == null || BodyRenderer.exploding()) {
+        if (frame == null || BodyRenderer.holdsStill()) {
             return PlayState.STOP;
         }
         BodyLook.Pose pose = pose(wearer);

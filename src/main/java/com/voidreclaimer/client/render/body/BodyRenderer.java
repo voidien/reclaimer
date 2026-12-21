@@ -56,6 +56,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     /** How far sections are spread for the next draws, 0 to 1; only the assembly view sets it, round its own draw. */
     private static float explode;
     private static boolean posed;
+    private static boolean still;
     private static boolean showWear;
     private static boolean mirrored;
     @Nullable
@@ -240,9 +241,14 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         explode = amount;
     }
 
-    /** Whether the body is spread: it then holds still. */
-    static boolean exploding() {
-        return explode > 0f;
+    /** Holds every body in its rest pose, playing no animation, until it is let go ({@code /vrphoto still}, for a picture that is the same every time). */
+    public static void setStill(boolean on) {
+        still = on;
+    }
+
+    /** Whether bodies play no animation now: held still for a picture, or spread apart. */
+    static boolean holdsStill() {
+        return still || explode > 0f;
     }
 
     /**
