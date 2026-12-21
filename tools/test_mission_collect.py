@@ -1261,6 +1261,9 @@ class Cost(unittest.TestCase):
         self.assertEqual(self.cost_of([record])["usd"], 4 + 20 + 0.2 + 5 + 8)
         sonnet = dict(record, message=dict(record["message"], model="claude-sonnet-5-5"))
         self.assertEqual(self.cost_of([sonnet])["usd"], (4 + 20 + 0.2 + 5 + 8) / 2)
+        for model, usd in (("claude-opus-5-6", 4 + 20 + 0.2 + 5 + 8), ("claude-sonnet-5-6", (4 + 20 + 0.2 + 5 + 8) / 2)):  # same prices as 5.5
+            out = self.cost_of([dict(record, message=dict(record["message"], model=model))])
+            self.assertEqual((out["usd"], out["unpriced"]), (usd, []), model)
 
     def test_haiku_5_5_and_fable_5_2_have_their_list_prices_and_older_ones_are_not_guessed(self):
         haiku, fable = self.prices["models"]["haiku"], self.prices["models"]["fable"]
