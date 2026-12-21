@@ -50,11 +50,12 @@ proc_locks=${VR_HEAVY_PROC_LOCKS:-/proc/locks}
 # test_quick_wait.py runs quick.sh in its own temp folder beside stand-ins for xt.py and ImageMagick; no game, display or Gradle (2026-12-16).
 # test_found_scripts.py is pure but for a temp folder of its own and reading the repo's scripts and docs (2026-12-18).
 # test_ab_swap.py works in its own temp git repository with stand-ins for quick.sh and perf-sweep.sh; no game, display or Gradle (2026-12-18).
+# test_pace.py reads made-up recipes and one small sample file; no jars, game or Gradle (2026-12-20).
 # A new tool test is heavy until it is read and added here.
 LIGHT_TOOL_TESTS="test_ab_swap.py test_bench_report.py test_ci_due.py test_ci_post.py test_ci_lanes.sh test_ci_reset.py test_client_probe.sh test_config_stale_check.py
 test_datagen_cache.py test_fault.py test_found_scripts.py test_fresh_world.py test_gametest.sh test_heavy.sh test_ideas_built.py test_install_mods.sh
 test_check_held.py test_check_pick.py test_known_issues.py test_lagproxy.py test_land.sh test_light.sh test_long_lines.py test_look_lib.sh test_look_regress.py test_mission_collect.py test_mission_server.py
-test_mission_look.py test_mission_phone_width.py test_mission_sections.py test_mod_wiki.py test_mission_summaries.py test_mission_timeline.py test_mods_refusals.py test_parked_report.py test_perf_ab.py test_plan_progress.py test_playtest_report.py test_progress_fold.py
+test_mission_look.py test_mission_phone_width.py test_mission_sections.py test_mod_wiki.py test_mission_summaries.py test_mission_timeline.py test_mods_refusals.py test_pace.py test_parked_report.py test_perf_ab.py test_plan_progress.py test_playtest_report.py test_progress_fold.py
 test_progression.py test_pseudo_locale.py test_quick_gui.py test_quick_idle.py test_quick_wait.py test_reachability.py test_region_stats.py test_restart_batch.sh test_run_log.py
 test_ship.sh test_spots_first.sh test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"
 
