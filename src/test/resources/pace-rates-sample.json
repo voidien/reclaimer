@@ -1,0 +1,41 @@
+{
+  "source": "/void_reclaimer debug pace",
+  "seconds": 120.0,
+  "real_seconds": 90.0,
+  "dust_per_minute": {
+    "void_reclaimer:metallic": 30.0
+  },
+  "items_per_minute": {
+    "minecraft:raw_iron": 12.0
+  },
+  "blocks_per_minute": {
+    "void_reclaimer:asteroid_ice": 0.5,
+    "void_reclaimer:asteroid_silicate": 1.0
+  },
+  "dust": {
+    "void_reclaimer:metallic": 60.0
+  },
+  "items": {
+    "minecraft:raw_iron": 24
+  },
+  "blocks": {
+    "void_reclaimer:asteroid_ice": 1,
+    "void_reclaimer:asteroid_silicate": 2
+  },
+  "laps": [
+    {
+      "label": "first",
+      "at_seconds": 60.0,
+      "seconds": 60.0,
+      "dust_per_minute": {
+        "void_reclaimer:metallic": 20.0
+      },
+      "items_per_minute": {
+        "minecraft:raw_iron": 20.0
+      },
+      "blocks_per_minute": {
+        "void_reclaimer:asteroid_silicate": 1.0
+      }
+    }
+  ]
+}

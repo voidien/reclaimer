@@ -190,7 +190,7 @@ Find its schematic in a wreck
 
 ### Starship (locked in survival)
 
-Reach Expansion, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
+Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
