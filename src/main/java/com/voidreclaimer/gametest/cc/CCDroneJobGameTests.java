@@ -172,7 +172,11 @@ public final class CCDroneJobGameTests {
             Map<String, Object> unread = only(lua.getDrones(pad), id);
             helper.assertTrue("gone_mod:sludge".equals(unread.get("fluid")) && Integer.valueOf(700).equals(unread.get("fluidAmount")),
                     "a fluid from a gone mod reads as: " + unread);
+            String wetBusy = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(wetBusy != null && wetBusy.contains("carrying") && near.links().collecting(), "a drone with fluid aboard keeps its job: " + wetBusy);
             near.setFluidTag(null);
+            String mixed = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), tankAt.getX(), tankAt.getY(), tankAt.getZ()));
+            helper.assertTrue(mixed != null && mixed.contains("nothing can move") && near.links().collecting(), "a ferry from a chest to a Dust Tank is refused: " + mixed);
 
             near.setCarried(new ItemStack(Items.COBBLESTONE, 3));
             String busy = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));

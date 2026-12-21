@@ -2,22 +2,35 @@ package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.dust.DustSources;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -106,6 +119,71 @@ public final class HelperFluidFerryGameTests {
                     })
                     .thenSucceed();
         });
+    }
+
+    private static HelperLinks sneakUse(ServerLevel level, ServerPlayer player, ItemStack item, BlockPos on) {
+        item.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, item, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
+        return HelperDroneItem.links(item);
+    }
+
+    /**
+     * A player links a ferry to tanks by hand (the first links took only inventories, so no tank could be linked): a fluid tank as source
+     * and as destination; a Dust Tank after another makes the first the source, and the drone then carries its dust over, its kind kept. A
+     * chest and a tank share nothing and are refused, and a miner is refused a tank.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void sneakUseLinksAFerryBetweenTanksAndItCarriesTheirDust(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_595_000, Y, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
+            ServerLevel level = player.serverLevel();
+            removeDrones(level, pos);
+            BlockPos dustA = pos, dustB = pos.east(6), water = pos.south(2), chest = pos.north(2);
+            fresh(level, dustA, ModBlocks.DUST_TANK.get().defaultBlockState());
+            fresh(level, dustB, ModBlocks.DUST_TANK.get().defaultBlockState());
+            fresh(level, water, com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState());
+            fresh(level, chest, Blocks.CHEST.defaultBlockState());
+            player.setShiftKeyDown(true);
+
+            ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, item);
+            HelperLinks links = sneakUse(level, player, item, water);
+            helper.assertTrue(links.source().equals(Optional.of(water)) && links.destination().isEmpty(), "a fluid tank as the source: " + links);
+            links = sneakUse(level, player, item, chest);
+            helper.assertTrue(links.source().equals(Optional.of(water)) && links.destination().isEmpty(), "a chest was taken as a fluid tank's destination: " + links);
+            links = sneakUse(level, player, item, dustB);
+            helper.assertTrue(links.complete() && links.destination().equals(Optional.of(dustB)), "a Dust Tank as a fluid tank's destination: " + links);
+
+            item.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withMine(pos.west(3)).madeIn(level.dimension()));
+            links = sneakUse(level, player, item, water);
+            helper.assertTrue(links.mining() && links.destination().isEmpty(), "a miner was sent to a fluid tank: " + links);
+
+            item.remove(ModDataComponents.HELPER_LINKS.get());
+            links = sneakUse(level, player, item, dustA);
+            helper.assertTrue(links.source().isEmpty() && links.destination().equals(Optional.of(dustA)), "the first Dust Tank is a collector's: " + links);
+            links = sneakUse(level, player, item, dustB);
+            helper.assertTrue(links.source().equals(Optional.of(dustA)) && links.destination().equals(Optional.of(dustB)), "a second Dust Tank did not make a ferry: " + links);
+
+            helper.assertTrue(level.getCapability(DustSources.BLOCK, dustA, null).give(Map.of(DustKinds.CARBON, 30f), false), "the first Dust Tank took no dust");
+            HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(3)).add(0, 2, 0), links, null);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(dust(level, dustB) >= 29.99f, "the second Dust Tank holds " + dust(level, dustB) + " of 30 Carbon Dust"))
+                    .thenExecute(() -> {
+                        float left = dust(level, dustA);
+                        player.setShiftKeyDown(false);
+                        removeDrones(level, pos);
+                        for (BlockPos at : List.of(dustA, dustB, water, chest)) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        TestPlayers.remove(player);
+                        helper.assertTrue(left < 0.01f, "the first Dust Tank kept " + left);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static float dust(ServerLevel level, BlockPos pos) {
+        return level.getCapability(DustSources.BLOCK, pos, null).held().get(DustKinds.CARBON);
     }
 
     /**

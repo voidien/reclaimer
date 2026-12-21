@@ -62,9 +62,14 @@ public final class DroneJobs {
                 : Optional.of("the drone belongs to another player: only its owner's pads give it jobs");
     }
 
-    /** A ferry: it takes from the inventory at {@code source} to the one at {@code destination}. */
+    /**
+     * A ferry: it takes items from the inventory at {@code source} to the one at {@code destination}, or fluid between two blocks that hold
+     * fluid, a Dust Tank's dust with it.
+     */
     public static Optional<String> ferry(ServerLevel level, HelperDrone drone, BlockPos source, BlockPos destination) {
-        Optional<String> no = busy(drone).or(() -> notInventory(level, source, "source")).or(() -> notInventory(level, destination, "destination"));
+        Optional<String> no = busy(drone).or(() -> holdsNothing(level, source, "source")).or(() -> holdsNothing(level, destination, "destination"))
+                .or(() -> Goods.at(level, source).shares(Goods.at(level, destination)) ? Optional.empty()
+                        : Optional.of("nothing can move from " + source.toShortString() + " to " + destination.toShortString() + ": one holds items, the other fluid or dust"));
         if (no.isEmpty()) {
             drone.assign(new HelperLinks(Optional.of(source.immutable()), Optional.of(destination.immutable())));
         }
@@ -141,8 +146,13 @@ public final class DroneJobs {
 
     /** A drone that carries something, or holds dust, keeps its job until it has delivered it, or has it cleared: a new job would strand the load. */
     private static Optional<String> busy(HelperDrone drone) {
-        boolean loaded = !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f;
+        boolean loaded = !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.fluidTag() != null || drone.tank().total() > 0f;
         return loaded ? Optional.of("the drone is carrying something: let it deliver first, or clear its job") : Optional.empty();
+    }
+
+    private static Optional<String> holdsNothing(ServerLevel level, BlockPos pos, String what) {
+        return Goods.at(level, pos).none()
+                ? Optional.of("no inventory or tank at the " + what + " " + pos.toShortString() + " (or its chunk is not loaded)") : Optional.empty();
     }
 
     private static Optional<String> notInventory(ServerLevel level, BlockPos pos, String what) {
