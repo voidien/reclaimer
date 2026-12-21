@@ -184,7 +184,9 @@ public final class StationChunks {
             if (!row.dimension().equals(level.dimension())) {
                 continue;
             }
-            HelperLinks links = row.links();
+            // A loaded drone knows the ship each link was made on: a gone ship's plot goes to another ship, and a link names no block of that one.
+            HelperDrone loaded = level.getEntity(row.drone()) instanceof HelperDrone drone ? drone : null;
+            HelperLinks links = loaded == null ? row.links() : loaded.linksWithShips();
             BlockPos destination = links.destination().orElse(null);
             if (!KeptDrones.atStation(destination, destination == null ? null : shipOf(level, links, destination), coreShip, coreChunk)) {
                 continue;
@@ -195,15 +197,21 @@ public final class StationChunks {
                 continue;
             }
             // A loaded drone is where it is now; an unloaded one where the index last saw it, a chunk behind at most.
-            Vec3 at = level.getEntity(row.drone()) instanceof HelperDrone drone ? drone.position() : row.place();
+            Vec3 at = loaded != null ? loaded.position() : row.place();
             // A point aboard a ship (a rock fragment, say) is held where the ship is in the world, never by its plot chunk; one whose
             // ship is not loaded, or gone, holds no chunk, and the drone costs its own chunk alone.
-            Long point = links.collect().or(links::mine).map(spot -> Ships.worldCentre(level, spot))
+            Long point = links.collect().or(links::mine).filter(spot -> onItsShip(level, links, spot)).map(spot -> Ships.worldCentre(level, spot))
                     .map(spot -> ChunkPos.asLong(SectionPos.blockToSectionCoord(spot.x), SectionPos.blockToSectionCoord(spot.z))).orElse(null);
             drones.add(new KeptDrones.Drone(row.drone(), ChunkPos.asLong(SectionPos.blockToSectionCoord(at.x), SectionPos.blockToSectionCoord(at.z)),
                     point, at.distanceToSqr(core)));
         }
         return drones;
+    }
+
+    /** Whether the ship at a link's block now is the one the link was made on; true in the world, and where no ship was kept. Reads no chunk. */
+    private static boolean onItsShip(ServerLevel level, HelperLinks links, BlockPos pos) {
+        UUID saved = links.ships().get(pos);
+        return saved == null || Ships.sameShipAt(level, pos, saved);
     }
 
     /** The ship a link's block is on: the one the drone saved for it, else the one there now; null in the world. Reads no chunk. */

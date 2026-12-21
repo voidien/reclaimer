@@ -14,8 +14,10 @@ import com.voidreclaimer.station.StationChunks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -204,7 +206,8 @@ public final class StationDronesGameTests {
 
     /**
      * A drone whose point is aboard a ship (a rock fragment, say), a chunk off its Cored station: the core holds the chunk the ship is in,
-     * in the world, and never a chunk of the plots, Sable's own (station-drones-plot-point). A collect point stands in for a mine point (one
+     * in the world, and never a chunk of the plots, Sable's own (station-drones-plot-point); none when the plot has gone to another ship
+     * (station-drones-reused-plot). A collect point stands in for a mine point (one
      * code path for both), so no miner digs the little deck while the test looks.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
@@ -222,6 +225,7 @@ public final class StationDronesGameTests {
             HeldDecks.Deck deck = HeldDecks.build(space, at, 1, new Quaterniond(), (level, top) -> {});
             BlockPos point = BlockPos.containing(deck.top()).below();
             HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4).above(3)), HelperLinks.EMPTY.withCollect(point).withDestination(chest), null);
+            AtomicReference<HelperDrone> stale = new AtomicReference<>();
             helper.startSequence().thenExecuteAfter(5, () -> {
                 try {
                     helper.assertTrue(!deck.ship().isRemoved(), "the deck ship is gone before the look");
@@ -235,10 +239,23 @@ public final class StationDronesGameTests {
                     helper.assertTrue(held.equals(LongSet.of(chunk(pos), shipChunk)), "the station holds " + held + ", not its own chunk "
                             + chunk(pos) + " and the ship's in the world " + shipChunk + " (the point's plot chunk is "
                             + ChunkPos.asLong(point) + ")");
+                    // The same point, linked on a ship that is gone and whose plot this deck was given: no chunk of the deck's is held for it.
+                    removeDrones(space, pos);
+                    DroneIndex.forget(space.getServer(), drone.getUUID(), Long.MAX_VALUE);
+                    stale.set(HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(4).above(3)), HelperLinks.EMPTY.withCollect(point).withDestination(chest)
+                            .withShips(Map.of(point, UUID.randomUUID())), null));
+                    StationChunks.tickCore(space, pos, station);
+                    helper.assertTrue(StationChunks.keptDrones(space, station).equals(Set.of(stale.get().getUUID())), "the station keeps "
+                            + StationChunks.keptDrones(space, station) + ", not its drone " + stale.get().getUUID());
+                    helper.assertTrue(StationChunks.held(space, station).equals(LongSet.of(chunk(pos))), "for a drone whose ship is gone the station holds "
+                            + StationChunks.held(space, station) + ", not its own chunk " + chunk(pos) + " alone (the ship given the plot is in " + shipChunk + ")");
                 } finally {
                     removeDrones(space, pos);
                     // A discard keeps the index row, and its point's plot is another ship's once the deck is gone.
                     DroneIndex.forget(space.getServer(), drone.getUUID(), Long.MAX_VALUE);
+                    if (stale.get() != null) {
+                        DroneIndex.forget(space.getServer(), stale.get().getUUID(), Long.MAX_VALUE);
+                    }
                     if (!deck.ship().isRemoved()) {
                         deck.remove(space);
                     }
