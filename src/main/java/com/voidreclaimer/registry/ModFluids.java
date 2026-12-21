@@ -1,7 +1,9 @@
 package com.voidreclaimer.registry;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.machine.FluidTouch;
 import com.voidreclaimer.machine.PouredFluid;
+import com.voidreclaimer.machine.PouredFluidBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -43,17 +45,17 @@ public final class ModFluids {
 
     public static final List<Entry> ALL = new ArrayList<>();
 
-    public static final Entry PURIFIED_WATER = fluid("purified_water", "Purified Water", 0xFFA8DCFF, 1000, 1000, 0);
-    public static final Entry OXYGEN_GAS = fluid("oxygen_gas", "Oxygen Gas", 0xFFB4C8FF, -1000, 200, 0);
-    public static final Entry HYDROGEN_GAS = fluid("hydrogen_gas", "Hydrogen Gas", 0xFFFFC8C8, -1000, 200, 0);
-    public static final Entry NEBULITE_PROPELLANT = fluid("nebulite_propellant", "Nebulite Propellant", 0xFFFF9638, 900, 1500, 8);
-    public static final Entry COOLANT_FLUID = fluid("coolant_fluid", "Coolant Fluid", 0xFF78DCE6, 1100, 1200, 0);
-    public static final Entry LIQUID_SILICON = fluid("liquid_silicon", "Liquid Silicon", 0xFFD0D8EE, 2600, 4000, 10);
-    public static final Entry BIO_NUTRIENT_SLURRY = fluid("bio_nutrient_slurry", "Bio-Nutrient Slurry", 0xFF6FA83A, 1300, 2500, 0);
+    public static final Entry PURIFIED_WATER = fluid("purified_water", "Purified Water", 0xFFA8DCFF, 1000, 1000, 0, FluidTouch.NONE, false);
+    public static final Entry OXYGEN_GAS = fluid("oxygen_gas", "Oxygen Gas", 0xFFB4C8FF, -1000, 200, 0, FluidTouch.NONE, false);
+    public static final Entry HYDROGEN_GAS = fluid("hydrogen_gas", "Hydrogen Gas", 0xFFFFC8C8, -1000, 200, 0, FluidTouch.NONE, false);
+    public static final Entry NEBULITE_PROPELLANT = fluid("nebulite_propellant", "Nebulite Propellant", 0xFFFF9638, 900, 1500, 8, FluidTouch.NONE, true);
+    public static final Entry COOLANT_FLUID = fluid("coolant_fluid", "Coolant Fluid", 0xFF78DCE6, 1100, 1200, 0, FluidTouch.CHILLS, false);
+    public static final Entry LIQUID_SILICON = fluid("liquid_silicon", "Liquid Silicon", 0xFFD0D8EE, 2600, 4000, 10, FluidTouch.BURNS, false);
+    public static final Entry BIO_NUTRIENT_SLURRY = fluid("bio_nutrient_slurry", "Bio-Nutrient Slurry", 0xFF6FA83A, 1300, 2500, 0, FluidTouch.SLOWS, false);
 
     private ModFluids() {}
 
-    private static Entry fluid(String id, String name, int tint, int density, int viscosity, int light) {
+    private static Entry fluid(String id, String name, int tint, int density, int viscosity, int light, FluidTouch touch, boolean ignites) {
         DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register(id, () -> new FluidType(FluidType.Properties.create()
                 .descriptionId("fluid_type." + VoidReclaimer.MOD_ID + "." + id)
                 .density(density).viscosity(viscosity).lightLevel(light)
@@ -62,9 +64,9 @@ public final class ModFluids {
         Supplier<Fluid> flowing = DeferredHolder.create(ResourceKey.create(Registries.FLUID, VoidReclaimer.id(id + "_flowing")));
         Supplier<Item> bucketSupplier = () -> BucketHolder.get(id);
         // Water's block, with the fluid's own light: no loot, no item, replaceable, no collision (Blocks.WATER).
-        DeferredBlock<LiquidBlock> block = ModBlocks.BLOCKS.register(id, () -> new LiquidBlock((FlowingFluid) source.get(),
+        DeferredBlock<LiquidBlock> block = ModBlocks.BLOCKS.register(id, () -> new PouredFluidBlock((FlowingFluid) source.get(),
                 BlockBehaviour.Properties.of().mapColor(MapColor.WATER).replaceable().noCollission().strength(100.0F)
-                        .pushReaction(PushReaction.DESTROY).noLootTable().liquid().sound(SoundType.EMPTY).lightLevel(state -> light)));
+                        .pushReaction(PushReaction.DESTROY).noLootTable().liquid().sound(SoundType.EMPTY).lightLevel(state -> light), touch, ignites));
         FLUIDS.register(id, () -> new PouredFluid.Source(properties(type, source, flowing, bucketSupplier, block)));
         FLUIDS.register(id + "_flowing", () -> new PouredFluid.Flowing(properties(type, source, flowing, bucketSupplier, block)));
         DeferredItem<BucketItem> bucket = ModItems.ITEMS.register(id + "_bucket",
