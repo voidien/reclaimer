@@ -74,7 +74,7 @@ public final class DebugLook {
     /**
      * A bare {@code debug look} (the owner's "Build it" of 2026-11-25, row n1125d-debug-look-read-only): asks the player's client to say
      * what its crosshair is on, how far, and whether the active tool reaches, without turning the view or taking the controls. The look
-     * with a point owns the view for about a second and cannot turn a held body all the way.
+     * with a point owns the view for about a second, a held body's too (its hold's look, held-look-turn).
      */
     public static int report(CommandSourceStack source, ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new DebugLookPayload(0, 0, 0, false));
