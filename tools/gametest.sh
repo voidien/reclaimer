@@ -15,6 +15,9 @@
 #                                          their first 20, so a test that needs a chunk within so many ticks fails every time, and not
 #                                          one run in fifty. VR_CHUNK_DELAY=20 does the same,
 #                                          and reaches tools/restart-test.sh.
+#   tools/gametest.sh --entity-delay 150 main  a world chunk's block entities don't tick for their first 150 ticks, as a forced chunk's
+#                                          whose entities still load on the IO worker (a busy runner): a test that needs a block entity
+#                                          to tick in a chunk it did not wait for (TestAreas.whenBlocksTick) fails. VR_ENTITY_DELAY=150 too.
 #   tools/gametest.sh --chunk-saves main   real chunk saves and a real stop, as CI runs both suites (-PgametestChunkSaves), with this
 #                                          script's cleanup of what a run leaves behind: a bare ./gradlew run with saves keeps the last
 #                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
@@ -39,6 +42,7 @@ set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
+edelay=${VR_ENTITY_DELAY:-}
 saves=${VR_CHUNK_SAVES:-}
 lane=${VR_LANE:-}
 shuffle=${VR_SHUFFLE:-}
@@ -46,6 +50,7 @@ while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
+    --entity-delay) edelay=${2:?an entity delay, in ticks}; shift 2 ;;
     --chunk-saves) saves=1; shift ;;
     --lane) lane=${2:?a lane, N/M}; shift 2 ;;
     --shuffle) shuffle=${2:?a seed, a whole number, or new}; shift 2 ;;
@@ -145,6 +150,7 @@ args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
+[ -n "$edelay" ] && args+=(-PgametestEntityDelay="$edelay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
 [ -n "$lane" ] && args+=(-PgametestLane="$lane")
 # The console shows INFO and up since 2026-12-01; VR_DEBUG_LOG=1 brings the DEBUG lines back into this run's log (build.gradle, -PdebugLog).
