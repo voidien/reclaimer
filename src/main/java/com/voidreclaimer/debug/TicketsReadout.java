@@ -1,11 +1,13 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.core.AwayLedger;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.ShipTickets;
+import com.voidreclaimer.station.KeptDrones;
 import com.voidreclaimer.station.StationChunks;
 import com.voidreclaimer.station.StationHeart;
 import com.voidreclaimer.station.StationList;
@@ -29,7 +31,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  *
  * <p>Two kinds: the station chunk tickets ({@code void_reclaimer:station}, {@link StationChunks}, saved by NeoForge), each station's chunks
  * and whether a loaded Station Core with its id keeps them (a station no loaded core has is let go after {@link StationChunks#MISSES}
- * checks); and Sable's holds on ships ({@code void_reclaimer:hold}, {@link ShipTickets}, saved by Sable), each ship and who holds it: a
+ * checks), with how many of its helper drones it keeps working and which did not fit under the cap; and Sable's holds on ships ({@code void_reclaimer:hold}, {@link ShipTickets}, saved by Sable), each ship and who holds it: a
  * station heart, a Relay (on the relay list; standing or not), the Uplink Seat of a player's link (online, or away in the ledger), or
  * nobody known (a gone block's id, or a test's).
  */
@@ -45,6 +47,7 @@ public final class TicketsReadout {
         lines.add("Station chunk tickets in " + dimension + ": " + count(stations.size(), "station") + ", " + count(chunks, "chunk"));
         for (UUID station : stations) {
             lines.add("  " + stationLine(level, station));
+            dronesLine(level, station).ifPresent(line -> lines.add("    " + line));
         }
         List<ShipTickets.Held> ships = new ArrayList<>(ShipTickets.all(level));
         ships.sort(Comparator.comparing(ShipTickets.Held::ship));
@@ -66,6 +69,22 @@ public final class TicketsReadout {
                 .orElse("no loaded Station Core has this id: missed " + StationChunks.missedChecks(level, station) + " of " + StationChunks.MISSES
                         + " checks before it is let go");
         return name + " (" + shortId(station) + "): " + count(held.size(), "chunk") + " (" + where + "); " + owner;
+    }
+
+    /** How many of its helper drones a station keeps working, and which did not fit under the cap; empty for a station with none. */
+    private static Optional<String> dronesLine(ServerLevel level, UUID station) {
+        int kept = StationChunks.keptDrones(level, station).size();
+        List<KeptDrones.Drone> leftOut = StationChunks.leftOut(level, station);
+        if (kept + leftOut.size() == 0) {
+            return Optional.empty();
+        }
+        String line = "keeps " + kept + " of " + count(kept + leftOut.size(), "drone") + " working, cap " + Config.STATION_LOADED_CHUNKS.get()
+                + " (station.loadedChunks)";
+        if (leftOut.isEmpty()) {
+            return Optional.of(line);
+        }
+        return Optional.of(line + "; left out: " + leftOut.stream().sorted(Comparator.comparing((KeptDrones.Drone drone) -> drone.id().toString()))
+                .map(drone -> shortId(drone.id()) + " (needs " + count(drone.cost(), "chunk") + ")").collect(Collectors.joining(", ")));
     }
 
     /** Who {@code holder} is, as far as the server knows now: a station heart, a Relay, a linked Uplink Seat, or nobody known. */
