@@ -176,6 +176,36 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return tab == bodyTab ? bodyPanel.debugRegions() : List.of();
     }
 
+    /**
+     * The clicks the Replicator draws itself on its recipe tabs (gui-slots-stars): each job's cancel "x" with what the job makes, and
+     * under a search the lines naming another category with matches, which open it.
+     */
+    @Override
+    public List<com.voidreclaimer.debug.GuiLayout.Rect> debugSpots() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || tab >= categoryTabs) {
+            return List.of();
+        }
+        ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+        List<com.voidreclaimer.debug.GuiLayout.Rect> spots = new ArrayList<>();
+        int x = left + zones.listX();
+        int y = top + zones.listTop();
+        List<SearchElsewhere.Line> elsewhere = elsewhere(data, recipesForTab(data).size());
+        int[] widths = elsewhereWidths(elsewhere);
+        for (int i = 0; i < elsewhere.size(); i++) {
+            spots.add(new com.voidreclaimer.debug.GuiLayout.Rect(elsewhereText(elsewhere.get(i)).getString(), x + 6, y + elsewhere.get(i).y(), widths[i],
+                    SearchElsewhere.LINE + 1));
+        }
+        int queueX = left + zones.rightX() + 4;
+        int width = zones.rightWidth() - 8;
+        for (int i = 0; i < data.jobs().size(); i++) {
+            ItemStack result = data.jobs().get(i).result();
+            String made = result.isEmpty() ? "?" : result.getCount() + " " + result.getHoverName().getString();
+            spots.add(new com.voidreclaimer.debug.GuiLayout.Rect("cancel job " + i + ": " + made, queueX + width - 10, top + 54 + i * 18 + 2, 10, 12));
+        }
+        return spots;
+    }
+
     /** Which tab the screen opens on: the first recipe tab, the Codex at its Journal, the Codex where it was last, or the Body tab. */
     public enum Start { RECIPES, JOURNAL, CODEX, BODY }
 

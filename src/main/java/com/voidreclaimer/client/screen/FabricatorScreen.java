@@ -1579,4 +1579,43 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         return rects;
     }
+
+    /**
+     * The clicks inside the list (gui-slots-stars): each shown row's star, on when the recipe is a saved pattern, with the row's name; and
+     * in the Storage tab each shown cell with what it holds, which a click takes from.
+     */
+    @Override
+    public List<GuiLayout.Rect> debugSpots() {
+        List<GuiLayout.Rect> spots = new ArrayList<>();
+        int x = leftPos + LIST_X;
+        int y = topPos + LIST_Y;
+        if (!gridOn && !storageOn && !treeOn && !keepOn && !ordersOn && minecraft != null && minecraft.level != null) {
+            int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
+            for (int i = scroll; i < Math.min(shown.size(), scroll + ROWS); i++) {
+                RecipeHolder<?> holder = shown.get(i);
+                String name = holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName().getString();
+                spots.add(new GuiLayout.Rect(com.voidreclaimer.debug.GuiSlots.star(savedIds.contains(holder.id()), name),
+                        x + rowWidth - STAR_WIDTH, y + (i - scroll) * ROW, STAR_WIDTH, ROW));
+            }
+        }
+        if (storageOn && !keepOn) {
+            for (int cell = 0; cell < ROWS * STORAGE_COLUMNS; cell++) {
+                int index = storageScroll * STORAGE_COLUMNS + cell;
+                if (index >= storageShown.size()) {
+                    break;
+                }
+                StorageView.Entry entry = storageShown.get(index);
+                spots.add(new GuiLayout.Rect("storage " + index + ": " + com.voidreclaimer.debug.GuiSlots.contents(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.stack().getItem()).toString(), (int) Math.min(Integer.MAX_VALUE, entry.count())),
+                        x + 1 + (cell % STORAGE_COLUMNS) * ROW, y + (cell / STORAGE_COLUMNS) * ROW, ROW, ROW));
+            }
+        }
+        return spots;
+    }
+
+    /** The block's slots are its output; the body's are the player inventory. */
+    @Override
+    public String debugSlotGroup(Slot slot) {
+        return slot.index < FabricatorBlockEntity.OUTPUT_SLOTS ? "output" : null;
+    }
 }
