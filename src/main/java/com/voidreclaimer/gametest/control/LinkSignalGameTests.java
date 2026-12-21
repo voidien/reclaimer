@@ -83,11 +83,17 @@ public final class LinkSignalGameTests {
             ServerLevel level = player.serverLevel();
             ChunkPos far = new ChunkPos(BlockPos.containing(pos.getX() + distance, pos.getY(), pos.getZ()));
             level.setChunkForced(far.x, far.z, true);
-            UUID id = shell(player);
-            seat(level, pos).connect(player, id);
+            UUID[] id = new UUID[1];
+            // The far chunk loaded first: a shell put back there before it loads is out of sight, so finish() can't discard it, and a
+            // run with chunk saves keeps it on the disk for a later test there to find (red main on d9d4811b6).
             helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(level.areEntitiesLoaded(far.toLong()), "the far chunk did not load"))
+                    .thenExecute(() -> {
+                        id[0] = shell(player);
+                        seat(level, pos).connect(player, id[0]);
+                    })
                     .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "the seat made no link"))
-                    .thenExecute(() -> test.accept(player, id));
+                    .thenExecute(() -> test.accept(player, id[0]));
         });
     }
 
@@ -291,14 +297,25 @@ public final class LinkSignalGameTests {
             double beyond = Config.LINK_SEAT_RANGE.get() + 200.0;
             ChunkPos far = new ChunkPos(BlockPos.containing(pos.getX() + beyond, pos.getY(), pos.getZ()));
             level.setChunkForced(far.x, far.z, true);
-            UUID id = shell(player);
-            helper.assertTrue(Links.link(player, (BodyHost) level.getEntity(id)) == Links.Result.LINKED, "no link");
-            player.teleportTo(pos.getX() + beyond, pos.getY(), pos.getZ());
-            helper.runAfterDelay(45, () -> {
-                helper.assertTrue(Links.state(player).linked(), "a debug link has a signal");
-                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
-                finish(helper, player, level, pos, id);
-            });
+            UUID[] id = new UUID[1];
+            Vec3[] left = new Vec3[1];
+            // The wake puts the shell back in the far chunk: loaded first, or the shell is out of sight there and outlives the test
+            // (1,200 blocks on, at 149_824, 80, 0, aRemoteShellUnfoldsIntoItsBody found it: red main on d9d4811b6).
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(level.areEntitiesLoaded(far.toLong()), "the wake's far chunk did not load"))
+                    .thenExecute(() -> {
+                        id[0] = shell(player);
+                        helper.assertTrue(Links.link(player, (BodyHost) level.getEntity(id[0])) == Links.Result.LINKED, "no link");
+                        player.teleportTo(pos.getX() + beyond, pos.getY(), pos.getZ());
+                        left[0] = player.position();
+                    })
+                    .thenExecuteAfter(45, () -> {
+                        helper.assertTrue(Links.state(player).linked(), "a debug link has a signal");
+                        helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                        helper.assertTrue(level.getEntity(id[0]) instanceof BodyHost back && back.position().distanceTo(left[0]) < 1.0,
+                                "the shell is not back in sight where the link left it: " + level.getEntity(id[0]));
+                        finish(helper, player, level, pos, id[0]);
+                    });
         });
     }
 
