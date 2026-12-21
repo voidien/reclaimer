@@ -3205,6 +3205,7 @@
   "screen.void_reclaimer.respawn.distance": "%s blocks from here",
   "screen.void_reclaimer.respawn.distance_one": "%s block from here",
   "screen.void_reclaimer.respawn.more": "+%s more",
+  "screen.void_reclaimer.respawn.no_link": "No HUD Link: no marker will lead back to the wreck",
   "screen.void_reclaimer.respawn.shell": "Remote Shell %s",
   "screen.void_reclaimer.respawn.shell.away": "In another dimension",
   "screen.void_reclaimer.respawn.shell.out_of_range": "Out of range from the spawn",
