@@ -6,6 +6,8 @@ A fix found in review of `station-drones` (its known issue `station-drones-cap-c
 - Docs: `docs/design/ships-and-stations.md` (Station Core).
 - Tests: unit `KeptDronesTest.aDroneKeptAtTheLastLookStaysKeptWhenOneLeftOutDriftsCloser`; GameTest `StationDronesGameTests` (the cap test: the miner left out is moved beside the core and the tank drone kept before stays kept).
 
+- Faults: 2 of 2 caught (nearest first again, unit; a core that keeps no drones, GameTest).
+
 Not seen in a client: nothing a player reads changed.
 
 Known issues: `station-drones-cap-churn` fixed (deleted).
