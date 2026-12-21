@@ -1,0 +1,8 @@
+## 2026-12-21: ideas from the 12-21 logistics stretch (`ideas-1221i`)
+
+- Three ideas raised while building station-drones, fluid-blocks and dust-pour, kept here so the fold puts them under "Ideas for the owner"; each is a row on the Running Decisions page with Build it / Later / No.
+
+## Ideas for the owner
+- (n1221i-idea-drones-left-out) **Say which drones a Station Core leaves out** (from the station-drones review): when a core keeps more drones working than its cap allows, its goggles line, its CC peripheral and `debug stations` say "keeps 4 of 6 drones" and name the ones left out, so a player knows why a miner stopped.
+- (n1221i-idea-bucket-open-space) **A bucket poured into open space** (from fluid-blocks): in zero-G a bucket needs a block to pour against; it could pour at a fixed reach into empty air, as the poured block then stays still there anyway.
+- (n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.
