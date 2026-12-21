@@ -3,6 +3,8 @@ package com.voidreclaimer.debug;
 import com.voidreclaimer.network.DebugLookPayload;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -52,6 +54,21 @@ public final class DebugLook {
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Turning %s's camera at %.2f %.2f %.2f; its client says where it lands",
                 player.getGameProfile().getName(), point.x, point.y, point.z)), false);
         return 1;
+    }
+
+    /**
+     * {@code debug look <pos> <face>} (aim-face, 2026-12-20): turns the real camera at the centre of the block's {@code face}, from the
+     * body's real eye as the look with a point does, whatever the body's up; a ship's block is found in its plot and its face named in the
+     * ship's frame. A buried face is still aimed at, with a warning: the view lands on what stands against it.
+     */
+    public static int face(CommandSourceStack source, ServerPlayer player, BlockPos pos, Direction face) {
+        Vec3 point = DebugUse.faceCentre(player.serverLevel(), pos, face);
+        boolean open = DebugUse.isOpen(player.serverLevel(), pos, face);
+        PacketDistributor.sendToPlayer(player, new DebugLookPayload(point.x, point.y, point.z, true));
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Turning %s's camera at the %s face of %d %d %d (%.2f %.2f %.2f)%s; its client says where it lands",
+                player.getGameProfile().getName(), face.getName(), pos.getX(), pos.getY(), pos.getZ(), point.x, point.y, point.z,
+                open ? "" : ", but that face is buried: the view lands on what stands against it")), false);
+        return open ? 1 : 0;
     }
 
     /**

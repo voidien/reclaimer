@@ -115,12 +115,24 @@ def read_all():
     return files
 
 
+def loaded(data):
+    """Whether a recipe's mod conditions hold in our pack: none names a mod we don't load, or says "not loaded" of one we do."""
+    for condition in data.get('neoforge:conditions') or []:
+        if condition.get('type') == 'neoforge:mod_loaded' and condition.get('modid') not in LOADED:
+            return False
+        inner = condition.get('value')
+        if condition.get('type') == 'neoforge:not' and isinstance(inner, dict) and inner.get('type') == 'neoforge:mod_loaded' and inner.get('modid') in LOADED:
+            return False
+    return True
+
+
 class Graph:
-    def __init__(self):
+    def __init__(self, files=None):
+        """FILES: what read_all() returns, when the caller has read it already (tools/pace.py reads the recipes again, with their counts)."""
         self.tags = defaultdict(set)
         self.recipes = []
         self.replicator = []
-        files = read_all()
+        files = read_all() if files is None else files
         for path, data in files:
             found = re.match(r'([^/]+)/tags/(item|items|fluid|fluids)/(.+)\.json$', path)
             if found:
@@ -197,13 +209,8 @@ class Graph:
         return ['fluid:' + item if item in self.fluids else item]
 
     def add(self, path, data):
-        conditions = data.get('neoforge:conditions') or []
-        for condition in conditions:
-            if condition.get('type') == 'neoforge:mod_loaded' and condition.get('modid') not in LOADED:
-                return
-            inner = condition.get('value')
-            if condition.get('type') == 'neoforge:not' and isinstance(inner, dict) and inner.get('type') == 'neoforge:mod_loaded' and inner.get('modid') in LOADED:
-                return
+        if not loaded(data):
+            return
         kind = data.get('type', '?')
         short = kind.split(':')[-1]
         inputs, outputs, steps = [], [], []

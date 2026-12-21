@@ -136,6 +136,10 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
     run reachability python3 tools/test_reachability.py
 fi
+# The pace estimator reads reachability's readers and the rates file debug pace writes (its sample is shared with PaceTallyTest).
+if [ "${1:-}" = "all" ] || touches '^tools/(pace|test_pace|reachability|progression)\.py|^src/test/resources/pace-rates-sample\.json'; then
+    run pace-tool python3 tools/test_pace.py
+fi
 # A count on the page that fell from main's (n1217q-idea-reach-count-verify): a false hole sat there 8 days once. REACH_DROP_OK=1 for a meant drop.
 if [ "${1:-}" != "all" ] && touches '^docs/reachability\.md'; then
     run reachability-drop python3 tools/reachability.py --check-drop origin/main

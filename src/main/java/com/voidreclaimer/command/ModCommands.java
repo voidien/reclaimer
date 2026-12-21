@@ -1604,6 +1604,7 @@ public final class ModCommands {
                 .then(Commands.literal("debug")
                         .then(RelicCommand.signalWordsNode())
                         .then(DiscoveryCommand.node())
+                        .then(com.voidreclaimer.debug.PaceWatch.node())
                         .then(Commands.literal("listeners")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> listeners(ctx.getSource(),
@@ -2081,9 +2082,9 @@ public final class ModCommands {
                                 .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "clear"))))
                         .then(Commands.literal("look")
                                 .executes(ctx -> com.voidreclaimer.debug.DebugLook.report(ctx.getSource(), ctx.getSource().getPlayerOrException()))
-                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3())
+                                .then(lookFaces(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.Vec3Argument.vec3())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugLook.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
-                                                net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos")))))
+                                                net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos"))))))
                         .then(Commands.literal("blocks")
                                 .then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
@@ -2228,12 +2229,11 @@ public final class ModCommands {
                                                                                 DoubleArgumentType.getDouble(ctx, "dx"), DoubleArgumentType.getDouble(ctx, "dy"),
                                                                                 DoubleArgumentType.getDouble(ctx, "dz"), DoubleArgumentType.getDouble(ctx, "reach")))))))))
                         .then(Commands.literal("use")
+                                .then(useFace(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos()), null)))
+                        .then(Commands.literal("faces")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
-                                        .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
-                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
-                                        .then(Commands.literal("sneak")
-                                                .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
-                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true)))))
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUse.faces(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("screen")
                                 .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null, null))
                                 .then(Commands.literal("clear")
@@ -3585,5 +3585,34 @@ public final class ModCommands {
 
     private static String format(float value) {
         return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /**
+     * {@code debug use <pos> [face] [sneak]} (aim-face, 2026-12-20): {@code node} uses {@code face}, or the open face nearest the eyes
+     * when it is null, and takes {@code sneak}; the node at the position also takes each face's name.
+     */
+    private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> useFace(
+            com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> node, @javax.annotation.Nullable net.minecraft.core.Direction face) {
+        node.executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), face, false))
+                .then(Commands.literal("sneak")
+                        .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), face, true)));
+        if (face == null) {
+            for (net.minecraft.core.Direction each : net.minecraft.core.Direction.values()) {
+                node.then(useFace(Commands.literal(each.getName()), each));
+            }
+        }
+        return node;
+    }
+
+    /** {@code debug look <pos> <face>} (aim-face, 2026-12-20): adds one literal per face to {@code node}, aiming at that face of the block the point is in. */
+    private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> lookFaces(
+            com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> node) {
+        for (net.minecraft.core.Direction face : net.minecraft.core.Direction.values()) {
+            node.then(Commands.literal(face.getName()).executes(ctx -> com.voidreclaimer.debug.DebugLook.face(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                    BlockPos.containing(net.minecraft.commands.arguments.coordinates.Vec3Argument.getVec3(ctx, "pos")), face)));
+        }
+        return node;
     }
 }
