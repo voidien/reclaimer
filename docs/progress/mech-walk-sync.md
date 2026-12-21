@@ -7,5 +7,5 @@
 - Tests: unit `FlightReportTest.theSpeedReadIsTheClientsMoveUnlessTheServerMovesTheBody` (a still body reads still, not the gravity tick; a walking body its client's move; a held body the server's speed). Faults (`tools/fault.py`, unit, light lane): 2 of 2 caught (the server's own step read for every body; a held body read by its client's move).
 - Not seen in a client: the guard refuses a client while the main session's runs; `debug flight` standing still on ruined Earth should now read "Moving at 0.0 b/s".
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - Decided alone, yours to undo (row `n1220d-da-flight-speed-source`): `debug flight`'s speed reads the client's last move (`getKnownMovement`), the server's own speed only for a body held in a ship's frame.
