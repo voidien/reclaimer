@@ -124,6 +124,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue STATION_RANGE;
     public static final ModConfigSpec.DoubleValue HELPER_SPEED;
     public static final ModConfigSpec.IntValue HELPER_CARRY;
+    public static final ModConfigSpec.IntValue HELPER_FLUID_CARRY;
     public static final ModConfigSpec.DoubleValue HELPER_REACH;
     public static final ModConfigSpec.DoubleValue HELPER_SHIP_SPEED;
     public static final ModConfigSpec.IntValue HELPER_PAUSE;
@@ -693,6 +694,9 @@ public final class Config {
         BUILDER.comment("Helper drones.").push("helper");
         HELPER_SPEED = BUILDER.comment("Flight speed in blocks per tick.").defineInRange("speed", 0.35, 0.05, 2.0);
         HELPER_CARRY = BUILDER.comment("Items a drone carries per trip.").defineInRange("carry", 16, 1, 64);
+        // The owner's answer of 2026-12-21 (row n1221d-ferry-fluid-carry).
+        HELPER_FLUID_CARRY = BUILDER.comment("Millibuckets of fluid a ferrying drone carries per trip, when its source gave it no items. 0: drones carry no fluid.")
+                .defineInRange("fluidCarry", 5_000, 0, 1_000_000);
         HELPER_REACH = BUILDER.comment("How close to its hover point a drone must be to load or unload.").defineInRange("reach", 1.5, 0.5, 4.0);
         HELPER_SHIP_SPEED = BUILDER.comment("The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A drone following one goes with it on top of its own speed. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.")
                 .defineInRange("vesselSpeed", 10.0, 0.0, 100.0);
