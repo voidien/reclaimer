@@ -2301,6 +2301,12 @@ public final class ModCommands {
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
                         }))
+                        // What this mod keeps loaded here and who still owns each hold, read only (n1221f-idea-debug-tickets).
+                        .then(Commands.literal("tickets").executes(ctx -> {
+                            com.voidreclaimer.debug.TicketsReadout.lines(ctx.getSource().getLevel())
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         // Every Repair Bay loaded in this level, nearest first, read only (crash plan PR 7): its box, formed or the gap, the vessels inside, held or not.
                         .then(Commands.literal("bay").executes(ctx -> {
                             com.voidreclaimer.debug.BaysReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
