@@ -34,7 +34,6 @@ message.void_reclaimer.match_speed_lost measure  # a distance in blocks
 message.void_reclaimer.match_speed_none measure  # a distance in blocks
 message.void_reclaimer.monolith.logs limit  # a set limit or capacity
 message.void_reclaimer.portal.frame.too_big limit  # a set limit or capacity
-message.void_reclaimer.portal.frame.too_small limit  # a set limit or capacity
 message.void_reclaimer.probe.landed measure  # a time
 message.void_reclaimer.probe.lost measure  # a distance in blocks
 message.void_reclaimer.railgun.relay_failing measure  # a time

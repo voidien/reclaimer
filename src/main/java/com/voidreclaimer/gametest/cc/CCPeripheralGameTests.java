@@ -594,9 +594,9 @@ public final class CCPeripheralGameTests {
                 TestPlayers.remove(player);
             }
 
-            // Atmospheric Portal Frame (plain block): nil alone, then a 3 x 3 frame, unlit and lit.
+            // Atmospheric Portal Frame (plain block): nil alone, then a frame 3 wide and 5 high inside (the least to light), unlit and lit.
             BlockPos origin = base.west(6);
-            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, 0), origin.offset(3, 3, 0))) {
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, 0), origin.offset(3, 5, 0))) {
                 level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             }
             BlockPos bottom = origin.below();
@@ -606,17 +606,22 @@ public final class CCPeripheralGameTests {
             requireLuaFunction(helper, SpawnTravelPeripherals.PortalFrame.class, "getPortal");
             helper.assertTrue(((SpawnTravelPeripherals.PortalFrame) frame).getPortal() == null, "a lone frame block reports a portal");
             for (int i = 0; i < 3; i++) {
-                for (BlockPos pos : List.of(origin.east(i).below(), origin.east(i).above(3), origin.west().above(i), origin.east(3).above(i))) {
+                for (BlockPos pos : List.of(origin.east(i).below(), origin.east(i).above(5))) {
+                    level.setBlock(pos, ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3);
+                }
+            }
+            for (int i = 0; i < 5; i++) {
+                for (BlockPos pos : List.of(origin.west().above(i), origin.east(3).above(i))) {
                     level.setBlock(pos, ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3);
                 }
             }
             Map<String, Object> unlit = ((SpawnTravelPeripherals.PortalFrame) frame).getPortal();
             helper.assertTrue(unlit != null && Boolean.FALSE.equals(unlit.get("lit")) && Integer.valueOf(3).equals(unlit.get("width"))
-                    && Integer.valueOf(3).equals(unlit.get("height")) && "x".equals(unlit.get("axis")), "unlit frame " + unlit);
+                    && Integer.valueOf(5).equals(unlit.get("height")) && "x".equals(unlit.get("axis")), "unlit frame " + unlit);
             helper.assertTrue(com.voidreclaimer.earth.AtmosphericPortals.tryLight(level, bottom), "the test frame did not light");
             helper.assertTrue(Boolean.TRUE.equals(((SpawnTravelPeripherals.PortalFrame) frame).getPortal().get("lit")), "a lit frame reads as unlit");
 
-            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, 0), origin.offset(3, 3, 0))) {
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, 0), origin.offset(3, 5, 0))) {
                 level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             }
             level.setBlock(base, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);

@@ -11,11 +11,21 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Finds the rectangle an Atmospheric Portal fills inside a frame. Pure over two predicates, so it is unit-tested with a
  * plain set of positions. The frame is a flat vertical rectangle of frame blocks (corners are not needed, like the
- * Nether portal); the interior must be empty and between {@link #MIN_SIZE} and {@link #MAX_SIZE} blocks each way.
- * The Ship (about 12 x 5.6 blocks) fits comfortably.
+ * Nether portal); the interior must be empty and at most {@link #MAX_SIZE} blocks each way. A ring lights only at
+ * least {@link #MIN_WIDTH} wide and {@link #MIN_HEIGHT} high inside ({@link #lightable}); a lit one is found down to
+ * {@link #LIT_MIN_SIZE} each way, so a smaller ring lit before that least keeps working. The Ship (about 12 x 5.6
+ * blocks) fits comfortably.
  */
 public final class PortalShape {
-    public static final int MIN_SIZE = 3;
+    /** The least width inside for a ring to light. */
+    public static final int MIN_WIDTH = 3;
+    /** The least height inside for a ring to light: a Mech walks through a 5-high ring (row n1221b-portal-ring-width, 2026-12-21). */
+    public static final int MIN_HEIGHT = 5;
+    /**
+     * The least a lit portal is found at, each way: 3, the least to light before 2026-12-21, so a 3-high ring lit in a
+     * saved world keeps working (row n1221b-portal-old-rings).
+     */
+    public static final int LIT_MIN_SIZE = 3;
     public static final int MAX_SIZE = 32;
 
     private PortalShape() {}
@@ -78,7 +88,7 @@ public final class PortalShape {
     public enum Problem {
         /** A gap in the ring, a block in it that is not a frame block, or a ring lying flat. */
         OPEN,
-        /** Under {@link #MIN_SIZE} inside, one way or the other. */
+        /** Under {@link #MIN_WIDTH} wide or {@link #MIN_HEIGHT} high inside. */
         TOO_SMALL,
         /** Over {@link #MAX_SIZE} inside, one way or the other. */
         TOO_BIG,
@@ -100,10 +110,18 @@ public final class PortalShape {
      * @param axis  the axis the portal's width runs along
      */
     public static Optional<Rect> find(Predicate<BlockPos> frame, Predicate<BlockPos> empty, BlockPos start, Direction.Axis axis) {
-        return Optional.ofNullable(check(frame, empty, start, axis, MAX_SIZE).rect());
+        return Optional.ofNullable(check(frame, empty, start, axis, MAX_SIZE, LIT_MIN_SIZE, LIT_MIN_SIZE).rect());
     }
 
-    /** The frame that has {@code clicked} in its ring, searched from each block next to it along both horizontal axes. */
+    /** Whether a ring this big inside may be lit: at least {@link #MIN_WIDTH} wide and {@link #MIN_HEIGHT} high. */
+    public static boolean lightable(Rect rect) {
+        return rect.width() >= MIN_WIDTH && rect.height() >= MIN_HEIGHT;
+    }
+
+    /**
+     * The frame that has {@code clicked} in its ring, searched from each block next to it along both horizontal axes;
+     * found down to {@link #LIT_MIN_SIZE}, so check {@link #lightable} before lighting it.
+     */
     public static Optional<Rect> findAround(Predicate<BlockPos> frame, Predicate<BlockPos> empty, BlockPos clicked) {
         for (Direction face : Direction.values()) {
             for (Direction.Axis axis : AXES) {
@@ -127,7 +145,7 @@ public final class PortalShape {
         Check best = Check.failed(Problem.OPEN, -1);
         for (Direction face : Direction.values()) {
             for (Direction.Axis axis : AXES) {
-                Check check = check(frame, notFrame, clicked.relative(face), axis, 2 * MAX_SIZE + 1);
+                Check check = check(frame, notFrame, clicked.relative(face), axis, 2 * MAX_SIZE + 1, MIN_WIDTH, MIN_HEIGHT);
                 if (check.rect() != null) {
                     return Problem.BLOCKED;
                 }
@@ -141,8 +159,9 @@ public final class PortalShape {
 
     private static final Direction.Axis[] AXES = {Direction.Axis.X, Direction.Axis.Z};
 
-    /** One search from {@code start}; {@code reach} bounds the walks down and to each side. */
-    private static Check check(Predicate<BlockPos> frame, Predicate<BlockPos> empty, BlockPos start, Direction.Axis axis, int reach) {
+    /** One search from {@code start}; {@code reach} bounds the walks down and to each side; the least inside is given. */
+    private static Check check(Predicate<BlockPos> frame, Predicate<BlockPos> empty, BlockPos start, Direction.Axis axis, int reach,
+            int minWidth, int minHeight) {
         if (axis.isVertical() || !empty.test(start)) {
             return Check.failed(Problem.OPEN, -1);
         }
@@ -184,7 +203,7 @@ public final class PortalShape {
             return Check.failed(Problem.OPEN, 1);
         }
         int width = toLeft + toRight + 1;
-        if (width < MIN_SIZE) {
+        if (width < minWidth) {
             return Check.failed(Problem.TOO_SMALL, 2);
         }
         if (width > MAX_SIZE) {
@@ -209,7 +228,7 @@ public final class PortalShape {
                 return Check.failed(Problem.OPEN, 4);
             }
         }
-        if (height < MIN_SIZE) {
+        if (height < minHeight) {
             return Check.failed(Problem.TOO_SMALL, 5);
         }
         return new Check(new Rect(leftmost, axis, width, height), null, Integer.MAX_VALUE);
