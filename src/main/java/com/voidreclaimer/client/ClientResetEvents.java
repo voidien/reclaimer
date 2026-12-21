@@ -85,6 +85,8 @@ public final class ClientResetEvents {
                 .then(com.voidreclaimer.client.debug.Mute.command()));
         // /vrclient gravity: the gravity overlay, the pull on the body as an arrow, its sources and a graph (GravityOverlay).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GravityOverlay.command()));
+        // /vrclient holdlift: the hold-lift readout, why a held body does or doesn't lift off on Space (HoldLiftOverlay).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HoldLiftOverlay.command()));
         // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PinsClient.command()));
         // /vrclient record start|stop|status and /vrclient mark [text]: the play-test recorder's client files (PlaytestRecorder).
