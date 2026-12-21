@@ -1605,6 +1605,7 @@ public final class ModCommands {
                         .then(RelicCommand.signalWordsNode())
                         .then(DiscoveryCommand.node())
                         .then(com.voidreclaimer.debug.PaceWatch.node())
+                        .then(com.voidreclaimer.debug.DensityReadout.node())
                         .then(Commands.literal("listeners")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> listeners(ctx.getSource(),

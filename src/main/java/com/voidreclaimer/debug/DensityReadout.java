@@ -1,0 +1,67 @@
+package com.voidreclaimer.debug;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.dust.DustTicker;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code /void_reclaimer debug density}: the dust cloud where the command runs, its density there, and what that density gives a still
+ * body, a flying one and a collecting helper drone, a minute (the 12-20 machine-rate pass had to work the density out from a lap of
+ * {@code debug pace}). Read only: it samples the field as {@code DustTicker} and {@code HelperDrone.gather} do, and changes nothing.
+ */
+public final class DensityReadout {
+    private DensityReadout() {}
+
+    public static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("density").executes(ctx -> run(ctx.getSource()));
+    }
+
+    private static int run(CommandSourceStack source) {
+        DustField field = DustField.of(source.getLevel());
+        if (field == null) {
+            source.sendFailure(Component.literal("No dust field in " + source.getLevel().dimension().location()));
+            return 0;
+        }
+        Vec3 at = source.getPosition();
+        DustField.Sample sample = field.sample(at);
+        String kind = sample.inCloud() ? DustKinds.name(source.registryAccess(), sample.cloud().kind()).getString() : "";
+        List<String> lines = lines(sample.inCloud(), kind, sample.density(), Config.DUST_TRICKLE.get(), Config.DUST_SCOOP.get(),
+                Config.HELPER_COLLECT_RATE.get(), Config.HELPER_TANK.get());
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return (int) Math.round(sample.density() * 100.0);
+    }
+
+    /**
+     * The readout's lines, pure: {@code trickle} is dust a second at density 1 holding still, {@code scoop} dust a block flown at
+     * density 1, {@code collectRate} a drone's share of a still body's gain, {@code tank} what a drone holds before it flies home.
+     */
+    public static List<String> lines(boolean inCloud, String kind, double density, double trickle, double scoop, double collectRate, double tank) {
+        if (!inCloud) {
+            return List.of("No dust cloud here (`dust locate` finds the nearest).");
+        }
+        double still = perMinute(density, 0.0, trickle, scoop);
+        double atTen = perMinute(density, 10.0, trickle, scoop);
+        double drone = still * collectRate;
+        return List.of(
+                kind + " cloud, density " + two(density) + " here.",
+                "  still: " + two(still) + " a minute; flying at 10 b/s: " + two(atTen) + " a minute",
+                "  a collecting drone here: " + two(drone) + " a minute, a " + two(tank) + " tank every " + two(drone > 0.0 ? tank / drone : 0.0) + " min");
+    }
+
+    /** Dust a minute at {@code density} moving {@code blocksPerSecond}, as {@link DustTicker#gainPerTick} gives it each tick. */
+    static double perMinute(double density, double blocksPerSecond, double trickle, double scoop) {
+        return DustTicker.gainPerTick(density, blocksPerSecond / 20.0, trickle, scoop) * 20.0 * 60.0;
+    }
+
+    private static String two(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+}
