@@ -123,13 +123,15 @@ if [ -n "$saves" ] && [ -z "${VR_KEEP_WORLD:-}" ]; then rm -rf "$dir/world"; fi
 # none. Ships go too: Sable keeps them beside the chunks (sublevels/, with what it and we note about them in each level's data), and a
 # test that fails never reaches the line that removes its ship. aShipFarOutStillStopsAtAWall once stopped 3.5 blocks short of its wall,
 # three runs in a row, until the world was deleted; a left ship is the likely cause, though one failed run did not bring it back.
+# Our own saved data goes as one, void_reclaimer_*.dat: the drone index kept the rows of the last run's drones, whose entities were gone,
+# and a Station Core counted them as its own, so the second run of the suite in a checkout failed (2026-12-21).
 # A restart test's second half keeps it all.
 if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type d -name entities -prune -exec rm -rf {} +
   find "$dir/world" -type f -name chunks.dat -delete
   find "$dir/world" -type f -name neoforge_data_attachments.dat -delete
   find "$dir/world" -type d -name sublevels -prune -exec rm -rf {} +
-  find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name void_reclaimer_ship_speeds.dat -o -name aeronautics_unloaded_balloons.dat \) -delete
+  find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name 'void_reclaimer_*.dat' -o -name aeronautics_unloaded_balloons.dat \) -delete
 fi
 # The mod's config too: a toml written under an older default keeps the old number for ever (massKilograms stayed 1000 after the default
 # became 10), and a test that failed between setting a value and putting it back left it for the next run. CI's checkout has no config,
