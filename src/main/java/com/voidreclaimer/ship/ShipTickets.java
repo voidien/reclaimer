@@ -36,6 +36,41 @@ public final class ShipTickets {
         return container(level).removeForceLoadTicket(ship, HOLD, holder);
     }
 
+    /**
+     * Lets go of every ship {@code holder} holds but {@code keep} (null: every one), and gives how many. For a holder that can change
+     * ships without its old one being told: a block carried off by a split or a contraption leaves its old ship's ticket behind.
+     */
+    public static int releaseElsewhere(ServerLevel level, UUID holder, @org.jetbrains.annotations.Nullable UUID keep) {
+        ServerSubLevelContainer container = container(level);
+        java.util.List<ServerSubLevel> stale = new java.util.ArrayList<>();
+        container.collectForceLoadTickets().forEach((ship, tickets) -> {
+            if (keep != null && keep.equals(ship.getUniqueId())) {
+                return;
+            }
+            for (dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicket<?> ticket : tickets) {
+                if (ticket.type().equals(HOLD) && holder.equals(ticket.key())) {
+                    stale.add(ship);
+                    return;
+                }
+            }
+        });
+        stale.forEach(ship -> container.removeForceLoadTicket(ship, HOLD, holder));
+        return stale.size();
+    }
+
+    /** The ships {@code holder} holds now, by id. */
+    public static java.util.Set<UUID> heldBy(ServerLevel level, UUID holder) {
+        java.util.Set<UUID> ships = new java.util.HashSet<>();
+        container(level).collectForceLoadTickets().forEach((ship, tickets) -> {
+            for (dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicket<?> ticket : tickets) {
+                if (ticket.type().equals(HOLD) && holder.equals(ticket.key())) {
+                    ships.add(ship.getUniqueId());
+                }
+            }
+        });
+        return ships;
+    }
+
     private static ServerSubLevelContainer container(ServerLevel level) {
         return (ServerSubLevelContainer) SubLevelContainer.getContainer(level);
     }
