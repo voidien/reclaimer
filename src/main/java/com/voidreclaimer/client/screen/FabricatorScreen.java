@@ -195,6 +195,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private java.util.Set<net.minecraft.resources.ResourceLocation> allIds = java.util.Set.of();
     /** The ids of the items the list's recipes make, for the line of a tree short of an item none makes. */
     private java.util.Set<String> allMade = java.util.Set.of();
+    /** How each item no listed recipe makes is made elsewhere ({@link com.voidreclaimer.fabricator.MadeBy#route}), read once per list. */
+    private final java.util.Map<String, java.util.Optional<String>> routes = new java.util.HashMap<>();
     private KitButton treeLess;
     private KitButton treeMore;
     private KitButton treeQueue;
@@ -294,6 +296,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         all = list;
         allIds = all.stream().map(RecipeHolder::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
         allMade = Fabricator.madeHere(minecraft.level, minecraft.player);
+        routes.clear();
         names.clear();
         for (RecipeHolder<?> holder : all) {
             names.put(holder, holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName().getString().toLowerCase(Locale.ROOT));
@@ -800,7 +803,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                     formatSeconds(ready.ticks() / 20.0)));
             colour = Kit.TEXT;
         } else if (treeQuote instanceof TreeRecipes.Quote.Cannot cannot) {
-            lines.add(Fabricator.cannotText(cannot.why(), menu.far() != null, pay(), allMade::contains));
+            lines.add(Fabricator.cannotText(cannot.why(), menu.far() != null, pay(), allMade::contains,
+                    item -> routes.computeIfAbsent(item, id -> com.voidreclaimer.fabricator.MadeBy.route(minecraft.level, id))));
             colour = Kit.CAUTION;
         } else if (treeQuote instanceof TreeRecipes.Quote.NoRoom) {
             lines.add(Component.translatable("message.void_reclaimer.fabricator.tree.no_room"));
