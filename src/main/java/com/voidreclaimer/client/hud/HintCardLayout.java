@@ -134,6 +134,14 @@ public final class HintCardLayout {
         return top < 0 || docking && top < DockingLayer.bottom(guiHeight);
     }
 
+    /**
+     * Whether a card shown {@code shownMs} ago, {@code heldMs} of that spent waiting behind the docking readout, is still up: its time
+     * ({@link #lastsMs}) counts only while it could show. Once it is not, a hint with an {@code until} folds under the pinned objective.
+     */
+    public static boolean up(long shownMs, long heldMs, int seconds, double notificationTime) {
+        return shownMs - heldMs < lastsMs(seconds, notificationTime);
+    }
+
     /** How long a card stays, in milliseconds: its seconds, times the player's Notification Time (Accessibility settings). */
     public static long lastsMs(int seconds, double notificationTime) {
         return Math.round(seconds * 1000.0 * notificationTime);

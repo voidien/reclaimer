@@ -10,6 +10,7 @@ import com.voidreclaimer.network.HintPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModRegistries;
 import com.voidreclaimer.replicator.Replicator;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
@@ -50,9 +52,23 @@ public final class Hints {
      *
      * @param id     the hint, or null for none
      * @param endsAt the server tick its time is up
+     * @param folded the hints whose card went with its time up before their {@code until} was met, oldest first: the client keeps each as
+     *               a line under the pinned objective until told it is done (sat-card-fold, 2026-12-20)
      */
-    public record Showing(@Nullable ResourceLocation id, long endsAt) {
+    public record Showing(@Nullable ResourceLocation id, long endsAt, List<ResourceLocation> folded) {
         public static final Showing NONE = new Showing(null, 0L);
+
+        public Showing {
+            folded = List.copyOf(folded);
+        }
+
+        public Showing(@Nullable ResourceLocation id, long endsAt) {
+            this(id, endsAt, List.of());
+        }
+
+        Showing withFolded(List<ResourceLocation> folded) {
+            return new Showing(id, endsAt, folded);
+        }
     }
 
     private Hints() {}
@@ -65,18 +81,40 @@ public final class Hints {
         }
     }
 
-    /** One check: ends the card on show if it is done or its time is up, then, with none on show, shows the first hint due. */
+    /**
+     * One check: tells the client each folded hint that is now done, ends the card on show if it is done or its time is up (folding it when
+     * it has an {@code until} still to meet), then, with none on show, shows the first hint due.
+     */
     public static void check(ServerPlayer player) {
         long now = player.server.getTickCount();
         Registry<Hint> hints = registry(player);
         Showing showing = showing(player);
+        if (!showing.folded().isEmpty()) {
+            List<ResourceLocation> left = new ArrayList<>();
+            for (ResourceLocation id : showing.folded()) {
+                Hint hint = hints.get(id);
+                if (hint == null || done(player, id, hint)) {
+                    PacketDistributor.sendToPlayer(player, new HintPayload(id, false));
+                } else {
+                    left.add(id);
+                }
+            }
+            if (left.size() != showing.folded().size()) {
+                showing = showing.withFolded(left);
+                player.setData(ModAttachments.HINT_SHOWING, showing);
+            }
+        }
         if (showing.id() != null) {
             Hint hint = hints.get(showing.id());
             boolean over = hint == null || done(player, showing.id(), hint);
             if (!over && now < showing.endsAt()) {
                 return;
             }
-            // A card whose time is up goes by itself on the client, which times it by the player's Notification Time.
+            // A card whose time is up goes by itself on the client, which times it by the player's Notification Time, and one with an
+            // until still to meet folds there into a line under the pinned objective: the server tells it when that is met.
+            if (!over && folds(hint)) {
+                fold(player, showing.id());
+            }
             end(player, over);
         }
         HintData data = data(player);
@@ -106,10 +144,40 @@ public final class Hints {
         return true;
     }
 
-    /** Forgets that the player saw hint {@code id}, or every hint when null, and ends the card on show, so they come again. */
+    /** Forgets that the player saw hint {@code id}, or every hint when null, and ends the card on show and those hints' folded lines, so they come again. */
     public static void reset(ServerPlayer player, @Nullable ResourceLocation id) {
         store(player, id == null ? HintData.EMPTY : data(player).without(id));
+        List<ResourceLocation> kept = new ArrayList<>();
+        for (ResourceLocation folded : showing(player).folded()) {
+            if (id == null || id.equals(folded)) {
+                PacketDistributor.sendToPlayer(player, new HintPayload(folded, false));
+            } else {
+                kept.add(folded);
+            }
+        }
         end(player, true);
+        player.setData(ModAttachments.HINT_SHOWING, showing(player).withFolded(kept));
+    }
+
+    /**
+     * Whether a card whose time is up before it is done folds into a line under the pinned objective rather than going: it has an
+     * {@code until}, and a mod registers that condition, so the server can say when it is met. The client asks the same.
+     */
+    public static boolean folds(Hint hint) {
+        return folds(hint.until(), ModRegistries.HINT_CONDITIONS::containsKey);
+    }
+
+    /** {@link #folds(Hint)} for an {@code until} and the conditions registered. */
+    public static boolean folds(Optional<ResourceLocation> until, java.util.function.Predicate<ResourceLocation> registered) {
+        return until.filter(registered).isPresent();
+    }
+
+    /** A respawn keeps the folded lines the client still shows, so the server still tells it when each is done. */
+    @SubscribeEvent
+    static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer old && event.getEntity() instanceof ServerPlayer now && !showing(old).folded().isEmpty()) {
+            now.setData(ModAttachments.HINT_SHOWING, showing(now).withFolded(showing(old).folded()));
+        }
     }
 
     public static HintData data(ServerPlayer player) {
@@ -150,15 +218,31 @@ public final class Hints {
     }
 
     private static void show(ServerPlayer player, ResourceLocation id, Hint hint, long now) {
+        // A card still on show that this one replaces (a forced one: the check shows none while one is on show) folds, as the client
+        // folds it when the new card comes; the next check tells the client if it is done already.
+        ResourceLocation replaced = showing(player).id();
+        Hint old = replaced == null || replaced.equals(id) ? null : registry(player).get(replaced);
+        if (old != null && folds(old)) {
+            fold(player, replaced);
+        }
         see(player, id);
-        player.setData(ModAttachments.HINT_SHOWING, new Showing(id, now + hint.seconds() * 20L));
+        player.setData(ModAttachments.HINT_SHOWING, new Showing(id, now + hint.seconds() * 20L, showing(player).folded()));
         PacketDistributor.sendToPlayer(player, new HintPayload(id, true));
     }
 
-    /** Ends the card on show; {@code tell} takes it down on the client too, for one that is done rather than out of time. */
+    private static void fold(ServerPlayer player, ResourceLocation id) {
+        Showing showing = showing(player);
+        List<ResourceLocation> folded = new ArrayList<>(showing.folded());
+        folded.remove(id);
+        folded.add(id);
+        player.setData(ModAttachments.HINT_SHOWING, showing.withFolded(folded));
+    }
+
+    /** Ends the card on show, keeping the folded lines; {@code tell} takes it down on the client too, for one that is done rather than out of time. */
     private static void end(ServerPlayer player, boolean tell) {
-        ResourceLocation id = showing(player).id();
-        player.setData(ModAttachments.HINT_SHOWING, Showing.NONE);
+        Showing showing = showing(player);
+        ResourceLocation id = showing.id();
+        player.setData(ModAttachments.HINT_SHOWING, Showing.NONE.withFolded(showing.folded()));
         if (tell && id != null) {
             PacketDistributor.sendToPlayer(player, new HintPayload(id, false));
         }

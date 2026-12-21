@@ -449,8 +449,29 @@ class HudSlotsTest {
                 for (int pilot = 0; pilot < 3; pilot++) {
                     for (int[] band : new int[][] {{}, pilot > 0 ? WARNING_BAND_SEATED : WARNING_BAND}) {
                         for (HudScale corner : topLeftScales(screen[0], screen[1])) {
-                            checkBottom(screen[0], screen[1], maxHealth, pilot, band, corner);
+                            checkBottom(screen[0], screen[1], maxHealth, pilot, band, corner, 0);
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * sat-card-fold (2026-12-20): a hint folded under the pinned objective adds its line there, and the body's cluster still clears it at
+     * every size, seated or flying, warnings or none: its top pieces wait meanwhile where the room is short.
+     */
+    @Test
+    void theBottomOfTheScreenClearsAFoldedHintsLine() {
+        assertTrue(checkBottom(640, 360, 20, 0, new int[0], HudScale.NONE, PinnedObjectiveLayout.FOLD) > 0,
+                "the folded line gave way on the default window, flying with no warning: the test checks nothing");
+        assertTrue(checkBottom(320, 240, 20, 2, WARNING_BAND_SEATED, HudScale.NONE, PinnedObjectiveLayout.FOLD) == 0,
+                "the folded line showed where it meets the warning band at a Helm on a ship on the smallest GUI");
+        for (int[] screen : SCREENS) {
+            for (int pilot = 0; pilot < 3; pilot++) {
+                for (int[] band : new int[][] {{}, pilot > 0 ? WARNING_BAND_SEATED : WARNING_BAND}) {
+                    for (HudScale corner : topLeftScales(screen[0], screen[1])) {
+                        checkBottom(screen[0], screen[1], MAX_HEALTH[MAX_HEALTH.length - 1], pilot, band, corner, PinnedObjectiveLayout.FOLD);
                     }
                 }
             }
@@ -462,12 +483,23 @@ class HudSlotsTest {
      * at its lowest (under the top centre's tallest stack and a boss bar), the top left drawn at {@code corner}: the body's cluster, with
      * the dust meter in it, grows up towards it, under the warning band's rows {@code band} (none when empty), which always show whole.
      */
-    private static void checkBottom(int width, int height, float maxHealth, int pilot, int[] band, HudScale corner) {
+    /** Gives back the folded line's height as placed: {@code fold}, or 0 where it gave way. */
+    private static int checkBottom(int width, int height, float maxHealth, int pilot, int[] band, HudScale corner, int fold) {
         List<Rect> rects = new ArrayList<>();
         int[] downs = HudSlots.down(HudSlots.topCentreTop(BOSS_TOP + HudSlots.BOSS_BAR), TOP_CENTRE);
         int centreBottom = downs[downs.length - 1] + TOP_CENTRE[TOP_CENTRE.length - 1];
-        rects.add(inGui("pinned objective", corner, PinnedObjectiveLayout.X, PinnedObjectiveLayout.y(corner.frameFar(centreBottom), 0),
-                PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT));
+        int objectiveY = PinnedObjectiveLayout.y(corner.frameFar(centreBottom), 0);
+        if (fold > 0) {
+            // The folded hint's line shows only where it keeps over the least the bottom left takes (HudSlots.foldFits).
+            int least = HudSlots.leastStackTop(HudSlots.bodyClusterBottom(height, pilot > 0, pilot == 2), (pilot > 0 ? BODY_PILOTING : BODY_FLYING)[0],
+                    java.util.Arrays.stream(band).sum());
+            Rect withFold = inGui("pinned objective", corner, PinnedObjectiveLayout.X, objectiveY, PinnedObjectiveLayout.WIDTH,
+                    PinnedObjectiveLayout.HEIGHT + fold);
+            if (!HudSlots.foldFits(withFold.y + withFold.height, least)) {
+                fold = 0;
+            }
+        }
+        rects.add(inGui("pinned objective", corner, PinnedObjectiveLayout.X, objectiveY, PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT + fold));
         int hotbarX = width / 2 - HudSlots.HOTBAR_HALF;
         rects.add(new Rect("hotbar", hotbarX, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2, HudSlots.HOTBAR_HEIGHT));
         rects.add(new Rect("experience bar", hotbarX, height - XP_TOP, HudSlots.HOTBAR_HALF * 2, XP_HEIGHT));
@@ -508,7 +540,7 @@ class HudSlotsTest {
             int pad = i == kept - 1 ? HudPlate.PAD : 0;
             rects.add(new Rect("body's cluster " + i, HudSlots.EDGE, bodyTops[i] - pad, bodyRoom, body[i] + pad));
         }
-        if (pilot == 0 && band.length == 0) {
+        if (pilot == 0 && band.length == 0 && fold == 0) {
             assertEquals(body.length, kept, "the body's cluster leaves out its top pieces while flying at " + width + "x" + height);
         }
         // With nothing of the cluster kept, the band starts where the cluster would (HudSlots.warningBandBottom with no cluster).
@@ -602,6 +634,7 @@ class HudSlotsTest {
                 }
             }
         }
+        return fold;
     }
 
     @Test

@@ -25,9 +25,17 @@ public final class PinnedObjectiveLayout {
     public static final int MOST_LINES = 2;
     /** The progress bar's height (the UI redo's audit: 3 px, as the warning band's G-force bar; it was 2). */
     public static final int BAR = 3;
+    /** A folded hint's line (sat-card-fold, 2026-12-20): its text's top this far under the bar, so its plate keeps a pixel off the objective's. */
+    public static final int FOLD_GAP = HudPlate.PAD + 1;
+    /** The folded line's text, the font's 8 px. */
+    public static final int FOLD_TEXT = 8;
+    /** What a folded hint's line adds under the bar, its plate's foot included. */
+    public static final int FOLD = FOLD_GAP + FOLD_TEXT + HudPlate.PAD;
     /**
      * The title, the line with the numbers on up to {@link #MOST_LINES} lines, then the bar: the most it takes. Its plate reaches a
-     * {@link HudPlate#PAD} past the text on the top and sides only; the bar is its foot, so the body's cluster loses no room to it.
+     * {@link HudPlate#PAD} past the text on the top and sides only; the bar is its foot, so the body's cluster loses no room to it. A
+     * folded hint's line adds {@link #FOLD} under it for as long as it shows, as a warning does: the body's cluster reads the foot as
+     * drawn, so on the smallest GUI its top pieces wait meanwhile ({@code HudSlots.fitting}).
      */
     public static final int HEIGHT = (1 + MOST_LINES) * LINE + BAR;
 

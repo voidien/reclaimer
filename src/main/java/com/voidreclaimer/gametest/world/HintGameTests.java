@@ -191,6 +191,68 @@ public final class HintGameTests {
     }
 
     /**
+     * sat-card-fold (the owner's answer of 2026-12-20): a card whose time is up before its {@code until} is met folds under the pinned
+     * objective on the client, so the server keeps it and tells the client the moment it is done, with another card on show meanwhile; a
+     * card with no {@code until} is not kept; a reset drops what it forgets.
+     */
+    @GameTest(template = "empty")
+    public static void aCardOutOfTimeBeforeItIsDoneIsKeptUntilItIsDone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_574_000.5, 80, 0.5);
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        onlyLeave(player, DONE_BY_POWER, AFTER_BOOT);
+        TestPlayers.Recorder sent = TestPlayers.record(player, HintPayload.TYPE);
+        try {
+            Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+            Hints.check(player);
+            helper.assertTrue(AFTER_BOOT.equals(Hints.showing(player).id()), "the first card is not the boot's: " + Hints.showing(player));
+            outOfTime(player);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).folded().isEmpty(), "a card with no until was kept: " + Hints.showing(player));
+            helper.assertTrue(DONE_BY_POWER.equals(Hints.showing(player).id()), "the second card did not come: " + Hints.showing(player));
+            outOfTime(player);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).folded().equals(List.of(DONE_BY_POWER)), "a card out of time and not done was not kept: "
+                    + Hints.showing(player));
+            sent.clear();
+            Hints.check(player);
+            helper.assertTrue(sent.all(HintPayload.class).isEmpty(), "told something before it was done: " + sent);
+
+            // Another card on show meanwhile keeps its own time; the folded one is told done all the same.
+            Hints.force(player, AFTER_BOOT);
+            sent.clear();
+            Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+            Hints.check(player);
+            helper.assertTrue(sent.all(HintPayload.class).equals(List.of(new HintPayload(DONE_BY_POWER, false))), "not told it is done: " + sent);
+            helper.assertTrue(Hints.showing(player).folded().isEmpty(), "a done hint was still kept: " + Hints.showing(player));
+            helper.assertTrue(AFTER_BOOT.equals(Hints.showing(player).id()), "the card on show went with it: " + Hints.showing(player));
+
+            // A reset forgets the kept hint it names, and tells the client.
+            Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+            player.setData(ModAttachments.HINT_SHOWING, new Hints.Showing(null, 0L, List.of(DONE_BY_POWER)));
+            sent.clear();
+            Hints.reset(player, DONE_BY_POWER);
+            helper.assertTrue(Hints.showing(player).folded().isEmpty(), "a reset kept it: " + Hints.showing(player));
+            helper.assertTrue(sent.all(HintPayload.class).contains(new HintPayload(DONE_BY_POWER, false)), "a reset did not tell the client: " + sent);
+
+            // A card replaced while still on show (a forced one) folds, as the client folds it when the new card comes.
+            Hints.force(player, DONE_BY_POWER);
+            Hints.force(player, AFTER_BOOT);
+            helper.assertTrue(Hints.showing(player).folded().equals(List.of(DONE_BY_POWER)), "a card replaced while on show was not kept: "
+                    + Hints.showing(player));
+        } finally {
+            TestPlayers.stopRecording(player);
+            Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+        }
+        helper.succeed();
+    }
+
+    /** Puts the card on show at the end of its time, as if its seconds had gone by. */
+    private static void outOfTime(ServerPlayer player) {
+        Hints.Showing showing = Hints.showing(player);
+        player.setData(ModAttachments.HINT_SHOWING, new Hints.Showing(showing.id(), player.server.getTickCount() - 1L, showing.folded()));
+    }
+
+    /**
      * A tool fitted and every hotbar slot full brings the {@code hands_full} hint (n1122b-hand-full-hint): the tool has no empty hand to work
      * from. A full hotbar with no tool does not, nor does a tool with one slot still empty.
      */
