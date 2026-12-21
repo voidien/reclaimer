@@ -474,7 +474,7 @@ class FoundScriptsShippedTest {
         }
         assertTrue(pad.contains("String id, int sourceX, int sourceY, int sourceZ, int destinationX, int destinationY, int destinationZ"), "setFerry takes the id and two places of three whole numbers");
         assertTrue(pad.contains("String id, int mineX, int mineY, int mineZ, int destinationX, int destinationY, int destinationZ"), "setMine takes the id and two places");
-        assertTrue(pad.contains("String id, int x, int y, int z) throws LuaException"), "setCollect takes the id and one place");
+        assertTrue(pad.contains("String id, int x, int y, int z, Optional<Integer> tankX, Optional<Integer> tankY,"), "setCollect takes the id, one place and an optional Dust Tank");
     }
 
     @Test
