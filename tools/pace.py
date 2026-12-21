@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How long would N of an item take a survival player? Walks the recipe tree down to what is gathered, and prices it in time.
 
-    python3 tools/pace.py ITEM [N] [--rates FILE] [--dust-only] [--json]
+    python3 tools/pace.py ITEM [N] [--rates FILE] [--dust-only] [--drones N] [--json]
 
 ITEM is an id; a bare one is ours (dyson_swarm_satellite_payload). It picks, for every item on the way, the recipe with the fewest dead
 ends and then the fewest steps (ours first), adds up the raw needs (dust by kind, gathered items such as ore and rock, fluids, body
@@ -9,6 +9,9 @@ energy) and the machine time of each step, and turns them into minutes with rate
 has one (dust from a cloud, the Replicator's and the Fabricator's times), from the tables below where they are assumptions (Create's
 machines), and from --rates FILE over both: a JSON file such as `/void_reclaimer debug pace stop` writes under run/debug/, measured in
 play. A rate nobody knows is printed as unknown, with the key that would give it; it is never guessed silently.
+
+A fluid is ITEM too, in mB (`fluid:void_reclaimer:purified_water 8000`), or its bucket (`purified_water_bucket 8`, filled by a Spout, a
+new bucket counted for each). --drones N adds how long N helper drones collecting dust at once take for it all.
 
 Read-only: it reads the recipes as tools/reachability.py does (vanilla and the required mods from the Gradle cache and build/, so run
 ./gradlew build once first; without the jars it still reads ours), and Config.java for the defaults. The owner's ask of 2026-12-20: a
@@ -42,6 +45,8 @@ CREATE_SECONDS = {'pressing': 1.5, 'deploying': 1.5, 'filling': 1.0, 'emptying':
 COOKING = {'smelting': 200, 'blasting': 100, 'smoking': 100, 'campfire_cooking': 600}
 # A body flying through a cloud: how fast and how thick, for the default dust rate. Assumptions: --rates replaces the rate.
 FLY_SPEED = 10.0
+# Dust a minute one helper drone brings to a tank near its cloud: measured in the machine-rate pass of 2026-12-21 (3.5 to 3.6).
+DRONE_DUST = 3.5
 DENSITY = 0.5
 
 
@@ -340,7 +345,7 @@ class Pace:
         return None, 'unknown: give machine_seconds["%s"] in --rates' % kind
 
 
-def custom(config):
+def custom(config, fluids=()):
     """Our machines that work from code, as tools/reachability.py's add_custom has them, with their amounts from the config: the
     Spinner, Spout casting and the Electrolyzer. One whose config value is missing is left out (its item is then a dead end)."""
     out = []
@@ -357,6 +362,9 @@ def custom(config):
         recipe('electrolysis', [('fluid:minecraft:water', int(config['electrolyzerWater']))],
                {'fluid:' + OURS + 'oxygen_gas': config.get('electrolyzerOxygen') or 0, 'fluid:' + OURS + 'hydrogen_gas': config.get('electrolyzerHydrogen') or 0})
     recipe('filling', [('minecraft:bucket', 1), ('fluid:minecraft:water', 1000)], {'minecraft:water_bucket': 1})
+    for fluid in sorted(fluids):
+        if fluid.startswith(OURS):
+            recipe('filling', [('minecraft:bucket', 1), ('fluid:' + fluid, 1000)], {fluid + '_bucket': 1})
     return out
 
 
@@ -371,7 +379,7 @@ def load(rates_file=None, dust_only=False):
     with open(CONFIG) as file:
         source = file.read()
     config = {name: config_default(name, source) for name in CONFIG_NAMES}
-    recipes += custom(config)
+    recipes += custom(config, graph.fluids)
     measured = None
     if rates_file:
         with open(rates_file) as file:
@@ -388,7 +396,7 @@ def minutes(value):
     return '%.1f min' % value if value < 120 else '%.1f h' % (value / 60.0)
 
 
-def report(pace, item, count, name=lambda i: i):
+def report(pace, item, count, name=lambda i: i, drones=0):
     """The plan for COUNT of ITEM as lines of text, and the totals as a dict."""
     plan = pace.plan(item, count)
     lines = ['Pace: %d x %s (%s)' % (count, name(item), item), '', 'Steps, made in this order:']
@@ -427,6 +435,10 @@ def report(pace, item, count, name=lambda i: i):
               '  energy:    %s' % (minutes(energy_minutes) if energy_minutes is not None else 'unknown'),
               '  estimate:  %s to %s (gathering alone; gathering then every machine step one after another)%s'
               % (minutes(gather), minutes(gather + machine / 60.0), ', plus what is unknown' if gather_unknown or machine_unknown else '')]
+    if drones and plan['dust']:
+        total = sum(plan['dust'].values())
+        lines.append('  drones:    %s for all %g dust, %d drones at %g a minute each (measured 2026-12-21, a tank near the cloud), you doing other things'
+                     % (minutes(total / (drones * DRONE_DUST)), total, drones, DRONE_DUST))
     assumptions = ['every milestone the recipes need is reached, and every machine is built already (machines are not priced)',
                    'by-products are thrown away; a chance output counts at its odds; each item is made in one go',
                    'no flying between clouds, rocks and machines, and no trips to empty a full dust meter into a Dust Tank',
@@ -451,6 +463,7 @@ def main(argv=None):
     parser.add_argument('count', nargs='?', type=int, default=1)
     parser.add_argument('--rates', help='a rates JSON (debug pace stop writes one under run/debug/)')
     parser.add_argument('--dust-only', action='store_true', help='pay the Replicator\'s dust-only price where it offers one')
+    parser.add_argument('--drones', type=int, default=0, metavar='N', help='also say how long N helper drones take to bring the dust')
     parser.add_argument('--json', action='store_true', help='the totals as JSON, not text')
     args = parser.parse_args(argv)
     item = args.item if ':' in args.item else OURS + args.item
@@ -458,7 +471,7 @@ def main(argv=None):
     if not pace.by_output.get(item) and not pace.leaf(item):
         raise SystemExit('pace: no recipe makes %s' % item)
     lang = progression.load_lang()
-    lines, totals = report(pace, item, args.count, lambda i: progression.name_of(lang, i))
+    lines, totals = report(pace, item, args.count, lambda i: progression.name_of(lang, i), args.drones)
     print(json.dumps(totals, indent=1, sort_keys=True) if args.json else '\n'.join(lines))
 
 
