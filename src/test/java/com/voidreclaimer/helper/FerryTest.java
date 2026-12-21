@@ -40,4 +40,13 @@ class FerryTest {
         assertTrue(Ferry.moving(Phase.TO_SOURCE) && Ferry.moving(Phase.TO_DESTINATION));
         assertFalse(Ferry.moving(Phase.IDLE) || Ferry.moving(Phase.WAITING));
     }
+
+    @Test
+    void fluidIsTakenOnlyOnALoadThatTookNoItemsWithNothingAboardAndAPlaceForIt() {
+        assertTrue(Ferry.takesFluid(false, false, 5_000, false), "no items taken, nothing aboard: fluid");
+        assertFalse(Ferry.takesFluid(true, false, 5_000, false), "items first: a load that took items takes no fluid");
+        assertFalse(Ferry.takesFluid(false, true, 5_000, false), "one kind a trip: nothing more with something aboard");
+        assertFalse(Ferry.takesFluid(false, false, 0, false), "helper.fluidCarry 0 carries none");
+        assertFalse(Ferry.takesFluid(false, false, 5_000, true), "a loaded destination that takes none of it");
+    }
 }

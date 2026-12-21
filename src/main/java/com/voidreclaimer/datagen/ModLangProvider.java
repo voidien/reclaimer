@@ -1408,6 +1408,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.owner_full", "A full Helper Drone waits at its collect point: your store has no room.");
         add("message.void_reclaimer.helper.empty", "nothing");
         add("message.void_reclaimer.helper.carrying", "%s x %s");
+        add("message.void_reclaimer.helper.carrying_fluid", "%s mB %s");
         add("message.void_reclaimer.helper.status.going_home", "Low: flying off to charge. Carrying %s.");
         add("message.void_reclaimer.helper.status.charging", "Charging. It goes back to work when it can. Carrying %s.");
         add("message.void_reclaimer.helper.status.idle", "Idle: set both links and release it again. Carrying %s.");
