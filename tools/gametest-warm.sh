@@ -88,7 +88,7 @@ start)
         find "$dir/world" -type f -name chunks.dat -delete
         find "$dir/world" -type f -name neoforge_data_attachments.dat -delete
         find "$dir/world" -type d -name sublevels -prune -exec rm -rf {} +
-        find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name void_reclaimer_ship_speeds.dat -o -name aeronautics_unloaded_balloons.dat \) -delete
+        find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name 'void_reclaimer_*.dat' -o -name aeronautics_unloaded_balloons.dat \) -delete
     fi
     rm -f "$dir/config/void_reclaimer-common.toml"
     : > "$log"
