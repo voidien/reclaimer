@@ -869,7 +869,7 @@ public final class Config {
         STATION_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Core will assemble into one station.")
                 .defineInRange("maxBlocks", 50_000, 2, 1_000_000);
         // The owner's answer of 2026-12-21 (row n1221b-away-loading): a Station Core keeps its station loaded, with a cap.
-        STATION_LOADED_CHUNKS = BUILDER.comment("Most chunks one Station Core keeps loaded with nobody near. For now any number above 0 keeps the one it stands in, and the station it is aboard; its drones' collect points will count against this cap when they are held. 0: none, a station unloads as it did.")
+        STATION_LOADED_CHUNKS = BUILDER.comment("Most chunks one Station Core keeps loaded with nobody near: the one it stands in (and the station it is aboard), then, nearest first, two for each of its tank drones (its collect point and where it is) and miners (its mine point and where it is) and one for each ferry between Cored stations (where it is), while they fit. 0: none, a station unloads as it did.")
                 .defineInRange("loadedChunks", 9, 0, 64);
         ANCHOR_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Anchor, the small starter station core, will assemble into one station. Placeholder.")
                 .defineInRange("anchorMaxBlocks", 2_000, 2, 1_000_000);
