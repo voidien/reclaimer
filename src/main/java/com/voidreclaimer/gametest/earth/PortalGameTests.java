@@ -14,6 +14,7 @@ import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -223,6 +224,64 @@ public final class PortalGameTests {
                 space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
             }
         });
+    }
+
+    /**
+     * A ring 3 wide and 4 high inside does not light and the Igniter calls it too small, one 5 high does (rows
+     * n1220d-portal-mech-fit and n1221b-portal-ring-width); panes standing in a 3 by 3 ring, as a world lit before
+     * 2026-12-21 holds them, are still found as a portal (row n1221b-portal-old-rings).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRingLightsAtFiveHighAndAnOldSmallerPortalStillWorks(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos origin = new BlockPos(13_100, 64, 2_400);
+        space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            try {
+                clearSmall(space, origin);
+                smallRing(space, origin, 4);
+                helper.assertFalse(AtmosphericPortals.tryLight(space, origin.below()), "a ring 4 high lit");
+                helper.assertTrue(AtmosphericPortals.problem(space, origin.below()) == PortalShape.Problem.TOO_SMALL,
+                        "a ring 4 high read as " + AtmosphericPortals.problem(space, origin.below()));
+                clearSmall(space, origin);
+                smallRing(space, origin, 5);
+                helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "a ring 3 wide and 5 high did not light");
+                clearSmall(space, origin);
+                smallRing(space, origin, 3);
+                BlockState pane = ModBlocks.ATMOSPHERIC_PORTAL.get().defaultBlockState().setValue(AtmosphericPortalBlock.AXIS, Direction.Axis.X);
+                for (int across = 0; across < 3; across++) {
+                    for (int up = 0; up < 3; up++) {
+                        space.setBlock(origin.east(across).above(up), pane, 2);
+                    }
+                }
+                var rect = AtmosphericPortals.rectAround(space, origin.east().above());
+                helper.assertTrue(rect.isPresent() && rect.get().width() == 3 && rect.get().height() == 3,
+                        "an old 3 by 3 portal is not found: " + rect);
+                helper.succeed();
+            } finally {
+                clearSmall(space, origin);
+                space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
+            }
+        });
+    }
+
+    /** A ring 3 wide and {@code height} high inside, its bottom-left inside block {@code origin}, width along X, corners left out. */
+    private static void smallRing(ServerLevel level, BlockPos origin, int height) {
+        for (int across = -1; across <= 3; across++) {
+            for (int up = -1; up <= height; up++) {
+                boolean interior = across >= 0 && across < 3 && up >= 0 && up < height;
+                boolean corner = (across == -1 || across == 3) && (up == -1 || up == height);
+                if (!interior && !corner) {
+                    level.setBlock(origin.east(across).above(up), ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3);
+                }
+            }
+        }
+    }
+
+    private static void clearSmall(ServerLevel level, BlockPos origin) {
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, -2, 0), origin.offset(4, 7, 0))) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

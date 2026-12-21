@@ -12,7 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class AtmosphericPortals {
     private AtmosphericPortals() {}
 
-    /** The closed frame rectangle that has {@code clicked} in its ring, found from any empty block next to it. */
+    /**
+     * The closed frame rectangle that has {@code clicked} in its ring, found from any empty block next to it, down to
+     * {@link PortalShape#LIT_MIN_SIZE} (a lit ring smaller than the least to light is still found).
+     */
     public static Optional<PortalShape.Rect> findFrame(Level level, BlockPos clicked) {
         return PortalShape.findAround(frame(level), empty(level), clicked);
     }
@@ -42,10 +45,10 @@ public final class AtmosphericPortals {
         return PortalShape.find(frame(level), empty(level), pane, state.getValue(AtmosphericPortalBlock.AXIS));
     }
 
-    /** Lights the frame that {@code clicked} belongs to. True when a portal was made. */
+    /** Lights the frame that {@code clicked} belongs to, if it is big enough to light. True when a portal was made. */
     public static boolean tryLight(Level level, BlockPos clicked) {
         Optional<PortalShape.Rect> rect = findFrame(level, clicked);
-        if (rect.isEmpty()) {
+        if (rect.isEmpty() || !PortalShape.lightable(rect.get())) {
             return false;
         }
         BlockState pane = ModBlocks.ATMOSPHERIC_PORTAL.get().defaultBlockState().setValue(AtmosphericPortalBlock.AXIS, rect.get().axis());

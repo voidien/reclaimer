@@ -49,7 +49,7 @@ public class PortalIgniterItem extends Item {
     public static Component why(PortalShape.Problem problem) {
         String key = "message.void_reclaimer.portal.frame." + problem.name().toLowerCase(Locale.ROOT);
         return switch (problem) {
-            case TOO_SMALL -> Component.translatable(key, PortalShape.MIN_SIZE, PortalShape.MIN_SIZE);
+            case TOO_SMALL -> Component.translatable(key, PortalShape.MIN_WIDTH, PortalShape.MIN_HEIGHT);
             case TOO_BIG -> Component.translatable(key, PortalShape.MAX_SIZE, PortalShape.MAX_SIZE);
             case OPEN, BLOCKED -> Component.translatable(key);
         };

@@ -1,6 +1,8 @@
 package com.voidreclaimer.earth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -129,10 +131,29 @@ class PortalShapeTest {
     void sizeLimitsApply() {
         assertTrue(find(ring(Direction.Axis.X, 2, 5), Set.of(), ORIGIN.above(), Direction.Axis.X).isEmpty(), "too narrow");
         assertTrue(find(ring(Direction.Axis.X, 5, 2), Set.of(), ORIGIN.east(), Direction.Axis.X).isEmpty(), "too low");
-        assertTrue(find(ring(Direction.Axis.X, PortalShape.MIN_SIZE, PortalShape.MIN_SIZE), Set.of(), ORIGIN, Direction.Axis.X).isPresent());
+        assertTrue(find(ring(Direction.Axis.X, PortalShape.LIT_MIN_SIZE, PortalShape.LIT_MIN_SIZE), Set.of(), ORIGIN, Direction.Axis.X).isPresent());
         assertTrue(find(ring(Direction.Axis.X, PortalShape.MAX_SIZE, PortalShape.MAX_SIZE), Set.of(), ORIGIN, Direction.Axis.X).isPresent());
         assertTrue(find(ring(Direction.Axis.X, PortalShape.MAX_SIZE + 1, 5), Set.of(), ORIGIN, Direction.Axis.X).isEmpty(), "too wide");
         assertTrue(find(ring(Direction.Axis.X, 5, PortalShape.MAX_SIZE + 1), Set.of(), ORIGIN, Direction.Axis.X).isEmpty(), "too tall");
+    }
+
+    /** A ring lights at 3 wide and 5 high inside, no smaller, and the Igniter says a smaller one is too small (row n1221b-portal-ring-width). */
+    @Test
+    void aRingLightsOnlyAtThreeWideAndFiveHigh() {
+        assertTrue(PortalShape.lightable(new PortalShape.Rect(ORIGIN, Direction.Axis.X, 3, 5)), "3 wide, 5 high");
+        assertFalse(PortalShape.lightable(new PortalShape.Rect(ORIGIN, Direction.Axis.X, 3, 4)), "4 high");
+        assertFalse(PortalShape.lightable(new PortalShape.Rect(ORIGIN, Direction.Axis.X, 2, 5)), "2 wide");
+        assertEquals(PortalShape.Problem.TOO_SMALL, problem(ring(Direction.Axis.X, 3, 4), Set.of(), ORIGIN.below().east()), "a 3 by 4 ring");
+        assertEquals(PortalShape.Problem.TOO_SMALL, problem(ring(Direction.Axis.X, 3, 3), Set.of(), ORIGIN.below().east()), "the old least, 3 by 3");
+        assertNotEquals(PortalShape.Problem.TOO_SMALL, problem(ring(Direction.Axis.X, 3, 5), Set.of(), ORIGIN.below().east()), "a 3 by 5 ring");
+    }
+
+    /** A ring lit at 3 by 3 before the least grew is still found, so its portal keeps working (row n1221b-portal-old-rings). */
+    @Test
+    void aLitRingUnderTheLeastIsStillFound() {
+        Set<BlockPos> frame = ring(Direction.Axis.X, 3, 3);
+        assertTrue(find(frame, Set.of(), ORIGIN.east().above(), Direction.Axis.X).isPresent(), "from a pane");
+        assertTrue(PortalShape.findAround(frame::contains, pos -> !frame.contains(pos), ORIGIN.below().east()).isPresent(), "from its ring");
     }
 
     @Test
