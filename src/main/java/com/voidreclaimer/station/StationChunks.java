@@ -159,7 +159,8 @@ public final class StationChunks {
         Vec3 world = Ships.worldCentre(level, pos);
         long coreChunk = ChunkPos.asLong(SectionPos.blockToSectionCoord(world.x), SectionPos.blockToSectionCoord(world.z));
         UUID coreShip = ship == null ? null : ship.getUniqueId();
-        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get());
+        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get(),
+                keptDrones(level, station));
         forgetPlan(level.dimension(), station);
         Plan plan = new Plan(coreChunk, new LinkedHashMap<>());
         Map<UUID, UUID> following = FOLLOWING.computeIfAbsent(level.dimension(), key -> new HashMap<>());
@@ -195,7 +196,10 @@ public final class StationChunks {
             }
             // A loaded drone is where it is now; an unloaded one where the index last saw it, a chunk behind at most.
             Vec3 at = level.getEntity(row.drone()) instanceof HelperDrone drone ? drone.position() : row.place();
-            Long point = links.collect().or(links::mine).map(spot -> ChunkPos.asLong(spot.getX() >> 4, spot.getZ() >> 4)).orElse(null);
+            // A point aboard a ship (a rock fragment, say) is held where the ship is in the world, never by its plot chunk; one whose
+            // ship is not loaded, or gone, holds no chunk, and the drone costs its own chunk alone.
+            Long point = links.collect().or(links::mine).map(spot -> Ships.worldCentre(level, spot))
+                    .map(spot -> ChunkPos.asLong(SectionPos.blockToSectionCoord(spot.x), SectionPos.blockToSectionCoord(spot.z))).orElse(null);
             drones.add(new KeptDrones.Drone(row.drone(), ChunkPos.asLong(SectionPos.blockToSectionCoord(at.x), SectionPos.blockToSectionCoord(at.z)),
                     point, at.distanceToSqr(core)));
         }

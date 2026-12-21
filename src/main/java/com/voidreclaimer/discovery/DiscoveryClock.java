@@ -58,6 +58,9 @@ public final class DiscoveryClock extends SavedData {
     final List<DiscoveryRun> runs = new ArrayList<>();
     final List<Orphan> orphans = new ArrayList<>();
 
+    /** Rocks of runs that Sable removed for good this session, each till its run's end asks ({@link #tookGone}). Not saved. */
+    private final java.util.Set<UUID> gone = new java.util.HashSet<>();
+
     private static final SavedData.Factory<DiscoveryClock> FACTORY = new SavedData.Factory<>(DiscoveryClock::new, DiscoveryClock::load, null);
 
     public static DiscoveryClock of(ServerLevel level) {
@@ -111,6 +114,16 @@ public final class DiscoveryClock extends SavedData {
             orphans.remove(0);
         }
         setDirty();
+    }
+
+    /** Sable removed {@code ship}, a run's rock, for good (mined away, or by a command): it never loads again. */
+    void removedForGood(UUID ship) {
+        gone.add(ship);
+    }
+
+    /** Whether {@code ship} was removed for good this session ({@link #removedForGood}); asked once, as its run ends, and then forgotten. */
+    boolean tookGone(UUID ship) {
+        return gone.remove(ship);
     }
 
     /** Lets go of {@code ship}'s row, if it has one, unfinished: for a test that made one. */

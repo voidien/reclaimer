@@ -138,6 +138,7 @@
   "block.void_reclaimer.dense_core": "Dense Core",
   "block.void_reclaimer.docking_clamp": "Docking Clamp",
   "block.void_reclaimer.docking_clamp.tooltip": "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.",
+  "block.void_reclaimer.dust": "Dust",
   "block.void_reclaimer.dust_tank": "Dust Tank",
   "block.void_reclaimer.dust_tank.tooltip": "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.",
   "block.void_reclaimer.electrolyzer": "Electrolyzer",

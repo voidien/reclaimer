@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+A Station Core can hold the wrong ship's chunk for a drone whose ship is gone. Sable hands a gone ship's plot out again. A drone never works on the new ship (`HelperDrone.reachOf` compares the ship it linked to), but `StationChunks.candidates` places the drone's collect or mine point by the plot alone, so while the link stands the core holds the chunk the new ship is in. Cost: one of the station's chunks, within its cap. Fix: for a loaded drone compare `HelperDrone.linkShip(point)` with the ship there; a row of an unloaded drone keeps no ship id, so that half would change saved data. (`station-drones-plot-point`, 2026-12-21, found by a GameTest's leftover row)

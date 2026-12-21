@@ -76,6 +76,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.ship.motion.ShipResume.init();
         com.voidreclaimer.blockwear.Ghosts.init();
         com.voidreclaimer.asteroid.TowedRocks.init();
+        com.voidreclaimer.discovery.RockBodies.init();
         com.voidreclaimer.station.AnchorHold.init();
         com.voidreclaimer.ship.MagClamps.init();
         com.voidreclaimer.station.BayHolds.init();
