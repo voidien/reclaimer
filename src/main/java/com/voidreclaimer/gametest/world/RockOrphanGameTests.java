@@ -181,13 +181,16 @@ public final class RockOrphanGameTests {
             ServerSubLevel head = stillHead(space, MINED, run, comet);
             helper.assertTrue(head != null, "no head was made");
             UUID id = head.getUniqueId();
-            List.copyOf(com.voidreclaimer.station.StationAssembly.blocksOf(space, head))
-                    .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
-            helper.assertTrue(head.isRemoved(), "the head mined away is not marked removed at once");
-            // The run's end on the same tick, before Sable lets the head go, and then one after it.
-            endLeavesNoRow(helper, space, run, comet, entry, id, "as it is mined away");
             SubLevelContainer container = SubLevelContainer.getContainer(space);
+            // Not in the tick it was formed: Sable still looks for loose parts in a new body then, and an emptied one there stops the server.
             helper.startSequence()
+                    .thenExecuteAfter(10, () -> {
+                        List.copyOf(com.voidreclaimer.station.StationAssembly.blocksOf(space, head))
+                                .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                        helper.assertTrue(head.isRemoved(), "the head mined away is not marked removed at once");
+                        // The run's end on the same tick, before Sable lets the head go, and then one after it.
+                        endLeavesNoRow(helper, space, run, comet, entry, id, "as it is mined away");
+                    })
                     .thenWaitUntil(() -> helper.assertTrue(container.getSubLevel(id) == null, "Sable still holds the head mined away"))
                     .thenExecute(() -> endLeavesNoRow(helper, space, run, comet, entry, id, "after Sable let it go"))
                     .thenSucceed();
