@@ -16,6 +16,14 @@ public enum HostRole {
         return this != MIRROR;
     }
 
+    /**
+     * The translation key of a body with this role, as Jade and the game name it: a wreck is a "Wreck", not a "Remote Shell" (playthrough
+     * of 2026-12-20, item 93; a mirror is the player's own body and a shell the built body, which keep the entity's name).
+     */
+    public String nameKey() {
+        return this == WRECK ? "entity.void_reclaimer.body_host.wreck" : "entity.void_reclaimer.body_host";
+    }
+
     /** The name in a save. */
     public String id() {
         return name().toLowerCase(Locale.ROOT);
