@@ -50,7 +50,7 @@ class DysonLaunchedCriterionTest {
     @Test
     void theThreeLogsAskForTheirCounts() throws Exception {
         int[] counts = {100, 250, 500};
-        int[] orders = {56, 62, 104};
+        int[] orders = {67, 68, 104};
         String[] after = {"dyson_tier_2", "dyson_swarm_100", "dyson_swarm_250"};
         for (int i = 0; i < 3; i++) {
             com.google.gson.JsonObject log = milestone("dyson_swarm_" + counts[i]);

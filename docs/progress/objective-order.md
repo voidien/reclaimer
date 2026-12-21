@@ -1,0 +1,6 @@
+## 2026-12-21: The swarm logs wait behind Earth and the Monolith (`objective-order`)
+- The owner's answer of 2026-12-21 (Running page row n1220d-objective-order, "Move the swarm logs later"): the 12-20 playthrough (items 87 and 101) found "A Hundred Sails 51/100" pinned as the objective from Dyson tier 2 through Earthfall and First Green, so it never pointed at the portal, the Spire or the Monolith. No code rule can tell it from the first truss (both a milestone, then a count).
+- `replicator/Milestones`: A Hundred Sails (`dyson_swarm_100`) from order 56 to 67 and Upkeep (`dyson_swarm_250`) from 62 to 68, after Standing (66) and before Restoration (70); Full Swarm stays at 104. Their criteria are unchanged, so nothing a save holds changes; their log entries now list after Standing. The generated milestone JSON by `runData`.
+- `docs/progression.md`: the swarm logs' row moves after Standing, as 7e, with its orders.
+- Tests: `DysonLaunchedCriterionTest.theThreeLogsAskForTheirCounts` pins the new orders (67, 68, 104) in the generated files; unit `ObjectivesTest.afterDysonTierTwoTheSwarmLogWaitsBehindEarthAndTheMonolith` (11 in the class, through `tools/heavy.sh`: it is not in fastTest). Faults (`tools/fault.py`): each order put back: 2 of 2 caught.
+- Not seen in a client: the pinned objective right after Dyson tier 2, to look at in a later client look.
