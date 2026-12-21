@@ -265,6 +265,51 @@ public final class PortalGameTests {
         });
     }
 
+    /**
+     * A Mech crossing to Earth for the first time is sent the engage after the change (so after its body is synced), and told its
+     * thrusters are engaged; crossing again it is only told to hold Space (row n1220d-earth-first-fall). Through the portal's own
+     * transition, so the order of the arrival's callback and the dimension-changed event is the game's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMechsFirstFallToEarthEngagesItsThrustersAndNoLaterOne(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos at = new BlockPos(13_100, 80, 3_000);
+        space.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            try {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                helper.assertFalse(com.voidreclaimer.replicator.Replicator.data(player).dimensionsVisited().contains(RuinedEarth.DIMENSION.location()),
+                        "a new test player has been to Earth already");
+                TestPlayers.Recorder engaged = TestPlayers.record(player, com.voidreclaimer.network.EngageThrustersPayload.TYPE);
+                java.util.List<net.minecraft.network.protocol.Packet<?>> titles = TestPlayers.recordPackets(player,
+                        net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket.class);
+                player.changeDimension(PortalTravel.destination(space, player, at));
+                helper.assertTrue(player.level() == earth, "the Mech did not reach Earth");
+                helper.assertTrue(engaged.lastSent(com.voidreclaimer.network.EngageThrustersPayload.class) != null,
+                        "the first arrival did not engage the thrusters");
+                helper.assertTrue(subtitleKey(titles).equals("title.void_reclaimer.engage.first_subtitle"),
+                        "the first arrival was told " + subtitleKey(titles));
+
+                player.changeDimension(PortalTravel.destination(earth, player, player.blockPosition()));
+                helper.assertTrue(player.level() != earth, "the Mech did not leave Earth");
+                engaged = TestPlayers.record(player, com.voidreclaimer.network.EngageThrustersPayload.TYPE);
+                titles = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket.class);
+                player.changeDimension(PortalTravel.destination((ServerLevel) player.level(), player, player.blockPosition()));
+                helper.assertTrue(player.level() == earth, "the Mech did not reach Earth again");
+                helper.assertTrue(engaged.lastSent(com.voidreclaimer.network.EngageThrustersPayload.class) == null,
+                        "a later arrival engaged the thrusters");
+                helper.assertTrue(subtitleKey(titles).equals("title.void_reclaimer.engage.subtitle"), "a later arrival was told " + subtitleKey(titles));
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                TestPlayers.remove(player);
+                space.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+            }
+        });
+    }
+
     /** A ring 3 wide and {@code height} high inside, its bottom-left inside block {@code origin}, width along X, corners left out. */
     private static void smallRing(ServerLevel level, BlockPos origin, int height) {
         for (int across = -1; across <= 3; across++) {
@@ -282,6 +327,17 @@ public final class PortalGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, -2, 0), origin.offset(4, 7, 0))) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
         }
+    }
+
+    /** The translation key of the last subtitle in {@code titles}, or "none". */
+    private static String subtitleKey(java.util.List<net.minecraft.network.protocol.Packet<?>> titles) {
+        for (int i = titles.size() - 1; i >= 0; i--) {
+            if (titles.get(i) instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket subtitle
+                    && subtitle.text().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words) {
+                return words.getKey();
+            }
+        }
+        return "none";
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
