@@ -275,18 +275,19 @@ public final class Milestones {
         // Black holes Phase 6: after the first truss (58), before Earth (60); an extractor needs Dyson tier 2 and a black hole found. It
         // opens nothing. Last, as the lines above say.
         map.put(FIRST_DRAW, new Milestone(MilestoneCriteria.Never.INSTANCE, 59));
-        // The swarm's logs, by satellites launched ever (worn ones count): 100 after tier 2 (52) and before the first truss (58), 250
-        // just after tier 3 (61), 500 just after tier 4 (103). Each waits for the one before, the first for tier 2, so none is an
-        // objective before tier 2 is reached (the order of play after Starship stays the two tiers, then Earth). They open nothing.
-        // Last, as the lines above say.
+        // The swarm's logs, by satellites launched ever (worn ones count): 100 and 250 just after Standing (66), the Monolith, and before
+        // Restoration (70); 500 just after tier 4 (103). Each waits for the one before, the first for tier 2, so none is an objective
+        // before tier 2 is reached. The owner's answer of 2026-12-21 (row n1220d-objective-order): at 56 the 100 log was the pinned
+        // objective from tier 2 through Earthfall and First Green, so it never pointed at the portal, the Spire or the Monolith; after
+        // Standing it waits behind the steps it overlapped. They open nothing. Last, as the lines above say.
         map.put(SWARM_100, new Milestone(new MilestoneCriteria.AllOf(List.of(
-                new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.DysonLaunched(100))), 56));
+                new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.DysonLaunched(100))), 67));
         map.put(SWARM_250, new Milestone(new MilestoneCriteria.AllOf(List.of(
-                new MilestoneCriteria.MilestoneReached(SWARM_100.location()), new MilestoneCriteria.DysonLaunched(250))), 62));
+                new MilestoneCriteria.MilestoneReached(SWARM_100.location()), new MilestoneCriteria.DysonLaunched(250))), 68));
         map.put(SWARM_500, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(SWARM_250.location()), new MilestoneCriteria.DysonLaunched(500))), 104));
-        // The Cargo Relay (relay-unlock): tier 2 (52) and Earth (60), whichever comes last; 63 is the first free order after both and
-        // after tier 3 (61) and the 250 log (62), so it is checked after its two parts in the same pass. Last, as the lines above say.
+        // The Cargo Relay (relay-unlock): tier 2 (52) and Earth (60), whichever comes last; 63 is a free order after both and after
+        // tier 3 (61), so it is checked after its two parts in the same pass. Last, as the lines above say.
         map.put(CARGO_RELAY, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(DYSON_TIER_2.location()), new MilestoneCriteria.MilestoneReached(EARTHFALL.location()))), 63));
         // The five wreck stories' logs (relic-story-logs; the owner kept the words, rows n1208k-lore-*), each its story's own kind, so the
