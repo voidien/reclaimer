@@ -182,4 +182,22 @@ class ObjectivesTest {
         var next = Objectives.next(ordered, context(DustData.EMPTY, 0, Set.of(), reached), NAMES, Objectives.SHOWN);
         assertEquals(List.of(Milestones.DYSON_TIER_1, Milestones.DYSON_TIER_2, Milestones.EARTHFALL), next.stream().map(Objectives.Objective::key).toList());
     }
+
+    @Test
+    void afterDysonTierTwoTheSwarmLogWaitsBehindEarthAndTheMonolith() {
+        // The owner's answer of 2026-12-21 (row n1220d-objective-order): at order 56 "A Hundred Sails" was the pinned objective from
+        // tier 2 through Earthfall and First Green (the 12-20 playthrough, items 87 and 101), so it never pointed at the portal.
+        List<Milestones.Entry> ordered = Milestones.BUILTIN.entrySet().stream().map(e -> new Milestones.Entry(e.getKey(), e.getValue()))
+                .sorted(java.util.Comparator.comparingInt((Milestones.Entry e) -> e.milestone().order())).toList();
+        Set<ResourceLocation> reached = java.util.stream.Stream.of(Milestones.AWAKENING, Milestones.FIRST_DUST, Milestones.DIVERSIFIED,
+                Milestones.FIRST_STRUCTURE, Milestones.EXPANSION, Milestones.STARSHIP, Milestones.DYSON_TIER_1, Milestones.DYSON_TIER_2)
+                .map(ResourceKey::location).collect(java.util.stream.Collectors.toSet());
+        var next = Objectives.next(ordered, context(DustData.EMPTY, 0, Set.of(), reached), NAMES, Objectives.SHOWN).stream().map(Objectives.Objective::key).toList();
+        assertTrue(next.contains(Milestones.EARTHFALL), "Earthfall is an objective after tier 2: " + next);
+        assertTrue(!next.contains(Milestones.SWARM_100), "the 100 log is not an objective right after tier 2: " + next);
+        for (ResourceKey<Milestone> log : List.of(Milestones.SWARM_100, Milestones.SWARM_250)) {
+            assertTrue(Milestones.BUILTIN.get(log).order() > Milestones.BUILTIN.get(Milestones.MONOLITH_RISEN).order(), log.location() + " after Standing");
+            assertTrue(Milestones.BUILTIN.get(log).order() < Milestones.BUILTIN.get(Milestones.RESTORATION).order(), log.location() + " before Restoration");
+        }
+    }
 }
