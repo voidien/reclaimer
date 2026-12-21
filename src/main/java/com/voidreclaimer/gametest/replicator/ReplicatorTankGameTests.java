@@ -5,13 +5,17 @@ import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustTankBlockEntity;
 import com.voidreclaimer.gametest.GameTestPack;
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.NearbyDust;
 import com.voidreclaimer.replicator.ReplicatorLogic;
+import com.voidreclaimer.ship.Ships;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,8 +24,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * The Replicator pays from Dust Tanks near the body, after its own store (the owner's answer of 2026-12-21, row n1221b-tank-to-replicator).
@@ -100,6 +106,52 @@ public final class ReplicatorTankGameTests {
                 TestPlayers.remove(player);
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * A Dust Tank aboard a ship pays by where it is in the world now (row n1221f-idea-replicator-ship-tanks, the owner's Build it of
+     * 2026-12-21): on a deck turned a quarter round, the tank 1.5 blocks from the body pays, and the one at the deck's far side, 10 blocks
+     * off, does not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTankAboardAShipPaysByWhereItIsInTheWorld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(0, 80, 103_000);
+        TestAreas.inEntityTickingArea(helper, pos, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 6, new Quaterniond().rotateY(Math.PI / 2), (level, top) -> {
+                level.setBlockAndUpdate(top.east(5), ModBlocks.DUST_TANK.get().defaultBlockState());
+                level.setBlockAndUpdate(top.west(5), ModBlocks.DUST_TANK.get().defaultBlockState());
+            });
+            // A just-assembled ship's bounds are its own only once Sable has ticked it: the stores are read a few ticks on, as in play.
+            helper.startSequence().thenExecuteAfter(5, () -> {
+                ServerPlayer player = null;
+                try {
+                    List<DustTankBlockEntity> tanks = Ships.entitiesOf(space, deck.ship()).stream()
+                            .filter(DustTankBlockEntity.class::isInstance).map(DustTankBlockEntity.class::cast).toList();
+                    helper.assertTrue(tanks.size() == 2, "the deck does not carry its two tanks: " + tanks.size());
+                    Vec3 nearWorld = deck.ship().logicalPose().transformPosition(Vec3.atCenterOf(tanks.get(0).getBlockPos()));
+                    DustTankBlockEntity near = tanks.get(0), far = tanks.get(1);
+                    helper.assertTrue(far.dustSource().give(Map.of(PLASMA, 5f), false) && near.dustSource().give(Map.of(PLASMA, 3f), false), "a tank took no plasma");
+                    player = TestPlayers.survivalInDeepSpace(helper, nearWorld.x, nearWorld.y + 1.5, nearWorld.z);
+                    Replicator.store(player, Replicator.data(player).withUnlocked(PLASMA_HOARDER));
+                    player.setData(ModAttachments.DUST, DustData.EMPTY);
+                    String facts = "near tank at " + near.getBlockPos().toShortString() + " in the plot, " + nearWorld + " in the world; the body at " + player.position()
+                            + "; the far tank " + deck.ship().logicalPose().transformPosition(Vec3.atCenterOf(far.getBlockPos())) + "; the ship's bounds "
+                            + deck.ship().boundingBox() + "; stores found " + NearbyDust.around(space, player.position()).size();
+                    helper.assertTrue(Replicator.queue(player, PLASMA_GLASS) == ReplicatorLogic.QueueResult.QUEUED, "the tank aboard did not pay: " + facts);
+                    helper.assertTrue(near(near.held().get(PLASMA), 1f) && near(far.held().get(PLASMA), 5f),
+                            "the near tank aboard pays: near " + near.held().get(PLASMA) + ", far " + far.held().get(PLASMA) + "; " + facts);
+                    helper.assertTrue(Replicator.queue(player, PLASMA_GLASS) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST,
+                            "a tank aboard 10 blocks off paid: " + facts);
+                    helper.assertTrue(near(far.held().get(PLASMA), 5f) && near(near.held().get(PLASMA), 1f), "a refused job changed a tank: " + facts);
+                } finally {
+                    deck.remove(space);
+                    if (player != null) {
+                        TestPlayers.remove(player);
+                    }
+                }
+            }).thenSucceed();
         });
     }
 }
