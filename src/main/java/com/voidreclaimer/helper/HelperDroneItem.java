@@ -19,13 +19,13 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Helper Drone as an item. Sneak-use on an inventory block sets the drone's source, then its destination (a third
- * sneak-use on an inventory starts over with a new source); sneak-use on asteroid rock sets a mine point instead of a
- * source; sneak-use in the air sets a collect point where the player stands (the drone brings cloud dust to its owner).
+ * sneak-use on an inventory starts over with a new source); a block that holds fluid or dust links the same way, except that a
+ * Dust Tank on a drone with no source is a collector's tank first, and becomes a ferry's source when a second tank is used
+ * after it ({@link #ferryFromTank}); sneak-use on asteroid rock sets a mine point instead of a source; sneak-use in the air sets a collect point where the player stands (the drone brings cloud dust to its owner).
  * Use on a block or in the air puts the drone down there with those links.
  */
 public class HelperDroneItem extends Item {
@@ -80,6 +80,7 @@ public class HelperDroneItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player) && !links(stack).source().isPresent() && !links(stack).mining()
+                && !ferryFromTank(level, links(stack), pos)
                 && level.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, pos, null) != null) {
             // A Dust Tank (any block offering dust storage) is where a collector brings its dust instead of to its owner (the owner's answer of
             // 2026-12-21, row n1221b-drone-tank-link), set as a ferry's destination is. A ferry or a miner goes on as before.
@@ -98,21 +99,24 @@ public class HelperDroneItem extends Item {
         }
         if (player != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
             boolean rock = level.getBlockState(pos).is(ModBlocks.ASTEROID_BLOCKS);
-            boolean container = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) != null;
-            if (!rock && !container) {
+            // Links made in another dimension name other blocks here: a new link starts the job over, and says so.
+            HelperLinks links = links(stack);
+            boolean stale = !links.fitDimension(level.dimension());
+            String refusal = rock ? null : refusal(level, stale ? HelperLinks.EMPTY : links, pos);
+            if (refusal != null) {
                 if (!level.isClientSide) {
-                    player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.not_a_container"), true);
+                    player.displayClientMessage(Component.translatable(refusal), true);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             if (!level.isClientSide) {
-                // Links made in another dimension name other blocks here: a new link starts the job over, and says so.
-                HelperLinks links = links(stack);
-                boolean stale = !links.fitDimension(level.dimension());
                 String key;
                 if (rock) {
                     links = new HelperLinks(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(pos.immutable()));
                     key = "message.void_reclaimer.helper.mine_set";
+                } else if (ferryFromTank(level, links, pos)) {
+                    links = new HelperLinks(links.destination(), java.util.Optional.of(pos.immutable()));
+                    key = "message.void_reclaimer.helper.destination_set";
                 } else if (!stale && (links.source().isPresent() || links.mining()) && links.destination().isEmpty()) {
                     links = links.withDestination(pos);
                     key = "message.void_reclaimer.helper.destination_set";
@@ -132,6 +136,35 @@ public class HelperDroneItem extends Item {
             release(server, context.getClickLocation().add(0, HelperDrone.HOVER, 0), stack, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Whether a sneak-use on {@code pos} makes a ferry that takes from the Dust Tank already linked: only that tank is linked (it is a
+     * collector's until it has a collect point), and {@code pos} is another block that holds fluid or dust.
+     */
+    static boolean ferryFromTank(Level level, HelperLinks links, BlockPos pos) {
+        BlockPos tank = links.destination().orElse(null);
+        return tank != null && !tank.equals(pos) && links.fitDimension(level.dimension())
+                && links.source().isEmpty() && !links.mining() && !links.collecting() && !links.repairing() && !links.watching()
+                && level.isLoaded(tank) && level.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, tank, null) != null
+                && Goods.at(level, pos).fluid();
+    }
+
+    /** Why the block at {@code pos} cannot be linked after {@code links}, as a message's key, or null when it can. */
+    @javax.annotation.Nullable
+    private static String refusal(Level level, HelperLinks links, BlockPos pos) {
+        Goods here = Goods.at(level, pos);
+        if (here.none()) {
+            return "message.void_reclaimer.helper.not_a_container";
+        }
+        if (links.destination().isPresent()) {
+            return null;
+        }
+        if (links.mining() && !here.items()) {
+            return "message.void_reclaimer.helper.miner_needs_inventory";
+        }
+        BlockPos source = links.source().orElse(null);
+        return source != null && level.isLoaded(source) && !Goods.at(level, source).shares(here) ? "message.void_reclaimer.helper.nothing_shared" : null;
     }
 
     @Override
