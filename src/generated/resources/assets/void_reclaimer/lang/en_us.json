@@ -2163,6 +2163,7 @@
   "message.void_reclaimer.repair_bay.unloaded_formed": "Part of the frame is too far away to check. The bay stays formed.",
   "message.void_reclaimer.repair_bay.unloaded_open": "Part of the frame is too far away to check. The bay stays unformed.",
   "message.void_reclaimer.repair_bay.working": "Repairing the vessel (so far put back: %s, mended: %s). Thrust to fly out.",
+  "message.void_reclaimer.repair_bay.working_no_helm": "Repairing the vessel (so far put back: %s, mended: %s). It is let go when the repairs are done.",
   "message.void_reclaimer.replicator.done": "Replicated: %s",
   "message.void_reclaimer.replicator.done_fitted": "Replicated: %s, fitted in your core",
   "message.void_reclaimer.replicator.locked": "That design is still locked.",

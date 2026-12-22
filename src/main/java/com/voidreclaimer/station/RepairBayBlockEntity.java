@@ -674,13 +674,15 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             case TOO_BIG -> Component.translatable(key, RepairBays.maxSide());
             case UNLOADED -> Component.translatable(key + (formed ? "_formed" : "_open"));
             case ON_SHIP, CROWDED, LET_GO, DONE -> Component.translatable(key);
-            case HOLDING -> {
-                String how = held != null && level != null && BayHolds.helmless(level, held) ? "_no_helm" : "";
-                yield withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed" + how) : Component.translatable(key + how, heldName));
-            }
-            case WORKING -> Component.translatable(key, work.filled(), work.mended());
+            case HOLDING -> withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed" + noHelm()) : Component.translatable(key + noHelm(), heldName));
+            case WORKING -> Component.translatable(key + noHelm(), work.filled(), work.mended());
             case SHORT -> shortLine();
         };
+    }
+
+    /** The end of a use line's key for a held vessel that has none of our Helms, which no thrust lets go; "" for one that has. */
+    private String noHelm() {
+        return held != null && level != null && BayHolds.helmless(level, held) ? "_no_helm" : "";
     }
 
     /** What the work lacks: Forge Energy for a block, dust of a kind, or an item to put a block back with. */

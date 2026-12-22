@@ -1053,6 +1053,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.work.idle", "Repairs the vessel it holds");
         add("screen.void_reclaimer.repair_bay.work.not_formed", "Repairs nothing until formed");
         add("message.void_reclaimer.repair_bay.working", "Repairing the vessel (so far put back: %s, mended: %s). Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.working_no_helm", "Repairing the vessel (so far put back: %s, mended: %s). It is let go when the repairs are done.");
         add("message.void_reclaimer.repair_bay.short_energy", "Repairs wait: each block needs %s FE. Power the bay, or put a battery beside it.");
         add("message.void_reclaimer.repair_bay.short_dust", "Repairs wait: the bay needs %s dust in a Dust Tank beside it.");
         add("message.void_reclaimer.repair_bay.short_item", "Repairs wait: the bay needs %s in storage beside it or linked to it by cable.");
