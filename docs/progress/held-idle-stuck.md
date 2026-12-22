@@ -1,0 +1,6 @@
+## 2026-12-21: A body held still while its idle eases in no longer stands bare (`held-idle-stuck`)
+- **The defect:** `look-arena-drone-still`, merged earlier today, holds a body on its idle's first frame by setting the animation's speed to 0. It set that before it started the idle. When the idle was not already playing (the arena's Mech, first drawn while held), the speed was 0 during the easing, GeckoLib dropped the animation for good, and the Mech stood with its hammer and a thruster's flame out.
+- **A wrong picture was accepted:** that change's two scene shots matched each other, so they went into the look baseline as the new `scene:arena-mech`, hammer and flame included. The two matching said they were steady, not that they were right. That note's claim that a held body shows neither was true of the assembly view only.
+- **The fix:** `BodyAnimatable.play` starts the idle first and reads the animation's state after, so the speed goes to 0 only once the idle has eased in.
+- Looks changed: scene:arena-mech
+- Client look: the arena's Mech and Drone, held, in photo mode's four views (2026-12-21). The Mech's hammer and thruster flames are folded away, as in the last good picture of 2026-12-20; the Drone stands clean.
