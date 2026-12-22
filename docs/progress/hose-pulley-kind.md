@@ -4,7 +4,7 @@
 - The places where Create swallows a fluid or draws it from nothing are closed for dust only: a lake past its size limit, `bottomlessFluidMode`, `fluidFillPlaceFluidSourceBlocks` off, and a hose out past the world's floor.
 - A pool with no kind (a `/setblock`) gives nothing and stays. A broken pulley loses what its tank holds, up to 15 dust, as with every fluid; that is Create's own.
 - Built as four small mixins on Create's pulley and `dust/DustHose`; no code of Create's is copied.
-- Tests: `DustHoseGameTests` (four: both ways across a save, several kinds with another in the hose, Create's limits, a real pump from a Dust Tank); they replace the test that a pulley did neither. SEEN
+- Tests: `DustHoseGameTests` (four: both ways across a save, several kinds with another in the hose, Create's limits, a real pump from a Dust Tank); they replace the test that a pulley did neither. Seen to fail (`tools/fault.py`): a pulley that treats dust as an endless fluid and makes some, and one that looks for the hose's own kind only.
 - Not seen in a client: nothing new is drawn; the pools are the ones an open pipe pours, and the hose is Create's.
 - Known issues: none.
 
