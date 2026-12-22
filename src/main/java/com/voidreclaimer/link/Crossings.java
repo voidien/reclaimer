@@ -66,15 +66,16 @@ public final class Crossings {
         return made(id, () -> BodyHost.again(to, at, id, epoch, whole, health));
     }
 
-    /** {@link #take(BodyHost, ServerLevel, LinkState.Place)} for a drone, with {@code links} as its links there ({@link HelperLinks#crossed}). */
-    public static Optional<HelperDrone> take(HelperDrone drone, ServerLevel to, LinkState.Place at, HelperLinks links) {
+    /** {@link #take(BodyHost, ServerLevel, LinkState.Place)} for a drone, with {@code links} as its links there ({@link HelperLinks#crossed}) and {@code ride} as its spot on its ship there. */
+    public static Optional<HelperDrone> take(HelperDrone drone, ServerLevel to, LinkState.Place at, HelperLinks links,
+            @javax.annotation.Nullable HelperDrone.Ride ride) {
         ServerPlayer owner = DroneRows.owner(drone);
         if (owner == null) {
             return Optional.empty();
         }
         UUID id = drone.getUUID();
         long epoch = drone.linkEpoch() + 1;
-        CompoundTag whole = drone.tagWith(links);
+        CompoundTag whole = drone.tagWith(links, ride);
         owner.setData(ModAttachments.LINK, Links.state(owner)
                 .withOutbox(new LinkState.Outbox(id, epoch, new CompoundTag(), at, false, false, Optional.of(whole)))
                 .withKnown(LinkState.KnownShell.drone(id, epoch, at)));

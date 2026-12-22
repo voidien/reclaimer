@@ -153,7 +153,7 @@ final class PortalRiders {
     /**
      * Takes {@code riders} to {@code to}, each to its spot by the blocks as they were set down in the world ({@code world}), looking the way it
      * did aboard ({@code setDown}, as a crew member's look), a drone's links on the ship now being at {@code plot}'s places of
-     * {@code arrived}. {@code arrived} is null for a hull that came out as loose blocks, and {@code plot} is the world then.
+     * {@code arrived}, on which it keeps its spot while a link of its is left behind ({@link HelperDrone.Ride}). {@code arrived} is null for a hull that came out as loose blocks, and {@code plot} is the world then.
      */
     static List<Landed> land(ServerLevel from, ServerLevel to, List<Rider> riders, @Nullable ServerSubLevel arrived, Relaid world, Relaid plot,
             Quaterniondc setDown) {
@@ -164,7 +164,8 @@ final class PortalRiders {
             FlightAttitude look = FlightAttitude.level(entity.getYRot(), entity.getXRot()).levelTurnedBy(setDown);
             LinkState.Place at = new LinkState.Place(to.dimension(), world.point(rider.local()), look.yaw(), look.pitch());
             Optional<? extends Entity> there = entity instanceof HelperDrone drone
-                    ? Crossings.take(drone, to, at, drone.linksWithShips().crossed(rider.linked()::contains, plot::block, ship, from.dimension(), to.dimension()))
+                    ? Crossings.take(drone, to, at, drone.linksWithShips().crossed(rider.linked()::contains, plot::block, ship, from.dimension(), to.dimension()),
+                            ship.map(id -> new HelperDrone.Ride(id, plot.point(rider.local()))).orElse(null))
                     : Crossings.take((BodyHost) entity, to, at);
             there.ifPresent(now -> landed.add(new Landed(now, rider)));
         }

@@ -13,6 +13,7 @@ import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.ChargingPads;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.helper.HelperStatus;
@@ -30,6 +31,7 @@ import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.List;
@@ -146,7 +148,7 @@ public final class PortalRiderGameTests {
         ShipPortalGameTests.force(earth, gate);
         ShipPortalGameTests.force(space, origin);
         BlockPos built = origin.east(4).above(1).south(ShipPortalGameTests.WIDTH / 2);
-        helper.runAfterDelay(5, () -> ShipPortalGameTests.whenLoaded(helper, earth, gate, 200, () -> {
+        helper.runAfterDelay(5, () -> ShipPortalGameTests.whenLoaded(helper, earth, gate, 200, () -> whenTicking(helper, space, List.of(origin, built), 200, () -> {
             clearArea(server, space, origin);
             clearArea(server, space, built);
             ShipPortalGameTests.clearLooseHull(earth);
@@ -168,7 +170,18 @@ public final class PortalRiderGameTests {
                 helper.assertTrue(ship != null, "no ship");
                 then.accept(new Rig(server, space, earth, origin, built, name, ship));
             });
-        }));
+        })));
+    }
+
+    /** Runs {@code then} once entities tick at each of {@code spots}: before that a held shell or a drone stays where it is as its ship moves on. */
+    private static void whenTicking(GameTestHelper helper, ServerLevel level, List<BlockPos> spots, int budget, Runnable then) {
+        if (spots.stream().allMatch(level::isPositionEntityTicking)) {
+            then.run();
+        } else if (budget <= 0) {
+            helper.fail("no entity ticks at " + spots + " in " + level.dimension().location());
+        } else {
+            helper.runAfterDelay(1, () -> whenTicking(helper, level, spots, budget - 1, then));
+        }
     }
 
     private static void chest(ServerLevel level, BlockPos pos, Item item) {
@@ -223,8 +236,8 @@ public final class PortalRiderGameTests {
 
     /**
      * There and back. A held shell, a loose one, a drone at work between two boxes aboard and one with a link left in deep space go to
-     * Earth with their ship: each on its spot, once, with what it holds. The first drone works on aboard; the other holds still, and works again once the
-     * ship has brought it back.
+     * Earth with their ship: each on its spot, once, with what it holds. The first drone works on aboard; the other keeps its spot over the
+     * deck as the ship flies on, saved and loaded on the way, and works again once the ship has brought it back.
      */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "portal_riders_both")
     public static void shellsAndDronesAboardCrossWithTheShipBothWays(GameTestHelper helper) {
@@ -244,7 +257,8 @@ public final class PortalRiderGameTests {
             UUID heldId = held.getUUID(), looseId = loose.getUUID(), workerId = worker.getUUID(), partedId = parted.getUUID();
             float heldYaw = held.getYRot();
             rig.push();
-            Vec3[] waits = new Vec3[2];
+            Vec3[] waits = new Vec3[1];
+            Vec3[] start = new Vec3[1];
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(rig.arrived(earth) != null, "the ship has not crossed"))
                     .thenExecute(() -> {
@@ -269,23 +283,40 @@ public final class PortalRiderGameTests {
                                 && links.destination().map(earth::getBlockState).filter(s -> s.is(Blocks.BARREL)).isPresent()
                                 && links.ships().values().stream().allMatch(out.getUniqueId()::equals) && links.ships().size() == 2,
                                 "the drone's links are not the ship's boxes: " + links);
-                        waits[0] = earth.getEntity(partedId).position();
-                        waits[1] = out.logicalPose().transformPositionInverse(waits[0]);
+                        waits[0] = out.logicalPose().transformPositionInverse(earth.getEntity(partedId).position());
                     })
                     .thenWaitUntil(() -> helper.assertTrue(count(earth, ((HelperDrone) earth.getEntity(workerId)).links().destination().orElseThrow(), Items.DIAMOND) > 0,
                             "the drone does not work on aboard: " + ((HelperDrone) earth.getEntity(workerId)).mark()))
                     .thenExecute(() -> {
                         HelperDrone waiting = (HelperDrone) earth.getEntity(partedId);
                         helper.assertTrue(waiting.mark() == HelperStatus.LINKS_AWAY, "the drone with a link left behind says " + waiting.mark());
-                        // Still in the world, or on the ship where that carries it as it falls to the ground.
-                        Vec3 aboard = rig.arrived(earth).logicalPose().transformPositionInverse(waiting.position());
-                        helper.assertTrue(waiting.position().distanceTo(waits[0]) < 1.0 || aboard.distanceTo(waits[1]) < 1.0,
-                                "it flew from " + waits[0] + " to " + waiting.position() + ", on the ship from " + waits[1] + " to " + aboard);
+                        HelperDrone loaded = HelperDrone.restore(earth, new LinkState.Place(earth.dimension(), waiting.position(), 0f, 0f), partedId,
+                                waiting.linkEpoch(), waiting.saveWithoutId(new CompoundTag())).orElseThrow();
+                        // Low, with a pad to charge at in range: it must not leave its ship for it.
+                        loaded.setBattery(0.05f);
+                        earth.getData(ModAttachments.CHARGING_PADS).put(rig.gate().above(40),
+                                new ChargingPads.Seen(Vec3.atCenterOf(rig.gate().above(40)), earth.getGameTime()));
+                        start[0] = rig.arrived(earth).logicalPose().transformPosition(waits[0]);
+                        RigidBodyHandle.of(rig.arrived(earth)).addLinearAndAngularVelocity(new Vector3d(0, 8, 6), new Vector3d());
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        Pose3dc pose = rig.arrived(earth).logicalPose();
+                        Vec3 spot = pose.transformPosition(waits[0]);
+                        Vec3 drone = earth.getEntity(partedId).position();
+                        helper.assertTrue(spot.distanceTo(start[0]) > 4.0, "the ship flew only from " + start[0] + " to " + spot);
+                        // A tick of the ship's flight at most, as it may have moved since the drone's tick.
+                        helper.assertTrue(drone.distanceTo(spot) < 1.0, "its ship flew on without the drone whose links are away: it is at " + drone
+                                + ", its spot over the deck at " + spot);
+                        helper.assertTrue(((HelperDrone) earth.getEntity(partedId)).mark() == HelperStatus.LINKS_AWAY,
+                                "low, aboard, the drone says " + ((HelperDrone) earth.getEntity(partedId)).mark());
+                        earth.getData(ModAttachments.CHARGING_PADS).remove(rig.gate().above(40));
+                        ((HelperDrone) earth.getEntity(partedId)).setBattery(1f);
                     })
                     // Past the ship's cooldown after a crossing.
                     .thenIdle(110)
                     .thenExecute(() -> {
-                        // Set close before the gate again, its riders on it, and shoved north.
+                        // Set close before the gate again, its shells and its worker put back on it, and shoved north: the drone with its links away comes by itself.
                         ServerSubLevel out = rig.arrived(earth);
                         move(out, Vec3.atBottomCenterOf(rig.gate().above(3)).add(0.0, 0.0, 3.6));
                     })
@@ -295,7 +326,6 @@ public final class PortalRiderGameTests {
                         put(earth.getEntity(heldId), stood(earth, out, Blocks.EMERALD_BLOCK));
                         put(earth.getEntity(looseId), stood(earth, out, Blocks.LAPIS_BLOCK));
                         put(earth.getEntity(workerId), stood(earth, out, Blocks.EMERALD_BLOCK).add(0.0, 2.0, 0.0));
-                        put(earth.getEntity(partedId), stood(earth, out, Blocks.LAPIS_BLOCK).add(0.0, 2.0, 0.0));
                         RigidBodyHandle.of(out).addLinearAndAngularVelocity(new Vector3d(0, 0, -10), new Vector3d());
                     })
                     .thenWaitUntil(() -> helper.assertTrue(rig.arrived(space) != null, "the ship has not come back"))

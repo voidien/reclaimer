@@ -157,6 +157,12 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
      * as before, and its saved {@code links} carry none.
      */
     private final java.util.Map<BlockPos, UUID> linkShips = new java.util.HashMap<>();
+    /**
+     * The ship that took this drone from the dimension its links are in, and its spot there in the ship's own coordinates: it keeps that spot
+     * while its links are away ({@link #tick}), so its ship brings it back. Null for any other drone. Saved as {@code ride}.
+     */
+    @Nullable
+    private Ride ride;
     @Nullable
     private UUID owner;
     /** What the watch job last told ({@link WatchWarnings}); not saved. */
@@ -249,15 +255,49 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /**
      * This drone's whole saved tag with {@code links}, their ships in them, for a ship's crossing into another level ({@code link/Crossings}):
-     * what {@link #restore} makes it again from there. The rock it was digging stays behind; it looks for one anew.
+     * what {@link #restore} makes it again from there. The rock it was digging stays behind; it looks for one anew. {@code ride} is its spot on
+     * the ship there, null for a hull that came out as loose blocks.
      */
-    public CompoundTag tagWith(HelperLinks links) {
+    public CompoundTag tagWith(HelperLinks links, @Nullable Ride ride) {
         CompoundTag tag = saveWithoutId(new CompoundTag());
         tag.put("links", (Tag) HelperLinks.CODEC.encodeStart(NbtOps.INSTANCE, links).getOrThrow());
         tag.remove("link_ships");
         tag.remove("rock");
         tag.remove("dug");
+        Ride.write(tag, ride);
         return tag;
+    }
+
+    /** A spot aboard ship {@code ship}, in its own coordinates. */
+    public record Ride(UUID ship, Vec3 spot) {
+        /** Writes {@code ride} into a drone's saved tag, or takes the tag's own out for null. */
+        static void write(CompoundTag drone, @Nullable Ride ride) {
+            drone.remove("ride");
+            if (ride != null) {
+                CompoundTag tag = new CompoundTag();
+                tag.putUUID("ship", ride.ship);
+                tag.putDouble("spot_x", ride.spot.x);
+                tag.putDouble("spot_y", ride.spot.y);
+                tag.putDouble("spot_z", ride.spot.z);
+                drone.put("ride", tag);
+            }
+        }
+
+        @Nullable
+        static Ride read(CompoundTag drone) {
+            CompoundTag tag = drone.getCompound("ride");
+            return tag.hasUUID("ship") ? new Ride(tag.getUUID("ship"), new Vec3(tag.getDouble("spot_x"), tag.getDouble("spot_y"), tag.getDouble("spot_z"))) : null;
+        }
+    }
+
+    /** Holds still, on its spot aboard the ship that took it from its links' dimension while that ship is loaded here. */
+    private void rideAlong(ServerLevel server) {
+        fly(Optional.empty());
+        var ships = ride == null ? null : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(server);
+        if (ships != null && ships.getSubLevel(ride.ship()) instanceof ServerSubLevel ship && !ship.isRemoved()) {
+            Vec3 at = ship.logicalPose().transformPosition(ride.spot());
+            setPos(at.x, at.y, at.z);
+        }
     }
 
     /** The drone's link number: see {@link #linkEpoch}. */
@@ -819,15 +859,22 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             return;
         }
         lookForBigBodies();
+        boolean away = !links.fitDimension(server.dimension());
+        if (!away) {
+            ride = null;
+        }
         if (tickCount % CHARGE_LOOK == 0) {
             charging = chargePerTick(server);
-            lookForHome(server);
+            // One riding with its links away stays aboard: gone to charge, it would miss its ship back.
+            if (ride == null) {
+                lookForHome(server);
+            }
         }
         if (home != null) {
             tickHome();
-        } else if (!links.fitDimension(server.dimension())) {
+        } else if (away) {
             // Its ship took it through the Atmospheric Portal and left a link behind: the same numbers here are other blocks.
-            fly(Optional.empty());
+            rideAlong(server);
         } else if (links.watching()) {
             tickWatching(server);
         } else if (links.repairing()) {
@@ -1521,6 +1568,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         battery = tag.contains("battery") ? Mth.clamp(tag.getFloat("battery"), 0f, 1f) : 1f;
         linkEpoch = tag.getLong("link_epoch");
         readLinkShips(tag.getList("link_ships", Tag.TAG_COMPOUND));
+        ride = Ride.read(tag);
     }
 
     /** The saved ships of the links: only of a place a link still names, and an entry that can't be read is left out. */
@@ -1563,6 +1611,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (linkEpoch > 0L) {
             tag.putLong("link_epoch", linkEpoch);
         }
+        Ride.write(tag, ride);
         java.util.List<BlockPos> places = linkPlaces(links);
         if (!linkShips.isEmpty()) {
             ListTag ships = new ListTag();
