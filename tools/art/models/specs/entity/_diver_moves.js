@@ -110,6 +110,64 @@ const walk = tier => walking(tier, { T: 0.32, down: 0.34, speed: WALK, heel: 20,
 const run = tier => walking(tier, { T: 0.32, down: 0.27, speed: RUN, heel: 14, toe: 58, lift: 2.6, back: 2.2, wide: 3.2, out: 6 },
   { low: 0.12, lean: -13, chest: -3, nod: 2.4, look: 13, roll: 6, sway: 0.9, yaw: 13, sink: 0.8, bob: 0.65, arm: 40, reach: 8, bend: 34, open: 9, hose: 8, wind: 0.42 }, 4);
 
+// ---- in flight, in a wind from the way it goes
+/** A pose in flight, legs hung free: { body, chest, helm, arms, legs: { thigh_l, ... } }. */
+const flying = (tier, L, f, wind) => { const pose = t => { const q = f(t), P = { body: q.body, chest: at(q.chest || [0, 0, 0]), helm: { r: q.helm, m: q.fore || [0, 0, 0] }, ...q.arms, wheel: at([0, 0, q.wheel || 0]) }; for (const k in q.legs) P[k] = at(q.legs[k]); for (const k of ["tank_l", "tank_r"]) P[k] = at(q[k] || [0, 0, 0]); return P; };
+  return { L, step: wind.step || 0.1, pose: t => trail(pose(t), t, wind.drive, { L, ...wind }) }; };
+/** The page's own flight: tipped forward, one arm out ahead, legs kicking slowly, the air line streaming. */
+function thrust(tier) {
+  const L = 8, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), b = s(2), c = s(2, 0.8), d = s(3);
+  return flying(tier, L, t => ({
+    body: { r: [-28 + a(t) * 4, 0, 7 + c(t) * 6], m: [0, 6 + b(t) * 0.8, 0] }, helm: [20, a(t) * 8, 0], fore: [0, 0.5, -1.5],
+    arms: { arm_l: at([20 + b(t) * 8, 0, -98 + c(t) * 8]), arm_r: at([40 + a(t) * 6, 0, 46]), fore_l: at([16, 0, -14]), fore_r: at([14, 0, -26]), hand_l: at([0, tier === 1 ? 65 : 0, s(2, 0)(t) * 14]), hand_r: at([34, -48, 0]) },
+    legs: { thigh_l: [46 + b(t) * 10, 0, -20], thigh_r: [10 - b(t) * 10, 0, 22], shin_l: [-52 + s(2, -0.7)(t) * 9, 0, 0], shin_r: [-24 - s(2, -0.7)(t) * 9, 0, 0], foot_l: [-14, 0, 0], foot_r: [-26, 0, 0] },
+    tank_l: [-6 + b(t) * 2.5, 0, -9 - d(t) * 2], tank_r: [-6 + c(t) * 2.5, 0, 9 + d(t) * 2], wheel: 0,
+  }), { k: 1, wave: 9, n: 5, lag: 0.1, drive: t => ({ x: a(t) * 4, z: c(t) * 6 }) });
+}
+/** Backing off: it sits back into its tanks, boots and mitts out in front, looking where it came from. */
+function back(tier) {
+  const L = 4, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), b = s(1, 1.2);
+  return flying(tier, L, t => ({
+    body: { r: [15 + a(t) * 2.5, 0, b(t) * 3], m: [0, 4 + b(t) * 0.7, 0] }, chest: [3, 0, 0], helm: [-13 - a(t) * 2, b(t) * 6, 0],
+    arms: arms(tier, { arm_l: [44 + a(t) * 5, 0, -16 + b(t) * 3], arm_r: [38 - a(t) * 5, 0, 16 + b(t) * 3], fore_l: [18, 0, 0], fore_r: [12, 0, 0] }),
+    legs: { thigh_l: [44 + a(t) * 7, 0, -9], thigh_r: [34 - a(t) * 7, 0, 9], shin_l: [-38 - b(t) * 7, 0, 0], shin_r: [-46 + b(t) * 7, 0, 0], foot_l: [14, 0, 0], foot_r: [10, 0, 0] },
+    tank_l: [5, 0, -7], tank_r: [5, 0, 7], wheel: 0,
+  }), { k: -0.1, wave: 5, n: 2, lag: 0.09, step: 0.1, drive: t => ({ x: -12 + a(t) * 5, z: b(t) * 5 }) });
+}
+/** Sideways, to = -1 its left, 1 its right: it banks that way, the near mitt out as a feeler, boots and air line left behind. */
+function strafe(to) {
+  return tier => {
+    const L = 4, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), b = s(1, 1.1), near = to < 0 ? "l" : "r", far = to < 0 ? "r" : "l";
+    return flying(tier, L, t => ({
+      body: { r: [-6 + a(t) * 2, -to * 8, -to * (17 + b(t) * 3)], m: [to * 0.8, 4 + a(t) * 0.7, 0] }, chest: [0, -to * 4, -to * 3], helm: [3, -to * (12 + a(t) * 4), to * 10],
+      arms: arms(tier, { ["arm_" + near]: [12 + a(t) * 5, 0, to * (42 + b(t) * 6)], ["fore_" + near]: [8, 0, to * 12], ["arm_" + far]: [20 - a(t) * 5, 0, to * 2], ["fore_" + far]: [30, 0, 0] }),
+      legs: { ["thigh_" + near]: [18 + a(t) * 7, 0, -to * 4], ["thigh_" + far]: [4 - a(t) * 7, 0, -to * 30], ["shin_" + near]: [-34 - b(t) * 6, 0, 0], ["shin_" + far]: [-20 + b(t) * 6, 0, -to * 4], ["foot_" + near]: [-10, 0, 0], ["foot_" + far]: [-18, 0, -to * 6] },
+      tank_l: [-4, 0, -to * 9 - 4], tank_r: [-4, 0, -to * 9 + 4], wheel: 0,
+    }), { k: 0.35, wave: 6, n: 2, lag: 0.09, drive: t => ({ x: a(t) * 3, z: to * (-14 + b(t) * 6) }) });
+  };
+}
+/** Stopping, in the void or onto a deck: boots down in front at the height of the ground, knees giving, mitts out, the line whipping past. */
+function brake(tier) {
+  const L = 1.2, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), j = s(4);
+  const pose = t => stand({ body: { r: [10 + a(t) * 1.5, 0, 0], m: [0, -1.8 + a(t) * 0.2, 0.9] }, feet: q => ({ at: [q * 4.6, 2.6, -2.4], rot: [0, -q * 12, 0], down: true }), chest: at([-14 - a(t) * 2 + j(t) * 0.5, 0, 0]), helm: at([6 - a(t) * 1.5 - j(t) * 0.8, 0, 0]),
+    ...arms(tier, { arm_l: [34 + a(t) * 4, 0, -34 - j(t)], arm_r: [28 + a(t) * 4, 0, 34 + j(t)], fore_l: [22, 0, 4], fore_r: [18, 0, -4], hand_l: [-20, 0, 0], hand_r: [-20, 0, 0] }), tank_l: at([6, 0, -3]), tank_r: at([6, 0, 3]), wheel: at([0, 0, 0]) });
+  return { L, step: 0.05, pose: t => trail(pose(t), t, t => ({ x: 14 + a(t) * 6, z: j(t) }), { L, k: 0.1, wave: 5, n: 1, lag: 0.06 }) };
+}
+/** Out of power: it hangs in its own suit, chin on the collar; now and then the wheel slips a tooth back. */
+function lowPower(tier) {
+  const L = 8, a = t => sin(PI2 * t / L), b = t => sin(PI2 * t / L + 1), slip = t => 10 * hold(t, 5, 5.08, 5.1, 7.6);
+  const pose = t => stand({ body: { r: [-7 + a(t) * 0.7, 0, 2.5 + b(t) * 0.8], m: [-0.4, -1.5 + a(t) * 0.12, 0.6] }, feet: q => ({ ...STAND(q), down: true }), chest: at([-9 + a(t), 0, 2]), helm: at([-15 + b(t) * 1.4, 5, 5 + a(t)]),
+    ...arms(tier, { arm_l: [18 + a(t) * 1.5, 0, 8], arm_r: [12 + b(t) * 1.5, 0, -6], fore_l: [-6, 0, -6], fore_r: [-12, 0, 6], hand_l: [6, 0, 0], hand_r: [6, 0, 0] }), wheel: at([0, 0, slip(t)]) });
+  return { L, step: 0.1, pose: t => trail(pose(t), t, t => ({ x: a(t) * 2, z: b(t) * 2 }), { L, k: -0.06, wave: 1.2, n: 1, lag: 0.12 }) };
+}
+
+/** Working: the mitts drive forward by turns, slow back and hard out, and shake at the end of the stroke. Only the arms: the body goes on with what it does. */
+function swing(tier) {
+  const L = 0.8, stroke = q => { q = mod1(q); return q < 0.14 ? sm(q / 0.14) : q < 0.42 ? 1 - 0.07 * exp(-(q - 0.14) * 12) * (1 - cos((q - 0.14) * 90)) : 1 - sm((q - 0.42) / 0.5); };
+  const arm = (s, k) => { const up = mix(26, 66, k), el = mix(62, 14, k), grip = tier === 1 && s < 0; return [[up, 0, s * mix(16, 4, k)], [el, 0, -s * 12], [grip ? 90 - up - el : 4 - up - el, grip ? 65 : 0, 0]]; };
+  return { L, step: 0.02, pose: t => { const P = {}; for (const [n, s] of [["l", -1], ["r", 1]]) { const [a, f, h] = arm(s, stroke(t / L + (s < 0 ? 0.5 : 0))); P["arm_" + n] = at(a); P["fore_" + n] = at(f); P["hand_" + n] = at(h); } return P; } };
+}
+
 /** Turns a set of poses into keys: sampled, then thinned to what a straight line between two keys cannot say. */
 function keys(A, F) {
   const N = Math.round(A.L / A.step), T = [...Array(N + 1)].map((_, i) => i * A.L / N), S = T.map((t, i) => A.pose(i === N && !A.open ? 0 : t)), bones = {}, short = max(...S.map(p => p.short || 0));
@@ -123,5 +181,5 @@ function keys(A, F) {
   }
   return { length: r3(A.L), bones };
 }
-const ALL = { idle, idle_long: idleLong, walk, run };
+const ALL = { idle, idle_long: idleLong, walk, run, thrust, brake, low_power: lowPower, back, strafe_left: strafe(-1), strafe_right: strafe(1), swing_tool_arms: swing };
 module.exports = { moves: (src, tier, F) => Object.fromEntries(Object.entries(ALL).map(([n, f]) => [n, keys(f(tier), F)])), ALL, WALK, RUN };
