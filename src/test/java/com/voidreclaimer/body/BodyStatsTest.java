@@ -245,6 +245,10 @@ class BodyStatsTest {
     @Test
     void aSizeClassSetsHowFastItsBodiesGoUpToItsLimit() {
         double mk1 = drone(List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed();
+        for (boolean heavy : new boolean[] {true, false}) {
+            assertEquals(heavy, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 1).turningWithWeight(heavy), DRONE_SECTIONS,
+                    List.of(CORE_MK1)).turnsWithWeight(), "the class's own word on turning with weight reaches the stats");
+        }
         SizeClass triple = new SizeClass(1.0, 0, 3.0);
         assertEquals(mk1 * 3.0, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, triple, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4);
         SizeClass limited = new SizeClass(1.0, 0, Optional.empty(), 100.0, 25.0);
