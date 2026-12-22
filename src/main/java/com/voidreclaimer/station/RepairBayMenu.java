@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * A Repair Bay's screen (crash plan PR 11, bay-look): no slots, no buttons yet. What it shows travels in the menu's numbers, each in 16
+ * A Repair Bay's screen (crash plan PR 11, bay-look): no slots, one button, {@link #LET_GO}. What it shows travels in the menu's numbers, each in 16
  * bits, the gap's x and z and every count or Forge Energy amount in two halves ({@link StationAnchorMenu#join}); the held vessel's name
  * and what its work lacks are not numbers and come from the client's copy of the block (its update tag), which a screen opened by hand
  * always has. Not opened from afar (n1218k-da-bay-look-far).
@@ -55,6 +55,8 @@ public class RepairBayMenu extends AbstractContainerMenu {
     /** 1 when the held vessel has none of our Helms, so it cannot thrust out. */
     public static final int HELMLESS = 26;
     public static final int DATA = 27;
+    /** The button that lets the held vessel go, as a computer's {@code stop()} does (bay-let-go). */
+    public static final int LET_GO = 0;
     /** How far past their own reach a player may stand. Sable's check, so it works on a vessel too. */
     private static final double REACH = 4.0;
 
@@ -199,6 +201,15 @@ public class RepairBayMenu extends AbstractContainerMenu {
                 new RepairBayView.Work(join(numbers, FILLED_LOW), join(numbers, MENDED_LOW), join(numbers, FE_LOW), join(numbers, FE_MAX_LOW),
                         join(numbers, FE_COST_LOW), join(numbers, FE_SHORT_LOW), join(numbers, COPY_LOW), lack),
                 numbers.applyAsInt(HELMLESS) != 0);
+    }
+
+    /**
+     * Lets the held vessel go ({@link RepairBayBlockEntity#stop}). Only a player this screen is still open for may: within reach of the
+     * bay, which stands, and no spectator. False, and nothing happens, for anyone else and while the bay holds nothing.
+     */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        return id == LET_GO && bay != null && !player.isSpectator() && stillValid(player) && bay.stop();
     }
 
     @Override

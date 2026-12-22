@@ -89,8 +89,8 @@ public final class BayHoldGameTests {
     }
 
     /**
-     * A deck with no Helm cannot be thrust out, so the bay's screen and its use line say to break a frame block (bay-no-helm-line), and that
-     * lets it go; once a Helm stands on a held deck they say to thrust again.
+     * A deck with no Helm cannot be thrust out, so the bay's screen and its use line say to press Let go (bay-no-helm-line; bay-let-go); a frame
+     * block broken lets it go too; once a Helm stands on a held deck they say to thrust again.
      */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aBaySaysHowToFreeAVesselWithNoHelmAndThatFreesIt(GameTestHelper helper) {
@@ -119,13 +119,79 @@ public final class BayHoldGameTests {
                             boolean stepHolds = BayHolds.isHeld(space, deck.ship().getUniqueId());
                             deck.remove(space);
                             RepairBayGameTests.clear(space, min(pos), max(pos));
-                            helper.assertTrue("break a frame block, true".equals(seen[0]), "with no Helm aboard the bay says: " + seen[0]);
+                            helper.assertTrue("let go, true".equals(seen[0]), "with no Helm aboard the bay says: " + seen[0]);
                             helper.assertTrue("thrust, false".equals(seen[1]), "with a Helm aboard the bay says: " + seen[1]);
                             helper.assertTrue(after == Status.OPEN && !stepHolds, "a frame block broken, the bay reads " + after + ", step holds " + stepHolds);
                         })
                         .thenSucceed();
             });
         });
+    }
+
+    /**
+     * The Let go button of the bay's screen (bay-let-go), pressed as a client sends it: from out of reach, by a spectator, or for a screen
+     * that is not the one open, it does nothing; pressed at the bay it lets a held deck with no Helm go exactly as a computer's
+     * {@code stop()}, and it is not held again while inside. Pressed with nothing held it does nothing, and {@code start()} takes it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theScreensLetGoButtonFreesTheVesselForAPlayerAtTheBay(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_624_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity bay = RepairBayGameTests.build(space, min(pos), max(pos), min(pos));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, min(pos).getX() - 1.5, min(pos).getY(), min(pos).getZ() - 1.5);
+                java.util.List<String> seen = new java.util.ArrayList<>();
+                java.util.function.Consumer<String> look = what -> seen.add(what + ": " + bay.status().name().toLowerCase(Locale.ROOT)
+                        + (BayHolds.isHeld(space, deck.ship().getUniqueId()) ? ", held" : ", free"));
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenExecute(() -> {
+                            player.openMenu(bay);
+                            int open = player.containerMenu.containerId;
+                            Vec3 at = player.position();
+                            player.teleportTo(space, at.x - 40, at.y, at.z, 0f, 0f);
+                            press(player, open);
+                            look.accept("far off");
+                            player.teleportTo(space, at.x, at.y, at.z, 0f, 0f);
+                            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                            press(player, open);
+                            look.accept("a spectator");
+                            // The menu asks for itself too, whoever calls it.
+                            player.containerMenu.clickMenuButton(player, com.voidreclaimer.station.RepairBayMenu.LET_GO);
+                            look.accept("a spectator, past the packet");
+                            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                            press(player, open + 1);
+                            look.accept("another screen");
+                            press(player, open);
+                            look.accept("at the bay");
+                        })
+                        .thenIdle(10)
+                        .thenExecute(() -> {
+                            look.accept("later");
+                            press(player, player.containerMenu.containerId);
+                            look.accept("pressed again");
+                            bay.start();
+                            look.accept("started");
+                            player.closeContainer();
+                            TestPlayers.remove(player);
+                            deck.remove(space);
+                            RepairBayGameTests.clear(space, min(pos), max(pos));
+                            List<String> expected = List.of("far off: holding, held", "a spectator: holding, held", "a spectator, past the packet: holding, held",
+                                    "another screen: holding, held", "at the bay: let_go, free", "later: let_go, free", "pressed again: let_go, free",
+                                    "started: holding, held");
+                            helper.assertTrue(seen.equals(expected), "the Let go button: " + seen + ", not " + expected);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** The screen's Let go button pressed as a client sends it, for the screen numbered {@code screen}. */
+    private static void press(ServerPlayer player, int screen) {
+        player.connection.handleContainerButtonClick(new net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket(screen,
+                com.voidreclaimer.station.RepairBayMenu.LET_GO));
     }
 
     /** The end of {@code bay}'s use line's key with what it names, and whether its screen is told the vessel inside is too fast. */
@@ -138,7 +204,7 @@ public final class BayHoldGameTests {
     /** The way out {@code bay}'s use line names, and whether its screen is told the vessel has no Helm. */
     private static String howOut(RepairBayBlockEntity bay) {
         String key = ((net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents()).getKey();
-        return (key.endsWith("_no_helm") ? "break a frame block" : "thrust") + ", " + com.voidreclaimer.station.RepairBayMenu.sent(bay).helmless();
+        return (key.endsWith("_no_helm") ? "let go" : "thrust") + ", " + com.voidreclaimer.station.RepairBayMenu.sent(bay).helmless();
     }
 
     /**
