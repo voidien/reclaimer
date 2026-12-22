@@ -10,8 +10,11 @@ import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.relic.Relics;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * The {@code wreck_surfacing} type (exploration plan, item 9): a relic wreck hidden in a dust cloud comes to light as the cloud thins. The
  * run's spot is the centre of the nearest cloud within {@code search} blocks of a player (where the player was, with none). As it starts it
  * picks its design as a rogue wreck does ({@link RogueWreckDiscovery#choose}); once an eligible player is within {@code build_distance} of
- * the spot, and every block of the wreck would land on air in a loaded chunk, the wreck is built there with its loot and lifted into a Sable
+ * the spot, and every block of the wreck would land on air in a loaded chunk, the wreck is built there (or, with rock in the way, at the
+ * nearest of {@link #places} with room) with its loot and lifted into a Sable
  * body named {@link #NAME} that does not move, so it stays after the run as any rogue wreck does and the Relic Scanner hears it. While the
  * run lasts the cloud thins round the spot ({@link WreckSurfacings}), read from the level's synced discoveries on both sides.
  *
@@ -39,6 +43,8 @@ public record WreckSurfacingDiscovery(double radius, double thinTo, int rampSeco
                                       Optional<ResourceLocation> design) implements DiscoveryType.Settings, WreckRun {
     /** The name of a surfaced wreck's Sable body. */
     public static final String NAME = "void_reclaimer:surfaced_wreck";
+    /** The state's key for how many of {@link #places} have been found blocked so far. */
+    static final String BLOCKED = "blocked";
     public static final WreckSurfacingDiscovery DEFAULT = new WreckSurfacingDiscovery(96.0, 0.3, 300, 512.0, 160.0, 40, Optional.empty());
 
     public static final MapCodec<WreckSurfacingDiscovery> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -92,9 +98,35 @@ public record WreckSurfacingDiscovery(double radius, double thinTo, int rampSeco
                 DiscoveryTicker.eligible(level, entry).stream().map(ServerPlayer::position).toList(), buildDistance)) {
             return;
         }
-        ServerSubLevel body = RogueWreckDiscovery.build(level, run.seed(), chosen, BlockPos.containing(run.spot()), Vec3.ZERO, NAME);
+        List<Vec3> places = places(run.spot(), radius);
+        int blocked = run.state().getInt(BLOCKED);
+        BlockPos at = BlockPos.containing(places.get(Math.floorMod(blocked, places.size())));
+        int reach = chosen.design().shape().maxLength();
+        // One place a second, and none counted as blocked while its chunks are not loaded: the player is still on the way.
+        if (!level.hasChunksAt(at.getX() - reach, at.getZ() - reach, at.getX() + reach, at.getZ() + reach)) {
+            return;
+        }
+        ServerSubLevel body = RogueWreckDiscovery.build(level, run.seed(), chosen, at, Vec3.ZERO, NAME);
         if (body != null) {
             run.state().putUUID(RogueWreckDiscovery.BODY, body.getUniqueId());
+        } else {
+            run.state().putInt(BLOCKED, blocked + 1);
         }
+    }
+
+    /**
+     * Where a surfacing at {@code spot} may put its wreck, nearest first: the spot, then a quarter, a half and three quarters of
+     * {@code radius} from it along each axis, so it is still where the cloud thins. The spot never moves, and rocks stand in clouds: with
+     * the spot alone, one rock there meant a surfacing the scanner heard and no wreck, for the whole run (surfacing-finds-room).
+     */
+    static List<Vec3> places(Vec3 spot, double radius) {
+        List<Vec3> places = new ArrayList<>();
+        places.add(spot);
+        for (int quarter = 1; quarter <= 3; quarter++) {
+            for (Direction side : Direction.values()) {
+                places.add(spot.add(Vec3.atLowerCornerOf(side.getNormal()).scale(radius * quarter / 4.0)));
+            }
+        }
+        return places;
     }
 }
