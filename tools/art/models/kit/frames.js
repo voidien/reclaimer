@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // node frames.js ID OUTDIR [ANIMATION ...] [--n 8] [--cell 190] [--views 0,90,-32,148] [--paint RRGGBB] [--bare] [--game] [--by geo/block/helm]
+//          [--section SOCKET=ID] [--without BONE,BONE] [--only BONE]
 // Contact sheets of a body rig's animations, one picture each: a row a view (degrees: 0 the front, 90 its left side, 148 the back), n frames of one cycle,
 // on a ground line. Drawn from the files `check.js` wrote (--game: the game's own), with a module on every mount of its body_rigs file (--bare: none).
+// --section: a section with a model of its own at the place the rig names for that socket (its section_places), the bones of its when_empty hidden;
+// --without: less these bones of it and what hangs on them; --only: just that bone of it and what hangs on it.
 // --paint: the paint layer over it in that colour. --by: another model of the game beside it in the same place, as a chair to sit on.
 const fs = require("fs"), path = require("path"), G = require("./geom.js"), V = require("./render.js"), C = require("./check.js");
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf("--" + n); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = n => { const i = args.indexOf("--" + n); if (i >= 0) args.splice(i, 1); return i >= 0; };
-const n = +opt("n", 8), cell = +opt("cell", 190), views = opt("views", "0,90,-32,148").split(",").map(Number), paint = opt("paint"), by = opt("by"), bare = flag("bare"), game = flag("game"), [id, dir, ...only] = args;
+const n = +opt("n", 8), cell = +opt("cell", 190), views = opt("views", "0,90,-32,148").split(",").map(Number), paint = opt("paint"), by = opt("by"), section = opt("section"), without = opt("without", "").split(",").filter(Boolean), alone = opt("only"), bare = flag("bare"), game = flag("game"), [id, dir, ...only] = args;
 if (!id || !dir) { console.error("node frames.js ID OUTDIR [ANIMATION ...]"); process.exit(2); }
 const R = V.reader(game ? C.GAME : C.OUT), M = V.reader(C.GAME), rig = R.json(`body_rigs/${id}.json`), geo = R.json(`geo/entity/${id}.geo.json`)["minecraft:geometry"][0], A = R.json(`animations/entity/${id}.animation.json`).animations;
 /** What stands on a mount when nothing says otherwise. */
@@ -13,12 +16,22 @@ const STAND = { thruster: "thruster_mk2", storage: "storage_mk2", sensor: "dust_
 const H = m => { const s = [-1, 1, -1]; return m.map((v, i) => i % 4 === 3 ? v * s[i >> 2] : v * s[i >> 2] * s[i % 4]); };
 function painted(tex) { if (!paint) return tex; const p = R.tex(`textures/entity/${id}_paint.png`), col = [0, 2, 4].map(i => parseInt(paint.substr(i, 2), 16)), px = Buffer.from(tex.px); for (let i = 0; i < px.length; i += 4) if (p.px[i + 3]) for (let k = 0; k < 3; k++) px[i + k] = p.px[i + k] * col[k] / 255; return { ...tex, px }; }
 const skin = painted(R.tex(`textures/entity/${id}.png`));
+/** A bone and all it hangs on. */
+const within = (bones, n) => { const out = []; for (let b = bones.find(q => q.name === n); b; b = bones.find(q => q.name === b.parent)) out.push(b.name); return out; };
+/** Where a mount or a section's place of the rig stands. */
+function placed(Q, m, mats = Q.mats) { const p = geo.bones.find(b => b.name === m.bone).pivot, o = m.offset || [0, 0, 0], s = m.scale || 1, at = H(mats[m.bone]), T = G.mul(at, G.turn([0, 0, 0], [0, m.yaw || 0, 0], [s, s, s])), to = G.put(at, [p[0] + o[0], p[1] + o[1], -p[2] - o[2]]); [0, 1, 2].forEach(i => { T[i * 4 + 3] = to[i]; }); return T; }
 /** The rig at a moment of an animation, with its modules, as quads. */
 function at(anim, t) {
-  const Q = V.gecko(R, `geo/entity/${id}.geo.json`, `textures/entity/${id}.png`, null, anim, t); for (const q of Q) q.tex = skin; if (bare || !rig) return Q;
+  let Q = V.gecko(R, `geo/entity/${id}.geo.json`, `textures/entity/${id}.png`, null, anim, t); for (const q of Q) q.tex = skin; const mats = Q.mats;
+  if (section) { // plugged in as BodyPartsLayer.renderSpecSections does
+    const [socket, what] = section.split("="), m = rig.section_places[socket], file = `geo/section/${what}.geo.json`, from = R.raw(file) ? R : M, bones = from.json(file)["minecraft:geometry"][0].bones, own = n => within(bones, n), hatch = (rig.when_empty || {})[socket] || [];
+    const T = placed(Q, m); Q = Q.filter(q => !within(geo.bones, q.bone).some(b => hatch.includes(b)));
+    for (const q of V.gecko(from, file, `textures/entity/body/${what}.png`, `textures/entity/body/${what}_accent.png`)) if (!own(q.bone).some(b => without.includes(b)) && (!alone || own(q.bone).includes(alone))) Q.push({ ...q, p: q.p.map(v => G.put(T, v)), n: G.dir(T, q.n) });
+  }
+  if (bare || !rig) return Q;
   for (const [name, m] of Object.entries(rig.mounts || {})) {
     const what = name === "mount_cosmetic_1" ? "cogwheel_crown" : STAND[name.match(/mount_([a-z]+)_/)[1]], file = `geo/module/${what}.geo.json`; if (!M.raw(file)) continue;
-    const p = geo.bones.find(b => b.name === m.bone).pivot, o = m.offset || [0, 0, 0], s = m.scale || 1, T = G.mul(H(Q.mats[m.bone]), G.turn([0, 0, 0], [0, m.yaw || 0, 0], [s, s, s])), to = G.put(H(Q.mats[m.bone]), [p[0] + o[0], p[1] + o[1], -p[2] - o[2]]); [0, 1, 2].forEach(i => { T[i * 4 + 3] = to[i]; });
+    const T = placed(Q, m, mats);
     if (G.dot(...[0, 1].map(() => G.dir(T, [0, 1, 0]))) < 1e-6) continue;
     for (const q of V.gecko(M, file, `textures/entity/body/${what}.png`, `textures/entity/body/${what}_accent.png`)) Q.push({ ...q, p: q.p.map(v => G.put(T, v)), n: G.dir(T, q.n) });
   }

@@ -7,7 +7,7 @@ One spec file a model; one command makes the game's files, checks them and draws
     node $K/sheet.js /ABSOLUTE/OUT.png 'module/*' 'shipped:*' [--cols 8] [--cell 185] [--each]   # contact sheet; shipped: = the game's own modules
     node $K/truth/truth.js 'module/core_*'    # loads the files in GeckoLib and Minecraft themselves; once, on a finished batch
 
-Write `tools/art/models/specs/{module,block,entity}/ID.js` (the file's name is the id; a name starting with `_` is shared code for a family, `require` it). The files land in `build/model-kit/out/` as under `assets/void_reclaimer/`, the still in `build/model-kit/stills/KIND/ID.png`: **Read it, fix, run again, at least twice.** A refused model leaves no files in `out/`; its still is drawn anyway, marked "refused". When several builders share the kit, none edits `kit/` (report what is missing) and each runs only its own ids. `example` is a throwaway.
+Write `tools/art/models/specs/{module,section,block,entity}/ID.js` (the file's name is the id; a name starting with `_` is shared code for a family, `require` it). The files land in `build/model-kit/out/` as under `assets/void_reclaimer/`, the still in `build/model-kit/stills/KIND/ID.png`: **Read it, fix, run again, at least twice.** A refused model leaves no files in `out/`; its still is drawn anyway, marked "refused". When several builders share the kit, none edits `kit/` (report what is missing) and each runs only its own ids. `example` is a throwaway.
 
 A finished model goes into the game with its spec, in one change: copy its files from `build/model-kit/out/` to `src/main/resources/assets/void_reclaimer/`. `node tools/art/models/test_models.js` (in `tools/verify.sh`) then holds the two together: never edit an exported file by hand, change the spec and export again.
 
@@ -16,6 +16,7 @@ A finished model goes into the game with its spec, in one change: copy its files
 ## Axes and size
 16 units a block. Up +Y, **front -Z**, +X the model's own right (on the left of the front still). It stands on y = 0, middle at x = z = 0.
 - **module**: about 4 x 4 x 3 units, 4 texels a unit, foot touching y = 0 near the middle (that is its mount). The working face (lens, drill tip, thruster nozzle, dish) looks to the front, as on the shipped ones. Bones `ID` and `ID_mount` are made for you.
+- **section**: a part of a body with a model of its own, such as the Diver's packs: any size, 1 texel a unit as the Diver has. 0 0 0 is the point where the body's rig plugs it in (`section_places`), so something must be there. A pack: the middle of its back plate, on the hatch's face, standing out to the front (-Z here, +Z in the file). One bone `ID` is made for you.
 - **block**: x, z from -8 to 8, y 0 to 16 (may reach -16..32 in the JSON's own units: 24 out from the middle, y -16 to 32); 1 texel a unit. A cube turns about ONE axis, by 22.5 or 45 either way. The front is north.
 - **entity**: any size, 2 texels a unit (`density: 1` for big ones). Bones `ID` and `root` are made for you. In the file it looks to +Z like the mod's others, so its renderer needs the half turn HelperDroneRenderer has. Use this kind for a multiblock drawn as one model too, with a low density (`0.5`, `0.25`) so its paint fits.
 
@@ -74,6 +75,19 @@ module.exports = {
 };
 ```
 
+## A section (from specs/section/runner_pack.js)
+```js
+module.exports = {
+  about: "a pack ...", tier: 1, apart: ["bot", "crate"],        // apart: bones the game hides or draws by themselves: each must hang together alone, and the rest without them
+  build(m, P) {
+    m.c(null, "iron", [0, 0, -0.5], [6, 6, 1], { name: "back plate" });                              // its back lies on the hatch, at z = 0
+    m.bone("bot", "runner_pack", [0, 4, -4.6]);  m.c("bot", "brass", [0, 4, -3.4], [3, 3, 4.8]);
+    m.bone("crate", "bot", [0, 4, -7]);  m.c("crate", "tan", [0, 4, -7], [2, 2, 2.6]);
+  },
+};
+```
+The game plays no animation of a section, so it holds none (refused): code turns its bones. To see it on its body, `node $K/frames.js diver_mk1 OUTDIR idle --n 1 --cell 460 --views 0,90,148,180 --section pack=runner_pack`, with `--without bot` (the bot is out) or `--only bot`. The body must be exported too, or give `--game`.
+
 ## Calls
 - In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
 - Two marks of one body, and moves worked out rather than keyed by hand: `specs/entity/_knight.js`, its moves in `_knight_moves.js` (feet solved to stand still on the ground at the game's own pace, a cape pushed clear of the legs, `coat` set texel by texel in a paint helper: `c.t[i].coat`, a grey from 1 to 255). `node tools/art/models/kit/frames.js ID OUTDIR` draws every animation of a body as a contact sheet with its modules on: look at it.
@@ -81,17 +95,17 @@ module.exports = {
 - `m.ring(bone, middle, r, width, thick, axis, materials, opt)` eight-sided hoop, hole along the axis; a list of materials goes round, null leaves a gap. `m.drum(bone, mat, middle, r, length, axis, opt)` solid. `m.cog(bone, mat, middle, r, width, axis, { fine: 16 teeth })`. `m.pipe(bone, mat, points, thick, { collar: "brass" })`, each step along one axis. All fit blocks too.
 - opt: `rot` degrees about x, y, z (about its middle, or `about: [x,y,z]`); `grow` all sides out; `mirror` a twin at -X; `paint`; `plain` no rivets by themselves; `tier: 1` or `[2,3]` only at that tier; `seed` another scatter of wear; `skip: ["back"]` leave a face out; `free: "why"` may float; `coat: true` (or a list of faces) takes the player's paint; `name` for the messages.
 - **A paint layer** (entities only): a cube's `coat` writes `textures/entity/ID_paint.png` beside the texture, the same size and layout: see-through where nothing is painted, neutral greys where paint shows, and the game multiplies those by the player's colour. Only the metal's own texels take it, so rust, rivets and lamps on the plate stay bare; a light refuses it. Paint a fifth to a third of what is seen: plates, never joints, cloth or glass.
-- **A body** (entities only): `rig: { sockets, socket_parts, mounts, layers, poses, grounded, yaw ... }` in the spec writes `body_rigs/ID.json` with the model, texture, paint and animation files filled in. A bone or an animation it names and the model lacks is refused.
+- **A body** (entities only): `rig: { sockets, socket_parts, when_empty, section_places, mounts, layers, poses, grounded, yaw ... }` in the spec writes `body_rigs/ID.json` with the model, texture, paint and animation files filled in. A bone or an animation it names and the model lacks is refused.
 - **Materials** (all drawn in stills/kit/paint.png): andesite iron brass copper tan plain pit; rusty scrap primer (Mk I); glass, clearglass (blocks only); dust ice metallic carbon; lights cyan hot flame, and lamps amber red ember green. Your own: `m.mat("sail", { ramp: [six "#RRGGBB", dark to light], b: 3 })`; add `glow: 1` for a light.
 - **Paint**: `paint: { front | back | left | right | top | bottom | sides | ends | all: helper or [helpers] }`. Texels from the face's top left as you look at it; negative counts from the right or bottom; top and bottom as seen by one in front. A face is `round(side x density)` texels, so a dial wants a side of 5 texels or more. Colours: `"brass"`, `"brass:5"` (step 0 dark to 5 light), a bare number (a step of the face's own metal), `null` a hole.
   Edge light, wear and corner rivets come by themselves. Helpers: `rivets({inset, every, mat}) bolt(u,v,mat) seam("h"|"v", at) grille({u,v,w,h,step,dir,hole}) pit(u,v,w,h) panel(u,v,w,h,mat,deep) band(at,size,mat,dir) hazard(at,size,dir) coil(step,dir) teeth(step,dir) dial(u,v,r,{turn,rim,face,needle}) lens(u,v,r,mat) window(u,v,w,h) lamps(u,v,n,{every,on,mat,dir}) gauge(u,v,w,h,fill,mat) screen(u,v,w,h,{step,dots}) scorch(edge,depth) rust(share) tread() fill(colour) pixels(u,v,rows,{char: colour})`, or your own `c => { c.set(u,v,col); c.add(u,v,+1); c.rect(...); c.w; c.h }`.
 - **Tier**: `tier: 1` rusts andesite, iron and tan and dulls brass; 2 and 3 are clean, so tell 3 and 4 apart by shape: more brass, a bigger light, another ring.
 
 ## Lights
-Cyan, hot and flame go on a module's accent mask: in the game they burn at full brightness in the player's accent colour. Amber, red, ember and green don't: they are lit like paint. In a block a light must be a cube of its own of a glowing material (that element shines in the dark; painted lamps don't). An entity has no glow layer yet.
+Cyan, hot and flame go on a module's or a section's accent mask: in the game they burn at full brightness in the player's accent colour. Amber, red, ember and green don't: they are lit like paint. In a block a light must be a cube of its own of a glowing material (that element shines in the dark; painted lamps don't). An entity has no glow layer yet.
 
 ## What is refused, and the way out
 - **flicker**: two faces in one plane, overlapping. `grow: 0.05` on one, or sink one 0.05 into the other. Rings, drums, cogs and pipes already avoid it within themselves.
 - **floats free**: give it a stalk or bracket; touching along an edge is not enough. Also checked at three moments of each animation.
-- sides under 0.1; block turns or reach the JSON can't hold; paint that won't fit the sheet (module 64x64, 128 at most; block 64x64; entity 256x256); a loop that ends elsewhere than it began; see-through paint on a module or entity.
+- sides under 0.1; block turns or reach the JSON can't hold; paint that won't fit the sheet (module and section 64x64, 128 at most; block 64x64; entity 256x256); a loop that ends elsewhere than it began; see-through paint on a module, section or entity; a section with nothing at 0 0 0 or with an animation.
 - "look at" lines are advice. Faces buried in another cube of the same bone are left out by themselves.

@@ -82,4 +82,16 @@ class BodyBoundsTest {
         float[] none = BodyBounds.scaled(box(), 0.5f);
         assertEquals(Float.MAX_VALUE, none[0], "nothing measured stays nothing measured");
     }
+
+    /** The offset counts in the file's axes, whose x is the other way round from the model as it is drawn; the turn and the size come after it. */
+    @Test
+    void aSectionsPlaceIsItsBonesPivotThenTheOffsetTheTurnAndTheSize() {
+        GeoBone bone = new GeoBone(null, "pack", false, null, false, false);
+        bone.updatePivot(16f, 32f, 0f);
+        Vector3f tip = BodyBounds.at(bone, new BodyRigSpec.Mount("pack", List.of(8.0, -16.0, 4.0), 90f, 2f, java.util.Optional.empty()))
+                .transformPosition(new Vector3f(1f, 1f, 0f));
+        assertEquals(0.5f, tip.x, 1e-4f, "one block along, half a block back, and a quarter turn takes the part's own x away");
+        assertEquals(3f, tip.y, 1e-4f, "two up, one down, and one block at twice the size");
+        assertEquals(0.25f - 2f, tip.z, 1e-4f, "a quarter turn to the left puts the part's x at -z");
+    }
 }

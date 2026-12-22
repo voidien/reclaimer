@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render.body;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
+import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -53,7 +54,9 @@ public final class BodyBounds {
             return empty();
         }
         if (rig.spec() != null) {
-            return scaled(box(model), rig.scale());
+            Map<String, BodyRigSpec.Mount> places = rig.spec().sectionPlaces();
+            return scaled(places.isEmpty() ? box(model) : COMPOSED.computeIfAbsent(model, baked -> new java.util.WeakHashMap<>())
+                    .computeIfAbsent(view.data(), body -> withSections(model, places, view)), rig.scale());
         }
         return COMPOSED.computeIfAbsent(model, baked -> new java.util.WeakHashMap<>()).computeIfAbsent(view.data(), body -> composed(model, view));
     }
@@ -85,6 +88,24 @@ public final class BodyBounds {
         return new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
     }
 
+    /** The box round a whole model and the sections plugged into it with models of their own, as {@code BodyPartsLayer} places them. */
+    private static float[] withSections(BakedGeoModel rig, Map<String, BodyRigSpec.Mount> places, BodyView view) {
+        float[] box = box(rig).clone();
+        places.forEach((socket, place) -> {
+            ItemStack section = view.data().section(socket);
+            if (!section.isEmpty()) {
+                BoneIndex.bone(rig, place.bone()).ifPresent(bone -> section(at(bone, place), section, box));
+            }
+        });
+        return box;
+    }
+
+    /** From a rig's axes to those of a part at {@code place}, in blocks: the pivot, the offset (its x the file's, mirrored), the turn, the size. */
+    static Matrix4f at(GeoBone bone, BodyRigSpec.Mount place) {
+        return new Matrix4f().translate((bone.getPivotX() - place.x()) / PIXELS, (bone.getPivotY() + place.y()) / PIXELS, (bone.getPivotZ() + place.z()) / PIXELS)
+                .rotateY((float) Math.toRadians(place.yaw())).scale(place.scale());
+    }
+
     private static float[] composed(BakedGeoModel rig, BodyView view) {
         float[] box = empty();
         for (GeoBone bone : rig.topLevelBones()) {
@@ -102,25 +123,25 @@ public final class BodyBounds {
         }
         ItemStack section = view.data().section(name);
         if (!section.isEmpty() && !name.equals(view.data().coreSocket()) && view.chassis().socket(name) != null) {
-            section(bone, section, view.chassis().socket(name).mirror(), box);
+            boolean mirrored = view.chassis().socket(name).mirror();
+            section(new Matrix4f().translate(bone.getPivotX() / PIXELS, bone.getPivotY() / PIXELS, bone.getPivotZ() / PIXELS)
+                    .scale(mirrored ? -1f : 1f, 1f, 1f), section, box);
         }
         for (GeoBone child : bone.getChildBones()) {
             composed(child, view, box);
         }
     }
 
-    private static void section(GeoBone bone, ItemStack section, boolean mirrored, float[] box) {
-        float x = bone.getPivotX() / PIXELS;
-        float y = bone.getPivotY() / PIXELS;
-        float z = bone.getPivotZ() / PIXELS;
+    /** A section's own model, plugged in {@code at} a place on the rig. */
+    private static void section(Matrix4f at, ItemStack section, float[] box) {
         String path = BuiltInRegistries.ITEM.getKey(section.getItem()).getPath();
         BakedGeoModel model = GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/section/" + path + ".geo.json"));
         if (model == null) {
-            grow(box, new Vector3f(x - SECTION_ROOM, y - SECTION_ROOM, z - SECTION_ROOM));
-            grow(box, new Vector3f(x + SECTION_ROOM, y + SECTION_ROOM, z + SECTION_ROOM));
+            Vector3f middle = at.transformPosition(new Vector3f());
+            grow(box, new Vector3f(middle).sub(SECTION_ROOM, SECTION_ROOM, SECTION_ROOM));
+            grow(box, middle.add(SECTION_ROOM, SECTION_ROOM, SECTION_ROOM));
             return;
         }
-        Matrix4f at = new Matrix4f().translate(x, y, z).scale(mirrored ? -1f : 1f, 1f, 1f);
         for (GeoBone top : model.topLevelBones()) {
             reach(top, at, box);
         }

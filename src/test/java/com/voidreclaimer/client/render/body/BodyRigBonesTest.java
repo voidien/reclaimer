@@ -24,8 +24,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * every bone has an owner, and every section that can come off has something to hide.
  */
 class BodyRigBonesTest {
-    /** The Diver's suit: hips, barrel, the lit core in the helmet's place, and the hatch with its wheel and air line. */
-    private static final Set<String> SUIT = Set.of("body", "chest", "core", "wheel", "line0", "line1", "line2", "line3", "line4", "line5", "line6", "line7");
+    /** The Diver's suit: hips, barrel, and the lit core in the helmet's place. */
+    private static final Set<String> SUIT = Set.of("body", "chest", "core");
     /** What hangs in the gyroscope Drone's frame, and the frame. */
     private static final Set<String> GYROSCOPE = Set.of("core", "wheel", "inner", "middle", "outer", "yoke");
     /** The knight's breastplate, and the hip bags its two storage modules sit on. */
@@ -120,6 +120,7 @@ class BodyRigBonesTest {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);
         Set<String> withChildren = listed(rig, "sockets");
+        withChildren.addAll(listed(rig, "when_empty"));
         Set<String> alone = listed(rig, "socket_parts");
         Set<String> found = new HashSet<>();
         bones.forEach((bone, data) -> {
@@ -202,7 +203,21 @@ class BodyRigBonesTest {
         Set<String> names = bones(rig).keySet();
         Set<String> listed = listed(rig, "sockets");
         listed.addAll(listed(rig, "socket_parts"));
+        listed.addAll(listed(rig, "when_empty"));
         listed.removeAll(names);
         assertTrue(listed.isEmpty(), name + " lists bones the model does not have: " + listed);
+    }
+
+    /** With a pack on, its hatch is open: the wheel and the cut air line go, and nothing hides the bone the pack hangs on. */
+    @ParameterizedTest
+    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    void aPackTakesTheHatchsPlace(String name) throws Exception {
+        JsonObject rig = rig(name);
+        Map<String, Bone> bones = bones(rig);
+        Set<String> hatch = listed(rig, "when_empty");
+        assertTrue(owned("wheel", bones, hatch, Set.of()) && owned("line7", bones, hatch, Set.of()), name + ": the hatch stays under a pack");
+        String place = rig.getAsJsonObject("section_places").getAsJsonObject("pack").get("bone").getAsString();
+        assertFalse(owned(place, bones, hatch, Set.of()), name + ": the pack hangs on a bone that goes with the hatch");
+        assertFalse(owned(place, bones, Set.of("arm_l", "arm_r", "tank_l", "tank_r"), Set.of("helm")), name + ": the pack goes with another section");
     }
 }

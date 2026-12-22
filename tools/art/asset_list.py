@@ -547,6 +547,7 @@ def geo_bones(path):
     return g['description'].get('texture_width'), [b['name'] for b in g['bones']]
 desc = dict(sections)
 desc.update({k: v.replace(ITEM, '') for k, v in [(r['asset'], r['prompt']) for r in rows if r['group'] == 'Tools & modules']})
+desc.update({'runner_pack': "the Diver's first pack: a small flying bot in a cradle, with its crate, salvaged", 'runner_pack_mk2': "the Diver's first pack: a small flying bot in a cradle, with its crate, clean"})
 rig_desc = {
     'drone': 'complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath',
     'mech': 'complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style',
@@ -567,8 +568,8 @@ for sub in ['body', 'first_person', 'section', 'module']:
             prompt = desc.get(name, name) + '; single body part, boxy Minecraft-style model'
             note = RIG_NOTE
         rows.append(dict(group=G, asset=name + ' (' + sub.replace('_', ' ') + ')', file='', size='%sx%s tex' % (tex, tex),
-                         tileable='no', method='model kit' if in_kit('module', name) else 'RD 3D blocky', phase='now',
-                         status='made in code (model kit)' if in_kit('module', name)
+                         tileable='no', method='model kit' if in_kit(sub, name) else 'RD 3D blocky', phase='now',
+                         status='made in code (model kit)' if in_kit(sub, name)
                          else 'RD art (promoted)' if 'entity/body/%s.png' % name in promoted else 'art drop 1 (redo optional)',
                          model=path, prompt=prompt,
                          notes=note + ' Bones: ' + ', '.join(bones)))
@@ -593,8 +594,9 @@ for f in sorted(os.listdir(T + 'entity/body')):
     rel = 'entity/body/' + f
     name = f[:-4]
     accent = name.endswith('_accent')
-    if in_kit('module', name[:-7] if accent else name):
-        add(G, name, rel, size_of(rel), 'no', 'model kit', 'painted by the model kit with its model', 'Change the spec in tools/art/models/specs/module, not the picture.')
+    kit = next((k for k in ('module', 'section') if in_kit(k, name[:-7] if accent else name)), None)
+    if kit:
+        add(G, name, rel, size_of(rel), 'no', 'model kit', 'painted by the model kit with its model', 'Change the spec in tools/art/models/specs/%s, not the picture.' % kit)
         rows[-1]['status'] = 'made in code (model kit)'
         continue
     add(G, name, rel, size_of(rel), 'no', 'Blockbench (paint mask)' if accent else 'comes with the RD 3D model',

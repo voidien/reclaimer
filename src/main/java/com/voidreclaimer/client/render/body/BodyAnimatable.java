@@ -40,6 +40,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Map<Integer, Motion> motions = new HashMap<>();
+    private final WearerClock clock = new WearerClock();
 
     private BodyAnimatable() {}
 
@@ -50,7 +51,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
         double previousSpeed;
         BodyLook.Pose pose = BodyLook.Pose.IDLE;
         int heldUntil;
-        /** Game tick the current idle began, or -1 while not idle. */
+        /** Tick of the wearer's clock the current idle began, or -1 while not idle. */
         int idleSince = -1;
     }
 
@@ -148,25 +149,26 @@ public final class BodyAnimatable implements GeoReplacedEntity {
 
     private BodyLook.Pose pose(LivingEntity wearer) {
         Motion motion = motions.computeIfAbsent(wearer.getId(), id -> new Motion());
-        if (motion.tick != wearer.tickCount) {
+        int tick = tick(wearer);
+        if (motion.tick != tick) {
             Vec3 step = wearer.position().subtract(wearer.xo, wearer.yo, wearer.zo);
             motion.previousSpeed = motion.speed;
             motion.speed = step.length();
-            motion.tick = wearer.tickCount;
+            motion.tick = tick;
             float yaw = wearer instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.of(player).yaw() : wearer.getYRot();
             BodyLook.Pose now = BodyLook.pose(motion.speed, motion.previousSpeed, lowPower(wearer),
                     BodyLook.forward(step.x, step.z, yaw), BodyLook.lateral(step.x, step.z, yaw), thrusting(wearer), walking(wearer), wearer.isSprinting());
-            if (now != motion.pose && (wearer.tickCount >= motion.heldUntil || now == BodyLook.Pose.LOW_POWER)) {
+            if (now != motion.pose && (tick >= motion.heldUntil || now == BodyLook.Pose.LOW_POWER)) {
                 motion.pose = now;
-                motion.heldUntil = wearer.tickCount + HOLD_TICKS;
+                motion.heldUntil = tick + HOLD_TICKS;
             } else if (now == motion.pose) {
-                motion.heldUntil = wearer.tickCount + HOLD_TICKS;
+                motion.heldUntil = tick + HOLD_TICKS;
             }
         }
         if (motion.pose != BodyLook.Pose.IDLE) {
             motion.idleSince = -1;
         } else if (motion.idleSince < 0) {
-            motion.idleSince = wearer.tickCount;
+            motion.idleSince = tick;
         }
         return motion.pose;
     }
@@ -174,7 +176,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
     /** How long the body has been idle, in ticks (0 when it is not). */
     private long idleTicks(LivingEntity wearer) {
         Motion motion = motions.get(wearer.getId());
-        return motion == null || motion.idleSince < 0 ? 0 : Math.max(0, wearer.tickCount - motion.idleSince);
+        return motion == null || motion.idleSince < 0 ? 0 : Math.max(0, tick(wearer) - motion.idleSince);
     }
 
     /** A player on their energy; a host with nobody in it is asleep, unless it stands for a player who is only away. */
@@ -213,6 +215,11 @@ public final class BodyAnimatable implements GeoReplacedEntity {
 
     @Override
     public double getTick(Object entity) {
-        return entity instanceof Entity e ? e.tickCount : 0;
+        return entity instanceof Entity e ? tick(e) : 0;
+    }
+
+    /** The wearer's time ({@link WearerClock}): what the poses are held by and what GeckoLib runs the animations on. */
+    private int tick(Entity wearer) {
+        return clock.at(wearer, wearer.getId(), wearer.tickCount);
     }
 }

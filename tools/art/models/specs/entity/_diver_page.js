@@ -4,7 +4,7 @@
 const RAMP = require("../../kit/kit.js").RAMP;
 const MAT = {
   andesite: { r: "andesite", b: 3 }, iron: { r: "iron", b: 3 }, brass: { r: "brass", b: 3 }, copper: { r: "copper", b: 3 }, rusty: { r: "andesite", b: 2, rust: 0.42 }, scrap: { r: "iron", b: 4, rust: 0.3 },
-  primer: { r: "tan", b: 3, rust: 0.24 }, cyan: { r: "cyan", b: 2, glow: 1 }, hot: { r: "cyan", b: 5, glow: 1 }, flame: { r: "flame", b: 2, glow: 1 }, pit: { r: "iron", b: 1 },
+  primer: { r: "tan", b: 3, rust: 0.24 }, tan: { r: "tan", b: 3 }, cyan: { r: "cyan", b: 2, glow: 1 }, hot: { r: "cyan", b: 5, glow: 1 }, flame: { r: "flame", b: 2, glow: 1 }, pit: { r: "iron", b: 1 },
 };
 const hash = require("../../kit/kit.js").hash;
 /** One texel of the page: { r: ramp, i: step }. v counts from the bottom up. */
