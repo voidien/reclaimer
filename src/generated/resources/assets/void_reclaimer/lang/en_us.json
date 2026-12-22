@@ -858,6 +858,8 @@
   "goggles.void_reclaimer.thruster.not_here": "It only fires on Earth, where there is air to burn",
   "goggles.void_reclaimer.thruster.off": "Switched off in the settings",
   "goggles.void_reclaimer.thruster.slow": "Its shaft is too slow to feed it fuel",
+  "goggles.void_reclaimer.vessel_sensor.low": "Too little power: a scan takes %s FE",
+  "goggles.void_reclaimer.vessel_sensor.scan": "A scan takes %s FE",
   "goggles.void_reclaimer.video_screen.feed": "Shows camera %s",
   "goggles.void_reclaimer.video_screen.no_feed": "No feed",
   "goggles.void_reclaimer.video_screen.size": "Size: %s by %s",

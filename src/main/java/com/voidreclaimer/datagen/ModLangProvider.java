@@ -470,6 +470,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_BATTERY.get(), "Hull Battery");
         add("message.void_reclaimer.hull_battery.energy", "Hull Battery: %s / %s FE, takes and hands on up to %s FE a tick");
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
+        add("goggles.void_reclaimer.vessel_sensor.scan", "A scan takes %s FE");
+        add("goggles.void_reclaimer.vessel_sensor.low", "Too little power: a scan takes %s FE");
         add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
         add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
         add(ModItems.MATTER_EXTRACTOR.get(), "Matter Extractor");

@@ -1,10 +1,16 @@
 package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -12,13 +18,18 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * The Vessel Sensor's energy (the owner's answer of 2026-11-14, "the Vessel Sensor needs power"): a Forge Energy buffer of
  * {@link Config#VESSEL_SENSOR_FE_BUFFER}, filled through the standard capability from any energy mod, and each scan takes
- * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, each rangefinder ray {@link Config#VESSEL_SENSOR_FE_PER_RAY}, all or nothing. Nothing runs between scans, so it has no ticker. The buffer is saved.
+ * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, each rangefinder ray {@link Config#VESSEL_SENSOR_FE_PER_RAY}, all or nothing. Nothing scans by itself: its ticker
+ * only tells the client, once a second at most, what the goggles and Jade show. The buffer is saved.
  */
-public class VesselSensorBlockEntity extends BlockEntity {
+public class VesselSensorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String ENERGY = "energy";
+    /** Ticks between checks of what the client's goggles show. */
+    private static final int REFRESH_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
+    /** What the client was last sent for the goggles, so an unchanged sensor sends nothing. */
+    private int sent = -1;
 
     public VesselSensorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VESSEL_SENSOR.get(), pos, state);
@@ -67,6 +78,38 @@ public class VesselSensorBlockEntity extends BlockEntity {
             setChanged();
         }
         return true;
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, VesselSensorBlockEntity sensor) {
+        if (level.getGameTime() % REFRESH_TICKS == 0 && sensor.stored != sensor.sent) {
+            sensor.sent = sensor.stored;
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** What it holds and what a scan takes, or in gold that it holds too little for one: a computer's scan is refused then. */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        MachineGoggles.energy(lines, stored, energyCapacity());
+        boolean enough = SensorEnergy.afterUse(stored, scanCost()) >= 0;
+        MachineGoggles.say(lines, enough ? ChatFormatting.GRAY : ChatFormatting.GOLD, enough ? "vessel_sensor.scan" : "vessel_sensor.low", scanCost());
+    }
+
+    /** The client gets what the goggles show: what it holds. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
