@@ -3798,7 +3798,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
-        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
+        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
