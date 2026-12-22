@@ -119,10 +119,15 @@ def hits(base, head="HEAD"):
             continue
         if NOT_KEPT.search(file):
             saved = STORED.search(line)
-        elif any(number in span for span in spans.setdefault((rev, file), sync_spans(show(rev, file)))):
-            saved = None  # a client-sync method changes what a client is sent, not what is saved
         else:
             saved = SAVED.search(line)
+            if saved and file.endswith(".java"):
+                # The file is read only for a line with a save word, and once: a git start for each changed line made a landing of the
+                # 3D models (75,000 lines) take minutes, and every landing after it reads that merge again.
+                if (rev, file) not in spans:
+                    spans[rev, file] = sync_spans(show(rev, file))
+                if any(number in span for span in spans[rev, file]):
+                    saved = None  # a client-sync method changes what a client is sent, not what is saved
         found = saved or CHUNKS.search(line)
         if found:
             seen.add(file)
