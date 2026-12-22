@@ -9,6 +9,7 @@ import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.ShipPortalTravel;
+import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
@@ -318,6 +319,8 @@ public final class PortalRiderGameTests {
                     .thenExecute(() -> {
                         // Set close before the gate again, its shells and its worker put back on it, and shoved north: the drone with its links away comes by itself.
                         ServerSubLevel out = rig.arrived(earth);
+                        // No flight, as a jump's move: 10 blocks in a tick would break a drone.
+                        GForceMeter.carried(earth, new AABB(rig.gate()).inflate(60));
                         move(out, Vec3.atBottomCenterOf(rig.gate().above(3)).add(0.0, 0.0, 3.6));
                     })
                     .thenIdle(1)
@@ -344,6 +347,43 @@ public final class PortalRiderGameTests {
                             "back in deep space, the drone does not work again: " + ((HelperDrone) space.getEntity(partedId)).mark()))
                     .thenExecute(() -> {
                         space.removeBlock(outside, false);
+                        rig.clean();
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A ship that lies askew is turned to its true lie two ticks after it lands, at once: its riders go with it and feel nothing of that. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "portal_riders_turned")
+    public static void ridersOfAShipThatLiesAskewFeelNoCrashAsItIsTurned(GameTestHelper helper) {
+        rig(helper, 1_650_000, rig -> {
+            ServerPlayer player = owner(helper, rig);
+            ServerLevel space = rig.space(), earth = rig.earth();
+            Vector3d middle = new Vector3d(rig.ship().logicalPose().position());
+            RigidBodyHandle.of(rig.ship()).teleport(middle.add(3.0, 0.0, 0.0), new Quaterniond().rotateY(Math.toRadians(35)));
+            UUID[] ids = new UUID[1];
+            Vec3[] spot = new Vec3[1];
+            helper.startSequence()
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        Vec3 at = rig.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(rig.irons().above(2)));
+                        HelperDrone drone = HelperDrone.spawn(space, at, new HelperLinks(Optional.of(rig.irons()), Optional.of(rig.origin().offset(6, 1, -5))), player.getUUID());
+                        ids[0] = drone.getUUID();
+                        rig.push();
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(earth) != null, "the ship has not crossed"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(earth.getEntity(ids[0]) instanceof HelperDrone, "the drone did not cross");
+                        spot[0] = earth.getEntity(ids[0]).position();
+                    })
+                    .thenIdle(6)
+                    .thenExecute(() -> {
+                        Entity drone = earth.getEntity(ids[0]);
+                        helper.assertTrue(drone != null, "the drone broke as its ship was turned");
+                        helper.assertTrue(drone.position().distanceTo(spot[0]) > 0.8, "the ship was not turned: the drone went only from " + spot[0] + " to " + drone.position());
+                        double peak = GForceMeter.track(drone).peak();
+                        helper.assertTrue(peak < 5.0, "the drone felt " + peak + " g as its ship was turned");
                         rig.clean();
                         TestPlayers.remove(player);
                     })

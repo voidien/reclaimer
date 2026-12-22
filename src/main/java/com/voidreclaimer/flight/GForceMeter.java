@@ -149,6 +149,14 @@ public final class GForceMeter {
         }
     }
 
+    /** {@link #carried(ServerLevel, AABB)} for {@code entity} alone: it is moved by no flight now. */
+    public static void carried(Entity entity) {
+        GForceTrack track = track(entity);
+        if (track != null) {
+            track.carried(entity.level().getGameTime() + CARRIED_TICKS);
+        }
+    }
+
     /**
      * Whether the server moves {@code entity}: everything but a player, and a player in a seat or held in a frame; but never what a
      * player's client steers, a mount or a boat, nor whoever rides it (G-force, step 3b). The server hears those moves in uneven bunches,
