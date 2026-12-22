@@ -1176,6 +1176,71 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * The same on a ship's deck that leans 10 degrees, for two players held to the world's blocks, one sneaking up the lean and one down it:
+     * each stops at its edge and stays on the deck, and walks off once it stops sneaking. Before, the side of the leaning deck counted as
+     * floor past the upper edge, and the pull slid the other over the lower one (the reviewer of {@code sneak-edge-both-frames}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_edges")
+    public static void sneakingPlayersHeldToTheWorldStopAtBothEdgesOfALeaningDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_672_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            double lean = Math.toRadians(10.0);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond().rotateZ(lean), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 top = deck.world(deck.top());
+                net.minecraft.server.level.ServerPlayer[] players = new net.minecraft.server.level.ServerPlayer[2];
+                for (int i = 0; i < 2; i++) {
+                    // The first up the lean, along +x, the second down it, each on its own lane.
+                    players[i] = TestPlayers.survivalInDeepSpace(helper, top.x, top.y + 0.1, top.z + (i == 0 ? 1.2 : -1.2));
+                    players[i].setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                    players[i].setYRot(i == 0 ? -90f : 90f);
+                    players[i].setYHeadRot(players[i].getYRot());
+                    players[i].setXRot(0f);
+                    Holds.holdInWorld(players[i], Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                }
+                Vec3[] stopped = new Vec3[2];
+                boolean[] standing = new boolean[2];
+                HeldPlayerGameTests.tick(helper, 0, 220, at -> {
+                    for (int i = 0; i < 2; i++) {
+                        boolean sneaking = at < 170;
+                        players[i].setShiftKeyDown(sneaking);
+                        players[i].zza = at < 10 ? 0.0f : sneaking ? 0.98f * 0.3f : 0.98f;
+                        Hold hold = Holds.of(players[i]);
+                        if (at == 169 && hold != null) {
+                            stopped[i] = hold.feet.subtract(top);
+                            standing[i] = hold.grounded;
+                        }
+                        Holds.travel(players[i]);
+                    }
+                }, () -> {
+                    double edge = 2.5 * Math.cos(lean);
+                    boolean[] atEdge = new boolean[2];
+                    boolean[] off = new boolean[2];
+                    StringBuilder facts = new StringBuilder("the edges are " + edge + " from the middle");
+                    for (int i = 0; i < 2; i++) {
+                        Hold hold = Holds.of(players[i]);
+                        Vec3 after = hold == null ? null : hold.feet.subtract(top);
+                        double back = stopped[i] == null ? Double.NaN : (i == 0 ? stopped[i].x : -stopped[i].x) - 0.3;
+                        atEdge[i] = standing[i] && back < edge && back > edge - 0.1;
+                        off[i] = after != null && after.y < -2.0;
+                        facts.append(i == 0 ? "; up the lean" : "; down the lean").append(" it came to ").append(stopped[i]).append(", standing ")
+                                .append(standing[i]).append(", and walking on to ").append(after);
+                        Holds.release(players[i]);
+                        TestPlayers.remove(players[i]);
+                    }
+                    VoidReclaimer.LOGGER.info("HOLD edges of a leaning deck: {}", facts);
+                    deck.remove(space);
+                    helper.assertTrue(atEdge[0], "the one going up did not stop at the edge: " + facts);
+                    helper.assertTrue(atEdge[1], "the one going down did not stop at the edge: " + facts);
+                    helper.assertTrue(off[0] && off[1], "they did not walk off once they stopped sneaking: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** {@code tick} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
     private static void eachTick(GameTestHelper helper, Runnable tick, int ticks, Runnable done) {
         if (ticks <= 0) {
