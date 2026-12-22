@@ -6,6 +6,8 @@ const SCALE = 0.68, F = 0.62 / SCALE;                                // the size
 const APART = { 3: 0.03, 5: 0.03, 10: 0.12, 43: 0.075, 48: 0.03, 113: -0.03, 114: 0.075, 116: 0.09, 123: -0.03, 126: -0.03, 127: 0.15, 128: -0.03, 129: -0.03, 130: 0.15, 133: 0.075, 136: 0.12, 138: 0.045, 139: 0.15, 144: 0.075, 151: -0.03, 165: 0.03, 168: 0.03, 173: 0.03, 278: 0.03, 283: 0.15, 287: 0.045, 307: -0.03, 309: -0.03, 549: -0.03 };
 /** The plates that take the player's paint: barrel, cuffs and shins. Never the helmet's glass and brass, a sleeve, a boot, a joint or the hatch. */
 const COATED = { chest: ["andesite", "rusty", "scrap", "primer"], fore_l: ["andesite", "primer"], fore_r: ["andesite", "rusty"], shin_l: ["andesite", "rusty"], shin_r: ["andesite", "primer"] };
+/** And the three plates at the back of the helmet, by their numbers on the page (both marks). */
+const NAPE = [15, 16, 17, 18, 19, 20];
 const isBarrel = c => c.o[1] < 10.2 && c.size[1] === 4.6;
 const v3 = v => v.map(q => q * F), r3 = v => Math.round(v * 1e3) / 1e3 + 0, boneOf = n => n === "root" ? "body" : n;
 /** What goes on the core's own bone, so it stays when the helmet comes off: the lit cube, its corners and the dark box behind it. */
@@ -28,7 +30,7 @@ module.exports = tier => {
         let { o, size } = c; if (PLUG[id]) { size = PLUG[id]; o = c.o.map((v, i) => v + (i === 1 ? 0 : (c.size[i] - size[i]) / 2)); }
         const e = (id * 7 % 11) * 0.011 + (APART[id] || 0), paint = {};
         ["front", "back", "left", "right", "top", "bottom"].forEach((n, f) => { paint[n] = cv => { for (let v = 0; v < cv.h; v++) for (let u = 0; u < cv.w; u++) { const t = texel(c.mat, u, cv.h - 1 - v, cv.w, cv.h, id * 6 + f), lit = ["cyan", "hot"].includes(c.mat); cv.t[v * cv.w + u] = { ...t, a: 255, k: lit ? c.mat : t.r }; } }; });
-        const coat = (COATED[c.bone] || []).includes(c.mat) && (c.bone !== "chest" || isBarrel(c));
+        const coat = NAPE.includes(id) || (COATED[c.bone] || []).includes(c.mat) && (c.bone !== "chest" || isBarrel(c));
         m.box(isCore(c, id) ? "core" : boneOf(c.bone), c.mat, v3(o.map(v => v - e)), v3(size.map(v => v + 2 * e)), { rot: c.rot && [...c.rot], paint, coat, name: `${c.bone} ${c.mat} ${id}` });
       });
     },

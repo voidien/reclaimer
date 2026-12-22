@@ -76,15 +76,15 @@ const notch = (t, L, n) => { const T = L / n, i = floor(t / T + 1e-9), q = t - i
 const idleDrive = (tier, f = idlePose) => t => { const P = f(((t % 8) + 8) % 8, tier); return { x: P.chest.r[0] * 2, z: P.body.r[2] * 2 + P.chest.r[1] * 0.8 }; };
 function idle(tier) { const L = 8; return { L, step: 0.1, pose: t => trail(idlePose(t, tier), t, idleDrive(tier), { L, n: 2, wave: 2.2, lag: 0.09 }) }; }
 
-/** Now and then: it knocks twice on its own glass, looks over its shoulder at the hatch, and stamps a boot to hear what it stands on. */
+/** Now and then: it knocks twice on its own side window, looks over its shoulder at the hatch, and stamps a boot to hear what it stands on. */
 function idleLong(tier) {
   const L = 10, pose = t => {
     const knock = hold(t, 0.5, 1.15, 2.3, 2.9), tap = max(0, 1 - abs(t - 1.5) / 0.13) + max(0, 1 - abs(t - 1.95) / 0.13), over = hold(t, 3.4, 3.9, 5.6, 6.1), stamp = hold(t, 7, 7.25, 7.4, 7.5) + hold(t, 7.75, 8, 8.15, 8.25), lean = hold(t, 6.7, 7, 8.5, 9.1);
     const hit = exp(-max(0, t - 7.5) * 9) * (t > 7.5 && t < 8 ? 1 : 0) + exp(-max(0, t - 8.25) * 9) * (t > 8.25 ? 1 : 0), b = breath(t * 0.8), twist = stops([[0, 0], [3.4, 26], [3.95, 48], [5.6, 0]], 0.3)(t);
     const P = { body: { r: [-hit * 2 + lean * -1, over * 7, -lean * 4.5 + b * 0.2], m: [lean * 1.1, -0.35 - b * 0.1 - hit * 0.4 - lean * 0.5, 0.1] },
       feet: s => s < 0 && stamp > 0 ? { at: [-3.9, 2.6 + 2.6 * stamp, -0.9 * stamp], rot: [12 * stamp, 7, 0], down: true } : { ...STAND(s), down: true },
-      chest: at([b + knock * 2 - hit * 2, twist * 0.42, lean * 2]), helm: at([-knock * 5 + tap * 3.5 - lean * 9 - hit * 4, twist * 0.95 - knock * 12, lean * 2 + over * -4]),
-      ...arms(tier, { arm_r: [knock * 128 - b * 2, 0, knock * -6 + over * 8 + b * 1.4], fore_r: [knock * 52 - tap * 12, knock * 26, knock * 6], hand_r: [knock * 22, 0, 0], arm_l: [b * 2 - over * 24, 0, -b * 1.4 - lean * 14 - over * 6], fore_l: [lean * 10, 0, 0] }),
+      chest: at([b + knock * 2 - hit * 2, twist * 0.42, lean * 2]), helm: at([-knock * 2 - lean * 9 - hit * 4, twist * 0.95 + knock * 8, lean * 2 + over * -4 - knock * 5 + tap * 3.5]),
+      ...arms(tier, { arm_r: [knock * -8 - b * 2, 0, knock * 50 + over * 8 + b * 1.4], fore_r: [knock * -14, knock * -8, knock * 80 + tap * 22], hand_r: [0, 0, knock * 40], arm_l: [b * 2 - over * 24, 0, -b * 1.4 - lean * 14 - over * 6], fore_l: [lean * 10, 0, 0] }),
       wheel: at([0, 0, notch(t, L, 8)]) };
     return stand(P);
   }, drive = t => { const P = pose(((t % L) + L) % L); return { x: P.chest.r[0] * 2 + P.body.r[0] * 2, z: P.body.r[2] * 2 + P.chest.r[1] * 0.8 }; };
@@ -128,7 +128,7 @@ function thrust(tier) {
 function back(tier) {
   const L = 4, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), b = s(1, 1.2);
   return flying(tier, L, t => ({
-    body: { r: [15 + a(t) * 2.5, 0, b(t) * 3], m: [0, 4 + b(t) * 0.7, 0] }, chest: [3, 0, 0], helm: [-13 - a(t) * 2, b(t) * 6, 0],
+    body: { r: [15 + a(t) * 2.5, 0, b(t) * 3], m: [0, 4 + b(t) * 0.7, 0] }, chest: [3, 0, 0], helm: [-7 - a(t) * 1.5, b(t) * 6, 0], fore: [0, -0.5, 0.4],
     arms: arms(tier, { arm_l: [44 + a(t) * 5, 0, -16 + b(t) * 3], arm_r: [38 - a(t) * 5, 0, 16 + b(t) * 3], fore_l: [18, 0, 0], fore_r: [12, 0, 0] }),
     legs: { thigh_l: [44 + a(t) * 7, 0, -9], thigh_r: [34 - a(t) * 7, 0, 9], shin_l: [-38 - b(t) * 7, 0, 0], shin_r: [-46 + b(t) * 7, 0, 0], foot_l: [14, 0, 0], foot_r: [10, 0, 0] },
     tank_l: [5, 0, -7], tank_r: [5, 0, 7], wheel: 0,
@@ -151,20 +151,20 @@ function brake(tier) {
   const L = 1.2, s = (n, ph = 0) => t => sin(PI2 * n * t / L + ph), a = s(1), j = s(4);
   const pose = t => stand({ body: { r: [10 + a(t) * 1.5, 0, 0], m: [0, -1.8 + a(t) * 0.2, 0.9] }, feet: q => ({ at: [q * 4.6, 2.6, -2.4], rot: [0, -q * 12, 0], down: true }), chest: at([-14 - a(t) * 2 + j(t) * 0.5, 0, 0]), helm: at([6 - a(t) * 1.5 - j(t) * 0.8, 0, 0]),
     ...arms(tier, { arm_l: [34 + a(t) * 4, 0, -34 - j(t)], arm_r: [28 + a(t) * 4, 0, 34 + j(t)], fore_l: [22, 0, 4], fore_r: [18, 0, -4], hand_l: [-20, 0, 0], hand_r: [-20, 0, 0] }), tank_l: at([6, 0, -3]), tank_r: at([6, 0, 3]), wheel: at([0, 0, 0]) });
-  return { L, step: 0.05, pose: t => trail(pose(t), t, t => ({ x: 14 + a(t) * 6, z: j(t) }), { L, k: 0.1, wave: 5, n: 1, lag: 0.06 }) };
+  return { L, step: 0.05, pose: t => trail(pose(t), t, t => ({ x: 4 + a(t) * 6, z: j(t) }), { L, k: 0, wave: 5, n: 1, lag: 0.06 }) };
 }
 /** Out of power: it hangs in its own suit, chin on the collar; now and then the wheel slips a tooth back. */
 function lowPower(tier) {
   const L = 8, a = t => sin(PI2 * t / L), b = t => sin(PI2 * t / L + 1), slip = t => 10 * hold(t, 5, 5.08, 5.1, 7.6);
-  const pose = t => stand({ body: { r: [-7 + a(t) * 0.7, 0, 2.5 + b(t) * 0.8], m: [-0.4, -1.5 + a(t) * 0.12, 0.6] }, feet: q => ({ ...STAND(q), down: true }), chest: at([-9 + a(t), 0, 2]), helm: at([-15 + b(t) * 1.4, 5, 5 + a(t)]),
-    ...arms(tier, { arm_l: [18 + a(t) * 1.5, 0, 8], arm_r: [12 + b(t) * 1.5, 0, -6], fore_l: [-6, 0, -6], fore_r: [-12, 0, 6], hand_l: [6, 0, 0], hand_r: [6, 0, 0] }), wheel: at([0, 0, slip(t)]) });
+  const pose = t => stand({ body: { r: [-7 + a(t) * 0.7, 0, 2.5 + b(t) * 0.8], m: [-0.4, -1.5 + a(t) * 0.12, 0.6] }, feet: q => ({ ...STAND(q), down: true }), chest: at([-8 + a(t), 0, 2]), helm: { r: [-9 + b(t) * 1.4, 7, 4 + a(t)], m: [0, -0.7, 0.3] },
+    ...arms(tier, { arm_l: [18 + a(t) * 1.5, 0, 8], arm_r: [12 + b(t) * 1.5, 0, -6], fore_l: [tier === 1 ? 34 : -6, 0, -6], fore_r: [-12, 0, 6], hand_l: [6, 0, 0], hand_r: [6, 0, 0] }), wheel: at([0, 0, slip(t)]) });
   return { L, step: 0.1, pose: t => trail(pose(t), t, t => ({ x: a(t) * 2, z: b(t) * 2 }), { L, k: -0.06, wave: 1.2, n: 1, lag: 0.12 }) };
 }
 
 /** Working: the mitts drive forward by turns, slow back and hard out, and shake at the end of the stroke. Only the arms: the body goes on with what it does. */
 function swing(tier) {
   const L = 0.8, stroke = q => { q = mod1(q); return q < 0.14 ? sm(q / 0.14) : q < 0.42 ? 1 - 0.07 * exp(-(q - 0.14) * 12) * (1 - cos((q - 0.14) * 90)) : 1 - sm((q - 0.42) / 0.5); };
-  const arm = (s, k) => { const up = mix(26, 66, k), el = mix(62, 14, k), grip = tier === 1 && s < 0; return [[up, 0, s * mix(16, 4, k)], [el, 0, -s * 12], [grip ? 90 - up - el : 4 - up - el, grip ? 65 : 0, 0]]; };
+  const arm = (s, k) => { const up = mix(-14, 74, k), el = mix(96, 8, k), grip = tier === 1 && s < 0; return [[up, 0, s * mix(16, 4, k)], [el, 0, -s * 12], [grip ? 90 - up - el : 4 - up - el, grip ? 65 : 0, 0]]; };
   return { L, step: 0.02, pose: t => { const P = {}; for (const [n, s] of [["l", -1], ["r", 1]]) { const [a, f, h] = arm(s, stroke(t / L + (s < 0 ? 0.5 : 0))); P["arm_" + n] = at(a); P["fore_" + n] = at(f); P["hand_" + n] = at(h); } return P; } };
 }
 
