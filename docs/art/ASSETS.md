@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 187 | 176 | 0 | 3 | 8 | 0 | 0 |
+| Blocks | 189 | 174 | 0 | 3 | 8 | 0 | 4 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (187)
+### Blocks (189)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -482,12 +482,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | greenhouse_top | `block/greenhouse_top.png` | 16x16 | no | placeholder | top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it |  |
 | greenhouse_side | `block/greenhouse_side.png` | 16x16 | no | placeholder | side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil |  |
 | greenhouse_bottom | `block/greenhouse_bottom.png` | 16x16 | no | placeholder | underside of a greenhouse: plain grey steel plate with a round blue water inlet |  |
-| steam_turbine_side | `block/steam_turbine_side.png` | 16x16 | no | placeholder | copper boiler casing with rivets and a small pressure gauge |  |
-| steam_turbine_end | `block/steam_turbine_end.png` | 16x16 | no | placeholder | turbine face: a copper vent ring round the shaft, a faint orange glow |  |
 | solar_tracker_mk2_end | `block/solar_tracker_mk2_end.png` | 16x16 | no | placeholder | top of a stronger solar tracker: a gold-framed high-output sail of fine cells | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
+| steam_turbine | `block/steam_turbine.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| steam_turbine_particle | `block/steam_turbine_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| steam_turbine_upright | `block/steam_turbine_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| steam_turbine_upright_particle | `block/steam_turbine_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
 | wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | placeholder | one short thin dark crack, on a transparent background | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
 | wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | placeholder | a branching dark crack across the face, on a transparent background | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
