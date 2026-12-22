@@ -68,13 +68,13 @@ public final class StandInBodyGameTests {
     }
 
     /**
-     * Each stand-in weighs, turns, flies and lasts as the body it was copied from, bare and full of modules, so what a test measured on that
-     * one still holds. (Goes with the last of the two bodies.)
+     * The freighter weighs, turns, flies and lasts as the body it was copied from, bare and full of modules, so what a test measured on that
+     * one still holds. (Goes with that body.)
      */
     @GameTest(template = "empty")
     public static void aStandInHasTheNumbersOfTheBodyItWasCopiedFrom(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_633_000.5, 300, 0.5);
-        Map.of(TestBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBodies.FREIGHTER, BuiltinBodies.SHIP).forEach((ours, old) -> {
+        Map.of(TestBodies.FREIGHTER, BuiltinBodies.SHIP).forEach((ours, old) -> {
             for (boolean full : new boolean[] {false, true}) {
                 String who = ours.location() + (full ? " full" : "");
                 BodyStats is = stats(player, TestBodies.of(helper, ours, full));

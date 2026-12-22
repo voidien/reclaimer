@@ -11,7 +11,7 @@ import org.joml.Quaterniond;
 /**
  * A big body's hit boxes stood in a frame's own coordinates (held bodies, plan step 6.1): the boxes it flies with
  * ({@link BodyBoxes#place}), upright along the frame's up and turned about it by the body's yaw there, never pitched or rolled, so a
- * Frigate or a Shuttle stands flat on its deck. Pure, in the ship's coordinates, so it is unit-tested; reading the blocks and the field
+ * Frigate or an addon's skiff stands flat on its deck. Pure, in the ship's coordinates, so it is unit-tested; reading the blocks and the field
  * is the caller's.
  */
 public final class BigBoxes {

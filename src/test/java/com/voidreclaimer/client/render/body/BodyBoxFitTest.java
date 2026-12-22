@@ -262,7 +262,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"shuttle", "ship"})
+    @ValueSource(strings = "ship")
     void everyBoxSitsOnItsOwnSection(String name) throws Exception {
         List<Cube> cubes = cubes(name);
         for (Box box : boxes(name)) {
@@ -284,7 +284,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"shuttle", "ship"})
+    @ValueSource(strings = "ship")
     void everyCubeIsCoveredByABox(String name) throws Exception {
         List<Box> boxes = boxes(name);
         double most = MOST_UNCOVERED_PER_SCALE * scale(chassis(name));
@@ -297,7 +297,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"shuttle", "ship"})
+    @ValueSource(strings = "ship")
     void theBoxesHaveTheModelsOutline(String name) throws Exception {
         List<double[]> model = new ArrayList<>();
         cubes(name).forEach(cube -> model.addAll(cube.corners()));

@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 43 | 13 | 0 | 30 | 0 | 0 | 0 |
+| Body sections | 35 | 5 | 0 | 30 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
-| Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 5 | 18 |
+| Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (78)
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (43)
+### Body sections (35)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -217,14 +217,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ship_sensor_mast | `item/ship_sensor_mast.png` | 16x16 | no | art drop 1 (redo optional) | tall thin sensor mast with a cyan beacon on top (item icon of a body part) |  |
 | ship_ventral_fin | `item/ship_ventral_fin.png` | 16x16 | no | art drop 1 (redo optional) | downward starship fin, andesite with brass edge (item icon of a body part) |  |
 | ship_wing | `item/ship_wing.png` | 16x16 | no | art drop 1 (redo optional) | short starship wing with copper heat fins (item icon of a body part) |  |
-| shuttle_nose | `item/shuttle_nose.png` | 16x16 | no | placeholder | rounded shuttle nose cone, pale hull plates with a dark tip (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_windshield | `item/shuttle_windshield.png` | 16x16 | no | placeholder | shuttle cockpit windshield, wide dark cyan glass in a pale frame (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_dome | `item/shuttle_dome.png` | 16x16 | no | placeholder | small round shuttle roof dome, pale plating (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_hull | `item/shuttle_hull.png` | 16x16 | no | placeholder | shuttle hull section, pale plating with thin seams (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_ridge | `item/shuttle_ridge.png` | 16x16 | no | placeholder | shuttle dorsal ridge, a raised pale fin along the back (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_strut | `item/shuttle_strut.png` | 16x16 | no | placeholder | shuttle landing strut, a folded steel leg with a flat foot (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_nacelle | `item/shuttle_nacelle.png` | 16x16 | no | placeholder | shuttle engine nacelle, a pale pod with a glowing nozzle (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
-| shuttle_aft | `item/shuttle_aft.png` | 16x16 | no | placeholder | shuttle aft section with two engine bells (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
 | colossus_torso | `item/colossus_torso.png` | 16x16 | no | placeholder | huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_pelvis | `item/colossus_pelvis.png` | 16x16 | no | placeholder | huge robot hip block, rust-red plating with heavy brass joints (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_head | `item/colossus_head.png` | 16x16 | no | placeholder | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
@@ -657,11 +649,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (23)
+### Entity and block models (GeckoLib) (22)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
 | mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
 | cargo_crate (entity) | `entity/cargo_crate.png` | 128x64 tex | no | made in code (model kit) | the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp | In use (a crate out in the world). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, open. |
 | debris_rock (entity) | `entity/debris_rock.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |

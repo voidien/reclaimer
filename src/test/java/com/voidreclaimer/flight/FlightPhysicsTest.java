@@ -399,9 +399,9 @@ class FlightPhysicsTest {
         assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, Double.POSITIVE_INFINITY), 1e-9, "a Drone");
         double heavy = 15.0 / FlightStats.TICKS_PER_SECOND;
         assertEquals(heavy, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, heavy), 1e-9, "a leviathan rolls as it turns");
-        double shuttle = 120.0 / FlightStats.TICKS_PER_SECOND;
-        assertEquals(shuttle, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, shuttle), 1e-9, "a Shuttle's whole turn rate (it was held to 90)");
-        assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, 2 * shuttle), 1e-9, "gyros past the roll speed add nothing");
+        double agile = 120.0 / FlightStats.TICKS_PER_SECOND;
+        assertEquals(agile, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, agile), 1e-9, "a skiff's whole turn rate (it was held to 90)");
+        assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, 2 * agile), 1e-9, "gyros past the roll speed add nothing");
     }
 
     /** A Compact Gyro's roll speed adds to a small body's roll, up to twice the roll speed; a big body still rolls as it turns. */

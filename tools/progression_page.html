@@ -126,7 +126,7 @@ tbody tr.rowlink{cursor:pointer}tbody tr.rowlink:hover{background:var(--sunk)}
 <div class="view" id="v-verdict">
   <div class="read">
     <h1>Survival stops at Expansion</h1>
-    <p class="lead">A survival player can reach the first five milestones and the wreck schematics. Starship can't be reached, so nothing after it can either: the Ship and Shuttle, Earth, the Dyson Sphere and the Climate Shield. The playtest checklist's <code>/give</code> and creative motor steps have been hiding this.</p>
+    <p class="lead">A survival player can reach the first five milestones and the wreck schematics. Starship can't be reached, so nothing after it can either: the Ship, Earth, the Dyson Sphere and the Climate Shield. The playtest checklist's <code>/give</code> and creative motor steps have been hiding this.</p>
     <p class="needs">Built from the repo by tools/progression.py and tools/reachability.py, which work out what a survival player can get from every recipe in vanilla, Create and the addons. This is a paper result, not a played run. Your answers are in docs/progression.md, and the Next questions tab has what they opened up.</p>
   </div>
   <div class="stats">
@@ -318,7 +318,7 @@ const NODES=[
 {id:'h4',c:4,r:5,st:'hole',t:'Packed Ice',s:'Hole 4',how:'Needs Powder Snow, which doesn\'t exist here.',hole:'hole-ice'},
 {id:'h5',c:5,r:5,st:'hole',t:'Electron Tubes',s:'Hole 5',how:'Tubes need crushing, and Crushing Wheels need Tubes.',hole:'hole-tube'},
 {id:'starship',c:3,r:6,st:'blocked',t:'Starship',s:'52 recipes',how:'Hold a Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell and Micro-Alloy Sheet once each.',ms:'starship'},
-{id:'body_ship',c:1,r:7,st:'blocked',t:'Ship or Shuttle',s:'Core Mk III',how:'Needs Core Mk III. A Ship stays in orbit, and a Shuttle fits the portal.'},
+{id:'body_ship',c:1,r:7,st:'blocked',t:'Ship',s:'Core Mk III',how:'Needs Core Mk III. A Ship stays in orbit.'},
 {id:'dyson12',c:2,r:7,st:'blocked',t:'Swarm',s:'Tiers 1, 2: 0 recipes',how:'Launch 1, then 51 satellites. Each tier adds relay range and Solar Core output, and opens no recipe.'},
 {id:'earthfall',c:4,r:7,st:'blocked',t:'Earthfall',s:'51 recipes',how:'Step onto ruined Earth. Takes at least 12 Portal Frames and an Igniter, and a Drone can do it. You arrive at y 300 on the far side and fight through the debris belt.',ms:'earthfall'},
 {id:'dyson3',c:2,r:8,st:'blocked',t:'Lattice',s:'Tier 3: 14 recipes',how:'50 Trusses launched. Satellites don\'t count, so the swarm can be skipped.',ms:'dyson_tier_3'},
@@ -356,8 +356,8 @@ const STEPS=[
 {id:'mech',st:'',t:'Build a Mech',do:'Core Mk II, then the Mech Core Kit and limbs. The Mining Laser needs a Mech or bigger, and it\'s the only tool that gives ore.',need:'105/76/26/48 dust of sections, about 7 minutes of jobs, plus modules',get:'Ore, and Void Alloy from giant asteroids.'},
 {id:'wreck',st:'',t:'Loot wrecks',do:'Any time after the Salvage Tool. Small ones lie near spawn, bigger ones past 2,500 and 6,000 blocks.',need:'Salvage Tool',get:'Iron, copper, scrap, Void Alloy, Data Shards, schematics for six old parts and four paints.'},
 {id:'factory',st:'bad',t:'Build a Create factory',do:'Press, Basin and Mixer, Millstone, Crushing Wheels, fans, Spout, Deployer, Electrolyzer and Spinner.',need:'All five holes on the Verdict page',get:'The four nebula chains. No milestone gates these recipes.',tag:'Blocked today'},
-{id:'starship',st:'bad',t:'Hold the four Starship items',do:'One each of Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell and Micro-Alloy Sheet.',need:'Each from its own chain',get:'Starship: 52 recipes. Ship, Shuttle, Core Mk III, Helm, thrusters, Station Core, portal parts, Spire, Relay, Probe Launcher, railgun.',tag:'Blocked today'},
-{id:'ship',st:'bad',t:'Build a Ship or Shuttle',do:'Core Mk III first. The Mech isn\'t required.',need:'664/500/300/458 dust for a Ship, 308/233/152/208 for a Shuttle',get:'Top speed and storage. A Shuttle can go through the portal, and a Ship can\'t.',tag:'Blocked today'},
+{id:'starship',st:'bad',t:'Hold the four Starship items',do:'One each of Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell and Micro-Alloy Sheet.',need:'Each from its own chain',get:'Starship: 52 recipes. Ship, Core Mk III, Helm, thrusters, Station Core, portal parts, Spire, Relay, Probe Launcher, railgun.',tag:'Blocked today'},
+{id:'ship',st:'bad',t:'Build a Ship',do:'Core Mk III first. The Mech isn\'t required.',need:'664/500/300/458 dust for a Ship',get:'Top speed and storage. A Ship can\'t go through the portal.',tag:'Blocked today'},
 {id:'launch',st:'bad',t:'Launch 50 Trusses',do:'Build the 15 x 15 ring and Launch Controller. Each Truss is 6 sheets, 2 graphite, 3 tiles and 750 mB of coolant.',need:'64 RPM or more, 20 s a shot at 64 RPM',get:'Dyson tier 3: 14 recipes. Titan, Core Mk IV, top modules.',tag:'Blocked today'},
 {id:'earth',st:'bad',t:'Land on Earth',do:'Build a portal, at least 3 x 3 inside, and light it. Bring a Landing Module, as fall damage applies.',need:'12 Portal Frames and an Igniter for the smallest',get:'Earthfall: 51 recipes. Aeronautics, airship kit, Bio Engine, Planetary Grid, Monolith.',tag:'Blocked today'},
 {id:'heal',st:'bad',t:'Heal 16 sectors',do:'One Spire pulse a sector. Each burns a Catalyst Core, 8 buckets of water and 4 of slurry.',need:'16 Catalyst Cores, 128 buckets of water, 64 of slurry',get:'Restoration: 3 recipes. The sky clears and the drizzle stops.',tag:'Blocked today'},
@@ -410,13 +410,13 @@ function openRecipe(r){const b=[];if(r.desc)b.push(el('p',null,r.desc));const k=
 renderRows();
 
 /* Other gates */
-const BODIES=[['Drone','Mk I','Start',[49,25,0,0],150,[115,65,0,5],1,'500',1,'Yes'],['Mech','Mk II','Expansion',[105,76,26,48],415,[190,130,30,55],2,'800',1,'Yes, walks'],['Shuttle','Mk III','Starship',[308,233,152,208],785,[490,365,200,280],3,'1,100',2,'Yes'],['Ship','Mk III','Starship',[664,500,300,458],1635,[950,700,380,585],11,'3,500',2,'Stays in orbit']];
-BODIES.forEach(b=>{const tr=el('tr','rowlink');tr.onclick=()=>openDrawer({id:'body-'+b[0].toLowerCase(),title:b[0],kind:'body',body:[el('p','what','Needs Core '+b[1]+'. Opens at '+b[2]+'.'+(b[0]==='Titan'?' Its basic sections take 25 Void Alloy, and its shell also takes the Core Kit\'s three sections.':''))]});
+const BODIES=[['Drone','Mk I','Start',[49,25,0,0],150,[115,65,0,5],1,'500',1,'Yes'],['Mech','Mk II','Expansion',[105,76,26,48],415,[190,130,30,55],2,'800',1,'Yes, walks'],['Ship','Mk III','Starship',[664,500,300,458],1635,[950,700,380,585],11,'3,500',2,'Stays in orbit']];
+BODIES.forEach(b=>{const tr=el('tr','rowlink');tr.onclick=()=>openDrawer({id:'body-'+b[0].toLowerCase(),title:b[0],kind:'body',body:[el('p','what','Needs Core '+b[1]+'. Opens at '+b[2]+'.'+'')]});
  tr.append(el('td',null,b[0]),el('td',null,b[1]),el('td',null,b[2]));const a=el('td');a.append(dustHTML(b[3]));const c=el('td');c.append(dustHTML(b[5]));tr.append(a,el('td','num',mins(b[4])),c,el('td','num',b[6]),el('td','num',b[7]),el('td','num',b[8]),el('td',null,b[9]));$('#bodies').append(tr)});
-const RULES=[['Core tier','A section or module can\'t be above the core\'s tier. Mech parts are tier 2, Ship and Shuttle 3.','Core Mk III opens at Starship and Core Mk IV at Dyson tier 3.'],
+const RULES=[['Core tier','A section or module can\'t be above the core\'s tier. Mech parts are tier 2, Ship parts 3.','Core Mk III opens at Starship and Core Mk IV at Dyson tier 3.'],
 ['Body size','Mining Laser, Thruster Mk II, Light Ion Drive, Runaway Thruster, Deflector and Uplink Module need a Mech or bigger. Ion Drive and Gyro Stabiliser need a Colossus.','The Drone can\'t take ore.'],
 ['Dust capacity','Dust is paid when a job starts, so a body can only buy what it can hold. Dust Compressors add 600, 1,200 and 2,400.','Dearest: Ship shell 950, Shield Pylon 800, Monolith 600. All fit a body available by then.'],
-['Portal size','A Ship and a Colossus stay in orbit. A frame is 3 to 32 blocks across inside.','Earth bodies are the Drone, Mech and Shuttle.'],
+['Portal size','A Ship and a Colossus stay in orbit. A frame is 3 to 32 blocks across inside.','Earth bodies are the Drone and the Mech.'],
 ['Spire placement','Only on Earth, in a sector not yet healed, with a 5 x 5 frame of Scaffold or similar.','One tower can heal the sector it stands in.'],
 ['Monolith placement','Only on healed ground, one to a sector, with 6 milestones reached.','The milestone count never stops anyone.'],
 ['Pylon placement','Corner sectors only, once all 16 are healed and a Monolith is raised.','Needs 64 RPM or more on a shaft.'],
