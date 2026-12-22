@@ -547,6 +547,7 @@ def geo_bones(path):
     return g['description'].get('texture_width'), [b['name'] for b in g['bones']]
 desc = dict(sections)
 desc.update({k: v.replace(ITEM, '') for k, v in [(r['asset'], r['prompt']) for r in rows if r['group'] == 'Tools & modules']})
+desc.update({'runner_pack': "the Diver's first pack: a small flying bot in a cradle, with its crate, salvaged", 'runner_pack_mk2': "the Diver's first pack: a small flying bot in a cradle, with its crate, clean"})
 rig_desc = {
     'drone': 'complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath',
     'mech': 'complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style',
