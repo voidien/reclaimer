@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * How far an Uplink Seat's list, its orders and its recoveries reach: {@link #USE_DISTANCE} blocks from the seat's middle to the
- * nearest point of the player's box, not to its feet. A Titan's or a Shuttle's tall body clicks a seat at its eyes, many blocks above
+ * nearest point of the player's box, not to its feet. A tall body clicks a seat at its eyes, many blocks above
  * its feet, so a reach taken from the feet shut the picker at once and refused a pick, an order or a recovery without a word
  * (the owner's idea n1119s-big-body-seat-reach). A body of the usual size loses nothing: its feet are in its box, so the nearest point is never further.
  * The picker ({@code ShellPickerScreen}) and the three payloads ask the same question, so they cannot disagree.

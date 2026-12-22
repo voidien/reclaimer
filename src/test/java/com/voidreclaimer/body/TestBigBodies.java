@@ -24,7 +24,7 @@ public final class TestBigBodies {
     public static final TestBigBodies SKIFF = new TestBigBodies("skiff");
     /** The Frigate's: scale 3, 31 sockets, mirrored pairs, trim. */
     public static final TestBigBodies FREIGHTER = new TestBigBodies("freighter");
-    /** The Titan's: scale 8, rank 3, 19 boxes, one core. */
+    /** The leviathan's: scale 8, rank 3, 19 boxes, one core. */
     public static final TestBigBodies LEVIATHAN = new TestBigBodies("leviathan");
 
     public final Chassis chassis;

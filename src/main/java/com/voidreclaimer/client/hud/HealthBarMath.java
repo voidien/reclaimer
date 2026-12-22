@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Sizes of the single health bar, kept free of rendering classes so they can be unit-tested. A bigger body gets a longer
- * and taller bar (on a log scale, so the Drone's 20 health and the Titan's hundreds are both readable) and one notch per
- * {@link #SEGMENT} health, so a Titan's bar looks like a long armoured plate and a Drone's like a thin strip.
+ * and taller bar (on a log scale, so the Drone's 20 health and the Colossus's hundreds are both readable) and one notch per
+ * {@link #SEGMENT} health, so a Colossus's bar looks like a long armoured plate and a Drone's like a thin strip.
  */
 public final class HealthBarMath {
     /** Health of the starter body (ten hearts), the smallest bar. */

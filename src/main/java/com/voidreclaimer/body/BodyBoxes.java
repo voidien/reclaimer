@@ -198,7 +198,7 @@ public final class BodyBoxes {
         VANILLA,
         /** Its vanilla box, with its boxes beside it: a walker whose sockets have boxes (the Colossus's arms). */
         EXTRA,
-        /** Its boxes alone: a big body (the Ship, the Shuttle, the Titan). */
+        /** Its boxes alone: a big body (the Ship, the Shuttle). */
         BOXES
     }
 

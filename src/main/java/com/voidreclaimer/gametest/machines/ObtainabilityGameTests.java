@@ -104,34 +104,37 @@ public final class ObtainabilityGameTests {
     private static float biggestCapacity(ServerPlayer player, int rank) {
         float best = 0;
         for (ResourceKey<Chassis> key : chassisKeys()) {
-            BodyData body = Bodies.preset(key);
-            Bodies.store(player, body);
-            if (Bodies.stats(player).sizeRank() >= rank) {
-                continue;
+            float held = capacity(player, key);
+            if (Bodies.stats(player).sizeRank() < rank) {
+                best = Math.max(best, held);
             }
-            for (BodyData.Mount mount : List.copyOf(body.modules().keySet())) {
-                if (mount.kind() == ModuleKind.STORAGE) {
-                    body = body.withModule(mount, new ItemStack(ModItems.STORAGE_MK2.get()));
-                }
-            }
-            Bodies.store(player, body);
-            best = Math.max(best, DustData.capacity(player));
         }
         return best;
     }
 
-    /**
-     * The same pods hold more on a bigger body, and the Titan holds the most by a large margin: at least half as much again as the next
-     * biggest. It was twice as much until the Colossus (storage factor 2, the owner's answer {@code n1119m-colossus-*}) held 2,600 to the
-     * Titan's 5,000; the margin is a default pending the owner ({@code t1120a-colossus-titan-margin}).
-     */
+    /** The same for the body {@code key}. */
+    private static float capacity(ServerPlayer player, ResourceKey<Chassis> key) {
+        BodyData body = Bodies.preset(key);
+        for (BodyData.Mount mount : List.copyOf(body.modules().keySet())) {
+            if (mount.kind() == ModuleKind.STORAGE) {
+                body = body.withModule(mount, new ItemStack(ModItems.STORAGE_MK2.get()));
+            }
+        }
+        Bodies.store(player, body);
+        return DustData.capacity(player);
+    }
+
+    /** The same pods hold more on a bigger body: a Mech more than a Drone, and the Colossus, the biggest, the most of any. */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void theTitanHoldsTheMostByALargeMargin(GameTestHelper helper) {
+    public static void aBiggerBodyHoldsMoreDust(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
-        float titan = biggestCapacity(player);
-        float others = biggestCapacity(player, 3);
+        float drone = capacity(player, BuiltinBodies.DRONE);
+        float mech = capacity(player, BuiltinBodies.MECH);
+        float colossus = capacity(player, BuiltinBodies.COLOSSUS);
+        float most = biggestCapacity(player);
         TestPlayers.remove(player);
-        helper.assertTrue(titan >= others * 1.5f, "a Titan holds " + titan + " and the next biggest body " + others);
+        helper.assertTrue(drone < mech && mech < colossus && colossus == most,
+                "a Drone holds " + drone + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
         helper.succeed();
     }
 

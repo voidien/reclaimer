@@ -114,9 +114,7 @@ public final class BodyData implements BodyParts {
     public static final BodyData EMPTY = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of());
 
     /**
-     * The save format. 1 since a Titan's neck took a second core mount (the owner's answer, 2026-11-12): a body saved before it has that
-     * mount empty, which a core mount never is, so {@link #withCoresFilled} puts a Core Mk I there once, as it loads. 2 since a body can
-     * hold a docked one ({@code docked}); a body saved before has nothing docked, and reads as it did.
+     * The save format. 2 since a body can hold a docked one ({@code docked}); a body saved before has nothing docked, and reads as it did.
      */
     static final int FORMAT = 2;
 
@@ -140,7 +138,7 @@ public final class BodyData implements BodyParts {
             this(sections, modules, pending, List.of());
         }
 
-        /** Both bodies' unread entries, as when a body's halves join again. */
+        /** Both bodies' unread entries, as when a body takes in what another held. */
         public Unread plus(Unread other) {
             return new Unread(both(sections, other.sections), both(modules, other.modules), both(pending, other.pending),
                     both(docked, other.docked));
@@ -203,7 +201,6 @@ public final class BodyData implements BodyParts {
                                    int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ModCodecs.Kept<BodyData> docked,
                                    ItemStack legacyFrame, Map<ModuleKind, List<ItemStack>> legacyParts, int format) {
         BodyData body = read(coreSocket, sections, modules, activeTool, cosmetics, pending, legacyFrame, legacyParts);
-        body = format < 1 ? withCoresFilled(body) : body;
         Unread unread = body.unread;
         return new BodyData(body.coreSocket, body.sections, body.modules, body.activeTool, body.cosmetics, body.pending,
                 new Unread(unread.sections, unread.modules, unread.pending, docked.unread()), docked.read().isEmpty() ? null : docked.read().get(0));
@@ -236,37 +233,6 @@ public final class BodyData implements BodyParts {
         });
         return new BodyData(coreSocket, sectionMap, moduleMap, activeTool, cosmetics, handBack,
                 new Unread(sections.unread(), modules.unread(), pending.unread()), null);
-    }
-
-    /**
-     * {@code body} with a Core Mk I on each empty core mount of a Titan neck (socket type {@code titan_neck}), the one section that gained a
-     * core mount with format 1: an old Titan's neck, or an old drive half's, whose core socket is the neck. A mount that a part kept as saved
-     * names (its mod gone) is left for that part, which takes it back when its mod does. Every other section is left alone: an empty core
-     * mount elsewhere (a datapack section with two) held nothing before cores added up and must not gain a Mk I now, since the weakest core
-     * sets the tier.
-     */
-    static BodyData withCoresFilled(BodyData body) {
-        java.util.Set<Mount> waiting = new java.util.HashSet<>();
-        body.unread.modules().forEach(tag -> {
-            if (tag instanceof net.minecraft.nbt.CompoundTag entry && entry.contains("mount")) {
-                Mount.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, entry.get("mount")).result().ifPresent(waiting::add);
-            }
-        });
-        Map<Mount, ItemStack> modules = new LinkedHashMap<>(body.modules);
-        body.sections.forEach((socket, stack) -> {
-            com.voidreclaimer.api.body.SectionStats section = Parts.section(stack);
-            if (section == null || !section.socketType().equals(BuiltinBodies.TITAN_NECK)) {
-                return;
-            }
-            for (int i = 0; i < section.mounts(ModuleKind.CORE); i++) {
-                Mount mount = new Mount(socket, ModuleKind.CORE, i);
-                if (!modules.containsKey(mount) && !waiting.contains(mount)) {
-                    modules.put(mount, new ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK1.get()));
-                }
-            }
-        });
-        return modules.size() == body.modules.size() ? body
-                : new BodyData(body.coreSocket, body.sections, modules, body.activeTool, body.cosmetics, body.pending, body.unread, body.docked);
     }
 
     private static Map<String, ItemStack> toSectionMap(List<SectionEntry> entries) {

@@ -141,8 +141,8 @@ class RecipeRowsTest {
         assertEquals("Sensor mount: empty. Its modules listed. Part 2 of 5",
                 english(RecipeRows.mount(1, 5, Component.literal("Sensor"), null, true)));
         assertEquals("Install Basic Hips. Part 3 of 5", english(RecipeRows.install(2, 5, Component.literal("Basic Hips"), null)));
-        assertEquals("Titan Hips. Too heavy for this frame. Part 4 of 5",
-                english(RecipeRows.install(3, 5, Component.literal("Titan Hips"), Component.literal("Too heavy for this frame"))));
+        assertEquals("Colossus Hips. Too heavy for this frame. Part 4 of 5",
+                english(RecipeRows.install(3, 5, Component.literal("Colossus Hips"), Component.literal("Too heavy for this frame"))));
         assertEquals("Queue Dust Sensor in the Replicator. Part 5 of 5", english(RecipeRows.queue(4, 5, Component.literal("Dust Sensor"))));
     }
 

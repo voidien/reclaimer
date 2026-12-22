@@ -44,7 +44,7 @@ META = {
     'Body sections': (
         'Item icons for body sections (frames are built from these).',
         '16x16 PNG, transparent, in textures/item/',
-        '<code>--promote ASSET=N</code>. The Shuttle and Titan sections are icons only: their 3D look is the '
+        '<code>--promote ASSET=N</code>. The Shuttle sections are icons only: their 3D look is the '
         'whole model.',
     ),
     'Materials': (
@@ -101,7 +101,7 @@ META = {
         "Accent masks are painted in Blockbench: white where the player's accent colour shows.",
     ),
     'Entity and block models (GeckoLib)': (
-        'Whole models drawn as one piece: the Titan, Shuttle, probe, launcher and placeholders.',
+        'Whole models drawn as one piece: the Shuttle, probe, launcher and placeholders.',
         '.bbmodel with its animations; texture size as listed',
         '<code>--promote-as entity/NAME --source art/rd/KEY/model.bbmodel</code> writes the model and converts '
         'its animations. Keep the listed animation names.',
@@ -115,7 +115,7 @@ META = {
 
 KEEP = {
     'drone': 'idle, thrust, rotor_spin', 'mech': 'idle, thrust, module_work', 'ship': 'idle, thrust, brake',
-    'titan (entity)': 'warp_cruise, bay_open', 'shuttle (entity)': 'engines_firing, hatch_open',
+    'shuttle (entity)': 'engines_firing, hatch_open',
     'mining_probe (entity)': 'idle, thrust', 'mass_driver (entity)': 'idle, then launch when the launch gets its look',
     'station (entity)': 'none until it is used', 'mech_suit (entity)': 'trim to 3 when it becomes a body',
     'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',

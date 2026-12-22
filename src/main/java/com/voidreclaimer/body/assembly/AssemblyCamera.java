@@ -9,7 +9,7 @@ public final class AssemblyCamera {
     public static final float SENSITIVITY = 0.6f;
     public static final float PITCH_LIMIT = 89f;
     public static final float MIN_ZOOM = 0.6f;
-    /** Far enough to fill the view with one Mech hand on the Titan-sized bodies. */
+    /** Far enough to fill the view with one Mech hand on a body of 60 blocks. */
     public static final float MAX_ZOOM = 16f;
     /** Zoom factor per scroll notch. */
     public static final float ZOOM_STEP = 1.15f;

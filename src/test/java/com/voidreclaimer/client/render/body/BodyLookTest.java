@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class BodyLookTest {
     /** The rigs there are, in place of the loaded files: ours, and one of an addon's. */
     private static final java.util.Set<ResourceLocation> THERE = java.util.Set.of(VoidReclaimer.id("drone"), VoidReclaimer.id("mech"),
-            VoidReclaimer.id("ship"), VoidReclaimer.id("titan"), other("tripod"));
+            VoidReclaimer.id("ship"), VoidReclaimer.id("colossus"), other("tripod"));
 
     private static ResourceLocation other(String path) {
         return ResourceLocation.fromNamespaceAndPath("addon", path);
@@ -38,9 +38,9 @@ class BodyLookTest {
     }
 
     @Test
-    void aPartOfABiggerBodyIsDrawnWithThatBodysRig() {
-        assertEquals(VoidReclaimer.id("titan"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE), null, THERE::contains));
-        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), null, THERE::contains), "no core section names no chassis");
+    void theCoreSectionsChassisPicksTheRig() {
+        assertEquals(VoidReclaimer.id("colossus"), BodyLook.rig(BuiltinBodies.COLOSSUS_TORSO, THERE::contains));
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig((com.voidreclaimer.api.body.SectionStats) null, THERE::contains), "no core section names no chassis");
     }
 
     @Test
@@ -202,8 +202,8 @@ class BodyLookTest {
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 1f, 1.1f), "so does a Mech");
         assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a ship: by its own size");
         float ship = BodyRenderEvents.cameraDistance(4f, 3f, 2.4f) * 3f;
-        float titan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;
-        assertEquals(titan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");
+        float leviathan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;
+        assertEquals(leviathan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 3f, 0f), "no model loaded yet: vanilla's distance");
     }
 

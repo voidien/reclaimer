@@ -64,7 +64,6 @@ public final class TestEventListeners {
     public static final String BONUS_OUTPUT = "vr_test_bonus_output";
 
     /** This player's body can't come apart or go back together. */
-    public static final String REFUSE_SEPARATION = "vr_test_refuse_separation";
 
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");

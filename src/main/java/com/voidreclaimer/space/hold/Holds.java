@@ -722,7 +722,7 @@ public final class Holds {
 
     /**
      * {@link #lift(List, List, Vec3, boolean, double)}, going {@code coarse} at a time to the first lift that clears, then back over the
-     * stretch before it {@link #LIFT_STEP} at a time, so a long sweep (a Titan's whole height, {@link #setDownClear}) asks a few dozen lifts
+     * stretch before it {@link #LIFT_STEP} at a time, so a long sweep (a 61-block body's whole height, {@link #setDownClear}) asks a few dozen lifts
      * rather than hundreds. With {@code coarse} a whole number of fine steps, it finds the lift stepping finely all the way would, but
      * where a gap between blocks narrower than {@code coarse} would clear sooner: that it steps over, to where the boxes are clear past it.
      * {@code coarse} of {@link #LIFT_STEP} or less steps finely all the way, as a let-go does.
@@ -1491,7 +1491,7 @@ public final class Holds {
 
     /**
      * How far at a time {@link #setDownClear} sweeps before it steps back finely ({@link #lift(List, List, Vec3, boolean, double, double)}):
-     * a Titan's sweep runs its whole height, 18 blocks and more, which the fine step alone took about 900 lifts over.
+     * a 61-block body's sweep runs its whole height, 18 blocks and more, which the fine step alone took about 900 lifts over.
      */
     private static final double SET_DOWN_STEP = 12 * LIFT_STEP;
 

@@ -50,7 +50,7 @@ public final class ShipMotion {
     private static final double FIT_WHOLE = 8.0;
     /**
      * How far from a body a ship is kept track of, in blocks. A ship needs {@link #TICKS} of history by the time a box touches it: far enough
-     * for a Titan's length plus those ticks at the top closing speed.
+     * for a 61-block body's length plus those ticks at the top closing speed.
      */
     private static final double WATCH_REACH = 64.0;
     private static final ShipMotion CLIENT = new ShipMotion();
