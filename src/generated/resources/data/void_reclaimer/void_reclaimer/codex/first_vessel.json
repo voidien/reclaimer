@@ -1,0 +1,8 @@
+{
+  "after": "void_reclaimer:starship",
+  "category": "void_reclaimer:vessels",
+  "icon": "void_reclaimer:ion_thruster",
+  "order": 105,
+  "ponder": "void_reclaimer:station_anchor",
+  "recipes": "void_reclaimer:station_anchor"
+}

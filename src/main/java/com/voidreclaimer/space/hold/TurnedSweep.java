@@ -259,6 +259,15 @@ public final class TurnedSweep {
         return best;
     }
 
+    /**
+     * {@code velocity} made level and then straight down, neither rising nor sliding down what it lands on, for a body at an edge
+     * ({@link EdgeStop}): null where nothing of it is across {@code up}.
+     */
+    @Nullable
+    static Swept level(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
+        return step(up, by -> List.of(bodyBox(up, feet.add(by), width, height)), all(parts, more), velocity, 0.0, up, false);
+    }
+
     /** One way up a step, {@code way}: null where the move has nothing across it or rises more than a step. */
     @Nullable
     private static Swept step(Vec3 up, java.util.function.Function<Vec3, List<BodyBoxes.Box>> at, List<BodyBoxes.Box> all, Vec3 velocity,

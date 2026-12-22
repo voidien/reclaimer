@@ -43,6 +43,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     private double sentRange;
     /** On a client, the relays in this dimension as the server said: the list is the server's. */
     private int sentRelays;
+    /** On a client, how many shields it keeps that can't be read, as the server said: the kept shields themselves stay there. */
+    private int sentUnread;
     private ItemStack ionShield = ItemStack.EMPTY;
     /** Saved ion shields that can't be read whole (a mod gone), or had no room, as saved: written back, never dropped (extensibility rule 9). */
     private java.util.List<CompoundTag> keptShields = java.util.List.of();
@@ -156,6 +158,11 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         return level == null || level.getServer() == null ? 0.0 : Signal.relayRange(level.getServer());
     }
 
+    /** How many ion shields it keeps that can't be read (a missing mod's). */
+    public int unreadShields() {
+        return level != null && level.isClientSide() ? sentUnread : com.voidreclaimer.registry.KeepsUnread.count(this);
+    }
+
     /** What a right-click says. */
     public Component readout() {
         boolean lit = isLit();
@@ -183,7 +190,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.RelayPowerEvent((ServerLevel) level, pos, relay.id, runs));
         }
         if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
-            int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range(), relay.relaysInLevel());
+            int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range(), relay.relaysInLevel(), relay.unreadShields());
             if (shown != relay.sent) {
                 relay.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -208,7 +215,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: a title, on or dark, power and its use, reach, and the relays in this dimension, which the server sends. */
+    /** The goggle lines: a title, on or dark, power and its use, reach, the relays in this dimension and the shields kept for a missing mod, which the server sends. */
     public java.util.List<Component> goggleLines() {
         java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.relay"),
@@ -219,6 +226,10 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         if (shielded()) {
             lines.add(Component.translatable("goggles.void_reclaimer.relay.shielded").withStyle(ChatFormatting.GRAY));
         }
+        int unread = unreadShields();
+        if (unread > 0) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.YELLOW, "fabricator.unread", unread);
+        }
         return lines;
     }
 
@@ -226,8 +237,9 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
-        // What it keeps unread stays on the server, so the client doesn't log it at every update.
+        // What it keeps unread stays on the server, so the client doesn't log it at every update: it is told only how many.
         tag.remove(KEPT_ION_SHIELDS);
+        tag.putInt("unread", unreadShields());
         tag.putDouble("range", range());
         tag.putInt("relays", relaysInLevel());
         return tag;
@@ -281,6 +293,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         // Only the client is sent this (getUpdateTag); a save has none.
         sentRange = tag.getDouble("range");
         sentRelays = tag.getInt("relays");
+        sentUnread = tag.getInt("unread");
         // Read strictly: a shield that can't be read whole waits as saved, and one put in meanwhile keeps the slot.
         java.util.List<CompoundTag> saved = new java.util.ArrayList<>();
         if (tag.contains(ION_SHIELD, net.minecraft.nbt.Tag.TAG_COMPOUND)) {

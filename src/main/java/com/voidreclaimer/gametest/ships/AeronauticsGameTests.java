@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -2037,7 +2038,7 @@ public final class AeronauticsGameTests {
                     var ship = shipNamed(space, pos);
                     dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(ship.logicalPose().position(), tilt);
                     ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 0.5, z - 40.5);
-                    com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+                    com.voidreclaimer.body.Bodies.store(player, TestBodies.of(helper, TestBodies.FREIGHTER));
                     player.setYRot(0f);
                     player.setXRot(0f);
                     Vec3 on = new Vec3(0.0, 0.0, 0.05);

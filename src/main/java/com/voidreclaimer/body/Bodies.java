@@ -130,6 +130,12 @@ public final class Bodies {
      */
     @javax.annotation.Nullable
     public static BodyData basic(Chassis chassis) {
+        return basic(chassis, false);
+    }
+
+    /** {@link #basic(Chassis)}, and with {@code full} also the rest of the modules, as {@link #preset(ResourceKey, boolean)} fits them; its core stays the declared one. */
+    @javax.annotation.Nullable
+    public static BodyData basic(Chassis chassis, boolean full) {
         if (chassis.basicBody().isEmpty()) {
             return null;
         }
@@ -142,7 +148,7 @@ public final class Bodies {
             }
         }
         ItemStack core = basic.core().map(stack -> stack.copyWithCount(1)).orElseGet(() -> new ItemStack(ModItems.CORE_MK1.get()));
-        return withModules(chassis, sections, core, false);
+        return withModules(chassis, sections, core, full);
     }
 
     /**
