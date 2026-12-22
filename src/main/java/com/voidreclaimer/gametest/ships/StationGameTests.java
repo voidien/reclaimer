@@ -1515,6 +1515,8 @@ public final class StationGameTests {
             command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 3) + " create:mechanical_bearing[facing=up]");
             command(server, space, pos, "setblock " + x + " " + (y + 2) + " " + (z + 3) + " minecraft:gold_block");
             glue(space, pos.south(1), pos.south(2));
+            space.addFreshEntity(new dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity(space,
+                    net.minecraft.world.phys.AABB.encapsulatingFullBlocks(pos.south(1), pos.south(2))));
             var stand = new net.minecraft.world.entity.decoration.ArmorStand(space, x + 0.5, y + 1.0, z + 1.5);
             stand.setNoGravity(true);
             space.addFreshEntity(stand);
@@ -1527,18 +1529,20 @@ public final class StationGameTests {
                 helper.runAfterDelay(5, () -> {
                     var station = shipNamed(space, stationName);
                     int gold = goldAboard(space, station), glue = glueAboard(space, station);
+                    int honey = station == null ? -1 : aboard(space, station, dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity.class);
                     int stands = station == null ? -1 : aboard(space, station, net.minecraft.world.entity.decoration.ArmorStand.class);
                     var there = new net.minecraft.world.phys.AABB(pos).inflate(6);
                     int left = space.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, there, e -> (e instanceof net.minecraft.world.entity.decoration.ArmorStand
                             || e instanceof com.simibubi.create.content.contraptions.glue.SuperGlueEntity
+                            || e instanceof dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity
                             || e instanceof com.simibubi.create.content.contraptions.AbstractContraptionEntity)
                             && dev.ryanhcode.sable.Sable.HELPER.getContaining(e) == null).size();
                     remove(server, space, pos, stationName);
                     clearArea(server, space, pos);
                     helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && station != null, "station assembly failed: " + result);
                     helper.assertTrue(gold == 1, "the station has " + gold + " of the gold block its bearing turned");
-                    helper.assertTrue(glue == 1 && stands == 1 && left == 0,
-                            "aboard: " + glue + " pieces of glue and " + stands + " armor stands; left in the world: " + left);
+                    helper.assertTrue(glue == 1 && honey == 1 && stands == 1 && left == 0,
+                            "aboard: " + glue + " pieces of glue, " + honey + " of honey glue and " + stands + " armor stands; left in the world: " + left);
                     helper.succeed();
                 });
             });
