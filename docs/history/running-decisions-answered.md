@@ -2,6 +2,101 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-22: 92 answers
+
+- `n1222z-da-verify-side-by-side` The tool tests run four at a time: **Keep (recommended)** Kept as built.
+- `n1222y-da-mech-boots-words` The boots setting's tooltip: **Keep (recommended)** Kept as built.
+- `n1222y-da-colossus-exhibit` The showcase's big shells: **Keep (recommended)** Kept as built.
+- `n1222y-da-camcheck-colossus` The camera check's big body: **Keep (recommended)** Kept as built.
+- `n1222y-da-perf-bodies` The speed test's parked bodies: **Keep (recommended)** Kept as built.
+- `n1222y-da-bounds-fix` A crash with the new models is fixed: **Keep (recommended)** Kept as built.
+- `n1222y-da-kit-coat-and-rig` The model kit writes more by itself: **Keep (recommended)** Kept as built.
+- `n1222y-da-kit-frames` The model kit's animation sheets: **Keep (recommended)** Kept as built.
+- `n1222y-da-core-words` Core Mk III and Mk IV's words: **Keep (recommended)** Kept as built.
+- `n1222y-da-trim-words` The trims' words: **Keep (recommended)** Kept as built.
+- `n1222y-da-milestone-icons` Two milestone icons: **Keep (recommended)** Kept as built.
+- `n1222y-da-hose-limits` A hose pulley and dust: **Keep (recommended)** Kept as built.
+- `n1222y-da-held-fluids` Still pools waking when gravity comes on: **Keep (recommended)** Kept as built.
+- `n1222y-da-dust-tank-click` A click on a Dust Tank with any fluid container: **Keep (recommended)** Kept as built.
+- `n1222y-da-bay-no-helm-words` The Repair Bay's line for a vessel with no Helm: **Keep (recommended)** Kept as built.
+- `n1222r-da-rd-looks-skip` A Retro Diffusion prompt with a refused word is skipped: **Keep (recommended)** Kept as built.
+- `n1222r-da-rd-looks-defaults` Retro Diffusion asks the way your trials worked: **Keep (recommended)** Kept as built.
+- `n1222y-da-two-heavy-slots` Two heavy jobs at a time on the Omen: **Keep (recommended)** Kept as built.
+- `n1222y-da-guard-lighter` The guard lets a syntax check through: **Keep (recommended)** Kept as built.
+- `n1222y-da-crash-bodies` Which body the crash tests use: **Keep (recommended)** Kept as built.
+- `n1222y-da-stand-ins` Three big bodies only the tests see: **Keep (recommended)** Kept as built.
+- `n1221q-da-uplink-wake-wait` How long a woken body waits for its ship to load: **Keep (recommended)** Kept as built.
+- `n1221q-da-core-relay-say-kept` Three more blocks say what they keep for a missing mod: **Keep (recommended)** Kept as built.
+- `n1222y-da-unknown-size` A module for a size that does not exist fits nobody: **Keep (recommended)** Kept as built.
+- `n1222y-da-portal-frame-words` The Portal Frame's text without the Frigate: **Keep (recommended)** Kept as built.
+- `n1222y-da-portal-left-behind` Left behind at the portal, you are told so: **Keep (recommended)** Kept as built.
+- `n1222y-da-light-ion-words` The Light Ion Drive's text: **Keep (recommended)** Kept as built.
+- `n1222y-da-pad-lines` The Charging Pad's words name the body too: **Keep (recommended)** Kept as built.
+- `n1222y-da-charge-mark` A small + on the energy cell being filled: **Keep (recommended)** Kept as built.
+- `n1222y-da-helm-next-step` A Helm on no vessel says what to do: **Keep (recommended)** Kept as built.
+- `n1222y-da-first-vessel-page` A Codex page, First vessel: **Keep (recommended)** Kept as built.
+- `n1222z-idea-unreadable-body` A debug command that makes a body unreadable: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1222z-idea-guard-tool-tests` Let the tool tests run without waiting in line: **Yes, let that one through** Built on `guard-tool-tests`.
+- `n1222z-idea-fabricator-sort` A command that says why an item won't go in: **Build it** Being built on `fabricator-sort`.
+- `n1222z-idea-scrap-twice` Scrapping a parked body asks for a second click: **Build it** Being built on `scrap-twice`.
+- `n1222z-idea-idle-drones-ride` A drone with nothing to do rides the ship it is over: **Later (recommended)** Later: stays in "Ideas for the owner".
+- `n1222z-idea-agent-watch-always` The Agents page in every session: **Build it (recommended)** Built; switching it on is row `n1222z-q-agent-watch-on`.
+- `n1221r-q-shulker-storage` Shulker boxes count as storage: **Keep (recommended)** Kept as built.
+- `n1221r-q-own-side-first` Whose containers fill first with a ship docked?: **Keep: own side first, always (recommended)** Kept as built.
+- `n1221r-q-label-art` The Storage Label's look: **Keep: the placeholders (recommended)** Kept as built.
+- `n1221r-q-label-saved` What a Storage Label saves: **Keep: all three (recommended)** Kept as built.
+- `n1221r-q-label-cc` What a computer may do with a Storage Label: **Keep: these five (recommended)** Kept as built.
+- `n1221r-q-undock-mech-lag` A Mech undocked on a moving ship stands a little behind: **Fix it (recommended)** Built on `undock-mech-at-once`.
+- `n1222y-q-pad-cc` The Charging Pad's new computer call: **Keep (recommended)** Kept as built.
+- `n1222y-q-helm-cc` The Helm's new computer calls: **Keep these names (recommended)** Kept as built.
+- `n1222y-q-shield-cell-energy` The body energy two Shield Cells take in a Fabricator: **Keep: 90 (recommended)** Kept as built.
+- `n1222y-q-seat-wake-look` Which way you look when you wake in a seat: **Keep: the seat's way (recommended)** Kept as built.
+- `n1222y-q-seat-get-facing` A computer call on the Uplink Seat: **Keep (recommended)** Kept as built.
+- `n1222y-q-bay-let-go-reason` What an addon is told when you press Let go: **Keep (recommended)** Kept as built.
+- `n1222y-q-dust-bucket-dispenser` A dispenser and a pool of dust: **Keep (recommended)** Kept as built.
+- `n1222y-q-dust-bucket-icon` The Dust Bucket's icon: **Keep until the art batch (recommended)** Waits for the art batch.
+- `n1222y-q-dust-bucket-name` The Dust Bucket's name: **Keep: Dust Bucket (Metallic) (recommended)** Kept as built.
+- `n1222y-q-fluid-sideways` Which way does a pool flow on a wall?: **Keep: the world's down (recommended)** Kept as built.
+- `n1222y-q-charge-names` New names for computers and the config: **Keep: these names (recommended)** Kept as built.
+- `n1222y-q-pad-parked` A Remote Shell left on a pad: **Keep: shells charge too (recommended)** Kept as built.
+- `n1222y-q-pad-order` Who does a pad charge first when power is short?: **Keep: bodies first (recommended)** Kept as built.
+- `n1222y-q-charge-sun` Charging in sunlight: **Keep: make up the rest (recommended)** Kept as built.
+- `n1222y-q-helm-buffer` The Helm keeps a little power of its own: **Keep: 1,000 FE (recommended)** Kept as built.
+- `n1222y-q-relay-tall` The Relay looks two blocks tall but is one: **Keep: two blocks tall (recommended)** Kept as built.
+- `n1222y-q-relay-design` The new Relay: **Keep: the dish mast (recommended)** Kept as built.
+- `n1222y-q-glue-in-space` Glue can't be made in deep space: **A Fabricator recipe for Super Glue (recommended)** The price is asked first: row `n1222z-q-glue-price`.
+- `n1222y-q-first-ship-name` What is the ship called?: **First Ship (recommended)** Built on `first-ship-name`.
+- `n1222y-q-first-ship-anchor` Its Station Anchor has no power: **Keep: no power (recommended)** Kept as built.
+- `n1222z-q-lifter-lost` The Lifter: what if you die or log out with a chest in its arms?: **Kept at log-out, set down where you died (recommended)** Built after the Crew pack.
+- `n1222z-q-lifter-hands` The Lifter: what can you do while carrying?: **Half the push, no tools (recommended)** Built after the Crew pack.
+- `n1222z-q-lifter-what` The Lifter: what can it pick up?: **Chests, barrels and our one-block machines (recommended)** Built after the Crew pack.
+- `n1222z-q-crew-range` The Crew pack: how near is "nearby"?: **64 blocks (recommended)** Built after the Waker.
+- `n1222z-q-crew-does` The Crew pack: what does it do that an Uplink does not?: **A short-range Uplink on the Diver (recommended)** Built after the Waker.
+- `n1222z-q-waker-price` The Waker: what does waking cost?: **40 energy over five seconds, once a wreck (recommended)** Built after the Runner.
+- `n1222z-q-waker-does` The Waker: what happens when a wreck wakes?: **Lights, a line of its story, and a locked room with a small cache in new wrecks (recommended)** Built after the Runner.
+- `n1222z-q-runner-pack-looks` When does the Runner look clean?: **It follows the Diver: clean from a Core Mk II (recommended)** Being built on `runner-pack`.
+- `n1222z-q-runner-pack-id` The Runner's id in the game's files: **Keep: runner_pack (recommended)** Kept as built.
+- `n1222y-q-mech-boots-reach` How far should the smaller Mech's Mag Boots reach?: **Keep: 3.125 blocks, in step with its size (recommended)** Kept as built.
+- `n1222y-q-trim-look` How the trims look on today's Mech: **Keep until the knight (recommended)** Kept; the knight has a trim of its own on `knight-swap`.
+- `n1222y-q-diver-both-arms-work` The Diver's arms while a tool works: **Keep (recommended)** Kept as built.
+- `n1222y-q-diver-core-shows` The Diver with its helmet off: **Keep (recommended)** Kept as built.
+- `n1222y-q-diver-socket-names` The names of the Diver's sections: **Keep (recommended)** Kept as built.
+- `n1222y-q-diver-paint-plates` Which parts of the Diver take paint: **Keep these plates (recommended)** Kept as built.
+- `n1222y-q-diver-walk-speed` How fast the Diver walks: **Walk at 0.7 (recommended)** Built on `diver-walk`.
+- `n1222y-q-knight-mounts` Where the knight carries its modules: **Keep (recommended)** Kept as built.
+- `n1222y-q-knight-paint` Which parts of the knight take paint: **Keep these plates (recommended)** Kept as built.
+- `n1222y-q-knight-shield` The knight's shield and lance: **Keep: shield, no lance (recommended)** Kept as built.
+- `n1222y-q-knight-lean` How far the knight leans at speed: **Keep: 8 and 10 (recommended)** Kept as built.
+- `n1222y-q-portal-ship-word` "Or in a ship" is not true for a Colossus: **End at "Go down in a smaller one." (recommended)** Built on `portal-line-short`.
+- `n1222y-q-colossus-dock-mass` A Mech in a Colossus is a little too heavy: **Keep: a budget of 12 (recommended)** Kept as built.
+- `n1222y-q-colossus-dock-core` Which Mechs may ride in a Colossus?: **Keep: Core Mk III (recommended)** Kept as built.
+- `n1222y-q-uplink-milestone` When does the Uplink Module open?: **Open it at Expansion (recommended)** Built on `uplink-at-expansion`.
+- `n1222y-q-light-ion-art` The Light Ion Drive's look: **Keep: the model and the icon (recommended)** Kept as built.
+- `n1222y-q-light-ion-big` May bigger bodies wear the Light Ion Drive?: **Keep: Mech and up (recommended)** Kept as built.
+- `n1222y-q-light-ion-tier` The Light Ion Drive needs a Core Mk III: **Keep: tier 3 (recommended)** Kept as built.
+- `n1222y-q-light-ion-price` The Light Ion Drive's price came out one off: **Keep: 60 / 46 / 35 / 40 in all (recommended)** Kept as built.
+- `n1222z-q-land-blocked` The merge you said yes to needs you to start it: **I ran it, or will (recommended)** You started it at about 14:21; it waits in the heavy queue.
+
 ## Moved 2026-12-22: 1 answers
 
 - `n1222z-q-land-stack` Merge the finished branches into the game?: **Merge them all, once every check passes (your answer in chat: "yes, if checks pass")** The checks passed on 2026-12-22 (8377d8e33); auto mode refused the merge, so it waits as `n1222z-q-land-blocked`.
