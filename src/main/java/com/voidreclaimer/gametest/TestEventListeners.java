@@ -381,20 +381,6 @@ public final class TestEventListeners {
         }
     }
 
-    @SubscribeEvent
-    static void onBodyApart(com.voidreclaimer.api.event.BodySeparationEvent.Apart event) {
-        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    static void onBodyTogether(com.voidreclaimer.api.event.BodySeparationEvent.Together event) {
-        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
-            event.setCanceled(true);
-        }
-    }
-
     /**
      * What Repair Bays told of the vessels put in this map, oldest first (the extension test of {@code RepairBayEvent}): "taken", "done"
      * with the blocks put back and the stages mended, and "let_go" with the reason in lower case. Vessels not in it are not written down.

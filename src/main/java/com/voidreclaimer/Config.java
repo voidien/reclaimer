@@ -104,7 +104,6 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue REPAIR_ARM_REACH;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
-    public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_DOCK_REACH;
     public static final ModConfigSpec.DoubleValue LINK_DOCK_MOST_SPEED;
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
@@ -744,8 +743,7 @@ public final class Config {
         REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
         REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
-        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
-        LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);
+        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps, and at which one told to come back stops.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         // Placeholder numbers (the Modular Body page, row n1119k-body-how, said "a few blocks" and "speeds matched").
         LINK_DOCK_REACH = BUILDER.comment("Blocks between a body and its parked frame, box to box, for the body to dock into it.").defineInRange("dockReach", 2.0, 0.0, 64.0);
         LINK_DOCK_MOST_SPEED = BUILDER.comment("Blocks a second a body may move against its parked frame and still dock into it.").defineInRange("dockMostSpeed", 1.0, 0.0, 100.0);

@@ -1309,8 +1309,8 @@ public final class Holds {
     }
 
     /**
-     * Where a body built as {@code whole} would stand parked in {@code parked}'s place (the owner's answer {@code n1117f-titan-join-place}:
-     * a Titan's halves joined take the parked half's place): on the face its hold stands on, at its feet and its yaw in the frame, lifted
+     * Where a body built as {@code whole} would stand parked in {@code parked}'s place (a dock and an undock
+     * take the parked frame's place, {@code link/Docks}): on the face its hold stands on, at its feet and its yaw in the frame, lifted
      * along that face's up by the least of {@link #PARK_LIFTS} where it fits as {@link #parkLift} has it. Null where it fits nowhere, or
      * where {@code parked} isn't a parked big body whose frame is here.
      */
