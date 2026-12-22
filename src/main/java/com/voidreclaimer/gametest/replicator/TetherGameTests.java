@@ -356,8 +356,8 @@ public final class TetherGameTests {
     }
 
     /**
-     * A spot fits the body that will stand there (relief-when-boxed-2): a Mech (0.72 by 2.16) recalled or woken beside a block under a
-     * ceiling three blocks up is not set into that ceiling but beside the block, where a two-block body still gets the spot above; a
+     * A spot fits the body that will stand there (relief-when-boxed-2): a body over two blocks tall (0.72 by 2.16) recalled or woken beside a block under a
+     * ceiling three blocks up is not set into that ceiling but beside the block, where a Mech (the size class's scale, 1.8 tall) gets the spot above; a
      * fence's top in the cell under the feet refuses the spot above for any body; and where no spot fits the body at all, it gets the
      * two-block spot, as before.
      */
@@ -370,24 +370,25 @@ public final class TetherGameTests {
                     .forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
             clear.run();
             try {
-                EntityDimensions mech = EntityDimensions.scalable(0.72f, 2.16f);
-                EntityDimensions small = EntityDimensions.scalable(0.6f, 1.8f);
+                EntityDimensions tall = EntityDimensions.scalable(0.72f, 2.16f);
+                EntityDimensions mech = net.minecraft.world.entity.player.Player.STANDING_DIMENSIONS.scale((float) space.registryAccess()
+                        .registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.SIZE_CLASS).getOrThrow(com.voidreclaimer.body.BuiltinBodies.MECH_SIZE).scale());
                 space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
                 space.setBlock(pos.above(3), Blocks.STONE.defaultBlockState(), 3);
-                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, small)), "a two-block body's spot under a ceiling three blocks up is "
-                        + Tether.freeSpotNear(space, pos, small) + ", not the one above");
-                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, mech)), "a Mech's spot under a ceiling three blocks up is "
-                        + Tether.freeSpotNear(space, pos, mech) + ", not north, beside the block");
+                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, mech)), "a Mech's spot under a ceiling three blocks up is "
+                        + Tether.freeSpotNear(space, pos, mech) + ", not the one above");
+                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, tall)), "a tall body's spot under a ceiling three blocks up is "
+                        + Tether.freeSpotNear(space, pos, tall) + ", not north, beside the block");
                 space.setBlock(pos.above(3), Blocks.AIR.defaultBlockState(), 3);
                 space.setBlock(pos, Blocks.OAK_FENCE.defaultBlockState(), 3);
-                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, small)), "on a fence's top, a two-block body's spot is "
-                        + Tether.freeSpotNear(space, pos, small) + ", not north, clear of the fence");
+                helper.assertTrue(pos.north().equals(Tether.freeSpotNear(space, pos, mech)), "on a fence's top, a Mech's spot is "
+                        + Tether.freeSpotNear(space, pos, mech) + ", not north, clear of the fence");
                 space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
                 for (BlockPos wall : new BlockPos[] {pos.above(3), pos.north(), pos.south(), pos.east(), pos.west(), pos.below(3), pos.below(2)}) {
                     space.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
                 }
-                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, mech)), "with no spot that fits a Mech, its spot is "
-                        + Tether.freeSpotNear(space, pos, mech) + ", not the two-block one above");
+                helper.assertTrue(pos.above().equals(Tether.freeSpotNear(space, pos, tall)), "with no spot that fits a tall body, its spot is "
+                        + Tether.freeSpotNear(space, pos, tall) + ", not the two-block one above");
                 helper.succeed();
             } finally {
                 clear.run();

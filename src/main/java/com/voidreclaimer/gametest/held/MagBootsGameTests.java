@@ -294,7 +294,7 @@ public final class MagBootsGameTests {
 
     /**
      * The pull-in (the owner's answer of 2026-11-10): a Mech's boots reach iron three blocks under its feet (a Drone's 1.25 by its
-     * scale, 3.75) and not five; they draw it down gently, at {@code Holds.BOOTS_DRAW_SHARE} of their pull, and hold it fully once it
+     * scale, 3.125) and not five; they draw it down gently, at {@code Holds.BOOTS_DRAW_SHARE} of their pull, and hold it fully once it
      * stands. A Drone with the module is taken from one block and not from three. With config {@code gravity.bootsDrawReach} at 0
      * nothing is drawn in.
      */
@@ -358,7 +358,8 @@ public final class MagBootsGameTests {
                     String mechFacts = "with no reach, from one block " + withNone + "; from five " + mechFar + "; from three "
                             + (hold == null ? "not held" : "boots " + hold.boots + ", pull " + hold.pull) + "; reach " + Holds.bootsDraw(player);
                     helper.assertTrue(!withNone && !mechFar && hold != null && hold.boots && Holds.isWorld(hold.ship)
-                            && Math.abs(hold.pull - Holds.BOOTS_PULL * Holds.BOOTS_DRAW_SHARE) < 1.0E-9, "a Mech's boots reach 3.75 blocks and draw gently: " + mechFacts);
+                            && Math.abs(hold.pull - Holds.BOOTS_PULL * Holds.BOOTS_DRAW_SHARE) < 1.0E-9, "a Mech's boots reach 3.125 blocks and draw gently: " + mechFacts);
+                    helper.assertTrue(Math.abs(Holds.bootsDraw(player) - 3.125) < 1.0E-6, "a Mech's boots reach two and a half times a Drone's 1.25 blocks: " + mechFacts);
                 } catch (RuntimeException | Error failed) {
                     clean.run();
                     throw failed;

@@ -43,7 +43,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class BoxedReliefGameTests {
     private BoxedReliefGameTests() {}
 
-    /** A Mech: scale 1.2, a box 0.72 by 2.16, its eyes 1.94 up. */
+    /** A Mech: scale 1.0, a box 0.6 by 1.8, its eyes 1.62 up. */
     private static ServerPlayer mech(GameTestHelper helper, Vec3 feet) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, feet.x, feet.y, feet.z);
         Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
@@ -54,9 +54,10 @@ public class BoxedReliefGameTests {
 
     /**
      * L32's probe of 2026-11-24, at every feet offset: a Mech held to the world's rock with its up 45 degrees off vertical, in a shaft of radius
-     * 0.9 cut along that up, is let go; its box and eyes are in the rock, and relief's looks, a second apart, move it. Then
+     * 0.8 cut along that up, is let go; its box and eyes are in the rock, and relief's looks, a second apart, move it. Then
      * forty quarter-block moves along the up (vanilla's move, as thrust gives) take it out, at least five blocks. Before, at 14 of the 64 offsets,
      * relief set it one block off in a pocket its upright box fits and cannot leave, and the moves took it 0.07 to 0.69 blocks.
+     * (The probe's Mech was 0.72 by 2.16 in a shaft of radius 0.9; at 0.6 by 1.8 it takes 0.8 for every offset to leave it in the rock.)
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMechLetGoInASlantedShaftIsFreedAtEveryOffset(GameTestHelper helper) {
@@ -75,7 +76,7 @@ public class BoxedReliefGameTests {
                         Vec3 feet = new Vec3(pos.getX() + i / 8.0, pos.getY() + j / 8.0, pos.getZ() + 0.5);
                         ServerPlayer player = mech(helper, feet);
                         try {
-                            Wedges.lay(level, rock.less(Wedges.shaft(feet, 45, 0.9, -1.0, Wedges.OPEN)), Blocks.STONE.defaultBlockState(), 3);
+                            Wedges.lay(level, rock.less(Wedges.shaft(feet, 45, 0.8, -1.0, Wedges.OPEN)), Blocks.STONE.defaultBlockState(), 3);
                             Holds.holdInWorld(player, Direction.UP, 0.08, up);
                             player.setPos(player.position());
                             Holds.release(player);
@@ -205,7 +206,7 @@ public class BoxedReliefGameTests {
     }
 
     /**
-     * A Mech in a hole one block wide and three deep, standing on its floor flush against one wall (0.28 from the other), only touches the rock
+     * A Mech in a hole one block wide and three deep, standing on its floor flush against one wall (0.4 from the other), only touches the rock
      * round it: it is not moved.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -297,7 +298,7 @@ public class BoxedReliefGameTests {
     }
 
     /**
-     * A pilot getting up from a Helm in a cabin three blocks tall, where a Mech (2.16 tall) has no room on the base, is set down beside the chair
+     * A pilot getting up from a Helm in a cabin three blocks tall, where a Mech (1.8 tall, from 1.25 up) has no room on the base, is set down beside the chair
      * on the deck, on its right (the Helm faces north, so east), as vanilla's seats do; relief leaves it there.
      */
     @GameTest(template = "empty", timeoutTicks = 200)

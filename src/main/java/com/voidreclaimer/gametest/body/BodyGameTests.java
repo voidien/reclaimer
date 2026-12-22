@@ -38,6 +38,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -204,6 +206,7 @@ public final class BodyGameTests {
     public static void mechTorsoSwitchesTheLayout(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
         try {
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "not a Drone's size to begin with");
             TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
             put(player, 0, new ItemStack(ModItems.MECH_TORSO.get()));
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.TIER_TOO_HIGH, "mech torso on a Mk I core");
@@ -227,7 +230,7 @@ public final class BodyGameTests {
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
             helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
-            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.2) < 1e-6, "scale not applied");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.0) < 1e-6, "scale not applied");
             helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
             helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
 
@@ -238,6 +241,39 @@ public final class BodyGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A Mech (scale 1.0, a box 0.6 by 1.8; the owner, 2026-12-22) goes along a passage one block wide and two high, where the Mech of before
+     * (0.72 by 2.16) was stopped at its mouth. A Colossus, on the same model, is as big as before: 3 by 9.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMechGoesThroughATwoBlockPassage(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_674_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            net.minecraft.server.level.ServerLevel space = player.serverLevel();
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-1, -1, 2), pos.offset(1, 2, 4));
+            try {
+                rock.forEach(p -> space.setBlock(p, p.getX() == pos.getX() && (p.getY() == pos.getY() || p.getY() == pos.getY() + 1)
+                        ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+                player.refreshDimensions();
+                helper.assertTrue(Math.abs(player.getBbWidth() - 0.6) < 1e-4 && Math.abs(player.getBbHeight() - 1.8) < 1e-4,
+                        "a Mech's box is " + player.getBbWidth() + " by " + player.getBbHeight() + ", not 0.6 by 1.8");
+                player.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0.0, 0.0, 6.0));
+                helper.assertTrue(Math.abs(player.getZ() - (pos.getZ() + 6.5)) < 1e-6, "the Mech got " + (player.getZ() - pos.getZ() - 0.5)
+                        + " of 6 blocks along the passage");
+                Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
+                player.refreshDimensions();
+                helper.assertTrue(Math.abs(player.getBbWidth() - 3.0) < 1e-4 && Math.abs(player.getBbHeight() - 9.0) < 1e-4,
+                        "a Colossus's box is " + player.getBbWidth() + " by " + player.getBbHeight() + ", not 3 by 9");
+            } finally {
+                rock.forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
     }
 
     /** A body saved before sections (a Mech frame and parts per kind) loads as a Mech with its parts on mounts. */

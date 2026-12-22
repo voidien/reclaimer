@@ -76,7 +76,7 @@ public final class BaseScene {
     public static final BlockPos CLAMP = new BlockPos(7, 1, 0);
     /** The dockmaster computer, from the scene's origin: beside the clamp, to its south (CC only). */
     public static final BlockPos DOCKMASTER = new BlockPos(7, 1, 1);
-    /** The station's door, from the origin: the lowest north segment of an Iris Hatch 2 wide and 3 tall in the dock room's east wall (3 tall so a Mech, about 2.2 blocks, walks through), north of the clamp. */
+    /** The station's door, from the origin: the lowest north segment of an Iris Hatch 2 wide and 3 tall in the dock room's east wall (3 tall, room to spare for a Mech, 1.8 blocks), north of the clamp. */
     public static final BlockPos STATION_DOOR = new BlockPos(6, 1, -2);
     /** The door's computer in the wall north of the iris, touching it (a wall block without CC). */
     public static final BlockPos DOOR_COMPUTER = new BlockPos(6, 1, -3);

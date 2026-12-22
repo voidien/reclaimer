@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
  * not change the client-only count (178 in 4,000 ticks with it and without), which is older.
  */
 class RoughRockWalkTest {
-    private static final double WIDTH = 0.72;
-    private static final double HEIGHT = 2.16;
+    private static final double WIDTH = 0.6;
+    private static final double HEIGHT = 1.8;
     /** The replay's up: 39 degrees off the face that held the Mech. */
     private static final Vec3 UP = new Vec3(-0.537, 0.775, 0.332).normalize();
     private static final int SEEDS = 10;
