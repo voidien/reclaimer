@@ -93,7 +93,7 @@ public final class HudLinkGameTests {
 
     /**
      * A core swapped for another hands its Link on, and the old core leaves without it; a new core that brings its own Link keeps it and the
-     * old core keeps its own; a new frame (the Mech torso) keeps the Link on the core that rides into it. Never a Link made or lost.
+     * old core keeps its own; a new core section keeps the Link on the core that stays on it. Never a Link made or lost.
      */
     @GameTest(template = "empty")
     public static void aCoreSwapMovesTheLinkToTheNewCore(GameTestHelper helper) {
@@ -115,11 +115,11 @@ public final class HudLinkGameTests {
             helper.assertTrue(HudLink.carries(player.getInventory().items.get(2)), "the core that left lost its own Link");
             helper.assertTrue(links(player) == 2, "two Links became " + links(player));
 
-            // The Mech step: a new core section, and the core with its Link rides into the new frame.
-            player.getInventory().items.set(3, new ItemStack(ModItems.MECH_TORSO.get()));
-            helper.assertTrue(Bodies.installSection(player, "hull", 3) == BodyRules.Check.OK, "the Mech torso was refused");
-            helper.assertTrue(HudLinks.fitted(player), "the Mech lost the Link");
-            helper.assertTrue(links(player) == 2, "after the Mech step there are " + links(player) + " Links");
+            // A new core section: the core with its Link stays on it.
+            player.getInventory().items.set(3, new ItemStack(ModItems.DRONE_HULL.get()));
+            helper.assertTrue(Bodies.installSection(player, "hull", 3) == BodyRules.Check.OK, "the new hull was refused");
+            helper.assertTrue(HudLinks.fitted(player), "the core lost the Link under a new hull");
+            helper.assertTrue(links(player) == 2, "with the new hull there are " + links(player) + " Links");
 
             // The debug command's swap hands it on too.
             var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);

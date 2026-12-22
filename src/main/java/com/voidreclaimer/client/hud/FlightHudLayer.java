@@ -37,7 +37,7 @@ public final class FlightHudLayer {
 
     /**
      * Which status line the flight readout shows, as its lang key under {@code hud.void_reclaimer.}: thrusters offline; no thrusters (a body
-     * with no thrust at all, such as a Mech fresh from its torso, before its shins or feet carry a thruster module); in a gravity field
+     * with no thrust at all, such as a Mech whose shins and feet carry no thruster module); in a gravity field
      * ({@code weighed}) with the dampener off, falling, but not while resting on the ground, where it is only off; too heavy to lift;
      * falling fast off the ground; hovering; else the dampener's state. Pure, for the unit test.
      */

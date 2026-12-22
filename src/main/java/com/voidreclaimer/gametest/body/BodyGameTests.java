@@ -46,7 +46,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The modular body: sections and modules, install rules, chassis swap, a chassis that is gone, inventory lock, Expansion. */
+/** The modular body: sections and modules, install rules, another frame's core section, a chassis that is gone, inventory lock, Expansion. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BodyGameTests {
@@ -201,43 +201,108 @@ public final class BodyGameTests {
         }
     }
 
+    /**
+     * A body stays the frame it was built on (shell-only-frames, the owner's yes of 2026-12-22): another frame's core section is refused both
+     * ways, up and down, whatever core the body has, and the refusal changes nothing: the body, the item in its slot and the shell list are as
+     * they were. The refusal of the frame comes before that of the tier, which would send the player after a stronger core for nothing.
+     */
     @GameTest(template = "empty")
-    public static void mechTorsoSwitchesTheLayout(GameTestHelper helper) {
+    public static void anotherFramesCoreSectionIsRefusedBothWays(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
         try {
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "not a Drone's size to begin with");
-            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
-            put(player, 0, new ItemStack(ModItems.MECH_TORSO.get()));
-            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.TIER_TOO_HIGH, "mech torso on a Mk I core");
-
+            refused(helper, player, "hull", new ItemStack(ModItems.MECH_TORSO.get()), "a Mech torso on a Drone's Mk I core");
             put(player, 1, new ItemStack(ModItems.CORE_MK2.get()));
             helper.assertTrue(Bodies.installModule(player, HULL_CORE, 1) == BodyRules.Check.OK, "core swap failed");
             helper.assertTrue(player.getInventory().items.get(1).is(ModItems.CORE_MK1.get()), "old core not returned to the slot");
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
+            refused(helper, player, "hull", new ItemStack(ModItems.MECH_TORSO.get()), "a Mech torso on a Drone's Mk II core");
+            refused(helper, player, "hull", new ItemStack(ModItems.COLOSSUS_TORSO.get()), "a Colossus torso on a Drone");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "a refused torso changed the size");
 
-            // The old Drone's parts stay together as a shell (OldDroneShellGameTests), so the inventory gains none of them.
-            long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
-            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
-            long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
-            helper.assertTrue(gained == 0, "the swap handed out " + gained + " of the old Drone's modules");
-            // The shell list knows it wherever it is; an entity lookup would miss it in a chunk that does not tick entities.
-            java.util.List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
-            helper.assertTrue(shells.size() == 1, "the swap left " + shells.size() + " shells");
-            shells.forEach(known -> java.util.Optional.ofNullable(player.serverLevel().getEntity(known.shell())).ifPresent(net.minecraft.world.entity.Entity::discard));
-            player.setData(ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
-            BodyData body = Bodies.data(player);
-            helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
-            helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
-            helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
-            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.0) < 1e-6, "scale not applied");
-            helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
-            helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
+            BodyData mech = Bodies.preset(BuiltinBodies.MECH);
+            Bodies.store(player, mech.withModule(new BodyData.Mount("torso", ModuleKind.CORE, 0), new ItemStack(ModItems.CORE_MK4.get())));
+            refused(helper, player, "torso", new ItemStack(ModItems.DRONE_HULL.get()), "a Drone hull on a Mech");
+            refused(helper, player, "torso", new ItemStack(ModItems.COLOSSUS_TORSO.get()), "a Colossus torso on a Mech with a strong core");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Offers {@code stack} from slot 0 to {@code socket}, and fails unless it is refused as another frame's with nothing changed. */
+    private static void refused(GameTestHelper helper, ServerPlayer player, String socket, ItemStack stack, String what) {
+        put(player, 0, stack.copy());
+        BodyData before = Bodies.data(player);
+        List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
+        BodyRules.Check check = Bodies.installSection(player, socket, 0);
+        helper.assertTrue(check == BodyRules.Check.OTHER_FRAME, what + ": " + check);
+        helper.assertTrue(Bodies.data(player).equals(before), what + " was refused, but the body changed");
+        helper.assertTrue(ItemStack.matches(player.getInventory().items.get(0), stack), what + " was refused, but its slot holds " + player.getInventory().items.get(0));
+        helper.assertTrue(com.voidreclaimer.link.Links.state(player).shells().equals(shells), what + " was refused, but the shell list changed");
+    }
+
+    /**
+     * A core section of the body's own frame takes the place of a worn one, on a Drone and on a Mech: the old one comes back, and every other
+     * section and every module stays where it was.
+     */
+    @GameTest(template = "empty")
+    public static void aCoreSectionOfTheSameFrameReplacesAWornOne(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
+        try {
+            for (var spare : java.util.Map.of(BuiltinBodies.DRONE, ModItems.DRONE_HULL.get(), BuiltinBodies.MECH, ModItems.MECH_TORSO.get()).entrySet()) {
+                String frame = spare.getKey().location().getPath();
+                BodyData body = Bodies.preset(spare.getKey());
+                String socket = body.coreSocket();
+                ItemStack worn = body.core();
+                worn = com.voidreclaimer.body.Wear.withCondition(worn, 0.5f);
+                body = body.withSection(socket, worn);
+                Bodies.store(player, body);
+                player.getInventory().clearContent();
+                put(player, 0, new ItemStack(spare.getValue()));
+                BodyRules.Check check = Bodies.installSection(player, socket, 0);
+                helper.assertTrue(check == BodyRules.Check.OK, "a " + frame + " refused its own core section: " + check);
+                BodyData after = Bodies.data(player);
+                helper.assertTrue(ItemStack.matches(after.core(), new ItemStack(spare.getValue())), "the " + frame + " wears " + after.core());
+                helper.assertTrue(ItemStack.matches(player.getInventory().items.get(0), worn), "the worn one of the " + frame + " is not back: " + player.getInventory().items.get(0));
+                helper.assertTrue(after.equals(body.withSection(socket, new ItemStack(spare.getValue()))), "more than its core section changed on the " + frame);
+            }
 
             // The back socket takes a Drone rotor arm as a jetpack.
+            helper.assertTrue(Bodies.chassisKey(Bodies.data(player)).isPresent(), "no chassis");
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Bodies.removeSection(player, "back") == BodyRules.Check.OK, "the jetpack not taken off");
+            player.getInventory().clearContent();
             put(player, 2, new ItemStack(ModItems.ROTOR_ARM.get()));
             helper.assertTrue(Bodies.installSection(player, "back", 2) == BodyRules.Check.OK, "jetpack refused");
             helper.succeed();
         } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** A swap that sends a module back says so in chat by its name: a plain forearm for a Mk II one, which has a tool mount of its own. */
+    @GameTest(template = "empty")
+    public static void aSwapThatSendsAModuleBackNamesIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
+        try {
+            BodyData.Mount tool = new BodyData.Mount("left_forearm", ModuleKind.TOOL, 0);
+            ItemStack beam = new ItemStack(ModItems.TRACTOR_BEAM.get());
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH).withModule(tool, ItemStack.EMPTY)
+                    .withSection("left_forearm", new ItemStack(ModItems.MECH_FOREARM_MK2.get())).withModule(tool, beam));
+            player.getInventory().clearContent();
+            put(player, 0, new ItemStack(ModItems.MECH_FOREARM.get()));
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            helper.assertTrue(Bodies.installSection(player, "left_forearm", 0) == BodyRules.Check.OK, "the plain forearm was refused");
+            helper.assertTrue(player.getInventory().contains(beam), "the tool did not come back");
+            // Read before it is given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
+            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                    .collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(told.contains(beam.getHoverName().getString()) && told.contains("returned") && !told.contains("Air"),
+                    "the chat should name the tool and not Air; it said: " + told);
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
         }
     }

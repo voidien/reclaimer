@@ -362,6 +362,55 @@ public final class SectionCareGameTests {
     }
 
     /**
+     * A design of another frame is not built and not queued (shell-only-frames: a body stays the frame it was built on): with a Mech's torso, a
+     * rotor arm its jetpack wants, and dust and milestones for the rest, a Drone keeps its body, looks, pack and dust, and the chat names the
+     * frame and says to climb into one first. In a Mech the same design builds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDesignOfAnotherFrameBuildsAndQueuesNothing(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_900.5, 80, 0.5);
+        try {
+            com.voidreclaimer.body.BodyData mech = Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH);
+            Blueprint design = Blueprint.of(mech.withCosmetics(mech.cosmetics().withAccent(0x123456)));
+            Bodies.removeSection(player, ARM);
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(ModItems.MECH_TORSO.get()));
+            player.getInventory().add(new ItemStack(ModItems.CORE_MK2.get()));
+            player.getInventory().add(new ItemStack(ModItems.ROTOR_ARM.get()));
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING).withUnlocked(Milestones.EXPANSION));
+            player.setData(ModAttachments.DUST, DustData.of(200, 200, 200, 200));
+            com.voidreclaimer.body.BodyData body = Bodies.data(player);
+            DustData dust = player.getData(ModAttachments.DUST);
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+
+            Blueprints.Built built = Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty() && Bodies.data(player).equals(body), "a Drone built a Mech's design: " + built);
+            for (Item kept : List.of(ModItems.MECH_TORSO.get(), ModItems.CORE_MK2.get(), ModItems.ROTOR_ARM.get())) {
+                helper.assertTrue(player.getInventory().countItem(kept) == 1, "the pack lost its " + kept);
+            }
+            List<String> said = said(chat);
+            helper.assertTrue(said.size() == 1 && said.get(0).contains("a Mech") && said.get(0).contains("Climb into"), "building it said " + said);
+
+            chat.clear();
+            int queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 0 && Replicator.data(player).jobs().isEmpty() && player.getData(ModAttachments.DUST).equals(dust),
+                    "Queue missing queued " + queued + " for another frame's design, and the dust is " + player.getData(ModAttachments.DUST));
+            said = said(chat);
+            helper.assertTrue(said.size() == 1 && said.get(0).contains("a Mech") && said.get(0).contains("Climb into"), "queueing it said " + said);
+
+            Bodies.store(player, mech);
+            chat.clear();
+            built = Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty() && Bodies.data(player).cosmetics().equals(design.cosmetics()),
+                    "in a Mech the design did not build: " + built + ", the chat said " + said(chat));
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
      * Queue missing pays for a part once and says why it queued no more: a second press finds the first one's jobs, or what the Replicator
      * finished and holds, and queues nothing ("is making the missing parts already"); with too little dust the line carries "Not enough
      * dust."; a part no unlocked design makes is named; and with every part in the pack it says so.
