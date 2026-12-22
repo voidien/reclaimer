@@ -10,7 +10,6 @@ import com.voidreclaimer.api.event.BlueprintPrintEvent;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.SavedStacks;
-import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -246,7 +245,7 @@ public final class SchematicPrint {
             com.voidreclaimer.registry.SavedStacks.namePrinted(level, at, used);
             pay(player, needs, false);
             com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
-            Replicator.countBlockPlaced(player);
+            // The place event above has counted it for the milestones already (Replicator.onBlockPlaced).
             placed++;
         }
         if (placed > 0) {
