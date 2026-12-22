@@ -6,7 +6,7 @@
 - A debris storm's rocks are two stones, a stubby and a long one, in place of a cobblestone item. They tumble, and show at full brightness wherever they fly, as the item did: a rock must be seen coming. Which stone and how it turns come from the entity id; each is drawn from a mesh worked out once (`client/render/StillMesh`), with no GeckoLib entity per rock.
 - Each comes with its spec (`tools/art/models/specs/entity/`), made with the model kit; the owner's answer of 2026-12-22 was "All the good ones in". One commit each, so any can be taken out again.
 - Tests: `RenderBoxFitTest` now measures turned bones and every animation, and the Spire's box covers its opened crown; `FerryTest` and `MiningTest` follow every way through a job's phases and compare the load a client works out with the real one; `DebrisRockLookTest` compares the rocks' meshes with their models, and checks their faces' light, that they are bright in the dark, that both stones fly and that each turns. Each was seen to fail. `GeoModelLoadTest` loads each model, `test_models.js` compares each with its spec.
-- Not seen in a client: looked at together on one run before the merge (row n1221q-q-models-in).
+- Client look: the debris rocks, helper drones, Mag Clamp and Helm beside the blocks; nothing missing, all sit and face right (pictures of 2026-12-22, one run for the whole stack).
 - Known issues: none.
 
 ## Decisions pending (for the owner)

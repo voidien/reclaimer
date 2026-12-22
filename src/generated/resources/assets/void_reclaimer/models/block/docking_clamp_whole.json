@@ -1,0 +1,28 @@
+{
+  "parent": "void_reclaimer:block/docking_clamp",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/docking_clamp"
+    },
+    "jaw_e": {
+      "parent": "void_reclaimer:block/docking_clamp_jaw_e"
+    },
+    "jaw_n": {
+      "parent": "void_reclaimer:block/docking_clamp_jaw_n"
+    },
+    "jaw_s": {
+      "parent": "void_reclaimer:block/docking_clamp_jaw_s"
+    },
+    "jaw_w": {
+      "parent": "void_reclaimer:block/docking_clamp_jaw_w"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "jaw_n",
+    "jaw_e",
+    "jaw_s",
+    "jaw_w"
+  ],
+  "loader": "neoforge:composite"
+}
