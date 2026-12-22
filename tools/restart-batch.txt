@@ -25,6 +25,7 @@ main aWornHullOutlivesARestart
 main aMatterExtractorsOutputOutlivesARestart
 main aNamedBlockKeepsItsNameOverARestart
 main aBlockIdOutlivesARestart
+main aPacksReachOutlivesARestart
 main aPinListOutlivesARestart
 main aFarRowsIdAndNameOutliveARestart
 main aRenamedOtherModsBlockKeepsItsNameOverARestart

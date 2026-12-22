@@ -199,6 +199,8 @@ for k, v in diver.items():
          "Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model.")
 item(G, 'runner_pack', 'small flying robot seen from the front, one cyan eye, two copper fans on its shoulders, two claw arms, rust and dark iron (item icon of a body part)',
      "Placeholder icon, the model's bot drawn small.")
+item(G, 'crew_pack', 'small rust and dark iron locker with brass doors and a cyan lamp, a short mast on it with a ring aerial (item icon of a body part)',
+     'Placeholder icon, the model drawn small.')
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'

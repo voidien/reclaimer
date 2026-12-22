@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:command",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:leather",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "void_reclaimer:section": {
+                  "socket_type": "void_reclaimer:pack",
+                  "mass": 0.25
+                },
+                "void_reclaimer:uplink": {
+                  "range": 24.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

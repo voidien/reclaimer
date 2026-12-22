@@ -243,6 +243,7 @@ jobs:
           - anOldCopyIsRecovered
           - aHeldPigOutlivesARestart
           - aBodyLeftOnAParkedShipKeepsItsFacingThroughARestart
+          - aPacksReachOutlivesARestart
           - aFoundBlackHoleOutlivesARestart
           - aVesselLostWhileItsCrewWasAwayOutlivesARestart
           - aGuestOnlineAtTheStopIsWrittenDown

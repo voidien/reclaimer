@@ -3,11 +3,16 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.api.body.UplinkStats;
 import com.voidreclaimer.api.event.ShellLinkEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.Wear;
+import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.network.ShellListPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.Ships;
@@ -29,6 +34,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -39,7 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * A seat a body carries, from any module in {@code void_reclaimer:uplink_modules}. It is a seat in all but the block: the player's own id
+ * A seat a body carries, from any module in {@code void_reclaimer:uplink_modules}, or a short-range one from a section with the
+ * {@code uplink} component ({@link UplinkStats}, the Crew pack: {@link #shortRange}). It is a seat in all but the block: the player's own id
  * stands for the seat, so a link from it has a signal and a charge like any other, and reaches a seat's range from where the body was left.
  * The body stays there as a mirror, as it does at a seat. Nothing in the world holds it, so the mirror is rebuilt when its chunk is loaded,
  * and never saved. Left on a parked ship, the body rides it ({@link LinkState.Aboard}): when the ship moves later, the link's place and the
@@ -74,9 +81,58 @@ public final class BodyUplink {
 
     private BodyUplink() {}
 
-    /** Whether {@code body} carries a seat that works: one on a section worn right out does nothing until it is repaired. */
+    /**
+     * Whether {@code body} carries an Uplink that works, a module or a section with the {@code uplink} component: one worn right out, or a
+     * module on a section worn right out, does nothing until it is repaired.
+     */
     public static boolean has(LivingEntity body) {
         BodyData data = Bodies.data(body);
+        return hasModule(data) || pack(data).isPresent();
+    }
+
+    /**
+     * How far a link through the Uplink {@code body} wears carries, in blocks, with nothing to add to it ({@link UplinkStats}); the longest
+     * when it wears more than one. Empty when it has a working Uplink Module, which wins over any of them and has a seat's range, and when it
+     * has no Uplink at all ({@link #has}).
+     */
+    public static Optional<Double> shortRange(LivingEntity body) {
+        BodyData data = Bodies.data(body);
+        return hasModule(data) ? Optional.empty() : pack(data);
+    }
+
+    /** {@link #shortRange} for a link {@code player} asks for from {@code seat}: empty for a seat in the world, or none, whatever the body wears. */
+    static Optional<Double> range(ServerPlayer player, @javax.annotation.Nullable UUID seat) {
+        return player.getUUID().equals(seat) ? shortRange(player) : Optional.empty();
+    }
+
+    /** Whether the signal from {@code seat}, a seat {@code player} is at or their own Uplink, reaches {@code target} from where they are. */
+    static boolean reaches(ServerPlayer player, UUID seat, LinkState.Place target) {
+        return Signal.read(player.server, Links.place(player), range(player, seat), target, Signal.Shielding.NONE).reachable();
+    }
+
+    /**
+     * Why a link asked for through {@code player}'s own Uplink can't be made to a body at {@code target} now that it has been found, or empty:
+     * the wait for its chunks can take seconds, in which the Uplink may have come off, and the list the first look read
+     * ({@code ShellReach}) is as old as the last save. A link from a seat in the world is not asked: it was read as it was picked. An Uplink
+     * Module is only asked whether it is still there.
+     */
+    static Optional<Links.Result> unheard(ServerPlayer player, @javax.annotation.Nullable UUID seat, LinkState.Place target) {
+        if (!player.getUUID().equals(seat)) {
+            return Optional.empty();
+        }
+        if (!has(player)) {
+            return Optional.of(Links.Result.NO_UPLINK);
+        }
+        return shortRange(player).isPresent() && !reaches(player, seat, target) ? Optional.of(Links.Result.OUT_OF_RANGE) : Optional.empty();
+    }
+
+    /** The longest range among the sections of {@code data} that are Uplinks and not worn right out. */
+    static Optional<Double> pack(BodyData data) {
+        return data.sections().values().stream().filter(section -> Wear.efficiency(Wear.condition(section)) > 0f)
+                .map(section -> section.get(ModDataComponents.UPLINK.get())).filter(java.util.Objects::nonNull).map(UplinkStats::range).max(Double::compare);
+    }
+
+    private static boolean hasModule(BodyData data) {
         return com.voidreclaimer.body.Docking.working(data).stream().anyMatch(entry -> entry.stack().is(ModTags.UPLINK_MODULES)
                 && entry.effect() > 0f);
     }
@@ -87,7 +143,13 @@ public final class BodyUplink {
      * body where the ship was. A parked ship is fine (the owner's answer of 2026-11-14, Running page row {@code n1113h-i046-aboard}).
      */
     private static boolean free(ServerPlayer player) {
-        if (!has(player) || Links.state(player).linked()) {
+        if (Links.state(player).linked()) {
+            return false;
+        }
+        if (!has(player)) {
+            if (Bodies.data(player).sections().values().stream().anyMatch(section -> section.has(ModDataComponents.UPLINK.get()))) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.worn_out"), true);
+            }
             return false;
         }
         if (player.isPassenger() || onMovingShip(player)) {
@@ -134,7 +196,11 @@ public final class BodyUplink {
         if (!free(player)) {
             return;
         }
-        List<ShellRow> rows = Signal.rows(player);
+        Optional<Double> range = shortRange(player);
+        if (range.isPresent()) {
+            noteLoaded(player);
+        }
+        List<ShellRow> rows = Signal.rows(player, range);
         if (rows.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.no_shell"), true);
         } else {
@@ -142,10 +208,28 @@ public final class BodyUplink {
         }
     }
 
+    /**
+     * Brings the rows of {@code player}'s bodies that are loaded up to where they stand now: a row is as old as the last save or chunk
+     * crossed, which is nothing to a seat's range and much of a short one's.
+     */
+    static void noteLoaded(ServerPlayer player) {
+        for (LinkState.KnownShell known : Links.state(player).shells()) {
+            Entity body = UplinkLamp.loaded(player.server, known);
+            if (body instanceof BodyHost shell) {
+                Links.note(shell);
+            } else if (body instanceof HelperDrone drone) {
+                DroneRows.note(drone);
+            }
+        }
+    }
+
     /** Takes {@code player} to {@code shell}, or tells them why not: false when it was refused here, before any link was asked for. */
     public static boolean connect(ServerPlayer player, UUID shell) {
         if (!free(player)) {
             return false;
+        }
+        if (shortRange(player).isPresent()) {
+            noteLoaded(player);
         }
         SubLevel under = Aboard.shipOf(player);
         UUID ship = under == null ? null : under.getUniqueId();
@@ -471,6 +555,7 @@ public final class BodyUplink {
         if (server.getTickCount() % CHECK_TICKS == 0) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 keepMirror(player);
+                UplinkLamp.look(player);
             }
             MIRRORS.keySet().removeIf(id -> {
                 boolean offline = server.getPlayerList().getPlayer(id) == null;
@@ -496,6 +581,9 @@ public final class BodyUplink {
                 made.setYRot(at.yaw());
                 made.setXRot(at.pitch());
                 made.setYBodyRot(at.yaw());
+                if (link.get().reach().isPresent()) {
+                    made.setData(ModAttachments.UPLINK_LAMP, UplinkLamp.LINKED);
+                }
                 MIRRORS.put(id, made);
             });
         }

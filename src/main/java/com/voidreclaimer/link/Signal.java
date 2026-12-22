@@ -54,6 +54,25 @@ public final class Signal {
         return read(server, seat, target, Shielding.NONE);
     }
 
+    /**
+     * The signal at {@code target} of a link from {@code seat} that carries {@code reach} blocks and no further, or a seat's own range over the
+     * network when it is empty ({@link LinkState.Link#reach}). A short-range Uplink stands alone: no Relay or Range Module passes its signal
+     * on, and no Dyson tier or station adds to it. The rest is any link's: static in the outer {@code link.staticBand} of the reach, nothing
+     * past its edge or in another dimension, and a storm at the far end thins it.
+     */
+    public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, Optional<Double> reach, LinkState.Place target, Shielding shielding) {
+        if (reach.isEmpty()) {
+            return read(server, seat, target, shielding);
+        }
+        RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(seat.dimension(), seat.position()), reach.get());
+        RelayGraph.Reading reading = ALONE.signal(node, new RelayGraph.Place(target.dimension(), target.position()), SignalMath.fromConfig().staticBand(0.0));
+        ServerLevel level = server.getLevel(target.dimension());
+        return stormed(reading, level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level) * (1.0 - shielding.body()));
+    }
+
+    /** A network of nothing: what a short-range Uplink has. */
+    private static final RelayGraph ALONE = new RelayGraph(List.of(), List.of());
+
     /** The same, with what {@code shielding} keeps off. */
     public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target, Shielding shielding) {
         RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(seat.dimension(), seat.position()), range(server, seat));
@@ -114,11 +133,14 @@ public final class Signal {
         return new BodyChain(via.reading(), loss, stormed(via.reading(), loss), via.first(), via.first() != null && via.first() == seat[0]);
     }
 
-    /** Every lit relay and Range Module, then the seat the player's shell is linked from, if any: that last one is put in {@code seat}. */
+    /**
+     * Every lit relay and Range Module, then the seat the player's shell is linked from, if any: that last one is put in {@code seat}. A
+     * short-range Uplink is none: it carries its own link and nothing else.
+     */
     private static List<RelayGraph.Node> bodyNodes(ServerPlayer player, @Nullable RelayGraph.Node[] seat) {
         MinecraftServer server = player.server;
         List<RelayGraph.Node> nodes = relays(server, false);
-        Links.state(player).link().filter(link -> link.seat().isPresent()).ifPresent(link -> {
+        Links.state(player).link().filter(link -> link.seat().isPresent() && link.reach().isEmpty()).ifPresent(link -> {
             RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(link.from().dimension(), link.from().position()), range(server, link.from()));
             nodes.add(node);
             if (seat != null) {
@@ -211,7 +233,12 @@ public final class Signal {
      * numbered together, in the order they went on the list (the owner's answer {@code n1117g-drone-numbers}).
      */
     public static List<ShellRow> rows(ServerPlayer player) {
-        return rows(player, Links.place(player), Links.place(player), null);
+        return rows(player, Optional.empty());
+    }
+
+    /** The same through an Uplink the body wears that carries {@code reach} blocks, or a seat's range when empty ({@link BodyUplink#shortRange}). */
+    public static List<ShellRow> rows(ServerPlayer player, Optional<Double> reach) {
+        return rows(player, Links.place(player), Links.place(player), reach, null);
     }
 
     /**
@@ -219,7 +246,7 @@ public final class Signal {
      * read from {@code wake}, where a shell chosen there starts its link, so one the new body could not reach is shown as out of range.
      */
     public static List<ShellRow> rowsWakingAt(ServerPlayer player, LinkState.Place wake) {
-        return rows(player, Links.place(player), wake, null);
+        return rows(player, Links.place(player), wake, Optional.empty(), null);
     }
 
     /**
@@ -227,18 +254,18 @@ public final class Signal {
      * seat the link came from, as a hop's signal is read, and without the body worn. Empty when not linked.
      */
     public static List<ShellRow> hopRows(ServerPlayer player) {
-        return Links.state(player).link().map(link -> rows(player, link.from(), link.from(), link.shell())).orElse(List.of());
+        return Links.state(player).link().map(link -> rows(player, link.from(), link.from(), link.reach(), link.shell())).orElse(List.of());
     }
 
-    /** Rows measured from {@code here}, each shell's reach read from {@code reachFrom}. */
-    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, LinkState.Place reachFrom, @javax.annotation.Nullable java.util.UUID worn) {
+    /** Rows measured from {@code here}, each shell's reach read from {@code reachFrom}, by an Uplink that carries {@code reach} blocks if given. */
+    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, LinkState.Place reachFrom, Optional<Double> reach, @javax.annotation.Nullable java.util.UUID worn) {
         List<ShellRow> rows = new ArrayList<>();
         int number = 0;
         for (LinkState.KnownShell known : Links.state(player).shells()) {
             // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out (the death screen's).
             number++;
             if (!known.gone() && !known.shell().equals(worn)) {
-                rows.add(ShellRow.of(known, number, here, read(player.server, reachFrom, known.at()), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
+                rows.add(ShellRow.of(known, number, here, read(player.server, reachFrom, reach, known.at(), Shielding.NONE), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
             }
         }
         return rows;
@@ -270,7 +297,7 @@ public final class Signal {
             losing(player, 0);
             return;
         }
-        RelayGraph.Reading reading = read(player.server, link.get().from(), Links.place(player), new Shielding(IonShields.of(player), link.get().shielded()));
+        RelayGraph.Reading reading = read(player.server, link.get().from(), link.get().reach(), Links.place(player), new Shielding(IonShields.of(player), link.get().shielded()));
         if (reading.reachable()) {
             show(player, (float) reading.strength());
             losing(player, 0);
