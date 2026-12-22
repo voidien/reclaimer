@@ -74,7 +74,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | What a test batch leaves behind after it: chunks, ships, players, portal panes | `VR_LEFT_CHUNKS`, `VR_LEFT_PLAYERS` lines in a GameTest log | Tests and merging |
 | Replay a CI run's shuffled order | `tools/gametest.sh --shuffle SEED main\|aero [filter]` | Tests and merging |
 | Pick a free GameTest spot (an X) no other worktree, branch or builder uses or holds | `python3 tools/gametest_spot.py [COUNT] [--for TEXT]`, `--list`, `--release X` | Tests and merging |
-| Get a big flying body for a GameTest (the test pack's skiff, freighter or leviathan), or write their files again | `TestBodies` (Java), `python3 tools/stand_in_bodies.py [--check]` | Tests and merging |
+| Get a big flying body for a GameTest (the test pack's skiff, freighter or leviathan), or write their files again | TestBodies (Java), `python3 tools/stand_in_bodies.py [--check]` | Tests and merging |
 | Did the crash code throw an error (caught, so the game went on) | `/void_reclaimer debug crasherrors`, `debug crasherrors clear` | In the running game |
 | Which chunks of a vessel's plot exist and are loaded (for a "whole vessel loaded" check) | `/void_reclaimer debug plot chunks`, `debug plot chunks <ship>` | In the running game |
 | Build a Repair Bay round a vessel to check a hold | `/void_reclaimer debug bay hold`, `debug bay hold <margin>` | In the running game |
