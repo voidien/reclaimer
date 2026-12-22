@@ -78,6 +78,15 @@ public final class BodyLook {
         return others;
     }
 
+    /**
+     * The model and texture a section is drawn with where a rig's place names a {@code look} ({@link BodyRigSpec.Mount#look}): its own name with
+     * that ending when it has such a twin ({@code made}), else its own. So a pack is clean on a clean body once its clean model is made, and
+     * no code or item says so.
+     */
+    public static String sectionModel(String name, java.util.Optional<String> look, java.util.function.Predicate<String> made) {
+        return look.map(name::concat).filter(made).orElse(name);
+    }
+
     /** Name of the bone a module sits on in the body rig: {@code mount_core_1} on the core, {@code head__mount_sensor_1} elsewhere. */
     public static String rigMountBone(String coreSocket, BodyData.Mount mount) {
         String local = sectionMountBone(mount);

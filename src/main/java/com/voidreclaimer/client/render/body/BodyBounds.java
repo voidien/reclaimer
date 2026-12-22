@@ -94,7 +94,7 @@ public final class BodyBounds {
         places.forEach((socket, place) -> {
             ItemStack section = view.data().section(socket);
             if (!section.isEmpty()) {
-                BoneIndex.bone(rig, place.bone()).ifPresent(bone -> section(at(bone, place), section, box));
+                BoneIndex.bone(rig, place.bone()).ifPresent(bone -> section(at(bone, place), BodyPartsLayer.sectionModel(BuiltInRegistries.ITEM.getKey(section.getItem()).getPath(), place), box));
             }
         });
         return box;
@@ -125,7 +125,7 @@ public final class BodyBounds {
         if (!section.isEmpty() && !name.equals(view.data().coreSocket()) && view.chassis().socket(name) != null) {
             boolean mirrored = view.chassis().socket(name).mirror();
             section(new Matrix4f().translate(bone.getPivotX() / PIXELS, bone.getPivotY() / PIXELS, bone.getPivotZ() / PIXELS)
-                    .scale(mirrored ? -1f : 1f, 1f, 1f), section, box);
+                    .scale(mirrored ? -1f : 1f, 1f, 1f), BuiltInRegistries.ITEM.getKey(section.getItem()).getPath(), box);
         }
         for (GeoBone child : bone.getChildBones()) {
             composed(child, view, box);
@@ -133,9 +133,8 @@ public final class BodyBounds {
     }
 
     /** A section's own model, plugged in {@code at} a place on the rig. */
-    private static void section(Matrix4f at, ItemStack section, float[] box) {
-        String path = BuiltInRegistries.ITEM.getKey(section.getItem()).getPath();
-        BakedGeoModel model = GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/section/" + path + ".geo.json"));
+    private static void section(Matrix4f at, String name, float[] box) {
+        BakedGeoModel model = GeckoLibCache.getBakedModels().get(BodyPartsLayer.sectionFile(name));
         if (model == null) {
             Vector3f middle = at.transformPosition(new Vector3f());
             grow(box, new Vector3f(middle).sub(SECTION_ROOM, SECTION_ROOM, SECTION_ROOM));

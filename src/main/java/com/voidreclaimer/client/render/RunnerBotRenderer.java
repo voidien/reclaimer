@@ -8,6 +8,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.runner.RunnerRules;
 import com.voidreclaimer.body.runner.RunnerTrip;
 import com.voidreclaimer.body.runner.Runners;
+import com.voidreclaimer.client.render.body.BodyPartsLayer;
 import com.voidreclaimer.client.render.body.BodyRigSpec;
 import com.voidreclaimer.client.render.body.BodyRigs;
 import com.voidreclaimer.client.render.body.BodyTextures;
@@ -96,7 +97,7 @@ public final class RunnerBotRenderer {
         }
         BodyRigSpec.Mount place = place(player, fitted.socket());
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(fitted.pack().getItem());
-        String name = id.getPath() + (place == null ? "" : place.look().orElse(""));
+        String name = place == null ? id.getPath() : BodyPartsLayer.sectionModel(id.getPath(), place);
         BakedGeoModel model = GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/section/" + name + ".geo.json"));
         Parts parts = model == null ? null : PARTS.computeIfAbsent(model, RunnerBotRenderer::parts).orElse(null);
         if (parts == null) {
