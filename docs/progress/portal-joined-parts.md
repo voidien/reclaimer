@@ -6,3 +6,4 @@
 
 ## Decisions pending (for the owner)
 - (n1221j-da-portal-joined-parts) The Atmospheric Portal turns back a ship that a swivel bearing, rope, spring or docking connector joins to another hull, rather than crossing without that hull. Default taken: turn it back.
+- Client look: the new line, put on the action bar by command, fits on one line at 1280 x 720 (2026-12-21). The turned-back ship itself was not watched in a client; the GameTest does it.
