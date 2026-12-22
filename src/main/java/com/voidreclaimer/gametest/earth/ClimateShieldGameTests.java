@@ -17,6 +17,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.shield.PylonBlockEntity;
 import com.voidreclaimer.shield.Pylons;
+import com.voidreclaimer.space.StormInSpace;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.weather.SpaceWeatherTicker;
@@ -593,6 +594,25 @@ public final class ClimateShieldGameTests {
             ClimateShield.lower(earth);
             earth.setData(ModAttachments.WEATHER, WeatherState.NONE);
             TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * The electricity addon's storm blows on Earth until the Shield is up, and no longer (row n1221j-storm-on-earth); other levels are not
+     * Earth's to calm. Its client asks the same question of its own level, which the synced flag answers.
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void raisingItEndsTheAddonsStormOnEarth(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        try {
+            ClimateShield.lower(earth);
+            helper.assertTrue(StormInSpace.blows(earth, true), "no storm on Earth with the Shield down");
+            helper.assertTrue(ClimateShield.raise(earth), "it did not go up");
+            helper.assertFalse(StormInSpace.blows(earth, true), "the addon's storm blows on under the Shield");
+            helper.assertTrue(StormInSpace.blows(helper.getLevel(), true), "Earth's Shield ended the storm of another level");
+            helper.succeed();
+        } finally {
+            ClimateShield.lower(earth);
         }
     }
 

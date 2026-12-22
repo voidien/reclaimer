@@ -14,6 +14,8 @@ import net.minecraft.world.level.Level;
  * <p>Its wind turbines find no wind in deep space either (the owner's answer of 2026-11-27, row n1127a-wind-turbines-in-space: there
  * is no air to move): {@code mixin/WindInSpaceMixin} asks {@link #wind} before a turbine works out its wind, and a turbine with no wind
  * makes nothing. On ruined Earth, as in any other dimension, the addon's own sum stands.
+ * <p>On ruined Earth the storm blows until the Climate Shield is up, which ends every storm there (the owner's answer of 2026-12-21, row
+ * n1221j-storm-on-earth: "The storms are over"). Only what it does to a player ends: a turbine's wind is still the addon's.
  */
 public final class StormInSpace {
     private StormInSpace() {}
@@ -23,9 +25,16 @@ public final class StormInSpace {
         return !ModDimensions.isDeepSpace(level);
     }
 
-    /** Whether the addon's storm acts on a player in {@code level}: what the addon says ({@code addonSays}), except in deep space, never. */
+    /**
+     * Whether the addon's storm acts on a player in {@code level} (its push, gusts and wind sound): what the addon says ({@code addonSays}),
+     * but never in deep space, nor on ruined Earth once the Climate Shield is up.
+     */
     public static boolean blows(Level level, boolean addonSays) {
-        return addonSays && !ModDimensions.isDeepSpace(level);
+        return blows(addonSays, ModDimensions.isDeepSpace(level), com.voidreclaimer.earth.ClimateShield.isUp(level));
+    }
+
+    static boolean blows(boolean addonSays, boolean deepSpace, boolean shieldUp) {
+        return addonSays && !deepSpace && !shieldUp;
     }
 
     /**

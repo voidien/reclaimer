@@ -514,6 +514,9 @@ for k, (d, c) in {'metallic': ('silver-grey metal grains', '#B8C2CC'), 'silicate
     add(G, 'dust_icon_' + k, 'gui/sprites/hud/dust_%s.png' % k, '9x9', 'no', 'RD image',
         'tiny pixel art icon, 9x9, a small pile of ' + d + ' (' + c + '), dark 1px outline, transparent background',
         'Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc).')
+add(G, 'dust_icon_comet', 'gui/sprites/hud/dust_comet.png', '9x9', 'no', 'RD image',
+    'tiny pixel art icon, 9x9, a small pale violet comet (#E6B8FF) with a short fading tail, dark 1px outline, transparent background',
+    'Beside the Comet Dust amount in the HUD meter (its row shows only while some is held), the Replicator prices and the Dust Sensor. Placeholder drawn by script (`comet-dust`, 2026-12-19).')
 gui = [
     ('kit_panel', 'gui/sprites/kit/panel.png', '72x72',
      'pixel art sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly',
@@ -709,7 +712,7 @@ for phase, asset, kind, rel, method, prompt, notes in fut:
 os.makedirs('docs/art', exist_ok=True)
 cols = ['group', 'asset', 'status', 'phase', 'method', 'size', 'tileable', 'file', 'model', 'prompt', 'notes']
 with open('docs/art/assets.csv', 'w', newline='') as f:
-    w = csv.DictWriter(f, fieldnames=cols)
+    w = csv.DictWriter(f, fieldnames=cols, lineterminator='\n')
     w.writeheader()
     for r in rows:
         w.writerow({c: r.get(c, '') for c in cols})
