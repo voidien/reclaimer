@@ -117,6 +117,8 @@ public final class StorageLabelGameTests {
             helper.assertTrue(isListFilter(read.filter()) && !read.saveWithFullMetadata(registries).contains("kept_filter"),
                     "a kept filter that can be read again: shows " + read.filter() + ", saved " + read.saveWithFullMetadata(registries));
 
+            // The first label's List Filter dropped when it was replaced above, as it should.
+            sweep(level, pos);
             StorageLabelBlockEntity placed = set(level, pos, Direction.EAST);
             placed.keptLists().get(0).keep().accept(List.of(KeptItemsGameTests.gone("gone_mod:part")));
             level.destroyBlock(pos, true);
