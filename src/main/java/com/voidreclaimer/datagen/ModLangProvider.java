@@ -3338,7 +3338,7 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("drone_hull", "Drone hull"), java.util.Map.entry("sensor_dome", "Sensor dome"),
                 java.util.Map.entry("rotor_arm", "Rotor arm"), java.util.Map.entry("tool_claw", "Tool claw"),
                 java.util.Map.entry("diver_suit", "Diver suit"), java.util.Map.entry("diver_helmet", "Diver helmet"),
-                java.util.Map.entry("diver_arm", "Diver arm"), java.util.Map.entry("diver_leg", "Diver leg"), java.util.Map.entry("diver_tank", "Diver tank"),
+                java.util.Map.entry("diver_arm", "Diver arm"), java.util.Map.entry("diver_leg", "Diver leg"), java.util.Map.entry("diver_tank", "Diver tank"), java.util.Map.entry("pack", "Diver pack"),
                 java.util.Map.entry("mech_torso", "Mech torso"), java.util.Map.entry("pelvis", "Pelvis"), java.util.Map.entry("head", "Head"),
                 java.util.Map.entry("upper_arm", "Upper arm"), java.util.Map.entry("forearm", "Forearm"), java.util.Map.entry("hand", "Hand"),
                 java.util.Map.entry("thigh", "Thigh"), java.util.Map.entry("shin", "Shin"), java.util.Map.entry("foot", "Foot"),
@@ -3364,7 +3364,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.area.control", "Control");
         add("body.void_reclaimer.area.weapons", "Hardpoints");
         add("body.void_reclaimer.area.cargo", "Cargo");
-        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "suit", "helmet")) {
+        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "suit", "helmet", "pack")) {
             add("body.void_reclaimer.socket." + socket, readable(socket));
         }
         for (String corner : java.util.List.of("front_left", "front_right", "back_left", "back_right")) {
