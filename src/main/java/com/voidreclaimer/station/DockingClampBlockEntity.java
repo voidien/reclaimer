@@ -636,11 +636,18 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
 
     /** Assembles {@code held}, the blocks of a ship a clamp at {@code clamp} docked, back into their own ship. */
     private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> held, String dockedName, CompoundTag dockedData) {
-        // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in their places, they leave with their ship.
-        MovingParts.stopAt(server, held);
+        ServerSubLevel station = Ships.shipAt(server, clamp);
+        // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in place, they leave with their ship.
+        // The clamp has forgotten their cells by then, which were empty (forgetMinedCells), and a piston sets its blocks down where it had got
+        // to: so whatever the station gained as they stopped is the ship's.
+        Set<BlockPos> whole = new java.util.LinkedHashSet<>(held);
+        Set<BlockPos> before = station == null ? Set.of() : new java.util.HashSet<>(StationAssembly.blocksOf(server, station));
+        if (MovingParts.stopAt(server, held) && station != null) {
+            StationAssembly.blocksOf(server, station).stream().filter(pos -> !before.contains(pos)).forEach(whole::add);
+        }
         List<BlockPos> blocks = new ArrayList<>();
         BlockPos min = null, max = null;
-        for (BlockPos pos : held) {
+        for (BlockPos pos : whole) {
             if (server.getBlockState(pos).isAir()) {
                 continue;
             }
@@ -651,7 +658,6 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (blocks.isEmpty()) {
             return Status.EMPTY;
         }
-        ServerSubLevel station = Ships.shipAt(server, clamp);
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         Map<HelmSeat, Vec3> places = new HashMap<>();
         seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
