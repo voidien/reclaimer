@@ -246,7 +246,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.BACKUP_CORE.get(), cubeAll(ModBlocks.BACKUP_CORE.get()));
         kineticModel(ModBlocks.ELECTROLYZER.get(), kitWhole("electrolyzer"), null);
         machine(ModBlocks.SPINNER.get(), "spinner");
-        machine(ModBlocks.CLOUD_SIPHON.get(), "cloud_siphon");
+        kineticModel(ModBlocks.CLOUD_SIPHON.get(), kitWhole("cloud_siphon"), null);
         machine(ModBlocks.KINETIC_DRIVE_BASE.get(), "kinetic_drive_base");
         // The launch complex: the controller faces the pad; the pad filler is invisible (a model with no faces).
         var launchController = models().orientable("launch_controller", modLoc("block/launch_controller_side"),

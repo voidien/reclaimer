@@ -433,8 +433,6 @@ faces = [
     ('rcs_thruster_side', 'small grey steel casing crossed by two brass braces, a brass rivet in the middle'),
     ('rcs_thruster_back', 'small grey steel back plate crossed by two brass braces'),
     ('rcs_thruster_nozzle', 'small dark square jet nozzle seen end on, set in a grey steel plate with brass corners'),
-    ('cloud_siphon_side', 'brass casing with a small dust gauge window'),
-    ('cloud_siphon_end', 'wide intake grille with a faint cyan glow behind it'),
     ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted)'),
     ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted)'),
     ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
