@@ -6,8 +6,8 @@
 - A pool is no longer outlined or mined as a solid block when you aim at it, as water is not: a click goes through to what is behind.
 - It never pours into another pool, whose dust would be lost. A bucket or a pool with no kind gives nothing. A dispenser takes no pool up: vanilla's keeps only the item, not the kind.
 - **Placeholder art:** the icon is NeoForge's bucket model with dust's own texture in it, tinted; listed in `tools/art/asset_list.py`.
-- Tests: `DustBucketGameTests` (four: by hand across a save, no kind and a dispenser, a Dust Tank and a Fluid Tank by click, a real Spout and Item Drain), `DustBucketDataTest`. SEEN
-- CLIENT
+- Tests: `DustBucketGameTests` (four: by hand across a save, no kind and a dispenser, a Dust Tank and a Fluid Tank by click, a real Spout and Item Drain), `DustBucketDataTest`. Each seen to fail (`tools/fault.py`): a bucket of the wrong kind, a pour into another pool, a pool no bucket's aim meets, a name without the kind, a bucket or a pool with no kind that gives dust, a dispenser that takes a pool, the Spout giving the wrong kind or finding no bucket, a container that lost its kind, the wrong tank in the "no room" line, the Dust Tank out of the tag, and the three data tests.
+- Client look: the buckets of all five kinds and one no pack knows in the hotbar, each powder in its kind's colour (Metallic's grey is close to the bucket's own), their names in chat, and an empty bucket taking the ice pool up. Not seen in a client: pouring one (GameTest only), the creative tab and JEI entries, the Spout and the Item Drain.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
