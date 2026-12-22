@@ -438,7 +438,7 @@ public final class ShipPortalTravel {
             ServerPlayer player = crew.get(i);
             Vec3 local = crewLocal.get(i);
             BlockPos helmPlot = crewHelm.get(i);
-            Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
+            Vec3 relTurned = StationMath.rotatePoint(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
             // Told first, on its own connection, as the crossing's first turn: a flyer's client turns its roll with it (CrewTurnPayload). Not the pilot, seated again
@@ -550,16 +550,6 @@ public final class ShipPortalTravel {
             }
             player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
-    }
-
-    /** A ship-local offset turned like the blocks are. */
-    static Vec3 turnLocal(Vec3 offset, int quarterTurns) {
-        return switch (Math.floorMod(quarterTurns, 4)) {
-            case 1 -> new Vec3(offset.z, offset.y, -offset.x);
-            case 2 -> new Vec3(-offset.x, offset.y, -offset.z);
-            case 3 -> new Vec3(-offset.z, offset.y, offset.x);
-            default -> offset;
-        };
     }
 
     /**
