@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 class MilestoneTextTest {
     private static final Path ROOT = root();
     private static final Path MILESTONES = ROOT.resolve("src/generated/resources/data/void_reclaimer/void_reclaimer/milestone");
+    private static final Path RECIPES = ROOT.resolve("src/generated/resources/data/void_reclaimer/recipe");
     private static final Path LANG = ROOT.resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json");
 
     private static Path root() {
@@ -50,6 +51,28 @@ class MilestoneTextTest {
         }
         assertTrue(count > 30, "found only " + count + " milestones: is the generated data in place?");
         assertEquals(List.of(), missing, "milestone words that are in neither the milestone's data nor en_us.json, so a player would read the raw key");
+    }
+
+    /**
+     * The Starship's and the third Dyson tier's logs name what they draft (log-words), so the recipes of those things open at that milestone:
+     * a recipe moved to another one makes the log untrue.
+     */
+    @Test
+    void whatALogSaysIsDraftedOpensThere() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        drafts(lang, "starship", "a helm", "replicator/helm");
+        drafts(lang, "starship", "engines", "replicator/chemical_thruster");
+        drafts(lang, "starship", "engines", "replicator/ion_thruster");
+        drafts(lang, "dyson_tier_3", "The Jump Drive is drafted", "fabricator/jump_drive");
+        drafts(lang, "dyson_tier_3", "a core strong enough", "replicator/core_mk4");
+    }
+
+    private static void drafts(JsonObject lang, String milestone, String words, String recipe) throws IOException {
+        String text = lang.get("log.void_reclaimer." + milestone + ".text").getAsString();
+        assertTrue(text.contains(words), "the log of " + milestone + " no longer says \"" + words + "\": " + text);
+        JsonObject data = JsonParser.parseString(Files.readString(RECIPES.resolve(recipe + ".json"))).getAsJsonObject();
+        assertEquals("void_reclaimer:" + milestone, data.has("milestone") ? data.get("milestone").getAsString() : "none",
+                "the log of " + milestone + " says \"" + words + "\", but " + recipe + " opens elsewhere");
     }
 
     /** A milestone's data may give a text itself (an optional field); otherwise the lang file must hold the default key. */

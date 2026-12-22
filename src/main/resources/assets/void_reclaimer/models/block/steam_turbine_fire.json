@@ -1,0 +1,90 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, -0.8, 0],
+      "scale": [0.56, 0.56, 0.56]
+    }
+  },
+  "textures": {
+    "all": "void_reclaimer:block/steam_turbine",
+    "particle": "void_reclaimer:block/steam_turbine_particle"
+  },
+  "elements": [
+    {
+      "name": "ember-1",
+      "from": [0, 1.75, 2.8],
+      "to": [0.6, 3.65, 6.2],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [15.25, 13.75, 15.5, 14.25],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [15.25, 13.75, 15.5, 14.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.25, 12.75, 16, 13.25],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.25, 12.75, 16, 13.25],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [13.5, 12.75, 13.75, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.5, 12.75, 13.75, 13.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "ember1",
+      "from": [15.4, 1.75, 2.8],
+      "to": [16, 3.65, 6.2],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [15.25, 13.75, 15.5, 14.25],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [15.25, 13.75, 15.5, 14.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.25, 12.75, 16, 13.25],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.25, 12.75, 16, 13.25],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [13.5, 12.75, 13.75, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.5, 12.75, 13.75, 13.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

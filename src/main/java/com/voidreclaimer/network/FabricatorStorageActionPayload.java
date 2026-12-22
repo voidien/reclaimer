@@ -124,7 +124,7 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
                 } else {
                     player.getInventory().add(taken);
                     if (!taken.isEmpty()) {
-                        ItemStack left = StorageLinks.put(level, pos, taken);
+                        ItemStack left = StorageLinks.putBack(level, pos, taken);
                         if (!left.isEmpty()) {
                             player.getInventory().placeItemBackInInventory(left);
                         }

@@ -233,7 +233,8 @@ public class GogglesGameTests {
             helper.startSequence()
                     .thenExecuteAfter(2, () -> {
                         String helmSays = ClimateShieldGameTests.goggles(helm::addMachineLines);
-                        helper.assertTrue(helmSays.contains("No pilot") && helmSays.contains("Not on a vessel") && !helmSays.contains("Thrusters"),
+                        helper.assertTrue(helmSays.contains("No pilot") && helmSays.contains("Not on a vessel") && helmSays.contains("Station Anchor") && helmSays.contains("Physics Assembler")
+                                        && !helmSays.contains("Thrusters"),
                                 "a Helm off a vessel: " + helmSays);
                         String clampSays = ClimateShieldGameTests.goggles(clamp::addMachineLines);
                         helper.assertTrue(clampSays.contains("Not on a station"), "a clamp off a station: " + clampSays);

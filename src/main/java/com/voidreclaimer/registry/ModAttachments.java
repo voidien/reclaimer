@@ -48,6 +48,15 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.voidreclaimer.energy.SunLook>> SUN_LOOK = ATTACHMENT_TYPES.register("sun_look",
             () -> AttachmentType.builder(() -> com.voidreclaimer.energy.SunLook.NONE).build());
 
+    /**
+     * The charge a body takes from a block with Forge Energy ({@link com.voidreclaimer.energy.BodyCharge}): not saved, and synced only to the
+     * owning player, whose energy cells carry a mark while it lasts.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.energy.BodyCharge.Now>> BODY_CHARGE = ATTACHMENT_TYPES.register("body_charge",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.energy.BodyCharge.Now.NONE)
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.energy.BodyCharge.Now.STREAM_CODEC)
+                    .build());
+
     /** Where a big body points while it flies, on the client that flies it. Not saved: a body that lands points at its view again. */
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.State>> BODY_TURN = ATTACHMENT_TYPES.register("body_turn",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.State.NONE).build());

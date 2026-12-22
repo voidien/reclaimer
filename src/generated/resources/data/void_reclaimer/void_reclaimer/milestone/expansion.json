@@ -1,8 +1,17 @@
 {
   "criterion": {
-    "type": "void_reclaimer:dust_collected",
-    "amount": 200.0,
-    "of_one_kind": true
+    "type": "void_reclaimer:all_of",
+    "criteria": [
+      {
+        "type": "void_reclaimer:milestone_reached",
+        "milestone": "void_reclaimer:first_structure"
+      },
+      {
+        "type": "void_reclaimer:dust_collected",
+        "amount": 200.0,
+        "of_one_kind": true
+      }
+    ]
   },
   "order": 4
 }

@@ -547,6 +547,18 @@ class ComponentPricesTest {
         assertTrue(takers >= 2, "the Ion Drive and Core Mk III take a superconductor, found " + takers);
     }
 
+    /** The Light Ion Drive's price (row n1222y-q-small-ion) at the Starship: 60 / 46 / 40 / 35 in dust alone, less a motor (8, 2) and a superconductor (46, 44, 20, 30). */
+    @Test
+    void theLightIonDriveTakesAMotorAndASuperconductorAndPaysTheRest() throws Exception {
+        JsonObject drive = recipe("replicator/light_ion_drive");
+        assertEquals("void_reclaimer:starship", drive.get("milestone").getAsString());
+        assertTrue(takes(drive, "motor") && takes(drive, "superconductor") && drive.getAsJsonArray("inputs").size() == 2, "it takes " + drive.get("inputs"));
+        JsonObject alone = drive.getAsJsonObject("dust_only");
+        JsonObject cost = drive.getAsJsonObject("cost");
+        assertEquals(List.of(60f, 46f, 40f, 35f), List.of(dust(alone, DustKinds.METALLIC), dust(alone, DustKinds.SILICATE), dust(alone, DustKinds.ICE), dust(alone, DustKinds.CARBON)));
+        assertEquals(List.of(6f, 0f, 20f, 5f), List.of(dust(cost, DustKinds.METALLIC), dust(cost, DustKinds.SILICATE), dust(cost, DustKinds.ICE), dust(cost, DustKinds.CARBON)));
+    }
+
     @Test
     void theIonDriveTakesAMotorAndASuperconductorAndPaysTheRest() throws Exception {
         JsonObject drive = recipe("replicator/ion_drive");

@@ -478,7 +478,7 @@ public final class RepairWork {
     /** Puts what a refused fill took back in the pad's storage; what no longer fits is dropped at the pad, never lost. */
     private static void giveBack(ServerLevel level, BlockPos pad, List<ItemStack> taken) {
         for (ItemStack stack : taken) {
-            ItemStack left = StorageLinks.put(level, pad, stack);
+            ItemStack left = StorageLinks.putBack(level, pad, stack);
             if (!left.isEmpty()) {
                 Vec3 at = Ships.worldCentre(level, pad);
                 if (at != null) {

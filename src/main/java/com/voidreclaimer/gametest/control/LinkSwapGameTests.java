@@ -48,14 +48,14 @@ public final class LinkSwapGameTests {
 
     private LinkSwapGameTests() {}
 
-    /** A player in a Mech and their Ship shell a few blocks off, each holding something of its own. */
+    /** A player in a Mech and their Colossus shell a few blocks off, each holding something of its own. */
     private static void withShell(GameTestHelper helper, BlockPos origin, BiConsumer<ServerPlayer, BodyHost> test) {
         TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             UUID id = null;
             try {
-                LinkGameTests.kit(player, Bodies.preset(BuiltinBodies.SHIP, true), Items.EMERALD, 2, MobEffects.LUCK, origin);
+                LinkGameTests.kit(player, Bodies.preset(BuiltinBodies.COLOSSUS, true), Items.EMERALD, 2, MobEffects.LUCK, origin);
                 BodySnapshot inShell = BodySnapshot.take(player);
                 BodyHost shell = BodyHost.spawn(space, player.position().add(AWAY), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
                 id = shell.getUUID();
@@ -551,8 +551,8 @@ public final class LinkSwapGameTests {
     public static void aShellReadsTheMainBodysDustStorage(GameTestHelper helper) {
         withShell(helper, new BlockPos(79_100, 80, 0), (player, shell) -> {
             float mech = DustData.capacity(player);
-            float fullShip = Bodies.stats(shell).dustCapacity() + com.voidreclaimer.Config.DUST_CAPACITY.get().floatValue();
-            helper.assertTrue(mech != fullShip, "the two bodies store the same, so this checks nothing: " + mech);
+            float fullShell = Bodies.stats(shell).dustCapacity() + com.voidreclaimer.Config.DUST_CAPACITY.get().floatValue();
+            helper.assertTrue(mech != fullShell, "the two bodies store the same, so this checks nothing: " + mech);
             helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
             helper.assertTrue(DustData.capacity(player) == mech, "in the shell the storage is " + DustData.capacity(player) + ", not the main body's " + mech);
             ServerPlayer back = TestPlayers.rejoin(helper, player);
@@ -560,8 +560,8 @@ public final class LinkSwapGameTests {
             helper.assertTrue(Links.wake(back) == Links.Result.WOKEN, "no wake");
             helper.assertTrue(back.getData(ModAttachments.HOME_DUST_CAPACITY) == DustData.NOT_LINKED, "still reading a stored value at home");
             helper.assertTrue(DustData.capacity(back) == mech, "at home the storage is " + DustData.capacity(back));
-            Bodies.store(back, Bodies.preset(BuiltinBodies.SHIP, true));
-            helper.assertTrue(DustData.capacity(back) == fullShip, "at home a new body should count: " + DustData.capacity(back));
+            Bodies.store(back, Bodies.preset(BuiltinBodies.COLOSSUS, true));
+            helper.assertTrue(DustData.capacity(back) == fullShell, "at home a new body should count: " + DustData.capacity(back));
             helper.succeed();
         });
     }
