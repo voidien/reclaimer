@@ -5,7 +5,7 @@
 - The portal's panes leave a drone to the ship it goes with; a main body left aboard through its own Uplink crosses with the ship too.
 - Stays behind, with one chat line for the crew and the owners: a body too big for the way down, and one whose owner is not in the game.
 - Tests: `PortalRiderGameTests` (there and back, who stays, a loose hull, the pane, the Uplink body, the copy that follows, a crash pair in CI's aeronautics job), `RelaidTest`, `HelperLinksTest`, `ShipLinkTest`; each seen to fail with `tools/fault.py`.
-- A rider feels no G-force as its hull is turned to its true lie after a crossing: far out on a big ship lying askew, that one-tick move read as a crash and could break a drone or kill a shell (`GForceMeter.carried`).
+- A rider feels no G-force as its hull is turned to its true lie after a crossing: far out on a big ship lying askew, on a server busy enough to turn it late, that one-tick move read as a crash and could break a drone or kill a shell (`GForceMeter.carried`).
 - Not seen in a client: the crossing itself; no screen changed, only a mark's words and a chat line.
 - Known issues: `portal-leaves-shells-drones` fixed; new `portal-leaves-wrecks-items`, `portal-crossing-crash-ship-back`, `portal-drone-away-loses-ship` and `guest-outbox-two-copies` (LAN only).
 

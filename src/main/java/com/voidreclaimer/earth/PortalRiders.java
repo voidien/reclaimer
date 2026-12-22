@@ -195,7 +195,7 @@ final class PortalRiders {
             if (entity.isRemoved() || !entity.isAlive() || entity.level() != to || entity.isPassenger() || Holds.of(entity) != null) {
                 continue;
             }
-            // Turned with a hull in one tick, one far out on it would read the move as a crash and be broken by it.
+            // Turned with a hull in one tick, one far out on it would read the move as a crash and be broken by it (a busy server turns it late, once its speed is read).
             GForceMeter.carried(entity);
             Vec3 at = after.transformPosition(before.transformPositionInverse(entity.position()));
             FlightAttitude look = FlightAttitude.level(entity.getYRot(), entity.getXRot()).levelTurnedBy(turning);
