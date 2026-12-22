@@ -112,16 +112,19 @@ public final class RelicScannerGameTests {
         });
     }
 
-    /** On Ruined Earth there is no wreck to mark: the ping is paid for, so it says that it found none. */
+    /** The test level has no wrecks of its own (deep space and Ruined Earth have): the ping is paid for, so it says that it found none. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPingThatFindsNothingSaysSo(GameTestHelper helper) {
-        ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, 0.5, 200, 0.5);
+        ServerPlayer player = TestPlayers.join(helper);
         try {
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.RELIC_SCANNER.get()));
             var full = player.getData(ModAttachments.ENERGY);
             player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(full.capacity(), full.capacity(), false));
             int range = Config.RELIC_SCAN_RANGE.get();
-            helper.assertTrue(RelicScanner.scan(player.serverLevel(), player.blockPosition(), range).isEmpty(), "a wreck on Ruined Earth");
+            helper.assertTrue(Relics.fieldOf(player.serverLevel()) == null, "the test level has wrecks of its own");
+            List<RelicScanner.Mark> marks = RelicScanner.scan(player.serverLevel(), player.blockPosition(), range);
+            helper.assertTrue(marks.isEmpty(), "a wreck in the test level: " + marks);
             Object[] args = said(helper, player, "nothing", "with no wreck about");
             helper.assertTrue(args.length == 1 && args[0].equals(range), "the reach it names is " + List.of(args));
             helper.succeed();
