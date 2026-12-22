@@ -7,9 +7,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Server to client: engage this player's thrusters now, as Space would. Sent once, on a body's first arrival over Ruined Earth
+ * Server to client: engage this player's thrusters now, as Space would. Sent on a body's first arrival over Ruined Earth
  * ({@code earth/EngageHint}, row n1220d-earth-first-fall), after the dimension change has synced the body, so the client reads the
- * body that arrived. The client keeps its own flight input, so only it can engage them.
+ * body that arrived, and to one that logs in off the ground there (row n1221j-earth-rejoin-thrusters). The client keeps its own flight input, so only it can engage them.
  */
 public record EngageThrustersPayload() implements CustomPacketPayload {
     public static final EngageThrustersPayload INSTANCE = new EngageThrustersPayload();
