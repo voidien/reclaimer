@@ -51,6 +51,9 @@ class BodyHeadingTest {
     void aDroneAndAMechFollowTheViewExactly() {
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(0, 2.2f, 0.08f));
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(1, 4.4f, 0.02f));
+        BodyStats lightByWord = new BodyStats(BuiltinBodies.MECH_SIZE, 1.0, 2, 4.4f, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, 0.02f, 0f, 0f, false);
+        assertEquals(Double.POSITIVE_INFINITY, BodyHeading.degreesPerTick(lightByWord, BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN,
+                BodyHeading.FASTEST_TURN), "the size class's word goes over its rank");
         BodyHeading view = new BodyHeading(10f, 5f).toward(7200.5f, -33.25f, Double.POSITIVE_INFINITY);
         assertEquals(7200.5f, view.yaw(), "not wrapped or eased");
         assertEquals(-33.25f, view.pitch());

@@ -26,11 +26,13 @@ class ChassisDocksTest {
                 BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), List.of(BuiltinBodies.DRONE),
                 TestBigBodies.FREIGHTER.chassis, List.of(BuiltinBodies.MECH),
                 TestBigBodies.SKIFF.chassis, List.of(BuiltinBodies.MECH),
-                TestBigBodies.LEVIATHAN.chassis, List.of(BuiltinBodies.MECH));
+                TestBigBodies.LEVIATHAN.chassis, List.of(BuiltinBodies.MECH),
+                BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS), List.of(BuiltinBodies.MECH));
         pairs.forEach((chassis, docks) -> assertEquals(docks, chassis.docks(), chassis.sizeClass().location().toString()));
         Chassis freighter = TestBigBodies.FREIGHTER.chassis;
         assertTrue(freighter.takes(BuiltinBodies.MECH));
         assertFalse(freighter.takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a freighter");
+        assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS).takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Colossus");
         assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE).takes(BuiltinBodies.DRONE), "nothing docks into a Drone");
     }
 

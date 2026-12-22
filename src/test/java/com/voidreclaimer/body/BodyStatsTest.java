@@ -245,10 +245,28 @@ class BodyStatsTest {
     @Test
     void aSizeClassSetsHowFastItsBodiesGoUpToItsLimit() {
         double mk1 = drone(List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed();
+        for (boolean heavy : new boolean[] {true, false}) {
+            assertEquals(heavy, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 1).turningWithWeight(heavy), DRONE_SECTIONS,
+                    List.of(CORE_MK1)).turnsWithWeight(), "the class's own word on turning with weight reaches the stats");
+        }
         SizeClass triple = new SizeClass(1.0, 0, 3.0);
         assertEquals(mk1 * 3.0, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, triple, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4);
         SizeClass limited = new SizeClass(1.0, 0, Optional.empty(), 100.0, 25.0);
         assertEquals(25.0 / 20.0, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, limited, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4, "the limit holds");
+    }
+
+    /** The Light Ion Drive's numbers, as in ModItems: 31 blocks a second on a Mech, from a Mk I's 14, for a third of a Mk I's push (row n1222y-q-small-ion). */
+    @Test
+    void aLightIonDriveTakesAMechToThirtyOne() {
+        ModuleStats light = ModuleStats.thruster(3, 0.3f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.01f, 0.01f, 22f));
+        SizeClass mech = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.MECH_SIZE);
+        List<SectionStats> torso = List.of(section(0.8f, 5f, 8f, 1.5f, 2, Map.of(ModuleKind.CORE, 1)));
+        BodyStats plain = BodyStatsMath.compute(BuiltinBodies.MECH_SIZE, mech, torso, List.of(THRUSTER_MK1, THRUSTER_MK1));
+        BodyStats lifted = BodyStatsMath.compute(BuiltinBodies.MECH_SIZE, mech, torso, List.of(THRUSTER_MK1, light));
+        assertEquals(14.0, plain.flight().maxSpeed() * 20.0, 1e-4);
+        assertEquals(30.8, lifted.flight().maxSpeed() * 20.0, 1e-4);
+        assertEquals(plain.flight().thrust() - 0.02, lifted.flight().thrust(), 1e-6);
+        assertEquals(plain.mass(), lifted.mass(), 1e-6, "it weighs what a Mk I does");
     }
 
     @Test
