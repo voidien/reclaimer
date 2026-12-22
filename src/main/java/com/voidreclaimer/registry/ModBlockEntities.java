@@ -95,6 +95,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.fabricator.StorageLabelBlockEntity>> STORAGE_LABEL = BLOCK_ENTITIES.register("storage_label",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.fabricator.StorageLabelBlockEntity::new, ModBlocks.STORAGE_LABEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.HullCameraBlockEntity>> HULL_CAMERA = BLOCK_ENTITIES.register("hull_camera",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.HullCameraBlockEntity::new, ModBlocks.HULL_CAMERA.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.VideoScreenBlockEntity>> VIDEO_SCREEN = BLOCK_ENTITIES.register("video_screen",
