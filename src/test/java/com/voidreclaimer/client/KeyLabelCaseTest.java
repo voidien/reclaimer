@@ -49,7 +49,7 @@ class KeyLabelCaseTest {
     void aLabelInTitleCaseHasNoLowerCaseWord() {
         assertTrue(lowerWords("Toggle Thruster Flight (Creative)").isEmpty());
         assertTrue(lowerWords("Mag Clamps On/Off (at the Helm)").isEmpty());
-        assertTrue(lowerWords("Separate or Rejoin Body").isEmpty());
+        assertTrue(lowerWords("Dock, Separate or Rejoin Body").isEmpty());
         assertTrue(lowerWords("Flight: Roll Left").isEmpty());
     }
 

@@ -327,8 +327,8 @@ public final class LinkLedgerGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerPlayer stranger = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 1.5);
             BodyHost shell = beside(player);
-            shell.interact(player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(shell.role() == HostRole.SHELL, "a plain use scrapped a shell");
+            shell.interact(stranger, InteractionHand.MAIN_HAND);
+            helper.assertTrue(shell.role() == HostRole.SHELL && !shell.isRemoved(), "someone else's plain use scrapped a shell or climbed into it");
             stranger.setShiftKeyDown(true);
             shell.interact(stranger, InteractionHand.MAIN_HAND);
             helper.assertTrue(shell.role() == HostRole.SHELL, "someone else scrapped a shell");
