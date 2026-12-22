@@ -4,7 +4,6 @@ import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.registry.ModAttachments;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +29,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /**
  * The single animatable GeckoLib uses for every body (one instance cache entry per entity). Its controller plays the rig's
  * {@code idle}, {@code thrust}, {@code brake} or {@code low_power} animation, picked by {@link BodyLook#pose}, and
- * {@code module_work} while the wearer swings (using a tool).
+ * {@code module_work} while the wearer swings (using a tool), {@code seated} in a seat ({@link BodyLook#mainKeys}).
  */
 public final class BodyAnimatable implements GeoReplacedEntity {
     public static final BodyAnimatable INSTANCE = new BodyAnimatable();
@@ -116,16 +115,8 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             controller.setAnimationSpeed(1.0);
             controller.forceAnimationReset();
         }
-        List<String> keys = new ArrayList<>();
         boolean layered = frame.spec() != null && frame.spec().hasLayerFor(BodyLook.MODULE_WORK);
-        if (wearer.swinging && pose != BodyLook.Pose.LOW_POWER && !layered) {
-            keys.add(BodyLook.MODULE_WORK);
-        }
-        if (pose == BodyLook.Pose.IDLE && BodyLook.idleVariant(idleTicks(wearer))) {
-            keys.add(BodyLook.IDLE_LONG);
-        }
-        keys.addAll(BodyLook.fallbacks(pose));
-        String name = animation(frame, keys);
+        String name = animation(frame, BodyLook.mainKeys(wearer.swinging, layered, wearer.isPassenger(), pose, idleTicks(wearer)));
         return name == null ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(name));
     }
 

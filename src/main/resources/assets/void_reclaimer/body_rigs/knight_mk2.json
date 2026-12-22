@@ -71,10 +71,10 @@
   },
   "mounts": {
     "mount_cosmetic_1": {
-      "bone": "mount_crown",
+      "bone": "mount_brow",
       "offset": [0, 0, 0],
       "yaw": 0,
-      "scale": 1.043
+      "scale": 0.556
     },
     "pelvis__mount_cosmetic_1": {
       "bone": "mount_belt",
@@ -159,6 +159,32 @@
       "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 0.521
+    },
+    "mount_cosmetic_1/void_reclaimer:cogwheel_crown": {
+      "bone": "mount_crown",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.043
+    },
+    "mount_cosmetic_1/void_reclaimer:brass_trim": {
+      "bone": "mount_trim",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1,
+      "part": "brass_trim_mech"
+    },
+    "pelvis__mount_cosmetic_1/void_reclaimer:cogwheel_crown": {
+      "bone": "mount_crown",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.043
+    },
+    "pelvis__mount_cosmetic_1/void_reclaimer:brass_trim": {
+      "bone": "mount_trim",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1,
+      "part": "brass_trim_mech"
     }
   },
   "layers": {
@@ -174,6 +200,7 @@
     "strafe_left": "fly_left",
     "strafe_right": "fly_right",
     "walk": "walk",
-    "run": "run"
+    "run": "run",
+    "seated": "seated"
   }
 }

@@ -75,6 +75,7 @@ module.exports = {
 ```
 
 ## Calls
+- In the spec: `worn: true` lets a module lie on its body with no foot: trim, a bone under the module's own for each body that wears it (`module/brass_trim.js`).
 - In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
 - Two marks of one body, and moves worked out rather than keyed by hand: `specs/entity/_knight.js`, its moves in `_knight_moves.js` (feet solved to stand still on the ground at the game's own pace, a cape pushed clear of the legs, `coat` set texel by texel in a paint helper: `c.t[i].coat`, a grey from 1 to 255). `node tools/art/models/kit/frames.js ID OUTDIR` draws every animation of a body as a contact sheet with its modules on: look at it.
 - `m.c(bone, material, middle, size, opt)`, `m.box(bone, material, lowCorner, size, opt)`; bone null = the mount or root.

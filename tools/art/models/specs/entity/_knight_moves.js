@@ -7,7 +7,7 @@ const F = 0.695, D = Math.PI / 180, TAU = 2 * Math.PI, { turn, mul, put } = requ
 const WALK = 4.317 * 16 / F, RUN = 5.612 * 16 / F;
 /** The rig's lean is small: it tilts the whole body, feet and all, also on foot (4 degrees at a walk). The flying poses carry the rest of the tilt. */
 const LEAN = { pitch: 8, roll: 10, reference_speed: 0.4 };
-const POSES = { idle: "idle", idle_long: "idle_long", thrust: "fly", back: "fly_back", strafe_left: "fly_left", strafe_right: "fly_right", walk: "walk", run: "run" };
+const POSES = { idle: "idle", idle_long: "idle_long", thrust: "fly", back: "fly_back", strafe_left: "fly_left", strafe_right: "fly_right", walk: "walk", run: "run", seated: "seated" };
 const { sin, cos, abs, max, min, hypot, atan2, acos, round, floor } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }, frac = v => v - floor(v);
 /** A wave that stops for a moment at each end, as a pendulum on an escapement does. */

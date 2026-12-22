@@ -120,21 +120,24 @@ module.exports = tier => ({
     }
     bone("mount_belt", "pelvis", [0, 20.5, -3.2], [-90, 0, 0]);
     bone("mount_crown", "helm", [0, 38.3, -0.3]);             // round the flat top of the helm, the comb standing through it
-    bone("mount_trim", "chest", [0, 20.5, 0]);                // the chest's own axes, for trim made to lie on the cuirass; nothing uses it yet
+    bone("mount_trim", "chest", [0, 20.5, 0]);                // the chest's own axes, for trim made to lie on the cuirass (module/brass_trim)
+    bone("mount_brow", "helm", [0, 37.8, -3.9], [-90, 0, 0]); // over the visor, for lamps: the crown has the flat top
   },
   anim: moves(tier),
   rig(m) {
     const at = (b, p, yaw, scale) => { const q = m.bones.find(o => o.name === b).pivot, d = p ? p.map((v, i) => v * F - q[i]) : [0, 0, 0], r = v => Math.round(v * 1e3) / 1e3 + 0; return { bone: b, offset: [r(d[0]), r(d[1]), r(-d[2])], yaw, scale: r(scale * F) }; };
     const id = m.id, side = { left: "l", right: "r" }, sockets = { head: ["helm"], back: ["pack"], pelvis: ["tasset_l", "tasset_r", "fauld_l", "fauld_r", "mount_belt"] };
-    const mounts = { mount_cosmetic_1: at("mount_crown", null, 0, 1.5), pelvis__mount_cosmetic_1: at("mount_belt", null, 0, 0.75), back__mount_thruster_1: at("pack", [0, 28.6, 6.7], 180, 1.25) };
+    const mounts = { mount_cosmetic_1: at("mount_brow", null, 0, 0.8), pelvis__mount_cosmetic_1: at("mount_belt", null, 0, 0.75), back__mount_thruster_1: at("pack", [0, 28.6, 6.7], 180, 1.25) };
     [-1, 1].forEach((s, i) => { mounts["mount_storage_" + (i + 1)] = at("bag_" + (s < 0 ? "l" : "r"), [s * 7, 14.6, 4.7], s * -90, 1.15); mounts["head__mount_sensor_" + (i + 1)] = at("helm", [s * 4.4, 35.4, 0.6], s * -90, 0.7); });
     for (const n in side) {
       const e = side[n]; Object.assign(sockets, { [n + "_upper_arm"]: ["arm_" + e, "pauldron_" + e], [n + "_forearm"]: ["fore_" + e], [n + "_hand"]: ["hand_" + e], [n + "_thigh"]: ["thigh_" + e], [n + "_shin"]: ["shin_" + e], [n + "_foot"]: ["foot_" + e] });
       mounts[n + "_forearm__mount_tool_1"] = at("mount_fore_" + e, null, 0, 1.4); mounts[n + "_hand__mount_tool_1"] = at("mount_hand_" + e, null, 0, 1.5);
       mounts[n + "_shin__mount_thruster_1"] = at("mount_shin_" + e, null, 0, 1.05); mounts[n + "_foot__mount_thruster_1"] = at("mount_foot_" + e, null, 0, 0.75);
     }
-    const V = "void_reclaimer:";
-    return { model: `${V}geo/entity/${id}.geo.json`, texture: `${V}textures/entity/${id}.png`, paint: `${V}textures/entity/${id}_paint.png`, animations: `${V}animations/entity/${id}.animation.json`, animation_prefix: `animation.void_reclaimer.${id}.`,
+    // Either cosmetic mount carries either trim: the crown on the helm, the brass on the breastplate, in its own units.
+    const V = "void_reclaimer:"; for (const c of ["mount_cosmetic_1", "pelvis__mount_cosmetic_1"]) { mounts[`${c}/${V}cogwheel_crown`] = at("mount_crown", null, 0, 1.5); mounts[`${c}/${V}brass_trim`] = { ...at("mount_trim", null, 0, 1 / F), part: "brass_trim_mech" }; }
+    // The Mech is the salvaged one until a Core Mk III (the owner, 2026-12-22): its own file holds that look and names the clean one.
+    return { ...(m.tier === 1 && { file: "mech", looks: [{ min_core_tier: 3, rig: V + "knight_mk2" }] }), model: `${V}geo/entity/${id}.geo.json`, texture: `${V}textures/entity/${id}.png`, paint: `${V}textures/entity/${id}_paint.png`, animations: `${V}animations/entity/${id}.animation.json`, animation_prefix: `animation.void_reclaimer.${id}.`,
       grounded: true, lean: moves.LEAN, yaw: 180, sockets, socket_parts: { pelvis: ["pelvis"] }, mounts, layers: { tool_arm: { module_work: "swing" } }, poses: moves.POSES };
   },
 });

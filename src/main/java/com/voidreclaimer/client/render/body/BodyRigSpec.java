@@ -47,7 +47,8 @@ import net.minecraft.util.ExtraCodecs;
  *                        animation)}, in name order (at most {@link #MAX_LAYERS}). A pose that has a layer entry is no longer played by the
  *                        main animation for {@code module_work}, so an arms-only swing can run while the body keeps flying
  * @param poses           animation per pose key ({@code idle}, {@code thrust}, {@code brake}, {@code back}, {@code strafe_left},
- *                        {@code strafe_right}, {@code low_power}, {@code module_work}); a missing pose falls back
+ *                        {@code strafe_right}, {@code walk}, {@code run}, {@code seated}, {@code idle_long}, {@code low_power}, {@code module_work});
+ *                        a missing pose falls back
  *                        ({@link BodyLook#fallbacks})
  * @param scale           how big the model is drawn beside the body's own scale: everything on it goes along (its mounts and the modules on
  *                        them, its bounds, its exhaust); the body's hit box does not

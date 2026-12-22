@@ -468,8 +468,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 : entity instanceof net.minecraft.world.entity.player.Player other ? com.voidreclaimer.body.BodyTurning.heardRoll(other) : 0f;
         poseStack.mulPose(BodyLook.turn(yaw, pitch, roll, spec == null ? 0f : spec.yaw()));
         BodyRigSpec.Lean lean = spec == null ? BodyRigSpec.Lean.NONE : spec.lean();
-        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
-        if (!lean.isNone() && held == null) {
+        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean, nor one in a moving ship's seat.
+        if (!lean.isNone() && held == null && !entity.isPassenger()) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
         }
         scaleRig(poseStack);
