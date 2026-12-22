@@ -24,6 +24,15 @@ class EngageHintTest {
         assertFalse(EngageHint.engagesForIt(false, true), "a body not told (a Drone, a lander) was engaged");
     }
 
+    /** Coming back to the game off the ground over Earth, it is engaged as on a first arrival (row n1221j-earth-rejoin-thrusters). */
+    @Test
+    void aBodyThatRejoinsOffTheGroundOverEarthIsEngaged() {
+        assertTrue(EngageHint.engagesOnRejoin(true, false, true), "a body back in mid-air over Earth was left to fall");
+        assertFalse(EngageHint.engagesOnRejoin(true, true, true), "a body back on the ground was not left walking");
+        assertFalse(EngageHint.engagesOnRejoin(false, false, true), "a body back in space was engaged");
+        assertFalse(EngageHint.engagesOnRejoin(true, false, false), "a body no arrival engages (a Drone, a lander) was engaged");
+    }
+
     @Test
     void aFirstVisitIsOneWithEarthNotYetVisited() {
         ResourceLocation space = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space");

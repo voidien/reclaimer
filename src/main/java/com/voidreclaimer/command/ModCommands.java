@@ -2731,13 +2731,8 @@ public final class ModCommands {
                                         })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.literal("unmodelled")
-                                                .then(Commands.literal("list").executes(ctx -> unmodelled(ctx.getSource(),
-                                                        com.voidreclaimer.debug.UnmodelledFit.list(EntityArgument.getPlayer(ctx, "player")))))
-                                                .then(Commands.literal("next").executes(ctx -> unmodelled(ctx.getSource(),
-                                                        com.voidreclaimer.debug.UnmodelledFit.next(EntityArgument.getPlayer(ctx, "player")))))
-                                                .then(Commands.literal("all").executes(ctx -> unmodelled(ctx.getSource(),
-                                                        com.voidreclaimer.debug.UnmodelledFit.all(EntityArgument.getPlayer(ctx, "player"))))))
+                                        .then(fitPicks("unmodelled", com.voidreclaimer.debug.UnmodelledFit.Picks::unmodelled))
+                                        .then(fitPicks("modules", com.voidreclaimer.debug.UnmodelledFit.Picks::every))
                                         .then(Commands.argument("module", net.minecraft.commands.arguments.item.ItemArgument.item(context))
                                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(moduleItems(), builder))
                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
@@ -3266,7 +3261,19 @@ public final class ModCommands {
         return 0;
     }
 
-    /** {@code body fit <player> unmodelled list|next|all} ({@code debug.UnmodelledFit}): sends its lines. */
+    /** {@code list|next|all} under {@code body fit <player> WORD}, going through {@code picks}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> fitPicks(String word,
+            java.util.function.Supplier<com.voidreclaimer.debug.UnmodelledFit.Picks> picks) {
+        return Commands.literal(word)
+                .then(Commands.literal("list").executes(ctx -> unmodelled(ctx.getSource(),
+                        com.voidreclaimer.debug.UnmodelledFit.list(EntityArgument.getPlayer(ctx, "player"), picks.get()))))
+                .then(Commands.literal("next").executes(ctx -> unmodelled(ctx.getSource(),
+                        com.voidreclaimer.debug.UnmodelledFit.next(EntityArgument.getPlayer(ctx, "player"), picks.get()))))
+                .then(Commands.literal("all").executes(ctx -> unmodelled(ctx.getSource(),
+                        com.voidreclaimer.debug.UnmodelledFit.all(EntityArgument.getPlayer(ctx, "player"), picks.get()))));
+    }
+
+    /** {@code body fit <player> unmodelled|modules list|next|all} ({@code debug.UnmodelledFit}): sends its lines. */
     private static int unmodelled(CommandSourceStack source, java.util.List<String> lines) {
         for (String line : lines) {
             source.sendSuccess(() -> Component.literal(line), false);

@@ -45,4 +45,32 @@ class MiningTest {
         assertTrue(Mining.moving(Phase.TO_ROCK) && Mining.moving(Phase.TO_DESTINATION));
         assertFalse(Mining.moving(Phase.DIGGING) || Mining.moving(Phase.WAITING) || Mining.moving(Phase.IDLE));
     }
+
+    /**
+     * Every way through the job's phases, eight steps deep: what a client works out from the phases alone is what the drone holds, but for a
+     * miner that delivered and has no rock left, which waits as one with no room does and is taken for it.
+     */
+    @Test
+    void aClientKnowsTheLoadFromThePhasesAlone() {
+        follow(Phase.IDLE, false, false, false, 0);
+    }
+
+    private static void follow(Phase phase, boolean seen, boolean carrying, boolean dry, int depth) {
+        assertEquals(carrying || dry, seen, "in " + phase + " after " + depth + " steps");
+        if (depth == 8) {
+            return;
+        }
+        for (boolean done : new boolean[] {false, true}) {
+            for (boolean works : new boolean[] {false, true}) {
+                for (boolean rock : new boolean[] {false, true}) {
+                    Action action = Mining.actionOn(phase, done, done);
+                    // A rock gone from under the dig breaks nothing.
+                    boolean after = action == Action.BREAK ? works && rock : action == Action.UNLOAD ? !works : carrying;
+                    Phase next = Mining.after(phase, action, true, rock, done, after, works);
+                    boolean stillDry = next == Phase.WAITING && !after && (dry || phase == Phase.TO_DESTINATION);
+                    follow(next, Mining.carrying(next, seen), after, stillDry, depth + 1);
+                }
+            }
+        }
+    }
 }

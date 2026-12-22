@@ -41,6 +41,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pngutil import png_read, png_write  # noqa: E402
+import rd_looks  # noqa: E402
 import rig_check  # noqa: E402
 import style_guide  # noqa: E402
 
@@ -73,6 +74,7 @@ PREFIXES = (
 
 # Size limits per style (from RD's llms.txt, 2026-10-29). With a key, the live limits from /styles/selector win.
 STYLE_LIMITS = {
+    'rd_craft__item': (16, 32, 4), 'rd_craft__texture': (16, 32, 4), 'rd_craft__block': (16, 16, 4),
     'rd_plus__mc_item': (16, 128, 16), 'rd_plus__mc_texture': (16, 128, 16),
     'rd_fast__mc_item': (16, 128, 16), 'rd_fast__mc_texture': (16, 128, 16),
     'rd_plus__ui_element': (64, 384, 16), 'rd_plus__default': (64, 384, 16), 'rd_plus__environment': (64, 384, 16),
@@ -140,15 +142,23 @@ def upscale(pixels, k):
     return [[px for px in row for _ in range(k)] for row in pixels for _ in range(k)]
 
 
-def frames_from_sheet(pixels, frame, count):
-    """Cuts `count` square frames of size `frame` out of a sprite sheet, row by row."""
-    sh, sw = len(pixels), len(pixels[0])
-    out = []
-    for fy in range(0, sh - frame + 1, frame):
-        for fx in range(0, sw - frame + 1, frame):
-            if len(out) < count:
-                out.append([row[fx:fx + frame] for row in pixels[fy:fy + frame]])
-    return out
+def frames_from_sheet(pixels, w, h, count):
+    """`count` frames, evenly spread over a sprite sheet whose cells are the size that was asked for. RD sends as many
+    frames as the style makes (its effects style: 16 on a 4x4 sheet, whatever was asked), and may leave cells empty."""
+    sw, sh = len(pixels[0]), len(pixels)
+    if sw % w or sh % h:
+        raise ValueError('the sheet is %dx%d, which does not divide into %dx%d frames: look at raw/' % (sw, sh, w, h))
+    cells = [[row[x:x + w] for row in pixels[y:y + h]] for y in range(0, sh, h) for x in range(0, sw, w)]
+    cells = [c for c in cells if any(px[3] for row in c for px in row)]
+    if len(cells) < count:
+        raise ValueError('the sheet has %d frames, %d are needed: look at raw/' % (len(cells), count))
+    return [cells[i * len(cells) // count] for i in range(count)]
+
+
+def solid(pixels):
+    """RD takes pictures without transparency: clear pixels turn white, the background its prompts ask for, and see-through
+    ones (glass, the portal) keep their colour."""
+    return [[px[:3] + (255,) if px[3] > 25 else (255, 255, 255, 255) for px in row] for row in pixels]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -276,30 +286,61 @@ def fit(style, tw, th, limits):
     return max(lo, min(hi, tw)), max(lo, min(hi, th)), None
 
 
+def look_for(row, style, tile, args, named):
+    """(style, tile, look) of an image row: its own style in looks.json, else the --image-tier asked for, else what the
+    trials showed works for an icon or a block (rd_looks). A restyle keeps to the styles it was tried with."""
+    looks = rd_looks.looks()
+    restyled = getattr(args, 'restyle', False)
+    if named:
+        if named == rd_looks.TILE_STYLE:
+            print('  ' + rd_looks.TILE_WARNING % row['key'])
+        look = next((k for k in ('icon', 'block') if looks[k]['style'] == named), None)
+        return named, tile and not named.startswith('rd_craft__'), None if restyled else look
+    if not style.startswith('rd_plus__mc_'):
+        return style, tile, None
+    tier = args.image_tier or ('plus' if restyled else 'craft')
+    if tier != 'craft':
+        return style.replace('rd_plus__', 'rd_%s__' % tier), tile, None
+    if style == 'rd_plus__mc_item':
+        return looks['icon']['style'], tile, None if restyled else 'icon'
+    if not tile and not restyled and target_size(row) == (16, 16):
+        return looks['block']['style'], tile, 'block'
+    if args.image_tier:  # asked for by name
+        print('  %s; using %s' % (rd_looks.TILE_WARNING % row['key'], style))
+    return style, tile, None
+
+
 def jobs_for(row, args, limits):
     method = row['method']
     jobs = []
     if method.startswith('RD image'):
         style, tile, remove_bg, frames = image_style(row)
-        if args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
-            style = style.replace('rd_plus__', 'rd_%s__' % args.image_tier)
         tw, th = target_size(row)
+        named = rd_looks.row_setting(row, 'style')
+        style, tile, look = look_for(row, style, tile, args, named)
         if frames:
             side = max(24, min(96, max(tw, th) * 4))
             w = h = side
         else:
             w, h, _ = fit(style, tw, th, limits)
         category = category_for(row, 'image')
-        custom = None if args.no_style or frames else custom_styles().get(category)
+        custom = None if args.no_style or frames or named else custom_styles().get(category)
         if custom:
-            style = custom['prompt_style']
+            style, look = custom['prompt_style'], None
             w, h, _ = fit(style, tw, th, limits)
-        job = dict(kind='image', style=style, prompt=styled(subject(row['prompt']), category, args, 1000),
+        text = subject(row['prompt'])
+        prompt = rd_looks.words(text, look) if look and not args.no_style else styled(text, category, args, 1000)
+        job = dict(kind='image', style=style, prompt=prompt, look=look, plain=args.no_style,
+                   check='icon' if category == 'items' and not frames else None if remove_bg or frames else 'face',
                    width=w, height=h, target=(tw, th), tile=tile, remove_bg=remove_bg, frames=frames,
-                   variants=1 if frames else args.variants, palette=None if args.no_style else category)
+                   variants=1 if frames else args.variants, palette=None if args.no_style or look else category)
         if getattr(args, 'restyle', False):
             job = restyle(job, row, args, limits)
         if job:
+            most = limits.get(job['style'], (0, 0, job['variants']))[2]
+            if job['variants'] > most:  # RD would send only that many without a word
+                print('  %s: %d variants, the most %s makes at once' % (row['key'], most, job['style']))
+                job['variants'] = most
             jobs.append(job)
     if '3D blocky' in method:
         size = args.model_size or MODEL_SIZE.get(row['asset'], 'auto')
@@ -482,7 +523,7 @@ def restyle(job, row, args, limits):
             print('  skip %s: its texture is %dx%d, which does not scale to %dx%d' % (row['key'], sw, sh, job['width'], job['height']))
             return None
         pixels = upscale(pixels, k)
-    job['input'] = base64.b64encode(png_write(pixels)).decode()
+    job['input'] = base64.b64encode(png_write(solid(pixels))).decode()
     job['strength'] = None if job['style'] == 'rd_tile__tile_variation' else args.strength
     return job
 
@@ -498,11 +539,27 @@ def image_body(job, row, seed=None):
         body['seed'] = seed
     if job.get('palette'):
         body['input_palette'] = palette_b64(job['palette'])
+    if job.get('look') == 'icon' and not job['plain']:
+        body.update(icon_references(job, row))
+    if job.get('look') == 'block':
+        del body['remove_bg']  # the trial that worked did not send it
+        body['include_downloadable_data'] = True
     if job.get('input'):
         body['input_image'] = job['input']
         if job.get('strength') is not None:
             body['strength'] = job['strength']
     return body
+
+
+def icon_references(job, row):
+    """Three of our icons and the colours an icon may use, read once a job."""
+    if 'shown' not in job:
+        folder = os.path.join(REPO, TEXTURES, 'item')
+        names = rd_looks.references(row, folder)
+        job['shown'] = dict(
+            reference_images=[base64.b64encode(png_write(solid(rd_looks.icon(folder, n)))).decode() for n in names],
+            input_palette=rd_looks.strip_b64(rd_looks.icon_palette(job['prompt'], names, folder)))
+    return job['shown']
 
 
 def model_body(job, row, args):
@@ -633,7 +690,8 @@ def submit(row, job, key, state, salt):
     if job['kind'] == 'image':
         body = image_body(job, row)
         send(a, state, key, '/inferences', body, idem('image', row['key'], json.dumps(body, sort_keys=True), *tried),
-             dict(kind='image', target=list(job['target']), frames=job['frames'], style=job['style'], salt=salt))
+             dict(kind='image', target=list(job['target']), cell=[job['width'], job['height']], frames=job['frames'], style=job['style'], salt=salt,
+                  look=job['look'], plain=job['plain'], check=job['check']))
     elif job['kind'] == 'model':
         for v in range(job['variants']):
             send(a, state, key, '/lowpoly/generate', model_body(job, row, ARGS),
@@ -740,6 +798,9 @@ def collect(akey, job, res, key, state):
             blobs = [download(u) for u in (result.get('output_urls') or [])]
         if not blobs:
             raise ValueError('no images in the result')
+        # What else RD sent (a Craft style adds the block's model and an id for follow-up jobs), beside the pictures.
+        with open(os.path.join(folder, 'raw', 'reply-%s.json' % job['task']), 'w') as f:
+            json.dump({k: v for k, v in result.items() if k != 'base64_images'}, f, indent=1)
         # Variants are numbered across jobs (v1-v4, then v5-v8 from an --again run); collecting the same job again
         # overwrites its own numbers.
         if 'first' not in job:
@@ -747,26 +808,30 @@ def collect(akey, job, res, key, state):
                                    if j is not job and j['kind'] == 'image')
         tw, th = job['target']
         job['variants'] = []
+        block = job.get('look') == 'block'
+        nets, block_file = rd_looks.nets(result) if block else ([], None)
         for i, blob in enumerate(blobs):
             n = job['first'] + i
             write_file(os.path.join(folder, 'raw', 'v%d.png' % n), blob)
             if blob[:3] == b'GIF':
                 job['variants'].append({'n': n, 'note': 'GIF returned; ask for a sprite sheet'})
                 continue
-            pixels = png_read(blob)
+            if block:
+                pixels = block_takes(akey, folder, n, nets[i] if i < len(nets) else None, block_file, job['plain'],
+                                     state['assets'][akey]['asset'])
+            else:
+                pixels = png_read(blob)
             if job['frames']:
-                side = min(len(pixels), len(pixels[0]))
-                frames = frames_from_sheet(pixels, side if len(pixels) == len(pixels[0]) else
-                                           min(len(pixels), len(pixels[0])), job['frames'])
-                if len(frames) < job['frames']:
-                    side = max(len(pixels), len(pixels[0])) // job['frames']
-                    frames = frames_from_sheet(pixels, side, job['frames'])
+                frames = frames_from_sheet(pixels, job['cell'][0], job['cell'][1], job['frames'])
                 pixels = [row for fr in frames for row in downscale(fr, tw, th)]
             else:
                 pixels = downscale(pixels, tw, th)
             write_file(os.path.join(folder, 'v%d.png' % n), png_write(pixels))
             opaque = all(px[3] == 255 for row in pixels for px in row)
             job['variants'].append({'n': n, 'size': [len(pixels[0]), len(pixels)], 'opaque': opaque})
+            if job.get('check'):
+                job['variants'][-1]['check'] = rd_looks.report(pixels, job['check'])
+                print('  %s v%d: %s' % (akey, n, job['variants'][-1]['check']))
         job['cost'] = result.get('balance_cost')
     elif job['kind'] == 'model':
         result = res.get('result') or {}
@@ -783,6 +848,23 @@ def collect(akey, job, res, key, state):
         rig_folder = os.path.join(STAGING, job['rig'])
         os.makedirs(rig_folder, exist_ok=True)
         export_model(rig_folder, job['asset_id'], key)  # the .bbmodel carries every animation
+
+
+def block_takes(akey, folder, n, net, block_file, plain, asset):
+    """Cuts one take of a block job: RD's flat net is kept in raw/, its six faces go in as vN-up.png and so on, in our
+    colours, with vN-faces.png showing them together. Returns the face the row's texture is for."""
+    if net is None:
+        raise ValueError('RD sent a drawing of the block and no flat faces: look at raw/')
+    write_file(os.path.join(folder, 'raw', 'net-v%d.png' % n), png_write(net))
+    faces = rd_looks.cut_net(net, block_file)
+    if not plain:
+        faces = rd_looks.recolour(faces, rd_looks.block_colours(), rd_looks.looks()['block']['colours'])
+    for side, face in faces.items():
+        write_file(os.path.join(folder, 'v%d-%s.png' % (n, side)), png_write(face))
+    write_file(os.path.join(folder, 'v%d-faces.png' % n), png_write(rd_looks.unfolded(faces)))
+    side = rd_looks.side_of(asset)
+    print('  %s v%d is the %s face; the others: --promote %s=%d-SIDE (up, down, north, south, west, east)' % (akey, n, side, akey, n))
+    return faces[side]
 
 
 def export_model(folder, asset_id, key):
@@ -863,6 +945,9 @@ def write_index(state):
             if f.startswith('v') and f.endswith('.png') and f[1:-4].isdigit():
                 parts.append('<button class="v" data-pick="%s" title="promote %s">%s<span>%s</span></button>'
                              % (f[1:-4], f, media_tag(os.path.join(folder, f), f, 'width="96"'), f[1:-4]))
+            elif f.startswith('v') and f.endswith('-faces.png'):
+                parts.append('<figure>%s<figcaption>all faces of %s</figcaption></figure>'
+                             % (media_tag(os.path.join(folder, f), f, 'width="192"'), f[1:-len('-faces.png')]))
             elif f in ('render.png', 'turntable.png'):
                 parts.append('<figure>%s<figcaption>%s</figcaption></figure>'
                              % (media_tag(os.path.join(folder, f), f, 'height="160"'), f[:-4]))
@@ -873,6 +958,7 @@ def write_index(state):
         for j in a['jobs']:
             if j['status'] not in ('done',):
                 parts.append('<div class="f">%s: %s %s</div>' % (j['kind'], j['status'], html.escape(j.get('error', ''))))
+            parts += ['<div>%d: %s</div>' % (v['n'], html.escape(v['check'])) for v in j.get('variants') or [] if 'check' in v]
         parts.append('<textarea class="note" rows="1" placeholder="Notes"></textarea></section>')
     parts.append('<footer><div class="bar"><b id="count"></b><label><input type="checkbox" id="hide"> Hide decided'
                  '</label><button id="copy">Copy commands</button><span id="copied"></span><button id="clear">Clear '
@@ -1091,7 +1177,10 @@ def main(argv=None):
     p.add_argument('--model-style', choices=sorted(MODEL_STYLES),
                    help='3D style: blocky ($0.25-3.00 by size) or blocky_lite ($0.10 flat, simpler; animations $0.08). '
                         'Without it, a run that makes models shows both prices and asks.')
-    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini'], default='plus', help='Minecraft image styles tier')
+    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini', 'craft'],
+                   help='one family of Minecraft styles for icons and blocks, instead of what the trials showed works (Craft for '
+                        'icons and whole blocks, Plus for tiles). Craft is never used for tiles')
+    p.add_argument('--any-words', action='store_true', help='send a prompt even with a word the prompt check refuses')
     p.add_argument('--no-refs', action='store_true', help="don't send the item icon as a 3D reference image")
     p.add_argument('--no-style', action='store_true',
                    help="don't apply docs/art/style.json (palette, prompt template, custom styles) to this run")
@@ -1177,6 +1266,9 @@ def main(argv=None):
     if args.balance:
         print(request('GET', '/inferences/credits', key))
         return 0
+    if args.prompt and not args.any_words and rd_looks.banned_words(args.prompt):
+        sys.exit('--prompt says %s, which spoils a picture: reword it, or add --any-words. Nothing was sent.'
+                 % ', '.join('"%s"' % w for w in rd_looks.banned_words(args.prompt)))
     if args.fix:
         import rd_edit
         return rd_edit.run(sys.modules[__name__], args, rows, key)
@@ -1191,14 +1283,24 @@ def main(argv=None):
         return 0
 
     limits = live_limits(key) if key and not args.dry_run else dict(STYLE_LIMITS)
-    plan = []
+    plan, refused = [], 0
     for row in selected(rows, args):
         done = state['assets'].get(row['key'], {}).get('jobs', [])
         for job in jobs_for(row, args, limits):
             if not args.again and not args.restyle and any(j['kind'] == job['kind'] and j['status'] not in ('failed', 'collect_failed')
                                       for j in done):
                 continue
+            bad = [] if args.any_words else rd_looks.banned_words(job['prompt'])
+            if bad:
+                refused += 1
+                print('  not sent: %s says %s; reword its prompt in asset_list.py (or --any-words)'
+                      % (row['key'], ', '.join('"%s"' % w for w in bad)))
+                continue
             plan.append((row, job))
+    if refused:
+        print('%d job(s) left out for a word in their prompt that spoils a picture.' % refused)
+    if not plan and refused:
+        return 1
     if not plan:
         print('Nothing to do (no matching rows, or all generated or sent already; --again makes new ones, --resume fetches what is still out).')
         return 0

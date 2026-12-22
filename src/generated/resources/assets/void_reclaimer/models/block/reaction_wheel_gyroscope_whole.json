@@ -1,0 +1,20 @@
+{
+  "parent": "void_reclaimer:block/reaction_wheel_gyroscope",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/reaction_wheel_gyroscope"
+    },
+    "ring": {
+      "parent": "void_reclaimer:block/reaction_wheel_gyroscope_ring"
+    },
+    "wheel": {
+      "parent": "void_reclaimer:block/reaction_wheel_gyroscope_wheel"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "wheel",
+    "ring"
+  ],
+  "loader": "neoforge:composite"
+}
