@@ -477,8 +477,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 : entity instanceof net.minecraft.world.entity.player.Player other ? com.voidreclaimer.body.BodyTurning.heardRoll(other) : 0f;
         poseStack.mulPose(BodyLook.turn(yaw, pitch, roll, spec == null ? 0f : spec.yaw()));
         BodyRigSpec.Lean lean = spec == null ? BodyRigSpec.Lean.NONE : spec.lean();
-        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
-        if (!lean.isNone() && held == null) {
+        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean, nor one in a moving ship's seat.
+        if (!lean.isNone() && held == null && !BodyAnimatable.seated(entity)) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
         }
         scaleRig(poseStack);
@@ -589,7 +589,9 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         reRendering = isReRender;
         if (!isReRender && frame != null) {
             // Where the rig's origin stands above the feet, in the world's blocks: the body's scale and the rig's come after.
-            poseStack.translate(0.0, frame.drawn().originHeight(getCurrentEntity().getBbHeight(), getCurrentEntity().getScale()), 0.0);
+            double drop = BodyLook.seatDrop(getCurrentEntity() instanceof LivingEntity sitter && BodyAnimatable.inUplinkSeat(sitter),
+                    frame.spec() != null && frame.spec().animation(BodyLook.SEATED) != null);
+            poseStack.translate(0.0, frame.drawn().originHeight(getCurrentEntity().getBbHeight(), getCurrentEntity().getScale()) - drop, 0.0);
         }
         super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
     }
