@@ -807,6 +807,50 @@ public class FabricatorGameTests {
     }
 
     /**
+     * Create's filters can be made in deep space (the owner's answers of 2026-12-21): two White Wool from 8 Silicate dust and nothing
+     * else, open from the start, and then, with that wool and the nuggets in a chest touching the Fabricator, Create's own recipes for
+     * the Filter, the Attribute Filter and the Package Filter run on it unchanged.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aFabricatorMakesWoolAndThenAFilter(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_601_000, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            ResourceLocation wool = VoidReclaimer.id("fabricator/white_wool");
+            var holder = Fabricator.fabricating(level, wool);
+            helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for white wool");
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0, 16, 0, 0));
+            for (int job = 0; job < 2; job++) {
+                Result result = queue(helper, player, fabricator, wool);
+                helper.assertTrue(result == Result.QUEUED, "white wool from Silicate alone, job " + job + ": " + result);
+            }
+            Result third = queue(helper, player, fabricator, wool);
+            helper.assertTrue(third == Result.MISSING_DUST, "16 Silicate should pay for two jobs of 8 and no third: " + third);
+            var filters = List.of(com.simibubi.create.AllItems.FILTER.get(), com.simibubi.create.AllItems.ATTRIBUTE_FILTER.get(), com.simibubi.create.AllItems.PACKAGE_FILTER.get());
+            var chest = chestWith(level, pos.east());
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().isEmpty() && inOutput(fabricator, Items.WHITE_WOOL) == 4, "white wool out: " + inOutput(fabricator, Items.WHITE_WOOL)))
+                    .thenExecute(() -> {
+                        emptyQueueAndOutput(fabricator);
+                        chest.setItem(0, new ItemStack(Items.WHITE_WOOL, 4));
+                        chest.setItem(1, new ItemStack(Items.IRON_NUGGET, 2));
+                        chest.setItem(2, new ItemStack(com.simibubi.create.AllItems.BRASS_NUGGET.get(), 2));
+                        chest.setItem(3, new ItemStack(com.simibubi.create.AllItems.ZINC_NUGGET.get(), 2));
+                        for (String name : List.of("filter", "attribute_filter", "package_filter")) {
+                            Result result = queue(helper, player, fabricator, ResourceLocation.fromNamespaceAndPath("create", "crafting/kinetics/" + name));
+                            helper.assertTrue(result == Result.QUEUED, "Create's " + name + " from wool and nuggets in the chest: " + result);
+                        }
+                        helper.assertTrue(held(chest, Items.WHITE_WOOL) == 1, "three filters take three wool from the chest, which has left: " + held(chest, Items.WHITE_WOOL));
+                    })
+                    .thenWaitUntil(() -> filters.forEach(filter -> helper.assertTrue(inOutput(fabricator, filter) == 1, filter + " out: " + inOutput(fabricator, filter))))
+                    .thenExecute(() -> {
+                        chest.clearContent();
+                        level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /**
      * The three tier-1 components (the owner's answers of 2026-11-05) are Fabricator recipes open from the start. A plate comes from
      * Metallic dust alone; a motor takes two plates of any sort the plate tag holds, spent in the tag's order whatever slots they lie
      * in (our own Plate and an iron sheet here, so the brass and copper sheets in the first slots are left; the playtest of 2026-11-23
