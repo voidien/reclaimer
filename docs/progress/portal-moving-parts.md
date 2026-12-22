@@ -1,5 +1,5 @@
 ## 2026-12-21: What a vessel's bearings and pistons move crosses the portal with it (`portal-moving-parts`)
-- A vessel through the Atmospheric Portal lost every block that a Create bearing, piston, pulley or gantry aboard was moving. Such blocks are an entity while they move, and Sable deletes a vessel's entities with it; the crossing copies blocks only.
+- A vessel through the Atmospheric Portal lost every block that a Create bearing, piston, pulley or gantry aboard was moving. Such blocks are an entity while they move, which Sable deletes with its vessel; the crossing copies blocks only.
 - Now they are set down as blocks of the vessel, at rest, before it crosses (`ship/MovingParts`), so they come through with it. The machine is told where it is one of Create's own kinds (Aeronautics' propeller bearings are bearings), so it is not left thinking it still turns something.
 - Set down they may reach past the hull, so the gate's fit is asked again: a vessel too big for the gate that way bumps with the usual line.
 - The pilot's line then says so: "The vessel came through the portal, its moving parts set down at rest."
