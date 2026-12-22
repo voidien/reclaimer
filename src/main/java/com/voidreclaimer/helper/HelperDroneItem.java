@@ -23,7 +23,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Helper Drone as an item. Sneak-use on an inventory block sets the drone's source, then its destination (a third
- * sneak-use on an inventory starts over with a new source); a block that holds fluid or dust links the same way, except that a
+ * sneak-use on an inventory starts over with a new source, and the source used again is only the source: a drone never ferries from a block
+ * to itself); a block that holds fluid or dust links the same way, except that a
  * Dust Tank on a drone with no source is a collector's tank first, and becomes a ferry's source when a second tank is used
  * after it ({@link #ferryFromTank}); sneak-use on asteroid rock sets a mine point instead of a source; sneak-use in the air sets a collect point where the player stands (the drone brings cloud dust to its owner).
  * Use on a block or in the air puts the drone down there with those links.
@@ -50,8 +51,36 @@ public class HelperDroneItem extends Item {
         return stack.getOrDefault(ModDataComponents.HELPER_TANK.get(), com.voidreclaimer.dust.DustData.EMPTY);
     }
 
+    /** The last sneak-use a player linked with: on which block, when, and the links the item had after it. */
+    private record Linked(BlockPos pos, long tick, HelperLinks links) {}
+
+    /** Each player's {@link Linked}. Side: server. Weak, so a player who left drops out. */
+    private static final java.util.Map<Player, Linked> LAST_LINKED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** A use key held down uses the block again every 4 ticks; uses of one block no further apart than this are one press. */
+    static final int HELD_TICKS = 8;
+
+    /** Whether a use of {@code pos} at {@code tick} is the same press as {@code last}, held: the same block, just now, the links as it left them. */
+    private static boolean stillHeld(@javax.annotation.Nullable Linked last, BlockPos pos, long tick, HelperLinks now) {
+        return last != null && last.pos().equals(pos) && tick >= last.tick() && tick - last.tick() <= HELD_TICKS && last.links().equals(now);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || context.getLevel().isClientSide || !com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
+            return linkOrRelease(context);
+        }
+        // Held a moment too long, one press on a chest would make it the source and then the destination too, and one on the destination
+        // would start the job over with it as the source.
+        BlockPos pos = context.getClickedPos().immutable();
+        long tick = context.getLevel().getGameTime();
+        InteractionResult result = stillHeld(LAST_LINKED.get(player), pos, tick, links(context.getItemInHand())) ? InteractionResult.CONSUME : linkOrRelease(context);
+        LAST_LINKED.put(player, new Linked(pos, tick, links(context.getItemInHand())));
+        return result;
+    }
+
+    private InteractionResult linkOrRelease(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
@@ -117,7 +146,8 @@ public class HelperDroneItem extends Item {
                 } else if (ferryFromTank(level, links, pos)) {
                     links = new HelperLinks(links.destination(), java.util.Optional.of(pos.immutable()));
                     key = "message.void_reclaimer.helper.destination_set";
-                } else if (!stale && (links.source().isPresent() || links.mining()) && links.destination().isEmpty()) {
+                } else if (!stale && (links.source().isPresent() || links.mining()) && links.destination().isEmpty()
+                        && !links.source().equals(java.util.Optional.of(pos))) {
                     links = links.withDestination(pos);
                     key = "message.void_reclaimer.helper.destination_set";
                 } else {

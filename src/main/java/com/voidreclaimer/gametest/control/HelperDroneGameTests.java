@@ -271,6 +271,49 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * One press links one block, however long it is held: the client uses the block again every 4 ticks, which made a chest the source and
+     * the destination both, and started the job over on a destination. A new press on the source keeps it the source alone; a new press on
+     * a block of a finished pair starts over with it, as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHeldPressLinksABlockOnceAndNeverToItself(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(91_450, Y, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos a = pos, b = pos.east(3);
+            chest(level, a);
+            chest(level, b);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
+            player.setShiftKeyDown(true);
+            ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, item);
+            HelperLinks sourceOnly = HelperLinks.EMPTY.withSource(a).madeIn(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+            HelperLinks pair = sourceOnly.withDestination(b);
+            for (int held = 0; held <= 12; held += 4) {
+                helper.runAfterDelay(held, () -> {
+                    useOn(level, player, item, a);
+                    helper.assertTrue(HelperDroneItem.links(item).equals(sourceOnly), "a press held on the source linked " + HelperDroneItem.links(item));
+                });
+                helper.runAfterDelay(60 + held, () -> {
+                    useOn(level, player, item, b);
+                    helper.assertTrue(HelperDroneItem.links(item).equals(pair), "a press held on the destination linked " + HelperDroneItem.links(item));
+                });
+            }
+            helper.runAfterDelay(40, () -> {
+                useOn(level, player, item, a);
+                helper.assertTrue(HelperDroneItem.links(item).equals(sourceOnly), "a second press on the source linked " + HelperDroneItem.links(item));
+            });
+            helper.runAfterDelay(100, () -> {
+                useOn(level, player, item, b);
+                HelperLinks links = HelperDroneItem.links(item);
+                helper.assertTrue(links.source().equals(Optional.of(b)) && links.destination().isEmpty(), "a new press on a finished pair linked " + links);
+                player.discard();
+                helper.succeed();
+            });
+        });
+    }
+
     private static void useOn(ServerLevel level, net.minecraft.world.entity.player.Player player, ItemStack item, BlockPos on) {
         HelperDroneItem drone = (HelperDroneItem) item.getItem();
         drone.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, InteractionHand.MAIN_HAND, item,
