@@ -433,6 +433,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
         add(ModItems.STORAGE_LINK_CABLE.get(), "Storage Link Cable");
+        add(ModItems.STORAGE_LABEL.get(), "Storage Label");
+        add("message.void_reclaimer.storage_label.overflow_on", "Overflow: on");
+        add("message.void_reclaimer.storage_label.overflow_off", "Overflow: off");
         add(ModItems.BLUEPRINT_PRINTER.get(), "Blueprint Printer");
         add(ModItems.DUST_TANK.get(), "Dust Tank");
         add("goggles.void_reclaimer.dust_tank.empty", "Empty");
@@ -1752,7 +1755,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
+                + "The drafts for a hull are complete: a helm, engines, room to stand inside. A thing that size does not drift; it goes where it is pointed.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -2922,7 +2925,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
-        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. A frame that size can carry a body to match it: the Titan is drafted, and a core strong enough to drive it.");
+        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. There is power here to fold the distance between two places. The Jump Drive is drafted, and a core strong enough to stand beside it.");
         add("milestone.void_reclaimer.dyson_tier_4", "Complete Shell");
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
@@ -3532,6 +3535,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
+        add("replicator.void_reclaimer.description.storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow. Four to a batch.");
         add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
@@ -3809,6 +3813,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
+        blockLine("storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow.");
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");

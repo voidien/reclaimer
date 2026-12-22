@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 193 | 139 | 0 | 2 | 6 | 0 | 46 |
+| Blocks | 195 | 141 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (193)
+### Blocks (195)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -371,6 +371,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | placeholder | a dark hull plate with a copper wire laid in a groove across the middle and a lit dot at each end (a placeholder: dark_hull_plating with the wire drawn on) |  |
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
 | storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | placeholder | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL) |  |
+| storage_label | `block/storage_label.png` | 16x16 | no | placeholder | a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL) |  |
+| storage_label_overflow | `block/storage_label_overflow.png` | 16x16 | no | placeholder | the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow (a placeholder drawn by hand with PIL) |  |
 | hull_battery | `block/hull_battery.png` | 16x16 | no | placeholder | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on) |  |
 | jump_drive | `block/jump_drive.png` | 16x16 | no | placeholder | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on) |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
@@ -474,9 +476,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rcs_thruster_particle | `block/rcs_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of rcs_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | a reaction wheel: a square andesite cage with brass corners, a heavy copper-rimmed iron wheel on an upright spindle, a leaning brass gimbal | Change the spec in tools/art/models/specs/block, not the picture. Parts wheel (spins about y through 0,8,0) and ring (rocks about x through 0,8,0; its rest lean is in the file, so turn it 0 to -45) |
 | reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of reaction_wheel_gyroscope | Change the spec in tools/art/models/specs/block, not the picture. |
-| relay | `block/relay.png` | 32x32 | no | made in code (model kit) | a signal mast, dark (lit=false): a squat base with power sockets, a lattice mast, two copper dishes a quarter turn apart, two whips, a beacon | Change the spec in tools/art/models/specs/block, not the picture. Reaches y 20.5, look only |
+| relay | `block/relay.png` | 32x32 | no | made in code (model kit) | a deep-space antenna mast two blocks tall, dark (lit=false): a low foot with power sockets, a thin four-rod boom, a big brass-lipped dish ahead, electronics behind it, a small copper dish looking back, a lamp and two needles on top | Change the spec in tools/art/models/specs/block, not the picture. Reaches y 32, look only |
 | relay_particle | `block/relay_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay | Change the spec in tools/art/models/specs/block, not the picture. |
-| relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the signal mast with its beacon and dish hearts lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the antenna mast with its head lamp and both dish feeds lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |
 | relay_lit_particle | `block/relay_lit_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay_lit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker | `block/solar_tracker.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_particle | `block/solar_tracker_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker | Change the spec in tools/art/models/specs/block, not the picture. |

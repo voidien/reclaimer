@@ -132,6 +132,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HEATER.get());
                 output.accept(ModItems.FABRICATOR.get());
                 output.accept(ModItems.STORAGE_LINK_CABLE.get());
+                output.accept(ModItems.STORAGE_LABEL.get());
                 output.accept(ModItems.DUST_TANK.get());
                 output.accept(ModItems.BLUEPRINT_PRINTER.get());
                 output.accept(ModItems.CARGO_RAILGUN.get());

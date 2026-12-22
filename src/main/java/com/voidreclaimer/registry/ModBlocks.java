@@ -299,6 +299,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLinkCableBlock> STORAGE_LINK_CABLE = BLOCKS.registerBlock("storage_link_cable",
             com.voidreclaimer.fabricator.StorageLinkCableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
+    /** A plate on a container, with a Create filter slot saying what the container is for (storage sorting, the owner's answers of 2026-12-21). */
+    public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLabelBlock> STORAGE_LABEL = BLOCKS.registerBlock("storage_label",
+            com.voidreclaimer.fabricator.StorageLabelBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
     /** Dust held outside any body, which a Fabricator pays jobs from (the owner's answer of 2026-11-14). */
     public static final DeferredBlock<com.voidreclaimer.dust.DustTankBlock> DUST_TANK = BLOCKS.registerBlock("dust_tank",
             com.voidreclaimer.dust.DustTankBlock::new,
