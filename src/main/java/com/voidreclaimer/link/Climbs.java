@@ -11,7 +11,6 @@ import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.motion.ShipHistory;
-import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -148,7 +147,7 @@ public final class Climbs {
         ServerLevel level = player.serverLevel();
         LinkState.Place stood = Links.place(player);
         BodyHeading heading = BodyTurning.of(player);
-        LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), standsAt(player), heading.yaw(), heading.pitch()));
+        LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), Links.standsAt(player), heading.yaw(), heading.pitch()));
         Links.HeldOn leftOn = leftOn(player);
         Links.HeldOn enteredOn = Links.HeldOn.of(shell);
 
@@ -190,7 +189,7 @@ public final class Climbs {
         // One the level won't take yet stays in the outbox, which puts it back once it can.
         put.ifPresentOrElse(host -> {
             Outboxes.settled(left);
-            standAsItWas(host, leftOn);
+            Links.standAsItWas(host, leftOn);
         }, () -> LOGGER.warn("The body {} climbed out of could not be put in the world yet: it stays in the outbox", player.getScoreboardName()));
         shell.discard();
         Links.settle(player);
@@ -198,33 +197,6 @@ public final class Climbs {
         Links.saveNow(player.server);
         Links.tell(new BodySwapEvent.Swapped(player, entered, left));
         return Links.Result.CLIMBED;
-    }
-
-    /**
-     * Where {@code player}'s body stands in the world: for one a ship holds, its feet there by the ship's pose now. Its own place is put
-     * right once a tick, after the ships move, so in between it can be a tick of the deck's travel behind, and the body left would be too.
-     */
-    private static Vec3 standsAt(ServerPlayer player) {
-        Hold hold = Holds.of(player);
-        var ship = hold == null || Holds.isWorld(hold.ship) ? null : Holds.ship(player.level(), hold.ship);
-        return ship == null ? player.position() : ship.logicalPose().transformPosition(hold.feet);
-    }
-
-    /**
-     * The body left, where a ship will hold it ({@link #leftOn}): it goes on with the ship, held on that face, where the hold rule would hold it.
-     * An addon's hold listener that throws counts as one that refuses: logged, and the body is left free there.
-     */
-    private static void standAsItWas(BodyHost host, @Nullable Links.HeldOn on) {
-        Links.movesWithItsShip(host, on);
-        var ship = on == null ? null : Holds.ship(host.level(), on.ship());
-        if (ship == null) {
-            return;
-        }
-        try {
-            Holds.standOn(host, ship, on.up());
-        } catch (RuntimeException e) {
-            LOGGER.error("A hold listener threw as the body {} was left standing on the ship {}", host.getUUID(), on.ship(), e);
-        }
     }
 
     /** Tells {@code player} on the action bar what a climb into {@code shell} did: done, with any dust that had no room, or "Can't:" and why. */

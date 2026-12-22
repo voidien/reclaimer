@@ -312,7 +312,7 @@ public final class Docks {
         long epoch = dock.isPresent() ? Math.max(dock.get().epoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1 : Links.FIRST_EPOCH;
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
         LinkState.Place here = Links.place(player);
-        LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
+        LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), Links.standsAt(player), heading.yaw(), heading.pitch()));
         // The row keeps its place on the list, so the frame keeps its picker number.
         player.setData(ModAttachments.LINK, state.withoutInnermostDock().withOutbox(new LinkState.Outbox(id, epoch, tag, at, false))
                 .withKnown(new LinkState.KnownShell(id, epoch, at, wrecked, false).withRelays(RangeModule.carries(frame))));
@@ -329,9 +329,9 @@ public final class Docks {
                 Links.salvaged(host);
             } else {
                 parkInTheirPlace(player, host);
-                // One not parked there (held as one box, as a Mech is, or with no room to park) goes on with the deck, for the rule to take at rest.
+                // One not parked there (held as one box, as a Mech is, or with no room to park) is held where the two stood, at once.
                 if (Holds.of(host) == null) {
-                    Links.movesWithItsShip(host, heldOn);
+                    Links.standAsItWas(host, heldOn);
                 }
             }
         }, () -> Outboxes.lookAgain(id));
@@ -378,8 +378,8 @@ public final class Docks {
      * issue L76): the same frame and face, pointing the same way in it, going on over the deck as the two went. Before, it was put back free:
      * it stood still in the world while a moving deck went on, and the hold rule took it a tick later at the deck's own speed backwards, so
      * it slid. Before the player wears the docked body, whose hold this is. A frame held as one box (a Mech) is never parked; and where the
-     * frame would not fit there, or an addon's hold listener refuses it or throws, it is put back free still, at the ship's speed there
-     * ({@code Links.movesWithItsShip}).
+     * frame would not fit there, or an addon's hold listener refuses it or throws, it goes on as one held as one box does
+     * ({@code Links.standAsItWas}): held on that face, or free at the ship's speed there, clear of its hull.
      */
     private static void parkInTheirPlace(ServerPlayer player, BodyHost frame) {
         Vec3 spot = Holds.parkSpotFor(player, Bodies.view(frame));
