@@ -25,8 +25,11 @@ public final class RepairBayLines {
 
     private RepairBayLines() {}
 
-    /** The status strip's mark: ✓ formed and holding or ready, ▲ crowded or part not loaded, a dim ■ let go, a red ■ not formed. */
+    /** The status strip's mark: ✓ formed and holding or ready, ▲ crowded, one inside too fast or part not loaded, a dim ■ let go, a red ■ not formed. */
     public static StatusStrip.State state(RepairBayView view) {
+        if (view.tooFast()) {
+            return StatusStrip.WARNING;
+        }
         return switch (view.status()) {
             case FORMED, HOLDING, WORKING, DONE -> StatusStrip.RUNNING;
             case CROWDED, UNLOADED, SHORT -> StatusStrip.WARNING;
@@ -37,7 +40,7 @@ public final class RepairBayLines {
 
     /** The status strip's word. */
     public static Component word(RepairBayView view) {
-        return Component.translatable(KEY + "strip." + name(view.status()));
+        return Component.translatable(KEY + "strip." + (view.tooFast() ? "too_fast" : name(view.status())));
     }
 
     /** The FRAME pane's two lines. */
@@ -76,7 +79,8 @@ public final class RepairBayLines {
                                 : Component.translatable(KEY + "vessel.copy", copy), Kit.TEXT), how);
             }
             case DONE -> List.of(new Line(Component.translatable(KEY + "vessel.done"), Kit.OK), dim("vessel.let_go_how"));
-            case FORMED -> List.of(new Line(Component.translatable(KEY + "vessel.none"), Kit.TEXT), dim("vessel.none_how"));
+            case FORMED -> view.tooFast() ? List.of(new Line(Component.translatable(KEY + "vessel.too_fast"), Kit.CAUTION), dim("vessel.too_fast_how"))
+                    : List.of(new Line(Component.translatable(KEY + "vessel.none"), Kit.TEXT), dim("vessel.none_how"));
             case CROWDED -> List.of(new Line(Component.translatable(KEY + "vessel.crowded", view.inside()), Kit.CAUTION), dim("vessel.crowded_how"));
             case LET_GO -> List.of(new Line(Component.translatable(KEY + "vessel.let_go"), Kit.TEXT), dim("vessel.let_go_how"));
             // Kept formed while part of the frame is not loaded, but it holds nothing until it can look again.

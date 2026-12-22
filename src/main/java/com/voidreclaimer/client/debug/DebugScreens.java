@@ -170,6 +170,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             new State("done", "repairs done: the vessel let go, free to fly out",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.DONE, null, 1, bayWork(412, 1093, 0, null))),
                             new State("formed", "formed with no vessel inside: how to have one held", mc -> repairBay(mc, RepairBayBlockEntity.Status.FORMED, null, 0, bayWork(0, 0, 0, null))),
+                            new State("too_fast", "a vessel inside moves too fast to be held: slow it down, in amber", mc -> repairBay(mc, RepairBayBlockEntity.Status.FORMED, null, 1, bayWork(0, 0, 0, null))),
                             new State("crowded", "three vessels inside: it holds none, in amber", mc -> repairBay(mc, RepairBayBlockEntity.Status.CROWDED, null, 3, bayWork(0, 0, 0, null))),
                             new State("let_go", "the vessel inside let go by its pilot's thrust", mc -> repairBay(mc, RepairBayBlockEntity.Status.LET_GO, null, 1, bayWork(0, 0, 0, null))),
                             new State("gap", "not formed: a gap ten million blocks out, its place whole in red, and how to close it",
