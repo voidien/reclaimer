@@ -98,7 +98,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 168 | 23 | 0 | 80 | 5 | 0 | 60 |
 | Missing module models | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
-| Entity and block models (GeckoLib) | 9 | 2 | 0 | 0 | 0 | 6 | 1 |
+| Entity and block models (GeckoLib) | 9 | 1 | 0 | 0 | 0 | 6 | 2 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (77)
@@ -671,7 +671,7 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
 | starship (entity) | `entity/starship.png` | 256x472 tex | no | placeholder | Test Starship: a placeholder for checking RD models in game; boxy Minecraft-style model | Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship"). Promote with --promote-as entity/starship. Animations: ignite_prep, gear_cycle. |
-| spire_tower (entity) | `entity/spire_tower.png` | 64x64 tex | no | placeholder | tall terraforming spire: heavy base, ribbed column, glowing green emitter top; boxy Minecraft-style model | Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall. Promote with --promote-as entity/spire_tower. Animations: idle. |
+| spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |
 
 ### Future phases (13)
