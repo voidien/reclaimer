@@ -3301,6 +3301,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DIVER_ARM.get(), "Diver Arm");
         add(ModItems.DIVER_LEG.get(), "Diver Leg");
         add(ModItems.DIVER_TANK.get(), "Diver Tank");
+        add(ModItems.RUNNER_PACK.get(), "Runner");
+        runner();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3594,6 +3596,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_leg", "A Diver's leg. Fit two, and it flies steadier.");
         add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
+        add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
@@ -3792,5 +3795,45 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
         blockLine("matter_extractor", "The heart of a 3 x 3 x 3 casing of frame blocks, in the middle of its near face: sneak-use to form it. Runs on Forge Energy.");
         blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
+    }
+
+    /** The Runner, the Diver's first pack: its screen, its item, and what it says when its bot can't fly. */
+    private void runner() {
+        add("body.void_reclaimer.runner.open", "Set filters");
+        add("screen.void_reclaimer.runner.bring", "Bring");
+        add("screen.void_reclaimer.runner.bring.hint", "Keeps you at one stack of each item this lets through, fetched from home. Takes one item or a filter.");
+        add("screen.void_reclaimer.runner.send_home", "Send home");
+        add("screen.void_reclaimer.runner.send_home.hint", "Flies each item this lets through home, a stack a trip. Never from your hotbar. Takes one item or a filter.");
+        add("screen.void_reclaimer.runner.nothing", "Nothing");
+        add("screen.void_reclaimer.runner.empty_hooks", "Its hooks are empty.");
+        add("screen.void_reclaimer.runner.state.out", "On its way home");
+        add("screen.void_reclaimer.runner.state.back", "On its way back");
+        add("screen.void_reclaimer.runner.state.full", "Holding a stack");
+        add("screen.void_reclaimer.runner.state.waiting", "Waiting");
+        add("screen.void_reclaimer.runner.state.not_set", "Not set");
+        add("screen.void_reclaimer.runner.state.stopped", "Stopped");
+        add("tooltip.void_reclaimer.runner.no_home", "No home. Sneak-use a Fabricator to set it.");
+        add("tooltip.void_reclaimer.runner.home", "Home: %s %s %s");
+        add("tooltip.void_reclaimer.runner.bring", "Brings: %s");
+        add("tooltip.void_reclaimer.runner.send_home", "Sends home: %s");
+        add("tooltip.void_reclaimer.runner.carries", "Carries %s %s");
+        add("hud.void_reclaimer.runner.home", "Runner home");
+        add("message.void_reclaimer.runner.home_set", "Runner home set: %s %s %s. Fit the pack to a Diver's back.");
+        add("message.void_reclaimer.runner.not_a_home", "A Runner's home is a Fabricator.");
+        add("message.void_reclaimer.runner.says", "Runner: %s");
+        add("message.void_reclaimer.runner.idle", "Nothing to bring or send home.");
+        add("message.void_reclaimer.runner.no_filters", "Set what it brings or sends home.");
+        add("message.void_reclaimer.runner.no_home", "No home. Take the pack off and sneak-use a Fabricator with it.");
+        add("message.void_reclaimer.runner.other_dimension", "Its home is in another dimension.");
+        add("message.void_reclaimer.runner.home_far", "Its home is more than %s blocks away.");
+        add("message.void_reclaimer.runner.home_not_loaded", "Its home is not loaded.");
+        add("message.void_reclaimer.runner.home_gone", "The Fabricator at its home is gone.");
+        add("message.void_reclaimer.runner.home_too_fast", "The vessel its home is on moves too fast.");
+        add("message.void_reclaimer.runner.no_storage_home", "No storage at the Fabricator it calls home.");
+        add("message.void_reclaimer.runner.no_place_home", "No container at home takes what it would send.");
+        add("message.void_reclaimer.runner.no_room_home", "No room left at home for what it would send.");
+        add("message.void_reclaimer.runner.no_room_body", "No room in your inventory.");
+        add("message.void_reclaimer.runner.no_power", "Not enough energy for a trip.");
+        add("message.void_reclaimer.runner.ready", "Ready.");
     }
 }

@@ -68,7 +68,7 @@ function rig(src, tier) {
     when_empty: { pack: ["wheel", "line0"] },                          // the hatch's wheel and the cut air line, with no pack on
     // A pack is a section with a model of its own. Its origin is the middle of its back plate, on the hatch's face (the page's z 5.8, y 11.8), and it stands
     // out behind, to its own +Z, at the page's own size.
-    section_places: { pack: at("pack", [0, 11.8, 5.8], 1, 180) },
+    section_places: { pack: { ...at("pack", [0, 11.8, 5.8], 1, 180), ...(tier === 2 && { look: "_mk2" }) } },   // the clean pack on the clean body
     mounts,
     layers: { tool_arms: { module_work: "swing_tool_arms" } },
     poses: { idle: "idle", idle_long: "idle_long", thrust: "thrust", brake: "brake", low_power: "low_power", back: "back", strafe_left: "strafe_left", strafe_right: "strafe_right", walk: "walk", run: "run" },

@@ -1,6 +1,9 @@
 package com.voidreclaimer.gametest.replicator;
 
 import com.simibubi.create.AllItems;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.fabricator.StorageLabelBlock;
@@ -177,6 +180,10 @@ public final class StorageLabelGameTests {
                 StorageLabelBlockEntity label = (StorageLabelBlockEntity) level.getBlockEntity(pos);
                 BlockHitResult corner = new BlockHitResult(new Vec3(pos.getX() + 0.125, pos.getY() + 0.1, pos.getZ() + 0.9), Direction.EAST, pos, false);
                 BlockHitResult middle = new BlockHitResult(new Vec3(pos.getX() + 0.125, pos.getY() + 0.5, pos.getZ() + 0.5), Direction.EAST, pos, false);
+                var slot = BlockEntityBehaviour.get(label, FilteringBehaviour.TYPE);
+                ((ValueBoxTransform.Sided) slot.getSlotPositioning()).fromSide(Direction.EAST);
+                helper.assertTrue(slot.testHit(middle.getLocation()) && !slot.testHit(corner.getLocation()),
+                        "Create's slot, which hides the goggles, should be the middle of the plate alone");
 
                 ItemStack left = click(player, level, new ItemStack(Items.IRON_INGOT, 3), corner);
                 helper.assertTrue(label.filter().is(Items.IRON_INGOT) && !label.holdsFilterItem() && left.getCount() == 3,
@@ -186,13 +193,13 @@ public final class StorageLabelGameTests {
                         "clicked with a List Filter it shows " + label.filter() + " and the hand holds " + left);
 
                 for (boolean overflow : new boolean[] {true, false, true}) {
-                    click(player, level, new ItemStack(AllItems.WRENCH.get()), middle);
+                    click(player, level, new ItemStack(AllItems.WRENCH.get()), overflow ? corner : middle);
                     helper.assertTrue(label.overflow() == overflow && level.getBlockState(pos).getValue(StorageLabelBlock.OVERFLOW) == overflow
                             && isListFilter(label.filter()) && level.getBlockState(pos).getValue(StorageLabelBlock.FACING) == Direction.EAST,
                             "a wrench should leave overflow " + overflow + ": " + level.getBlockState(pos) + ", filter " + label.filter());
                 }
                 player.getInventory().clearContent();
-                click(player, level, ItemStack.EMPTY, middle);
+                click(player, level, ItemStack.EMPTY, corner);
                 helper.assertTrue(label.filter().isEmpty() && player.getInventory().countItem(AllItems.FILTER.get()) == 1,
                         "an empty hand should take the List Filter out: it shows " + label.filter() + ", the pockets hold " + player.getInventory().countItem(AllItems.FILTER.get()));
 

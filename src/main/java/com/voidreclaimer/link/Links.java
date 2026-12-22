@@ -1337,6 +1337,18 @@ public final class Links {
     /** Writes every player's file now, and singleplayer's owner in level.dat too: for a change to a link that must outlive a crash. */
     public static void saveNow(MinecraftServer server) {
         server.getPlayerList().saveAll();
+        saveHost(server);
+    }
+
+    /** As {@link #saveNow(MinecraftServer)} for {@code player} alone: for a change that comes often and is in nobody else's file. */
+    public static void saveNow(ServerPlayer player) {
+        ((com.voidreclaimer.mixin.PlayerListSaveInvoker) player.server.getPlayerList()).void_reclaimer$save(player);
+        if (player.server.isSingleplayerOwner(player.getGameProfile())) {
+            saveHost(player.server);
+        }
+    }
+
+    private static void saveHost(MinecraftServer server) {
         // Singleplayer loads its owner from level.dat, which only an autosave or a quit writes, not the player file.
         CompoundTag host = server.getPlayerList().getSingleplayerData();
         if (host != null) {

@@ -389,6 +389,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "diver_arm", ModItems.DIVER_ARM.get(), 1, DustCost.of(8, 4, 1, 2), 15, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "diver_leg", ModItems.DIVER_LEG.get(), 1, DustCost.of(8, 4, 2, 2), 15, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "diver_tank", ModItems.DIVER_TANK.get(), 1, DustCost.of(8, 3, 1, 1), 15, parts, Milestones.FIRST_STRUCTURE);
+        // The Runner: a cradle at a tank's price, and a bot at two Rotor Arms, a Tool Claw and a Sensor Dome, with a circuit to steer it.
+        replicator(output, "runner_pack", ModItems.RUNNER_PACK.get(), 1, DustCost.of(27, 14, 1, 1), Take.none().circuits(1), 45, parts, Milestones.FIRST_STRUCTURE);
 
         // Mech sections: a whole Mech costs about what the Mech frame did.
         replicator(output, "mech_torso", ModItems.MECH_TORSO.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().motors(1).circuits(1).plates(2), 120, parts, Milestones.EXPANSION);
