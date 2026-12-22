@@ -1,5 +1,6 @@
 package com.voidreclaimer.body.runner;
 
+import com.voidreclaimer.fabricator.StorageRefusal;
 import java.util.Locale;
 
 /** Why a Runner's bot is in its cradle, as its screen says it. Fixed by design: the rules a trip goes by. */
@@ -17,7 +18,9 @@ public enum RunnerStatus {
     HOME_GONE(true),
     /** Its home is on a ship faster than a Helper Drone follows. */
     HOME_TOO_FAST(true),
-    /** The storage has no place for what it would take there. */
+    /** The storage will not have what it would take there: no container, none for the item, or none with room, as {@link StorageRefusal} tells them. */
+    NO_STORAGE_HOME(true),
+    NO_PLACE_HOME(true),
     NO_ROOM_HOME(true),
     /** The inventory has no room for what it would fetch, or has fetched. */
     NO_ROOM_BODY(true),
@@ -34,6 +37,15 @@ public enum RunnerStatus {
     /** Whether it wants to work and can't: said once on the action bar, when it begins. */
     public boolean blocked() {
         return blocked;
+    }
+
+    /** What keeps the bot from taking a stack to a storage that refuses it for {@code why}. */
+    static RunnerStatus of(StorageRefusal why) {
+        return switch (why) {
+            case NO_STORAGE -> NO_STORAGE_HOME;
+            case NO_PLACE -> NO_PLACE_HOME;
+            case FULL, NONE -> NO_ROOM_HOME;
+        };
     }
 
     public String key() {

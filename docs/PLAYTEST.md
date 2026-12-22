@@ -53,14 +53,14 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 - [ ] **Salvage Tool** breaks Scaffold, Tether Anchor and Backup Core with no drop and refunds dust.
 - [ ] **Tether Anchor**: right-click to clip; you drift up to 16 blocks then get pulled back. Hold **G** to recall (long hold teleports for 25 energy, 60 s cooldown).
 - [ ] **Backup Core** (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; the "WRECK n b" marker points at your items once the HUD Link is installed. Two dust kinds reach **Diversified** (Solar Core, Electrolyzer, Spinner, Cloud Siphon).
-- [ ] **First Structure** opens the Diver: make its suit, helmet, two arms, two legs and two tanks, swap the suit for the Drone Hull on the core you have; the old Drone stays beside you as a shell.
+- [ ] **First Structure** opens the **Remote Shell: Diver** (140 Metallic, which a new Drone holds): use it, fly up to the Diver it sets down and right-click it to climb in. The Drone stays parked. A Diver Suit offered to the Drone's core socket is refused and says so.
 - **Skip:** `milestone grant @s void_reclaimer:first_structure` and `diversified`, then `body preset @s diver`.
 
 ## 5. Asteroids and the Mech
 - [ ] `asteroid locate`, fly there. Rock can't be broken by hand or any other tool.
 - [ ] **Mechanical Drill** (tool module) breaks it, drops nothing and refunds dust of the rock's kind; **Matter Harvester** drops the block. Both cost energy and stop in low power.
 - [ ] Fill any one dust kind to its cap: **Expansion** unlocks the Mech parts, Core Mk II, Storage Mk II, Thruster Mk II.
-- [ ] Mech Core Kit (torso, pelvis, head); install the core torso and see the layout change; limbs are single parts.
+- [ ] **Remote Shell: Mech** (215 Metallic: fit a Storage Mk I first): use it, fly up to the Mech it sets down and right-click it to climb in. The Drone stays parked. A Mech Torso offered to the Drone's core socket on the Body tab is refused and says so.
 - **Skip:** `milestone grant @s void_reclaimer:expansion`, then `body preset @s mech`.
 
 ## 6. Nebula materials (Create)
@@ -92,7 +92,7 @@ The Launch Complex replaced the Mass Driver on 2026-12-09 (`docs/design/plans.md
 - **Skip:** `/void_reclaimer dyson set satellites 60`, `... trusses 50`, `... trusses 2000`.
 
 ## 9. Starship and bigger bodies
-- [ ] **Starship** milestone: hold the four chain items. Unlocks Core Mk III, the five Colossus pieces and the Colossus Core Kit.
+- [ ] **Starship** milestone: hold the four chain items. Unlocks Core Mk III, the five Colossus pieces and the Colossus Core Kit; the Colossus itself is its Remote Shell.
 - [ ] A Colossus needs a Core Mk III. Note: very expensive parts exceed the base dust cap, so build storage pods first (`dust set` is clamped to your capacity).
 - [ ] Look at each body in third person (use a lit room; the `full` presets show every module): Drone (gyroscope), Mech, Colossus. Camera distance grows with the body.
 - **Skip:** `milestone grant @s void_reclaimer:starship`, then `body preset @s colossus full`.

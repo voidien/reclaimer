@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.RunnerTripEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.runner.RunnerFilters;
 import com.voidreclaimer.body.runner.RunnerMenu;
 import com.voidreclaimer.body.runner.RunnerStatus;
@@ -17,6 +18,9 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.Climbs;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
@@ -173,9 +177,13 @@ public final class RunnerGameTests {
             GameTestSequence steps = helper.startSequence();
             rig.during(steps, 90, () -> rig.trip() == null, () -> "it left for a full storage");
             steps.thenExecute(() -> {
-                helper.assertTrue(Runners.status(rig.player) == RunnerStatus.NO_ROOM_HOME, "it says " + Runners.status(rig.player));
-                rig.east().setItem(4, ItemStack.EMPTY);
-                rig.watch(Items.AIR);
+                helper.assertTrue(Runners.status(rig.player) == RunnerStatus.NO_PLACE_HOME, "among stone it says " + Runners.status(rig.player));
+                rig.east().setItem(4, new ItemStack(Items.COBBLESTONE, 64));
+                rig.watch(Items.COBBLESTONE);
+            });
+            rig.during(steps, 60, () -> rig.trip() == null, () -> "it left for a full barrel of cobblestone");
+            steps.thenExecute(() -> {
+                helper.assertTrue(Runners.status(rig.player) == RunnerStatus.NO_ROOM_HOME, "with its place full it says " + Runners.status(rig.player));
                 rig.east().setItem(4, new ItemStack(Items.COBBLESTONE, 54));
                 rig.watch(Items.COBBLESTONE);
             });
@@ -333,8 +341,7 @@ public final class RunnerGameTests {
                 UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
                 helper.assertTrue(id != null && rig.level.getEntity(id) instanceof BodyHost, "no wreck");
                 BodyHost wreck = (BodyHost) rig.level.getEntity(id);
-                int rows = wreck.items().stream().map(tag -> ItemStack.parseOptional(rig.level.registryAccess(), (net.minecraft.nbt.CompoundTag) tag))
-                        .filter(stack -> stack.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+                int rows = held(wreck, Items.COBBLESTONE);
                 RunnerTrip left = Runners.trip(Bodies.data(wreck).section(RunnerRig.BACK));
                 boolean pack = Bodies.data(wreck).section(RunnerRig.BACK).is(ModItems.RUNNER_PACK.get());
                 int kept = player.getInventory().countItem(Items.COBBLESTONE);
@@ -343,6 +350,45 @@ public final class RunnerGameTests {
             });
             rig.done(steps);
         });
+    }
+
+    /** A body climbed out of on the way keeps its stack, in its rows: neither the pack nor the player takes it along. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBodyClimbedOutOfKeepsWhatTheBotCarried(GameTestHelper helper) {
+        BlockPos home = new BlockPos(1_717_680, 80, 8);
+        TestAreas.inEntityTickingArea(helper, home, 5, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, home.getX() + 0.5, home.getY(), home.getZ() + 9.0);
+            RunnerRig rig = RunnerRig.of(helper, player, home).build();
+            player.getInventory().items.set(10, new ItemStack(Items.COBBLESTONE, 64));
+            rig.filters(NOTHING, of(Items.COBBLESTONE));
+            rig.watch(Items.COBBLESTONE);
+            GameTestSequence steps = helper.startSequence();
+            rig.until(steps, () -> rig.on(RunnerTrip.Leg.OUT), () -> "the bot never left");
+            steps.thenExecute(() -> {
+                BodyHost drone = BodyHost.spawn(rig.level, player.position().add(1.5, 0, 0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+                drone.setOldPosAndRot();
+                Links.Result climbed = Climbs.climb(player, drone);
+                BodyHost left = rig.level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8), host -> !host.isRemoved()
+                        && Bodies.data(host).section(RunnerRig.BACK).is(ModItems.RUNNER_PACK.get())).stream().findFirst().orElse(null);
+                int rows = left == null ? -1 : held(left, Items.COBBLESTONE);
+                RunnerTrip trip = left == null ? null : Runners.trip(Bodies.data(left).section(RunnerRig.BACK));
+                int kept = player.getInventory().countItem(Items.COBBLESTONE);
+                rig.level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(16)).forEach(BodyHost::discard);
+                helper.assertTrue(rows == 64 && kept == 0 && trip == null, "climbed: " + climbed + ", the body left holds " + rows
+                        + " (-1: no such body), the player " + kept + ", its trip " + trip);
+            });
+            rig.done(steps);
+        });
+    }
+
+    /** How many of {@code item} are in the rows of a body nobody is in. */
+    private static int held(BodyHost host, net.minecraft.world.item.Item item) {
+        int count = 0;
+        for (int i = 0; i < host.items().size(); i++) {
+            ItemStack stack = ItemStack.parseOptional(host.registryAccess(), host.items().getCompound(i));
+            count += stack.is(item) ? stack.getCount() : 0;
+        }
+        return count;
     }
 
     /** A home whose chunk is not loaded is not flown to, and looking for it loads nothing. */
@@ -513,7 +559,7 @@ public final class RunnerGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, home.getX() + 0.5, home.getY(), home.getZ() + 3.0);
             ServerLevel level = player.serverLevel();
             player.getInventory().clearContent();
-            Bodies.store(player, Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER));
             ItemStack pack = new ItemStack(ModItems.RUNNER_PACK.get());
             RunnerTrip held = new RunnerTrip(RunnerTrip.Leg.HELD, new ItemStack(Items.TORCH, 20), level.dimension(), home, Vec3.atCenterOf(home), 0, 0);
             pack.set(ModDataComponents.RUNNER_TRIP.get(), held);

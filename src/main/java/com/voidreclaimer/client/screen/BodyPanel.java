@@ -922,7 +922,9 @@ final class BodyPanel {
         if (section == null || socket == null) {
             return false;
         }
-        return socketId.equals(view.chassis().coreSocket()) ? section.isCore() : socket.accepts(section.socketType());
+        // Not another frame's core section: the body would refuse it (BodyRules.otherFrame).
+        return socketId.equals(view.chassis().coreSocket()) ? section.isCore() && !BodyRules.otherFrame(view, section)
+                : socket.accepts(section.socketType());
     }
 
     /** The first Body Blueprint with a saved design in the inventory, or null. */

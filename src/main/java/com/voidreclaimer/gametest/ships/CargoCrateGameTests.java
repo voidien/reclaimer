@@ -112,7 +112,7 @@ public final class CargoCrateGameTests {
         });
     }
 
-    /** An empty hand with a tool active fires the tool, unless what it points at wants a hand: a crate always does, a wreck too, and a shell only for scrapping. */
+    /** An empty hand with a tool active fires the tool, unless what it points at wants a hand: a crate always does, a wreck and a shell too. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateAndAWreckGetAHand(GameTestHelper helper) {
         BlockPos at = new BlockPos(214_000, 300, 8);
@@ -123,7 +123,7 @@ public final class CargoCrateGameTests {
                 var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
                 helper.assertTrue(crate.usedByHand(player), "a crate doesn't want a hand");
                 var shell = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(at), com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.data(player), player.getUUID());
-                helper.assertFalse(shell.usedByHand(player), "a right-click on a shell doesn't reach the tool");
+                helper.assertTrue(shell.usedByHand(player), "a right-click on a shell doesn't reach it, to climb in");
                 player.setShiftKeyDown(true);
                 helper.assertTrue(shell.usedByHand(player), "a shell can't be scrapped");
                 player.setShiftKeyDown(false);

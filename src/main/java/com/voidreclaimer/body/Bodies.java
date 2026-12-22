@@ -125,6 +125,14 @@ public final class Bodies {
     }
 
     /**
+     * Whether a Remote Shell of {@code chassis} unfolds into a body: it declares a basic one, or is built in ({@code RemoteShellItem.bodyOf}
+     * reads the same two). A datapack's chassis without one has no shell to climb into.
+     */
+    static boolean hasShell(ResourceKey<Chassis> key, Chassis chassis) {
+        return chassis.basicBody().isPresent() || BuiltinBodies.CHASSIS.containsKey(key);
+    }
+
+    /**
      * The basic body {@code chassis} declares in its data ({@link Chassis.BasicBody}), with a Mk I thruster and storage pod on every
      * mount that takes one, as {@link #preset(ResourceKey)} gives a built-in chassis; null if it declares none.
      */
@@ -334,6 +342,19 @@ public final class Bodies {
     }
 
     /**
+     * Whether nobody can say what {@code body} is any more: it has no core section the game can read, or one of a chassis that has gone with
+     * its mod or datapack. {@link #chassis} reads it as a Drone, so that it loads, but it is not one: it is never fitted to that layout, and
+     * its player goes on in another body ({@code link.GoneBodies}).
+     */
+    public static boolean coreGone(RegistryAccess access, BodyData body) {
+        SectionStats core = Parts.section(body.core());
+        if (core == null || !core.isCore()) {
+            return true;
+        }
+        return core.chassis().filter(key -> !key.equals(BuiltinBodies.DRONE) && layouts(access).apply(key) == null).isPresent();
+    }
+
+    /**
      * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular
      * body).
      */
@@ -432,24 +453,10 @@ public final class Bodies {
         com.voidreclaimer.body.runner.Runners.settle(player);
         view = view(player);
         BodyRules.Change change = BodyRules.installSection(view, socket, source.copyWithCount(1));
-        // The Mech step: the old Drone stays beside the player as a shell of its own parts, issued ones and all, not loose parts.
-        BodyData oldDrone = null;
-        if (leavesTheDrone(player, view, socket, change.body())) {
-            BodyRules.Change left = BodyRules.leftBehind(view.data(), view.chassis(), change.body());
-            oldDrone = left.body();
-            change = new BodyRules.Change(change.body(), left.returned());
-        }
         // The names first: giving a stack back moves it into the inventory and leaves this one empty, and an empty stack reads as Air.
         List<ItemStack> modules = BodyRules.modulesAmong(change.returned());
         List<Component> names = BodyRules.namesGrouped(modules.stream().map(ItemStack::getHoverName).toList());
         BodyRules.Check done = commit(player, change, source, inventorySlot);
-        if (done == BodyRules.Check.OK && oldDrone != null) {
-            com.voidreclaimer.link.BodyHost.shellAhead(player, oldDrone);
-            // The Replicator's screen hides the shell as it appears: say it is there, with what it keeps and how to get it back.
-            List<Component> kept = BodyRules.namesGrouped(oldDrone.modules().values().stream().filter(stack -> !stack.isEmpty())
-                    .map(ItemStack::getHoverName).toList());
-            sayNamed(player, BodyRules.droneShellLeftKey(kept.size()), kept);
-        }
         String line = done == BodyRules.Check.OK ? BodyRules.modulesReturnedKey(names.size()) : null;
         if (line != null) {
             sayNamed(player, line, names);
@@ -463,20 +470,6 @@ public final class Bodies {
      */
     private static void sayNamed(ServerPlayer player, String key, List<Component> names) {
         player.displayClientMessage(Component.translatable(key, BodyRules.namedLineArgs(names)).withStyle(ChatFormatting.GRAY), false);
-    }
-
-    /**
-     * Whether a core section into {@code socket} takes the player's main body from a Drone to a bigger size class, which leaves the old
-     * Drone as a shell ({@link BodyRules#leftBehind}). Not in a shell, which keeps the parts that come off as before.
-     */
-    private static boolean leavesTheDrone(ServerPlayer player, BodyView view, String socket, BodyData next) {
-        if (!socket.equals(view.chassis().coreSocket()) || !BuiltinBodies.DRONE_SIZE.equals(view.chassis().sizeClass())
-                || IssuedParts.inShell(player) || view.data().docked() != null) {
-            return false;
-        }
-        SizeClass from = view.sizes().apply(view.chassis().sizeClass());
-        SizeClass to = view.sizes().apply(chassis(player.registryAccess(), next).sizeClass());
-        return from != null && to != null && to.rank() > from.rank();
     }
 
     /** Takes a section (and the modules on it) off the body into the inventory. */
@@ -650,6 +643,11 @@ public final class Bodies {
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             BodyData body = data(player);
+            if (coreGone(player.registryAccess(), body)) {
+                // Fitted to the Drone it is read as, it would come apart. It is left behind whole instead (link.GoneBodies).
+                apply(player);
+                return;
+            }
             BodyRules.Change normalized = BodyRules.normalize(body, chassis(player.registryAccess(), body));
             if (!normalized.returned().isEmpty()) {
                 store(player, normalized.body().plusPending(normalized.returned()));

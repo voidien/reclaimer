@@ -15,7 +15,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 /**
- * A refused part says what to do next (first-hour pass, 2026-11-21: a Mech Torso offered on a Drone's Core Mk I said only "The core can't run
+ * A refused part says what to do next (first-hour pass, 2026-11-21: a tier 2 part offered on a Core Mk I said only "The core can't run
  * a part of that tier", with nothing of the stronger core it waited for).
  */
 class BodyRefusalWordsTest {
@@ -38,8 +38,8 @@ class BodyRefusalWordsTest {
     }
 
     /**
-     * A new frame's swap sends the old sections' modules back, and says which (the replay of 2026-11-24: a Drone made a Mech read "Accel 0.000"
-     * with no word that its thruster, sensor and tool had come off; the owner's answer names them): no line for none, a line with a place for
+     * A section swap sends back the modules the new one has no mount for, and says which (the replay of 2026-11-24, when a core section still
+     * made a Drone a Mech: it read "Accel 0.000" with no word of what had come off; the owner's answer names them): no line for none, a line with a place for
      * each name up to three, and for more three names and the count of the rest.
      */
     @Test
@@ -54,14 +54,8 @@ class BodyRefusalWordsTest {
             assertTrue(line.contains("returned: fit " + (modules == 1 ? "it once its section is" : "them once their sections are") + " in"),
                     "the line says what to do with them: " + line);
         }
-        assertTrue(lang.get("codex.void_reclaimer.body.text").getAsString().contains("come off with their modules"), "the Codex says the same");
     }
 
-    /**
-     * The Mech step leaves the old Drone as a Remote Shell with its modules on it, and says so (the playthrough of 2026-12-20: the swap is
-     * made in the Replicator, whose screen hid the shell, and the Drone's sensor and tools seemed lost). With none on it the line only says
-     * the shell is there; with some it names them as the returned line does, and says the way back: scrap the shell, then use its wreck.
-     */
     /** A swap line names a module once, with how many there are: a full Drone's shell read "Thruster Mk I, Thruster Mk I and 4 more". */
     @Test
     void aSwapLineNamesEachModuleOnceWithItsCount() throws IOException {
@@ -85,24 +79,39 @@ class BodyRefusalWordsTest {
         assertEquals(3, BodyRules.namedLineArgs(six.subList(0, 3)).length, "three names, no count");
     }
 
+    /** Another frame's core section is refused, and the line names the way to that body: its Remote Shell, set down and climbed into. */
     @Test
-    void theMechStepSaysTheOldDroneKeepsItsModulesAndHowToGetThem() throws IOException {
+    void anotherBodysFrameSaysToBuildItsShellAndClimbIn() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
-        String bare = lang.get(BodyRules.droneShellLeftKey(0)).getAsString();
-        assertEquals("My old Drone stays here as a Remote Shell.", bare, "a shell with no modules has nothing to take back");
-        for (int modules = 1; modules <= 6; modules++) {
-            String key = BodyRules.droneShellLeftKey(modules);
-            assertTrue(lang.has(key), modules + " modules: no line " + key);
-            String line = lang.get(key).getAsString();
-            int places = line.split("%s", -1).length - 1;
-            int named = Math.min(modules, BodyRules.MODULES_NAMED);
-            assertEquals(named + (modules > named ? 1 : 0), places, modules + " modules: " + line);
-            assertTrue(line.startsWith("My old Drone stays here as a Remote Shell, with its "), "the line says where the modules are: " + line);
-            assertTrue(line.endsWith("Sneak and use it to scrap it, then use the wreck to take " + (modules == 1 ? "it." : "them.")),
-                    "the line says how to get them back: " + line);
+        String line = lang.get(BodyRules.messageKey(BodyRules.Check.OTHER_FRAME)).getAsString();
+        assertTrue(line.contains("Remote Shell") && line.contains("set it down") && line.contains("climb in"), "the refusal names every step: " + line);
+        String design = lang.get("message.void_reclaimer.blueprint.other_frame").getAsString();
+        assertTrue(design.contains("%1$s") && design.contains("Climb into"), "a design of another frame says what it is and the way on: " + design);
+        String codex = lang.get("codex.void_reclaimer.body.text").getAsString();
+        assertTrue(codex.contains("stays the frame it was built on") && codex.contains("Remote Shell"), "the Codex says the same: " + codex);
+        for (String size : List.of("drone", "diver", "mech", "colossus")) {
+            String shell = lang.get("replicator.void_reclaimer.description." + size + "_shell_parts").getAsString();
+            assertTrue(shell.contains("climb in"), "the shell's design says it can be worn: " + shell);
         }
-        assertEquals(BodyRules.droneShellLeftKey(4), BodyRules.droneShellLeftKey(9), "past three, one line counts the rest");
-        assertTrue(lang.get("message.void_reclaimer.shell.scrapped").getAsString().contains("stay in the wreck"),
-                "scrapping keeps the modules in the wreck, as the line says");
+    }
+
+    /** No line tells the player to fit a core section to become another body: that was the way before the shells were (2026-12-22). */
+    @Test
+    void noLineSaysACoreSectionMakesAnotherBody() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String key : lang.keySet()) {
+            String line = lang.get(key).getAsString();
+            for (String old : List.of("makes the body a", "to become a Diver", "to become a Mech", "to become a Colossus", "Swap it for the", "Swap its torso", "takes over the parts", "old Drone stays")) {
+                assertTrue(!line.contains(old), key + " still tells of the swap: " + line);
+            }
+        }
+        for (String part : List.of("drone_hull", "diver_suit", "mech_torso", "colossus_torso")) {
+            String tip = lang.get("item.void_reclaimer." + part + ".tooltip").getAsString();
+            assertTrue(tip.contains("Fits only a "), part + " says which body it fits: " + tip);
+        }
+        for (String kit : List.of("mech", "colossus")) {
+            String text = lang.get("replicator.void_reclaimer.description." + kit + "_core_kit").getAsString();
+            assertTrue(text.startsWith("Spares for a ") && text.contains("make its Remote Shell"), "the kit says it is spares, and how the body is got: " + text);
+        }
     }
 }

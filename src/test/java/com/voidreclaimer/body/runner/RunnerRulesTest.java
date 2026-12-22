@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.fabricator.StorageRefusal;
 import java.util.EnumSet;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,14 @@ class RunnerRulesTest {
                 EnumSet.copyOf(java.util.Arrays.stream(RunnerStatus.values()).filter(status -> !status.blocked()).toList()));
         assertEquals(RunnerStatus.IDLE, RunnerStatus.of(99), "a value of a later version");
         assertEquals(RunnerStatus.NO_POWER, RunnerStatus.of(RunnerStatus.NO_POWER.ordinal()));
+    }
+
+    /** The storage's own reasons, so the Runner and the Fabricator's screen never tell two stories. */
+    @Test
+    void aStorageThatRefusesIsToldApartAsItTellsIt() {
+        assertEquals(RunnerStatus.NO_STORAGE_HOME, RunnerStatus.of(StorageRefusal.NO_STORAGE));
+        assertEquals(RunnerStatus.NO_PLACE_HOME, RunnerStatus.of(StorageRefusal.NO_PLACE));
+        assertEquals(RunnerStatus.NO_ROOM_HOME, RunnerStatus.of(StorageRefusal.FULL));
     }
 
     /** A stack on a leg this version does not know is handed over, not dropped with the trip. */

@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * What is left of a destroyed shell. It keeps the shell's look, but everything it carried or was built from, sections and modules
@@ -207,7 +208,15 @@ public final class Wrecks {
             }
         }
         wreck.setItems(left);
-        if (left.isEmpty()) {
+        // Dust that waited in the body comes out as its items do: what there is room for, and the rest stays.
+        // A machine's hand (a Deployer) takes items only: dust in its reserve would be gone, so it stays for a player.
+        float dust = player instanceof FakePlayer ? 0f : LeftDust.pour(player, wreck);
+        float dustLeft = LeftDust.in(wreck).total();
+        if (left.isEmpty() && dustLeft > 0f) {
+            Links.salvaged(wreck);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.dust_left", stacks(taken), (int) Math.floor(dust),
+                    (int) Math.ceil(dustLeft)), true);
+        } else if (left.isEmpty()) {
             Links.destroyed(wreck);
             wreck.discard();
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", stacks(taken)), true);

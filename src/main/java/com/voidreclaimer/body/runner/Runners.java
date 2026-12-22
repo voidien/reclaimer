@@ -309,7 +309,7 @@ public final class Runners {
                 return new Load(slots.get(i), inventory.items.get(slots.get(i)).copyWithCount(fits[i]), RunnerStatus.READY);
             }
         }
-        return Load.none(RunnerStatus.NO_ROOM_HOME);
+        return Load.none(RunnerStatus.of(StorageLinks.refusal(player.level(), home, inventory.items.get(slots.getFirst()))));
     }
 
     /** What to fetch: of the storage's items the "Bring" filter asks for, the one the body is shortest of, as much as makes one stack and fits. */

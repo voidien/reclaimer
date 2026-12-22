@@ -1,5 +1,7 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.registry.ModTags;
@@ -53,12 +55,15 @@ public final class Blueprints {
     }
 
     /**
-     * Builds the design with what's in the inventory: the core section first (which may switch the layout), then the
-     * other sections, each after the one it hangs off, then modules, then the looks. Parts that are already right stay. Tells the player what was missing, what
-     * wouldn't fit and which parts need a mod that isn't loaded, and only says it was built when none of these.
+     * Builds the design with what's in the inventory: the core section first, then the other sections, each after the one it hangs off, then modules, then the looks. Parts that are already right stay. Tells the player what was missing, what
+     * wouldn't fit and which parts need a mod that isn't loaded, and only says it was built when none of these. A design of another
+     * frame changes nothing ({@link #otherFrame}).
      */
     public static Built build(ServerPlayer player, Blueprint blueprint) {
         Built built = new Built(new LinkedHashMap<>(), new LinkedHashMap<>());
+        if (saysOtherFrame(player, blueprint)) {
+            return built;
+        }
         BodyData body = Bodies.data(player);
         // A part whose mod has gone can't be looked up, so it is passed over here (Blueprint#item) and kept on the design.
         blueprint.core().filter(core -> !Blueprint.wants(core, body.core())).ifPresent(core ->
@@ -97,10 +102,34 @@ public final class Blueprints {
     }
 
     /**
+     * The name of the design's frame when that is another than the one the player's body is built on, or none. The body takes no such core
+     * section ({@link BodyRules#otherFrame}), and the design's other parts are for the other frame: fitting or queueing them would strip
+     * this body, or spend dust on parts it can't wear.
+     */
+    static Optional<Component> otherFrame(ServerPlayer player, Blueprint blueprint) {
+        BodyView view = Bodies.view(player);
+        return blueprint.core().map(core -> Parts.section(new ItemStack(core)))
+                .filter(section -> BodyRules.otherFrame(view, section)).flatMap(SectionStats::chassis)
+                .map(key -> {
+                    Chassis chassis = view.layouts().apply(key);
+                    return chassis == null ? Component.literal(key.location().toString()) : chassis.displayName(key.location());
+                });
+    }
+
+    /** Whether the design is of another frame, said in chat with the way on: climb into a body of that frame first. */
+    private static boolean saysOtherFrame(ServerPlayer player, Blueprint blueprint) {
+        Optional<Component> frame = otherFrame(player, blueprint);
+        frame.ifPresent(name -> player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.other_frame", name)
+                .withStyle(ChatFormatting.GOLD), false));
+        return frame.isPresent();
+    }
+
+    /**
      * Queues the cheapest unlocked Replicator recipe for each missing part the Replicator isn't making already, until the queue is full.
      * Returns how many jobs were queued, and says so, with why when some part was not. A design whose core needs a mod that isn't loaded
      * queues nothing, as no body can be built from it until that mod is back, and the chat says why (the owner's answer to
-     * n1201c-blueprint-gone-core-queue); a gone part elsewhere is only passed over.
+     * n1201c-blueprint-gone-core-queue); a gone part elsewhere is only passed over. A design of another frame
+     * queues nothing either ({@link #otherFrame}).
      */
     public static int queueMissing(ServerPlayer player, Blueprint blueprint) {
         Optional<ResourceLocation> goneCore = blueprint.goneCore();
@@ -108,6 +137,9 @@ public final class Blueprints {
             // Named by id, as no loaded mod gives it a name.
             player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.queue_gone_core",
                     Component.literal(goneCore.get().toString())).withStyle(ChatFormatting.GOLD), false);
+            return 0;
+        }
+        if (saysOtherFrame(player, blueprint)) {
             return 0;
         }
         Map<Item, Integer> missing = missing(player, blueprint);

@@ -31,6 +31,8 @@ public final class BuiltinBodies {
 
     /** The Colossus, a hauler on legs, holds twice what a Mech does with the same pods (the Calls, row n1119m-colossus-storage). */
     private static final double COLOSSUS_STORAGE = 2.0;
+    /** What a Diver's two storage mounts hold, times a pod's dust: more than a Drone's one, less than a Mech's two. */
+    private static final double DIVER_STORAGE = 0.75;
     /**
      * The Colossus steps up a block and a quarter and walks half again as fast as a player (the Calls, row n1119m-colossus-walking, as
      * recommended): at scale 5 a player's 0.6 step would stop it at every slab, and a player's pace would be a crawl for its size.
@@ -49,7 +51,7 @@ public final class BuiltinBodies {
             DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
             // 0.41 by 1.22: it goes through a doorway two blocks high and through no gap of one, as crouching (1.5 x scale) leaves it 1.02 tall. At
             // two thirds it would crouch to 1.000 and fit the crawlspaces that are the Drone's alone.
-            DIVER_SIZE, new SizeClass(0.68, 1, 1.2).tractorPulling(DIVER_TRACTOR_MOST_MASS).turningWithWeight(false),
+            DIVER_SIZE, new SizeClass(0.68, 1, 1.2, DIVER_STORAGE).tractorPulling(DIVER_TRACTOR_MOST_MASS).turningWithWeight(false),
             // As tall as a player (the owner, 2026-12-22): a box 0.6 by 1.8, so it walks through a doorway two blocks high.
             MECH_SIZE, new SizeClass(1.0, 2, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             // It walks as the Mech, so it never parks aboard. Too big for the portal: it stays in orbit (the owner, 2026-12-06).

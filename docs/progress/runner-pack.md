@@ -1,7 +1,7 @@
 ## 2026-12-22: The Runner, a bot on the Diver's back (`runner-pack`)
 - The first pack for the Diver: a small bot in a cradle that flies matching stacks from the inventory to one Fabricator's storage and brings back what the body runs short of. It opens at First Structure. The design is in `docs/design/body.md`, "The Runner".
 - Two filter slots, "Bring" and "Send home", each taking an item or one of Create's filters, on a screen of their own ("Set filters" in the Body tab). An empty slot moves nothing. The home is set with a sneak-use on a Fabricator, as a Helper Drone's links are.
-- The storage's own sorting decides where a stack goes. With no place for it the bot stays, or comes back with it, and says so.
+- The storage's own sorting decides where a stack goes. With no place for it the bot stays, or comes back with it, and gives the storage's own reason (`StorageRefusal`).
 - The bot is drawn from the synced trip; its crate shows only while it carries something. The pack looks as the body does: salvaged, and clean from a Core Mk II on (the owner, 2026-12-22). A rig names the look, so any section with a second model and texture has it.
 - For addons: the components `runner`, `runner_filters` and `runner_trip`, and `RunnerTripEvent.Start` (can be cancelled) and `.End`. No CC peripheral (the owner).
 
@@ -20,7 +20,8 @@ The bot's hooks are the component `runner_trip` of the pack, in the body's data,
 | Pack taken off, or swapped | Inventory in that tick, before the pack moves; with no room it stays in the pack item, which hands it to its holder | `aTripThatIsCutShortGivesTheStackBack`, `aPackOffTheBodyGivesUpWhatItHolds` |
 | Dimension changed | Hooks through the change; inventory at the first tick there | `aTripThatIsCutShortGivesTheStackBack` |
 | Logged out | Saved on the hooks; inventory at login | `aLogoutOnTheWayGivesTheStackBack` |
-| Body died, docked, or climbed out of | Inventory before the body's items are read (`BodySnapshot.tidy`), so it goes where they go | `aWreckHoldsWhatTheBotCarried` (death; the other two run the same call and have no test of their own) |
+| Body died, or climbed out of | Inventory before the body's items are read (`BodySnapshot.tidy`), so it stays with that body | `aWreckHoldsWhatTheBotCarried`, `aBodyClimbedOutOfKeepsWhatTheBotCarried` |
+| Body docked in a bigger one, or left by remote control | The same call; no test of its own | none |
 | Pack item burnt or lost in a black hole | Spilled where it was, with real filter items | `aPackOffTheBodyGivesUpWhatItHolds` |
 | Start cancelled by an addon | Never leaves the inventory | `rangePowerAndAnAddonKeepItHome` |
 | Crash on the way home, saved since it left | Hooks in the save; inventory at login | `aSavedTripHomeOutlivesACrash` |

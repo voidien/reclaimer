@@ -593,6 +593,22 @@ public final class ModAttachments {
                     .serialize(net.minecraft.nbt.CompoundTag.CODEC.listOf())
                     .build());
 
+    /**
+     * Dust that waits in a body, a shell's, a wreck's or the one a player wears: what the reserve had no room for when its player climbed
+     * out of it into one with less storage ({@code link.LeftDust}). Saved with the body, and kept on death with it (a new starter body takes
+     * it off); absent when there is none, as in every save from before it. Server only.
+     */
+    public static final Supplier<AttachmentType<DustData>> LEFT_DUST = ATTACHMENT_TYPES.register("left_dust",
+            () -> AttachmentType.builder(() -> DustData.EMPTY).serialize(DustData.CODEC).copyOnDeath().build());
+
+    /**
+     * The name a name tag gave the body the player wears while it stood parked, so it has it again when it is parked next
+     * ({@code link.BodySnapshot}). Absent for a body with none. A parked body's own name is its entity's. Server only.
+     */
+    public static final Supplier<AttachmentType<net.minecraft.network.chat.Component>> BODY_NAME = ATTACHMENT_TYPES.register("body_name",
+            () -> AttachmentType.<net.minecraft.network.chat.Component>builder(() -> net.minecraft.network.chat.Component.empty())
+                    .serialize(net.minecraft.network.chat.ComponentSerialization.CODEC).copyOnDeath().build());
+
     /** How clean the link is, 1 with no static. For the HUD, and not saved: it is worked out again every second. */
     public static final Supplier<AttachmentType<Float>> LINK_SIGNAL = ATTACHMENT_TYPES.register("link_signal",
             () -> AttachmentType.builder(() -> 1f)
