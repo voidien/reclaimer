@@ -2045,6 +2045,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
         add("goggles.void_reclaimer.helm.no_pilot", "No pilot: sit in it to fly");
+        add("goggles.void_reclaimer.helm.charging", "Charging its pilot");
+        add("goggles.void_reclaimer.helm.no_power", "No power to charge a pilot");
         add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel: build it into one");
         add("goggles.void_reclaimer.helm.vessel", "Vessel: %s");
         add("goggles.void_reclaimer.helm.vessel_unnamed", "Vessel: unnamed");

@@ -1,0 +1,58 @@
+package com.voidreclaimer.energy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.energy.BodyCharge.Given;
+import com.voidreclaimer.energy.BodyCharge.Now;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+class BodyChargeTest {
+    @Test
+    void aDarkBodyTakesTheWholeRateAndTheBlockPaysForIt() {
+        assertEquals(new Given(1.5f, 15), BodyCharge.share(1.5, 0.0, 50.0, 10.0, 1000));
+        assertEquals(new Given(3f, 30), BodyCharge.share(3.0, 0.0, 50.0, 10.0, 1000));
+    }
+
+    @Test
+    void theBlockMakesUpOnlyWhatTheSunDoesNotGive() {
+        assertEquals(new Given(0.5f, 5), BodyCharge.share(1.5, 1.0, 50.0, 10.0, 1000));
+        assertEquals(Given.NONE, BodyCharge.share(1.5, 1.5, 50.0, 10.0, 1000), "added to a sun as strong");
+        assertEquals(Given.NONE, BodyCharge.share(1.5, 4.0, 50.0, 10.0, 1000), "a stronger sun took from the body");
+    }
+
+    @Test
+    void aFullBodyTakesOnlyItsRoom() {
+        assertEquals(new Given(0.25f, 3), BodyCharge.share(1.5, 0.0, 0.25, 10.0, 1000), "a part of a Forge Energy is paid as a whole one");
+        assertEquals(Given.NONE, BodyCharge.share(1.5, 0.0, 0.0, 10.0, 1000));
+    }
+
+    @Test
+    void aBlockShortOfPowerGivesWhatItCanPayFor() {
+        assertEquals(new Given(0.5f, 5), BodyCharge.share(1.5, 0.0, 50.0, 10.0, 5));
+        assertEquals(Given.NONE, BodyCharge.share(1.5, 0.0, 50.0, 10.0, 0), "charged on nothing");
+        assertEquals(new Given(1.5f, 0), BodyCharge.share(1.5, 0.0, 50.0, 0.0, 0), "a free charge wants no power");
+    }
+
+    @Test
+    void aBodyKeepsTheBlockThatChargesItUntilItStops() {
+        BlockPos helm = new BlockPos(1, 2, 3);
+        BlockPos other = new BlockPos(4, 5, 6);
+        Now now = new Now(1.5f, helm, 1_000L);
+        assertTrue(now.open(helm, 1_020L), "its own block could not charge it again");
+        assertFalse(now.open(other, 1_020L), "two blocks charged it in one second");
+        assertTrue(now.open(other, 1_021L), "a block that stopped still holds the body");
+        assertTrue(Now.NONE.open(other, 0L));
+    }
+
+    @Test
+    void aChargeNotGivenAgainWithinASecondIsOver() {
+        Now now = new Now(1.5f, BlockPos.ZERO, 1_000L);
+        assertFalse(now.over(1_000L + BodyCharge.LOOK_TICKS), "over before its block's next look");
+        assertTrue(now.over(1_001L + BodyCharge.LOOK_TICKS));
+        assertTrue(now.over(999L), "a charge from the future was kept");
+        assertFalse(Now.NONE.over(5_000L), "no charge has nothing to end");
+    }
+}

@@ -21,6 +21,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SPAWN_SPREAD;
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
+    public static final ModConfigSpec.DoubleValue HELM_CHARGE;
+    public static final ModConfigSpec.DoubleValue HELM_CHARGE_FE;
+    public static final ModConfigSpec.IntValue HELM_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_RANGE;
     public static final ModConfigSpec.IntValue CAMERA_DEFAULT_RANGE;
@@ -830,6 +833,10 @@ public final class Config {
                 .defineInRange("pullFePerTick", 10, 0, 1_000_000);
         BUILDER.pop();
         BUILDER.comment("The Helm.").push("ship");
+        HELM_CHARGE = BUILDER.comment("Energy per second a Helm with power gives the body of whoever sits in it. It makes up what sunlight does not give, to this rate, and never adds to a sun as strong. 0: a Helm charges no one.")
+                .defineInRange("helmCharge", 1.5, 0.0, 1000.0);
+        HELM_CHARGE_FE = BUILDER.comment("Forge Energy a Helm uses for each unit of energy it gives its pilot. 0: it charges for free.").defineInRange("helmChargeFePerEnergy", 10.0, 0.0, 1_000_000.0);
+        HELM_FE_BUFFER = BUILDER.comment("Forge Energy a Helm holds to charge its pilot. Flying uses none of it.").defineInRange("helmFeBuffer", 1000, 1, 100_000_000);
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
         HELM_SCRIPT_TIMEOUT = BUILDER.comment("The dead man's switch of a computer flying a Helm, in ticks (20 a second): a script that sets nothing (setInput, setDampener, setRcsLock, or an autopilot command given or ended) for this long has lost the Helm, which then holds the vessel or lets it coast as setOnScriptLoss says. 0 turns the switch off: the last input stands for as long as the computer is on.")
