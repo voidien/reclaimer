@@ -149,7 +149,8 @@ public final class PortalRiderGameTests {
         ShipPortalGameTests.force(earth, gate);
         ShipPortalGameTests.force(space, origin);
         BlockPos built = origin.east(4).above(1).south(ShipPortalGameTests.WIDTH / 2);
-        helper.runAfterDelay(5, () -> ShipPortalGameTests.whenLoaded(helper, earth, gate, 200, () -> whenTicking(helper, space, List.of(origin, built), 200, () -> {
+        helper.runAfterDelay(5, () -> ShipPortalGameTests.whenLoaded(helper, earth, gate, 200, () -> whenTicking(helper, earth, List.of(gate, gate.south(8)), 200, () ->
+                whenTicking(helper, space, List.of(origin, built), 200, () -> {
             clearArea(server, space, origin);
             clearArea(server, space, built);
             ShipPortalGameTests.clearLooseHull(earth);
@@ -171,7 +172,7 @@ public final class PortalRiderGameTests {
                 helper.assertTrue(ship != null, "no ship");
                 then.accept(new Rig(server, space, earth, origin, built, name, ship));
             });
-        })));
+        }))));
     }
 
     /** Runs {@code then} once entities tick at each of {@code spots}: before that a held shell or a drone stays where it is as its ship moves on. */
@@ -272,6 +273,8 @@ public final class PortalRiderGameTests {
                     .thenIdle(6)
                     .thenExecute(() -> {
                         ServerSubLevel out = rig.arrived(earth);
+                        // First: the later steps run even when a check here fails, and a null would hide that check's words.
+                        waits[0] = out.logicalPose().transformPositionInverse(earth.getEntity(partedId).position());
                         BodyHost there = (BodyHost) earth.getEntity(heldId);
                         HelperDrone works = (HelperDrone) earth.getEntity(workerId);
                         String wrong = near(there, stood(earth, out, Blocks.EMERALD_BLOCK), 0.6, "the shell carried by its ship");
@@ -284,7 +287,6 @@ public final class PortalRiderGameTests {
                                 && links.destination().map(earth::getBlockState).filter(s -> s.is(Blocks.BARREL)).isPresent()
                                 && links.ships().values().stream().allMatch(out.getUniqueId()::equals) && links.ships().size() == 2,
                                 "the drone's links are not the ship's boxes: " + links);
-                        waits[0] = out.logicalPose().transformPositionInverse(earth.getEntity(partedId).position());
                     })
                     .thenWaitUntil(() -> helper.assertTrue(count(earth, ((HelperDrone) earth.getEntity(workerId)).links().destination().orElseThrow(), Items.DIAMOND) > 0,
                             "the drone does not work on aboard: " + ((HelperDrone) earth.getEntity(workerId)).mark()))
@@ -355,7 +357,7 @@ public final class PortalRiderGameTests {
     }
 
     /** A ship that lies askew is turned to its true lie two ticks after it lands, at once: its riders go with it and feel nothing of that.
-     * The rider here is a drone at its chest, the hull's highest block, as far above it as it works from. */
+     * The rider here is a drone waiting at its empty barrel, the hull's highest block, as far above it as it works from. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "portal_riders_turned")
     public static void ridersOfAShipThatLiesAskewFeelNoCrashAsItIsTurned(GameTestHelper helper) {
         rig(helper, 1_650_000, rig -> {
@@ -368,8 +370,8 @@ public final class PortalRiderGameTests {
             helper.startSequence()
                     .thenIdle(2)
                     .thenExecute(() -> {
-                        Vec3 at = rig.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(rig.irons().above()).add(0.0, 2.2, 0.0));
-                        HelperDrone drone = HelperDrone.spawn(space, at, new HelperLinks(Optional.of(rig.irons()), Optional.of(rig.origin().offset(6, 1, -5))), player.getUUID());
+                        Vec3 at = rig.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(rig.barrel().above()).add(0.0, 2.2, 0.0));
+                        HelperDrone drone = HelperDrone.spawn(space, at, new HelperLinks(Optional.of(rig.barrel()), Optional.of(rig.origin().offset(6, 1, -5))), player.getUUID());
                         ids[0] = drone.getUUID();
                         rig.push();
                     })
@@ -383,6 +385,7 @@ public final class PortalRiderGameTests {
                         Entity drone = earth.getEntity(ids[0]);
                         helper.assertTrue(drone != null, "the drone broke as its ship was turned");
                         helper.assertTrue(drone.position().distanceTo(spot[0]) > 0.8, "the ship was not turned: the drone went only from " + spot[0] + " to " + drone.position());
+                        helper.assertTrue(drone.tickCount >= 4, "the drone ticked only " + drone.tickCount + " times, so it felt nothing at all");
                         double peak = GForceMeter.track(drone).peak();
                         helper.assertTrue(peak < 5.0, "the drone felt " + peak + " g as its ship was turned");
                         rig.clean();
