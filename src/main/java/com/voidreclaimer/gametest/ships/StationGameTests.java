@@ -1469,7 +1469,8 @@ public final class StationGameTests {
     }
 
     /**
-     * Docks a visitor built by {@code build} at a station's clamp and lets it go; it must have its one gold block then, and the station none.
+     * Docks a visitor built by {@code build} at a station's clamp and lets it go; it must have its one gold block and the super glue over its
+     * two stones then, and the station neither.
      * Its machines are started by {@code before} the docking, by {@code docked} five ticks before it is let go and by {@code atRelease} in the
      * tick it is; a null starts nothing.
      */
@@ -1495,6 +1496,8 @@ public final class StationGameTests {
                 helper.runAfterDelay(5, () -> {
                     var visitor = shipNamed(space, visitorName);
                     helper.assertTrue(visitor != null, "no visitor ship");
+                    var plot = StationAssembly.blocksOf(space, visitor).stream().filter(p -> space.getBlockState(p).is(net.minecraft.world.level.block.Blocks.STONE)).toList();
+                    glue(space, plot.get(0), plot.get(1));
                     int moving = goldHeldBy(space, visitor, before);
                     helper.assertTrue(moving == 0, "the test needs its machine moving the gold block: " + moving + " still there");
                     var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
@@ -1520,11 +1523,14 @@ public final class StationGameTests {
                             helper.runAfterDelay(5, () -> {
                                 int left = goldAboard(space, shipNamed(space, stationName));
                                 int gone = goldAboard(space, shipNamed(space, visitorName));
+                                int glueLeft = glueAboard(space, shipNamed(space, stationName));
+                                int glueGone = glueAboard(space, shipNamed(space, visitorName));
                                 remove(server, space, pos, stationName);
                                 remove(server, space, pos, visitorName);
                                 helper.assertTrue(landed == 1 && again == 0 && last == 0, "docked, the gold block should be set down, and be moving once its machine"
                                         + " is started: " + landed + ", " + again + ", " + last);
                                 helper.assertTrue(gone == 1 && left == 0, "let go, the vessel has " + gone + " gold blocks and the station " + left);
+                                helper.assertTrue(glueGone == 1 && glueLeft == 0, "let go, the vessel has " + glueGone + " pieces of glue and the station " + glueLeft);
                                 helper.succeed();
                             });
                         });
@@ -1532,6 +1538,75 @@ public final class StationGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A Station Core assembles its station whole: the super glue over its blocks and an armor stand on them come aboard, and a block its bearing is
+     * turning is set down and gathered with the rest. None is left in the world where the station was built.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStationTakesItsGlueStandsAndMovingPartsAboard(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(146_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String stationName = "Glued station";
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 1) + " " + x + " " + y + " " + (z + 3) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 3) + " create:mechanical_bearing[facing=up]");
+            command(server, space, pos, "setblock " + x + " " + (y + 2) + " " + (z + 3) + " minecraft:gold_block");
+            glue(space, pos.south(1), pos.south(2));
+            space.addFreshEntity(new dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity(space,
+                    net.minecraft.world.phys.AABB.encapsulatingFullBlocks(pos.south(1), pos.south(2))));
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(space, x + 0.5, y + 1.0, z + 1.5);
+            stand.setNoGravity(true);
+            space.addFreshEntity(stand);
+            helper.runAfterDelay(2, () -> {
+                ((com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity) space.getBlockEntity(pos.offset(0, 1, 3))).assemble();
+                helper.assertTrue(space.getBlockState(pos.offset(0, 2, 3)).isAir(), "the test needs the bearing turning its gold block");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                var result = StationAssembly.assemble(core);
+                helper.runAfterDelay(5, () -> {
+                    var station = shipNamed(space, stationName);
+                    int gold = goldAboard(space, station), glue = glueAboard(space, station);
+                    int honey = station == null ? -1 : aboard(space, station, dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity.class);
+                    int stands = station == null ? -1 : aboard(space, station, net.minecraft.world.entity.decoration.ArmorStand.class);
+                    var there = new net.minecraft.world.phys.AABB(pos).inflate(6);
+                    int left = space.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, there, e -> (e instanceof net.minecraft.world.entity.decoration.ArmorStand
+                            || e instanceof com.simibubi.create.content.contraptions.glue.SuperGlueEntity
+                            || e instanceof dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity
+                            || e instanceof com.simibubi.create.content.contraptions.AbstractContraptionEntity)
+                            && dev.ryanhcode.sable.Sable.HELPER.getContaining(e) == null).size();
+                    remove(server, space, pos, stationName);
+                    clearArea(server, space, pos);
+                    helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && station != null, "station assembly failed: " + result);
+                    helper.assertTrue(gold == 1, "the station has " + gold + " of the gold block its bearing turned");
+                    helper.assertTrue(glue == 1 && honey == 1 && stands == 1 && left == 0,
+                            "aboard: " + glue + " pieces of glue, " + honey + " of honey glue and " + stands + " armor stands; left in the world: " + left);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Super glue over the blocks from {@code from} to {@code to}. */
+    private static void glue(ServerLevel level, BlockPos from, BlockPos to) {
+        level.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(level,
+                com.simibubi.create.content.contraptions.glue.SuperGlueEntity.span(from, to)));
+    }
+
+    /** How many pieces of super glue are aboard {@code ship}, -1 for no ship. */
+    private static int glueAboard(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        return ship == null ? -1 : aboard(level, ship, com.simibubi.create.content.contraptions.glue.SuperGlueEntity.class);
+    }
+
+    private static int aboard(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, Class<? extends net.minecraft.world.entity.Entity> kind) {
+        var box = new net.minecraft.world.phys.AABB(ship.getPlot().getCenterBlock()).inflate(16);
+        return level.getEntitiesOfClass(kind, box, e -> dev.ryanhcode.sable.Sable.HELPER.getContaining(e) == ship).size();
     }
 
     /** Starts {@code mover} aboard {@code ship} and answers how many gold blocks are still blocks: 0 as they should be, or with nothing to start. */

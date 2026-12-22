@@ -4,8 +4,13 @@ import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.index.SableTags;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -21,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What is fixed to a vessel or stands on it without being one of its blocks: super glue, item frames, paintings, armor stands, minecarts.
+ * What is fixed to a vessel or stands on it without being one of its blocks: super glue, honey glue, item frames, paintings, armor stands, minecarts.
  * Each is an entity in the vessel's plot (Sable keeps the types tagged {@code #sable:retain_in_sub_level} there). A vessel that is taken
  * apart and built again elsewhere has them picked up first and set down again: Sable deletes the glue with the old vessel and puts the
  * others out into the level it left.
@@ -38,9 +43,15 @@ public final class AboardEntities {
     /** One picked up: all it saves (its riders too), where it was from the vessel's centre block, and the same for the block it hangs in, if it hangs. */
     public record Carried(CompoundTag saved, Vec3 offset, @Nullable BlockPos hungAt) {}
 
-    /** Whether one of {@code type} goes along: kept in a plot, and not a contraption or a seat, which go with their blocks. */
-    static boolean goesAlong(EntityType<?> type) {
-        return type.is(SableTags.RETAIN_IN_SUB_LEVEL) && (!type.is(SableTags.DESTROY_WITH_SUB_LEVEL) || type.is(SUPER_GLUE));
+    /** Whether {@code entity} goes along: kept in a plot, and not a contraption or a seat, which go with their blocks. */
+    static boolean goesAlong(Entity entity) {
+        EntityType<?> type = entity.getType();
+        return type.is(SableTags.RETAIN_IN_SUB_LEVEL) && (!type.is(SableTags.DESTROY_WITH_SUB_LEVEL) || isGlue(entity));
+    }
+
+    /** Create's super glue, or Simulated's honey glue: a box over the blocks it joins, which dies with its vessel. */
+    private static boolean isGlue(Entity entity) {
+        return entity.getType().is(SUPER_GLUE) || entity instanceof HoneyGlueEntity;
     }
 
     /** Takes them off {@code ship}, whose plot turns about {@code centre}; nothing drops, since each is set down again by {@link #setDown}. */
@@ -50,8 +61,31 @@ public final class AboardEntities {
             return List.of();
         }
         AABB box = new AABB(blocks.minX(), blocks.minY(), blocks.minZ(), blocks.maxX() + 1.0, blocks.maxY() + 1.0, blocks.maxZ() + 1.0).inflate(REACH);
+        return take(level, box, e -> Sable.HELPER.getContaining(e) == ship, centre);
+    }
+
+    /**
+     * Takes what goes along with {@code blocks}, which are about to become a vessel by Sable's bare assembly: the glue over any of them, and
+     * what stands on or in one. What hangs on them is left, since that assembly moves it itself.
+     */
+    public static List<Carried> pickUpFrom(ServerLevel level, Collection<BlockPos> blocks, BlockPos centre) {
+        if (blocks.isEmpty()) {
+            return List.of();
+        }
+        Set<BlockPos> places = new HashSet<>(blocks);
+        AABB box = null;
+        for (BlockPos place : places) {
+            box = box == null ? new AABB(place) : box.minmax(new AABB(place));
+        }
+        var in = Sable.HELPER.getContaining(level, centre);
+        return take(level, box.inflate(1.0), e -> !(e instanceof BlockAttachedEntity) && Sable.HELPER.getContaining(e) == in
+                && (isGlue(e) ? BlockPos.betweenClosedStream(e.getBoundingBox().deflate(0.1)).anyMatch(places::contains)
+                        : places.contains(e.blockPosition()) || places.contains(e.getOnPos())), centre);
+    }
+
+    private static List<Carried> take(ServerLevel level, AABB box, Predicate<Entity> which, BlockPos centre) {
         List<Carried> carried = new ArrayList<>();
-        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && !e.isPassenger() && goesAlong(e.getType()) && Sable.HELPER.getContaining(e) == ship)) {
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && !e.isPassenger() && goesAlong(e) && which.test(e))) {
             CompoundTag saved = new CompoundTag();
             if (!entity.save(saved)) {
                 continue;
@@ -82,6 +116,10 @@ public final class AboardEntities {
                 entity.getPassengers().forEach(entity::positionRider);
             }
             level.addFreshEntityWithPassengers(entity);
+            if (entity instanceof HoneyGlueEntity honey) {
+                // Moving one leaves the blocks it notes for itself, and what the players see, where they were.
+                honey.setBoundsAndSync(honey.getBoundingBox());
+            }
         }
     }
 }

@@ -1478,7 +1478,7 @@ public final class ShipPortalGameTests {
 
     /**
      * What is fixed to a ship or stands on it goes through the portal with it, turned with the hull: here through a frame across Z, which lays
-     * the hull a quarter turn round. Super glue over three blocks still covers them, an item frame hangs on its block with its item, and an
+     * the hull a quarter turn round. Super glue and honey glue over three blocks still cover them, an item frame hangs on its block with its item, and an
      * armor stand stands on its deck; none is left in deep space.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
@@ -1508,6 +1508,8 @@ public final class ShipPortalGameTests {
                 BlockPos stern = gold.west(2);
                 space.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(space,
                         com.simibubi.create.content.contraptions.glue.SuperGlueEntity.span(stern, gold)));
+                space.addFreshEntity(new dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity(space,
+                        net.minecraft.world.phys.AABB.encapsulatingFullBlocks(stern, gold)));
                 var frame = new net.minecraft.world.entity.decoration.ItemFrame(space, gold.north(), Direction.NORTH);
                 frame.setItem(new ItemStack(net.minecraft.world.item.Items.DIAMOND), false);
                 space.addFreshEntity(frame);
@@ -1550,6 +1552,11 @@ public final class ShipPortalGameTests {
         var glue = level.getEntitiesOfClass(com.simibubi.create.content.contraptions.glue.SuperGlueEntity.class, box);
         if (glue.size() != 1 || !blocks.stream().allMatch(glue.get(0)::contains)) {
             wrong.append(" the glue does not cover the hull: ").append(glue.stream().map(g -> g.getBoundingBox().toString()).toList()).append(" over ").append(blocks).append(';');
+        }
+        var honey = level.getEntitiesOfClass(dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity.class, box);
+        if (honey.size() != 1 || !blocks.stream().allMatch(honey.get(0)::contains)
+                || !BlockPos.containing(honey.get(0).getBoundingBox().getMinPosition()).equals(honey.get(0).blockMin)) {
+            wrong.append(" the honey glue does not cover the hull: ").append(honey.stream().map(g -> g.getBoundingBox() + " noted from " + g.blockMin).toList()).append(';');
         }
         var frames = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, box);
         if (frames.size() != 1 || !frames.get(0).getItem().is(net.minecraft.world.item.Items.DIAMOND)
