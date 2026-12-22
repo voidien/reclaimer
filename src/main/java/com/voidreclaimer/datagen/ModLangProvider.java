@@ -1317,6 +1317,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.disassembled", "Spire tower set down.");
         add("message.void_reclaimer.spire.already_assembled", "The tower is already assembled.");
         add("message.void_reclaimer.spire.frame_incomplete", "The frame is incomplete: a 5 x 5 base of frame blocks with the Spire in the middle of one side, and four corner pillars 9 blocks tall.");
+        add("message.void_reclaimer.spire.frame_missing", "The frame is incomplete: %s frame blocks are missing, the nearest at %s %s %s.");
+        add("message.void_reclaimer.spire.frame_missing_one", "The frame is incomplete: one frame block is missing, at %s %s %s.");
+        add("message.void_reclaimer.spire.blocked_by", "Something is inside the tower's frame: %s, at %s %s %s.");
         add("message.void_reclaimer.spire.blocked", "Something is inside the tower's frame.");
         add("message.void_reclaimer.spire.failed", "The tower could not be assembled.");
         add(ModBlocks.SPIRE_COLUMN.get(), "Spire Column");
