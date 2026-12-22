@@ -45,13 +45,17 @@ public final class FirstShipGameTests {
     /** How many blocks the schematic holds; the Helm's top grows with its chair and is no block to print. */
     private static final int BLOCKS = 112;
     /** Its outside lights: a lamp in the nose and one over each engine, two strips a side by the nose, three along each wing tip. */
-    private static final int LIGHTS = 13;
+    private static final int LIGHTS = 14;
+    /** How long its empty stores fill in the sun before it flies: 20 seconds. */
+    private static final int SUN_TICKS = 400;
+    /** The least it turns after two seconds of the keys, in degrees a second, about each of its three axes. */
+    private static final double TURNED = 5.0;
     /** What {@link #lights} says once all of them shine. */
     private static final String ALL_LIT = LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime";
     /** The least it flies north in 80 ticks from rest, in blocks. */
-    private static final double FLOWN = 4.0;
-    /** The most ticks more a flight waits for them: the panels fill every thruster's and light's own store at once. */
-    private static final int LIGHT_TICKS = 400;
+    private static final double FLOWN = 8.0;
+    /** The most ticks more a flight waits for them: a wired plate fills one light's store before it serves the next, so a badly wired one shines late or never. */
+    private static final int LIGHT_TICKS = 160;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 9);
@@ -128,7 +132,7 @@ public final class FirstShipGameTests {
 
     /**
      * Joined by its own Anchor with every store empty, it gathers charge in the sun until its lights shine, then flies: W takes it the way its Helm faces, it can push
-     * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Every light
+     * all six ways, it does not spin off its course, with the keys let go it stops, and it rolls, pitches and yaws by its keys. Every light
      * on its hull shines, red on its left wing tip and green on its right. Its pilot sits under open sky, so sunlight charges the body.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
@@ -151,7 +155,8 @@ public final class FirstShipGameTests {
             var result = StationAssembly.assemble(anchor);
             helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && check.blocks() == BLOCKS + 1,
                     "assembly said " + result + " with " + check.blocks() + " blocks, wanted " + (BLOCKS + 1) + " with the Helm's top");
-            AeronauticsGameTests.whenAboardTicks(helper, space, pos, 200, () -> whenLit(helper, space, pos, 0, dark -> {
+            AeronauticsGameTests.whenAboardTicks(helper, space, pos, SUN_TICKS, () -> whenLit(helper, space, pos, 0, dark -> {
+                String before = lights(space, pos);
                 HelmBlockEntity helm = AeronauticsGameTests.helmOf(helper, space, pos);
                 ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos,
                         PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
@@ -159,25 +164,30 @@ public final class FirstShipGameTests {
                 helper.runAfterDelay(80, () -> {
                     Vec flown = Vec.of(space, pos);
                     HelmBlockEntity.Readout seen = helm.readout();
-                    String lights = lights(space, pos) + " after " + (200 + dark) + " ticks in the sun";
+                    String lights = lights(space, pos) + ", and " + before + " after " + (SUN_TICKS + dark) + " ticks in the sun";
                     boolean shaded = Ships.hullOverhead(space, player.getEyePosition(), player);
                     player.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
                     helper.runAfterDelay(160, () -> {
                         double left = helm.readout().speed();
-                        AeronauticsGameTests.removeShip(server, space, pos);
-                        TestPlayers.remove(player);
-                        String said = "from " + start + " to " + flown + ", " + seen.thrusters() + " thrusters, speed " + seen.speed() + ", move " + Arrays.toString(seen.move())
-                                + ", turn " + Arrays.toString(seen.turn()) + ", spin " + Arrays.toString(seen.spin()) + ", " + seen.energy() + " of " + seen.energyCapacity()
-                                + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded + ", lights " + lights;
-                        com.mojang.logging.LogUtils.getLogger().info("[first ship] {}", said);
-                        helper.assertTrue(start.z - flown.z > FLOWN && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
-                        helper.assertTrue(Arrays.stream(seen.move()).allMatch(way -> way > 0.0), "it cannot push all six ways: " + said);
-                        helper.assertTrue(Arrays.stream(seen.turn()).allMatch(way -> way > 0.0), "it cannot turn all six ways: " + said);
-                        helper.assertTrue(Arrays.stream(seen.spin()).allMatch(way -> Math.abs(way) < 3.0), "it spins as it flies: " + said);
-                        helper.assertTrue(left < 0.3, "it did not stop with the keys let go: " + said);
-                        helper.assertTrue(lights.startsWith(ALL_LIT), "its lights are not all lit, red left and green right: " + said);
-                        helper.assertTrue(!shaded, "its pilot sits in its hull's shade: " + said);
-                        helper.succeed();
+                        player.setData(ModAttachments.PILOT_INPUT,
+                                PilotInput.of(false, false, false, false, false, false, true, false, true, false, false, true));
+                        helper.runAfterDelay(40, () -> {
+                            double[] turned = helm.readout().spin();
+                            AeronauticsGameTests.removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            String said = "from " + start + " to " + flown + ", " + seen.thrusters() + " thrusters, speed " + seen.speed() + ", move " + Arrays.toString(seen.move())
+                                    + ", turn " + Arrays.toString(seen.turn()) + ", spin " + Arrays.toString(seen.spin()) + ", " + seen.energy() + " of " + seen.energyCapacity()
+                                    + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded + ", lights " + lights;
+                            com.mojang.logging.LogUtils.getLogger().info("[first ship] {}", said);
+                            helper.assertTrue(start.z - flown.z > FLOWN && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
+                            helper.assertTrue(Arrays.stream(seen.move()).allMatch(way -> way > 0.0), "it cannot push all six ways: " + said);
+                            helper.assertTrue(Arrays.stream(turned).allMatch(way -> way > TURNED), "it does not roll, pitch and yaw by its keys: " + said);
+                            helper.assertTrue(Arrays.stream(seen.spin()).allMatch(way -> Math.abs(way) < 3.0), "it spins as it flies: " + said);
+                            helper.assertTrue(left < 0.3, "it did not stop with the keys let go: " + said);
+                            helper.assertTrue(lights.startsWith(ALL_LIT), "its lights are not all lit, red left and green right: " + said);
+                            helper.assertTrue(!shaded, "its pilot sits in its hull's shade: " + said);
+                            helper.succeed();
+                        });
                     });
                 });
             }));
@@ -199,18 +209,23 @@ public final class FirstShipGameTests {
         int lit = 0;
         int red = 0;
         int green = 0;
+        var dark = new java.util.ArrayList<String>();
         List<BlockPos> blocks = StationAssembly.blocksOf(level, AeronauticsGameTests.shipNamed(level, pos));
         int helm = blocks.stream().filter(at -> level.getBlockState(at).is(ModBlocks.HELM.get())).findFirst().orElseThrow().getX();
+        BlockPos anchor = blocks.stream().filter(at -> level.getBlockState(at).is(ModBlocks.STATION_ANCHOR.get())).findFirst().orElseThrow().subtract(ANCHOR);
         for (BlockPos at : blocks) {
             var state = level.getBlockState(at);
             if (state.getBlock() instanceof ShipLightBlock) {
                 all++;
                 lit += state.getValue(ShipLightBlock.LIT) ? 1 : 0;
+                if (!state.getValue(ShipLightBlock.LIT) && level.getBlockEntity(at) instanceof com.voidreclaimer.hull.ShipLightBlockEntity light) {
+                    dark.add(at.subtract(anchor).toShortString() + " holding " + light.storedEnergy());
+                }
                 red += state.getValue(ShipLightBlock.COLOR) == DyeColor.RED && at.getX() < helm ? 1 : 0;
                 green += state.getValue(ShipLightBlock.COLOR) == DyeColor.LIME && at.getX() > helm ? 1 : 0;
             }
         }
-        return lit + " of " + all + " lit, " + red + " red, " + green + " lime";
+        return lit + " of " + all + " lit, " + red + " red, " + green + " lime" + (dark.isEmpty() ? "" : ", dark: " + dark);
     }
 
     /** Where this test's ship is. */
