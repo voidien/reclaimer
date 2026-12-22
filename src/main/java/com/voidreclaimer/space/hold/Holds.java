@@ -2229,7 +2229,8 @@ public final class Holds {
 
     /**
      * A walking player's own move among its frame's blocks and the others near it. A sneaking one stops at an edge as vanilla's does (plan
-     * step 2.8, {@link FrameSweep#backOff}), either's blocks being floor under it, and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
+     * step 2.8, {@link FrameSweep#backOff}), either's blocks being floor under it, and as vanilla's the back-off cuts the move, not the
+     * speed: only a block's stop takes the speed.
      */
     private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
         double step = player.maxUpStep();
