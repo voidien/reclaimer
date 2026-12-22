@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dust.DustSensor;
 import com.voidreclaimer.dust.EchoRock;
 import com.voidreclaimer.dust.SensorPulse;
 import com.voidreclaimer.network.SensorEchoPayload;
@@ -13,11 +14,9 @@ import com.voidreclaimer.network.SensorPulsePayload;
 import com.voidreclaimer.registry.ModSounds;
 import java.util.Optional;
 import javax.annotation.Nullable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -110,11 +109,12 @@ public final class ClientSensorController {
             return;
         }
         while (ModKeyMappings.CLOUD_SCANNER.consumeClick()) {
-            boolean on = !ClientConfig.CLOUD_SCANNER.get();
-            ClientConfig.CLOUD_SCANNER.set(on);
-            ClientConfig.CLOUD_SCANNER.save();
-            player.displayClientMessage(Component.translatable(on ? "message.void_reclaimer.scanner_on" : "message.void_reclaimer.scanner_off")
-                    .withStyle(ChatFormatting.AQUA), true);
+            ScannerKey press = ScannerKey.press(ClientConfig.CLOUD_SCANNER.get(), DustSensor.has(player));
+            if (press.on() != ClientConfig.CLOUD_SCANNER.get()) {
+                ClientConfig.CLOUD_SCANNER.set(press.on());
+                ClientConfig.CLOUD_SCANNER.save();
+            }
+            player.displayClientMessage(press.said(), true);
         }
         tick++;
         while (ModKeyMappings.SENSOR_PULSE.consumeClick()) {
