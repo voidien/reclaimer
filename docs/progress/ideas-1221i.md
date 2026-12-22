@@ -1,6 +1,7 @@
 ## 2026-12-21: ideas from the 12-21 logistics stretch (`ideas-1221i`)
 
 - Three ideas raised while building station-drones, fluid-blocks and dust-pour, kept here so the fold puts them under "Ideas for the owner"; each is a row on the Running Decisions page with Build it / Later / No.
+- Two branches wait for the next stretch, `clamp-moving-parts` and `station-keeps-glue` stacked on it: one of the clamp's four faults was not caught, so the lander left both out. What they fix is the known issue `docking-leaves-moving-parts`.
 
 ## Ideas for the owner
 - (n1221i-idea-drones-left-out) **Say which drones a Station Core leaves out** (from the station-drones review): when a core keeps more drones working than its cap allows, its goggles line and its CC peripheral say "keeps 4 of 6 drones" and name the ones left out, so a player knows why a miner stopped. (`debug tickets` says it since tickets-drones, for debugging.)
