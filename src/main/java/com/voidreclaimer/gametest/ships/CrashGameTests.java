@@ -12,11 +12,14 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.GForce;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.Handling;
+import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hint.HintData;
@@ -51,7 +54,7 @@ public final class CrashGameTests {
     private static void inTheOpen(GameTestHelper helper, BlockPos origin, ResourceKey<Chassis> chassis, Consumer<ServerPlayer> test) {
         TestAreas.inLoadedArea(helper, origin, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(chassis));
+            TestBodies.wear(helper, player, chassis);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
@@ -95,7 +98,7 @@ public final class CrashGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHeadOnHitAtTopSpeedDestroysABody(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(99_400, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(99_400, 300, 0), TestBodies.FREIGHTER, player -> {
             wornToHalf(player);
             float full = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
@@ -118,7 +121,7 @@ public final class CrashGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSecondImpactReportInOneTickIsDropped(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(466_000, 300, 1_200), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(466_000, 300, 1_200), TestBodies.FREIGHTER, player -> {
             wornToHalf(player);
             float fresh = player.getHealth();
             var hit = com.voidreclaimer.network.BodyCrashPayload.of(new Vec3(0.0, 0.0, top(player) * 0.5));
@@ -141,7 +144,7 @@ public final class CrashGameTests {
     /** A burn raises the top speed, and the rule goes by the top speed, so a burn must not make the same hit cost less. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBurnDoesNotSoftenAHit(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(99_400, 300, 400), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(99_400, 300, 400), TestBodies.FREIGHTER, player -> {
             double usual = top(player);
             wornToHalf(player);
             player.setData(com.voidreclaimer.registry.ModAttachments.AFTERBURNER, new com.voidreclaimer.flight.AfterburnerState(0.5f, true, false, 1.5f));
@@ -168,7 +171,7 @@ public final class CrashGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrashThatHurtsBringsTheCrashHintAndABumpDoesNot(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(466_000, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(466_000, 300, 0), TestBodies.FREIGHTER, player -> {
             ResourceLocation crash = onlyTheCrashHint(player);
             Hints.check(player);
             helper.assertTrue(Hints.showing(player).id() == null, "shown before any crash: " + Hints.showing(player));
@@ -188,7 +191,7 @@ public final class CrashGameTests {
     /** With {@code crash.wearsFirst} a crash may only wear a section and never hurt (it never calls {@code hurt}): the hint still comes. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
     public static void aCrashThatOnlyWearsBringsTheCrashHint(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(466_000, 300, 400), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(466_000, 300, 400), TestBodies.FREIGHTER, player -> {
             ResourceLocation crash = onlyTheCrashHint(player);
             float health = player.getHealth();
             try {
@@ -207,7 +210,7 @@ public final class CrashGameTests {
     /** Something flying into a still body (a ship's own hit on it) hurts it as a crash does, and brings the hint too. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void beingStruckBringsTheCrashHintToo(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(466_000, 300, 800), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(466_000, 300, 800), TestBodies.FREIGHTER, player -> {
             ResourceLocation crash = onlyTheCrashHint(player);
             float health = player.getHealth();
             BodyCrash.struck(player, 0.0, 0.0);
@@ -223,7 +226,7 @@ public final class CrashGameTests {
     /** Under the speed whose impact spike is the instant limit (5 blocks a second at 62.5 g) a hit neither wears nor hurts a body. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void underTheInstantLimitAHitDoesNothing(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(99_800, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(99_800, 300, 0), TestBodies.FREIGHTER, player -> {
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.115));
             helper.assertTrue(frame(player) == 1f, "a hit at 2.3 blocks a second wore the frame to " + frame(player));
@@ -242,7 +245,7 @@ public final class CrashGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
     public static void aCrashWearsAFreshBodysFrameFirstWhenSetTo(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(499_000, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(499_000, 300, 0), TestBodies.FREIGHTER, player -> {
             float health = player.getHealth();
             try {
                 Config.CRASH_WEARS_FIRST.set(true);
@@ -263,7 +266,7 @@ public final class CrashGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
     public static void aCrashTakesAFreshBodysHealthAtOnceWhenWearsFirstIsOff(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(499_000, 300, 400), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(499_000, 300, 400), TestBodies.FREIGHTER, player -> {
             float health = player.getHealth();
             try {
                 Config.CRASH_WEARS_FIRST.set(false);
@@ -282,7 +285,7 @@ public final class CrashGameTests {
      * for the hit, in a batch of its own.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "crashLimit")
-    public static void aWornShipUnderTheSafeSpeedIsHarmedAndBreaksNothing(GameTestHelper helper) {
+    public static void aWornBigBodyUnderTheSafeSpeedIsHarmedAndBreaksNothing(GameTestHelper helper) {
         BlockPos origin = new BlockPos(499_400, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
@@ -293,7 +296,7 @@ public final class CrashGameTests {
                 }
             }
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
@@ -330,7 +333,7 @@ public final class CrashGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHitAtHalfSpeedHurtsAndDoesNotKill(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(100_200, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(100_200, 300, 0), TestBodies.FREIGHTER, player -> {
             wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.6));
@@ -341,7 +344,7 @@ public final class CrashGameTests {
     /** Plating soaks up a hit: harm goes by the health under it, so a head-on hit at top speed takes its share of that only. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void platingSoaksUpAHit(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(107_400, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(107_400, 300, 0), TestBodies.FREIGHTER, player -> {
             var body = Bodies.data(player);
             var mount = new com.voidreclaimer.body.BodyData.Mount(body.coreSocket(), com.voidreclaimer.api.body.ModuleKind.UTILITY, 0);
             Bodies.store(player, body.withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HULL_PLATING_MK3.get())));
@@ -363,17 +366,27 @@ public final class CrashGameTests {
     /** A client's word goes no further than the body could have been going. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aWildReportIsHeldToTheBodysSpeed(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(100_600, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(100_600, 300, 0), TestBodies.FREIGHTER, player -> {
             wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(Double.NaN, 0.0, 1.0));
             helper.assertTrue(player.getHealth() == health, "a report of NaN hurt it");
+            // 2,000 blocks a second: read as half over the body's top speed (or the wind's), and no more.
+            double most = GForce.impact(Math.max(top(player), ServerFlightHandler.MOST_WIND / FlightStats.TICKS_PER_SECOND) * 1.5);
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 100.0));
+            GForceMeter.tick(player);
+            double read = GForceMeter.track(player).reading();
+            helper.assertTrue(read > 0.0 && read <= most + 1e-6, "a report of 2,000 blocks a second read " + read + " g, over the " + most + " g its speed allows");
+            UUID wreck = TestEventListeners.WRECKS.get(player.getUUID());
+            if (wreck != null && player.serverLevel().getEntity(wreck) != null) {
+                player.serverLevel().getEntity(wreck).discard();
+            }
         });
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anAddonCanCancelACrash(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(101_000, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(101_000, 300, 0), TestBodies.FREIGHTER, player -> {
             player.addTag(TestEventListeners.NO_CRASH);
             wornToHalf(player);
             float health = player.getHealth();
@@ -386,7 +399,7 @@ public final class CrashGameTests {
     /** An addon that sets a crash's damage to endless destroys the body, worn first or not: it is not lost on the way. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anEndlessCrashDestroysABody(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(500_600, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(500_600, 300, 0), TestBodies.FREIGHTER, player -> {
             player.addTag(TestEventListeners.CRASH_ENDLESS);
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
             helper.assertTrue(player.isDeadOrDying(), "endless damage left it " + player.getHealth() + " health");
@@ -400,7 +413,7 @@ public final class CrashGameTests {
     /** The winch stops on the anchor's middle, and a long body's nose gets there first. That is no crash. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aWinchPullingABodyIntoItsAnchorDoesNotHurtIt(GameTestHelper helper) {
-        inTheOpen(helper, new BlockPos(102_600, 300, 0), BuiltinBodies.SHIP, player -> {
+        inTheOpen(helper, new BlockPos(102_600, 300, 0), TestBodies.FREIGHTER, player -> {
             player.setData(ModAttachments.TETHER, player.getData(ModAttachments.TETHER).withRecalling(true));
             wornToHalf(player);
             float health = player.getHealth();
@@ -547,13 +560,13 @@ public final class CrashGameTests {
                 }
             }
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
             player.setXRot(0f);
             hit(player, top(player) * 0.7);
-            helper.assertTrue(!space.getBlockState(rock).is(state.getBlock()), "a Ship at 0.7 of top speed did not shatter rock");
+            helper.assertTrue(!space.getBlockState(rock).is(state.getBlock()), "a freighter at 0.7 of top speed did not shatter rock");
             BlockPos.betweenClosed(rock.offset(-6, -8, 0), rock.offset(6, 10, 0)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);
@@ -752,7 +765,7 @@ public final class CrashGameTests {
                 }
             }
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
@@ -808,7 +821,7 @@ public final class CrashGameTests {
                 }
             }
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
