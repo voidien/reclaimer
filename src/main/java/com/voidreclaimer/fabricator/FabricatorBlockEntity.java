@@ -524,26 +524,14 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /**
      * What a cancel of {@code job} leaves for whoever cancels. What the storage paid goes back into the storage touching the Fabricator
      * or aboard its ship, as far as it has room now ({@link JobReturn}: each item back to where it came from, the owner's answer of
-     * 2026-11-14). What is returned is the body's own items and what the storage could not take.
+     * 2026-11-14), a container that holds the item first and then any with room ({@link StorageLinks#putBack}). What is returned is the
+     * body's own items and what the storage could not take.
      */
     List<ItemStack> giveBack(FabricatorJob job) {
         JobReturn.Split split = JobReturn.split(job.paid(), job.fromStorage());
         List<ItemStack> left = new ArrayList<>(split.body());
-        if (split.storage().isEmpty()) {
-            return left;
-        }
-        List<net.neoforged.neoforge.items.IItemHandler> storage = level == null ? List.of() : StorageLinks.around(level, worldPosition);
-        for (ItemStack stack : split.storage()) {
-            ItemStack back = stack.copy();
-            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
-                if (back.isEmpty()) {
-                    break;
-                }
-                back = ItemHandlerHelper.insertItemStacked(handler, back, false);
-            }
-            if (!back.isEmpty()) {
-                left.add(back);
-            }
+        if (!split.storage().isEmpty()) {
+            left.addAll(level == null ? split.storage() : StorageLinks.putBack(level, worldPosition, split.storage()));
         }
         return left;
     }
@@ -737,11 +725,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /**
      * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room; what does
-     * not fit stays in the slots. The storage is asked first (a simulated insert), so a full storage costs no take and put back and
+     * not fit stays in the slots. A container that already holds an item is filled with it before the others ({@link StoragePut}, one look
+     * for the whole push). The storage is asked first (a simulated insert), so a full storage costs no take and put back and
      * raises no change signal, and what is taken from a slot is exactly what the storage said it could hold. Returns whether anything moved.
      */
     boolean pushOutput(Level level) {
-        List<net.neoforged.neoforge.items.IItemHandler> storage = StorageLinks.around(level, worldPosition);
+        StoragePut storage = new StoragePut(level, worldPosition);
         boolean moved = false;
         int movedItems = 0;
         for (int slot = 0; slot < OUTPUT_SLOTS && !storage.isEmpty(); slot++) {
@@ -749,25 +738,13 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             if (held.isEmpty()) {
                 continue;
             }
-            ItemStack unplaced = held.copy();
-            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
-                unplaced = ItemHandlerHelper.insertItemStacked(handler, unplaced, true);
-                if (unplaced.isEmpty()) {
-                    break;
-                }
-            }
-            int fits = held.getCount() - unplaced.getCount();
+            int fits = held.getCount() - storage.insert(held, true).getCount();
             if (fits <= 0) {
                 continue;
             }
             ItemStack taken = output.extractItem(slot, fits, false);
             int took = taken.getCount();
-            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
-                if (taken.isEmpty()) {
-                    break;
-                }
-                taken = ItemHandlerHelper.insertItemStacked(handler, taken, false);
-            }
+            taken = storage.insert(taken, false);
             moved |= taken.getCount() < took;
             movedItems += took - taken.getCount();
             if (!taken.isEmpty()) {

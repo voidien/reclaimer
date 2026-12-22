@@ -540,6 +540,24 @@ public final class HelmPeripheral implements GenericPeripheral {
         return out;
     }
 
+    /** Forge Energy the Helm holds to charge its pilot's body with; flying uses none of it. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(HelmBlockEntity helm) {
+        return helm.power().getEnergyStored();
+    }
+
+    /** The most Forge Energy the Helm holds. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(HelmBlockEntity helm) {
+        return helm.power().getMaxEnergyStored();
+    }
+
+    /** The energy a second the Helm gave its pilot's body at its last look, about a second ago; 0 while it charges no one. */
+    @LuaFunction(mainThread = true)
+    public final double getPilotCharge(HelmBlockEntity helm) {
+        return helm.power().charge();
+    }
+
     /** The ship's speed along the Helm's axes, blocks per second: {@code surge} forward, {@code sway} right, {@code heave} up. */
     @LuaFunction(mainThread = true)
     public final Map<String, Double> getVelocity(HelmBlockEntity helm) {

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.ore_prospector.idle": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "ore_prospector_crystal": {
+          "scale": {
+            "0.0": {
+              "vector": [1, 1, 1]
+            },
+            "0.25": {
+              "vector": [1.12, 1.12, 1.12]
+            },
+            "0.8": {
+              "vector": [1, 1, 1]
+            },
+            "2.0": {
+              "vector": [1, 1, 1]
+            }
+          }
+        }
+      }
+    }
+  }
+}
