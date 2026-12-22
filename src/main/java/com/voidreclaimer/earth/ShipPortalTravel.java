@@ -328,6 +328,12 @@ public final class ShipPortalTravel {
         if (blocks.isEmpty()) {
             return;
         }
+        // Another hull joined on by one of Simulated's own blocks (what a swivel bearing turns, a rope, a spring, a docking connector): only this
+        // hull's blocks would cross, and the other would stay here for good.
+        if (joinedToAnother(ship)) {
+            bump(ship, crew, now, "message.void_reclaimer.ship_portal.joined");
+            return;
+        }
         // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the far side cannot honour.
         for (BlockPos block : blocks) {
             if (from.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
@@ -797,6 +803,11 @@ public final class ShipPortalTravel {
     private static boolean coolingDown(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
         return data != null && data.contains(COOLDOWN_TAG) && data.getLong(COOLDOWN_TAG) > now;
+    }
+
+    /** Whether a block aboard {@code ship} or aboard a hull joined to it says another hull hangs on it (Sable's chain, which holds the ship too). */
+    private static boolean joinedToAnother(ServerSubLevel ship) {
+        return dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(ship).stream().anyMatch(other -> other != ship);
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message) {
