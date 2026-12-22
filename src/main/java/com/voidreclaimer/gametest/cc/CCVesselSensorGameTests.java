@@ -211,9 +211,14 @@ public final class CCVesselSensorGameTests {
             helper.assertTrue(("Out of power: a scan takes " + cost + " FE, " + (cost / 2) + " stored").equals(short1) && sensor.getEnergy() == cost / 2,
                     "a sensor with less than a scan's energy: " + short1 + ", holding " + sensor.getEnergy());
 
+            // Its goggles and Jade say in the player's words why that scan was refused, and stop once it holds enough.
+            VesselSensorBlockEntity block = (VesselSensorBlockEntity) level.getBlockEntity(sensorPos);
+            helper.assertTrue(says(block, "vessel_sensor.low") && !says(block, "vessel_sensor.scan"), "a sensor with less than a scan's energy does not say so");
+            helper.assertTrue(block.getUpdateTag(level.registryAccess()).getInt("energy") == cost / 2, "a client is not sent what the sensor holds");
+
             helper.assertTrue(energy.receiveEnergy(Integer.MAX_VALUE, false) == capacity - cost / 2 && sensor.getEnergy() == capacity,
                     "the sensor took more than its buffer: " + sensor.getEnergy() + " of " + capacity);
-            VesselSensorBlockEntity block = (VesselSensorBlockEntity) level.getBlockEntity(sensorPos);
+            helper.assertTrue(says(block, "vessel_sensor.scan") && !says(block, "vessel_sensor.low"), "a full sensor does not say what a scan takes");
             CompoundTag saved = block.saveWithoutMetadata(level.registryAccess());
             VesselSensorBlockEntity loaded = new VesselSensorBlockEntity(sensorPos, block.getBlockState());
             loaded.loadWithComponents(saved, level.registryAccess());
@@ -222,6 +227,14 @@ public final class CCVesselSensorGameTests {
             level.removeBlock(sensorPos, false);
             helper.succeed();
         });
+    }
+
+    /** Whether the sensor's goggle lines hold {@code goggles.void_reclaimer.<key>}. */
+    private static boolean says(VesselSensorBlockEntity sensor, String key) {
+        List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        sensor.addMachineLines(lines);
+        return lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                && said.getKey().equals("goggles.void_reclaimer." + key));
     }
 
     /** The message a refused scan gives, or null when the scan ran. */

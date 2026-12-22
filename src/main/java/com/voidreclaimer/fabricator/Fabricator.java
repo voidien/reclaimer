@@ -883,7 +883,8 @@ public final class Fabricator {
     /** As {@link #tellTree(ServerPlayer, TreeOutcome)}, for a request from a far screen ({@code far}) at a Fabricator set to {@code pay}. */
     public static void tellTree(ServerPlayer player, TreeOutcome outcome, boolean far, PayFrom pay) {
         Component line = switch (outcome) {
-            case TreeOutcome.Queued queued -> Component.translatable("message.void_reclaimer.fabricator.tree.queued", queued.plan().count(),
+            case TreeOutcome.Queued queued -> Component.translatable(queued.plan().runs() == 1 ? "message.void_reclaimer.fabricator.tree.queued_one"
+                            : "message.void_reclaimer.fabricator.tree.queued", queued.plan().count(),
                     queued.made().getHoverName(), queued.plan().runs());
             case TreeOutcome.Refused refused -> Component.translatable(refusalKey(refused.reason(), far, pay));
             case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");

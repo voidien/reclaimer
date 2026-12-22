@@ -21,6 +21,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -38,6 +40,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * What a Genesis Pulse costs: a catalyst, two tanks and rotation while charging. Towers stand high over sector 14 of ruined
@@ -156,6 +160,18 @@ public final class SpireCostGameTests {
         });
     }
 
+    /** A Spire at work on its charge says what the charge does and how far it is (a waiting one is full, so it gives no number), on the goggles' first line and to a hand that asks for a pulse again. */
+    private static void assertSays(GameTestHelper helper, SpireBlockEntity spire, String key, float charge) {
+        List<Component> lines = new ArrayList<>();
+        spire.addMachineLines(lines);
+        for (String told : List.of("goggles", "message")) {
+            Component line = told.equals("goggles") ? lines.getFirst() : spire.line(spire.tryStart());
+            String want = told + ".void_reclaimer.spire." + key;
+            helper.assertTrue(line.getContents() instanceof TranslatableContents words && words.getKey().equals(want)
+                    && (key.equals("waiting") || words.getArgs().length == 1 && words.getArgs()[0].equals(Math.round(charge * 100f))), "wanted " + want + " at " + charge + ", read " + line);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theChargeNeedsRotationAndPaysWhenItEnds(GameTestHelper helper) {
         inTower(helper, 52, (earth, spire, pos) -> {
@@ -166,7 +182,9 @@ public final class SpireCostGameTests {
             turn(spire, 64f, ticks / 2);
             float half = spire.chargeProgress();
             helper.assertTrue(half > 0.4f && half < 0.6f, "half the ticks gave " + half);
+            assertSays(helper, spire, "charging", half);
             turn(spire, 0f, 50);
+            assertSays(helper, spire, "charge_stalled", half);
             helper.assertTrue(spire.charging() && spire.chargeProgress() == half, "a still shaft moved the charge: " + spire.chargeProgress());
             helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 && spire.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100,
                     "paid before the charge ended");
@@ -376,6 +394,7 @@ public final class SpireCostGameTests {
                 }
                 helper.assertTrue(second.charging() && second.waiting() && !second.running(), "the second tower did not wait: charging "
                         + second.charging() + ", running " + second.running());
+                assertSays(helper, second, "waiting", 1f);
                 helper.assertTrue(second.catalyst().getStackInSlot(0).getCount() == 2 && second.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100,
                         "the waiting tower paid");
 

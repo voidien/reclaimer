@@ -123,7 +123,8 @@ public final class CargoRelays {
         long minutes = Math.max(1L, (relay.lifeLeft() + WEAR_CHECK_TICKS - 1L) / WEAR_CHECK_TICKS);
         BlockPos gun = relay.railgun().pos();
         BlockPos catcher = relay.catcher().pos();
-        Component line = Component.translatable("message.void_reclaimer.railgun.relay_failing", gun.getX(), gun.getY(), gun.getZ(),
+        Component line = Component.translatable(minutes == 1L ? "message.void_reclaimer.railgun.relay_failing_one"
+                : "message.void_reclaimer.railgun.relay_failing", gun.getX(), gun.getY(), gun.getZ(),
                 catcher.getX(), catcher.getY(), catcher.getZ(), minutes).withStyle(ChatFormatting.YELLOW);
         server.getPlayerList().getPlayers().forEach(player -> player.displayClientMessage(line, false));
         NeoForge.EVENT_BUS.post(new CargoRelayFailingEvent(server, relay.id(), relay.railgun(), relay.catcher(), relay.lifeLeft()));

@@ -13,12 +13,14 @@ class PortalCrewRecordTest {
         return new PortalCrewRecord.Vec(x, y, z);
     }
 
-    /** Turning back undoes the far side's quarter turns of the blocks ({@code ShipPortalTravel.turnLocal}), each of the four. */
+    /** Turning back undoes the far side's quarter turns of the blocks ({@code StationMath.rotatePoint}), each of the four. */
     @Test
     void turningBackUndoesTheBlocksQuarterTurns() {
         net.minecraft.world.phys.Vec3 offset = new net.minecraft.world.phys.Vec3(1.5, -2.0, 3.25);
         for (int turns = -1; turns <= 4; turns++) {
-            net.minecraft.world.phys.Vec3 laid = ShipPortalTravel.turnLocal(offset, turns);
+            // The way from one point to another: both turn about the same middle.
+            net.minecraft.world.phys.Vec3 laid = com.voidreclaimer.station.StationMath.rotatePoint(offset, turns)
+                    .subtract(com.voidreclaimer.station.StationMath.rotatePoint(net.minecraft.world.phys.Vec3.ZERO, turns));
             PortalCrewRecord.Vec back = v(laid.x, laid.y, laid.z).turnedBack(turns);
             assertEquals(0.0, back.distanceTo(v(offset.x, offset.y, offset.z)), 1e-9, "turns " + turns + ": " + back);
         }

@@ -157,6 +157,11 @@ class RepairBayScreenTest {
         assertEquals(RepairBayLines.KEY + "vessel.copy_one", key(RepairBayLines.vessel(one, HudShortFormsTest::width, 100).get(1).text()));
         List<RepairBayLines.Line> none = RepairBayLines.vessel(view(Status.HOLDING, null, 1, "Tug"), HudShortFormsTest::width, 100);
         assertEquals(2, none.size(), "no copy kept: no copy line");
+        assertEquals(RepairBayLines.KEY + "vessel.held_how", key(none.get(1).text()));
+        for (Status status : new Status[] {Status.HOLDING, Status.WORKING, Status.SHORT}) {
+            List<RepairBayLines.Line> helmless = RepairBayLines.vessel(working(status, 0, null).withHelmless(true), HudShortFormsTest::width, 100);
+            assertEquals(RepairBayLines.KEY + "vessel.held_no_helm", key(helmless.get(2).text()), status + ": no thrust lets a vessel with no Helm go");
+        }
         assertEquals(RepairBayLines.KEY + "vessel.done", key(RepairBayLines.vessel(working(Status.DONE, 0, null), HudShortFormsTest::width, 100).get(0).text()));
     }
 

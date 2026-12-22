@@ -139,8 +139,21 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         return burning;
     }
 
+    /**
+     * Whether it is cold with fuel in it because nothing asks for the heat ({@link #heatAsked}), which its goggles and a right-click then say.
+     * A client can't ask that, and goes by a Heater that would have lit within a tick; the server asks, for fuel put in this very tick.
+     */
+    boolean waitsUnlit() {
+        return heat() == HeatLevel.NONE && burning <= 0 && !fuel.getStackInSlot(0).isEmpty() && Config.HEATER_FUEL_TICKS.get() > 0
+                && (level == null || level.isClientSide() || !heatAsked(level, worldPosition));
+    }
+
     /** What a right-click says. */
     public Component readout() {
+        if (waitsUnlit()) {
+            return Component.translatable("message.void_reclaimer.heater.waits", fuel.getStackInSlot(0).getCount(), stored, energyCapacity())
+                    .withStyle(ChatFormatting.GRAY);
+        }
         String heat = switch (heat()) {
             case SEETHING -> "superheated";
             case FADING, KINDLED -> "heated";
@@ -236,7 +249,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: a title, then heat, fuel and power, and what it needs when it is given too little power to superheat. */
+    /** The goggle lines: a title, then heat, why its fuel waits when it does, fuel and power, and what it needs when it is given too little power to superheat. */
     public java.util.List<Component> goggleLines() {
         String heat = switch (heat()) {
             case SEETHING -> "superheated";
@@ -249,6 +262,9 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
                         .withStyle(heat().isAtLeast(HeatLevel.KINDLED) ? ChatFormatting.GOLD : ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.heater.fuel", fuel.getStackInSlot(0).getCount(), burning / 20).withStyle(ChatFormatting.GRAY),
                 com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity())));
+        if (waitsUnlit()) {
+            lines.add(2, Component.translatable("goggles.void_reclaimer.heater.waits").withStyle(ChatFormatting.GOLD));
+        }
         if (HeaterRules.shortOfPower(income, Config.HEATER_FE_PER_TICK.get())) {
             lines.add(Component.translatable("goggles.void_reclaimer.heater.needs", Config.HEATER_FE_PER_TICK.get(), income).withStyle(ChatFormatting.RED));
         }
