@@ -65,6 +65,24 @@ public class HelperDroneItem extends Item {
         return last != null && last.pos().equals(pos) && tick >= last.tick() && tick - last.tick() <= HELD_TICKS && last.links().equals(now);
     }
 
+    /** When each player last took a drone back into their pack, or used one with that press still held. Side: server, weak as above. */
+    private static final java.util.Map<Player, Long> TAKEN_BACK = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** {@code player} took a drone back with a sneak-use: until that press ends, it links nothing with the item now in the hand. */
+    static void takenBack(Player player) {
+        TAKEN_BACK.put(player, player.level().getGameTime());
+    }
+
+    /** Whether this use, at {@code tick}, is still the press that took a drone back. */
+    private static boolean stillTaking(Player player, long tick) {
+        Long last = TAKEN_BACK.get(player);
+        if (last == null || tick < last || tick - last > HELD_TICKS) {
+            return false;
+        }
+        TAKEN_BACK.put(player, tick);
+        return true;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
@@ -75,6 +93,9 @@ public class HelperDroneItem extends Item {
         // would start the job over with it as the source.
         BlockPos pos = context.getClickedPos().immutable();
         long tick = context.getLevel().getGameTime();
+        if (stillTaking(player, tick)) {
+            return InteractionResult.CONSUME;
+        }
         InteractionResult result = stillHeld(LAST_LINKED.get(player), pos, tick, links(context.getItemInHand())) ? InteractionResult.CONSUME : linkOrRelease(context);
         LAST_LINKED.put(player, new Linked(pos, tick, links(context.getItemInHand())));
         return result;
@@ -201,6 +222,10 @@ public class HelperDroneItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (com.voidreclaimer.flight.FlightSneakUse.sneaking(player)) {
+            if (!level.isClientSide && stillTaking(player, level.getGameTime())) {
+                // The empty hand that took the drone back holds it now: held on, the press would make a ferry a collector.
+                return InteractionResultHolder.consume(stack);
+            }
             if (!level.isClientSide) {
                 BlockPos here = player.blockPosition();
                 HelperLinks links = links(stack);

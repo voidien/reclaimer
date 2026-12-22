@@ -314,6 +314,44 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * The press that takes a drone back links nothing while it is held: the item lands in the empty hand that took it, and the same press
+     * used it in the air 4 ticks later, which made a ferry a collector where the player stood. A new press sets the collect point.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPressHeldAfterTakingADroneBackKeepsItsLinks(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(91_500, Y, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            chest(level, pos.north(2));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            HelperLinks links = HelperLinks.EMPTY.withSource(pos.north(2)).withDestination(pos.south(2)).madeIn(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(1)), links, player.getUUID());
+            player.getInventory().clearContent();
+            player.setShiftKeyDown(true);
+            drone.interact(player, InteractionHand.MAIN_HAND);
+            ItemStack item = player.getMainHandItem();
+            helper.assertTrue(item.is(ModItems.HELPER_DRONE.get()) && HelperDroneItem.links(item).equals(links), "the hand that took the drone back holds " + item);
+            for (int held = 4; held <= 12; held += 4) {
+                helper.runAfterDelay(held, () -> {
+                    item.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                    helper.assertTrue(HelperDroneItem.links(item).equals(links), "the held press, in the air, linked " + HelperDroneItem.links(item));
+                });
+            }
+            helper.runAfterDelay(16, () -> {
+                useOn(level, player, item, pos.north(2));
+                helper.assertTrue(HelperDroneItem.links(item).equals(links), "the held press, on a chest, linked " + HelperDroneItem.links(item));
+            });
+            helper.runAfterDelay(40, () -> {
+                item.getItem().use(level, player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(HelperDroneItem.links(item).collecting(), "a new press in the air set no collect point: " + HelperDroneItem.links(item));
+                player.discard();
+                helper.succeed();
+            });
+        });
+    }
+
     private static void useOn(ServerLevel level, net.minecraft.world.entity.player.Player player, ItemStack item, BlockPos on) {
         HelperDroneItem drone = (HelperDroneItem) item.getItem();
         drone.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, InteractionHand.MAIN_HAND, item,
