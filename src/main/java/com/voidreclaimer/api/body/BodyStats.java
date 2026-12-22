@@ -28,10 +28,20 @@ import net.minecraft.resources.ResourceKey;
  * @param turnRate       rotation help
  * @param rollBoost      degrees a second its gyros add to the roll of a body that turns freely
  * @param dysonSolar     what each Dyson tier adds to {@code solarRate}, as a share of it
+ * @param turnsWithWeight whether the body swings round slowly by its weight ({@link SizeClass#heavy()}) or faces where its pilot looks at once
  */
 public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank, float mass, float massBudget, int coreTier,
                         FlightStats flight, float energyUse, float energyCapacity, float solarRate, float maxHealth,
-                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float rollBoost, float dysonSolar) {
+                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float rollBoost, float dysonSolar,
+                        boolean turnsWithWeight) {
+    /** As before {@code turnsWithWeight} was part of it: by the rank. Copying another body's stats, pass its own on instead. */
+    public BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank, float mass, float massBudget, int coreTier,
+            FlightStats flight, float energyUse, float energyCapacity, float solarRate, float maxHealth, float reach, float dustIntake, int rows,
+            float dustCapacity, float stability, float turnRate, float rollBoost, float dysonSolar) {
+        this(size, scale, sizeRank, mass, massBudget, coreTier, flight, energyUse, energyCapacity, solarRate, maxHealth, reach, dustIntake, rows,
+                dustCapacity, stability, turnRate, rollBoost, dysonSolar, sizeRank >= SizeClass.WEIGHTY_RANK);
+    }
+
     /** The most main-inventory rows beyond the hotbar a body can have. */
     public static final int MAX_ROWS = 3;
 

@@ -54,6 +54,7 @@ public final class UplinkModuleGameTests {
         return level.getEntitiesOfClass(BodyHost.class, new AABB(at, at).inflate(8.0), host -> host.role() == HostRole.MIRROR).size();
     }
 
+    /** A Mech, the smallest body that carries one, leaves through its Uplink Module and wakes where it stood. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyRunsAShellFromItsOwnUplink(GameTestHelper helper) {
         BlockPos origin = new BlockPos(180_400, 300, 0);
@@ -61,7 +62,7 @@ public final class UplinkModuleGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             Vec3 home = player.position();
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
             UUID shell = BodyHost.spawn(space, home.add(0.0, 0.0, 16.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID()).getUUID();
 
             BodyUplink.connect(player, shell);
@@ -1086,7 +1087,7 @@ public final class UplinkModuleGameTests {
         });
     }
 
-    /** A Ship and up, and a Drone can't carry one. */
+    /** A Mech and up, and a Drone can't carry one. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDroneCantCarryAnUplink(GameTestHelper helper) {
         BlockPos origin = new BlockPos(180_800, 300, 0);

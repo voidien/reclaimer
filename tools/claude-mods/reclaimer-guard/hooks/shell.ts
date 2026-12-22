@@ -436,6 +436,25 @@ function commandOf(part: string): string {
 
 type Shell = { mode: 'stdin' | 'inline' | 'file'; script?: string; file?: string }
 
+// Whether a shell's options, before its script, make it read the script and run none of it (bash -n FILE, bash -o noexec FILE): a
+// syntax check only names the commands in it (n1221j-idea-guard-lighter). A later +n undoes it, and an interactive shell ignores it.
+export function onlyChecksSyntax(words: readonly string[]): boolean {
+  let isCheck = false
+  for (let k = 1; k < words.length; k += 1) {
+    const word = words[k] ?? ''
+    if (!/^[-+][a-zA-Z]+$/.test(word)) break
+    const isOn = word.startsWith('-')
+    if (isOn && /[ic]/.test(word)) return false
+    if (word.includes('n')) isCheck = isOn
+    if (/[oO]$/.test(word)) {
+      k += 1
+      if (word.endsWith('o') && words[k] === 'noexec') isCheck = isOn
+    }
+  }
+
+  return isCheck
+}
+
 // How a shell is run: 'stdin' when it reads its input as a script (bash, bash -s ARGS, bash -, bash /dev/stdin, source /dev/stdin),
 // 'inline' for bash -c SCRIPT (the script given), 'file' for bash FILE, source FILE or bash < FILE, or null for no shell.
 // Options that take a value (-o pipefail, -euo pipefail, -O extglob, --rcfile FILE) and redirects (> FILE, 2>&1) are passed over.
@@ -448,7 +467,7 @@ export function shellInvocation(text: string): Shell | null {
 
     return target === '/dev/stdin' || target === '-' ? { mode: 'stdin' } : { mode: 'file', file: target }
   }
-  if (!/^(?:bash|sh|zsh|dash|ksh)$/.test(first)) return null
+  if (!/^(?:bash|sh|zsh|dash|ksh)$/.test(first) || onlyChecksSyntax(words)) return null
   let isInline = false
   let fromFile: string | undefined
   for (let k = 1; k < words.length; k += 1) {

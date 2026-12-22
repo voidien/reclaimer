@@ -792,14 +792,15 @@ public final class ShipPortalTravel {
 
     /**
      * Takes out of {@code crew} each body too big for the portal ({@link PortalTravel#staysInOrbit}: a Ship, Titan or Colossus class stays in orbit),
-     * telling it so as the pane would: a Frigate parked on a hull that fits the gate stays behind, as it did before a held body counted as
-     * crew (the review of 2026-11-29).
+     * telling it the vessel went without it: a Frigate parked on a hull that fits the gate stays behind, as it did before a held body counted
+     * as crew (the review of 2026-11-29). Not in the pane's own words, which send it down aboard a vessel, and in the chat, since the pane it
+     * may be left floating in writes those on the action bar every tick (portal-words).
      */
     public static void leaveTheTooBig(ServerLevel from, List<ServerPlayer> crew) {
         crew.removeIf(player -> {
             boolean stays = PortalTravel.staysInOrbit(from, player);
             if (stays) {
-                player.displayClientMessage(Component.translatable("message.void_reclaimer.portal.stays_in_orbit"), true);
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.left_behind").withStyle(ChatFormatting.RED), false);
             }
             return stays;
         });
