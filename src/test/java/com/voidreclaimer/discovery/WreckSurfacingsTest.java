@@ -74,4 +74,15 @@ class WreckSurfacingsTest {
                         + " \"build_distance\": 100, \"most_length\": 9, \"design\": \"escape_pod\"}")).getOrThrow());
         assertTrue(codec.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"thin_to\": 1.5}")).isError());
     }
+
+    @Test
+    void aBlockedWreckHasOtherPlacesNearestFirstAllWhereTheCloudThins() {
+        List<Vec3> places = WreckSurfacingDiscovery.places(SPOT, 96.0);
+        assertEquals(SPOT, places.get(0), "the spot itself comes first");
+        assertEquals(19, places.stream().distinct().count());
+        for (int i = 1; i < places.size(); i++) {
+            assertTrue(places.get(i).distanceTo(SPOT) >= places.get(i - 1).distanceTo(SPOT) - 1e-9, "place " + i + " is nearer than the one before it");
+            assertTrue(places.get(i).distanceTo(SPOT) < 96.0, "place " + i + " is where the cloud does not thin");
+        }
+    }
 }

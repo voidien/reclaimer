@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -112,6 +113,38 @@ public final class WreckSurfacingGameTests {
                         helper.assertTrue(ship != null, "the surfaced wreck went when its run ended");
                         helper.assertTrue(heard, "the scanner no longer hears the wreck its run left");
                         helper.assertTrue(after != null && Math.abs(after - cloudNow) < 1e-6, "after the surfacing the body gathered as at " + after + ", the cloud being " + cloudNow);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** With rock at the cloud's centre the wreck comes up beside it, still where the cloud thins, and the rock is left as it was. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "wreck_surfacing_blocked")
+    public static void aWreckSurfacesBesideTheRockInItsPlace(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        DiscoveryTicker.endAll(space);
+        Vec3 far = new Vec3(1_565_000.5, 300, 0.5);
+        Vec3 centre = DustField.of(space).sight(far, 4096, false).orElseThrow().centre();
+        BlockPos middle = BlockPos.containing(centre);
+        TestAreas.inEntityTickingArea(helper, space, middle, 10, () -> {
+            DriftingRocks.named(space, WreckSurfacingDiscovery.NAME).forEach(ship -> DriftingRockGameTests.remove(space, ship));
+            List<BlockPos> rock = BlockPos.betweenClosedStream(middle.offset(-1, -1, -1), middle.offset(1, 1, 1)).map(BlockPos::immutable).toList();
+            rock.forEach(at -> space.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, centre.x + 8, centre.y + 8, centre.z + 8);
+            helper.assertTrue(DiscoveryTicker.start(space, TEST, centre.add(100, 0, 0)).isPresent(), "the test surfacing did not start");
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(body(space) != null, "no surfaced wreck beside the rock yet: " + run(space)))
+                    .thenExecute(() -> {
+                        ServerSubLevel ship = body(space);
+                        double away = DriftingRocks.where(ship).distanceTo(centre);
+                        boolean whole = rock.stream().allMatch(at -> space.getBlockState(at).is(Blocks.STONE));
+                        DriftingRockGameTests.remove(space, ship);
+                        rock.forEach(at -> space.removeBlock(at, false));
+                        TestPlayers.remove(player);
+                        DiscoveryTicker.endAll(space);
+                        // The test entry thins 64 blocks round its spot: its nearest other places are 16 off.
+                        helper.assertTrue(away > 8 && away < 64, "the wreck surfaced " + away + " blocks from its spot");
+                        helper.assertTrue(whole, "the surfacing took blocks of the rock in its place");
                     })
                     .thenSucceed();
         });
