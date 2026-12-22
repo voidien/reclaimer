@@ -40,6 +40,23 @@ class PortalShapeTest {
         return PortalShape.problemAround(frame::contains, pos -> !frame.contains(pos) && !solid.contains(pos), clicked);
     }
 
+    private static Optional<BlockPos> blocker(Set<BlockPos> frame, Set<BlockPos> solid, BlockPos clicked) {
+        return PortalShape.blockerAround(frame::contains, pos -> !frame.contains(pos) && !solid.contains(pos), clicked);
+    }
+
+    @Test
+    void aBlockedFrameNamesTheLowestBlockInside() {
+        BlockPos bar = ORIGIN.below().east(2);
+        Set<BlockPos> ring = ring(Direction.Axis.X, 6, 6);
+        BlockPos low = ORIGIN.east(3).above(1);
+        assertEquals(Optional.of(low), blocker(ring, Set.of(ORIGIN.east(1).above(4), low), bar), "two stones inside");
+        assertEquals(Optional.of(low), blocker(ring, Set.of(low, ORIGIN.east(3).above(2).south()), ORIGIN.above(6)), "a stone beside the ring, clicked at the top");
+        assertEquals(Optional.empty(), blocker(ring, Set.of(), bar), "nothing inside");
+        Set<BlockPos> gap = ring(Direction.Axis.X, 6, 6);
+        gap.remove(ORIGIN.west().above(2));
+        assertEquals(Optional.empty(), blocker(gap, Set.of(low), bar), "a ring with a gap");
+    }
+
     @Test
     void aFrameThatDoesNotLightSaysWhy() {
         BlockPos bar = ORIGIN.below().east(2);

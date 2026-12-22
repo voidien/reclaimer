@@ -2142,6 +2142,7 @@
   "message.void_reclaimer.portal.descent": "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.",
   "message.void_reclaimer.portal.descent_lander": "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.",
   "message.void_reclaimer.portal.frame.blocked": "Something is inside the frame. Clear it to light the portal.",
+  "message.void_reclaimer.portal.frame.blocked_by": "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.",
   "message.void_reclaimer.portal.frame.open": "The frame is not closed. It needs frame blocks all the way round, standing upright.",
   "message.void_reclaimer.portal.frame.too_big": "The frame is too big. It can hold at most %s by %s blocks inside.",
   "message.void_reclaimer.portal.frame.too_small": "The frame is too small. It needs at least %s wide and %s high inside.",
