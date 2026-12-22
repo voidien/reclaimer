@@ -395,7 +395,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         return !(entity instanceof com.voidreclaimer.link.BodyHost) && super.shouldShowName(entity);
     }
 
-    /** A whole-model rig shows a limb only when the section of its socket is installed; the bone's children go with it. */
+    /** A whole-model rig shows a limb only when the section of its socket is installed, and a hatch only when none is; a bone's children go with it. */
     private static void hideEmptySockets(BakedGeoModel rigModel, BodyView view, BodyRigSpec spec) {
         spec.sockets().forEach((socket, bones) -> {
             boolean empty = view.data().section(socket).isEmpty();
@@ -410,6 +410,15 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
             boolean empty = view.data().section(socket).isEmpty();
             for (String name : bones) {
                 BoneIndex.bone(rigModel, name).ifPresent(bone -> BodyLook.hideAlone(bone, empty));
+            }
+        });
+        spec.whenEmpty().forEach((socket, bones) -> {
+            boolean filled = !view.data().section(socket).isEmpty();
+            for (String name : bones) {
+                BoneIndex.bone(rigModel, name).ifPresent(bone -> {
+                    bone.setHidden(filled);
+                    bone.setChildrenHidden(filled);
+                });
             }
         });
     }
