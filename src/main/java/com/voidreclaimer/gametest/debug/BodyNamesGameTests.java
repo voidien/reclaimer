@@ -25,12 +25,12 @@ public final class BodyNamesGameTests {
             CommandSourceStack op = player.createCommandSourceStack().withPermission(2);
             BodyNames.all().forEach((name, chassis) -> {
                 TestCommands.run(op, "void_reclaimer body preset @s " + name);
-                helper.assertTrue(Bodies.data(player).equals(Bodies.preset(chassis)), "body preset " + name + " gave " + Bodies.data(player).chassis());
+                helper.assertTrue(Bodies.data(player).equals(Bodies.preset(chassis)), "body preset " + name + " gave " + Bodies.data(player).coreSocket());
                 TestCommands.run(op, "void_reclaimer body preset @s " + name + " full");
                 helper.assertTrue(Bodies.data(player).equals(Bodies.preset(chassis, true)), "body preset " + name + " full gave " + Bodies.data(player));
             });
             TestCommands.run(op, "void_reclaimer showcase kit colossus");
-            helper.assertTrue(Bodies.data(player).equals(Bodies.preset(BodyNames.all().get("colossus"), true)), "showcase kit colossus gave " + Bodies.data(player).chassis());
+            helper.assertTrue(Bodies.data(player).equals(Bodies.preset(BodyNames.all().get("colossus"), true)), "showcase kit colossus gave " + Bodies.data(player).coreSocket());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
