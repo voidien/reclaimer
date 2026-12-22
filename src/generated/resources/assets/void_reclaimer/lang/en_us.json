@@ -2339,6 +2339,8 @@
   "message.void_reclaimer.world_marks.pins": "World marks: pins only",
   "message.void_reclaimer.wreck.empty": "Salvaged %s: the wreck is empty",
   "message.void_reclaimer.wreck.left": "Salvaged %s; %s more will not fit",
+  "message.void_reclaimer.wreck.left_both": "Salvaged %s; %s more will not fit; left, as their mod isn't loaded: %s",
+  "message.void_reclaimer.wreck.left_unread": "Salvaged %s; left, as their mod isn't loaded: %s",
   "message.void_reclaimer.wreck.owner_away": "Its owner is away: this wreck can't be salvaged until they're back.",
   "message.void_reclaimer.wreck.stacks": "%s stacks",
   "message.void_reclaimer.wreck.stacks_one": "1 stack",

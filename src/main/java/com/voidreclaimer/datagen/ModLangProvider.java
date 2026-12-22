@@ -2192,6 +2192,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
         add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");
+        add("message.void_reclaimer.wreck.left_unread", "Salvaged %s; left, as their mod isn't loaded: %s");
+        add("message.void_reclaimer.wreck.left_both", "Salvaged %s; %s more will not fit; left, as their mod isn't loaded: %s");
         add("message.void_reclaimer.wreck.empty", "Salvaged %s: the wreck is empty");
         add("message.void_reclaimer.wreck.stacks", "%s stacks");
         add("message.void_reclaimer.wreck.stacks_one", "1 stack");
