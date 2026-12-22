@@ -432,9 +432,13 @@ public final class StorageLabelSortingGameTests {
             bell.blank = true;
             int blank = left(level, pos, Items.DIAMOND, 1);
             List<String> told = told(pos);
-            ItemStack offered = new ItemStack(Items.DIAMOND, 3);
-            StorageLinks.put(level, pos, offered);
-            helper.assertTrue(offered.getCount() == 3, "a label changed the stack that was put away: " + offered);
+            bell.blank = false;
+            for (boolean overflow : new boolean[] {false, true}) {
+                bell.overflow = overflow;
+                ItemStack offered = new ItemStack(Items.EMERALD, 3);
+                StorageLinks.put(level, pos, offered);
+                helper.assertTrue(offered.getCount() == 3, "a label, overflow " + overflow + ", changed the stack that was put away: " + offered);
+            }
             clear(level, pos);
             helper.assertTrue(iron == 0 && gold == 3 && over == 0 && blank == 0 && told.equals(List.of("LABEL 3 1, 0, 0", "OVERFLOW 2 1, 0, 0", "ANY 1 0, 0, -1")),
                     "a bell for iron left " + iron + " iron and " + gold + " gold (want 0 and 3), as an overflow for gold " + over + ", blank " + blank + " diamonds; told " + told);
