@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// node selftest.js: the exporters refuse what they must, and pass what they should. Writes nothing.
+const K = require("./kit.js"), X = require("./export.js"), V = require("./render.js"), C = require("./check.js"); let bad = 0;
+function t(name, kind, want, build, more = {}) {
+  let e; try { const m = K.run({ build, ...more }, "t", kind), r = X.build(m); e = r.errors; if (r.files) { const R = V.reader(r.files); R.parts = m.bones.filter(b => b.part).map(b => b.name); e = e.concat(C.same(m, V.load(R, kind, "t"))); } } catch (x) { e = [x.message]; }
+  const ok = want ? e.some(x => x.includes(want)) : !e.length; if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} ${name}${ok ? "" : ": " + JSON.stringify(e.slice(0, 4))}`);
+}
+const foot = m => m.c(null, "iron", [0, 0.5, 0], [3, 1, 3]);
+t("two tops in one plane", "module", "flicker", m => { foot(m); m.c(null, "brass", [1, 0.5, 0], [2, 1, 2]); });
+t("the same, one grown", "module", null, m => { foot(m); m.c(null, "brass", [1, 0.5, 0], [2, 1, 2], { grow: 0.05 }); });
+t("in one plane but hidden under a third", "module", null, m => { foot(m); m.c(null, "brass", [0, 0.6, 0], [1, 0.8, 1]); m.c(null, "copper", [0, 1.2, 0], [1.4, 0.6, 1.4]); });
+t("a turned pair in one plane", "module", "flicker", m => { foot(m); m.c(null, "brass", [0, 1.4, 0], [2, 1, 2]); m.c(null, "copper", [0, 1.4, 0], [2, 1, 2], { rot: [0, 45, 0] }); });
+t("floating", "module", "floats free", m => { foot(m); m.c(null, "brass", [0, 3, 0], [1, 1, 1]); });
+t("touching at an edge only", "module", "floats free", m => { foot(m); m.c(null, "brass", [2, 1.5, 0], [1, 1, 1]); });
+t("floating on purpose", "module", null, m => { foot(m); m.c(null, "cyan", [0, 3, 0], [1, 1, 1], { free: "a held spark" }); });
+t("comes apart while moving", "module", "floats free at", m => { foot(m); m.bone("b", "t_mount", [0, 1, 0]); m.c("b", "brass", [0, 1.5, 0], [1, 1, 1]); }, { anim: { idle: { length: 2, bones: { b: { move: { 0: [0, 0, 0], 1: [0, 3, 0], 2: [0, 0, 0] } } } } } });
+t("a loop that jumps", "module", "loop jumps", m => { foot(m); m.bone("b", "t_mount", [0, 1, 0]); m.c("b", "brass", [0, 1.5, 0], [1, 1, 1]); }, { anim: { idle: { length: 2, bones: { b: { rot: { 0: [0, 0, 0], 2: [0, 90, 0] } } } } } });
+t("moves a bone that is not there", "module", "is no bone", foot, { anim: { idle: { length: 2, bones: { zz: { rot: { 0: [0, 0, 0] } } } } } });
+t("a module with no foot", "module", "foot of a module", m => m.c(null, "iron", [0, 3, 0], [2, 2, 2]));
+t("a sheet thinner than 0.1", "module", "at least 0.1", m => { foot(m); m.c(null, "brass", [0, 1.02, 0], [1, 0.04, 1]); });
+t("see-through on a module", "module", "see-through", m => { foot(m); m.c(null, "clearglass", [0, 1.5, 0], [1, 1, 1]); });
+t("too much paint", "module", "does not fit", m => { m.c(null, "iron", [0, 20, 0], [40, 40, 40]); });
+t("unknown material", "module", "no material", m => m.c(null, "gold", [0, 0, 0], [1, 1, 1]));
+t("unknown option", "module", "unknown cube option", m => m.c(null, "iron", [0, 0.5, 0], [1, 1, 1], { rotate: [0, 0, 0] }));
+t("a block turned by 30", "block", "holds only", m => m.c(null, "iron", [0, 8, 0], [4, 4, 4], { rot: [0, 30, 0] }));
+t("a block turned about two axes", "block", "about 2 axes", m => m.c(null, "iron", [0, 8, 0], [4, 4, 4], { rot: [45, 45, 0] }));
+t("a block too far out", "block", "-16 to 32", m => m.c(null, "iron", [20, 8, 0], [12, 4, 4]));
+t("a block with a bone", "block", "no bones", m => m.bone("a", "root", [0, 0, 0]));
+t("a block with an animation", "block", "holds no animation", m => m.c(null, "iron", [0, 8, 0], [4, 4, 4]), { anim: { idle: { length: 1, bones: {} } } });
+t("a block with clear glass, holes, light, a cog, rings and drums each way", "block", null, (m, P) => { m.box(null, "iron", [-8, 0, -8], [16, 2, 16], { paint: { top: P.grille({ hole: true }) } }); m.c(null, "clearglass", [0, 6, 0], [6, 8, 6]); m.cog(null, "brass", [0, 10.8, 0], 5, 2, "y", { fine: true }); m.ring(null, [0, 6, -3.2], 3, 1, 1, "z", ["copper", "iron"]); m.drum(null, "copper", [5, 5, 0], 2, 5, "x"); m.c(null, "cyan", [0, 12.7, 0], [2, 2, 2]); m.ring(null, [-3.2, 6, 0], 3.75, 1, 1.5, "x", "brass"); });
+t("every way of turning, bones in bones, mirrored", "entity", null, (m, P) => { m.bone("a", "root", [1, 4, 2], [10, 20, 30]); m.bone("b", "a", [3, 5, 1], [-40, 15, 5]); m.c("a", "iron", [0, 4, 0], [6, 5, 4], { rot: [12, -33, 50], paint: { front: P.dial(3, 3, 2), top: P.hazard(0, 3), left: P.lamps(1, 1, 2) } }); m.c("b", "brass", [1, 5, 1], [7, 2, 3], { mirror: true, rot: [5, 25, -15], paint: { right: P.fill("copper:4"), bottom: P.bolt(2, 2) } }); }, { anim: { idle: { length: 1, bones: { b: { rot: t => [0, 5 * Math.sin(t * 2 * Math.PI), 0] } } } } });
+process.exitCode = bad ? 1 : 0; console.log(bad ? bad + " BAD" : "all well");

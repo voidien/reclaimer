@@ -558,6 +558,9 @@ G = 'Body models (GeckoLib)'
 RIG_NOTE = ('RD 3D style rd_lowpoly__blocky -> export .bbmodel -> in Blockbench convert to a GeckoLib model and export '
             '.geo.json. Keep the bone names and pivots listed here (they are the socket contract with the chassis JSON), '
             'keep the texture size, then repaint or regenerate the _accent mask.')
+def in_kit(kind, name):
+    # its source is a spec of the model kit (tools/art/models): change the spec, not the files
+    return os.path.exists('tools/art/models/specs/%s/%s.js' % (kind, name))
 def geo_bones(path):
     import json
     g = json.load(open(path))['minecraft:geometry'][0]
@@ -584,8 +587,9 @@ for sub in ['body', 'first_person', 'section', 'module']:
             prompt = desc.get(name, name) + '; single body part, boxy Minecraft-style model'
             note = RIG_NOTE
         rows.append(dict(group=G, asset=name + ' (' + sub.replace('_', ' ') + ')', file='', size='%sx%s tex' % (tex, tex),
-                         tileable='no', method='RD 3D blocky', phase='now',
-                         status='RD art (promoted)' if 'entity/body/%s.png' % name in promoted else 'art drop 1 (redo optional)',
+                         tileable='no', method='model kit' if in_kit('module', name) else 'RD 3D blocky', phase='now',
+                         status='made in code (model kit)' if in_kit('module', name)
+                         else 'RD art (promoted)' if 'entity/body/%s.png' % name in promoted else 'art drop 1 (redo optional)',
                          model=path, prompt=prompt,
                          notes=note + ' Bones: ' + ', '.join(bones)))
 anims = {}
