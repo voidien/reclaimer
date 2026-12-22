@@ -71,6 +71,7 @@ class OldBodyWordsTest {
             assertTrue(lang.get("replicator.void_reclaimer.description." + trim).getAsString().contains("a Mech's"));
         }
         assertTrue(lang.get("message.void_reclaimer.body.no_trim").getAsString().contains("A Mech does."));
+        assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER).trim(), "the Diver's chassis refuses trim");
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).trim(), "the Mech's chassis refuses trim");
     }
 }

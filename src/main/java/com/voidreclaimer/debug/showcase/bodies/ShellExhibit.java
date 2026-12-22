@@ -69,6 +69,20 @@ final class ShellExhibit extends BodiesExhibit {
                         "Become one: /void_reclaimer showcase kit drone"));
     }
 
+    static ShellExhibit diver() {
+        return new ShellExhibit("shell_diver", 3, () -> BuiltinBodies.DIVER, () -> ModItems.DIVER_SHELL.get(),
+                () -> Cosmetics.DEFAULT.withTint(0x9FE8FF).withTrail(Cosmetics.EMBER),
+                new Footprint(-10, -2, -10, 9, 8, 9), new Vec3(0.5, 0.0, 0.5), NORTH, false,
+                view(0, 2.5, -6, 10f),
+                List.of("Diver shell: size class Diver, scale 0.68.",
+                        "A diving suit about 1.2 blocks tall: it walks,",
+                        "holds two tools and flies 1.2 times as fast",
+                        "as a Drone. A Core Mk I runs its parts; from",
+                        "a Core Mk II on the suit is a clean one.",
+                        "Link to it from the Uplink Seat (slot 6).",
+                        "Become one: /void_reclaimer showcase kit diver"));
+    }
+
     static ShellExhibit mech() {
         return new ShellExhibit("shell_mech", 1, () -> BuiltinBodies.MECH, () -> ModItems.MECH_SHELL.get(),
                 () -> new Cosmetics(Cosmetics.COPPER, 0xFF8040, Cosmetics.PLASMA).withTint(0xB8FFD0),

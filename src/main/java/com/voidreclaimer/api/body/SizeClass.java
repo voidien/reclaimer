@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * the name defaults to {@code body.<ns>.size.<path>}.
  *
  * @param scale value of the vanilla {@code generic.scale} attribute for bodies of this class
- * @param rank  ordering for "at least this size" checks (modules with a minimum size); built-ins 0, 1, 2
+ * @param rank  ordering for "at least this size" checks (modules with a minimum size); built-ins 0 (the Drone), 1 (the Diver), 2 (the Mech) and 3 (the Colossus)
  * @param speedFactor multiplies the top speed of the body's best thruster, so a big body covers ground to match its size
  * @param maxSpeed    the most any body of this class can reach, in blocks a second, however good its thrusters
  * @param parksAboard a body of this class with hit boxes of its own, its thrusters switched off in a plane gravity field it fits whole

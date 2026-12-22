@@ -111,7 +111,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everyMountTouchesTheModel(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -137,7 +137,7 @@ class BodyRigMountsTest {
 
     /** Measured between the middles of the two modules, so that two which grow different ways from one place, as on a Diver's tank, are told apart. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void neighboursLeaveRoomForTheirModules(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -162,11 +162,11 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void leftAndRightMountsMirrorEachOther(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, double[]> points = mounts(rig, bones(rig));
-        double[] off = rigName.equals("diver_mk1") ? SALVAGED_PAIR : PAIR;
+        double[] off = rigName.equals("diver") ? SALVAGED_PAIR : PAIR;
         points.forEach((name, point) -> {
             String other = name.contains("left") ? name.replace("left", "right") : name.contains("storage_1") ? name.replace("storage_1", "storage_2")
                     : name.contains("sensor_1") ? name.replace("sensor_1", "sensor_2") : null;

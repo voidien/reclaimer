@@ -62,12 +62,12 @@ public final class UtilityModuleGameTests {
     public static void onlyABodyThatShowsTrimWearsIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 8.5);
         ItemStack[] trims = {new ItemStack(ModItems.BRASS_TRIM.get()), new ItemStack(ModItems.COGWHEEL_CROWN.get())};
-        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.MECH)) {
+        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.DIVER, BuiltinBodies.MECH)) {
             TestBodies.wear(helper, player, key);
             BodyView view = Bodies.view(player);
             List<BodyData.Mount> mounts = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).toList();
             helper.assertTrue(!mounts.isEmpty(), key.location() + " has no cosmetic mount to try");
-            BodyRules.Check expected = key.equals(BuiltinBodies.MECH) ? BodyRules.Check.OK : BodyRules.Check.NO_TRIM;
+            BodyRules.Check expected = key.equals(BuiltinBodies.MECH) || key.equals(BuiltinBodies.DIVER) ? BodyRules.Check.OK : BodyRules.Check.NO_TRIM;
             for (BodyData.Mount mount : mounts) {
                 for (ItemStack trim : trims) {
                     var check = BodyRules.canInstallModule(view, mount, trim);
@@ -117,7 +117,7 @@ public final class UtilityModuleGameTests {
                 }
             }
         }
-        helper.assertTrue(places >= 2, "only " + places + " places read: no whole-model body takes trim?");
+        helper.assertTrue(places >= 6, "only " + places + " places read: no whole-model body takes trim?");
         TestPlayers.remove(player);
         helper.succeed();
     }

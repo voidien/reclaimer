@@ -51,6 +51,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ObtainabilityGameTests {
+    /** The Diver's pieces are in the creative tab only until its next PR (`diver-shell`) gives them recipes. */
+    private static final Set<String> NOT_MADE_YET = Set.of("diver_suit", "diver_helmet", "diver_arm", "diver_leg", "diver_tank");
+
     private ObtainabilityGameTests() {}
 
     /** Sections and modules: every item of ours that carries a section or module component. */
@@ -324,6 +327,10 @@ public final class ObtainabilityGameTests {
             for (Item item : parts) {
                 String name = BuiltInRegistries.ITEM.getKey(item).getPath();
                 Optional<RecipeHolder<ReplicatorRecipe>> recipe = recipeFor(player, item);
+                if (NOT_MADE_YET.contains(name)) {
+                    recipe.ifPresent(made -> problems.add(name + ": has a recipe, take it off NOT_MADE_YET"));
+                    continue;
+                }
                 if (recipe.isEmpty()) {
                     problems.add(name + ": no Replicator recipe makes it");
                     continue;

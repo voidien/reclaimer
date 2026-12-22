@@ -27,6 +27,12 @@ class BodyPairsTest {
         assertEquals("left_hand", partner(mech, "right_hand"));
         assertEquals("right_foot", partner(mech, "left_foot"));
         assertNull(BodyPairs.partner(mech, "head"), "on the centre line");
+        Chassis diver = BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER);
+        for (String limb : java.util.List.of("arm", "leg", "tank")) {
+            assertEquals("right_" + limb, partner(diver, "left_" + limb));
+            assertEquals("left_" + limb, partner(diver, "right_" + limb));
+        }
+        assertNull(BodyPairs.partner(diver, "helmet"), "on the centre line");
         assertNull(BodyPairs.partner(mech, "torso"), "the core");
     }
 

@@ -23,7 +23,7 @@ function build(m) {
   // ---- one piece, and no flicker
   const report = (g, when) => { for (const q of g.slice(1)) if (!q.every(s => s.c.opt.free)) errors.push(`floats free${when}: ${q.slice(0, 4).map(s => `${s.c.name} at ${s.mid.map(v => v.toFixed(2))}`).join(", ")}${q.length > 4 ? ` and ${q.length - 4} more` : ""}. Join it with a bracket or a stalk, or give each cube free: "why"`); };
   const rest = G.groups(S); report(rest, "");
-  if (kind === "module" && !S.some(s => G.corners(s, "bottom").some(p => p[1] <= 0.05) && Math.abs(s.mid[0]) <= 2.5 && Math.abs(s.mid[2]) <= 2.5)) errors.push(`nothing stands on y = 0 near the middle: the foot of a module is its mount`);
+  if (kind === "module" && !m.spec.worn && !S.some(s => G.corners(s, "bottom").some(p => p[1] <= 0.05) && Math.abs(s.mid[0]) <= 2.5 && Math.abs(s.mid[2]) <= 2.5)) errors.push(`nothing stands on y = 0 near the middle: the foot of a module is its mount`);
   const hid = {}; for (const s of S) for (const f in s.c.faces) if (!s.c.opt.keep && G.buried(S, s, f)) s.c.faces[f].buried = true;
   for (const b of G.flicker(S).slice(0, 12)) errors.push(`flicker: ${b.a} ${b.fa} and ${b.b} ${b.fb} lie in one plane over ${b.area.toFixed(2)} square units. Give one of them grow: 0.05, or move it 0.05`);
   for (const c of m.cubes) if (Object.keys(c.faces).length && Object.values(c.faces).every(f => f.buried)) warnings.push(`${c.name}: wholly inside another cube, never seen: left out`);
@@ -67,10 +67,10 @@ function build(m) {
     const dirT = kind === "module" ? "textures/entity/body/" : `textures/${home}/`; files[`${dirT}${id}.png`] = png.encode(W, H, px); if (kind === "module") files[`${dirT}${id}_accent.png`] = png.encode(W, H, acc);
     if (coated) files[`${dirT}${id}_paint.png`] = png.encode(W, H, coat);
     if (m.spec.rig) { // a body: the file that tells the game how to draw it
-      const r = typeof m.spec.rig === "function" ? m.spec.rig(m) : m.spec.rig, res = p => "void_reclaimer:" + p; if (kind !== "entity") errors.push("rig: only an entity is a body");
+      const { file = id, ...r } = typeof m.spec.rig === "function" ? m.spec.rig(m) : m.spec.rig, res = p => "void_reclaimer:" + p; if (kind !== "entity") errors.push("rig: only an entity is a body");
       for (const b of [...Object.values(r.sockets || {}).flat(), ...Object.values(r.socket_parts || {}).flat(), ...Object.values(r.when_empty || {}).flat(), ...Object.values({ ...r.mounts, ...r.section_places }).map(q => q.bone)]) if (!m.bones.find(q => q.name === b)) errors.push(`rig: no bone ${b}`);
       for (const n of [...Object.values(r.poses || {}), ...Object.values(r.layers || {}).flatMap(q => Object.values(q))]) if (!m.anim[n]) errors.push(`rig: no animation ${n}`);
-      files[`body_rigs/${id}.json`] = json({ model: res(`geo/${home}/${id}.geo.json`), texture: res(`${dirT}${id}.png`), ...(coated ? { paint: res(`${dirT}${id}_paint.png`) } : {}), animations: res(`animations/${home}/${id}.animation.json`), animation_prefix: `animation.void_reclaimer.${id}.`, ...r });
+      files[`body_rigs/${file}.json`] = json({ model: res(`geo/${home}/${id}.geo.json`), texture: res(`${dirT}${id}.png`), ...(coated ? { paint: res(`${dirT}${id}_paint.png`) } : {}), animations: res(`animations/${home}/${id}.animation.json`), animation_prefix: `animation.void_reclaimer.${id}.`, ...r });
     }
     const anims = {}; for (const [n, A] of Object.entries(m.anim)) {
       const o = { loop: A.loop !== false, animation_length: A.length, bones: {} }; if (!(A.length > 0)) { errors.push(`animation ${n}: no length`); continue; }

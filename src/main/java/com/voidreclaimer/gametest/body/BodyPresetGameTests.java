@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.TestPlayers;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -44,6 +45,46 @@ public final class BodyPresetGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
+    public static void diverPresetIsComplete(GameTestHelper helper) {
+        check(helper, BuiltinBodies.DIVER, 89_010.5, false);
+        check(helper, BuiltinBodies.DIVER, 89_015.5, true);
+    }
+
+    /**
+     * The owner's numbers for the Diver (2026-12-22): 16 health, half a block more reach, 1.2 times a Drone's speed, two tools, two storage pods and
+     * one sensor, on the Mk I core a First Structure player has; it lifts what it carries.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDiverHasTheOwnersNumbers(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var view = Bodies.preview(Bodies.preset(BuiltinBodies.DIVER), access);
+        var stats = view.stats();
+        var drone = Bodies.preview(Bodies.preset(BuiltinBodies.DRONE), access).stats();
+        String facts = String.format(java.util.Locale.ROOT, "health %.2f mass %.2f budget %.2f reach %.2f (a Drone %.2f) rows %d scale %.2f rank %d core %d", stats.maxHealth(),
+                stats.mass(), stats.massBudget(), stats.reach(), drone.reach(), stats.rows(), stats.scale(), stats.sizeRank(), stats.coreTier());
+        helper.assertTrue(Math.abs(stats.maxHealth() - 16f) < 1e-3, "health " + facts);
+        helper.assertTrue(Math.abs(stats.reach() - 0.5f) < 1e-3, "reach " + facts);
+        helper.assertTrue(stats.scale() == 0.68 && stats.sizeRank() == 1 && stats.rows() == 1, "size " + facts);
+        helper.assertTrue(stats.coreTier() == 1, "its preset is not on a Mk I core: " + facts);
+        java.util.Map<com.voidreclaimer.api.body.ModuleKind, Long> mounts = view.mounts().stream()
+                .collect(java.util.stream.Collectors.groupingBy(BodyData.Mount::kind, java.util.stream.Collectors.counting()));
+        helper.assertTrue(mounts.equals(java.util.Map.of(com.voidreclaimer.api.body.ModuleKind.CORE, 1L, com.voidreclaimer.api.body.ModuleKind.UTILITY, 1L,
+                com.voidreclaimer.api.body.ModuleKind.COSMETIC, 1L, com.voidreclaimer.api.body.ModuleKind.SENSOR, 1L, com.voidreclaimer.api.body.ModuleKind.TOOL, 2L,
+                com.voidreclaimer.api.body.ModuleKind.STORAGE, 2L, com.voidreclaimer.api.body.ModuleKind.THRUSTER, 2L)), "mounts " + mounts);
+        for (boolean full : new boolean[] {false, true}) {
+            helper.assertTrue(!Bodies.preview(Bodies.preset(BuiltinBodies.DIVER, full), access).stats().overloaded(), (full ? "full" : "basic") + ": over its budget");
+        }
+        // The Mech's own modules are not for it, and a Mech's limb has no place on it.
+        for (var module : List.of(com.voidreclaimer.registry.ModItems.MINING_LASER, com.voidreclaimer.registry.ModItems.HEAVY_SALVAGE_TOOL)) {
+            var full = Bodies.preview(Bodies.preset(BuiltinBodies.DIVER, true), access);
+            var mount = full.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.TOOL).findFirst().orElseThrow();
+            var answer = BodyRules.canInstallModule(full, mount, new net.minecraft.world.item.ItemStack(module.get()));
+            helper.assertTrue(answer == BodyRules.Check.TOO_SMALL, "a Diver answered " + answer + " to " + module.getId());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void mechPresetIsComplete(GameTestHelper helper) {
         check(helper, BuiltinBodies.MECH, 89_020.5, false);
     }
@@ -70,7 +111,7 @@ public final class BodyPresetGameTests {
         helper.assertTrue(stats.mass() < stats.massBudget(), "mass " + facts);
         helper.assertTrue(Math.abs(stats.massBudget() - 12f) <= 1f, "budget " + facts);
         helper.assertTrue(!stats.overloaded(), "over its budget: " + facts);
-        helper.assertTrue(stats.scale() == 5.0 && stats.sizeRank() == 2, "scale or rank " + facts);
+        helper.assertTrue(stats.scale() == 5.0 && stats.sizeRank() == 3, "scale or rank " + facts);
         helper.assertTrue(stats.rows() == 3, "rows " + facts);
         var mech = Bodies.preview(Bodies.preset(BuiltinBodies.MECH, true), access).stats();
         helper.assertTrue(Math.abs(stats.reach() - (mech.reach() + 6f)) < 1e-3, "reach is the Mech's and 6 more: " + facts + ", Mech " + mech.reach());

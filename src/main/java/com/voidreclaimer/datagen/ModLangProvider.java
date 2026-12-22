@@ -936,6 +936,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.monolith.online", "Data Monolith online: %s of %s FE, using %s FE/t");
         add("message.void_reclaimer.monolith.dark", "Data Monolith dark: %s of %s FE, needs %s FE/t");
         add(ModItems.DRONE_SHELL.get(), "Remote Shell: Drone");
+        add(ModItems.DIVER_SHELL.get(), "Remote Shell: Diver");
         add(ModItems.MECH_SHELL.get(), "Remote Shell: Mech");
         add(ModItems.COLOSSUS_SHELL.get(), "Remote Shell: Colossus");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
@@ -1547,6 +1548,7 @@ public final class ModLangProvider extends LanguageProvider {
         // The Running Lights' hand use and the Remote Shells, which had no line anywhere (ModuleItem and RemoteShellItem show them through DescribedItem).
         add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
         add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.diver_shell.tooltip", "A folded Diver shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("fluid_type.void_reclaimer.dust", "Dust");
@@ -3238,6 +3240,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ROTOR_ARM.get(), "Rotor Arm");
         add(ModItems.ROTOR_ARM_MK2.get(), "Rotor Arm Mk II");
         add(ModItems.TOOL_CLAW.get(), "Tool Claw");
+        add(ModItems.DIVER_SUIT.get(), "Diver Suit");
+        add(ModItems.DIVER_HELMET.get(), "Diver Helmet");
+        add(ModItems.DIVER_ARM.get(), "Diver Arm");
+        add(ModItems.DIVER_LEG.get(), "Diver Leg");
+        add(ModItems.DIVER_TANK.get(), "Diver Tank");
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3256,6 +3263,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
         add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
         add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
+        add("item.void_reclaimer.diver_suit.tooltip", "Core section: installing it makes the body a Diver.");
         add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
@@ -3273,6 +3281,8 @@ public final class ModLangProvider extends LanguageProvider {
         for (var type : java.util.Map.ofEntries(
                 java.util.Map.entry("drone_hull", "Drone hull"), java.util.Map.entry("sensor_dome", "Sensor dome"),
                 java.util.Map.entry("rotor_arm", "Rotor arm"), java.util.Map.entry("tool_claw", "Tool claw"),
+                java.util.Map.entry("diver_suit", "Diver suit"), java.util.Map.entry("diver_helmet", "Diver helmet"),
+                java.util.Map.entry("diver_arm", "Diver arm"), java.util.Map.entry("diver_leg", "Diver leg"), java.util.Map.entry("diver_tank", "Diver tank"),
                 java.util.Map.entry("mech_torso", "Mech torso"), java.util.Map.entry("pelvis", "Pelvis"), java.util.Map.entry("head", "Head"),
                 java.util.Map.entry("upper_arm", "Upper arm"), java.util.Map.entry("forearm", "Forearm"), java.util.Map.entry("hand", "Hand"),
                 java.util.Map.entry("thigh", "Thigh"), java.util.Map.entry("shin", "Shin"), java.util.Map.entry("foot", "Foot"),
@@ -3282,6 +3292,7 @@ public final class ModLangProvider extends LanguageProvider {
             add("socket.void_reclaimer." + type.getKey(), type.getValue());
         }
         add("body.void_reclaimer.chassis.drone", "Drone");
+        add("body.void_reclaimer.chassis.diver", "Diver");
         add("body.void_reclaimer.chassis.mech", "Mech");
         add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
@@ -3297,18 +3308,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.area.control", "Control");
         add("body.void_reclaimer.area.weapons", "Hardpoints");
         add("body.void_reclaimer.area.cargo", "Cargo");
-        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back")) {
+        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "suit", "helmet")) {
             add("body.void_reclaimer.socket." + socket, readable(socket));
         }
         for (String corner : java.util.List.of("front_left", "front_right", "back_left", "back_right")) {
             add("body.void_reclaimer.socket.rotor_" + corner, "Rotor, " + readable(corner).toLowerCase(java.util.Locale.ROOT));
         }
         for (String side : java.util.List.of("left", "right")) {
-            for (String limb : java.util.List.of("upper_arm", "forearm", "hand", "thigh", "shin", "foot")) {
+            for (String limb : java.util.List.of("upper_arm", "forearm", "hand", "thigh", "shin", "foot", "arm", "leg", "tank")) {
                 add("body.void_reclaimer.socket." + side + "_" + limb, readable(side) + " " + readable(limb).toLowerCase(java.util.Locale.ROOT));
             }
         }
         add("body.void_reclaimer.size.drone", "Drone");
+        add("body.void_reclaimer.size.diver", "Diver");
         add("body.void_reclaimer.size.mech", "Mech");
         add("body.void_reclaimer.size.colossus", "Colossus");
         add("body.void_reclaimer.casing.andesite", "Andesite");

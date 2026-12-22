@@ -32,7 +32,7 @@ class BodyRigBonesTest {
     private static final Set<String> KNIGHT = Set.of("chest", "bag_l", "bag_r");
     /** Bones of the core section, which cannot come off: drawn on purpose. */
     private static final Map<String, Set<String>> ALWAYS_ON = Map.of(
-            "diver_mk1", SUIT,
+            "diver", SUIT,
             "diver_mk2", SUIT,
             "drone", GYROSCOPE,
             "drone_gyroscope_mk2", GYROSCOPE,
@@ -43,7 +43,7 @@ class BodyRigBonesTest {
      * Found by this audit and not fixed yet; none today. A fix must take its entry out, and a new bone with no owner fails.
      */
     private static final Map<String, Set<String>> KNOWN_LOOSE_BONES = Map.of(
-            "diver_mk1", Set.of(),
+            "diver", Set.of(),
             "diver_mk2", Set.of(),
             "drone", Set.of(),
             "drone_gyroscope_mk2", Set.of(),
@@ -52,7 +52,7 @@ class BodyRigBonesTest {
             "mech", Set.of());
     /** Found by this audit: sections that can come off with nothing changing on the model. The same rule as above. */
     private static final Map<String, Set<String>> KNOWN_EMPTY_SOCKETS = Map.of(
-            "diver_mk1", Set.of(),
+            "diver", Set.of(),
             "diver_mk2", Set.of(),
             "drone", Set.of(),
             "drone_gyroscope_mk2", Set.of(),
@@ -124,16 +124,15 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everyBoneWithCubesHasAnOwner(String name) throws Exception {
         assertEquals(KNOWN_LOOSE_BONES.get(name), loose(name), name + ": bones no socket hides and nothing marks as always on");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everySectionThatComesOffChangesTheModel(String name) throws Exception {
-        JsonObject chassis = name.startsWith("diver_") ? BodyRigSpecTest.diverChassis()
-                : json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replaceFirst("knight_mk\\d", "mech") + ".json");
+        JsonObject chassis = json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replaceFirst("knight_mk\\d", "mech").replace("diver_mk2", "diver") + ".json");
         JsonObject rig = rig(name);
         Set<String> empty = new HashSet<>();
         for (JsonElement element : chassis.getAsJsonArray("sockets")) {
@@ -148,7 +147,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void alwaysOnMeansACoreBoneNoSocketHides(String name) throws Exception {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);
@@ -159,7 +158,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
+    @ValueSource(strings = {"diver", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everyListedBoneIsInTheModel(String name) throws Exception {
         JsonObject rig = rig(name);
         Set<String> names = bones(rig).keySet();
@@ -172,7 +171,7 @@ class BodyRigBonesTest {
 
     /** With a pack on, its hatch is open: the wheel and the cut air line go, and nothing hides the bone the pack hangs on. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    @ValueSource(strings = {"diver", "diver_mk2"})
     void aPackTakesTheHatchsPlace(String name) throws Exception {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);

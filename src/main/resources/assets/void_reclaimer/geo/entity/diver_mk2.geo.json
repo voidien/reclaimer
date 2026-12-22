@@ -5735,6 +5735,16 @@
           ]
         },
         {
+          "name": "mount_crown",
+          "parent": "helm",
+          "pivot": [0, 20.1956, 0]
+        },
+        {
+          "name": "mount_trim",
+          "parent": "chest",
+          "pivot": [0, 8.2059, 0]
+        },
+        {
           "name": "mount_buckle",
           "parent": "body",
           "pivot": [0, 8.7529, 5.1971],

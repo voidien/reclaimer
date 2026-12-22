@@ -276,6 +276,50 @@ public final class BodyGameTests {
     }
 
     /**
+     * A Diver (scale 0.68, a box 0.41 by 1.22) goes along a passage one block wide and two high, standing and crouching, and through no gap one
+     * block high in either pose: those are the Drone's alone (the owner, 2026-12-22).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDiverGoesThroughTwoBlocksAndNotThroughOne(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_706_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            net.minecraft.server.level.ServerLevel space = player.serverLevel();
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-1, -1, 2), pos.offset(1, 2, 4));
+            try {
+                for (int high : new int[] {2, 1}) {
+                    rock.forEach(p -> space.setBlock(p, p.getX() == pos.getX() && p.getY() >= pos.getY() && p.getY() < pos.getY() + high
+                            ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
+                    for (var pose : List.of(net.minecraft.world.entity.Pose.STANDING, net.minecraft.world.entity.Pose.CROUCHING)) {
+                        String what = pose + " at " + high + " high: ";
+                        double tall = (pose == net.minecraft.world.entity.Pose.STANDING ? 1.8 : 1.5) * 0.68;
+                        double got = along(player, BuiltinBodies.DIVER, pose, pos);
+                        helper.assertTrue(Math.abs(player.getBbWidth() - 0.6 * 0.68) < 1e-4 && Math.abs(player.getBbHeight() - tall) < 1e-4,
+                                what + "a Diver's box is " + player.getBbWidth() + " by " + player.getBbHeight());
+                        helper.assertTrue(high == 2 ? Math.abs(got - 6.0) < 1e-6 : got < 2.0, what + "the Diver got " + got + " of 6 blocks");
+                    }
+                }
+                double drone = along(player, BuiltinBodies.DRONE, net.minecraft.world.entity.Pose.STANDING, pos);
+                helper.assertTrue(Math.abs(drone - 6.0) < 1e-6, "a Drone got " + drone + " of 6 blocks along the low passage, so it stops everyone");
+            } finally {
+                rock.forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** How far a body in {@code pose} gets of six blocks from the middle of {@code pos} toward +Z. */
+    private static double along(ServerPlayer player, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> body, net.minecraft.world.entity.Pose pose, BlockPos pos) {
+        Bodies.store(player, Bodies.preset(body));
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setPose(pose);
+        player.refreshDimensions();
+        player.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0.0, 0.0, 6.0));
+        return player.getZ() - pos.getZ() - 0.5;
+    }
+
+    /**
      * A saved body whose chassis has left the game loads and flies as a Drone, whether its pieces are gone too or not. Pieces the game still
      * knows are handed back, for the Drone has no such sockets; pieces it no longer knows are kept as saved, with their sockets, and written
      * back. Here it is the Ship's (the Frigate, gone since 2026-12-22): its core named {@code void_reclaimer:ship}.

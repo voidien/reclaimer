@@ -38,30 +38,16 @@ class BodyRigSpecTest {
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
             "mech", BuiltinBodies.MECH, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE,
-            "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
-    /** Both marks of the Diver, which has no chassis yet: these are the sockets its chassis is to have, the suit first. */
-    private static final java.util.List<String> DIVERS = java.util.List.of("diver_mk1", "diver_mk2");
-    private static final java.util.List<String> DIVER_SOCKETS = java.util.List.of(
-            "suit", "helmet", "left_arm", "right_arm", "left_leg", "right_leg", "left_tank", "right_tank", "pack");
+            "diver", BuiltinBodies.DIVER, "diver_mk2", BuiltinBodies.DIVER, "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
+    private static final java.util.List<String> DIVERS = java.util.List.of("diver", "diver_mk2");
+    /** The socket the Diver's rigs name that its chassis is still to get: the hatch on its back. The packs' PR adds it there and empties this. */
+    static final Set<String> SOCKETS_TO_COME = Set.of("pack");
 
     /** Every rig the game has a file for. */
     private static java.util.List<String> everyRig() {
-        return java.util.stream.Stream.concat(RIGS.keySet().stream(), DIVERS.stream()).toList();
+        return java.util.List.copyOf(RIGS.keySet());
     }
 
-    /** The Diver's chassis as far as a rig cares: its sockets, and the one that can't come off. */
-    static JsonObject diverChassis() {
-        JsonArray sockets = new JsonArray();
-        for (String id : DIVER_SOCKETS) {
-            JsonObject socket = new JsonObject();
-            socket.addProperty("id", id);
-            sockets.add(socket);
-        }
-        JsonObject chassis = new JsonObject();
-        chassis.add("sockets", sockets);
-        chassis.addProperty("core_socket", "suit");
-        return chassis;
-    }
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
 
@@ -95,10 +81,10 @@ class BodyRigSpecTest {
             for (Socket socket : BuiltinBodies.CHASSIS.get(entry.getValue()).sockets()) {
                 sockets.add(socket.id());
             }
+            if (entry.getValue().equals(BuiltinBodies.DIVER)) {
+                SOCKETS_TO_COME.forEach(socket -> assertTrue(sockets.add(socket), "the Diver's chassis has its " + socket + ": take it off SOCKETS_TO_COME"));
+            }
             everySocketIsOneOf(entry.getKey(), sockets);
-        }
-        for (String rig : DIVERS) {
-            everySocketIsOneOf(rig, Set.copyOf(DIVER_SOCKETS));
         }
     }
 
@@ -130,9 +116,6 @@ class BodyRigSpecTest {
             chassis.sockets().forEach(socket -> sockets.add(socket.id()));
             everyMountIsOnOneOf(entry.getKey(), sockets);
         }
-        for (String rig : DIVERS) {
-            everyMountIsOnOneOf(rig, Set.copyOf(DIVER_SOCKETS));
-        }
     }
 
     private static void everyMountIsOnOneOf(String rig, Set<String> sockets) throws IOException {
@@ -150,7 +133,7 @@ class BodyRigSpecTest {
         for (String rig : DIVERS) {
             assertEquals(Set.of("mount_core_1", "mount_cosmetic_1", "helmet__mount_sensor_1", "left_arm__mount_tool_1", "right_arm__mount_tool_1",
                     "left_tank__mount_storage_1", "left_tank__mount_thruster_1", "right_tank__mount_storage_1", "right_tank__mount_thruster_1"),
-                    spec(rig).mounts().keySet(), rig);
+                    spec(rig).mounts().keySet().stream().filter(name -> !name.contains("/")).collect(java.util.stream.Collectors.toSet()), rig);
             assertTrue(spec(rig).hasLayerFor(BodyLook.MODULE_WORK), rig + " works with its mitts as a layer");
         }
     }
@@ -210,8 +193,17 @@ class BodyRigSpecTest {
     void theWalkersStandOnTheirOriginTheOthersAreCentred() throws IOException {
         assertTrue(spec("mech").grounded());
         assertTrue(spec("knight_mk1").grounded() && spec("knight_mk2").grounded());
-        assertTrue(spec("diver_mk1").grounded() && spec("diver_mk2").grounded());
+        assertTrue(spec("diver").grounded() && spec("diver_mk2").grounded());
         assertFalse(spec("drone").grounded());
+    }
+
+    /** The Diver is patched up on the core a First Structure player has, and clean from the next one on (the owner, 2026-12-22). */
+    @Test
+    void theDiverIsSalvagedOnAMarkOneCoreAndCleanFromAMarkTwoOn() throws IOException {
+        assertEquals("void_reclaimer:geo/entity/diver_mk1.geo.json", spec("diver").model().toString());
+        assertEquals("void_reclaimer:geo/entity/diver_mk2.geo.json", spec("diver_mk2").model().toString());
+        assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("diver_mk2"))), spec("diver").looks());
+        assertTrue(spec("diver_mk2").looks().isEmpty(), "the clean look names another");
     }
 
     @Test
@@ -224,7 +216,7 @@ class BodyRigSpecTest {
     @Test
     void theWalkersStayUpright() throws IOException {
         assertFalse(spec("mech").pitches());
-        assertFalse(spec("diver_mk1").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
+        assertFalse(spec("diver").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
         assertFalse(spec("colossus").pitches(), "the Colossus stands as the Mech does");
         assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
@@ -312,6 +304,11 @@ class BodyRigSpecTest {
         assertTrue(mech.place("mount_cosmetic_1", lamps, false).part().isEmpty());
         assertNull(mech.place("mount_cosmetic_1", ResourceLocation.parse("a:pack_trim"), true), "a trim with no place of its own is not drawn at the lamps'");
         assertNull(spec("drone").place("mount_cosmetic_1", crown, true));
+        for (String diver : DIVERS) {
+            assertEquals("mount_crown", spec(diver).place("mount_cosmetic_1", crown, true).bone(), diver);
+            assertEquals("brass_trim_diver", spec(diver).place("mount_cosmetic_1", trim, true).part().orElseThrow(), diver);
+            assertEquals("mount_buckle", spec(diver).place("mount_cosmetic_1", lamps, false).bone(), diver);
+        }
     }
 
     /** The Brass Trim has a shape for each body: the Mech's is the one left showing, and the others come back for the next body. */
@@ -340,8 +337,8 @@ class BodyRigSpecTest {
         }
         for (String rig : everyRig()) {
             if (DIVERS.contains(rig) || rig.startsWith("knight_")) {
-                assertEquals("animation.void_reclaimer." + rig + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
-                assertEquals("animation.void_reclaimer." + rig + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
+                assertEquals("animation.void_reclaimer." + (rig.equals("diver") ? "diver_mk1" : rig) + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
+                assertEquals("animation.void_reclaimer." + (rig.equals("diver") ? "diver_mk1" : rig) + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
             } else if (!rig.equals("mech") && !rig.equals("colossus")) {
                 assertNull(spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " has no walk: it falls back to idle");
             }
