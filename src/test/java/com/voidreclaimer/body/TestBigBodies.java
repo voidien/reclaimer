@@ -50,10 +50,20 @@ public final class TestBigBodies {
 
     private static JsonObject read(String kind, String name) {
         try {
-            return JsonParser.parseString(Files.readString(Path.of("src/main/resources/gametest_pack/data/void_reclaimer_test/void_reclaimer", kind, name + ".json")))
+            return JsonParser.parseString(Files.readString(root().resolve("src/main/resources/gametest_pack/data/void_reclaimer_test/void_reclaimer")
+                            .resolve(kind).resolve(name + ".json")))
                     .getAsJsonObject();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The project's folder, looked for upwards: the test task runs in a folder of its own. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
     }
 }
