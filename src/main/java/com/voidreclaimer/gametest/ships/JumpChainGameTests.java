@@ -6,10 +6,12 @@ import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.JoinedHulls;
+import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.SubLevelHelper;
@@ -67,6 +69,8 @@ public final class JumpChainGameTests {
     private static final BlockPos TIED = new BlockPos(1_688_000, 230, 0);
     private static final double FAST = 60.0;
     private static final BlockPos SPEEDY = new BlockPos(1_700_000, 230, 0);
+    private static final BlockPos LATE = new BlockPos(1_713_000, 230, 0);
+    private static final BlockPos CAUGHT = new BlockPos(1_714_000, 230, 0);
     private static final BlockPos HELD = new BlockPos(1_692_000, 230, 0);
 
     private JumpChainGameTests() {}
@@ -75,6 +79,7 @@ public final class JumpChainGameTests {
     public static void afterJumps(ServerLevel level) {
         Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
         Config.JUMP_FAR_CHUNKS.set(Config.JUMP_FAR_CHUNKS.getDefault());
+        Config.JUMP_CLEAR_MARGIN.set(Config.JUMP_CLEAR_MARGIN.getDefault());
     }
 
     /** What a swivel bearing turns goes with the jump. */
@@ -196,6 +201,7 @@ public final class JumpChainGameTests {
                 JumpGoGameTests.helmAndDrive(level, top);
                 level.setBlock(top, facing("rope_connector", Direction.UP), 3);
                 level.setBlock(top.offset(2, 0, 0), facing("spring", Direction.UP), 3);
+                level.setBlock(top.offset(2, 0, 2), facing("docking_connector", Direction.UP), 3);
             });
             ServerSubLevel ship = deck.ship();
             BlockPos post = TIED.above(8);
@@ -209,13 +215,23 @@ public final class JumpChainGameTests {
             fixed.setController(true);
             helper.runAfterDelay(3, () -> {
                 boolean sprung = tied(space, ship);
+                spring.setPartnerPos(spring.getBlockPos().above(200), UUID.randomUUID()); // a hull that is not loaded
+                boolean unloaded = tied(space, ship);
                 spring.setPartnerPos(spring.getBlockPos(), ship.getUniqueId()); // its own end: tied to nothing outside
                 boolean loose = !tied(space, ship);
+                DockingConnectorBlockEntity connector = find(space, ship, DockingConnectorBlockEntity.class);
+                connector.otherConnectorPosition = post;
+                boolean docked = tied(space, ship);
+                connector.otherConnectorPosition = null;
                 RopeStrandHolderBlockEntity aboard = find(space, ship, RopeStrandHolderBlockEntity.class);
                 boolean roped = aboard.getBehavior().createRope(((RopeStrandHolderBlockEntity) space.getBlockEntity(post)).getBehavior(), false);
                 JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
                 JumpRefusal refused = Jumps.start(space, ship, space.dimension(), middle(ship).add(0, 0, WAY), "Far", null);
                 boolean ropeTies = tied(space, ship);
+                Vec3 stood = middle(ship);
+                List<String> debug = TestCommands.run(space.getServer().createCommandSourceStack().withLevel(space).withPosition(stood).withPermission(2),
+                        "void_reclaimer debug shipjump by 0 0 40");
+                boolean stays = middle(ship).distanceTo(stood) < 0.01;
                 aboard.getBehavior().destroyRope(null, Vec3.atCenterOf(post), false);
                 boolean cut = !tied(space, ship);
                 Jumps.cancel(space.getServer(), ship.getUniqueId());
@@ -237,6 +253,10 @@ public final class JumpChainGameTests {
                 }
                 space.removeBlock(TIED, false);
                 helper.assertTrue(sprung, "a spring to the world did not tie the vessel");
+                helper.assertTrue(unloaded, "a spring to a hull that is not loaded did not tie the vessel");
+                helper.assertTrue(docked, "a docking connector held by one in the world did not tie the vessel");
+                helper.assertTrue(stays && debug.size() == 1 && debug.get(0).contains("not jumped: the ") && debug.get(0).contains("aboard \"Held deck"),
+                        "debug shipjump moved a tied vessel " + !stays + ", or did not name the joint: " + debug);
                 helper.assertTrue(loose, "a vessel whose joints all end aboard it reads tied");
                 helper.assertTrue(roped && ropeTies && refused == JumpRefusal.TIED, "a rope to the world, tied " + roped + ", read " + ropeTies + ", refused " + refused);
                 helper.assertTrue(cut, "a vessel whose rope is gone still reads tied");
@@ -267,6 +287,10 @@ public final class JumpChainGameTests {
                 JumpRefusal held = Jumps.start(space, ship, space.dimension(), target, "Far", null);
                 TowedRocks.unkeep(other.getUniqueId(), HELD);
                 Jumps.cancel(space.getServer(), ship.getUniqueId());
+                // A margin that puts the reach of the chain, about 17 blocks, past what is held, and not that of the vessel alone, about 3.
+                Config.JUMP_CLEAR_MARGIN.set(100.0);
+                JumpRefusal longChain = Jumps.start(space, ship, space.dimension(), target, "Far", null);
+                Config.JUMP_CLEAR_MARGIN.set(Config.JUMP_CLEAR_MARGIN.getDefault());
                 boolean before = Jumps.facts(space, other, space.dimension(), target, false).spooling();
                 JumpRefusal free = Jumps.start(space, ship, space.dimension(), target, "Far", null);
                 boolean spooling = Jumps.facts(space, other, space.dimension(), target, false).spooling();
@@ -285,9 +309,18 @@ public final class JumpChainGameTests {
                 Config.JUMP_FAR_CHUNKS.set(0);
                 int farChunks = Jumps.farChunks(chain);
                 Config.JUMP_FAR_CHUNKS.set(configured);
+                Config.JUMP_CLEAR_MARGIN.set(120.0);
+                find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().destroyRope(null, middle(ship), false);
+                boolean alone = hulls(ship).size() == 1;
+                boolean longHull = Jumps.facts(space, ship, space.dimension(), target, false).tooLong();
+                Config.JUMP_CLEAR_MARGIN.set(100.0);
+                boolean shortHull = !Jumps.facts(space, ship, space.dimension(), target, false).tooLong();
+                Config.JUMP_CLEAR_MARGIN.set(Config.JUMP_CLEAR_MARGIN.getDefault());
                 remove(space, hulls);
                 helper.assertTrue(freeHere && itselfOut && otherInPull, "a joined hull in a black hole's pull reads " + otherInPull + ", the vessel out of it "
                         + itselfOut + ", and far from any hole free " + freeHere);
+                helper.assertTrue(longChain == JumpRefusal.TOO_LONG && alone && longHull && shortHull, "a chain that reaches past what is held: "
+                        + longChain + "; let go " + alone + ", one hull that does: " + longHull + ", one that does not is let through: " + shortHull);
                 helper.assertTrue(farChunks == 3, "a chain that reaches about 17 blocks, with 8 of margin, holds the far end 3 chunks each way at the least, not " + farChunks);
                 helper.assertTrue(held == JumpRefusal.HOLDING, "a vessel whose joined hull a Docking Clamp keeps was not refused: " + held);
                 helper.assertTrue(free == null, "let go, it was refused still: " + free);
@@ -295,6 +328,105 @@ public final class JumpChainGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * Two vessels that each spool and are roped together before they jump make one jump, not two: the first asked again stops, nothing paid,
+     * and the other takes both.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
+    public static void twoSpoolingVesselsJoinedOnTheWayJumpOnce(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos far = LATE.offset(0, 0, WAY);
+        TestAreas.inEntityTickingArea(helper, space, LATE, 3, () -> TestAreas.inEntityTickingArea(helper, space, far, 3, () -> {
+            JumpGoGameTests.clear(space, far, 24);
+            HeldDecks.Deck[] decks = new HeldDecks.Deck[2];
+            JumpDriveBlockEntity[] drives = new JumpDriveBlockEntity[2];
+            for (int i = 0; i < 2; i++) {
+                decks[i] = HeldDecks.build(space, LATE.east(14 * i), 2, new Quaterniond(), (level, top) -> {
+                    JumpGoGameTests.helmAndDrive(level, top);
+                    level.setBlock(top, facing("rope_connector", Direction.UP), 3);
+                });
+            }
+            helper.runAfterDelay(5, () -> {
+                List<ServerSubLevel> hulls = List.of(decks[0].ship(), decks[1].ship());
+                Vec3[] from = {middle(hulls.get(0)), middle(hulls.get(1))};
+                for (int i = 0; i < 2; i++) {
+                    drives[i] = JumpGoGameTests.driveOn(space, decks[i]);
+                    JumpGoGameTests.charge(space, drives[i], Config.JUMP_BUFFER.get());
+                    TestEventListeners.JUMPS.remove(hulls.get(i).getUniqueId());
+                    JumpRefusal refused = Jumps.start(space, hulls.get(i), space.dimension(), from[i].add(0, 0, WAY), "Far", null);
+                    helper.assertTrue(refused == null, "vessel " + i + " did not spool: " + refused);
+                }
+                helper.runAfterDelay(2, () -> {
+                    boolean roped = find(space, hulls.get(0), RopeStrandHolderBlockEntity.class).getBehavior()
+                            .createRope(find(space, hulls.get(1), RopeStrandHolderBlockEntity.class).getBehavior(), false);
+                    boolean both = hulls.stream().allMatch(hull -> Jumps.spooling(hull.getUniqueId()) != null);
+                    JumpGoGameTests.waitUntil(helper, 200, () -> hulls.stream().allMatch(hull -> Jumps.spooling(hull.getUniqueId()) == null),
+                            () -> helper.runAfterDelay(5, () -> {
+                                int jumps = hulls.stream().mapToInt(hull -> TestEventListeners.JUMPS.getOrDefault(hull.getUniqueId(), List.of()).size()).sum();
+                                long full = Config.JUMP_BUFFER.get();
+                                int paid = (drives[0].stored() < full ? 1 : 0) + (drives[1].stored() < full ? 1 : 0);
+                                boolean chained = hulls(hulls.get(0)).size() == 2;
+                                double[] went = {middle(hulls.get(0)).z - from[0].z, middle(hulls.get(1)).z - from[1].z};
+                                String seen = String.format(Locale.ROOT, "roped while both spooled %s, %d jumps, %d drives paid, went %.1f and %.1f, joined %s",
+                                        roped && both, jumps, paid, went[0], went[1], chained);
+                                VoidReclaimer.LOGGER.info("JUMPCHAIN late: {}", seen);
+                                remove(space, hulls);
+                                helper.assertTrue(roped && both, "the test needs two spooling vessels roped together: " + seen);
+                                helper.assertTrue(jumps == 1 && paid == 1, "the chain did not make one jump for one price: " + seen);
+                                helper.assertTrue(chained && Math.abs(went[0] - WAY) < 2.0 && Math.abs(went[1] - WAY) < 2.0, "the chain did not arrive whole: " + seen);
+                                helper.succeed();
+                            }));
+                });
+            });
+        }));
+    }
+
+    /** A vessel roped to a block of the world while it spools does not jump: its spool stops, and its drive keeps its charge. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aRopeToTheWorldTiedDuringTheSpoolStopsIt(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos far = CAUGHT.offset(0, 0, WAY);
+        TestAreas.inEntityTickingArea(helper, space, CAUGHT, 3, () -> TestAreas.inEntityTickingArea(helper, space, far, 3, () -> {
+            JumpGoGameTests.clear(space, far, 24);
+            HeldDecks.Deck deck = HeldDecks.build(space, CAUGHT, 2, new Quaterniond(), (level, top) -> {
+                JumpGoGameTests.helmAndDrive(level, top);
+                level.setBlock(top, facing("rope_connector", Direction.UP), 3);
+            });
+            BlockPos post = CAUGHT.above(8);
+            space.setBlock(post.below(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            space.setBlock(post, facing("rope_connector", Direction.UP), 3);
+            helper.runAfterDelay(5, () -> {
+                ServerSubLevel ship = deck.ship();
+                UUID id = ship.getUniqueId();
+                TestEventListeners.JUMPS.remove(id);
+                JumpDriveBlockEntity drive = JumpGoGameTests.driveOn(space, deck);
+                JumpGoGameTests.charge(space, drive, Config.JUMP_BUFFER.get());
+                Vec3 from = middle(ship);
+                JumpRefusal refused = Jumps.start(space, ship, space.dimension(), from.add(0, 0, WAY), "Far", null);
+                helper.assertTrue(refused == null, "the jump did not spool: " + refused);
+                helper.runAfterDelay(2, () -> {
+                    boolean roped = find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior()
+                            .createRope(((RopeStrandHolderBlockEntity) space.getBlockEntity(post)).getBehavior(), false);
+                    boolean spooling = Jumps.spooling(id) != null;
+                    JumpGoGameTests.waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                        boolean jumped = TestEventListeners.JUMPS.containsKey(id);
+                        long paid = Config.JUMP_BUFFER.get() - drive.stored();
+                        double went = middle(ship).distanceTo(from);
+                        find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().destroyRope(null, Vec3.atCenterOf(post), false);
+                        deck.remove(space);
+                        space.removeBlock(post, false);
+                        space.removeBlock(post.below(), false);
+                        helper.assertTrue(roped && spooling, "the test needs a rope tied while the vessel spools: tied " + roped + ", spooling " + spooling);
+                        helper.assertTrue(!jumped && paid == 0 && went < 10.0, "a vessel tied while it spooled jumped " + jumped + ", paid " + paid + ", went " + went);
+                        helper.succeed();
+                    });
+                });
+            });
+        }));
     }
 
     /**
@@ -402,7 +534,8 @@ public final class JumpChainGameTests {
                 ServerSubLevel other = hulls.get(0) == ship ? hulls.get(1) : hulls.get(0);
                 UUID id = ship.getUniqueId();
                 TestEventListeners.JUMPS.remove(id);
-                JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
+                JumpDriveBlockEntity drive = JumpGoGameTests.driveOn(space, deck);
+                JumpGoGameTests.charge(space, drive, Config.JUMP_BUFFER.get());
                 hulls.forEach(hull -> RigidBodyHandle.of(hull).addLinearAndAngularVelocity(new Vector3d(0, 0, 2), new Vector3d()));
                 Vec3 above = middle(other).add(0, 1.0, 0);
                 ItemEntity item = JumpGoGameTests.loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), above);
@@ -431,9 +564,11 @@ public final class JumpChainGameTests {
                         boolean stillWhole = hulls(ship).size() == 2 && middle(other).subtract(middle(ship)).distanceTo(last[0]) < 1.0;
                         boolean stillJoined = joined.getAsBoolean();
                         double itemOff = item.position().z - above.z;
+                        long paid = Config.JUMP_BUFFER.get() - drive.stored();
                         item.discard();
                         remove(space, hulls);
                         helper.assertTrue(heard.size() == 1 && heard.get(0).endsWith("riders 1"), "the jump, or what it carried, was not heard: " + heard + ", " + seen[0]);
+                        helper.assertTrue(paid > 0 && heard.get(0).startsWith("paid " + paid + " "), "the drive gave " + paid + " FE, not the price told once: " + heard);
                         helper.assertTrue(whole, "the joined hull did not keep its place to the vessel: " + seen[0]);
                         helper.assertTrue(asFast, "the hulls did not keep their speeds: " + seen[0]);
                         helper.assertTrue(stillWhole && stillJoined, "the hulls came apart after the jump: " + seen[0]);

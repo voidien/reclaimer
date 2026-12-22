@@ -25,17 +25,18 @@ public final class JumpRules {
      * @param range       how far a jump may go now
      * @param holding     a Mag Clamp or a tug aboard holds something, or one aboard a hull joined to it ({@link JoinedHulls})
      * @param tied        a joint aboard ends on something a jump can't take along ({@link JoinedHulls#tied})
+     * @param tooLong     the vessel, with what is joined to it, reaches past the chunks a jump can hold loaded round its far end
      * @param inPull      the vessel's middle, or that of a hull joined to it, is inside a black hole's pull
      * @param targetInPull the place is inside a black hole's pull
      * @param stored      FE the drives aboard hold together
      * @param cost        FE the jump costs
      */
     public record Facts(boolean deepSpace, boolean sameLevel, boolean spooling, boolean resting, boolean behind, int drives, double distance, double range, boolean holding,
-                        boolean tied, boolean inPull, boolean targetInPull, long stored, long cost) {}
+                        boolean tied, boolean tooLong, boolean inPull, boolean targetInPull, long stored, long cost) {}
 
     /** Every rule {@link #refusal} asks, in the order it asks them: the first one broken is the one said ({@code debug jumpcheck} lists them all). */
     public static final List<JumpRefusal> RULES = List.of(JumpRefusal.NOT_DEEP_SPACE, JumpRefusal.NO_DRIVE, JumpRefusal.SPOOLING, JumpRefusal.RESTING,
-            JumpRefusal.CATCHING_UP, JumpRefusal.OTHER_DIMENSION, JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.TIED, JumpRefusal.IN_PULL,
+            JumpRefusal.CATCHING_UP, JumpRefusal.OTHER_DIMENSION, JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.TIED, JumpRefusal.TOO_LONG, JumpRefusal.IN_PULL,
             JumpRefusal.TARGET_IN_PULL, JumpRefusal.NOT_CHARGED);
 
     /** The first rule {@code facts} breaks, or null when the vessel may jump. */
@@ -72,6 +73,7 @@ public final class JumpRules {
             case TOO_FAR -> !(facts.distance() <= facts.range());
             case HOLDING -> facts.holding();
             case TIED -> facts.tied();
+            case TOO_LONG -> facts.tooLong();
             case IN_PULL -> facts.inPull();
             case TARGET_IN_PULL -> facts.targetInPull();
             case NOT_CHARGED -> facts.stored() < facts.cost();

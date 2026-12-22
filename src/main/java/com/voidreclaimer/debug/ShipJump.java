@@ -1,10 +1,13 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.Locale;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
@@ -30,6 +33,23 @@ public final class ShipJump {
         public double distance() {
             return from.distanceTo(to);
         }
+    }
+
+    /**
+     * Why {@code debug shipjump} leaves {@code ship} where it is: a joint of it, or of a hull joined to it, ends on the world or on a hull
+     * not loaded, and would be stretched over the whole way ({@link JoinedHulls#tiedAt}). Names the joint and where it is. Null when free.
+     */
+    @Nullable
+    public static String tied(ServerLevel level, ServerSubLevel ship) {
+        BlockPos at = JoinedHulls.of(level, ship).tiedAt();
+        if (at == null) {
+            return null;
+        }
+        ServerSubLevel hull = Ships.shipAt(level, at);
+        Vec3 world = Ships.worldCentre(level, at);
+        return String.format(Locale.ROOT, "the %s at %.1f %.1f %.1f, aboard %s, ends on a block of the world or on a hull not loaded",
+                level.getBlockState(at).getBlock().getName().getString(), world.x, world.y, world.z,
+                hull == null ? "no vessel" : ShipSpeed.vessel(hull.getName(), hull.getUniqueId()));
     }
 
     /** Puts {@code ship}'s middle (its pose's place) at {@code to}, turned and moving as it was. */

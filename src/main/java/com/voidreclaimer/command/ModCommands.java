@@ -268,6 +268,11 @@ public final class ModCommands {
             source.sendFailure(Component.literal("No ship in this level"));
             return 0;
         }
+        String tied = com.voidreclaimer.debug.ShipJump.tied(source.getLevel(), ship.get());
+        if (tied != null) {
+            source.sendFailure(Component.literal(com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()) + " not jumped: " + tied));
+            return 0;
+        }
         var jumped = by ? com.voidreclaimer.debug.ShipJump.jumpBy(ship.get(), place) : com.voidreclaimer.debug.ShipJump.jump(ship.get(), place);
         source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "%s jumped %.0f blocks to %.1f %.1f %.1f, at %.2f blocks a second (%.2f before)",
                 com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()), jumped.distance(), jumped.to().x, jumped.to().y,

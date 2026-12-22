@@ -44,6 +44,13 @@ class JumpClearTest {
     }
 
     @Test
+    void whatReachesPastAHundredAndFourBlocksNeedsMoreThanTheMostAJumpHolds() {
+        AABB hull = new AABB(-104, 0, -5, 20, 5, 5);
+        assertEquals(Jumps.MOST_FAR_CHUNKS, JumpClear.chunksNeeded(hull, Vec3.ZERO, 8.0), "104 blocks and 8 of margin: 7 chunks and one that ticks");
+        assertEquals(Jumps.MOST_FAR_CHUNKS + 1, JumpClear.chunksNeeded(hull.expandTowards(-0.5, 0, 0), Vec3.ZERO, 8.0));
+    }
+
+    @Test
     void noReachIsTheTargetAlone() {
         assertEquals(List.of(Vec3.ZERO), JumpClear.candidates(Vec3.ZERO, 10.0, 0.0));
     }

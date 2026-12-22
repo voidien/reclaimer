@@ -84,10 +84,14 @@ public final class JumpClear {
      * {@code most}. Pure.
      */
     public static int chunksRound(AABB box, Vec3 middle, double margin, int least, int most) {
+        return Math.max(least, Math.min(most, chunksNeeded(box, middle, margin)));
+    }
+
+    /** As {@link #chunksRound} with no least and no most: a vessel that needs more than a jump holds would land where nothing ticks. Pure. */
+    static int chunksNeeded(AABB box, Vec3 middle, double margin) {
         double x = Math.max(middle.x - box.minX, box.maxX - middle.x);
         double z = Math.max(middle.z - box.minZ, box.maxZ - middle.z);
-        int needed = (int) Math.ceil((Math.max(x, z) + margin) / 16.0) + 1;
-        return Math.max(least, Math.min(most, needed));
+        return (int) Math.ceil((Math.max(x, z) + margin) / 16.0) + 1;
     }
 
     /**

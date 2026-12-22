@@ -43,10 +43,11 @@ import org.joml.Vector3dc;
  *
  * @param hulls the vessel first, then the hulls joined to it
  * @param ropes the ropes with an end on one of them
- * @param tied  whether a joint of one of them ends on something that is none of them: a block of the world, a hull that is not loaded, or
- *              one the glue is still drawing in. A move would stretch it over the whole way, so a jump refuses ({@link JumpRefusal#TIED})
+ * @param tiedAt the block aboard of a joint that ends on something that is none of them: a block of the world, a hull that is not loaded,
+ *               or one the glue is still drawing in; null when there is none. A move would stretch it over the whole way, so a jump
+ *               refuses ({@link JumpRefusal#TIED})
  */
-public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> ropes, boolean tied) {
+public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> ropes, @Nullable BlockPos tiedAt) {
     /** Where a swivel bearing's plate saves its bearing's place: it has no getter for it. */
     private static final String PLATE_PARENT = "ParentPos";
 
@@ -61,25 +62,38 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
         }
         Set<UUID> ids = hulls.stream().map(ServerSubLevel::getUniqueId).collect(Collectors.toSet());
         List<ServerRopeStrand> ropes = new ArrayList<>();
-        boolean tied = false;
+        BlockPos tiedAt = null;
         for (ServerRopeStrand rope : ServerLevelRopeManager.getOrCreate(level).getAllStrands()) {
             int ends = 0;
             int ours = 0;
+            BlockPos aboard = null;
             for (RopeAttachment end : rope.getAttachments()) {
                 ends++;
-                ours += end.subLevelID() != null && ids.contains(end.subLevelID()) ? 1 : 0;
+                if (end.subLevelID() != null && ids.contains(end.subLevelID())) {
+                    ours++;
+                    aboard = end.blockAttachment();
+                }
             }
             if (ours > 0) {
                 ropes.add(rope);
-                tied |= ours < ends;
+                if (ours < ends) {
+                    tiedAt = aboard;
+                }
             }
         }
         for (ServerSubLevel hull : hulls) {
             for (BlockEntitySubLevelActor actor : hull.getPlot().getBlockEntityActors()) {
-                tied |= endsElsewhere(level, actor, ids);
+                if (tiedAt == null && actor instanceof BlockEntity joint && endsElsewhere(level, actor, ids)) {
+                    tiedAt = joint.getBlockPos();
+                }
             }
         }
-        return new JoinedHulls(List.copyOf(hulls), List.copyOf(ropes), tied);
+        return new JoinedHulls(List.copyOf(hulls), List.copyOf(ropes), tiedAt);
+    }
+
+    /** Whether a joint of one of the hulls ends on something a move can't take along ({@link #tiedAt}). */
+    public boolean tied() {
+        return tiedAt != null;
     }
 
     /** Whether {@code actor} is one of Simulated's joints whose far end is on none of the hulls {@code ids}. A rope with both ends loaded is asked of the rope itself. */

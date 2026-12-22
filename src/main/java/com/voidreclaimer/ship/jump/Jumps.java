@@ -250,7 +250,7 @@ public final class Jumps {
                 return JumpRefusal.NO_VESSEL;
             }
             return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.behind(),
-                    here.drives(), distance(at), here.range(), here.holding(), here.tied(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
+                    here.drives(), distance(at), here.range(), here.holding(), here.tied(), here.tooLong(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
         }
     }
 
@@ -306,7 +306,7 @@ public final class Jumps {
 
     /**
      * What a jump of {@code ship} to {@code target} in {@code dimension} would meet now: for {@link JumpRules#refusal}. {@code ownSpool} asks
-     * again for a vessel's own spool, so its spooling breaks no rule. What holds a vessel back holds back the whole chain joined to it.
+     * again for a vessel's own spool, so its spooling breaks no rule; that of another hull joined to it does, as both would jump. What holds a vessel back holds back the whole chain joined to it.
      */
     public static JumpRules.Facts facts(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
         Vec3 from = middle(ship);
@@ -319,9 +319,10 @@ public final class Jumps {
         double distance = from.distanceTo(target);
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
-                !ownSpool && chain.hulls().stream().anyMatch(hull -> SPOOLS.containsKey(hull.getUniqueId())), !ownSpool && resting(level, ship.getUniqueId()),
+                chain.hulls().stream().anyMatch(hull -> !(ownSpool && hull == ship) && SPOOLS.containsKey(hull.getUniqueId())), !ownSpool && resting(level, ship.getUniqueId()),
                 chain.hulls().stream().anyMatch(hull -> com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, hull.getUniqueId())), drives.size(), distance, range,
-                chain.hulls().stream().anyMatch(hull -> joined(level, hull)), chain.tied(), chain.hulls().stream().anyMatch(hull -> inPull(level, middle(hull))),
+                chain.hulls().stream().anyMatch(hull -> joined(level, hull)), chain.tied(), tooLong(chain),
+                chain.hulls().stream().anyMatch(hull -> inPull(level, middle(hull))),
                 inPull(level, target), stored, cost(ship, distance));
     }
 
@@ -670,6 +671,11 @@ public final class Jumps {
      */
     public static int farChunks(JoinedHulls chain) {
         return JumpClear.chunksRound(chain.box(), middle(chain.hulls().get(0)), Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_FAR_CHUNKS.get(), MOST_FAR_CHUNKS);
+    }
+
+    /** Whether {@code chain} reaches further from its vessel's middle than {@link #MOST_FAR_CHUNKS} hold: its end would land where nothing ticks. */
+    static boolean tooLong(JoinedHulls chain) {
+        return JumpClear.chunksNeeded(chain.box(), middle(chain.hulls().get(0)), Config.JUMP_CLEAR_MARGIN.get()) > MOST_FAR_CHUNKS;
     }
 
     /**
