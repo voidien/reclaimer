@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 51 | 21 | 0 | 30 | 0 | 0 | 0 |
+| Body sections | 43 | 13 | 0 | 30 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
-| Entity and block models (GeckoLib) | 24 | 0 | 0 | 0 | 0 | 6 | 18 |
+| Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 5 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (78)
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (51)
+### Body sections (43)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -230,14 +230,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | colossus_head | `item/colossus_head.png` | 16x16 | no | placeholder | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_hand | `item/colossus_hand.png` | 16x16 | no | placeholder | huge robot hand, thick rust-red fingers with a tool socket in the palm (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_back_frame | `item/colossus_back_frame.png` | 16x16 | no | placeholder | heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
-| titan_saucer | `item/titan_saucer.png` | 16x16 | no | placeholder | wide flat disc-shaped hull section of a huge starship, grey plating with window rows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_neck | `item/titan_neck.png` | 16x16 | no | placeholder | thick connecting neck section of a huge starship (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_bridge | `item/titan_bridge.png` | 16x16 | no | placeholder | raised bridge dome of a huge starship with lit windows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_deflector | `item/titan_deflector.png` | 16x16 | no | placeholder | round glowing dish set in a starship hull (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_nacelle | `item/titan_nacelle.png` | 16x16 | no | placeholder | long engine nacelle of a huge starship with a glowing blue strip (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_pylon | `item/titan_pylon.png` | 16x16 | no | placeholder | angled pylon strut that holds an engine nacelle (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_bay_door | `item/titan_bay_door.png` | 16x16 | no | placeholder | large hangar bay door with horizontal panels (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
-| titan_sensor_array | `item/titan_sensor_array.png` | 16x16 | no | placeholder | sensor array panel with small lit lenses (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 
 ### Materials (36)
 
@@ -665,11 +657,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (24)
+### Entity and block models (GeckoLib) (23)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| titan (entity) | `entity/titan.png` | 256x307 tex | no | owner art | Titan frame: the whole capital ship as one model; boxy Minecraft-style model | In use (the Titan body); its sections show or hide parts of it. Promote with --promote-as entity/titan. Animations: warp_cruise, bay_open. |
 | shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
 | mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
 | cargo_crate (entity) | `entity/cargo_crate.png` | 128x64 tex | no | made in code (model kit) | the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp | In use (a crate out in the world). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, open. |

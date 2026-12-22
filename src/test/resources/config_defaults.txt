@@ -279,7 +279,6 @@ link.laserEnergy=1.5
 link.laserReach=16.0
 link.rangeModuleEnergy=0.5
 link.rangeModuleRange=1024.0
-link.rejoinRange=32.0
 link.relayFeBuffer=2000
 link.relayFePerTick=20
 link.relayModemMessageFe=5

@@ -39,7 +39,9 @@ class BodyLookTest {
 
     @Test
     void theCoreSectionsChassisPicksTheRig() {
-        assertEquals(VoidReclaimer.id("colossus"), BodyLook.rig(BuiltinBodies.COLOSSUS_TORSO, THERE::contains));
+        var torso = new com.voidreclaimer.api.body.SectionStats(BuiltinBodies.COLOSSUS_TORSO, 3, 0f, 0f, 0f, 0f, 0f, 0, 0f, 0f, 0f, java.util.Map.of(),
+                java.util.Optional.of(BuiltinBodies.COLOSSUS));
+        assertEquals(VoidReclaimer.id("colossus"), BodyLook.rig(torso, THERE::contains));
         assertEquals(VoidReclaimer.id("drone"), BodyLook.rig((com.voidreclaimer.api.body.SectionStats) null, THERE::contains), "no core section names no chassis");
     }
 
