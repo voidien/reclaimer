@@ -150,8 +150,8 @@ class BodyRigMountsTest {
                 if (!item.isEmpty() && points.get(j).getKey().endsWith(item)) {
                     continue;
                 }
-                double[] a = along(points.get(i).getValue(), ups.get(points.get(i).getKey()), MODULE_HEIGHT / 2);
-                double[] b = along(points.get(j).getValue(), ups.get(points.get(j).getKey()), MODULE_HEIGHT / 2);
+                double[] a = along(points.get(i).getValue(), ups.get(points.get(i).getKey()), middle(rig, points.get(i).getKey()));
+                double[] b = along(points.get(j).getValue(), ups.get(points.get(j).getKey()), middle(rig, points.get(j).getKey()));
                 double distance = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
                 // A place written for one item knows that item's size there, so a small crown needs less room than any module might.
                 double room = item.isEmpty() && !points.get(j).getKey().contains("/") ? MIN_SPACING
@@ -199,7 +199,13 @@ class BodyRigMountsTest {
             }
             assertEquals("helm", parent(rig, mounts.getAsJsonObject("mount_cosmetic_1/void_reclaimer:cogwheel_crown").get("bone").getAsString()), rigName + ": the crown is on the helm");
             assertEquals("chest", parent(rig, mounts.getAsJsonObject("mount_cosmetic_1/void_reclaimer:brass_trim").get("bone").getAsString()), rigName + ": the brass is on the chest");
+            assertEquals("chest", mounts.getAsJsonObject("mount_utility_1").get("bone").getAsString(), rigName + ": the utility module would go with an empty back socket");
         }
+    }
+
+    /** How far above its mount a module's middle is: half its height at the size it is drawn, but a thruster's nozzle is level with its mount. */
+    private static double middle(JsonObject rig, String mount) {
+        return mount.contains("mount_thruster_") ? 0.0 : MODULE_HEIGHT / 2 * scale(rig, mount);
     }
 
     private static String parent(JsonObject rig, String name) throws Exception {

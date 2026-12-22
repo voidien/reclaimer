@@ -127,7 +127,7 @@ module.exports = tier => ({
   rig(m) {
     const at = (b, p, yaw, scale) => { const q = m.bones.find(o => o.name === b).pivot, d = p ? p.map((v, i) => v * F - q[i]) : [0, 0, 0], r = v => Math.round(v * 1e3) / 1e3 + 0; return { bone: b, offset: [r(d[0]), r(d[1]), r(-d[2])], yaw, scale: r(scale * F) }; };
     const id = m.id, side = { left: "l", right: "r" }, sockets = { head: ["helm"], back: ["pack"], pelvis: ["tasset_l", "tasset_r", "fauld_l", "fauld_r", "mount_belt"] };
-    const mounts = { mount_cosmetic_1: at("mount_brow", null, 0, 0.8), pelvis__mount_cosmetic_1: at("mount_belt", null, 0, 0.75), back__mount_thruster_1: at("pack", [0, 28.6, 6.7], 180, 1.25) };
+    const mounts = { mount_cosmetic_1: at("mount_brow", null, 0, 0.8), pelvis__mount_cosmetic_1: at("mount_belt", null, 0, 0.75), back__mount_thruster_1: at("pack", [0, 28.6, 6.7], 180, 1.25), mount_utility_1: at("chest", [0, 31.2, 5.8], 180, 0.75) }; // the utility on the pack's top, behind the neck: the chest's own, so it stays with no pack
     [-1, 1].forEach((s, i) => { mounts["mount_storage_" + (i + 1)] = at("bag_" + (s < 0 ? "l" : "r"), [s * 7, 14.6, 4.7], s * -90, 1.15); mounts["head__mount_sensor_" + (i + 1)] = at("helm", [s * 4.4, 35.4, 0.6], s * -90, 0.7); });
     for (const n in side) {
       const e = side[n]; Object.assign(sockets, { [n + "_upper_arm"]: ["arm_" + e, "pauldron_" + e], [n + "_forearm"]: ["fore_" + e], [n + "_hand"]: ["hand_" + e], [n + "_thigh"]: ["thigh_" + e], [n + "_shin"]: ["shin_" + e], [n + "_foot"]: ["foot_" + e] });

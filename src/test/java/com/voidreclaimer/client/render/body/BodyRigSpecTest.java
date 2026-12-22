@@ -63,7 +63,7 @@ class BodyRigSpecTest {
         return chassis;
     }
     private static final java.util.regex.Pattern MOUNT_NAME =
-            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
+            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic|utility)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
 
     private static BodyRigSpec spec(String rig) throws IOException {
         return BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, json("body_rigs/" + rig + ".json")).getOrThrow();

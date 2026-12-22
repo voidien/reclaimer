@@ -88,6 +88,12 @@
       "yaw": 180,
       "scale": 0.869
     },
+    "mount_utility_1": {
+      "bone": "chest",
+      "offset": [0, 7.436, -4.031],
+      "yaw": 180,
+      "scale": 0.521
+    },
     "mount_storage_1": {
       "bone": "bag_l",
       "offset": [-1.39, -3.753, -0.486],
