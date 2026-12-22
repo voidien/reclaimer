@@ -46,5 +46,13 @@ class TwoPrices(unittest.TestCase):
         self.assertIn('| Dust | Time | Also takes | Or dust alone |', text)
 
 
+class PartFacts(unittest.TestCase):
+    def test_a_modules_least_body_is_read_from_the_item(self):
+        facts = progression.part_facts()
+        self.assertEqual('Colossus', facts['ion_drive']['body'])
+        self.assertEqual('Mech', facts['uplink_module']['body'])
+        self.assertIsNone(facts['mag_boots']['body'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -62,6 +62,8 @@ public class KeptItemsGameTests {
             ListTag savedMore = be.saveCustomOnly(registries).getList("more_items", Tag.TAG_COMPOUND);
             helper.assertTrue(ids(savedMore, entry -> entry.getCompound("item")).equals(List.of("minecraft:apple", "gone_mod:far"))
                     && savedMore.getCompound(1).getInt("slot") == 300, "the far slots were written back as " + savedMore);
+            // The stack it can't read in slot 300, with the two of the plain slots (0 to 255).
+            saysItKeeps(helper, be, registries, 3);
         });
     }
 
@@ -337,6 +339,8 @@ public class KeptItemsGameTests {
             helper.assertTrue(lists != null && lists.size() == 1 && lists.get(0).key().equals("chest") && lists.get(0).entries().size() == 2
                     && lists.get(0).entries().get(0).slot() == 1 && "item unknown".equals(lists.get(0).entries().get(0).why()),
                     "debug unreadable read the anchor as " + lists);
+
+            saysItKeeps(helper, be, registries, 2);
 
             chest.setStackInSlot(1, new ItemStack(Items.APPLE));
             be.loadCustomOnly(be.saveCustomOnly(registries), registries);
@@ -1144,6 +1148,10 @@ public class KeptItemsGameTests {
             be.loadCustomOnly(saved, registries);
             helper.assertTrue(holder.ionShield().is(Items.DIAMOND) && be.saveCustomOnly(registries).getList("kept_ion_shields", Tag.TAG_COMPOUND).size() == 1,
                     "a second load lost a shield: " + be.saveCustomOnly(registries));
+            // The Uplink Seat has no goggle lines to say it in.
+            if (be instanceof com.voidreclaimer.machine.MachineGoggles.Readout) {
+                saysItKeeps(helper, be, registries, 1);
+            }
             // Read again (its mod back) with the slot empty, a kept shield goes in.
             CompoundTag back = new CompoundTag();
             ListTag readable = new ListTag();
@@ -1152,6 +1160,9 @@ public class KeptItemsGameTests {
             be.loadCustomOnly(back, registries);
             helper.assertTrue(holder.ionShield().is(Items.EMERALD) && !be.saveCustomOnly(registries).contains("kept_ion_shields"),
                     "a kept shield that can be read didn't come back: " + be.saveCustomOnly(registries));
+            if (be instanceof com.voidreclaimer.machine.MachineGoggles.Readout readout) {
+                helper.assertTrue(keptLine(readout) == null, "keeping none, its goggles say " + keptLine(readout) + " kept");
+            }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
@@ -1193,6 +1204,28 @@ public class KeptItemsGameTests {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
+    }
+
+    /**
+     * {@code be} keeps {@code count} stacks it can't read: its lines say so on the server, and its update tag tells a client how many and
+     * sends none of them (the client could not read them and would log them at every update).
+     */
+    private static void saysItKeeps(GameTestHelper helper, BlockEntity be, HolderLookup.Provider registries, int count) {
+        Object said = keptLine((com.voidreclaimer.machine.MachineGoggles.Readout) be);
+        helper.assertTrue(Integer.valueOf(count).equals(said), "keeping " + count + ", its goggles say " + said + " kept");
+        CompoundTag update = be.getUpdateTag(registries);
+        CompoundTag told = update.contains("goggles") ? update.getCompound("goggles") : update;
+        helper.assertTrue(told.getInt("unread") == count && !update.toString().contains("gone_mod"), "keeping " + count + ", the client is sent " + update);
+    }
+
+    /** The number in the line that says how many stacks are kept for a missing mod, or null with no such line. */
+    @javax.annotation.Nullable
+    private static Object keptLine(com.voidreclaimer.machine.MachineGoggles.Readout readout) {
+        List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
+        readout.addMachineLines(lines);
+        return lines.stream().map(net.minecraft.network.chat.Component::getContents)
+                .filter(line -> line instanceof net.minecraft.network.chat.contents.TranslatableContents said && said.getKey().equals("goggles.void_reclaimer.fabricator.unread"))
+                .map(line -> ((net.minecraft.network.chat.contents.TranslatableContents) line).getArgs()[0]).findFirst().orElse(null);
     }
 
     private interface More {

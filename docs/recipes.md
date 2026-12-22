@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-225 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+227 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
 
 ## Replicator
 
@@ -29,6 +29,7 @@ Collect any cosmic dust
 | `dust_tank` | Dust Tank | blocks | 17 / 15 / 0 / 0 | 30 s | 4 #void_reclaimer:components/plate | 25 / 15 / 0 / 0 |  |  |
 | `fabricator` | Fabricator | blocks | 30 / 20 / 0 / 0 | 30 s |  |  |  |  |
 | `heater` | Heater | blocks | 16 / 15 / 5 / 20 | 45 s | 2 #void_reclaimer:components/plate | 20 / 15 / 5 / 20 |  |  |
+| `storage_label` | Storage Label x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 |  |  |
 | `storage_link_cable` | Storage Link Cable x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 |  |  |
 | `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |  |
 | `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |  |
@@ -96,7 +97,7 @@ Gather two kinds of dust
 
 ### Expansion
 
-Gather 200 dust of one kind
+Build the first base (First Structure), and gather 200 dust of one kind
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
@@ -219,7 +220,8 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell | 60 / 50 / 40 / 50 |  |  |
 | `video_screen` | Video Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
-| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Ship up |
+| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Colossus up |
+| `light_ion_drive` | Light Ion Drive | modules | 6 / 0 / 20 / 5 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 60 / 46 / 40 / 35 | 3 | Mech up |
 | `orbital_computer` | Orbital Computer | modules | 40 / 50 / 20 / 40 | 90 s | 1 #?, 1 Void Alloy |  | 1 |  |
 | `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 50 / 40 / 30 / 40 | 1 |  |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 10 / 20 | 1 |  |
@@ -241,7 +243,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 150 / 114 / 74 / 102 | 3 |  |
 | `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 120 / 90 / 60 / 80 | 3 |  |
 | `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 18 / 14 / 8 / 12 | 3 |  |
-| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 | Ship up |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 | Colossus up |
 | `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 8 / 6 / 10 | 3 |  |
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 120 / 60 / 30 / 20 | 3 |  |
 | `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 20 / 16 / 10 / 14 | 3 |  |
@@ -259,7 +261,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 10 / 8 / 5 / 7 | 3 |  |
 | `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
-| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Ship up |
+| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
 | `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 10 | 3 |  |
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
 | `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
