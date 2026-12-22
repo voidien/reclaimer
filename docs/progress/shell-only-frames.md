@@ -10,8 +10,8 @@
 - `ModLangProvider`'s Codex page on the body, the wiki, `docs/progression.md` and the design docs say the same. No objective, hint, milestone text or story line told of the swap.
 - The branch stands on `old-save-code-out` and `climb-in-hand`, joined here.
 - Tests: `FirstMechGameTests` (a starter Drone at Expansion, given only dust, to a Mech climbed into, the Drone left whole and in the shell list, and a linked shell refusing too), `BodyGameTests.anotherFramesCoreSectionIsRefusedBothWays`, `aCoreSectionOfTheSameFrameReplacesAWornOne` and `aSwapThatSendsAModuleBackNamesIt`, `SectionCareGameTests.aDesignOfAnotherFrameBuildsAndQueuesNothing`, `BodyPresetGameTests.aColossusTakesItsHeavyPiecesAndAMechsLimbs`, `ExtensionGameTests.datapackChassisSetsTheLayout`, `ObtainabilityGameTests.everyBodyCanBeBoughtInASmallerOne`; unit tests `ShellPricesInReachTest` (every price setting) and `BodyRefusalWordsTest`. Gone with the swap: `OldDroneShellGameTests`, `OldDronePartsTest`.
-- Seen to fail: FAULTS_RESULT
-- CLIENT_PENDING
+- Seen to fail: the 4 unit faults, each by its own assertion (the refusal without the shell, a blueprint line without its way on, a Mech shell at 365 Metallic). The GameTest faults are in the audit folder's `GAME.txt`.
+- Not seen in a client: the refusal, the shells' words and the Codex page, until the look is run.
 - Old wording: "installing it sets the layout"; "A bigger frame takes over the parts"
 - Left: `CLAUDE.md` still says an upgrade to a bigger frame transfers compatible parts, and names the Ship, Shuttle and Titan; not edited here.
 
