@@ -579,6 +579,8 @@ public final class UplinkModuleGameTests {
                     .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
                     .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).isPresent(),
                             "the link does not know the ship the body was left on"))
+                    // The player's own chunk tickets follow it to the shell when its client answers the teleport, which a test player has none to do.
+                    .thenExecute(() -> space.getChunkSource().move(player))
                     .thenExecute(() -> RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()), turnedX(180.0)))
                     .thenWaitUntil(() -> {
                         helper.assertTrue(HeldDecks.turnedSince(deck, new Quaterniond()) > 179.0, "the deck has not turned yet");
