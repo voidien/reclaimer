@@ -244,7 +244,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.SKY_SENSOR.get(), cubeAll(ModBlocks.SKY_SENSOR.get()));
         simpleBlockWithItem(ModBlocks.SURVEY_SCANNER.get(), cubeAll(ModBlocks.SURVEY_SCANNER.get()));
         simpleBlockWithItem(ModBlocks.BACKUP_CORE.get(), cubeAll(ModBlocks.BACKUP_CORE.get()));
-        machine(ModBlocks.ELECTROLYZER.get(), "electrolyzer");
+        kineticModel(ModBlocks.ELECTROLYZER.get(), kitWhole("electrolyzer"), null);
         machine(ModBlocks.SPINNER.get(), "spinner");
         machine(ModBlocks.CLOUD_SIPHON.get(), "cloud_siphon");
         machine(ModBlocks.KINETIC_DRIVE_BASE.get(), "kinetic_drive_base");

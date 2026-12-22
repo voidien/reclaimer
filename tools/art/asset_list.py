@@ -403,9 +403,6 @@ block('relic_core', 'block/relic_core.png', 'dark housing with a faintly glowing
 block('monolith_stone', 'block/monolith_stone.png', 'smooth black stone with a faint vertical grain, plain, the body of a tall monolith')
 block('data_monolith', 'block/data_monolith.png', 'smooth black glassy stone with faint carved lines of data running up it', tile='no')
 block('data_monolith_lit', 'block/data_monolith_lit.png', 'the same black stone with its carved lines glowing soft violet', tile='no')
-block('electrolyzer_side', 'block/electrolyzer_side.png', 'machine side: copper tank with glass window showing bubbling water',
-      tile='no', model='Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends (Create draws the turning shaft).')
-block('electrolyzer_end', 'block/electrolyzer_end.png', 'machine end face: andesite casing with a shaft hole in the middle', tile='no')
 block('spinner_side', 'block/spinner_side.png', 'machine side: brass casing with a spinning spool of black thread visible',
       tile='no', model='Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib).')
 block('spinner_end', 'block/spinner_end.png', 'machine end face: brass casing with a shaft hole in the middle', tile='no')

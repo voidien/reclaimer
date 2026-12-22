@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 194 | 163 | 0 | 3 | 8 | 0 | 20 |
+| Blocks | 194 | 163 | 0 | 3 | 6 | 0 | 22 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -409,8 +409,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |
 | data_monolith | `block/data_monolith.png` | 16x16 | no | placeholder | smooth black glassy stone with faint carved lines of data running up it |  |
 | data_monolith_lit | `block/data_monolith_lit.png` | 16x16 | no | placeholder | the same black stone with its carved lines glowing soft violet |  |
-| electrolyzer_side | `block/electrolyzer_side.png` | 16x16 | no | RD art (promoted) | machine side: copper tank with glass window showing bubbling water | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends (Create draws the turning shaft). |
-| electrolyzer_end | `block/electrolyzer_end.png` | 16x16 | no | RD art (promoted) | machine end face: andesite casing with a shaft hole in the middle |  |
 | spinner_side | `block/spinner_side.png` | 16x16 | no | RD art (promoted) | machine side: brass casing with a spinning spool of black thread visible | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib). |
 | spinner_end | `block/spinner_end.png` | 16x16 | no | RD art (promoted) | machine end face: brass casing with a shaft hole in the middle |  |
 | asteroid_coal_ore | `block/asteroid_coal_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded black coal lumps | An ore inside asteroid rock: it tiles like the rock around it. |
@@ -477,6 +475,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
 | docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| electrolyzer | `block/electrolyzer.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver | `block/quantum_receiver.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_particle | `block/quantum_receiver_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_upright | `block/quantum_receiver_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
