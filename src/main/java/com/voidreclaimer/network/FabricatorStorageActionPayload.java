@@ -139,9 +139,9 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
                 if (!menu.viewing() || carried.isEmpty()) {
                     yield false;
                 }
-                ItemStack left = StorageLinks.put(level, pos, carried);
-                boolean moved = left.getCount() != carried.getCount();
-                menu.setCarried(left);
+                int had = carried.getCount();
+                StorageLinks.put(level, pos, carried, menu::setCarried);
+                boolean moved = menu.getCarried().getCount() != had;
                 menu.refreshView();
                 menu.broadcastChanges();
                 yield moved;

@@ -36,7 +36,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Storage Label as a block: what a hand, a wrench, a save and a break do to its filter and its overflow mark. It sorts nothing yet.
+ * The Storage Label as a block: what a hand, a wrench, a save and a break do to its filter and its overflow mark. What it sorts: {@link StorageLabelSortingGameTests}.
  * Aboard a ship: {@code StorageLabelShipGameTests}; a computer: {@code CCStorageLabelGameTests}.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)

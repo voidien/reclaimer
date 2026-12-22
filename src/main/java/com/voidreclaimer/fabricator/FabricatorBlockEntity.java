@@ -718,14 +718,14 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** How often, in ticks, a Fabricator whose output goes to storage empties its output slots into it. */
     static final int PUSH_TICKS = 5;
     /**
-     * After a push that moved nothing (the storage is full, or there is none), this many pushes are skipped, so a full storage is looked
+     * After a push that moved nothing (the storage is full, its labels have no place for it, or there is none), this many pushes are skipped, so a full storage is looked
      * through about once a second and not every {@value #PUSH_TICKS} ticks; new items in the output end the wait.
      */
     static final int PUSH_IDLE_ROUNDS = 4;
 
     /**
-     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room; what does
-     * not fit stays in the slots. A container that already holds an item is filled with it before the others ({@link StoragePut}, one look
+     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has a place for it; what
+     * has none stays in the slots. The labels say where it goes, then the containers that already hold the item ({@link StoragePut}, one look
      * for the whole push). The storage is asked first (a simulated insert), so a full storage costs no take and put back and
      * raises no change signal, and what is taken from a slot is exactly what the storage said it could hold. Returns whether anything moved.
      */
@@ -761,6 +761,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             roomChanged = true;
             setChanged();
         }
+        storage.tell();
         return moved;
     }
 
