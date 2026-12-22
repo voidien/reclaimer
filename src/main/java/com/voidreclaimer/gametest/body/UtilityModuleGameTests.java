@@ -169,7 +169,7 @@ public final class UtilityModuleGameTests {
             BodyView mech = Bodies.view(player);
             BodyData.Mount small = mech.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
             helper.assertTrue(BodyRules.canInstallModule(mech, small, gyro) != BodyRules.Check.OK, "a Mech took it");
-            for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
+            for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.COLOSSUS, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
                 Bodies.store(player, Bodies.preset(chassis));
                 BodyView bare = Bodies.view(player);
                 BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
@@ -352,7 +352,34 @@ public final class UtilityModuleGameTests {
         });
     }
 
-    /** One Ion Drive among stronger engines sets the top speed and hardly changes the push, and it needs a Ship or bigger. */
+    /** The three big-body modules by size (module-sizes): the Uplink Module goes on a Mech, the Ion Drive and the Gyro Stabiliser on a Colossus only. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMechTakesTheUplinkAndOnlyAColossusTheIonDriveAndTheGyro(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_625_600.5, 300, 0.5);
+        // A Core Mk III on every body, so that a refusal is the size's and not the tier's.
+        for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
+            BodyData body = Bodies.preset(chassis);
+            BodyData.Mount core = body.modules().keySet().stream().filter(found -> found.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+            Bodies.store(player, body.withModule(core, new ItemStack(ModItems.CORE_MK3.get())));
+            boolean mech = !chassis.equals(BuiltinBodies.DRONE);
+            boolean colossus = chassis.equals(BuiltinBodies.COLOSSUS);
+            size(helper, player, ModuleKind.UTILITY, ModItems.UPLINK_MODULE.get(), mech);
+            size(helper, player, ModuleKind.UTILITY, ModItems.GYRO_STABILISER.get(), colossus);
+            size(helper, player, ModuleKind.THRUSTER, ModItems.ION_DRIVE.get(), colossus);
+        }
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    private static void size(GameTestHelper helper, ServerPlayer player, ModuleKind kind, net.minecraft.world.item.Item module, boolean fits) {
+        BodyView view = Bodies.view(player);
+        BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == kind).findFirst().orElseThrow();
+        BodyRules.Check want = fits ? BodyRules.Check.OK : BodyRules.Check.TOO_SMALL;
+        BodyRules.Check check = BodyRules.canInstallModule(view, mount, new ItemStack(module));
+        helper.assertTrue(check == want, view.stats().size().location() + " answered " + check + ", not " + want + ", to " + module);
+    }
+
+    /** One Ion Drive among stronger engines sets the top speed and hardly changes the push. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void oneIonDriveSetsTheTopSpeed(GameTestHelper helper) {
         BlockPos origin = new BlockPos(188_000, 300, 0);

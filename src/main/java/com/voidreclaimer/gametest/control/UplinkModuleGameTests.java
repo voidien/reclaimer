@@ -1086,7 +1086,7 @@ public final class UplinkModuleGameTests {
         });
     }
 
-    /** A Ship and up, and a Drone can't carry one. */
+    /** A Mech and up, and a Drone can't carry one. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDroneCantCarryAnUplink(GameTestHelper helper) {
         BlockPos origin = new BlockPos(180_800, 300, 0);
