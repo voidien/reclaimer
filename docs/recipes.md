@@ -219,7 +219,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell | 60 / 50 / 40 / 50 |  |  |
 | `video_screen` | Video Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
-| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 |  |
+| `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Colossus up |
 | `orbital_computer` | Orbital Computer | modules | 40 / 50 / 20 / 40 | 90 s | 1 #?, 1 Void Alloy |  | 1 |  |
 | `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 50 / 40 / 30 / 40 | 1 |  |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 10 / 20 | 1 |  |
@@ -241,7 +241,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 150 / 114 / 74 / 102 | 3 |  |
 | `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 120 / 90 / 60 / 80 | 3 |  |
 | `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 18 / 14 / 8 / 12 | 3 |  |
-| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 |  |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 | Colossus up |
 | `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 8 / 6 / 10 | 3 |  |
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 120 / 60 / 30 / 20 | 3 |  |
 | `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 20 / 16 / 10 / 14 | 3 |  |
