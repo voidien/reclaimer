@@ -74,7 +74,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.void
     }
 
     /** Fraction 0..1 toward the next sunlight charge. */
-    /** Create's goggles: its name, charges and sunlight, which the client already has for its screen. */
+    /** Create's goggles: its given name ({@code GoggleNames}), then its lines, which the client already has for its screen. */
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
         com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
@@ -84,17 +84,17 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.void
         return true;
     }
 
-    /** The goggle lines without the block's name, for Jade, which has it already: a name its owner gave it stays. */
+    /** The goggle lines without the block's name, for Jade, which says that and the given name itself ({@code BlockNameLine}). */
     @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
         java.util.List<net.minecraft.network.chat.Component> all = goggleLines();
-        lines.addAll(name().isEmpty() ? all.subList(1, all.size()) : all);
+        lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: its name (or the block's), why it is not on the list when it waits for a slot, charges and the sunlight gathered towards the next one. */
+    /** The goggle lines: the block's name (never its given one, which each reader adds, so it shows once), why it is not on the list when it waits for a slot, charges and the sunlight gathered towards the next one. */
     public java.util.List<net.minecraft.network.chat.Component> goggleLines() {
         java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
-        lines.add(name().isEmpty() ? net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core") : net.minecraft.network.chat.Component.literal(name()));
+        lines.add(net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core"));
         if (place > 0) {
             lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.waiting", place)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
