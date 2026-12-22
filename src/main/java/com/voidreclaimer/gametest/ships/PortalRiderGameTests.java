@@ -411,7 +411,7 @@ public final class PortalRiderGameTests {
             ServerLevel space = rig.space(), earth = rig.earth();
             BodyHost away = rig.shell(Blocks.EMERALD_BLOCK, new UUID(0x7E57L, 0xA3A7L));
             HelperDrone nobodys = HelperDrone.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 0.5, 0.0), HelperLinks.EMPTY, null);
-            BodyHost big = BodyHost.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 0.2, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), player.getUUID());
+            BodyHost big = BodyHost.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 0.2, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.COLOSSUS), player.getUUID());
             BodyHost wreck = BodyHost.spawn(space, rig.on(Blocks.EMERALD_BLOCK), HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
             HelperDrone far = HelperDrone.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 10.0, 0.0), HelperLinks.EMPTY, player.getUUID());
             List<Entity> stay = List.of(away, nobodys, big, wreck, far);
