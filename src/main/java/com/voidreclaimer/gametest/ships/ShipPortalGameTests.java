@@ -1474,6 +1474,94 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /**
+     * What is fixed to a ship or stands on it goes through the portal with it, turned with the hull: here through a frame across Z, which lays
+     * the hull a quarter turn round. Super glue over three blocks still covers them, an item frame hangs on its block with its item, and an
+     * armor stand stands on its deck; none is left in deep space.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void glueFramesAndStandsAboardCrossWithTheShip(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(144_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        force(space, origin);
+        BlockPos ship = origin.east(5).above(1).south(WIDTH / 2);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            clearArea(server, space, ship);
+            buildFrame(space, origin, Direction.SOUTH);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame across Z did not light");
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + z + " " + (x + 1) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, ship, "setblock " + (x + 1) + " " + y + " " + z + " minecraft:gold_block");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + x;
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                BlockPos gold = blockOf(space, body, Blocks.GOLD_BLOCK);
+                BlockPos stern = gold.west(2);
+                space.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(space,
+                        com.simibubi.create.content.contraptions.glue.SuperGlueEntity.span(stern, gold)));
+                var frame = new net.minecraft.world.entity.decoration.ItemFrame(space, gold.north(), Direction.NORTH);
+                frame.setItem(new ItemStack(net.minecraft.world.item.Items.DIAMOND), false);
+                space.addFreshEntity(frame);
+                var stand = new net.minecraft.world.entity.decoration.ArmorStand(space, stern.getX() + 0.5, stern.getY() + 1.0, stern.getZ() + 0.5);
+                stand.setNoGravity(true);
+                space.addFreshEntity(stand);
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(frame.isAlive() && stand.isAlive() && dev.ryanhcode.sable.Sable.HELPER.getContaining(stand) == body, "the test needs its frame and stand aboard");
+                    RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(-3, 0, 0), new Vector3d());
+                    String[] seen = {"the ship did not cross"};
+                    helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StationGameTests.shipNamed(earth, name) != null, "the ship has not crossed"))
+                            .thenIdle(3).thenExecute(() -> {
+                                ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                                seen[0] = out == null ? "the arrived ship was gone" : aboardAfter(earth, out);
+                                if (out != null) {
+                                    SubLevelContainer.getContainer(earth).removeSubLevel(out, SubLevelRemovalReason.REMOVED);
+                                }
+                                if (!frame.isRemoved() || !stand.isRemoved()) {
+                                    seen[0] += " the frame or the stand is still in deep space;";
+                                }
+                            }).thenExecute(() -> {
+                                takeDownFrame(server, space, origin, Direction.SOUTH);
+                                helper.assertTrue(seen[0].isEmpty(), seen[0]);
+                            }).thenSucceed();
+                });
+            });
+        });
+    }
+
+    /** What is wrong with the glue, the item frame and the armor stand aboard {@code out}, or nothing. */
+    private static String aboardAfter(ServerLevel level, ServerSubLevel out) {
+        BlockPos gold = blockOf(level, out, Blocks.GOLD_BLOCK);
+        List<BlockPos> blocks = StationAssembly.blocksOf(level, out);
+        BlockPos stern = blocks.stream().max(java.util.Comparator.comparingDouble(p -> p.distSqr(gold))).orElse(gold);
+        var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(stern, gold).inflate(3);
+        StringBuilder wrong = new StringBuilder();
+        if (stern.getX() != gold.getX()) {
+            wrong.append(" the hull was not laid a quarter turn round: ").append(gold).append(", ").append(stern).append(';');
+        }
+        var glue = level.getEntitiesOfClass(com.simibubi.create.content.contraptions.glue.SuperGlueEntity.class, box);
+        if (glue.size() != 1 || !blocks.stream().allMatch(glue.get(0)::contains)) {
+            wrong.append(" the glue does not cover the hull: ").append(glue.stream().map(g -> g.getBoundingBox().toString()).toList()).append(" over ").append(blocks).append(';');
+        }
+        var frames = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, box);
+        if (frames.size() != 1 || !frames.get(0).getItem().is(net.minecraft.world.item.Items.DIAMOND)
+                || !frames.get(0).getPos().relative(frames.get(0).getDirection().getOpposite()).equals(gold)) {
+            wrong.append(" the item frame is not on the gold block at ").append(gold).append(": ")
+                    .append(frames.stream().map(f -> f.getPos() + " facing " + f.getDirection() + " with " + f.getItem()).toList()).append(';');
+        }
+        var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box);
+        if (stands.size() != 1 || stands.get(0).position().distanceTo(Vec3.atBottomCenterOf(stern.above())) > 0.1) {
+            wrong.append(" the armor stand is not on the stern at ").append(stern).append(": ").append(stands.stream().map(a -> a.position()).toList()).append(';');
+        }
+        return wrong.toString();
+    }
+
     /** How many of {@code block} are among {@code ship}'s blocks. */
     private static int countOn(ServerLevel level, ServerSubLevel ship, net.minecraft.world.level.block.Block block) {
         return (int) StationAssembly.blocksOf(level, ship).stream().filter(p -> level.getBlockState(p).is(block)).count();

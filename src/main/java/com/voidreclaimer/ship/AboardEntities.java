@@ -77,22 +77,11 @@ public final class AboardEntities {
                 // Placed by the block it hangs in, as a painting two blocks wide has its middle on an edge. Its facing is turned by rotate().
                 entity.setPos(Vec3.atCenterOf(centre.offset(StationMath.rotateY(one.hungAt(), quarterTurns))));
             } else {
-                Vec3 at = Vec3.atLowerCornerOf(centre).add(turned(one.offset(), quarterTurns));
+                Vec3 at = Vec3.atLowerCornerOf(centre).add(StationMath.rotatePoint(one.offset(), quarterTurns));
                 entity.moveTo(at.x, at.y, at.z, yaw, entity.getXRot());
                 entity.getPassengers().forEach(entity::positionRider);
             }
             level.addFreshEntityWithPassengers(entity);
         }
-    }
-
-    /** {@code offset} from a block's lower corner, turned as {@link StationMath#rotateY} turns blocks, about the middle of that block. */
-    static Vec3 turned(Vec3 offset, int quarterTurns) {
-        double x = offset.x - 0.5, z = offset.z - 0.5;
-        return switch (Math.floorMod(quarterTurns, 4)) {
-            case 1 -> new Vec3(z + 0.5, offset.y, -x + 0.5);
-            case 2 -> new Vec3(-x + 0.5, offset.y, -z + 0.5);
-            case 3 -> new Vec3(-z + 0.5, offset.y, x + 0.5);
-            default -> offset;
-        };
     }
 }
