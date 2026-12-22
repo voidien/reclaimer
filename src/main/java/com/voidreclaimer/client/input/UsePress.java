@@ -1,5 +1,7 @@
 package com.voidreclaimer.client.input;
 
+import javax.annotation.Nullable;
+
 /**
  * Whose a press of the use key is, from its first click to its release. Held, the key clicks again every few ticks: a drill swept over a
  * parked body would climb its player into it, and one held after a climb would climb straight back into the body just left, now in view.
@@ -16,23 +18,21 @@ public final class UsePress {
         SPENT
     }
 
-    private enum Owner {
-        NONE, BODY, OTHER
-    }
-
-    private Owner owner = Owner.NONE;
+    /** What a repeat of the press now down answers; null while the key is up. */
+    @Nullable
+    private Answer repeats;
 
     /** A click of the use key, the first of its press or a repeat, with a parked body that wants it in view or not. */
     public Answer click(boolean onBody) {
-        if (owner == Owner.NONE) {
-            owner = onBody ? Owner.BODY : Owner.OTHER;
-            return onBody ? Answer.BODY : Answer.AS_USUAL;
+        if (repeats != null) {
+            return repeats;
         }
-        return owner == Owner.BODY ? Answer.SPENT : Answer.AS_USUAL;
+        repeats = onBody ? Answer.SPENT : Answer.AS_USUAL;
+        return onBody ? Answer.BODY : Answer.AS_USUAL;
     }
 
     /** The key is up: the next click begins a press. */
     public void released() {
-        owner = Owner.NONE;
+        repeats = null;
     }
 }

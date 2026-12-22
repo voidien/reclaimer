@@ -150,9 +150,11 @@ public final class ClientNaniteController {
 
     @SubscribeEvent
     static void onPressEnds(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        long started = FrameCost.start();
         if (!Minecraft.getInstance().options.keyUse.isDown()) {
             PRESS.released();
         }
+        FrameCost.end(FrameCost.CLIENT_NANITE_CONTROLLER_TICK, started);
     }
 
     @SubscribeEvent
