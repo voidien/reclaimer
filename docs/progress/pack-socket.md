@@ -4,7 +4,8 @@
 - A socket can say `"extra": true`: a body is whole without it, so the Body tab still says "Body complete" on a Diver with an empty back. Every chassis file made before reads as it did.
 - No pack is in the game yet; the Runner is next (`runner-pack`).
 - Tests: `ExtraSocketTest`, `BodyStatsTest`, `SocketNamesTest` and `BodyRigSpecTest` (the rigs name no socket the chassis lacks any more: `SOCKETS_TO_COME` is gone); `DiverPackGameTests` with a pack from the test pack's loot table: `aDiversBackTakesOnePackAtATimeAndNothingElse`, `aPackStaysThroughANewSuitAndAMechTakesNone`.
-- Seen to fail: three unit faults (the socket not extra, the flag lost in a copy, its key misread); the GameTest faults are queued.
+- Seen to fail: three unit faults (the socket not extra, the flag lost in a copy, its key misread) and three GameTest faults (the socket counted as missing, a tank taken on the hatch, a new suit that clears the back), 6 of 6 caught.
+- Run on `d110307c6` (with `diver-shell` at `1cdcf0299`): `fastTest`; the 80 GameTests of the body, the Diver, its presets, its recipes and the stand-ins; `runData`, no difference. Left: the whole suites, which `tools/verify.sh` runs before the merge.
 - Not seen in a client: there is no pack item yet, and the empty hatch looks as it did in `pack-rig`; `runner-pack` looks at both.
 - Known issues: none.
 
