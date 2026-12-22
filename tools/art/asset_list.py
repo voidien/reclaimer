@@ -296,8 +296,6 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('vessel_sensor', 'block/vessel_sensor.png', 'dark violet-grey sensor block with an orange-red ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it.')
-block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
-      tile='no', notes='All six faces use this one texture now.')
 block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('hull_camera', 'block/hull_camera.png', 'small camera lens: a cyan glass lens in a dark steel ring, seen head on',

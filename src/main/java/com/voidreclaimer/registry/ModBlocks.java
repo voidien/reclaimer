@@ -338,7 +338,7 @@ public final class ModBlocks {
 
     /** Leash point and recall target for the AI. */
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4).noOcclusion());
 
     /** Reads the sky for a CC: Tweaked computer: the dust cloud here, space weather on the way, the Dyson Sphere's tier. Plain block, no power. */
     public static final DeferredBlock<Block> SKY_SENSOR = BLOCKS.registerSimpleBlock("sky_sensor",
