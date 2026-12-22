@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.control;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.HeldDecks;
@@ -126,6 +127,45 @@ public final class PadBodyGameTests {
                         })
                         .thenSucceed();
             });
+        });
+    }
+
+    /**
+     * A Mech shell just set down, which nobody has linked into, has room for what its own core holds, not for the capacity every body starts
+     * with: a pad with no power says it can't charge it, and one with power does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPadChargesABigShellNobodyHasLinkedInto(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(1_671_000, 200, 0);
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(pos).inflate(16)).forEach(BodyHost::discard);
+            BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, 6, 3)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            space.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) space.getBlockEntity(pos);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 200, pos.getY(), pos.getZ());
+            BodyHost shell = BodyHost.shellAt(space, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), Bodies.preset(BuiltinBodies.MECH),
+                    owner.getUUID(), java.util.UUID.randomUUID());
+            float holds = Bodies.stats(shell).energyCapacity();
+            float start = energy(shell);
+            helper.assertTrue(holds > start + 6f, "a Mech holds " + holds + " and starts with " + start + ", so this test shows nothing");
+            helper.startSequence()
+                    .thenIdle(25)
+                    .thenExecute(() -> {
+                        helper.assertTrue(energy(shell) == start, "a pad with no power moved the shell's energy to " + energy(shell));
+                        helper.assertTrue(says(pad, "body_short"), "a pad with no power does not say so for a shell with " + start + " of " + holds);
+                        pad.energy().receiveEnergy(1_000, false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(energy(shell) > start, "the new shell was not charged, the pad holds " + pad.storedEnergy()))
+                    .thenExecute(() -> {
+                        EnergyData now = shell.getData(ModAttachments.ENERGY);
+                        helper.assertTrue(now.energy() == start + 6f && now.capacity() == holds, "one look left " + now + ", wanted " + (start + 6f) + " of " + holds);
+                        helper.assertTrue(pad.storedEnergy() == 940 && pad.bodiesCharging() == 1, "the pad holds " + pad.storedEnergy() + " FE and charges "
+                                + pad.bodiesCharging() + " bodies");
+                        shell.discard();
+                        TestPlayers.remove(owner);
+                    })
+                    .thenSucceed();
         });
     }
 }

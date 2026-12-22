@@ -62,4 +62,12 @@ class BodyChargeTest {
         assertEquals(new EnergyData(5f, 100f, false), BodyCharge.restarted(new EnergyData(5f, 100f, true), 0.05));
         assertFalse(BodyCharge.restarted(new EnergyData(1f, 100f, false), 0.05).lowPower(), "a charge put a body into low power");
     }
+
+    @Test
+    void aParkedBodyIsReadInWhatItsCoreHolds() {
+        EnergyData fresh = new EnergyData(100f, 100f, false);
+        assertEquals(new EnergyData(100f, 250f, false), BodyCharge.fitted(fresh, 250f), "a bigger core has no room");
+        assertEquals(new EnergyData(60f, 60f, false), BodyCharge.fitted(fresh, 60f), "a smaller core holds more than it can");
+        assertEquals(new EnergyData(0f, 250f, true), BodyCharge.fitted(new EnergyData(0f, 100f, true), 250f), "it lost its low power");
+    }
 }

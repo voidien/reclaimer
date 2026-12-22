@@ -1,6 +1,7 @@
 package com.voidreclaimer.energy;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.registry.ModAttachments;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
@@ -100,7 +101,7 @@ public final class BodyCharge {
 
     /** Whether {@code body} has room for a whole energy or more: what a block with no power says it can't give. A full body in the sun is only a little short. */
     public static boolean wants(LivingEntity body) {
-        EnergyData energy = body.getData(ModAttachments.ENERGY);
+        EnergyData energy = body instanceof ServerPlayer ? body.getData(ModAttachments.ENERGY) : parked(body);
         return body.isAlive() && energy.capacity() - energy.energy() >= 1f && !(body instanceof ServerPlayer player && Energy.isExempt(player));
     }
 
@@ -110,7 +111,7 @@ public final class BodyCharge {
         if (!body.isAlive() || !body.getData(ModAttachments.BODY_CHARGE).open(from, now)) {
             return Given.NONE;
         }
-        EnergyData energy = body.getData(ModAttachments.ENERGY);
+        EnergyData energy = parked(body);
         Given given = share(perSecond, 0.0, energy.capacity() - energy.energy(), fePerEnergy, stored);
         if (given.energy() <= 0f) {
             return Given.NONE;
@@ -118,6 +119,16 @@ public final class BodyCharge {
         body.setData(ModAttachments.ENERGY, restarted(after(energy, given), Config.ENERGY_RESTART_FRACTION.get()));
         body.setData(ModAttachments.BODY_CHARGE, new Now(given.energy(), from.immutable(), now));
         return given;
+    }
+
+    /** What a parked body holds, in the capacity its core gives it: one nobody has linked into yet still has the capacity every body starts with. */
+    private static EnergyData parked(LivingEntity body) {
+        return fitted(body.getData(ModAttachments.ENERGY), Bodies.stats(body).energyCapacity());
+    }
+
+    /** {@code energy} in a body that holds {@code capacity}, as {@link Bodies#apply} fits a player's: what does not fit is gone. */
+    static EnergyData fitted(EnergyData energy, float capacity) {
+        return energy.capacity() == capacity ? energy : new EnergyData(Math.min(energy.energy(), capacity), capacity, energy.lowPower());
     }
 
     private static EnergyData after(EnergyData energy, Given given) {
