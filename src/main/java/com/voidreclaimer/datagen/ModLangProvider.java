@@ -1752,7 +1752,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
+                + "The drafts for a hull are complete: a helm, engines, room to stand inside. A thing that size does not drift; it goes where it is pointed.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -2922,7 +2922,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
-        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. A frame that size can carry a body to match it: the Titan is drafted, and a core strong enough to drive it.");
+        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. There is power here to fold the distance between two places. The Jump Drive is drafted, and a core strong enough to stand beside it.");
         add("milestone.void_reclaimer.dyson_tier_4", "Complete Shell");
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
