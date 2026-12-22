@@ -36,6 +36,8 @@ t("a coat on an entity's plate", "entity", null, plate({ coat: true }));
 t("a coat on a module", "module", "only an entity has a paint layer", m => m.c(null, "iron", [0, 0.5, 0], [3, 1, 3], { coat: true }));
 t("a coat on a light", "entity", "a light takes no coat", m => { plate({})(m); m.c(null, "cyan", [0, 7, 0], [2, 2, 2], { coat: true }); });
 t("a body with a socket on no bone", "entity", "rig: no bone zz", plate({}), { rig: { sockets: { arm: ["zz"] } } });
+t("a body with a hatch on no bone", "entity", "rig: no bone yy", plate({}), { rig: { when_empty: { pack: ["yy"] } } });
+t("a body with a section's place on no bone", "entity", "rig: no bone xx", plate({}), { rig: { section_places: { pack: { bone: "xx" } } } });
 t("a body with a pose of no animation", "entity", "rig: no animation walk", plate({}), { rig: { poses: { walk: "walk" } } });
 { const F = files(plate({ coat: ["front"] }), { rig: { grounded: true } }), R = V.reader(F), skin = R.tex("textures/entity/t.png"), coat = R.tex("textures/entity/t_paint.png"); let on = 0, grey = true; for (let i = 0; i < coat.px.length; i += 4) if (coat.px[i + 3]) { on++; if (coat.px[i] !== coat.px[i + 1] || coat.px[i] !== coat.px[i + 2]) grey = false; }
   is("a coat on one face paints that face, in greys, on a sheet as big as the texture's", grey && on > 0 && on <= 12 * 10 && skin.w === coat.w && skin.h === coat.h);

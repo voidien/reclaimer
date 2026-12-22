@@ -68,7 +68,7 @@ function build(m) {
     if (coated) files[`${dirT}${id}_paint.png`] = png.encode(W, H, coat);
     if (m.spec.rig) { // a body: the file that tells the game how to draw it
       const r = typeof m.spec.rig === "function" ? m.spec.rig(m) : m.spec.rig, res = p => "void_reclaimer:" + p; if (kind !== "entity") errors.push("rig: only an entity is a body");
-      for (const b of [...Object.values(r.sockets || {}).flat(), ...Object.values(r.socket_parts || {}).flat(), ...Object.values(r.mounts || {}).map(q => q.bone)]) if (!m.bones.find(q => q.name === b)) errors.push(`rig: no bone ${b}`);
+      for (const b of [...Object.values(r.sockets || {}).flat(), ...Object.values(r.socket_parts || {}).flat(), ...Object.values(r.when_empty || {}).flat(), ...Object.values({ ...r.mounts, ...r.section_places }).map(q => q.bone)]) if (!m.bones.find(q => q.name === b)) errors.push(`rig: no bone ${b}`);
       for (const n of [...Object.values(r.poses || {}), ...Object.values(r.layers || {}).flatMap(q => Object.values(q))]) if (!m.anim[n]) errors.push(`rig: no animation ${n}`);
       files[`body_rigs/${id}.json`] = json({ model: res(`geo/${home}/${id}.geo.json`), texture: res(`${dirT}${id}.png`), ...(coated ? { paint: res(`${dirT}${id}_paint.png`) } : {}), animations: res(`animations/${home}/${id}.animation.json`), animation_prefix: `animation.void_reclaimer.${id}.`, ...r });
     }

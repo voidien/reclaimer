@@ -58,6 +58,10 @@ function rig(src, tier) {
     grounded: true, yaw: 180,
     sockets: { left_arm: ["arm_l"], right_arm: ["arm_r"], left_leg: ["thigh_l"], right_leg: ["thigh_r"], left_tank: ["tank_l"], right_tank: ["tank_r"], pack: ["pack"] },
     socket_parts: { helmet: ["helm"] },
+    when_empty: { pack: ["wheel", "line0"] },                          // the hatch's wheel and the cut air line, with no pack on
+    // A pack is a section with a model of its own. Its origin is the middle of its back plate, on the hatch's face (the page's z 5.8, y 11.8), and it stands
+    // out behind, to its own +Z, at the page's own size.
+    section_places: { pack: at("pack", [0, 11.8, 5.8], 1, 180) },
     mounts,
     layers: { tool_arms: { module_work: "swing_tool_arms" } },
     poses: { idle: "idle", idle_long: "idle_long", thrust: "thrust", brake: "brake", low_power: "low_power", back: "back", strafe_left: "strafe_left", strafe_right: "strafe_right", walk: "walk", run: "run" },
