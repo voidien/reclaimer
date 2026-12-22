@@ -193,7 +193,7 @@ Industrial sci-fi: Create's andesite, brass and copper machinery, made colder an
 ```
 
 ## How the tool applies it
-`rd_generate.py` puts every row in a category: item icons in `items`, block textures and block models in `blocks`, body parts and entity models in `body`, HUD and screens in `gui`, sky and effects in `sky`. Then, on every job:
+`rd_generate.py` puts every row in a category: item icons in `items`, block textures and block models in `blocks`, body parts and entity models in `body`, HUD and screens in `gui`, sky and effects in `sky`. Then, on every job except icons and whole machine blocks, which follow `docs/art/looks.json` (`tools/art/README.md`, "What the trials showed"):
 - **Palette:** the category's palette PNG is sent as `input_palette`, so every pixel uses its colours (2D images and 3D models alike).
 - **Prompt:** the subject from `assets.csv` is wrapped in the category's prompt template.
 - **Custom style:** once a category has reference images (1 to 4 in its folder above; PNG, JPEG or WebP) and you have run `python3 tools/art/rd_generate.py --setup-styles`, that category's 2D jobs use your RD custom style instead of the base style. A custom style is an RD Pro style ($0.18 an image instead of $0.06). It carries the reference images, the rules above as instructions, and the prompt template. Choosing references: generate a few assets, pick the ones that best show the look together, and copy them into the folder.

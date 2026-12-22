@@ -1,0 +1,155 @@
+package com.voidreclaimer.fabricator;
+
+import com.simibubi.create.content.logistics.filter.FilterItem;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import com.voidreclaimer.registry.KeepsUnread;
+import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.SavedStacks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.Tags;
+
+/**
+ * A {@link StorageLabelBlock}'s filter, in Create's own slot ({@link FilteringBehaviour}): a plain item is a ghost, nothing taken from the
+ * hand, and a List, Attribute or Package Filter is the real item, taken, given back when it is replaced and dropped once when the plate is
+ * broken. Clearable, since Sable copies a block into a ship and clears the old one before removing it: without it the filter would drop as
+ * well as move. A filter that can't be read whole (a gone mod's) is kept as saved until it can (extensibility rule 9), and the label reads as
+ * blank meanwhile.
+ */
+public class StorageLabelBlockEntity extends SmartBlockEntity implements KeepsUnread, Clearable {
+    /** Where Create's filter behaviour saves the stack in its slot. */
+    private static final String FILTER = "Filter";
+    private static final String KEPT_FILTER = "kept_filter";
+
+    private FilteringBehaviour filtering;
+    /** The saved filter stacks it can't read, as saved; never sent to a client. */
+    private List<CompoundTag> keptFilter = List.of();
+
+    public StorageLabelBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.STORAGE_LABEL.get(), pos, state);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        filtering = new FilteringBehaviour(this, new StorageLabelSlot()) {
+            /** A wrench's click goes on to the block, which flips the overflow mark, and not into the slot. */
+            @Override
+            public boolean bypassesInput(ItemStack held) {
+                return held.is(Tags.Items.TOOLS_WRENCH);
+            }
+        };
+        behaviours.add(filtering);
+    }
+
+    /** What the label shows: a plain item, one of Create's filters, or empty for a blank one. A copy. */
+    public ItemStack filter() {
+        return filtering.getFilter().copy();
+    }
+
+    /** Whether the slot holds a filter item, which is a real item, and not a plain item's ghost. */
+    public boolean holdsFilterItem() {
+        return isFilterItem(filtering.getFilter());
+    }
+
+    public static boolean isFilterItem(ItemStack stack) {
+        return stack.getItem() instanceof FilterItem;
+    }
+
+    /** Whether the label is marked as an overflow. */
+    public boolean overflow() {
+        return getBlockState().getValue(StorageLabelBlock.OVERFLOW);
+    }
+
+    /**
+     * Shows {@code stack}'s item as a ghost, or nothing for an empty stack, as a computer does. False, changing nothing, while the slot holds a
+     * filter item, which only a hand takes out, and for a filter item, which only a hand puts in.
+     */
+    public boolean setPlain(ItemStack stack) {
+        return !holdsFilterItem() && !isFilterItem(stack) && filtering.setFilter(stack.copyWithCount(1));
+    }
+
+    /** Emptied without a drop: its copy aboard a ship has it all. */
+    @Override
+    public void clearContent() {
+        filtering.setFilter(ItemStack.EMPTY);
+        keptFilter = List.of();
+    }
+
+    /**
+     * Broken: the filter item in its slot drops ({@link FilteringBehaviour#destroy}), and one kept as saved that can be read now. A plain
+     * item kept so was only ever a ghost, so it goes; what can't be read stays for the label's own item to carry (L134).
+     */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level != null) {
+            keptFilter = SavedStacks.dropKept(level, worldPosition, withoutGhosts(keptFilter, level.registryAccess()), entry -> entry, "A Storage Label");
+        }
+    }
+
+    /** {@code kept} without the plain items that can be read: a ghost is no item, so it is never kept beside another filter nor dropped. */
+    private static List<CompoundTag> withoutGhosts(List<CompoundTag> kept, HolderLookup.Provider registries) {
+        return kept.stream().filter(entry -> SavedStacks.readWhole(registries, entry).map(StorageLabelBlockEntity::isFilterItem).orElse(true)).toList();
+    }
+
+    @Override
+    public List<KeptList> keptLists() {
+        return List.of(new KeptList(KEPT_FILTER, entry -> entry, () -> keptFilter, list -> keptFilter = list));
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        SavedStacks.keepCarried(input.get(ModDataComponents.KEPT_UNREAD.get()), this);
+    }
+
+    @Override
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        if (!clientPacket && !keptFilter.isEmpty()) {
+            ListTag kept = new ListTag();
+            keptFilter.forEach(entry -> kept.add(entry.copy()));
+            tag.put(KEPT_FILTER, kept);
+        }
+    }
+
+    /** Reads the filter strictly: Create's own load would blank one it can't read, or read it stripped, and the next save would lose it. */
+    @Override
+    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        if (clientPacket) {
+            super.read(tag, registries, true);
+            return;
+        }
+        List<CompoundTag> saved = new ArrayList<>();
+        saved.add(tag.getCompound(FILTER));
+        ListTag kept = tag.getList(KEPT_FILTER, Tag.TAG_COMPOUND);
+        for (int i = 0; i < kept.size(); i++) {
+            saved.add(kept.getCompound(i));
+        }
+        NonNullList<ItemStack> slot = NonNullList.withSize(1, ItemStack.EMPTY);
+        List<CompoundTag> left = SavedStacks.fill(saved, slot, entry -> 0, entry -> entry, registries, "A Storage Label");
+        CompoundTag readable = tag.copy();
+        readable.put(FILTER, slot.get(0).saveOptional(registries));
+        super.read(readable, registries, false);
+        keptFilter = List.copyOf(withoutGhosts(left, registries));
+    }
+}

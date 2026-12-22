@@ -157,7 +157,8 @@ def guide_markdown(style):
         '## How the tool applies it',
         '`rd_generate.py` puts every row in a category: item icons in `items`, block textures and block models in '
         '`blocks`, body parts and entity models in `body`, HUD and screens in `gui`, sky and effects in `sky`. Then, on '
-        'every job:',
+        'every job except icons and whole machine blocks, which follow `docs/art/looks.json` (`tools/art/README.md`, "What '
+        'the trials showed"):',
         '- **Palette:** the category\'s palette PNG is sent as `input_palette`, so every pixel uses its colours (2D '
         'images and 3D models alike).',
         '- **Prompt:** the subject from `assets.csv` is wrapped in the category\'s prompt template.',
