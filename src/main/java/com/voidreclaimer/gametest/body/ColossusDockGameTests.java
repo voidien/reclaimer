@@ -28,7 +28,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -106,7 +105,7 @@ public final class ColossusDockGameTests {
     }
 
     /**
-     * A right-click docks a Mech with a Core Mk III into its parked Colossus: one body, a Colossus on the Mech's core with the Mech's items and
+     * The separation key docks a Mech with a Core Mk III into its parked Colossus: one body, a Colossus on the Mech's core with the Mech's items and
      * the Colossus's. It undocks, and the Colossus is a parked shell again with the rows the Mech lacks, the Mech as it was and free to leave.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -128,10 +127,10 @@ public final class ColossusDockGameTests {
             BodyStats mechStats = Bodies.preview(mech, player.registryAccess()).stats();
             BodyStats bareStats = Bodies.preview(bare, player.registryAccess()).stats();
 
-            helper.assertTrue(frame.usedByHand(player), "a Colossus does not take a right-click from a Mech");
-            frame.interact(player, InteractionHand.MAIN_HAND);
+            java.util.Optional<Links.Result> key = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            helper.assertTrue(key.equals(java.util.Optional.of(Links.Result.DOCKED)), "the separation key did not dock the Mech: " + key);
             BodyData whole = Bodies.data(player);
-            helper.assertTrue(frame.isRemoved() && isColossus(whole) && mech.equals(whole.docked()), "the right-click did not dock the Mech into its Colossus");
+            helper.assertTrue(frame.isRemoved() && isColossus(whole) && mech.equals(whole.docked()), "the key did not dock the Mech into its Colossus");
             BodyStats both = Bodies.stats(player);
             helper.assertTrue(both.coreTier() == 3 && both.energyCapacity() == mechStats.energyCapacity() && both.size().equals(bareStats.size()),
                     "the two are not a Colossus on the Mech's core: tier " + both.coreTier() + ", energy " + both.energyCapacity() + ", size " + both.size());
@@ -186,7 +185,6 @@ public final class ColossusDockGameTests {
             helper.assertTrue(drone.equals(Bodies.data(player).docked()), "the Mech lost the Drone in it to a refused dock");
 
             Bodies.store(player, drone);
-            helper.assertTrue(!frame.usedByHand(player), "a Colossus takes a right-click from a Drone");
             refuses(helper, player, frame, Links.Result.WRONG_FRAME, "link.void_reclaimer.result.wrong_frame");
 
             Bodies.store(player, mechMk3());

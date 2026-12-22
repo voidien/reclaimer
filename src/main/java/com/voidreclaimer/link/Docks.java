@@ -145,6 +145,11 @@ public final class Docks {
         return Bodies.preview(Bodies.data(frame).withDocked(Bodies.data(player)), player.registryAccess());
     }
 
+    /** Whether {@code frame}'s chassis takes the body {@code player} flies as its core, whatever else the gate asks. */
+    public static boolean takes(net.minecraft.world.entity.player.Player player, BodyHost frame) {
+        return Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(frame).chassis()::takes).isPresent();
+    }
+
     /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
     public static Links.Result dock(ServerPlayer player, BodyHost frame) {
         Gate gate = gate(player, frame);
@@ -175,6 +180,9 @@ public final class Docks {
                 .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy(),
                         parked.tether(), parked.effects().stream().map(effect -> (CompoundTag) effect).toList())));
         Bodies.store(player, docked);
+        // Dust left in the frame joins as its items do: what the reserve has room for now, the rest as room opens.
+        LeftDust.set(player, LeftDust.in(player).plus(parked.leftDust()));
+        LeftDust.pour(player, player);
         player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);

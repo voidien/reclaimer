@@ -217,6 +217,8 @@ jobs:
           - aShellLostWithAnUnreadableHome
           - aMainBodyWreckOutlivesACrash
           - aDockAndAnUndockOutliveACrash
+          - aClimbOutlivesACrash
+          - aClimbCutOffBeforeItsSaveNeverHappened
           - anEscapeOutlivesACrash
           - aMechAndItsColossiOutliveACrash
           - aSalvagedWreckIsNotDoubledByACrash
