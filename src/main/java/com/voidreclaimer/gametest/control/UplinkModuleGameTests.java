@@ -55,6 +55,7 @@ public final class UplinkModuleGameTests {
         return level.getEntitiesOfClass(BodyHost.class, new AABB(at, at).inflate(8.0), host -> host.role() == HostRole.MIRROR).size();
     }
 
+    /** A Mech, the smallest body that carries one, leaves through its Uplink Module and wakes where it stood. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyRunsAShellFromItsOwnUplink(GameTestHelper helper) {
         BlockPos origin = new BlockPos(180_400, 300, 0);
@@ -62,7 +63,7 @@ public final class UplinkModuleGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             Vec3 home = player.position();
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
             UUID shell = BodyHost.spawn(space, home.add(0.0, 0.0, 16.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID()).getUUID();
 
             BodyUplink.connect(player, shell);
@@ -549,6 +550,8 @@ public final class UplinkModuleGameTests {
     }
 
     private static final BlockPos LATE_SPOT = new BlockPos(1_623_000, 300, 0);
+    /** Far enough that neither the player in the shell nor its forced chunk keeps the ship's chunks, and within an Uplink's reach. */
+    private static final BlockPos LATE_SHELL = LATE_SPOT.east(500);
 
     /**
      * A Frigate left on a parked ship's deck through its Uplink, the ship then turned over and unloaded, as it is while the player is in a
@@ -559,7 +562,7 @@ public final class UplinkModuleGameTests {
     @GameTest(template = "empty", timeoutTicks = 900, batch = "uplink_wake_late")
     public static void aBodyWokenBeforeItsShipIsLoadedStandsOnItsDeckOnceItIs(GameTestHelper helper) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
-        TestAreas.inEntityTickingArea(helper, space, LATE_SPOT, 2, () -> {
+        TestAreas.inEntityTickingArea(helper, space, LATE_SHELL, 2, () -> TestAreas.inEntityTickingArea(helper, space, LATE_SPOT, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, LATE_SPOT, 8, new Quaterniond(), UplinkModuleGameTests::fieldOnTop);
             UUID id = deck.ship().getUniqueId();
             Vec3 spot = deck.local(2.5, 0.5, 2.5);
@@ -568,7 +571,7 @@ public final class UplinkModuleGameTests {
             Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
             Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
             player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(true));
-            UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(LATE_SPOT).add(0.0, 40.0, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+            UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(LATE_SHELL), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
                     player.getUUID()).getUUID();
             var steps = helper.startSequence()
                     .thenIdle(5)
@@ -577,6 +580,8 @@ public final class UplinkModuleGameTests {
                     .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
                     .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).isPresent(),
                             "the link does not know the ship the body was left on"))
+                    // The player's own chunk tickets follow it to the shell when its client answers the teleport, which a test player has none to do.
+                    .thenExecute(() -> space.getChunkSource().move(player))
                     .thenExecute(() -> RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()), turnedX(180.0)))
                     .thenWaitUntil(() -> {
                         helper.assertTrue(HeldDecks.turnedSince(deck, new Quaterniond()) > 179.0, "the deck has not turned yet");
@@ -607,14 +612,17 @@ public final class UplinkModuleGameTests {
                         helper.assertTrue(in == null, "the body is in the hull of the ship that came in after it: " + in);
                     })
                     .thenSucceed();
-        });
+        }));
     }
 
-    /** Loads the late ship's chunk and removes its ship, bodies and forced chunks, after a failure too. */
+    /** Loads the chunks of the late ship and of the far shell and removes the ship and the bodies, after a failure too. */
     private static void tidyLate(ServerLevel space) {
         space.getChunkAt(LATE_SPOT);
         HeldDecks.removeShipsNear(space, LATE_SPOT, 64.0);
-        space.getEntitiesOfClass(BodyHost.class, new AABB(LATE_SPOT).inflate(64.0)).forEach(net.minecraft.world.entity.Entity::discard);
+        space.getChunkAt(LATE_SHELL);
+        for (BlockPos at : java.util.List.of(LATE_SPOT, LATE_SHELL)) {
+            space.getEntitiesOfClass(BodyHost.class, new AABB(at).inflate(64.0)).forEach(net.minecraft.world.entity.Entity::discard);
+        }
     }
 
     @net.minecraft.gametest.framework.AfterBatch(batch = "uplink_wake_late")
@@ -1164,7 +1172,7 @@ public final class UplinkModuleGameTests {
         });
     }
 
-    /** A Ship and up, and a Drone can't carry one. */
+    /** A Mech and up, and a Drone can't carry one. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDroneCantCarryAnUplink(GameTestHelper helper) {
         BlockPos origin = new BlockPos(180_800, 300, 0);

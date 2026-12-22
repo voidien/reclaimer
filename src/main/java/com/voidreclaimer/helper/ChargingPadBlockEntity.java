@@ -1,6 +1,9 @@
 package com.voidreclaimer.helper;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.energy.BodyCharge;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
 import net.minecraft.ChatFormatting;
@@ -10,6 +13,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,18 +25,25 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * A Charging Pad. It runs on Forge Energy from any energy mod, through the standard capability, and pays per drone it charges, so an idle pad costs
  * nothing. It looks for the drones itself, which lets a pad on a moving station work where a drone looking for pads in its own chunks would miss it.
+ *
+ * <p>It charges a body standing on it too, in use or parked ({@link BodyCharge}), at a rate and price of its own, and before the drones.
  */
 public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ENERGY = "energy";
     private static final String OWNER = "owner";
     /** Ticks between looks for drones. */
-    private static final int LOOK_TICKS = 20;
+    private static final int LOOK_TICKS = BodyCharge.LOOK_TICKS;
+    /** How high the pad's plate stands in its block, and the size of the room over it a body has to be in. */
+    private static final double PLATE_TOP = 0.5, OVER_PLATE = 0.5;
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int charging;
     /** Whether a drone in reach waits for a charge this pad has too little power to give. */
     private boolean shortOfPower;
+    /** How many bodies on it, in use or parked, it charged at its last look, and whether one there wanted a charge it had no power for. */
+    private int bodies;
+    private boolean bodyShort;
     /** What the client was last sent for the goggles, so an unchanged pad sends nothing. */
     private int sent = -1;
     /** The player who placed it, whose drones a computer here may give jobs to ({@link DroneJobs#notYours}); null for nobody. */
@@ -81,6 +93,11 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return charging;
     }
 
+    /** How many bodies standing on it, a player's or a parked one, it charged at its last look. */
+    public int bodiesCharging() {
+        return bodies;
+    }
+
     public double range() {
         return Config.HELPER_PAD_RANGE.get();
     }
@@ -99,6 +116,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     /** What a right-click says. */
     public Component readout() {
         MutableComponent line = stateLine(stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
+        bodyLine().ifPresent(body -> line.append(". ").append(body));
         return shortOfPower ? line.append(". ").append(shortLine()) : line;
     }
 
@@ -125,7 +143,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         }
         if (level.getGameTime() % LOOK_TICKS == 0) {
             pad.look((ServerLevel) level);
-            int shown = java.util.Objects.hash(pad.stored / 100, pad.charging, pad.shortOfPower);
+            int shown = java.util.Objects.hash(pad.stored / 100, pad.charging, pad.shortOfPower, pad.bodies, pad.bodyShort);
             if (shown != pad.sent) {
                 pad.sent = shown;
                 level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -155,12 +173,26 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return Component.translatable("goggles.void_reclaimer.charging_pad.short").withStyle(ChatFormatting.GOLD);
     }
 
-    /** The goggle lines: a title, then power, drones charging and reach, and, short of power for a drone in reach, that. */
+    /** What it does for the bodies standing on it: charges them, or has no power to; empty with none there that wants a charge. */
+    static java.util.Optional<MutableComponent> bodyLine(int bodies, boolean bodyShort) {
+        if (bodies > 0) {
+            return java.util.Optional.of(Component.translatable("goggles.void_reclaimer.charging_pad.body").withStyle(ChatFormatting.AQUA));
+        }
+        return bodyShort ? java.util.Optional.of(Component.translatable("goggles.void_reclaimer.charging_pad.body_short").withStyle(ChatFormatting.GOLD))
+                : java.util.Optional.empty();
+    }
+
+    private java.util.Optional<MutableComponent> bodyLine() {
+        return bodyLine(bodies, bodyShort);
+    }
+
+    /** The goggle lines: a title, then power, drones charging and reach, a body on it, and, short of power for a drone in reach, that. */
     public java.util.List<Component> goggleLines() {
         java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.charging_pad"),
                 com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 dronesLine(charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY)));
+        bodyLine().ifPresent(lines::add);
         if (shortOfPower) {
             lines.add(shortLine());
         }
@@ -173,6 +205,8 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt("charging", charging);
         tag.putBoolean("short", shortOfPower);
+        tag.putInt("bodies", bodies);
+        tag.putBoolean("body_short", bodyShort);
         return tag;
     }
 
@@ -197,7 +231,43 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return near;
     }
 
+    /** The room just over the pad's plate, in the world wherever a ship has it: a body standing on the pad, or floating against it, is in it. */
+    @javax.annotation.Nullable
+    private AABB overPlate(ServerLevel level) {
+        Vec3 middle = Ships.inWorld(level, worldPosition, Vec3.atLowerCornerWithOffset(worldPosition, 0.5, PLATE_TOP + OVER_PLATE / 2, 0.5));
+        return middle == null ? null : AABB.ofSize(middle, OVER_PLATE, OVER_PLATE, OVER_PLATE);
+    }
+
+    /** Charges the bodies on the pad for a second, while its power lasts: a player's, or one parked there with nobody in it. */
+    private void chargeBodies(ServerLevel level) {
+        bodies = 0;
+        bodyShort = false;
+        AABB over = overPlate(level);
+        double perSecond = Config.PAD_BODY_CHARGE.get();
+        double price = Config.PAD_BODY_FE.get();
+        if (over == null || perSecond <= 0.0) {
+            return;
+        }
+        for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, over,
+                entity -> entity instanceof ServerPlayer || entity instanceof BodyHost host && host.role() == HostRole.SHELL)) {
+            if (stored == 0 && price > 0.0) {
+                bodyShort |= BodyCharge.wants(body);
+                continue;
+            }
+            BodyCharge.Given given = body instanceof ServerPlayer player ? BodyCharge.give(player, worldPosition, perSecond, price, stored)
+                    : BodyCharge.giveParked(body, worldPosition, perSecond, price, stored);
+            if (given.energy() > 0f) {
+                stored -= given.fe();
+                bodies++;
+            }
+        }
+        if (bodies > 0) {
+            setChanged();
+        }
+    }
+
     private void look(ServerLevel level) {
+        chargeBodies(level);
         Vec3 place = Ships.worldCentre(level, worldPosition);
         int cost = energyPerTick() * LOOK_TICKS;
         int served = 0;
@@ -246,6 +316,8 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         // Only the client is sent this (getUpdateTag); a save has none, and the pad counts again at its next look.
         charging = Math.max(0, tag.getInt("charging"));
         shortOfPower = tag.getBoolean("short");
+        bodies = Math.max(0, tag.getInt("bodies"));
+        bodyShort = tag.getBoolean("body_short");
     }
 
     private final class Energy implements IEnergyStorage {

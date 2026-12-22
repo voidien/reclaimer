@@ -3,9 +3,11 @@
 - `BodyUplink.standAboard` keeps the woken body in a `PlayerCache` when its ship is not there, and `standOnceLoaded` asks again each tick from `onRide`. The rest of the wake is unchanged and shared (`stand`), so a body off its spot is still left alone. The decision is `BodyUplink.afterWake`, which is `SavedHold.step` (a held body waiting for its ship) with the wake's own `ON_SPOT`, so no new number: it waits up to `SavedHold.WAIT_UNLOADED` ticks and gives up when the ship is gone for good or the body has moved, died, linked again, changed dimension or been held, seated or carried.
 - Nothing is saved. An addon's hold listener that throws while the body is stood is logged, as it is for a shell taken over (`Links.standOnItsShip`), so it can't stop the server's tick.
 - `link status` says of a vessel not loaded that the body waits and is stood on the deck once it is.
-- Tests: `WakeOnSpotTest` (the decision, two tests), `UplinkModuleGameTests.aBodyWokenBeforeItsShipIsLoadedStandsOnItsDeckOnceItIs` (a real unload and reload of a ship turned over, `VesselReloads`, the wake between the two). FAULTS_RESULT
+- Tests: `WakeOnSpotTest` (the decision, two tests), `UplinkModuleGameTests.aBodyWokenBeforeItsShipIsLoadedStandsOnItsDeckOnceItIs` (a real unload and reload of a ship turned over, `VesselReloads`, the wake between the two). Five faults, all caught: three in `WakeOnSpotTest`, two in the GameTest, where the body is not held once its ship is back without the wait.
 - Not tested in the game: the reasons to give up other than in the unit test, and the listener that throws while the body waits.
 - Not seen in a client: the wake runs on the server; a real client's own move before the ship comes in ends the wait.
+- Left: a player who links again before the ship is loaded loses the ship from the new link, as before this change; the waiting entry still knows the ship and `connect` could pass it on while the body has not moved (L126).
+- Left: a GameTest with a `BodyHoldEvent` listener that throws as the body is stood, so the catch in `standOnceLoaded` cannot be removed unnoticed.
 - Known issues: L126 narrowed. A body that moves, or whose player logs out, before its ship is loaded stays upright as it woke.
 
 ## Decisions pending (for the owner)

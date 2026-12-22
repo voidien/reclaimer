@@ -45,7 +45,7 @@ import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -84,6 +84,13 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
 
     /** The key its catalyst slot is saved under, and what it kept as saved there is carried under (L134). */
     private static final String CATALYST = "catalyst";
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.spire_tower.idle");
+    /** The petals open and the emitter swells, and stay so until the charge is paid or stopped: the pose the pulse starts in. */
+    private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.spire_tower.charge");
+    private static final RawAnimation PULSE = RawAnimation.begin().thenLoop("animation.void_reclaimer.spire_tower.pulse");
+    /** Ticks the tower takes to go from one of them to the next, so no petal jumps. */
+    private static final int TURN_TICKS = 10;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ItemStackHandler catalyst = new ItemStackHandler(1) {
         @Override
@@ -780,9 +787,10 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         }
     }
 
+    /** What the tower does shows what a client already knows: {@code elapsed} and {@code charging} come with the goggles' readings ({@link #lazyTick}). */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "spire", 0, state -> PlayState.STOP));
+        controllers.add(new AnimationController<>(this, "spire", TURN_TICKS, state -> state.setAndContinue(running() ? PULSE : charging ? CHARGE : IDLE)));
     }
 
     @Override

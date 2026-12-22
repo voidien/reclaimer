@@ -129,17 +129,17 @@ public final class ModBlocks {
     /** Pushes a block ship on Forge Energy: weak but needs no fuel or shaft; redstone is the throttle. */
     public static final DeferredBlock<com.voidreclaimer.ship.IonThrusterBlock> ION_THRUSTER = BLOCKS.registerBlock("ion_thruster",
             com.voidreclaimer.ship.IonThrusterBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 3));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 3).noOcclusion());
 
     /** The Reaction Wheel Gyroscope placed: it turns a ship for Forge Energy, with no thrust. Its item is a material, {@code ModMaterials.REACTION_WHEEL_GYROSCOPE}. */
     public static final DeferredBlock<com.voidreclaimer.ship.GyroscopeBlock> GYROSCOPE = BLOCKS.registerBlock("reaction_wheel_gyroscope",
             com.voidreclaimer.ship.GyroscopeBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The RCS Thruster placed: a small Forge Energy jet for fine rotation. Its item is a material, {@code ModMaterials.RCS_THRUSTER}. */
     public static final DeferredBlock<com.voidreclaimer.ship.RcsThrusterBlock> RCS_THRUSTER = BLOCKS.registerBlock("rcs_thruster",
             com.voidreclaimer.ship.RcsThrusterBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The pilot's chair: sit to fly the ship it is built into. GeckoLib model. */
     public static final DeferredBlock<com.voidreclaimer.ship.HelmBlock> HELM = BLOCKS.registerBlock("helm",
@@ -165,7 +165,7 @@ public final class ModBlocks {
     /** Holds a visiting ship against a station: docks what touches its face while powered. */
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",
             com.voidreclaimer.station.DockingClampBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The Repair Bay's controller: forms a bay when Repair Bay Frame closes the 12 edges of a box it stands on. */
     public static final DeferredBlock<com.voidreclaimer.station.RepairBayBlock> REPAIR_BAY = BLOCKS.registerBlock("repair_bay",
@@ -180,7 +180,7 @@ public final class ModBlocks {
     /** Built into a ship or station, locks to another ship touching its face while on (redstone or a computer), by a fixed joint. */
     public static final DeferredBlock<com.voidreclaimer.ship.MagClampBlock> MAG_CLAMP = BLOCKS.registerBlock("mag_clamp",
             com.voidreclaimer.ship.MagClampBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** Built into a ship, grabs the rock its face touches while powered, and tows it. */
     public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidTugBlock> ASTEROID_TUG = BLOCKS.registerBlock("asteroid_tug",
@@ -294,10 +294,14 @@ public final class ModBlocks {
     /** Crafting in space, from what the body carries, on body energy. */
     public static final DeferredBlock<com.voidreclaimer.fabricator.FabricatorBlock> FABRICATOR = BLOCKS.registerBlock("fabricator",
             com.voidreclaimer.fabricator.FabricatorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
     /** Carries a Fabricator's storage link along, so the containers touching a run of these count as touching it (b1116-storage-cable). */
     public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLinkCableBlock> STORAGE_LINK_CABLE = BLOCKS.registerBlock("storage_link_cable",
             com.voidreclaimer.fabricator.StorageLinkCableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
+    /** A plate on a container, with a Create filter slot saying what the container is for (storage sorting, the owner's answers of 2026-12-21). */
+    public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLabelBlock> STORAGE_LABEL = BLOCKS.registerBlock("storage_label",
+            com.voidreclaimer.fabricator.StorageLabelBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
     /** Dust held outside any body, which a Fabricator pays jobs from (the owner's answer of 2026-11-14). */
     public static final DeferredBlock<com.voidreclaimer.dust.DustTankBlock> DUST_TANK = BLOCKS.registerBlock("dust_tank",
@@ -325,12 +329,12 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 8.0f).sound(SoundType.COPPER)
-                    .lightLevel(state -> state.getValue(com.voidreclaimer.link.RelayBlock.LIT) ? 7 : 0));
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.link.RelayBlock.LIT) ? 7 : 0).noOcclusion());
 
     /** Shows text from programs or a built-in readout in the air above itself. */
     public static final DeferredBlock<com.voidreclaimer.display.HoloProjectorBlock> HOLO_PROJECTOR = BLOCKS.registerBlock("holo_projector",
             com.voidreclaimer.display.HoloProjectorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5).noOcclusion());
 
     /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. On Forge Energy, a scan at a time. */
     public static final DeferredBlock<com.voidreclaimer.station.VesselSensorBlock> VESSEL_SENSOR = BLOCKS.registerBlock("vessel_sensor",
@@ -338,7 +342,7 @@ public final class ModBlocks {
 
     /** Leash point and recall target for the AI. */
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4).noOcclusion());
 
     /** Reads the sky for a CC: Tweaked computer: the dust cloud here, space weather on the way, the Dyson Sphere's tier. Plain block, no power. */
     public static final DeferredBlock<Block> SKY_SENSOR = BLOCKS.registerSimpleBlock("sky_sensor",
