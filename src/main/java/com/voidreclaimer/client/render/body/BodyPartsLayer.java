@@ -84,6 +84,9 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         }
     }
 
+    /** The one shape of the model now being drawn, when its other shapes are hidden, else empty: a part of its own to {@link BodyGpuParts}. */
+    private static String shape = "";
+
     /** Modules on a whole-model rig: at the bone the spec names for their mount, moved by its offset and turned by its yaw. */
     private void renderSpecMounts(PoseStack poseStack, BodyAnimatable animatable, GeoBone bone, BodyRenderer.Frame frame,
                                   MultiBufferSource bufferSource, float partialTick, int light, int overlay) {
@@ -103,7 +106,15 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             poseStack.translate(-place.x() / 16f, place.y() / 16f, place.z() / 16f);
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(place.yaw()));
             poseStack.scale(place.scale(), place.scale(), place.scale());
-            drawPart("module", module, entry.mount().socket(), BodyRenderer.isGhost(entry.mount()), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            BakedGeoModel shapes = place.part().isPresent() ? model("module", module) : null;
+            java.util.List<GeoBone> hidden = shapes == null ? java.util.List.of() : BodyLook.hideOtherShapes(shapes.topLevelBones(), place.part().get());
+            shape = hidden.isEmpty() ? "" : place.part().get();
+            try {
+                drawPart("module", module, entry.mount().socket(), BodyRenderer.isGhost(entry.mount()), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            } finally {
+                shape = "";
+                hidden.forEach(other -> other.setHidden(false));
+            }
             poseStack.popPose();
         }
     }
@@ -256,12 +267,12 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         BodyRenderer.notePartScale(poseStack);
         RenderType base = RenderType.entityCutoutNoCull(texture);
         int tint = BodyRenderer.showWear() && (folder.equals("section") || folder.equals("module")) ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
-        BodyGpuParts.queue(model, mirrored, light, overlay, base, false, poseStack.last(), tint,
+        BodyGpuParts.queue(model, shape, mirrored, light, overlay, base, false, poseStack.last(), tint,
                 consumer -> renderer.reRender(model, new PoseStack(), bufferSource, animatable, base, consumer, partialTick, light, overlay, 0xFFFFFFFF));
         if (drawAccent) {
             RenderType accent = RenderType.eyes(BodyTextures.accent(part));
             int colour = 0xFF000000 | accent(frame, accentColour, partialTick);
-            BodyGpuParts.queue(model, mirrored, LightTexture.FULL_BRIGHT, overlay, accent, true, poseStack.last(), colour,
+            BodyGpuParts.queue(model, shape, mirrored, LightTexture.FULL_BRIGHT, overlay, accent, true, poseStack.last(), colour,
                     consumer -> renderer.reRender(model, new PoseStack(), bufferSource, animatable, accent, consumer, partialTick, LightTexture.FULL_BRIGHT, overlay, 0xFFFFFFFF));
         }
     }

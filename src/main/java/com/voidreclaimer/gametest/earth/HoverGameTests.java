@@ -173,7 +173,7 @@ public final class HoverGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 27_000.5, 80, 0.5);
         try {
             double weight = Attributes.GRAVITY.value().getDefaultValue() * Config.HOVER_WEIGHT_FACTOR.getDefault();
-            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE)) {
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE)) {
                 for (boolean full : new boolean[] {false, true}) {
                     Bodies.store(player, Bodies.preset(chassis, full));
                     double acceleration = Handling.of(player).acceleration();
@@ -183,6 +183,15 @@ public final class HoverGameTests {
                             chassis.location().getPath() + " spends all its thrust on weight");
                 }
             }
+            // The numbers the comment of hoverWeightFactor gives, which the player reads in the config screen.
+            java.util.Map.of(BuiltinBodies.DRONE, "Drone 0.015", BuiltinBodies.MECH, "Mech 0.023", BuiltinBodies.COLOSSUS, "Colossus 0.016").forEach((chassis, words) -> {
+                Bodies.store(player, Bodies.preset(chassis, true));
+                double said = Double.parseDouble(words.substring(words.indexOf(' ') + 1));
+                double is = Handling.of(player).acceleration();
+                helper.assertTrue(Math.abs(is - said) < 0.0006, "the comment says " + words + ", and a full one has " + is);
+                String comment = Config.HOVER_WEIGHT_FACTOR.getSpec().getComment();
+                helper.assertTrue(comment.contains(words), "the comment does not say " + words + ": " + comment);
+            });
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

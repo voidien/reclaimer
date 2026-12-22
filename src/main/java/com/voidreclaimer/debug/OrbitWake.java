@@ -37,8 +37,8 @@ public final class OrbitWake {
     public static final int WAKE_AFTER_TICKS = 100;
 
     /**
-     * The field's radius on the wake's deck: an Uplink fits only a Ship-size body, which parks only with every corner of its boxes in the
-     * field, and a Frigate is 17 blocks across; the next deck round is over 70 blocks off.
+     * The field's radius on the wake's deck: a big body parks only with every corner of its boxes in the field, and one with an
+     * Uplink may be 17 blocks across; the next deck round is over 70 blocks off.
      */
     public static final int FIELD = 24;
 
@@ -121,7 +121,7 @@ public final class OrbitWake {
      * no working one; a mount with a module in it is never emptied. Returns what to say: null when one was there already.
      */
     @Nullable
-    static String uplink(ServerPlayer player) {
+    public static String uplink(ServerPlayer player) {
         if (BodyUplink.has(player)) {
             return null;
         }
@@ -140,7 +140,7 @@ public final class OrbitWake {
             }
         }
         return "No Uplink module fits your body" + (last == null ? " (no empty utility mount)" : " (" + last + ")")
-                + ": try body preset @s ship, then the scene again";
+                + ": try body preset @s mech, then the scene again";
     }
 
     private static void say(ServerPlayer player, String text, ChatFormatting colour) {

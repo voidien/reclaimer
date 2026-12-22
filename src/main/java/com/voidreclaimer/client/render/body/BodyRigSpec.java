@@ -35,6 +35,8 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
  * @param mounts          where modules sit: {@code rig mount name -> bone and offset}; the name is
  *                        {@code mount_<kind>_<n>} on the core socket and {@code <socket>__mount_<kind>_<n>} elsewhere
  *                        ({@link BodyLook#rigMountBone}). A mount with no entry is not drawn.
+ *                        {@code <rig mount name>/<item id>} places that one module of the mount, in place of the mount's own entry: a body that
+ *                        wears trim gives each trim its place this way, and one without is not drawn ({@link #place})
  * @param layers          extra animations played on top of the main one, each only moving the bones it keys: {@code layer name -> (pose key ->
  *                        animation)}, in name order (at most {@link #MAX_LAYERS}). A pose that has a layer entry is no longer played by the
  *                        main animation for {@code module_work}, so an arms-only swing can run while the body keeps flying
@@ -50,14 +52,16 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
 
     /**
      * A module position on a rig: the bone it follows, an offset from that bone's pivot in pixels (the same axes as the
-     * pivots in the {@code .geo.json}), and a turn about the vertical axis in degrees.
+     * pivots in the {@code .geo.json}), and a turn about the vertical axis in degrees. {@code part} names the one bone of the
+     * module's model to draw, for a model with a shape for each body (the Brass Trim); none draws it whole.
      */
-    public record Mount(String bone, List<Double> offset, float yaw, float scale) {
+    public record Mount(String bone, List<Double> offset, float yaw, float scale, java.util.Optional<String> part) {
         public static final Codec<Mount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("bone").forGetter(Mount::bone),
                 Codec.DOUBLE.listOf().optionalFieldOf("offset", List.of(0.0, 0.0, 0.0)).forGetter(Mount::offset),
                 Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Mount::yaw),
-                Codec.FLOAT.optionalFieldOf("scale", 1f).forGetter(Mount::scale)
+                Codec.FLOAT.optionalFieldOf("scale", 1f).forGetter(Mount::scale),
+                Codec.STRING.optionalFieldOf("part").forGetter(Mount::part)
         ).apply(instance, Mount::new));
 
         public Mount {
@@ -114,6 +118,16 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("poses", Map.of()).forGetter(BodyRigSpec::poses),
             Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers)
     ).apply(instance, BodyRigSpec::new));
+
+    /**
+     * Where a module sits on the rig mount {@code mountName}: the place written for that item, else the mount's own; null when it is not drawn.
+     * A cosmetic with no lights of its own (trim) is drawn only at a place written for it: a mount's own entry is the lamps'.
+     */
+    @Nullable
+    public Mount place(String mountName, ResourceLocation item, boolean trim) {
+        Mount own = mounts.get(mountName + "/" + item);
+        return own != null || trim ? own : mounts.get(mountName);
+    }
 
     /** The layers in name order, up to {@link #MAX_LAYERS}. */
     public List<Map<String, String>> layerList() {

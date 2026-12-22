@@ -59,6 +59,20 @@ public final class BodyLook {
         return "mech".equals(rig) || "colossus".equals(rig);
     }
 
+    /**
+     * Hides every shape of a module's model but {@code part}: the bones right under its top ones, one for each body it was modelled for.
+     * Gives the bones it hid, for the caller to show again; none when the model has no such shape, which then draws whole.
+     */
+    static List<GeoBone> hideOtherShapes(List<GeoBone> top, String part) {
+        List<GeoBone> shapes = top.stream().flatMap(bone -> bone.getChildBones().stream()).toList();
+        if (shapes.stream().noneMatch(bone -> bone.getName().equals(part))) {
+            return List.of();
+        }
+        List<GeoBone> others = shapes.stream().filter(bone -> !bone.getName().equals(part) && !bone.isHidden()).toList();
+        others.forEach(bone -> bone.setHidden(true));
+        return others;
+    }
+
     /** Name of the bone a module sits on in the body rig: {@code mount_core_1} on the core, {@code head__mount_sensor_1} elsewhere. */
     public static String rigMountBone(String coreSocket, BodyData.Mount mount) {
         String local = sectionMountBone(mount);

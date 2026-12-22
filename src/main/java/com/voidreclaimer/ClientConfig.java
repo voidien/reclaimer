@@ -66,7 +66,7 @@ public final class ClientConfig {
 
         BUILDER.push("sensor");
         COCKPIT_CAMERA = BUILDER
-                .comment("First person in a big body (Frigate, Shuttle, Titan): put the camera at the cockpit and hide the hand. Off keeps the player's eyes.")
+                .comment("First person in a body with a cockpit: put the camera at the cockpit and hide the hand. Off keeps the player's eyes.")
                 .define("cockpitCamera", true);
         CLOUD_SCANNER = BUILDER
                 .comment("Dust Sensor scanner view: outline nearby dust clouds in the world (toggle in game with the scanner key).")
@@ -158,7 +158,7 @@ public final class ClientConfig {
                         + " about the world's up: the view never rolls by itself, but stops at straight up and down.")
                 .define("freeFlightTurn", true);
         CRAFT_MOUSE_TURN = BUILDER
-                .comment("In a big body (Shuttle, Frigate, Titan), the mouse turns the body itself, as in Space Engineers: the view stays"
+                .comment("In a body that turns with its weight, as a Colossus does, the mouse turns the body itself, as in Space Engineers: the view stays"
                         + " fixed to the body and turns no faster than the body can, and mouse movement past that is dropped. Off lets the"
                         + " view turn freely, with the body following it at its own rate.")
                 .define("craftMouseTurn", true);

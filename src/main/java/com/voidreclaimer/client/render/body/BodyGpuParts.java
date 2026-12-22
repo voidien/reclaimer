@@ -55,7 +55,7 @@ public final class BodyGpuParts {
     private static boolean inLevel;
     private static long frameCount;
 
-    private record Key(BakedGeoModel model, boolean mirrored, int light, int overlay) {}
+    private record Key(BakedGeoModel model, String shape, boolean mirrored, int light, int overlay) {}
 
     private static final class Mesh {
         @Nullable
@@ -98,13 +98,13 @@ public final class BodyGpuParts {
     }
 
     /**
-     * Queues one pass of one part: {@code model} as {@code write} writes it white into the consumer it is given, from a pose at the part's
+     * Queues one pass of one part: {@code model} (only its bone {@code shape}, unless that is empty) as {@code write} writes it white into the consumer it is given, from a pose at the part's
      * root (the mesh is written the first time only), drawn as {@code type} at {@code pose} with colour {@code argb}; an accent pass is
      * drawn after every base pass.
      */
-    static void queue(BakedGeoModel model, boolean mirrored, int light, int overlay, RenderType type, boolean accent,
+    static void queue(BakedGeoModel model, String shape, boolean mirrored, int light, int overlay, RenderType type, boolean accent,
                       com.mojang.blaze3d.vertex.PoseStack.Pose pose, int argb, Consumer<VertexConsumer> write) {
-        Mesh mesh = MESHES.computeIfAbsent(new Key(model, mirrored, light, overlay), key -> bake(write));
+        Mesh mesh = MESHES.computeIfAbsent(new Key(model, shape, mirrored, light, overlay), key -> bake(write));
         mesh.used = frameCount;
         if (mesh.buffer == null) {
             return;

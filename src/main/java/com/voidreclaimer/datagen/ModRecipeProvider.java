@@ -298,7 +298,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "storage_mk2", ModItems.STORAGE_MK2.get(), 1, DustCost.of(20, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.EXPANSION);
         replicator(output, "dust_compressor_mk1", ModItems.DUST_COMPRESSOR_MK1.get(), 1, DustCost.of(60, 60, 40, 40), Take.none().motors(1).circuits(1).plates(2), 90, parts, Milestones.EXPANSION);
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), Take.none().cells(1).motors(1).circuits(1).plates(2), 180, parts, Milestones.STARSHIP);
-        replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
+        replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, LAST_TIER_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.STARSHIP);
         replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         // A placeholder price, opened with the Relay it carries on from (the Running page, n1116y-range-module-take).
@@ -369,7 +369,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), Take.none().motors(1).plates(2), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), Take.none().plates(8), 150, parts, Milestones.STARSHIP);
-        replicator(output, "hull_plating_mk3", ModItems.HULL_PLATING_MK3.get(), 1, DustCost.of(300, 160, 80, 60), 300, parts, TITAN_UNLOCK);
+        replicator(output, "hull_plating_mk3", ModItems.HULL_PLATING_MK3.get(), 1, DustCost.of(300, 160, 80, 60), 300, parts, LAST_TIER_UNLOCK);
         replicator(output, "afterburner", ModItems.AFTERBURNER.get(), 1, DustCost.of(50, 30, 20, 30), Take.none().motors(1).plates(2), 90, parts, Milestones.EXPANSION);
 
         // Drone sections: the hull costs what the Drone frame did; limbs are cheap spares.
@@ -462,15 +462,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         alloyed(output, "titan_pylon", ModItems.TITAN_PYLON.get(), 1, DustCost.of(220, 160, 110, 150), 240, parts);
         alloyed(output, "titan_nacelle", ModItems.TITAN_NACELLE.get(), 2, DustCost.of(300, 220, 150, 200), 300, parts);
         output.accept(VoidReclaimer.id("replicator/titan_core_kit"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SAUCER.get()), new ItemStack(ModItems.TITAN_NECK.get()),
-                new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500 * 20, parts, TITAN_UNLOCK,
+                new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500 * 20, parts, LAST_TIER_UNLOCK,
                 Optional.of(Component.translatable("recipe.void_reclaimer.titan_core_kit")), Optional.empty(), voidAlloy(13)), null);
         kit(output, "ship_core_kit", List.of(new ItemStack(ModItems.SHIP_KEEL.get()), new ItemStack(ModItems.SHIP_BRIDGE.get()),
                 new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102),
                 Take.none().plates(10).cells(1).circuits(3), 300, parts, starship);
     }
 
-    /** The milestone that opens the Titan's recipes. Placeholder: the owner picks between the Starship and a Dyson tier later. */
-    private static final ResourceKey<Milestone> TITAN_UNLOCK = Milestones.DYSON_TIER_3;
+    /** The milestone that opens the parts of the last tier: Mk IV cores, the Mk III plating and compressor, and the Titan's pieces while there is a Titan. */
+    private static final ResourceKey<Milestone> LAST_TIER_UNLOCK = Milestones.DYSON_TIER_3;
 
     /** A multi-output recipe, titled {@code recipe.void_reclaimer.<name>}. */
     /**
@@ -480,7 +480,7 @@ public final class ModRecipeProvider extends RecipeProvider {
      */
     private static void titanShell(RecipeOutput output, ShellPrices prices, DustCost fee, int seconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
-        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SHELL.get())), fee, seconds * 20, ReplicatorCategories.TOOLS, TITAN_UNLOCK,
+        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SHELL.get())), fee, seconds * 20, ReplicatorCategories.TOOLS, LAST_TIER_UNLOCK,
                 Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModItems.TITAN_SAUCER.get(), 1), SizedIngredient.of(ModItems.TITAN_NECK.get(), 1),
                 SizedIngredient.of(ModItems.TITAN_BRIDGE.get(), 1), SizedIngredient.of(ModTags.TIER4_CORES, 1)));
         output.withConditions(new ConfigChoiceCondition("shellPrices", setting)).accept(VoidReclaimer.id("replicator/titan_shell_" + setting), recipe, null);
@@ -499,9 +499,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(only, "colossus_shell_" + setting, ModItems.COLOSSUS_SHELL.get(), 1, colossus, colossusSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
     }
 
-    /** A part of the last tier, unlocked with the Titan: dust and {@code alloy} Void Alloy, from the heart of a giant. */
+    /** A part of the last tier, at {@link #LAST_TIER_UNLOCK}: dust and {@code alloy} Void Alloy, from the heart of a giant. */
     private static void alloyed(RecipeOutput output, String name, ItemLike result, int alloy, DustCost cost, int seconds, ResourceKey<ReplicatorCategory> category) {
-        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, TITAN_UNLOCK, Optional.empty(), Optional.empty(), voidAlloy(alloy));
+        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, LAST_TIER_UNLOCK, Optional.empty(), Optional.empty(), voidAlloy(alloy));
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
     }
 

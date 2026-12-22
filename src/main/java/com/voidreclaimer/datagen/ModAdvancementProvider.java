@@ -76,7 +76,7 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         task(tree, Milestones.DIVERSIFIED, Milestones.FIRST_DUST, ModItems.CLOUD_SIPHON);
         task(tree, Milestones.FIRST_STRUCTURE, Milestones.DIVERSIFIED, ModItems.BACKUP_CORE);
         task(tree, Milestones.EXPANSION, Milestones.FIRST_STRUCTURE, ModItems.MECH_TORSO);
-        task(tree, Milestones.STARSHIP, Milestones.EXPANSION, ModItems.SHIP_KEEL);
+        task(tree, Milestones.STARSHIP, Milestones.EXPANSION, ModItems.HELM);
         task(tree, Milestones.DYSON_TIER_1, Milestones.STARSHIP, ModItems.LAUNCH_CONTROLLER);
         // Black holes Phase 3 PR 5: come within one's pull, a starship's reach.
         task(tree, Milestones.EVENT_HORIZON, Milestones.STARSHIP, ModItems.GRAVIMETER);
@@ -90,7 +90,7 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         task(tree, Milestones.SWARM_250, Milestones.SWARM_100, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD);
         tree.put(Milestones.SWARM_500, new Node(Milestones.SWARM_250, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD, AdvancementType.GOAL, false));
         // The sky: the last two Dyson tiers.
-        task(tree, Milestones.DYSON_TIER_3, Milestones.DYSON_TIER_2, ModItems.TITAN_SAUCER);
+        task(tree, Milestones.DYSON_TIER_3, Milestones.DYSON_TIER_2, ModItems.JUMP_DRIVE);
         tree.put(Milestones.DYSON_TIER_4, new Node(Milestones.DYSON_TIER_3, ModItems.QUANTUM_RECEIVER, AdvancementType.CHALLENGE, false));
         // Earth.
         tree.put(Milestones.EARTHFALL, new Node(Milestones.DYSON_TIER_2, ModItems.AIRSHIP_ENVELOPE, AdvancementType.GOAL, false));

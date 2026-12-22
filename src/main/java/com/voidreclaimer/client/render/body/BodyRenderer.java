@@ -348,10 +348,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         Map<String, List<PlacedMount>> specMounts = new HashMap<>();
         if (spec != null) {
             for (BodyData.Mount mount : view.mounts()) {
-                BodyRigSpec.Mount place = spec.mounts().get(BodyLook.rigMountBone(view.data().coreSocket(), mount));
-                // Other cosmetics are modelled for the composed body, a variant per chassis, and on a whole-model rig they would all show at once.
-                boolean drawn = mount.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || view.data().module(mount).has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
-                if (drawn && place != null && !view.data().module(mount).isEmpty() && BoneIndex.bone(rigModel, place.bone()).isPresent()) {
+                net.minecraft.world.item.ItemStack module = view.data().module(mount);
+                boolean trim = mount.kind() == com.voidreclaimer.api.body.ModuleKind.COSMETIC && !module.has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
+                BodyRigSpec.Mount place = spec.place(BodyLook.rigMountBone(view.data().coreSocket(), mount),
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(module.getItem()), trim);
+                if (place != null && !module.isEmpty() && BoneIndex.bone(rigModel, place.bone()).isPresent()) {
                     specMounts.computeIfAbsent(place.bone(), bone -> new java.util.ArrayList<>()).add(new PlacedMount(mount, place));
                 }
             }
