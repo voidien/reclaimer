@@ -61,20 +61,17 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity implements Machi
     @Override
     public void tick() {
         super.tick();
-        if (level == null || level.isClientSide || !Config.isEnabled("electrolyzer")) {
+        if (level == null || level.isClientSide) {
             return;
         }
         applyCapacity();
-        float perTick = MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
+        if (stopped() != null) {
+            return;
+        }
         int waterUse = Config.ELECTROLYZER_WATER.get();
         int oxygenOut = Config.ELECTROLYZER_OXYGEN.get();
         int hydrogenOut = Config.ELECTROLYZER_HYDROGEN.get();
-        boolean canRun = perTick > 0f && water.getFluidAmount() >= waterUse
-                && oxygen.getSpace() >= oxygenOut && hydrogen.getSpace() >= hydrogenOut;
-        if (!canRun) {
-            return;
-        }
-        progress += perTick;
+        progress += MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
         if (progress >= Config.MACHINE_CYCLE_TICKS.get()) {
             progress -= Config.MACHINE_CYCLE_TICKS.get();
             water.drain(waterUse, IFluidHandler.FluidAction.EXECUTE);
@@ -82,6 +79,24 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity implements Machi
             hydrogen.fill(new FluidStack(ModFluids.HYDROGEN_GAS.source().get(), hydrogenOut), IFluidHandler.FluidAction.EXECUTE);
             setChanged();
         }
+    }
+
+    /** Why it stands still, as the end of its goggle line's key, or null while it splits water: the tick and the goggles ask this alike. */
+    @javax.annotation.Nullable
+    private String stopped() {
+        if (!Config.isEnabled("electrolyzer")) {
+            return "thruster.off";
+        }
+        if (!MachineMath.runs(getSpeed(), Config.MACHINE_MIN_RPM.get())) {
+            return "machine.slow";
+        }
+        if (water.getFluidAmount() < Config.ELECTROLYZER_WATER.get()) {
+            return "electrolyzer.dry";
+        }
+        if (oxygen.getSpace() < Config.ELECTROLYZER_OXYGEN.get()) {
+            return "electrolyzer.oxygen_full";
+        }
+        return hydrogen.getSpace() < Config.ELECTROLYZER_HYDROGEN.get() ? "electrolyzer.hydrogen_full" : null;
     }
 
     /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
@@ -107,6 +122,7 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity implements Machi
     @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.progress(tooltip, progress());
+        MachineGoggles.stopped(tooltip, stopped());
         int capacity = Config.ELECTROLYZER_TANK.get();
         MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.water"), water.getFluid(), capacity);
         MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.oxygen"), oxygen.getFluid(), capacity);
