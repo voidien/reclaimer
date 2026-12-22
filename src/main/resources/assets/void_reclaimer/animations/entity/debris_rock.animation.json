@@ -1,0 +1,21 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.debris_rock.idle": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "rock": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "4.0": {
+              "vector": [360, -360, 0]
+            }
+          }
+        }
+      }
+    }
+  }
+}

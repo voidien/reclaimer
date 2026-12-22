@@ -69,7 +69,7 @@ public final class GoneForGoodGameTests {
     }
 
     private static void mainBodyLeavesNothing(GameTestHelper helper, ServerPlayer player, ServerLevel space, DamageSource source) {
-        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+        Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
         player.getInventory().setItem(3, new ItemStack(Items.IRON_INGOT, 5));
         player.getInventory().armor.set(0, new ItemStack(Items.IRON_BOOTS));
         // Five levels a death would drop as XP (without the game rule that keeps inventories).
@@ -161,7 +161,7 @@ public final class GoneForGoodGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
             var body = Bodies.data(player);
             player.getInventory().setItem(3, new ItemStack(Items.IRON_INGOT, 5));
             player.hasChangedDimension();

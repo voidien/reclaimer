@@ -1,0 +1,24 @@
+{
+  "parent": "void_reclaimer:block/quantum_receiver",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/quantum_receiver"
+    },
+    "dish": {
+      "parent": "void_reclaimer:block/quantum_receiver_dish"
+    },
+    "focus": {
+      "parent": "void_reclaimer:block/quantum_receiver_focus"
+    },
+    "mount": {
+      "parent": "void_reclaimer:block/quantum_receiver_mount"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "mount",
+    "dish",
+    "focus"
+  ],
+  "loader": "neoforge:composite"
+}

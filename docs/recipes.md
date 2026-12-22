@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-225 rows, with the 16 envelope colours as one and shells at the default price. 103 open in survival today.
+227 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
 
 ## Replicator
 
@@ -29,6 +29,7 @@ Collect any cosmic dust
 | `dust_tank` | Dust Tank | blocks | 17 / 15 / 0 / 0 | 30 s | 4 #void_reclaimer:components/plate | 25 / 15 / 0 / 0 |  |  |
 | `fabricator` | Fabricator | blocks | 30 / 20 / 0 / 0 | 30 s |  |  |  |  |
 | `heater` | Heater | blocks | 16 / 15 / 5 / 20 | 45 s | 2 #void_reclaimer:components/plate | 20 / 15 / 5 / 20 |  |  |
+| `storage_label` | Storage Label x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 |  |  |
 | `storage_link_cable` | Storage Link Cable x4 | blocks | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 4 / 0 / 0 |  |  |
 | `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |  |
 | `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |  |
@@ -220,6 +221,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `video_screen` | Video Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
 | `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Ship up |
+| `light_ion_drive` | Light Ion Drive | modules | 6 / 0 / 20 / 5 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 60 / 46 / 40 / 35 | 3 | Mech up |
 | `orbital_computer` | Orbital Computer | modules | 40 / 50 / 20 / 40 | 90 s | 1 #?, 1 Void Alloy |  | 1 |  |
 | `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 50 / 40 / 30 / 40 | 1 |  |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 10 / 20 | 1 |  |
