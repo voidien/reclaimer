@@ -165,6 +165,9 @@ class BodyRigSpecTest {
             }
             assertFalse(spec.poses().isEmpty(), rig + " has no animation at all");
         }
+        for (String rig : new String[] {"mech", "knight_mk2"}) {
+            assertNotNull(spec(rig).animation(BodyLook.SEATED), rig + " would stand through its chair");
+        }
         assertNull(spec("mech").animation("low_power"), "the mech has no low-power animation (it falls back to idle)");
     }
 
