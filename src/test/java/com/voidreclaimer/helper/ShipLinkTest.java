@@ -65,12 +65,15 @@ class ShipLinkTest {
         assertTrue(ShipLink.Reach.FOLLOW.flyable());
         assertFalse(ShipLink.Reach.GONE.flyable());
         assertFalse(ShipLink.Reach.TOO_FAST.flyable());
+        assertFalse(ShipLink.Reach.ELSEWHERE.flyable());
     }
 
     @Test
     void aShipItCannotReachShowsInTheMarkAfterTheTripToChargeAndBeforeTheJob() {
         assertEquals(HelperStatus.SHIP_GONE, HelperStatus.of(true, false, false, false, false, false, ShipLink.Reach.GONE));
         assertEquals(HelperStatus.SHIP_FAST, HelperStatus.of(true, false, false, false, false, true, ShipLink.Reach.TOO_FAST));
+        assertEquals(HelperStatus.LINKS_AWAY, HelperStatus.of(true, true, false, false, false, false, ShipLink.Reach.ELSEWHERE));
+        assertEquals(HelperStatus.IDLE, HelperStatus.of(false, false, false, false, false, false, ShipLink.Reach.ELSEWHERE), "no whole job is no link to wait for");
         assertEquals(HelperStatus.BLOCKED, HelperStatus.of(true, false, true, false, false, false, ShipLink.Reach.GONE), "no way comes first");
         assertEquals(HelperStatus.GOING_HOME, HelperStatus.of(true, false, false, true, false, false, ShipLink.Reach.GONE), "a low drone still goes to charge");
         assertEquals(HelperStatus.IDLE, HelperStatus.of(false, false, false, false, false, false, ShipLink.Reach.GONE), "no job, nothing to wait for");
@@ -78,9 +81,11 @@ class ShipLinkTest {
         // The synced bytes keep their meaning: the new words sit after the seven older ones.
         assertEquals(7, HelperStatus.SHIP_GONE.ordinal());
         assertEquals(8, HelperStatus.SHIP_FAST.ordinal());
-        assertTrue(HelperStatus.SHIP_GONE.holdsForShip() && HelperStatus.SHIP_FAST.holdsForShip());
+        assertEquals(9, HelperStatus.LINKS_AWAY.ordinal());
+        assertTrue(HelperStatus.SHIP_GONE.holdsForShip() && HelperStatus.SHIP_FAST.holdsForShip() && HelperStatus.LINKS_AWAY.holdsForShip());
         assertFalse(HelperStatus.WORKING.holdsForShip() || HelperStatus.WAITING.holdsForShip() || HelperStatus.BLOCKED.holdsForShip());
         assertFalse(HelperStatus.SHIP_GONE.onTripToCharge());
         assertFalse(HelperStatus.SHIP_FAST.onTripToCharge());
+        assertFalse(HelperStatus.LINKS_AWAY.onTripToCharge());
     }
 }

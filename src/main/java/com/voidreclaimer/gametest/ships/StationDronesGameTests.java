@@ -160,6 +160,9 @@ public final class StationDronesGameTests {
             BlockPos mine = pos.west(10);
             HelperDrone miner = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(5).above(3)), HelperLinks.EMPTY.withMine(mine).withDestination(chestA), null);
             HelperDrone toB = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(7).above(3)), HelperLinks.EMPTY.withSource(chestA).withDestination(chestB), null);
+            // Its ship took it from Earth, where its links are: here their numbers name other places, so it is not at work.
+            HelperDrone away = HelperDrone.spawn(space, Vec3.atCenterOf(pos.east(3).above(3)), HelperLinks.EMPTY.withDestination(chestA).withCollect(pos.east(16 * 7 + 8))
+                    .madeIn(com.voidreclaimer.earth.RuinedEarth.DIMENSION), null);
             // A placed core joins the loaded station hearts at its first block-entity tick (NeoForge's onLoad), so the looks wait for it.
             helper.startSequence().thenExecuteAfter(2, () -> {
                 try {
@@ -168,7 +171,7 @@ public final class StationDronesGameTests {
                     Set<UUID> keptA = StationChunks.keptDrones(space, a);
                     helper.assertTrue(keptA.equals(Set.of(tank.getUUID(), miner.getUUID(), ferry.getUUID())), "station A keeps " + keptA + ": the tank drone "
                             + tank.getUUID() + ", the miner " + miner.getUUID() + " and the ferry " + ferry.getUUID() + " only; not the ferry from no core "
-                            + bare.getUUID() + " or the ferry to B " + toB.getUUID());
+                            + bare.getUUID() + ", the ferry to B " + toB.getUUID() + " or the drone whose links are on Earth " + away.getUUID());
                     LongSet heldA = StationChunks.held(space, a);
                     helper.assertTrue(heldA.equals(LongSet.of(chunk(coreA), chunk(collect), chunk(mine), ferry.chunkPosition().toLong())),
                             "station A holds " + heldA + ": its own chunk (where the tank drone and the miner are), the collect point's, the mine point's and the ferry's");

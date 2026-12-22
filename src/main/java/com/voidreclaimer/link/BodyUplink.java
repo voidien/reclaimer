@@ -210,6 +210,45 @@ public final class BodyUplink {
     }
 
     /**
+     * The vessel {@code ship} is about to go through the Atmospheric Portal, and is a new vessel on the far side: the players whose main body
+     * was left aboard it through its own Uplink, each to be carried along by {@link #crossed} once it has landed. One too big for the way
+     * is left where it is, as a player's or a shell's is ({@code tooBig}). Only online players: one away has no link loaded to change.
+     */
+    public static List<ServerPlayer> leftAboard(ServerLevel level, UUID ship, java.util.function.Predicate<BodyData> tooBig) {
+        return level.getServer().getPlayerList().getPlayers().stream()
+                .filter(player -> Links.state(player).link().filter(link -> link.seat().filter(player.getUUID()::equals).isPresent()
+                        && link.from().dimension().equals(level.dimension())
+                        && link.aboard().filter(aboard -> aboard.ship().equals(ship)).isPresent()
+                        && BodySnapshot.load(link.home(), level.registryAccess()).filter(home -> !tooBig.test(home.body())).isPresent()).isPresent())
+                .toList();
+    }
+
+    /**
+     * {@code player}'s main body, left aboard a ship that came through the portal, is aboard the ship it is now, {@code ship} in {@code to}:
+     * its spot is where {@code lies} puts it in the new ship's frame, and it faces as it did aboard ({@code faces} turns its facing with the
+     * blocks). The ride carries it from there. With {@code ship} null (the hull came out as loose blocks) {@code lies} gives the place in the
+     * world, and it stands there. Its mirror is made again on the far side.
+     */
+    public static void crossed(ServerPlayer player, ServerLevel to, @javax.annotation.Nullable SubLevel ship, java.util.function.UnaryOperator<Vec3> lies,
+            java.util.function.UnaryOperator<Vec3> faces) {
+        LinkState state = Links.state(player);
+        LinkState.Link link = state.link().orElse(null);
+        LinkState.Aboard aboard = link == null ? null : link.aboard().orElse(null);
+        if (aboard == null) {
+            return;
+        }
+        Vec3 local = lies.apply(aboard.local());
+        Optional<Vec3> facing = aboard.facing().map(faces);
+        LinkState.Place from = link.from();
+        Vec3 at = ship == null ? local : ship.logicalPose().transformPosition(local);
+        float[] look = facing.map(way -> AboardFacing.world(ship == null ? new org.joml.Quaterniond() : ship.logicalPose().orientation(),
+                way.x, way.y, way.z, from.yaw())).orElse(new float[] {from.yaw(), from.pitch()});
+        Optional<LinkState.Aboard> now = ship == null ? Optional.empty() : Optional.of(new LinkState.Aboard(ship.getUniqueId(), local, facing));
+        player.setData(com.voidreclaimer.registry.ModAttachments.LINK, state.withLink(link.withAboard(now).carriedTo(to.dimension(), at, look[0], look[1])));
+        drop(player.getUUID());
+    }
+
+    /**
      * Whether {@code at} is within the pull of a black hole, which may take a ship there whole: a body left aboard waits outside it, since
      * where the edge took the ship it would be lost on waking ({@link #ride}; Running page row {@code n1119n-uplink-black-hole}).
      */

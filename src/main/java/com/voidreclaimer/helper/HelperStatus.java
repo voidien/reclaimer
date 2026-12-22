@@ -24,7 +24,9 @@ public enum HelperStatus {
     /** Its next stop is a chest on a ship that is not loaded or has gone: it holds still until the ship is back. */
     SHIP_GONE,
     /** Its next stop is a chest on a ship going faster than {@code helper.vesselSpeed}: it holds still until the ship slows. */
-    SHIP_FAST;
+    SHIP_FAST,
+    /** Its links are in another dimension (its ship took it through the Atmospheric Portal): it holds still until it is back there. */
+    LINKS_AWAY;
 
     private static final HelperStatus[] VALUES = values();
 
@@ -53,6 +55,9 @@ public enum HelperStatus {
         if (next == ShipLink.Reach.TOO_FAST) {
             return SHIP_FAST;
         }
+        if (next == ShipLink.Reach.ELSEWHERE) {
+            return LINKS_AWAY;
+        }
         return waiting ? WAITING : low ? WORKING_LOW : WORKING;
     }
 
@@ -61,9 +66,12 @@ public enum HelperStatus {
         return this == GOING_HOME || this == CHARGING;
     }
 
-    /** Whether the drone is holding still for a ship (its next stop is a chest on one it cannot fly to): not flying, whatever its phase says. */
+    /**
+     * Whether the drone is holding still for a ship (its next stop is a chest on one it cannot fly to, or a ship took it away from the
+     * dimension its links are in): not flying, whatever its phase says.
+     */
     public boolean holdsForShip() {
-        return this == SHIP_GONE || this == SHIP_FAST;
+        return this == SHIP_GONE || this == SHIP_FAST || this == LINKS_AWAY;
     }
 
     /** The status a synced byte names; an unknown one is {@link #IDLE}. */

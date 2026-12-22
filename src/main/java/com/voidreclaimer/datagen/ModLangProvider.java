@@ -946,6 +946,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
+        add("message.void_reclaimer.ship_portal.left_aboard_one", "1 parked body or Helper Drone aboard stayed behind: it is too big for the portal, or its owner isn't in the game.");
+        add("message.void_reclaimer.ship_portal.left_aboard", "%s parked bodies or Helper Drones aboard stayed behind: they are too big for the portal, or their owner isn't in the game.");
         add("message.void_reclaimer.ship_portal.left_behind", "The vessel went through the portal without you. This body is too big for it.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
@@ -1466,6 +1468,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.tank", "Tank: %s dust");
         add("message.void_reclaimer.helper.status.ship_gone", "Waiting: the vessel its chest is on is not loaded or has gone. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.ship_fast", "Waiting: the vessel its chest is on is going too fast to follow. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.links_away", "Waiting: something it is linked to is in another dimension. It holds still until it is back there. Carrying %s.");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
         // UI 6.2: helper drone links you can see, while a Helper Drone item is held.
         add("hud.void_reclaimer.helper.link.source", "Source");
@@ -1485,6 +1488,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
         add("hud.void_reclaimer.helper.mark.ship_gone", "Its vessel isn't loaded");
         add("hud.void_reclaimer.helper.mark.ship_fast", "Its vessel is too fast");
+        add("hud.void_reclaimer.helper.mark.links_away", "Its links are elsewhere");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
