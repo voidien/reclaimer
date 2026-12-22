@@ -5,10 +5,12 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.weather.DebrisRock;
 import javax.annotation.Nullable;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -33,14 +35,12 @@ public class DebrisRockRenderer extends EntityRenderer<DebrisRock> {
 
     private final StillMesh[] meshes = new StillMesh[STONES.length];
     private final ResourceLocation[] textures = new ResourceLocation[STONES.length];
-    private final RenderType[] looks = new RenderType[STONES.length];
     private final Quaternionf turn = new Quaternionf();
 
     public DebrisRockRenderer(EntityRendererProvider.Context context) {
         super(context);
         for (int i = 0; i < STONES.length; i++) {
             textures[i] = VoidReclaimer.id("textures/entity/" + STONES[i] + ".png");
-            looks[i] = RenderType.entityCutoutNoCull(textures[i]);
         }
     }
 
@@ -53,11 +53,17 @@ public class DebrisRockRenderer extends EntityRenderer<DebrisRock> {
             poseStack.pushPose();
             poseStack.translate(0f, MIDDLE, 0f);
             poseStack.mulPose(turn(turn, rock.getId(), rock.tickCount + partialTicks));
-            mesh.draw(poseStack.last(), buffer.getBuffer(looks[stone]), packedLight);
+            mesh.draw(poseStack.last(), buffer.getBuffer(RenderType.entityCutoutNoCull(textures[stone])), packedLight);
             poseStack.popPose();
         }
         super.render(rock, entityYaw, partialTicks, poseStack, buffer, packedLight);
         FrameCost.end(FrameCost.DEBRIS_ROCK, started);
+    }
+
+    /** A rock shows at full brightness wherever it flies, as it always has: it must be seen coming. */
+    @Override
+    protected int getBlockLightLevel(DebrisRock rock, BlockPos pos) {
+        return LightTexture.block(LightTexture.FULL_BRIGHT);
     }
 
     /** Null while a resource pack leaves the model out. */

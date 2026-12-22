@@ -12,6 +12,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -39,7 +41,7 @@ class DebrisRockLookTest {
                     bounds[i + 3] = Math.max(bounds[i + 3], corner.at.get(i));
                 }
                 assertEquals(-1, corner.colour);
-                assertEquals(LIGHT, corner.light, "lit as the world is where it flies");
+                assertEquals(LIGHT, corner.light, "lit as it was told");
             }
             double[] model = RenderBoxFitTest.restBounds(stone);
             float[] wanted = {(float) model[0], (float) model[1] - DebrisRockRenderer.MIDDLE, (float) model[2],
@@ -93,6 +95,12 @@ class DebrisRockLookTest {
                 assertTrue(turned > 1.5 && turned < 16, "rock " + id + " turned " + turned + " degrees in a tick");
             }
         }
+    }
+
+    @Test
+    void aRockIsAsBrightInTheDarkAsInTheLight() {
+        DebrisRockRenderer renderer = new DebrisRockRenderer(new EntityRendererProvider.Context(null, null, null, null, null, null, null));
+        assertEquals(15, renderer.getBlockLightLevel(null, BlockPos.ZERO));
     }
 
     private static StillMesh mesh(String stone) throws Exception {
