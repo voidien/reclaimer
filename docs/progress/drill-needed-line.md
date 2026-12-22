@@ -9,4 +9,4 @@ Found in the survival pass of 2026-12-20 (finding 38): a new Drone held the mini
 - Faults (`tools/fault.py`): caught (2 of 2, in the ship that merged this): the line never sent as it starts; the line sent with a laser and a busy hand too.
 - A row on the Running page (decided alone, yours to undo): `n1221j-da-drill-needed-line`.
 
-Not seen in a client: an old line on the action bar at a new moment; the test reads what is sent.
+Client look: a Drone with no drill holding attack on Silicate Asteroid Rock reads "This rock needs a powered Mechanical Drill or Matter Harvester." (2026-12-21).
