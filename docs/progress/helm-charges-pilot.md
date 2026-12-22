@@ -9,7 +9,9 @@
 - Seen to fail: five unit faults and five GameTest faults with `tools/fault.py`, all caught.
 - Client look: a Drone at the Helm of a small vessel under a roof, a Hull Battery beside it, went from 51 to 60 energy in three seconds, with the "+" on the cell that fills next.
 - Not seen in a client: the Helm's two goggles lines (the look aimed past the block).
-- Known issues: none.
+- Left: the goggles read "No power to charge a pilot" for every empty Helm, also when the config makes that untrue: with `ship.helmChargeFePerEnergy` at 0 it charges for free, with `ship.helmCharge` at 0 it charges nobody.
+- Left: the Helm now stores Forge Energy, so an unpinned Holo Projector on the "device" readout can pick it. In an older save, a projector with a Helm to its north and a Hull Battery to its east now shows the Helm's 1,000 FE; pinning the battery puts it back.
+- Known issues: `helm-charges-pilot` (the goggles line).
 
 ## Decisions pending (for the owner)
 - (n1222y-q-helm-buffer) A Helm holds 1,000 FE of its own for charging, 33 seconds of it, and keeps it in the save. Default taken: a small buffer, as every ship block has.
