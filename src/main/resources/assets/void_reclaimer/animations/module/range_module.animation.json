@@ -1,0 +1,47 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.range_module.idle": {
+      "loop": true,
+      "animation_length": 3,
+      "bones": {
+        "range_module_ring_low": {
+          "position": {
+            "0.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            },
+            "1.5": {
+              "vector": [0, 0.35, 0],
+              "easing": "easeInOutSine"
+            },
+            "3.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "range_module_ring_high": {
+          "position": {
+            "0.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [0, -0.1, 0],
+              "easing": "easeInOutSine"
+            },
+            "2.0": {
+              "vector": [0, 0.3, 0],
+              "easing": "easeInOutSine"
+            },
+            "3.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    }
+  }
+}
