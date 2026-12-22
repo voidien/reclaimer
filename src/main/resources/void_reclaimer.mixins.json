@@ -4,6 +4,7 @@
   "package": "com.voidreclaimer.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "PackSchematicMixin",
     "FallingBlockMixin",
     "ItemRestMixin",
     "ItemSleepMixin",

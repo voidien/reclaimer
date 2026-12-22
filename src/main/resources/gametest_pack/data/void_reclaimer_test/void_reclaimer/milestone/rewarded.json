@@ -1,0 +1,8 @@
+{
+  "criterion": {"type": "void_reclaimer:never"},
+  "order": 900,
+  "title": {"text": "Rewarded"},
+  "log_title": {"text": "Rewarded"},
+  "log_text": {"text": "It gives something."},
+  "reward": "void_reclaimer_test:reward/rewarded"
+}
