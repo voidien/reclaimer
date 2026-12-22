@@ -45,7 +45,7 @@ public class SectionItem extends Item {
         bonus(bonuses, "health", stats.maxHealth());
         bonus(bonuses, "reach", stats.reach());
         bonus(bonuses, "intake", stats.dustIntake());
-        bonus(bonuses, "rows", stats.baseRows());
+        bonus(bonuses, stats.baseRows() == 1 ? "rows_one" : "rows", stats.baseRows());
         bonus(bonuses, "stability", stats.stability());
         bonus(bonuses, "turn", stats.turnRate());
         bonus(bonuses, "wear", stats.wearResistance());

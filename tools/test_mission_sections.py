@@ -279,6 +279,13 @@ class TitleOpenings(unittest.TestCase):
         data["title_openings"] = "parked"
         self.assertIn("title_openings must be a list", sections.SectionMap(data).errors)
 
+    def test_the_words_the_12_21_merges_opened_with_are_placed(self):
+        for word, sid in (("Bodies", "body"), ("Repair Bay", "ships"), ("Cargo Railgun", "machines"), ("Backup Cores", "replicator"),
+                          ("Discovery", "world")):
+            self.assertEqual(sections.area_word(word, SMAP)[0], sid, word)
+        for word in ("Camera", "Client", "Multiplayer"):
+            self.assertEqual(sections.area_word(word, SMAP)[0], "opening", word)
+
     def test_moves_lists_what_a_widened_map_would_move(self):
         data = json.loads(json.dumps(SMAP.data))
         for word in ("parked", "queue", "wreck"):

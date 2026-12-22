@@ -30,6 +30,8 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int charging;
+    /** Whether a drone in reach waits for a charge this pad has too little power to give. */
+    private boolean shortOfPower;
     /** What the client was last sent for the goggles, so an unchanged pad sends nothing. */
     private int sent = -1;
     /** The player who placed it, whose drones a computer here may give jobs to ({@link DroneJobs#notYours}); null for nobody. */
@@ -96,7 +98,8 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
 
     /** What a right-click says. */
     public Component readout() {
-        return stateLine(stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
+        MutableComponent line = stateLine(stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
+        return shortOfPower ? line.append(". ").append(shortLine()) : line;
     }
 
     /**
@@ -122,7 +125,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         }
         if (level.getGameTime() % LOOK_TICKS == 0) {
             pad.look((ServerLevel) level);
-            int shown = java.util.Objects.hash(pad.stored / 100, pad.charging);
+            int shown = java.util.Objects.hash(pad.stored / 100, pad.charging, pad.shortOfPower);
             if (shown != pad.sent) {
                 pad.sent = shown;
                 level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -147,12 +150,21 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: a title, then power, drones charging and reach. */
+    /** Said while a drone waits for this pad's power: without it an empty pad says only that it charges nothing. */
+    static MutableComponent shortLine() {
+        return Component.translatable("goggles.void_reclaimer.charging_pad.short").withStyle(ChatFormatting.GOLD);
+    }
+
+    /** The goggle lines: a title, then power, drones charging and reach, and, short of power for a drone in reach, that. */
     public java.util.List<Component> goggleLines() {
-        return java.util.List.of(
+        java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.charging_pad"),
                 com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
-                dronesLine(charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+                dronesLine(charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY)));
+        if (shortOfPower) {
+            lines.add(shortLine());
+        }
+        return lines;
     }
 
     /** The client gets what the goggles show: the power and the drones. */
@@ -160,6 +172,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt("charging", charging);
+        tag.putBoolean("short", shortOfPower);
         return tag;
     }
 
@@ -188,6 +201,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         Vec3 place = Ships.worldCentre(level, worldPosition);
         int cost = energyPerTick() * LOOK_TICKS;
         int served = 0;
+        boolean waits = false;
         if (place != null) {
             double range = range();
             long until = level.getGameTime() + 2L * LOOK_TICKS;
@@ -195,7 +209,9 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
             for (HelperDrone drone : level.getEntitiesOfClass(HelperDrone.class, new AABB(place, place).inflate(range),
                     drone -> drone.position().distanceToSqr(place) <= range * range && drone.battery() < 1f)) {
                 if (stored < cost) {
-                    break;
+                    // One another pad charges doesn't wait for this one.
+                    waits |= !drone.onPad(level.getGameTime());
+                    continue;
                 }
                 if (drone.chargeFromPad(charge, until)) {
                     stored -= cost;
@@ -207,6 +223,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
             setChanged();
         }
         charging = served;
+        shortOfPower = waits;
         if (place != null && stored >= cost) {
             ChargingPads.seen(level, worldPosition, place);
         }
@@ -228,6 +245,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         // Only the client is sent this (getUpdateTag); a save has none, and the pad counts again at its next look.
         charging = Math.max(0, tag.getInt("charging"));
+        shortOfPower = tag.getBoolean("short");
     }
 
     private final class Energy implements IEnergyStorage {

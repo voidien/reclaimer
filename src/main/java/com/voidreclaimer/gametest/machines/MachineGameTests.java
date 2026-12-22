@@ -84,11 +84,13 @@ public final class MachineGameTests {
             helper.assertTrue(pipes.fill(new FluidStack(Fluids.WATER, 2 * water), IFluidHandler.FluidAction.EXECUTE) == 2 * water, "water refused");
             helper.assertTrue(pipes.fill(new FluidStack(Fluids.LAVA, 100), IFluidHandler.FluidAction.EXECUTE) == 0, "lava accepted");
 
-            // Too slow: nothing happens.
+            // Too slow: nothing happens, and the goggles say so.
             tick(machine, Config.MACHINE_MIN_RPM.get() - 1, 200);
             helper.assertTrue(machine.waterTank().getFluidAmount() == 2 * water, "ran below the minimum speed");
+            assertStopped(helper, machine, "machine.slow");
 
             tick(machine, 64f, Config.MACHINE_CYCLE_TICKS.get() + SLACK);
+            assertStopped(helper, machine, null);
             helper.assertTrue(machine.waterTank().getFluidAmount() == water, "one cycle should use " + water + " water, left " + machine.waterTank().getFluidAmount());
             helper.assertTrue(machine.oxygenTank().getFluidAmount() == Config.ELECTROLYZER_OXYGEN.get(), "oxygen " + machine.oxygenTank().getFluidAmount());
             helper.assertTrue(machine.hydrogenTank().getFluidAmount() == Config.ELECTROLYZER_HYDROGEN.get(), "hydrogen " + machine.hydrogenTank().getFluidAmount());
@@ -97,6 +99,7 @@ public final class MachineGameTests {
             // Twice as fast: a cycle in half the time.
             tick(machine, 128f, Config.MACHINE_CYCLE_TICKS.get() / 2 + SLACK);
             helper.assertTrue(machine.waterTank().getFluidAmount() == 0, "double speed should finish a cycle in half the ticks");
+            assertStopped(helper, machine, "electrolyzer.dry");
 
             // Pipes can't take water back out, only gas.
             helper.assertTrue(pipes.drain(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE).isEmpty(), "water drained");
@@ -117,6 +120,10 @@ public final class MachineGameTests {
                     IFluidHandler.FluidAction.EXECUTE);
             tick(machine, 64f, 300);
             helper.assertTrue(machine.waterTank().getFluidAmount() == 1000, "ran with a full hydrogen tank");
+            assertStopped(helper, machine, "electrolyzer.hydrogen_full");
+            machine.oxygenTank().fill(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), machine.oxygenTank().getCapacity()), IFluidHandler.FluidAction.EXECUTE);
+            assertStopped(helper, machine, "electrolyzer.oxygen_full");
+            machine.oxygenTank().drain(10_000, IFluidHandler.FluidAction.EXECUTE);
 
             machine.hydrogenTank().drain(10_000, IFluidHandler.FluidAction.EXECUTE);
             var toggle = Config.TOGGLES.get("electrolyzer");
@@ -124,6 +131,7 @@ public final class MachineGameTests {
                 toggle.set(false);
                 tick(machine, 64f, 300);
                 helper.assertTrue(machine.waterTank().getFluidAmount() == 1000, "ran while switched off");
+                assertStopped(helper, machine, "thruster.off");
             } finally {
                 toggle.set(true);
             }
@@ -131,6 +139,17 @@ public final class MachineGameTests {
             helper.assertTrue(machine.waterTank().getFluidAmount() < 1000, "did not resume when switched back on");
             helper.succeed();
         });
+    }
+
+    /** The goggles' line under the progress says why the machine stands still ({@code key}), or, for null, no line in gold is there. */
+    private static void assertStopped(GameTestHelper helper, com.voidreclaimer.machine.MachineGoggles.Readout machine, @javax.annotation.Nullable String key) {
+        java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        machine.addMachineLines(lines);
+        java.util.List<String> gold = lines.stream()
+                .filter(line -> net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GOLD).equals(line.getStyle().getColor()))
+                .map(line -> ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey()).toList();
+        helper.assertTrue(gold.equals(key == null ? java.util.List.of() : java.util.List.of("goggles.void_reclaimer." + key)),
+                "the goggles should say " + key + ", but say " + gold);
     }
 
     // ---- Spinner -----------------------------------------------------------------------------------------
@@ -150,11 +169,13 @@ public final class MachineGameTests {
 
             tick(machine, 8f, 300);
             helper.assertTrue(machine.inventory().getStackInSlot(1).isEmpty(), "spun below the minimum speed");
+            assertStopped(helper, machine, "machine.slow");
 
             tick(machine, 64f, Config.MACHINE_CYCLE_TICKS.get() + SLACK);
             ItemStack out = automation.getStackInSlot(1);
             helper.assertTrue(out.is(ModMaterials.CARBON_THREAD.get()) && out.getCount() == Config.SPINNER_THREADS.get(), "output " + out);
             helper.assertTrue(automation.getStackInSlot(0).getCount() == 2, "one graphite should be used per cycle");
+            assertStopped(helper, machine, null);
             helper.assertTrue(automation.extractItem(1, 64, false).getCount() == Config.SPINNER_THREADS.get(), "thread not extractable");
             helper.succeed();
         });
@@ -170,6 +191,9 @@ public final class MachineGameTests {
             machine.inventory().setStackInSlot(1, new ItemStack(ModMaterials.CARBON_THREAD.get(), 64));
             tick(machine, 64f, 300);
             helper.assertTrue(machine.inventory().getStackInSlot(0).getCount() == 5, "used graphite with a full output");
+            assertStopped(helper, machine, "spinner.full");
+            machine.inventory().setStackInSlot(0, ItemStack.EMPTY);
+            assertStopped(helper, machine, "spinner.no_graphite");
             helper.succeed();
         });
     }

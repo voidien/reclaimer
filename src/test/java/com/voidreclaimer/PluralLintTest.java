@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
  * placeholder right after "of " or "/" is a total ("%s of %s blocks") and is not looked at. Today's lines that pass without a one-item line
  * are in {@code src/test/resources/plural-lint-allowed.txt}, each with why: {@code measure} (a distance, size or time, seldom exactly 1),
  * {@code limit} (a capacity or a set limit, more than 1 in play) or {@code count} (a count that can be 1: to fix, then take off the list).
- * It catches a missing line, not a missing code path that picks it. Reads the generated lang file: run runData after changing the provider.
+ * That some code picks each line: {@link #everyOneItemLineIsPickedSomewhere}. Reads the generated lang file: run runData after changing the provider.
  */
 class PluralLintTest {
     private static final Path ROOT = root();
@@ -102,6 +102,28 @@ class PluralLintTest {
                 + " src/test/resources/plural-lint-allowed.txt with why); a player would read \"1 blocks\"");
         List<String> stale = allowed.keySet().stream().filter(key -> !found.containsKey(key)).toList();
         assertEquals(List.of(), stale, "listed but no longer a count before a plural without a one-item line: take it off the allow list");
+    }
+
+    /**
+     * A one-item line no code picks is as good as none: each {@code <key>_one} beside its plural is named in the main sources, by the end of
+     * its key, or its plural is named in a file that adds {@code "_one"} to a key.
+     */
+    @Test
+    void everyOneItemLineIsPickedSomewhere() throws IOException {
+        Map<String, String> lang = english();
+        List<String> sources = new ArrayList<>();
+        try (var files = Files.walk(ROOT.resolve("src/main/java/com/voidreclaimer"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java") && !f.toString().contains("/datagen/") && !f.toString().contains("/gametest/")).toList()) {
+                sources.add(Files.readString(file));
+            }
+        }
+        List<String> unused = lang.keySet().stream().filter(key -> key.endsWith("_one") && lang.containsKey(key.substring(0, key.length() - 4)))
+                .filter(key -> {
+                    String end = key.substring(key.lastIndexOf('.') + 1);
+                    String plural = end.substring(0, end.length() - 4);
+                    return sources.stream().noneMatch(s -> s.contains(end + "\"") || s.contains("_one\"") && s.contains(plural + "\""));
+                }).toList();
+        assertEquals(List.of(), unused, "one-item lines no code picks: a player still reads the plural for 1");
     }
 
     @Test

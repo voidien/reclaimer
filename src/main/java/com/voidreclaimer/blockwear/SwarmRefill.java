@@ -7,7 +7,6 @@ import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModSounds;
-import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
@@ -166,7 +165,7 @@ public final class SwarmRefill {
         com.voidreclaimer.registry.SavedStacks.namePrinted(level, pos, used);
         SchematicPrint.pay(player, needs, false);
         com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
-        Replicator.countBlockPlaced(player);
+        // The place event above has counted it for the milestones already (Replicator.onBlockPlaced).
         Ghosts.fill(level, vessel, pos);
         return Result.FILLED;
     }

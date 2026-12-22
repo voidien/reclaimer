@@ -37,6 +37,8 @@ class RecipeRowsTest {
                 english(RecipeRows.narration(2, 12, Component.literal("Mechanical Drill"), true, cost, 6, Component.empty())));
         assertEquals("Dust Sensor, 2 seconds. Design 1 of 1",
                 english(RecipeRows.narration(0, 1, Component.literal("Dust Sensor"), false, List.of(), 2, Component.empty())));
+        assertEquals("Dust Sensor, 1 second. Design 1 of 1",
+                english(RecipeRows.narration(0, 1, Component.literal("Dust Sensor"), false, List.of(), 1, Component.empty())));
     }
 
     @Test

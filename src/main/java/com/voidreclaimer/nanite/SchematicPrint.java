@@ -10,7 +10,6 @@ import com.voidreclaimer.api.event.BlueprintPrintEvent;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.SavedStacks;
-import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -208,7 +207,7 @@ public final class SchematicPrint {
         }
         List<AABB> body = GhostPrint.bodyFor(player, plan.anchor);
         int placed = 0;
-        boolean wanting = false;
+        ItemRequirement wanting = null;
         for (BlockPos at : left) {
             if (placed >= Config.PRINT_CELLS.get()) {
                 break;
@@ -223,7 +222,7 @@ public final class SchematicPrint {
             }
             List<Paid> paid = pay(player, needs, true);
             if (paid == null) {
-                wanting = true;
+                wanting = wanting == null ? needs : wanting; // the first cell the body can't pay for, lowest first
                 continue;
             }
             if (!level.isUnobstructed(want, at, CollisionContext.empty())) {
@@ -246,15 +245,15 @@ public final class SchematicPrint {
             com.voidreclaimer.registry.SavedStacks.namePrinted(level, at, used);
             pay(player, needs, false);
             com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
-            Replicator.countBlockPlaced(player);
+            // The place event above has counted it for the milestones already (Replicator.onBlockPlaced).
             placed++;
         }
         if (placed > 0) {
             level.playSound(null, player.blockPosition(), ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
         }
         if (placed == 0) {
-            if (wanting) {
-                GhostPrint.reply(player, "message.void_reclaimer.nanite.print_empty");
+            if (wanting != null) {
+                GhostPrint.reply(player, "message.void_reclaimer.nanite.print_wants", missing(player, wanting));
             } else {
                 left.stream().filter(at -> GhostPrint.inReach(eyes, at)).findFirst().ifPresentOrElse(
                         at -> GhostPrint.reply(player, "message.void_reclaimer.nanite.print_blocked", at.getX(), at.getY(), at.getZ()),
@@ -339,6 +338,12 @@ public final class SchematicPrint {
             }
         }
         return out;
+    }
+
+    /** The name of the first thing in {@code needs} that {@code player} does not carry enough of. */
+    private static net.minecraft.network.chat.Component missing(ServerPlayer player, ItemRequirement needs) {
+        return needs.getRequiredItems().stream().filter(one -> source(player, one) == null).findFirst()
+                .map(one -> one.stack.getHoverName()).orElseGet(net.minecraft.network.chat.Component::empty);
     }
 
     @Nullable

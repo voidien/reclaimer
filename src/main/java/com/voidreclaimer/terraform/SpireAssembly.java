@@ -1,6 +1,9 @@
 package com.voidreclaimer.terraform;
 
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -10,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Assembles and sets down a Spire tower. Assembling needs every {@link SpireTower#frame} cell to hold a block tagged
@@ -25,7 +29,42 @@ public final class SpireAssembly {
     /** Sneak-use: assemble, or set down when assembled, and tell the player what happened. */
     public static void toggle(SpireBlockEntity spire, Player player) {
         Result result = spire.assembled() ? disassemble(spire) : assemble(spire);
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.spire." + result.name().toLowerCase(Locale.ROOT)), true);
+        player.displayClientMessage(message(spire, result, player.position()), true);
+    }
+
+    /**
+     * What {@code result} is told as, to a player at {@code from}: a frame with a gap names the missing block nearest them (what the frame
+     * is, while more than half of it is not built), and a blocked tower the block in the way nearest them.
+     */
+    public static Component message(SpireBlockEntity spire, Result result, Vec3 from) {
+        String key = "message.void_reclaimer.spire.";
+        BlockPos pos = spire.getBlockPos();
+        if (spire.getLevel() instanceof ServerLevel level && result == Result.FRAME_INCOMPLETE) {
+            List<BlockPos> frame = SpireTower.frame(pos, spire.facing());
+            List<BlockPos> missing = frame.stream().filter(cell -> !level.getBlockState(cell).is(ModBlocks.SPIRE_FRAME)).toList();
+            if (!missing.isEmpty() && missing.size() * 2 <= frame.size()) {
+                BlockPos at = nearest(missing, from);
+                return missing.size() == 1 ? Component.translatable(key + "frame_missing_one", at.getX(), at.getY(), at.getZ())
+                        : Component.translatable(key + "frame_missing", missing.size(), at.getX(), at.getY(), at.getZ());
+            }
+        }
+        if (spire.getLevel() instanceof ServerLevel level && result == Result.BLOCKED) {
+            List<BlockPos> full = SpireTower.column(pos, spire.facing()).stream().filter(cell -> inTheWay(level.getBlockState(cell))).toList();
+            if (!full.isEmpty()) {
+                BlockPos at = nearest(full, from);
+                return Component.translatable(key + "blocked_by", level.getBlockState(at).getBlock().getName(), at.getX(), at.getY(), at.getZ());
+            }
+        }
+        return Component.translatable(key + result.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static BlockPos nearest(List<BlockPos> cells, Vec3 from) {
+        return Collections.min(cells, Comparator.comparingDouble(cell -> cell.distToCenterSqr(from)));
+    }
+
+    /** Whether {@code state} keeps the tower's column out of its cell. */
+    private static boolean inTheWay(BlockState state) {
+        return !state.isAir() && !state.canBeReplaced() && !state.is(ModBlocks.SPIRE_COLUMN.get());
     }
 
     public static Result assemble(SpireBlockEntity spire) {
@@ -41,8 +80,7 @@ public final class SpireAssembly {
             return Result.FRAME_INCOMPLETE;
         }
         for (BlockPos cell : SpireTower.column(pos, facing)) {
-            BlockState state = level.getBlockState(cell);
-            if (!state.isAir() && !state.canBeReplaced() && !state.is(ModBlocks.SPIRE_COLUMN.get())) {
+            if (inTheWay(level.getBlockState(cell))) {
                 return Result.BLOCKED;
             }
         }

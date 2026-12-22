@@ -27,6 +27,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ShipTetherGameTests {
     private ShipTetherGameTests() {}
 
+    private static void assertOutOfReach(GameTestHelper helper, net.minecraft.world.entity.player.Player player, GlobalPos anchor, String why) {
+        player.setData(ModAttachments.TETHER, TetherData.NONE.withClip(anchor).withClipped(false));
+        helper.assertTrue(why.equals(Tether.outOfReach(player)), "a recall to " + anchor + " says " + Tether.outOfReach(player) + ", not " + why);
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aTetherAnchorAboardAShipRecallsToTheShip(GameTestHelper helper) {
         BlockPos pos = new BlockPos(114_500, 200, 3_000);
@@ -53,6 +58,16 @@ public final class ShipTetherGameTests {
                     Vec3 point = Tether.anchorPoint(player);
                     helper.assertTrue(point != null && point.distanceTo(inWorld) < 0.01,
                             "the anchor's point is " + point + ", not where the ship has it, " + inWorld + " (its place aboard is " + anchor + ")");
+                    helper.assertTrue(Tether.outOfReach(player) == null, "an anchor on a loaded ship is out of reach: " + Tether.outOfReach(player));
+                    // Its ship unloaded: the same cell of a plot no ship is in. It is in this dimension, so the line must not name another.
+                    BlockPos away = anchor;
+                    while (com.voidreclaimer.ship.Ships.shipAt(space, away) != null) {
+                        away = away.east(1_024);
+                    }
+                    helper.assertTrue(com.voidreclaimer.ship.Ships.inPlots(space, away), "the test's empty plot is outside the plots: " + away);
+                    assertOutOfReach(helper, player, GlobalPos.of(space.dimension(), away), "ship_away");
+                    assertOutOfReach(helper, player, GlobalPos.of(net.minecraft.world.level.Level.NETHER, away), "other_dimension");
+                    player.setData(ModAttachments.TETHER, TetherData.NONE.withClip(GlobalPos.of(space.dimension(), anchor)).withClipped(false));
                     Tether.setRecallHeld(player, true);
                     for (int i = 0; i < Tether.TELEPORT_HOLD_TICKS; i++) {
                         player.doTick();

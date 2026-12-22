@@ -100,7 +100,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private List<UUID> insideIds = List.of();
     /** The vessels themselves, in the same order. */
     private List<ServerSubLevel> insideShips = List.of();
-    /** The vessels inside too fast to take at the last look, with their speeds, for {@code debug bay}. */
+    /** The vessels inside too fast to take at the last look, with their speeds, for {@code debug bay} and {@link #statusLine}. */
     private List<String> tooFast = List.of();
     /** The vessel held, as Sable has it this tick, or null. */
     @Nullable
@@ -662,22 +662,28 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         return at;
     }
 
-    /** What the bay says on use: formed and its size, or why not. */
+    /** What the bay says on use: formed and its size, the vessel inside too fast to hold, or why not. */
     public MutableComponent statusLine() {
         Status now = status();
         String key = "message.void_reclaimer.repair_bay." + now.name().toLowerCase(Locale.ROOT);
         return switch (now) {
-            case FORMED -> Component.translatable(key, box.sizeX(), box.sizeY(), box.sizeZ());
+            case FORMED -> tooFast.isEmpty() ? Component.translatable(key, box.sizeX(), box.sizeY(), box.sizeZ())
+                    : Component.translatable("message.void_reclaimer.repair_bay.too_fast", BayHoldRules.speedWords(Config.REPAIR_BAY_CAPTURE_SPEED.get()));
             case OPEN -> at == null ? Component.translatable(key + "_nowhere")
                     : Component.translatable(key, at.getX(), at.getY(), at.getZ());
             case TOO_SMALL -> Component.translatable(key, BayShape.MIN_SIDE);
             case TOO_BIG -> Component.translatable(key, RepairBays.maxSide());
             case UNLOADED -> Component.translatable(key + (formed ? "_formed" : "_open"));
             case ON_SHIP, CROWDED, LET_GO, DONE -> Component.translatable(key);
-            case HOLDING -> withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed") : Component.translatable(key, heldName));
-            case WORKING -> Component.translatable(key, work.filled(), work.mended());
+            case HOLDING -> withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed" + noHelm()) : Component.translatable(key + noHelm(), heldName));
+            case WORKING -> Component.translatable(key + noHelm(), work.filled(), work.mended());
             case SHORT -> shortLine();
         };
+    }
+
+    /** The end of a use line's key for a held vessel that has none of our Helms, which no thrust lets go; "" for one that has. */
+    private String noHelm() {
+        return held != null && level != null && BayHolds.helmless(level, held) ? "_no_helm" : "";
     }
 
     /** What the work lacks: Forge Energy for a block, dust of a kind, or an item to put a block back with. */

@@ -160,6 +160,13 @@ From the agents' reads; none built.
 - The fold could mark an answered Build-it row as built in `docs/history/running-decisions-answered.md` when a Closes line names it, so the hint (and a reader) need no `git grep` to tell a built row from an open one.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1220d-idea-held-look-turn) **Let `debug look` turn a body held by a rock face:** the hold's own turn wins every frame, so on rough asteroid rock (where a playthrough stands most of the time) the look turns nothing; letting the look's frames set the held body's turn (or say at once "held: use `debug use <pos> <face>`" instead of spending 60 frames) would make aim-and-click checks work where they are needed most. (section: debug)
+- (n1221j-idea-bay-let-go-button) **A "Let go" button on the Repair Bay's screen**, so a vessel with no Helm can leave without a frame block being broken. (section: ships)
+- (n1221i-idea-drones-left-out) **Say which drones a Station Core leaves out** (from the station-drones review): when a core keeps more drones working than its cap allows, its goggles line and its CC peripheral say "keeps 4 of 6 drones" and name the ones left out, so a player knows why a miner stopped. (`debug tickets` says it since tickets-drones, for debugging.)
+- (n1221i-idea-bucket-open-space) **A bucket poured into open space** (from fluid-blocks): in zero-G a bucket needs a block to pour against; it could pour at a fixed reach into empty air, as the poured block then stays still there anyway.
+- (n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.
+- (n1221k-idea-drone-links-follow) **A drone's links follow their block when a station is assembled or set down** (from station-keeps-glue): a Helper Drone knows its chest, pad and tank by where they stand, so lifting a base into a station, or setting it down, stops every drone of that base until each is linked again. The Far Screens list already follows its machines (`control/BlockFinder`).
+- (n1221l-idea-recall-far-vessel) **The recall key reaches an anchor on a vessel that has unloaded** (from tether-ship-away): a Tether Anchor on the ground is recalled to from any distance in its dimension, one aboard only while its vessel is loaded, so the recall fails when it is wanted most. The teleport would wake the vessel first, then set the player down beside the anchor for the same energy and cooldown.
+- (n1221j-idea-guard-lighter) **Let the guard pass commands that only name a heavy job** (a syntax check, a fault list check and saving a script were each stopped because the text names a test run or a client start; loosening a refusal is the owner's, rule 11). (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -295,13 +302,39 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1218h-da-ab-heading) The whole frame, the game's drawing and ours are taken every round whatever PATTERN says, as rows named `(the whole frame)`, `(the game's drawing)` and `(ours)` in µs: every perf note gives the whole frame beside its own row.
 - (n1218k-da-bay-prices) Placeholders: the Repair Bay's time, 180 s; Repair Bay Frame, 8 for 4/4/0/8 dust and a plate, 10 s.
 - (n1219d-q-shower-size) Each rock is a rough ball of radius 1.5 to 3 blocks (about 15 to 110 blocks); `radius_min` and `radius_max` (`rock-shower`).
-- (n1220d-da-fab-made-by) Decided alone, from the owner's Build it (wording): the Fabricator's no-recipe line names the first non-crafting recipe type that makes the item, in words, with its mod's name ("Item Application (Create)"). Undo it: the line back to "bring it, or make it another way".
-- Decided alone, yours to undo (row `n1220d-da-flight-speed-source`): `debug flight`'s speed reads the client's last move (`getKnownMovement`), the server's own speed only for a body held in a ship's frame.
-- (n1220d-da-replicator-search-rank) Decided alone, from the owner's Build it (screen order): the Replicator ranks searched designs as the Fabricator does, exact name first, before unlocked-then-time order. Undo it: its list back to unlocked, then time, under a search.
-- (n1220d-da-why-plain-lines) Decided alone (a debug aid's wording): `milestone why` words the shield, archive, schematic, always and never criteria instead of printing their class names. Undo it: the class names back.
-- (n1220d-da-wreck-name) Decided alone (wording): a wreck (a body host whose role is a wreck) is named "Wreck" wherever the game names the entity (Jade, death messages), not "Remote Shell"; shells and the body's mirror keep "Remote Shell". Undo it: every body host named "Remote Shell" again.
-- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` counts the body's intake and samples where the ticker does; same row as dust-here.
-- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` reads the density and the rates it gives, in plain words like `debug pace`; yours to undo on the Running page.
+- (n1221j-da-bay-no-helm-line) Decided alone: the Repair Bay tells a vessel with no Helm to break a frame block instead of to thrust.
+- (n1221j-da-blueprint-queue-once) Decided alone: the words Queue missing says when it queues less than is missing, or nothing.
+- `n1221i-da-cc-collect-tank-words` (decided alone): the wording of the two new refusals.
+- `n1221i-cc-collect-tank-partial` (question, built as recommended): a tank position given with only one or two of its numbers is an error, not ignored.
+- (n1221j-da-client-options-seed) Decided alone: the test client copies missing options, and the ship script asks for changed pictures to be looked at before they are accepted.
+- `n1221i-da-debug-tickets-words` (decided alone): the wording and order of the `debug tickets` lines.
+- (n1221j-da-discovery-list-now) Decided alone: `debug discovery list` says where each run is now beside where it was planned.
+- (n1221i-dust-pour-pipe) An open Create pipe end now pours dust into the world, a bucket (10 dust) at a time as one still pool of its kind, and drains it back; before, it let none out (your n1221c answer), which n1221h's "all eight, dust included" replaces.
+- (n1221i-dust-pour-still) A dust pool never spreads or falls, on Earth too: dust is a powder held where it was let out.
+- (n1221i-dust-pour-cc) A pool has no CC peripheral (a line under "Blocks with no peripheral"): a computer moves dust through a pump into a Dust Tank and reads it there.
+- (n1221i-dust-pour-name) The pool's block is named "Dust" (id `void_reclaimer:dust`, the fluid's own id).
+- (n1221i-dust-pour-hose) A Create hose pulley neither pours dust nor drains a dust pool; an open pipe end does both.
+- (n1221j-ferry-tank-gesture) A Dust Tank used first on a drone is a collector's tank, and a second tank turns the pair into a ferry. Default: as built, no new key or mode.
+- (n1221i-fluid-blocks-field) A Gravity Generator's upright field counts as gravity: our fluids poured inside one flow as on Earth; a field that is not upright (a sideways or point pull) is still zero-G for them, as for everything else that asks `ZeroGravity.isZeroG`.
+- (n1221i-fluid-blocks-flowing) In zero-G a flowing block of ours drains away (at its next fluid tick or a random tick) rather than staying: nothing feeds it there, and a still flowing block could never be taken back up by a bucket. Sources always stay.
+- (n1221i-fluid-blocks-pipe) Create's open pipe end now pours our fluids into the world as source blocks and drains them back, as it does water, where before it poured them into nothing; a pipe left open into space now leaves blocks there.
+- (n1221i-fluid-blocks-sounds) The buckets of our fluids play water's fill and empty sounds (they played none).
+- (n1221i-fluid-blocks-gases) On Earth the two gases (Oxygen, Hydrogen) flow down like water too, as the answer said for all seven; NeoForge does not turn a light fluid's flow upward.
+- `n1221i-fluid-touch-numbers` (question, built as recommended): coolant keeps 0.8 of the speed a tick and chills at half powder snow's pace; slurry keeps honey's 0.4.
+- `n1221i-fluid-nebulite-fire` (question, built as recommended): Nebulite Propellant beside fire or lava becomes fire, block by block; it does not explode.
+- (n1221i-gas-shimmer-alpha) A poured gas is drawn at alpha 0x60 of 255 (about 38%), each block lightened toward white by 0 to 35% by its position; liquids unchanged.
+- (n1221i-gas-shimmer-glints) The shimmer's movement is water's own moving texture under the tint plus faint glints (half-size dust motes of the gas's colour) near the player; a tint that changed with time would need every chunk with gas in it redrawn each few ticks, so it is not done.
+- (n1221i-gas-shimmer-tanks) Tanks, pipes and basins draw the gases as before, in their plain tint: only the world block is see-through.
+- (n1221k-q-portal-shells-drones) A parked shell or a Helper Drone aboard a ship stays behind when the ship crosses the Atmospheric Portal, and nobody is told. Left as it is (known issue `portal-leaves-shells-drones`) until the owner picks: take them along, or turn the ship back with a line.
+- `n1221i-da-entity-delay-knob` (decided alone): a new `--entity-delay N` knob for `tools/gametest.sh`, apart from `--chunk-delay`, so the weekly slow-chunks run keeps its meaning.
+- (n1221j-da-vrphoto-still) Decided alone: the look check holds bodies still with a new debug command, `/vrphoto still true|false`.
+- (n1221j-da-portal-joined-parts) The Atmospheric Portal turns back a ship that a swivel bearing, rope, spring or docking connector joins to another hull, rather than crossing without that hull. Default taken: turn it back.
+- (n1221j-da-portal-moving-parts) A vessel's moving parts are set down at rest when it crosses the Atmospheric Portal, rather than the crossing being refused until the pilot stops them. Default taken: set down.
+- `n1221i-replicator-any-ship` (question, built as recommended): any ship's tanks within range pay, not only the ship the body stands on, as a tank in the world pays whoever's it is.
+- `n1221i-station-drones-count` (already on the page): this changes "nearest first" to "kept before first, then nearest"; the row's text says so.
+- `n1221i-station-drones-count` (question, built as recommended): how a core counts its drones against `station.loadedChunks`: a tank drone and a miner 2 chunks each (its point's chunk and its own), a ferry with a Cored source 1, nearest first (ties by id); a drone that does not fit under the cap is not kept, and the cap is never exceeded.
+- (n1221j-storm-on-earth) The addon's storm still pushes a flying body on ruined Earth, blows gusts and plays its wind there, also with the Climate Shield up ("The storms are over"). Default taken: only the push on foot is gone.
+- (n1221j-da-tickets-drones) Decided alone: `debug tickets` says how many drones each Station Core keeps working and names the ones left out.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -9579,6 +9612,796 @@ Sample, `python3 tools/pace.py dyson_swarm_satellite_payload 4` with no measured
 - The notes of dust-here and density-body folded into `PROGRESS.md`.
 - Client look of density-body (on da6f553e3, world vrplay): at 7 901 121, where the machine-rate pass measured 3.91 Ice a minute holding still, `debug density` reads "Ice cloud, density 0.42 here.", "still: 3.79 a minute; flying at 10 b/s: 41.70 a minute (the body's intake x1.50)" and "a collecting drone here: 2.53 a minute". A correction to density-body's note: the middle of the player's box reads the same 0.42 there as the feet did, so the body's intake was the whole gap; the "density 0.60" of `debug flight` (its top-speed line) is the drag's own reading, a different sample, not chased.
 - Tests: docs only.
+
+## 2026-12-21: Agents on the newest Opus and Sonnet (`agent-models`)
+- The owner's request of 2026-12-21: our agents run on Opus 5.6 and Sonnet 5.6. The agent files name a family (`opus`, `sonnet`), which Claude Code 2.1.354 starts at its newest version, so `builder`, `explorer` and `reviewer` needed no change. Checked: a `sonnet` `explorer` agent reported `claude-sonnet-5-6`, and the main session, set to `opus`, runs `claude-opus-5-6`.
+- `docs/agent-tiers.md` says which version a name starts, and how to check it after an update. The section-summaries retry names `sonnet` instead of a version (the skill, `docs/debug-commands.md`). `summarizer` stays pinned to Haiku 5.5, which has no newer version.
+- Effort levels are unchanged. A level does not mean the same amount of thinking on 5.6, so the tiers, measured on 5.5, change only on our own results.
+- Prices: 5.6 costs what 5.5 does (Anthropic's model pages, read 2026-12-21), so `tools/mission/prices.json` changes only its note.
+- Tests: `test_one_million_of_each_part_costs_the_listed_price` also prices both new versions. Faults 2 of 2 caught (the `sonnet`, then the `opus` family matching 5.5 only).
+- Not seen in a client: docs and tools only.
+
+## 2026-12-21: the Anchor crash test waits for the hold (`anchor-crash-waits`)
+The red main on f01eef2df (GitHub run 50865833024, seed 4028559149): `anAnchoredStationOutlivesACrashBeforeRestart` read "the Anchor did not take hold before the save: holds true, holding false, told []" 5 ticks after the deck was marked a station. An Anchor takes hold at its own block entity's tick, and in a new ship's plot that tick can come later than a fixed few ticks on a slow machine: the same kind of cause as `loaded-area-blocks-tick`, there for world chunks.
+
+- The test now waits for the hold itself (`thenWaitUntil(anchor.holding())`, the test's timeout of 300 ticks ending the wait), and its failure says when the Anchor loaded and last ticked (`setDownFacts`). What it checks once held is unchanged: it holds, addons heard "anchored" once, then the save and the crash.
+- Tests: the restart test `anAnchoredStationOutlivesACrash` passes; a fault that never lets it take hold is caught.
+
+Not seen in a client: test only.
+
+## 2026-12-21: The answers of 12-21 leave the Running page (`answers-1221`)
+- The owner answered every open row of the Running Decisions page twice on 2026-12-21: 17 rows (the portal ring, the first fall to Earth, the Shield's balance with "We need an automated option, more automation", the swarm logs' order, every "decided alone" row Keep and all 7 ideas Later), then the 6 questions those answers raised (a collecting drone linked to a Dust Tank by sneak-use, giving to the tank only; a Station Core keeping its chunk and its drones' collect points loaded; the Replicator paying from Dust Tanks within 8 b after the body's own store; the portal's least inside 5 high and 3 wide; a smaller lit ring keeps working), all as recommended.
+- All 23 lines are trimmed word for word into `docs/history/running-decisions-answered.md`. The page now holds 8 new open rows on dust as a Create fluid (the owner's choice of 12-21 for moving dust between stations).
+- Not seen in a client: docs only.
+
+## 2026-12-21: The Replicator's detail box stops saying a block's line twice (`batch-lines`)
+Found in the survival pass of 2026-12-20: under "A cheap building block. Place it by hand or build with it using the Nanite Swarm." the Scaffold's box said, dimmed, "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm."
+
+- The box already drops an opening that repeats the line above word for word (`WhatItIs.unrepeated`), but these descriptions said the same in the plural or in slightly other words. 20 of them now open with the line's own words and end with what is new, so the box shows only that ("Eight to a batch.", as the Repair Bay Frame said already). The design row's tooltip still shows the whole text.
+- The Scaffold, Airship Envelope, Hull Plating, Hull Frame, Hull Truss, Hull Hatch, Hull Lamp, Hazard Plating, Viewport, Wired Hull Plate, Storage Link Cable and Repair Bay Frame (batches), and the Asteroid Tug, Blueprint Printer, Chemical Thruster, Docking Clamp, Dust Tank, Holo Projector, Ion Thruster and Tether Anchor. Nothing a text said is gone: batch sizes, what else makes them and how they are used all stay.
+- Test: `WhatItIsRepeatTest.noBoxSaysItsFirstLineAgainInOtherWords`, over every block with both texts: what is left never opens with a sentence of which three quarters of the words were just said (a plural counted as its singular). It failed for 10 blocks when written.
+- Faults (`tools/fault.py`): caught (1 of 1, in the ship that merged this): the Scaffold's description in the plural again.
+- A row on the Running page (decided alone, yours to undo): `n1221j-da-batch-lines`.
+
+Not seen in a client: the box's drawing did not change, only the text it is given, which the test reads.
+
+## 2026-12-21: A Repair Bay says how to free a vessel with no Helm (`bay-no-helm-line`)
+- A held vessel leaves on its pilot's thrust at one of our Helms. The bay said "Thrust to fly out" for every vessel, but one with none of our Helms (flown by another mod's controls, or by nothing) cannot: if its repairs also waited for something, it stayed and nothing said how to free it. Breaking a frame block does.
+- For such a vessel the screen now says "No Helm: break a frame block", and the use line "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it." While it repairs one: "It is let go when the repairs are done."
+- The rule itself is unchanged, and nothing new is saved. The menu sends one more number.
+- `/vrphoto screen repair_bay no_helm` shows it. The known issue `bay-hold-no-helm` stays open, narrowed.
+- Client look: `/vrphoto screen repair_bay no_helm` in the test client (2026-12-21): "No Helm: break a frame block" fits its line in the VESSEL box, under "Copy kept".
+- Tests: `BayHoldGameTests.aBaySaysHowToFreeAVesselWithNoHelmAndThatFreesIt` (both lines, and that a broken frame block does let the vessel go), `RepairBayScreenTest`, `RepairBayMenuTest`.
+
+## 2026-12-21: A Repair Bay says when the vessel inside is too fast to hold (`bay-too-fast-line`)
+Found by reading the code in the known-issues sweep.
+
+- A Repair Bay takes hold of a vessel only at 7 blocks a second or slower (`repairBay.captureSpeed`). With a faster one wholly inside, its screen said "Ready: none inside", and its line for a spectator only that the bay is formed. Only `debug bay` and a computer's `start()` told of the speed.
+- The screen now says "Too fast to hold" in amber, and in its VESSEL pane "One inside, too fast to hold" and "Slow it down to be held". The line says "The vessel inside is too fast to hold: slow it to 7 b/s or less.", with the config's number.
+- What the bay holds, and what a computer's `getStatus` answers (`formed`), are as before.
+- Tests: `RepairBayScreenTest.aVesselInsideTooFastToHoldIsSaid`, `BayHoldRulesTest`, and `BayHoldGameTests.aDeckTooFastIsNotTakenUntilItSlows`, which reads the line and what the screen is sent.
+- A made-up screen for a picture: `/vrphoto screen repair_bay too_fast`.
+- Docs: `docs/design/ships-and-stations.md`, `docs/design/ui.md`, `docs/debug-commands.md`.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-bay-too-fast-line`.
+
+Not seen in a client: a unit test measures each line against its room, beside the bay's other lines.
+
+## 2026-12-21: Queue missing pays for a part once (`blueprint-queue-once`)
+- **Queue** on the Body tab (a Body Blueprint's missing parts) did not look at what the Replicator was making. A second press while the first one's jobs ran paid for the same parts again. It now leaves out parts in the queue, and parts finished and held for want of room in the inventory.
+- It ended on "Queued 0 Replicator jobs for missing parts." over the reason, so a player with no dust never saw "Not enough dust." The line now carries the reason, and says when nothing is missing or the parts are on their way. Chat names the parts no unlocked design makes from dust alone; before, they were passed over without a word.
+- The Body Blueprint's Replicator description said Apply queues the jobs. Apply rebuilds the body; Queue makes the parts. It says so now.
+- Client look: Queue pressed three times on the Body tab with a blueprint of a hull and a rotor arm (2026-12-21): with no dust "Nothing queued. Not enough dust." and the hull named in chat; with dust "Queued 2 Replicator jobs for missing parts."; pressed again, "Nothing to queue: the Replicator is making the missing parts already."
+- Test: `SectionCareGameTests.queueMissingPaysForAPartOnceAndSaysWhyNoMore`.
+
+## 2026-12-21: CC's `setCollect` takes an optional Dust Tank (`cc-collect-tank`)
+The owner's answer of 2026-12-21 (`n1221f-cc-collect-tank`): yes, a Charging Pad's `setCollect` takes optional tank coordinates. Built on `drone-tank`.
+
+- `setCollect(id, x, y, z[, tankX, tankY, tankZ])`: with the second position the collector brings its dust to the Dust Tank there (any block offering `DustSources.BLOCK`), as a sneak-use of the Helper Drone item on a tank does; without it, to its owner as before. `getDrones` reads the tank back as `destination`.
+- Refused, changing nothing: a tank position where no Dust Tank is, or whose chunk is not loaded ("no Dust Tank at ... (or its chunk is not loaded)"), and a tank position given with only one or two of its numbers ("a Dust Tank position needs all three numbers, x, y and z").
+- `DroneJobs.collect(level, drone, at, tank)`; the three-argument form stays and means no tank.
+- Docs: `docs/CC_PERIPHERALS.md` (Charging Pad), the ROM help pages (`tools/cc_wiki.py --rom`).
+- Tests: unit `DroneJobsTest.aCollectorsDustTankIsItsDestinationAndKeepsItsPoint`, `FoundScriptsShippedTest` (the new signature); GameTest `CCDroneJobGameTests` (the job test: a tank position with no tank and one missing a number are refused, a real Dust Tank reads back as the destination).
+
+Not seen in a client: no text a player reads in the game changed; the refusals are CC errors, shown in the test.
+
+## CI: ci-record-1221, the full CI record on b4ce65edd (2026-12-21, ci-record-1221)
+- Records GitHub Actions' green run on b4ce65edd (`portal-ring`; eleven game-code merges since the last record, so a run was due): 1124 s, batch order seed 3033425389, run 50837275619 (`python3 tools/ci_gh.py --record`). `first-fall` merged after it; the run on 7e7bd588c was queued.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221b, the full CI record on ffd8d1441 (2026-12-21, ci-record-1221b)
+- Records GitHub Actions' green run on ffd8d1441 (`fluid-ferry`; due: a merge since the last record may touch saved data, and an hour had passed): 968 s, batch order seed 4292399428, run 50856904855 (`python3 tools/ci_gh.py --record`).
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221d, the full CI record on 1e4a22ebe (2026-12-21, ci-record-1221d)
+- Records GitHub Actions' green run on 1e4a22ebe (`dust-fluid`; due: e682240c0 may touch chunk handling, and an hour had passed): 1112 s, batch order seed 508175083, run 50889007174 (`python3 tools/ci_gh.py --record`).
+- The run before it, on 6158308a6 (50885594320), was red on the restart test `anAnchoredStationOutlivesACrash` alone; `anchor-crash-waits` (merged as f49543976) fixes its cause.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221e, the full CI record on 4414bff12 (2026-12-21, ci-record-1221e)
+- Records GitHub Actions' green run on 4414bff12 (`fluid-touch`; due: f49543976 changed a restart test, and an hour had passed): 1444 s, batch order seed 1142210545, run 50900886726 (`python3 tools/ci_gh.py --record`).
+- It holds `anchor-crash-waits`, so the restart test that was red on 6158308a6 is green on `main`.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221f, the full CI record on 22f9becc3 (2026-12-21, ci-record-1221f)
+- Records GitHub Actions' green run on 22f9becc3 (`rocks-gone-for-good`; due: 386f24bf4 may touch saved data, and an hour had passed): 2304 s, batch order seed 586792652, run 50913769637 (`python3 tools/ci_gh.py --record`).
+- It holds `gas-shimmer`, `drone-ghost-rows`, `dust-pour`, `station-drones-steady`, `station-drones-plot-point` and `rocks-gone-for-good`.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221g, the full CI record on f1e842678 (2026-12-21, ci-record-1221g)
+- Records GitHub Actions' green run on f1e842678 (`station-drones-restart`; due: it changes a restart test, and an hour had passed): 1300 s, batch order seed 4058530407, run 50934518385 (`python3 tools/ci_gh.py --record`).
+- It holds `ferry-tank-links`, `storm-leaves-walkers`, `station-drones-reused-plot`, `tickets-drones`, `look-arena-drone-still`, `discovery-list-now` and `station-drones-restart`.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## CI: ci-record-1221h, the full CI record on 8b677ce33 (2026-12-21, ci-record-1221h)
+- Records GitHub Actions' green runs on 8b677ce33 (1025 s, batch order seed 2338815203, run 50959602012), which holds the stretch's batches 1 and 2, and before it on 8df84ad8c (1280 s, seed 2381859544, run 50954699069), with `python3 tools/ci_gh.py --record`.
+- The run between them, on 0b742a85e (run 50955062605), was red on the count in `docs/known-issues.md` alone, and stopped before its main GameTests: `land-issue-list` has the cause and the fix.
+- Tests: the full CI run itself.
+- Not seen in a client: nothing to see (a record).
+- Known issues: none.
+
+## 2026-12-21: The test client starts in a checkout that has the world but no options (`client-options-seed`)
+- `tools/client-test/quick.sh start` copied `options.txt` only together with the test world. A checkout whose world a script had copied itself got none, the game stopped at the first-launch screen, and the run ended after 150 s with "no 'joined the game'" (`discovery-list-now`'s look, 2026-12-21). The options are now copied whenever they are missing; a checkout's own are kept.
+- `tools/ship.sh`, when the look check finds changed looks, says where the new and old pictures are and asks for them to be looked at before `SHIP_LOOKS=accept`: `look-arena-drone-still` took a wrong picture into the baseline because it came out the same twice (`held-idle-stuck`).
+- Test: `tools/test_quick_seed.py` (3), seen to fail on the old script.
+- Not seen in a client: a script change; its next use is the next client start in a fresh worktree.
+
+## 2026-12-21: The Cloud Scanner key says when there is no Dust Sensor (`cloud-scanner-needs-sensor`)
+Found by reading the code in the known-issues sweep.
+
+- Only a body with a Dust Sensor sees the outlines of clouds, but the key said "Cloud scanner: ON" or "OFF" in any body, and nothing appeared. It also switched the saved setting, which starts on: one press before the first sensor was fitted and the outlines stayed hidden once it was.
+- With no Dust Sensor it now says "No Dust Sensor installed.", as the pulse key does, and leaves the setting alone.
+- Test: `ScannerKeyTest`.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-cloud-scanner-needs-sensor`.
+
+Not seen in a client: the line is the pulse key's own, on the same action bar.
+
+## 2026-12-21: A Backup Core's name shows once in the goggles and Jade (`core-name-once`)
+Found in the survival pass of 2026-12-20: a placed Backup Core read "Core 1", "Core 1", then its charges.
+
+- Create's goggles start every block of ours with "Name: ...", and Jade puts a given name under its title; the core's own lines began with the same name, so it showed twice in both. The core's first line is now the block's name, "Backup Core" (goggles; Jade's title says it), and the given name comes only from those shared lines. No other named block repeats its name.
+- Test: `BackupCoreGameTests` (the placing test) checks that neither the goggle lines nor Jade's hold "Core 1".
+- Faults (`tools/fault.py`): caught (1 of 1, in the ship that merged this): the given name back as the first line.
+- From the same pass, not a bug: health read as "12 / 13" was a misreading of a small screenshot; every shot kept says "12 / 12".
+
+Not seen in a client: a line left out, read by the test; no new text.
+
+## 2026-12-21: `debug tickets` (`debug-tickets`)
+The owner's Build it on `n1221f-idea-debug-tickets` (2026-12-21), the review idea from `station-chunks`: a read-only command that lists what this mod keeps loaded and whether whatever took each hold still owns it.
+
+- Closes: n1221f-idea-debug-tickets
+- `debug/TicketsReadout`, `/void_reclaimer debug tickets`: for the level you are in, the station chunk tickets (`void_reclaimer:station`): each station by name and short id, its chunks, and "kept by its loaded heart at x y z" or "no loaded Station Core has this id: missed N of 3 checks before it is let go"; then each ship Sable holds for us (`void_reclaimer:hold`) by name, and who holds it: a loaded station heart, a station whose heart is not loaded, a Relay (standing, its chunk not loaded, or on the list with none standing), the Uplink Seat of an online or away player's link, or "nobody known" (a gone block's id, or a test's). Loads nothing and lets nothing go.
+- Read-only accessors: `ShipTickets.all` (each held ship, its name and holders), `StationChunks.missedChecks`, `StationChunks.MISSES` now public.
+- Docs: `docs/debug-commands.md`.
+- Tests: unit `TicketsReadoutTest`; GameTests `TicketsReadoutGameTests.ticketsNameEachStationsChunksAndWhetherALoadedCoreKeepsThem` (main), `TicketsReadoutShipGameTests.ticketsNameEachHeldShipAndWhoHoldsIt` (aero).
+
+Not seen in a client: a debug command's chat lines only.
+
+## 2026-12-21: `debug discovery list` says where a run is now (`discovery-list-now`)
+- Each run under way now reads "under way: ..., ends in 589 s, planned at 24088 268 19743, now at X Y Z". It gave only the planned place before, but a comet flies at 10 blocks a second and passes 200 blocks or more from it, and a rogue wreck drifts past it, so a client look that flew to the listed place found empty space.
+- "Now" is the same place the HUD's mark uses (`DiscoveryType.Settings.where`). A run whose entry no pack has still reads "no pack has it: kept as saved".
+- Tests: `RogueWreckGameTests.aRogueWreckIsBuiltNearAPlayerDriftsAndStays` reads the line for a wreck that has drifted off its planned place. Fault: the planned place given for both; caught (1 of 1, in the ship that merged this).
+- Not seen in a client: a debug line, read by the GameTest.
+
+## 2026-12-21: Discoveries come again after their rate was 0 (`discovery-rate-back`)
+Found by reading the code in the known-issues sweep.
+
+- With `discovery.rateScale` at 0 each discovery was planned for never, and that plan was saved: with the rate raised again, no comet, rock shower, cloud bloom or wreck ever came by itself in that world.
+- Setting the rate to 0 let one more of each come, which had been planned before, though the config says "0 never by themselves".
+- Each entry's plan is now looked at once a second (`DiscoverySchedule.replan`): never at a rate of 0, and planned anew once the rate, or a pack's `every_seconds`, is back above 0. A world saved with such plans mends itself. Gaps, starts and what is saved are unchanged.
+- Tests: `DiscoveryScheduleTest.anEntryIsPlannedAnewAsTheScaleGoesToZeroAndBack`, `DiscoveryGameTests.discoveriesComeAgainOnceTheRateIsBackAboveZero`.
+
+Not seen in a client: no words or drawing changed.
+
+## 2026-12-21: Rock says it needs a drill (`drill-needed-line`)
+Found in the survival pass of 2026-12-20 (finding 38): a new Drone held the mining key on an asteroid with the Nanite Swarm chosen, and nothing broke and nothing was said.
+
+- The game had the line, "This rock needs a powered Mechanical Drill or Matter Harvester.", but sent it only when the rock breaks, and without a drill it never does (the break speed is 0). It now comes on the action bar as the body starts on the rock, as a heavy part already names its cutter.
+- Not said with a digging tool chosen: a busy hand has "EMPTY HAND NEEDED" and an empty battery "LOW POWER" on the HUD. Not in Creative, nor to a turtle.
+- Docs: `docs/design/ui.md`.
+- Test: `MiningLaserGameTests.startingOnRockWithNoDrillSaysWhatItNeeds` (a new Drone on rock and on dirt; a Mining Laser with a free hand and a busy one).
+- Faults (`tools/fault.py`): caught (2 of 2, in the ship that merged this): the line never sent as it starts; the line sent with a laser and a busy hand too.
+- A row on the Running page (decided alone, yours to undo): `n1221j-da-drill-needed-line`.
+
+Client look: a Drone with no drill holding attack on Silicate Asteroid Rock reads "This rock needs a powered Mechanical Drill or Matter Harvester." (2026-12-21).
+
+## 2026-12-21: A drone that is gone leaves the drone index (`drone-ghost-rows`)
+- Fixes the known issue `drone-index-2`: a drone picked up, its chunk unloaded and saved without it, then a crash before the next autosave, left a row in the saved drone index with no drone behind it. Since `station-drones` such a row could also take one of a Station Core's nine loaded chunks for good, and it stayed on the Control Panel's lists.
+- `DroneIndex` looks every 100 ticks. A row goes when two looks in a row find its chunk loaded with its entities and no drone of that id in any level. It stays while a player flies the drone or has it in an outbox (`DroneRows.holds`), and while its owner is away. If a row ever went wrongly, the drone writes it again as it arrives.
+- Tests: `DroneIndexGameTests.aGhostRowLeavesTheIndexAndNoOtherDoes` (the ghost goes; a drone that is there, one in a chunk that is not loaded and one whose owner is away stay) and `aFlownDroneKeepsItsRowWhileItIsFlown`. The first watches the live drone's row on every tick: a drone writes a missing row again within a second, so one look missed a loss. Faults 5 of 5 caught.
+- Not seen in a client: server only.
+
+## 2026-12-21: One press links one block on a Helper Drone (`drone-link-held-click`)
+- The use key held down uses a block again every 4 ticks (0.2 s). Sneak-using a chest with a Helper Drone a moment too long made it the source and then the destination too, and holding it on the destination started the job over with that block as the source. Uses of one block within 8 ticks of each other, with the links as the last one left them, are now one press.
+- A new press on the source keeps it the source alone, so a drone is never linked from a block to itself. A new press on a block of a finished pair starts over with it, as before.
+- Taking a drone back puts its item in the empty hand that took it, so the same press, held, then used the item in the air: a ferry became a collector where the player stood. Until that press ends it links nothing.
+- Not seen in a client: no words changed; the lines are the ones there were.
+- Test: `HelperDroneGameTests.aHeldPressLinksABlockOnceAndNeverToItself`, `aPressHeldAfterTakingADroneBackKeepsItsLinks`.
+- The Watch drone's test (`CCDroneJobGameTests.aWatchDroneIsLinkedToAPadAndWatchesThere`) used one pad twice in one tick, which now reads as one press: its second use is another player's.
+
+## 2026-12-21: Collecting drones fill a Dust Tank (`drone-tank`)
+The owner's answers of 2026-12-21 (`n1221b-drone-tank-link`, `n1221b-drone-tank-or-owner`): drones gather while the player is away.
+
+- **Linking:** sneak-use the Helper Drone item on a Dust Tank (any block offering `DustSources.BLOCK`) sets it as the collector's destination ("Dust Tank set: ..."); a collect point set before or after keeps it. A ferry or a miner keeps its old way (its destination). A collect point set on links whose destination is a loaded block that is no tank (a ferry's chest) drops that destination.
+- **Delivery:** full, a tank-linked collector flies to the tank and gives what fits of each kind (`DustSource.give`, all or nothing, so the new pure `TankDelivery.mostThatFits` halves down to what fits). Its owner never gets the dust, near or not.
+- **Waiting:** a full tank, or one in an unloaded chunk (`HelperDrone.dustTankAt` reads only loaded chunks), makes the drone wait at its point and tell its owner once: "A full Helper Drone waits at its collect point: its Dust Tank is full or not loaded." A destination that is loaded and no tank (broken) counts as none, so the owner gets the dust as before; a collector saved with an old chest destination therefore works as it did.
+- **Shown:** the status word `to_tank` ("Bringing dust to its Dust Tank. Holding ..."), the link marks head to the tank, and the item tooltip says "Collect dust at: ... (brought to its Dust Tank)" and "Dust Tank: ...". CC's `getDrones` already lists `destination`.
+- Docs: `docs/design/plans.md`, helper drones (collecting).
+- Tests: unit `TankDeliveryTest` (3); GameTests `HelperCollectGameTests.aCollectorLinkedToADustTankFillsItNotItsOwnerAndWaitsWhenItIsFull` (also a drone whose tank's chunk is unloaded waits and never loads it) and `aSneakUseOnADustTankLinksACollectorAndAFerrysChestIsDropped`.
+
+Client look: in the test client, a sneak-use on a Dust Tank showed the action bar "Dust Tank set: 23610 205 19990. Now sneak-use it in the open where it should gather."; a collector's tooltip read "Collect dust at: 23600 205 19980 (brought to its Dust Tank)" and "Dust Tank: 23610 205 19990" (`/vrphoto tooltip`). A drone linked to a tank before its collect point still reads as a ferry ("From: not set (sneak-use on an inventory)", "To: ...") until the point is set, as an incomplete link always has.
+
+## 2026-12-21: Dust as a Create fluid (`dust-fluid`)
+The owner's answers of 2026-12-21 (rows `n1221c-*`, "Dust as a Create fluid"): dust moves between stations by Create's pipes.
+
+- `dust/DustFluid`: one fluid, `void_reclaimer:dust`, no block and no bucket, and a plain `Fluid`, not a flowing one: Create 6.0.10's open pipe end takes a flowing fluid with no block and pours it into nothing (`OpenEndedPipe.provideFluidToSpace` returns true for it), which the GameTest caught (1.44 dust gone), and refuses a fluid that does not flow; the kind rides in the new data component `void_reclaimer:dust_kind` (an id), so a pack's own dust kind flows with no new fluid. Its name reads "Metallic Dust" and the like, and the client tints it in the kind's colour.
+- `dust/DustMeasure`: 100 mB is one dust (pure, `DustMeasureTest`).
+- `dust/DustFluidHandler`: a fluid handler over any `DustSource`: one tank per kind held plus one empty, its room the store's. A fill gives dust, a drain takes it; a drain by amount takes the kind held most. Water, or dust with no kind, is refused.
+- `machine/MachineSetup`: the Dust Tank offers it both ways; the Matter Extractor only gives (its fill is refused).
+- No new block or item, so no new CC peripheral: the Dust Tank's and the Matter Extractor's peripherals already read the dust they hold, which is what moves.
+- Docs: `docs/design/world-and-dust.md` ("Dust as a fluid"), `docs/design/extension-points.md` (the component).
+- Tests: unit `DustMeasureTest`; GameTests `DustFluidGameTests.aDustTankTakesAndGivesDustAsFluidAndAMatterExtractorOnlyGives` and `aCreatePumpMovesDustWithItsKindAndAnOpenPipeEndLetsNoneOut` (a real pump, pipe and Create Fluid Tank). And `aCreateTankKeepsItsDustAndKindThroughASaveAndLoad`: a Create Fluid Tank filled with 8 ice dust, saved and loaded as a chunk's save does it, still holds 800 mB of ice (its fault, the `dust_kind` component with no saved codec, loaded 800 mB of no kind).
+- Found on the way: any of our fluids that flows and has no block is poured away by an open Create pipe end the same way (an idea on the page, `n1221g-idea-open-pipe-fluids`).
+
+Not seen in a client: the fluid shows only inside Create's tanks and pipes and in JEI, and the tint was not looked at.
+
+## 2026-12-21: Dust poured into the world keeps its kind (`dust-pour`)
+- The owner's answer of 2026-12-21 (n1221h-fluid-blocks-which: all eight fluids get a world block, **dust included**; the note on n1221g-idea-open-pipe-fluids: "adhering to what's expected"). Stacked on `dust-fluid`.
+- **An open Create pipe end pours dust as a pool:** it collects a bucket (1,000 mB, 10 dust) and pours it as one still block, `void_reclaimer:dust` (`dust/DustPoolBlock`: water's block, no collision, no drop, replaceable; the fluid's own id, as each fluid's block), whose block entity keeps the kind (`DustPoolBlockEntity`, saved as `dust_kind`; an unknown id is kept as saved; sent to the client). The end takes no more while the pool stands in its way, and drains the pool back whole with its kind. A pool never spreads or falls, in deep space or on Earth. This replaces dust-fluid's "an open pipe end lets none out".
+- **Why a mixin:** Create 6.0.10's `OpenEndedPipe` builds the world block from the fluid alone (`createLegacyBlock`), refuses a fluid that does not flow, and drains a block into a stack of the bare fluid, so the kind (a data component) would be lost both ways. `CreateOpenPipeDustMixin` takes over `provideFluidToSpace` for dust and `removeFluidFromSpace` for our pool only (`dust/DustPour`); every other fluid and block goes on to Create's code.
+- **A hose pulley leaves dust alone:** it knows a fluid by its block alone, so it would have poured pools of no kind and drained a pool into dust of no kind, which nothing takes: ten dust lost each time. Dust has no block of its own (`DustFluid`, `createLegacyBlock` is air), so a pulley takes none in, and `CreateHosePulleyDustMixin` hides a pool from its drain. Found as a fault the pool test did not catch (the branch had first given dust the pool as its block; the pour never needed it). Row `n1221i-dust-pour-hose`.
+- **Look:** the fluid renderer draws a pool in its kind's colour (the dust fluid's client extension reads the block entity), on the translucent layer, with water's textures as dust's placeholder.
+- No CC peripheral: a line under "Blocks with no peripheral" in `docs/CC_PERIPHERALS.md` (row `n1221i-dust-pour-cc`). No item, recipe, loot or tag (dust has no bucket). No new enum, registry or extension point.
+- Docs: `docs/design/world-and-dust.md` ("Dust as a fluid"), the `DustFluid` javadoc.
+- Tests: GameTests `DustFluidGameTests.anOpenPipeEndPoursAPoolThatKeepsItsKindThroughASaveAndDrainsBackWhole` (Create's own open end: a bucket of metallic pours one pool of metallic, takes no more while it stands, keeps its kind and an unknown kind through a save and load, stays put 20 ticks, drains back 1,000 mB of metallic and leaves air) and `aCreatePumpMovesDustWithItsKindAndAnOpenPipeEndPoursOnePoolOfIt` (was `...LetsNoneOut`: a real pump's straight glass pipe lets out one bucket of carbon at its open end as a pool of carbon, no more; a plain pipe set down alone is open on every side and splits the dust, so less than a bucket at an end waits there, as Create does with water), and `aHosePulleyNeitherPoursDustNorDrainsAPool` (beside a pulley that does take and drain water).
+- Faults: 8 of 8 caught: a pool poured or drained with no kind, the kind not read back, a second bucket over a standing pool, a drained pool left standing, the pour mixin off, and the hose pulley's two (dust with the pool as its block; the drain mixin off).
+- Client look: four pools set by command (metallic, ice, carbon, silicate) in deep space before a stone wall (`build/client-shots/dust-pour-pools.png`, Sodium on): each drawn in its kind's colour, grey, blue, near black and brown, with the wall seen through them.
+
+## 2026-12-21: The endgame fed by an away farm, tried in the client (`endgame-run-1221`)
+- **What was tried** (the test client, by commands, on 22f9becc3 with `ferry-tank-links` and `storm-leaves-walkers`): a Station Core with a Dust Tank beside it in deep space, tank drones with a collect point in an Ice cloud 275 blocks off, and the player on ruined Earth the whole time, time sped up with `/tick sprint`.
+- **It works with nobody near:** 4, 8 and 16 drones on one point each brought 3.33 dust a minute a drone (3.48 to 3.62 with the player beside them). A core and tank assembled into a ship gave the same 3.33.
+- **It survives a restart:** with the world closed and opened again and the player still on Earth, the assembled station's core held its ship and its drones at once, and brought 400 dust in each of two half hours, the same rate. Seen in the client; since the same day the restart test `aStationsDroneWorksOnAfterARestart` covers it (`station-drones-restart`).
+- **The Climate Shield's 75,056 dust** is then an estimated 47 h with 8 drones or 23.5 h with 16, one kind at a time, with the player free to be elsewhere; the older estimate, with 8 drones and the player standing in the cloud, was about 38 h.
+- **Drones spread out bring less:** 8 drones at 8 points in 8 chunks brought about 10 a minute of a possible 24, because the core's 9-chunk cap (`station.loadedChunks`) keeps 4 of them. As built; the question is row n1221i-station-drones-count.
+- **To know:** a Dust Tank holds 1,000 of a kind, so 16 drones fill one in 19 minutes and then wait; Shield Cells are made only in the player's own Replicator; carrying them to Earth without the player was not tried.
+- Tests: none new; a look, not a change. The full log: `~/Projects/reclaimer-audit/playthrough-1220/log.md`, items 121 on.
+
+## 2026-12-21: A Matter Extractor says where its casing has a gap (`extractor-casing-gap`)
+Found by reading the code in the known-issues sweep.
+
+- The casing is 26 frame blocks, the cube's hidden middle among them. One left out gave only what the casing is ("a 3 x 3 x 3 cube of frame blocks..."), so a hollow cube, or one with a block missed at the back, looked right and would not form.
+- It now names the gap: "The casing is missing one frame block. With the extractor toward you, it is in the top layer, far row, right.", the count and the first one with more missing, and "the one hidden in the middle of the cube" for a hollow cube. In words, not coordinates: aboard a vessel a block has none a player can use. With more than half of it missing the line says what the casing is, as before.
+- What forms, and when, is as before.
+- Tests: `MatterExtractorGameTests.aCasingWithAGapSaysWhereItIs`.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-extractor-casing-gap`.
+
+Not seen in a client: the test reads each line; they show on the action bar, which wraps a long line, where the line they replace already did.
+
+## 2026-12-21: A ferry links to tanks, by hand and by computer (`ferry-tank-links`)
+- Bug: since `fluid-ferry` a ferry carries fluid, and since `dust-fluid` dust with it, but its item and the pad's `setFerry` still linked inventories only, so a ferry between two tanks could not be made in play (the GameTests set its links in code). Found by the endgame gap check of 2026-12-21.
+- Sneak-use now links any block with items or fluid. A Dust Tank on a drone with no source is still a collector's tank; a second tank used after it makes the first the ferry's source (`HelperDroneItem.ferryFromTank`). Setting a collect point after the second tank still gathers to the second, as before.
+- A source and a destination that share nothing (a chest and a tank) are refused with the reason, by hand and in `setFerry`; a miner still needs an inventory. What a block holds is `helper/Goods`.
+- Bug: a pad gave a drone with fluid aboard a new job, though its help says a loaded drone refuses one. It refuses now (`DroneJobs.busy`).
+- Tests: GameTest `HelperFluidFerryGameTests.sneakUseLinksAFerryBetweenTanksAndItCarriesTheirDust` (the links by hand, the refusals, and a drone that carries 30 Carbon Dust between two Dust Tanks) and more checks in `CCDroneJobGameTests.aComputerAtTheChargingPadGivesItsDronesTheirJobs`. Faults: a second tank is never a destination, a chest taken as a tank's destination, a miner sent to a tank, only inventories link, a drone with fluid aboard takes a new job, `setFerry` links a chest to a tank; caught (6 of 6).
+- Client look: in deep space with a Helper Drone in hand (`debug use ... sneak`), each message in the action bar: a first tank, a second tank, a chest after a tank (starts over with the chest as source), a tank after a chest (refused, "Nothing can move from the source to that block"), a bare block (`build/client-shots/ferry-sheet.png`); at GUI scale 3 the long ones wrap onto two lines (`ferry3-sheet.png`). The miner's refusal and the pad's `setFerry` words were not brought up.
+
+## 2026-12-21: The first arrival over Earth engages a Mech's thrusters (`first-fall`)
+- The owner's answer of 2026-12-21 (row n1220d-earth-first-fall, "Auto-engage on the first arrival"): the 12-20 playthrough's Mech fell to its death 5 s after arriving, while the arrival's five chat lines were still being read. Now a body that walks until it engages (`EngageHint.onArrival`: no Landing Module) has its thrusters engaged for it on its first arrival over Earth, and hovers. The subtitle then reads "Thrusters engaged. Next time, hold Space" (`title.void_reclaimer.engage.first_subtitle`); a later arrival falls as before and is told "Hold Space to engage your thrusters".
+- How: a first arrival is one whose Replicator data has not yet noted Earth among the dimensions visited, asked from the portal transition's callback, which vanilla runs before the dimension-changed event that notes it. Only the client keeps a body's flight input, so the server sends it a new `EngageThrustersPayload` (no fields; the client sets its flight input engaged, `ClientFlightController.engageNow`). It goes out from the dimension-changed event, not the callback: vanilla syncs the player's attachments between the two, so a client told in the callback would still hold the body it had before the change and drop the engage. The player is kept in a set (not saved) for that one tick; a logout clears it.
+- Tests: `EveryPayloadRoundTripsTest` has the new payload; unit `EngageHintTest.aToldBodysThrustersAreEngagedOnItsFirstArrivalOnly`, `aFirstVisitIsOneWithEarthNotYetVisited`; GameTest `PortalGameTests.aMechsFirstFallToEarthEngagesItsThrustersAndNoLaterOne` (a test Mech through the portal's own transition: the payload and the first line on the first crossing, neither on the second); `UtilityModuleGameTests.anArrivingMechIsToldToEngageItsThrusters` still passes. Faults: 5 of 5 caught (the first-only rule, the first-visit test, the send, the first-visit read, the first line).
+- Client look: in the test world (whose player had never been to Earth), a survival Mech through a portal pane arrived at 300, hovered there (300.0 five seconds apart, health 20), showed the "Thrusters online" card, and its subtitle "Thrusters engaged. Next time, hold Space" fits across the middle of the screen at 1280 by 720 (`build/client-shots/firstfall-2.png`). Also seen, for `portal-ring`: a 3 by 4 ring did not light and the Igniter said "The frame is too small. It needs at least 3 wide and 5 high inside." (`igniter-small-4.png`).
+- New known issue `earth-rejoin-falls`: a Mech that rejoins in mid-air over Earth comes back with its thrusters off and falls (seen in the same look).
+- Decided alone (wording): the first-arrival subtitle's words. Running page row n1221e-first-fall-words.
+- Looks changed: scene:arena-drone (not this change: the Drone's legs stood a frame further on in their idle swing, 0.135% of the sheet, the rest pixel for pixel the same; taken into the baseline so the next check compares against it)
+
+## 2026-12-21: Our seven fluids pour into the world (`fluid-blocks`)
+- The owner's answers of 2026-12-21 (rows n1221h-fluid-*): Purified Water, Oxygen Gas, Hydrogen Gas, Nebulite Propellant, Coolant Fluid, Liquid Silicon and Bio-Nutrient Slurry each get a block of the fluid's own id (`void_reclaimer:coolant_fluid`), registered in `ModFluids` beside the fluid and its bucket: water's block (no loot table, no item, replaceable, no collision, water's map colour), with the fluid's own light (Nebulite 8, Liquid Silicon 10). The fluid properties name the block, so a bucket pours a source and an empty bucket takes one back up, as water's do; the fluid types now play water's bucket sounds.
+- **Deep space keeps a pour still** (`machine/PouredFluid`, a Source and a Flowing subclass of NeoForge's `BaseFlowingFluid`): where `ZeroGravity.isZeroG(level, pos)` holds, a source's tick does nothing, so it never spreads or falls; a flowing block, which nothing feeds there, turns to air at its next fluid tick and, failing one, at a random tick (one left behind when a Gravity Generator's field is switched off, or the level-14 block Create's open pipe end leaves when it drains a source). Anywhere else (Ruined Earth, the Overworld, a Gravity Generator's upright field) the vanilla flow runs. As for any mod fluid (`BaseFlowingFluid`), two sources never make a third.
+- **Create's open pipe end works on them as on water, with no code of ours:** Create 6.0.10's `OpenEndedPipe` checks `FluidHelper.hasBlockState(fluid)` (the fluid's legacy block is not air); before this PR that was false for ours, and the open end took the fluid and poured it into nothing. Now it places a source (Create's config `pipesPlaceFluidSourceBlocks`, on by default) and drains one back, leaving a falling level-14 block, which in zero-G drains at its fluid tick. A GameTest drives Create's own `OpenEndedPipe` handler.
+- Look: the blocks take vanilla's `minecraft:block/water` model (only its particle; the fluid renderer draws them), the client extension already gave water's textures tinted, and the client setup now puts both the source and the flowing fluid on the translucent layer (`ItemBlockRenderTypes.setRenderLayer`; a mod fluid's default is solid). The gases' shimmer and the touch effects are later PRs; dust's block waits for dust as a fluid.
+- No CC peripheral: fluid blocks have no block entity, no state a computer could read and no action (`new-block` skill; nothing to list under "Blocks with no peripheral", which is for block entities). No item, recipe, loot or tag: a bucket is the item.
+- Docs: `docs/design/machines-and-materials.md` (the Fluids line, which said "no placeable block"), the `ModFluids` and `ZeroGravity` javadocs. No new enum, registry or extension point.
+- Tests: GameTests `PouredFluidGameTests` (machines): `aBucketPouredInDeepSpaceStaysOneStillBlockAndComesBackUp` (a survival player pours a Coolant bucket on a stone in deep space through the real bucket use: one source, still the only Coolant block within 5 after 40 ticks, and the empty bucket takes it back up full), `theSameFluidFlowsOnRuinedEarth` (a Coolant source on a stone floor on Ruined Earth is more than one block after 40 ticks), `anOpenPipeEndPoursASourceAndDrainsItBackLeavingNothingInZeroG` (Create's `OpenEndedPipe` handler pours Liquid Silicon as a source, which stays one block, drains 1,000 mB back, and leaves no block of it 20 ticks later). `tools/gametest.sh main PouredFluidGameTests`: all 3 passed; `fastTest` green (after `runData`, which wrote the seven block states and seven lang lines).
+- Faults (`tools/fault.py --file`, the list kept in `~/Projects/reclaimer-audit/playthrough-1220/faults/fluid-blocks.txt`): 4 of 4 faults caught: the zero-G check always false (the bucket's pour spread to 25 blocks, the pipe's spread too), always true (the Coolant stayed 1 block on Earth), the fluids' properties without their block (all three tests: nothing poured), and a flowing block in zero-G kept rather than drained (Create's drained pour left its level-14 block).
+- Not seen in a client: the poured blocks' look (tinted, see-through water) and the bucket sounds; the main session does the client look.
+
+## 2026-12-21: The ferry carries fluid (`fluid-ferry`)
+The owner's answers of 2026-12-21 (`n1221d-ferry-fluid-drone`, `n1221d-ferry-fluid-or-items`, `n1221d-ferry-fluid-carry`): the Helper Drone's ferry job carries fluid too, 5,000 mB a trip, items first and then fluid, one kind a trip.
+
+- `helper/Ferry.takesFluid` (pure): fluid only on a load that took no items, with nothing aboard, a carry above 0 and a destination that does not refuse it.
+- `HelperDrone`: the fluid aboard (`fluid`, saved; one that can't be read kept as saved), `fluidsAt` (reads only loaded chunks, as `inventoryAt`), loading from the source's first tank the destination would take, unloading into the destination's fluid handler, the status line "%s mB %s".
+- New config `helper.fluidCarry` (5,000 mB; 0 = none). New data component `void_reclaimer:helper_fluid` on the drone's item.
+- CC (the owner's answer `n1221g-cc-drone-fluid`): `getDrones`' `carrying` is true with fluid aboard too, and each drone has `fluid` (the id as saved, so a gone mod's fluid still names itself; nil for none) and `fluidAmount` (mB) (`docs/CC_PERIPHERALS.md`; `CCDroneJobGameTests.aComputerAtTheChargingPadGivesItsDronesTheirJobs`).
+- Docs: `docs/design/plans.md` (helper drones), `docs/design/extension-points.md`.
+- Tests: unit `FerryTest.fluidIsTakenOnlyOnALoadThatTookNoItemsWithNothingAboardAndAPlaceForIt`; GameTests `HelperFluidFerryGameTests` (two tanks in two trips; a Basin's stones first and no water for a chest; saved, on the item, a fluid no mod knows kept).
+
+Not seen in a client: the only new text is the status line's "5000 mB Water", in the place the item count was.
+
+The owner kept both choices made alone (`n1221g-ferry-fluid-names`: config `helper.fluidCarry` and component `void_reclaimer:helper_fluid`; `n1221g-ferry-fluid-refused`: a ferry never takes fluid for a loaded destination that takes none of it), 2026-12-21.
+
+## 2026-12-21: what our poured fluids do to a body (`fluid-touch`)
+The owner's answer of 2026-12-21 (`n1221h-fluid-touch`): touching a poured fluid does something, as lava, powder snow and honey do. Built on `fluid-blocks`.
+
+- **Liquid Silicon burns** as lava does: vanilla's own `lavaHurt` (fire and 4 damage), so anything fireproof is unharmed. Water, the two gases and Purified Water do nothing.
+- **Coolant Fluid slows and chills:** something in it keeps 0.8 of its speed each tick, and it freezes at half powder snow's pace (fully frozen after about twice powder snow's time; anything that cannot freeze is only slowed).
+- **Bio-Nutrient Slurry slows as honey does:** 0.4 of its speed kept each tick.
+- The slowing scales the velocity (a drag) and never zeroes it as a cobweb's stuck movement would, so momentum in zero-G is kept; it runs on both sides, as player movement is the client's.
+- A touch acts once a tick however many of the fluid's blocks the body is in (`FluidTouch.Once`, keyed by identity: a singleplayer host's two copies of one entity are equal by id).
+- **Nebulite Propellant burns away:** a source or flowing block beside fire or lava (in a loaded chunk; nothing is loaded to look) becomes fire, with flame and a fire-charge sound, and each Nebulite block beside it burns 2 ticks later, so a pool burns through block by block. The chain is a scheduled block tick, not the fire itself: vanilla fire with nothing to hold it in the void goes out the moment it is set, before its neighbours hear of it (the first test run burnt one block of three). Nothing else ignites.
+- `machine/FluidTouch`, `machine/PouredFluidBlock`; `ModFluids` names each fluid's touch.
+- Docs: `docs/design/machines-and-materials.md` (Poured into the world).
+- Tests: unit `FluidTouchTest` (the frozen count, the once-a-tick rule); GameTests `FluidTouchGameTests` (silicon burns an armor stand and water does not; coolant slows and chills at half pace; slurry slows once a tick in two blocks; nebulite beside lava burns away, all three blocks, and coolant does not).
+- Faults (`tools/fault.py`): 7 of 7 caught: silicon's burn gone, coolant's drag gone, the chill at powder snow's full pace (`FluidTouchTest`), a touch every block not once a tick (slurry), a neighbour's change not looked at (nebulite never lit), lava not a lighter, and the chain's scheduled tick gone (one block burnt of three).
+
+Not seen in a client: the touches are speeds, fire and frozen ticks, measured in the GameTests; no text a player reads changed.
+
+## 2026-12-21: A full Greenhouse and a full Backup Core say they are full (`full-lines`)
+Found by reading the code in the known-issues sweep.
+
+- A Greenhouse whose oxygen tank is full stops. Its goggles and Jade said "Sunlight: 100% of full, 0 mB of oxygen a second", with no reason. They now say in gold "Stopped: its oxygen is full, pipe some out". One switched off in the settings said the same "0 mB" and now says "Switched off in the settings".
+- A Backup Core with all three charges said "Sunlight towards the next: 0%", as if the sun did not reach it. It now says "Full: sunlight adds no more charges", and no line about a block shading it, since shade costs a full core nothing.
+- When either works is as before.
+- Docs: `docs/design/machines-and-materials.md`, "Greenhouse".
+- Tests: `GreenhouseGameTests.aGreenhouseInTheSunTurnsWaterIntoOxygenForAPump` and `GogglesGameTests.theGogglesReadTheRelayAndTheBackupCore` read the lines in each state.
+- A row on the Running page (decided alone, yours to undo): `n1221m-da-full-lines`.
+
+Not seen in a client: the tests read each line; they show where these blocks' other goggle lines already do.
+
+## 2026-12-21: A GameTest run starts without our saved data (`gametest-drone-index`)
+- `tools/gametest.sh` and `tools/gametest-warm.sh start` cleared the last run's entities but kept our `void_reclaimer_*.dat` files, all but the ship speeds. The drone index then named drones that were gone, a Station Core kept them as its own, and the second full run in one checkout failed two `StationDronesGameTests` (fluid-blocks' ship, 2026-12-21). CI's fresh world never showed it.
+- Every `void_reclaimer_*.dat` now goes at the start of a run; a restart test's second half (`VR_KEEP_WORLD`) keeps them.
+- Tests: `tools/test_gametest.sh` checks both. Fault 1 of 1 caught (the old file name put back).
+- The same ghost rows in play are fixed by `drone-ghost-rows`.
+- Not seen in a client: a test tool only.
+
+## 2026-12-21: Poured gases are faint and shimmer (`gas-shimmer`)
+- The owner's answer of 2026-12-21 (n1221h-fluid-look): the gases see-through and shimmering. A block of a fluid lighter than air (`FluidType.isLighterThanAir`: Oxygen Gas, Hydrogen Gas; any addon gas of ours too) poured into the world is now drawn at alpha 0x60 (about three-eighths), and each block is lightened toward white by its own share, 0 to 35%, taken from its position, so a cloud of gas blocks is speckled over water's moving still texture rather than one flat colour (`machine/FluidLook.worldTint`, through the client fluid extension's per-block `getTintColor`). The liquids keep their plain tint.
+- **Glints:** near the player a gas block gives off faint motes of its colour lightened (a redstone-dust particle at half size, `PouredFluid.glint`, from the fluid's display tick, which the client calls for blocks near the player as it does water's). Only gases; never in a tank.
+- Tanks, pipes and basins still draw every fluid in its plain tint (Create calls the stack's tint, not the block's).
+- No CC peripheral (no block, item or state added). No new enum, registry or extension point.
+- Docs: `docs/design/machines-and-materials.md` (the Fluids paragraph), the `PouredFluid` and `VoidReclaimerClient` javadocs.
+- Tests: unit `FluidLookTest` (5): a liquid keeps its tint, a gas is drawn at `GAS_ALPHA` (under half), 16 gas blocks in a square get at least 8 tints and each the same at every ask, a gas is only lightened (never past 35%, never recoloured), a glint is the gas colour at its lightest. No GameTest: the tint and the glints are client-side only (the display tick runs on the client); the client look checks them.
+- Faults (`tools/fault.py --file`, the list in `~/Projects/reclaimer-audit/playthrough-1220/faults/gas-shimmer.txt`): 4 of 4 caught: a gas at its tint's own alpha (the faint test failed), every gas block lightened alike (the speckle test), the gas check turned round (3 tests), a glint in the plain colour (the glint test).
+- Client look: Coolant, Oxygen and Hydrogen poured in deep space before a stone wall (`build/client-shots/gas-shimmer-pour.png`, Sodium on): the Coolant is tinted water as before; the two gases are faint, the stone wall plain through them, with small glints of their colour in them; block to block the speckle is slight at this alpha.
+
+## 2026-12-21: A Heater with fuel in it says what it waits for (`heater-waits`)
+Found by reading the code in the known-issues sweep.
+
+- A Heater lights its fuel only when something asks for heat: a Basin with something in it on top, or a fan blowing through it. With fuel in and neither, it said "cold, 5 fuel waiting" and nothing more, so it read as broken.
+- Its goggles and Jade now say in gold "Unlit: waits for a filled Basin on top or a fan". The line a right-click gives, also shown as fuel goes in, says "Heater: cold, 5 fuel waiting for a filled Basin on top or a fan".
+- When it lights is as before.
+- Docs: `docs/design/machines-and-materials.md`, "The Heater".
+- Test: `HeaterGameTests.aHeaterLightsItsFuelOnlyWhenHeatIsAskedFor` reads both lines unlit, in the tick a Basin is filled, and lit.
+- A row on the Running page (decided alone, yours to undo): `n1221m-da-heater-waits`.
+
+Not seen in a client: the test reads both lines; they show where the Heater's other lines already do.
+
+## 2026-12-21: A body held still while its idle eases in no longer stands bare (`held-idle-stuck`)
+- **The defect:** `look-arena-drone-still`, merged earlier today, holds a body on its idle's first frame by setting the animation's speed to 0. It set that before it started the idle. When the idle was not already playing (the arena's Mech, first drawn while held), the speed was 0 during the easing, GeckoLib dropped the animation for good, and the Mech stood with its hammer and a thruster's flame out.
+- **A wrong picture was accepted:** that change's two scene shots matched each other, so they went into the look baseline as the new `scene:arena-mech`, hammer and flame included. The two matching said they were steady, not that they were right. That note's claim that a held body shows neither was true of the assembly view only.
+- **The fix:** `BodyAnimatable.play` starts the idle first and reads the animation's state after, so the speed goes to 0 only once the idle has eased in.
+- Looks changed: scene:arena-mech
+- Client look: the arena's Mech and Drone, held, in photo mode's four views (2026-12-21). The Mech's hammer and thruster flames are folded away, as in the last good picture of 2026-12-20; the Drone stands clean.
+
+## 2026-12-21: ideas from the 12-21 logistics stretch (`ideas-1221i`)
+- Three ideas raised while building station-drones, fluid-blocks and dust-pour, kept here so the fold puts them under "Ideas for the owner"; each is a row on the Running Decisions page with Build it / Later / No.
+- Two branches wait for the next stretch, `clamp-moving-parts` and `station-keeps-glue` stacked on it: one of the clamp's four faults was not caught, so the lander left both out. What they fix is the known issue `docking-leaves-moving-parts`.
+
+## Tools: land-issue-list, a landing rebuilds the known-issues list (2026-12-21, land-issue-list)
+- CI went red on 0b742a85e: `docs/known-issues.md` said 178 open where its files make 177. Two branches that had each fixed an issue changed the count line to the same number, so git merged them without a conflict and nothing looked at the list again: `tools/land.sh` makes the merge without a checkout, after the branch's own checks. The red step also skipped that run's main GameTests. The next merges had put the count right by 8b677ce33.
+- `tools/land.sh` now builds the list again from the merged files (`python3 tools/known_issues.py --land TREE`) before it makes the merge commit, and merges nothing if the files can't be built (an issue in no area).
+- Tests: `tools/test_land.sh`, two branches that each fix an issue on one main, and an issue in no area. Without the new lines in `land.sh` it fails with "the landed list counts 3 open now, not 2".
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-land-issue-list`.
+- Known issues: none.
+- Not seen in a client: a tool.
+
+## 2026-12-21: Test areas wait for their block entities to tick (`loaded-area-blocks-tick`)
+The red main on 7e7bd588c (GitHub run 50845736063, seed 2122044808): `AnchorHoldGameTests.anAnchorLoadedBeforeItsStationWaitsForIt` saw an Anchor that had not let go 120 ticks after it loaded, though its grace is 100. The log shows the test took 125 ticks, so `TestAreas.inLoadedArea` found the chunk entity-ticking at once; but the level calls a forced chunk entity-ticking as its tickets say, while its entities still load on the IO worker, and `LevelChunk.isTicking`, which every block entity's tick asks, waits for them. On a busy runner (481 ms for the 125 ticks) the Anchor's block entity never ticked past its grace. The same seed replayed here was green (2690 of 2690): a race with real time, not an order.
+
+- `TestAreas.whenBlocksTick` (new): runs the body once `PlotTicks.ticks` says the spot's block entities tick, paced in real time, however long (the test's timeout ends it). `inLoadedArea` and `inEntityTickingArea` run it before every body.
+- `tools/gametest.sh --entity-delay N` (`-PgametestEntityDelay`, `GameTestFilter.entityDelay`, `GameTestPlotDelayMixin`): a world chunk's block entities do not tick for N ticks after first asked, so a test that does not wait fails every time. Listed in `docs/debug-commands.md`; `docs/testing.md` says why.
+- `anAnchorLoadedBeforeItsStationWaitsForIt`'s failure now says when the Anchor loaded and last ticked (`setDownFacts`).
+- Tests: at `--entity-delay 150` the Anchor test fails without the wait and passes with it (fault 1 of 1 caught); the property is read by the same parse as `--chunk-delay` (`GameTestFilterTest`).
+
+Not seen in a client: test harness only.
+
+## 2026-12-21: A body held still stands on its idle's first frame (`look-arena-drone-still`)
+- **The look check:** `scene:arena-drone` was shot while the Drone's legs swung in their idle animation, so the picture was a frame earlier or later from run to run (0.117% and 0.135% of the sheet, over the 0.02% tolerance). It stopped two ships that had changed nothing near it (`first-fall`, `replicator-tanks`). A new client debug command, `/vrphoto still true|false` (`BodyRenderer.setStill`), holds every body still, and `tools/client-test/look-regress.sh` uses it for its two body scenes.
+- **The assembly view:** pressing Exploded on a Mech showed a thruster's flame beside its torso and a hammer by its right hand. The spread stopped every animation, and the Mech's animations are what fold those two away. A spread body now stands on its idle's first frame too, so neither shows.
+- **How a body is held:** the idle animation at speed 0 once it has eased in (`BodyAnimatable.play`), and eased back in when let go. A rig with no idle animation (the Shuttle) stops as before.
+- Removes the known issue `look-arena-drone-idle-swing`.
+- Looks changed: scene:arena-drone, scene:arena-mech
+- **Tests:** the two body scenes shot from two fresh clients are the same picture at tolerance 0 (`look-regress.sh record`, then `check --tolerance 0`). No unit test or GameTest covers the change: it is client drawing, and the two scenes are its check from now on.
+- Client look: a Mech in the assembly view, together, spread and together again, on `main` and with the fix (2026-12-21). On `main` the spread shows the flame and the hammer; with the fix it shows neither, and the body closes up as before.
+
+## 2026-12-21: The Electrolyzer and the Spinner say why they stand still (`machine-says-stopped`)
+Found by reading the code in the known-issues sweep.
+
+- An Electrolyzer stops once either gas tank is full, so one whose oxygen is piped away and whose hydrogen is not stands still for good. Its goggles and Jade said only "Progress: 0%" and the tanks' numbers. They now say in gold what stops it: "Stopped: its hydrogen is full, pipe some out" (or its oxygen), "Idle: it needs more water", "Idle: its shaft is too slow, it needs 16 RPM", or switched off in the settings.
+- The Spinner the same: too slow a shaft, no High-Purity Graphite, or "Stopped: its output is full, take the thread out".
+- Each machine's tick and its goggles ask one method (`stopped()`), so the line cannot drift from the rule. When they run is as before.
+- Docs: `docs/design/machines-and-materials.md`, "Goggle tooltips".
+- Tests: `MachineGameTests` (`electrolyzerSplitsWaterIntoGases`, `electrolyzerStopsWhenOutputsAreFullOrSwitchedOff`, `spinnerSpinsGraphiteIntoThread`, `spinnerWaitsWhenItsOutputIsFull`) read the line in each state, and none while the machine works.
+- A row on the Running page (decided alone, yours to undo): `n1221l-da-machine-says-stopped`.
+
+Not seen in a client: the tests read each line; they show where the machines' other goggle lines already do.
+
+## 2026-12-21: A Mag Clamp says its state on the goggles (`mag-clamp-goggles`)
+Found by reading the code in the known-issues sweep.
+
+- A Mag Clamp that pulled nothing told why only to a right-click, for a moment. Engineer's Goggles showed nothing over it, and Jade only its energy.
+- The goggles now say what the click says (off, locked on, pulling, not enough energy, nothing in front of its face and so on), in gold when something is wrong, and its power under it. Jade shows the same line. A stalled pull has a shorter line there: "The pull brings it no closer: turn it off and on".
+- The client is sent the status and the power once a second at most, and only when they have changed. The status is not saved, as before.
+- What a clamp does, and what a click says, are as before.
+- Docs: `docs/design/ships-and-stations.md`, the Mag Clamp.
+- Test: `MagClampGameTests.aMagClampWithoutEnergyPullsNothing` loads what a client is sent and reads its lines.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-mag-clamp-goggles`.
+
+Not seen in a client: the test reads the lines; they show where every other block's goggle lines do.
+
+## 2026-12-21: A Mag Clamp turned off says it is off after a loss (`mag-clamp-lost-off`)
+Found by reading the code in the known-issues sweep.
+
+- A Mag Clamp whose vessel was removed for good says "The clamp lost what it held." until it finds something or is turned off, by its own comment. Turned off, it went on saying it. It now reads off (a computer's `getStatus`: `idle`), as after any other trouble.
+- Test: `MagClampGameTests.aMagClampLetsAShipRemovedForGoodGoAsLost` turns the clamp off after the loss.
+
+Not seen in a client: the test reads the status, whose lines are as before.
+
+## 2026-12-21: A Mag Clamp set down in the world lets its vessel go (`mag-clamp-set-down`)
+Found by reading the code in the known-issues sweep.
+
+- A vessel set down in the world (a Station Anchor's station, Aeronautics' disassembly) copies its blocks' data. A Mag Clamp that was on and holding another vessel then stood in the world, still "Locked on." with no joint, waiting for a vessel it was no longer part of. Until it was turned off, the vessel it had held also still counted as held, so its own jump was refused.
+- It now lets that vessel go as lost and says "The clamp must be built into a vessel or station.", as the Asteroid Tug has done since 2026-11-30 (`tug-set-down-lets-go`).
+- A clamp aboard a vessel still waits for a held vessel that is not loaded.
+- Docs: `docs/design/ships-and-stations.md`, the Mag Clamp.
+- Test: `MagClampGameTests.aMagClampSetDownInTheWorldLetsItsShipGo`.
+- A bug fix, so no row.
+
+Not seen in a client: the line it says is the one a click on a clamp in the world already gives.
+
+## 2026-12-21: A mend short of dust names the dust (`mend-names-dust`)
+- The Nanite Swarm and the Repair Arm said "Not enough dust to mend it."; they now name every kind that is short ("Not enough Metallic, Silicate dust to mend it."), worked out as the Replicator's detail box does (`replicator/WhyNot.shortOf`). Fixes the known issue `mend-dust-no-kind`.
+- Test: the Swarm's mend GameTest in `BlockWearGameTests` reads the line with Metallic alone short and with Silicate alone short. Faults: `mend-names-dust.txt`.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-mend-names-dust`.
+- Known issues: none.
+- Not seen in a client: one line on the action bar, read by the test.
+
+## 2026-12-21: The swarm logs wait behind Earth and the Monolith (`objective-order`)
+- The owner's answer of 2026-12-21 (Running page row n1220d-objective-order, "Move the swarm logs later"): the 12-20 playthrough (items 87 and 101) found "A Hundred Sails 51/100" pinned as the objective from Dyson tier 2 through Earthfall and First Green, so it never pointed at the portal, the Spire or the Monolith. No code rule can tell it from the first truss (both a milestone, then a count).
+- `replicator/Milestones`: A Hundred Sails (`dyson_swarm_100`) from order 56 to 67 and Upkeep (`dyson_swarm_250`) from 62 to 68, after Standing (66) and before Restoration (70); Full Swarm stays at 104. Their criteria are unchanged, so nothing a save holds changes; their log entries now list after Standing. The generated milestone JSON by `runData`.
+- `docs/progression.md`: the swarm logs' row moves after Standing, as 7e, with its orders.
+- Tests: `DysonLaunchedCriterionTest.theThreeLogsAskForTheirCounts` pins the new orders (67, 68, 104) in the generated files; unit `ObjectivesTest.afterDysonTierTwoTheSwarmLogWaitsBehindEarthAndTheMonolith` (11 in the class, through `tools/heavy.sh`: it is not in fastTest). Faults (`tools/fault.py`): each order put back: 2 of 2 caught.
+- Not seen in a client: the pinned objective right after Dyson tier 2, to look at in a later client look.
+
+## Screens: one-of-a-kind, lines that count one thing say one (2026-12-21, one-of-a-kind)
+- Lines that could read "1 dishes" have a line for one: the Swarm Dish (a lone dish says no "shared among"), a Fabricator tree of one run, the Body tab's missing section, the Matter Extractor's waiting item, a section's row, a Monolith's villager, the kinds a Fabricator's storage leaves out, a Cargo Relay's last minute, a second in the narrator's recipe line and a vessel of one block under the goggles.
+- `src/test/resources/plural-lint-allowed.txt` has no "to fix" line left; three lines on it never count one, and say why.
+- Tests: `PluralLintTest.everyOneItemLineIsPickedSomewhere` (each one-item line is named in the code), `RecipeRowsTest`, and `twoDishesShareTheSwarmsPowerAndADarkOneTakesNone` reads both dish lines. Faults: `playthrough-1220/faults/one-of-a-kind.txt` (2).
+- Known issues: none.
+- Client look: a lone Swarm Dish used by hand reads "taking 0 FE a tick, holding 0 of 20000 FE", with no "shared among" (2026-12-21). The other lines were not looked at.
+
+## 2026-12-21: The pace estimator prices our fluids' buckets, and dust brought by drones (`pace-fluids`)
+- `tools/pace.py` priced a fluid in mB already but stopped at its bucket ("no recipe makes purified_water_bucket", playthrough item 100). A Spout now fills each of our fluids' buckets in it, from the fluids the recipes name.
+- `--drones N` adds a line: how long N helper drones take to bring all the dust, at the 3.5 a minute each measured on 2026-12-21, while the player does other things. The whole Climate Shield (4 pylons, 10,284 stones, 256 cells) is 75,056 dust: 44.7 h for 8 drones.
+- Tests: `tools/test_pace.py`. Faults: 3 of 3 caught (no bucket step; every fluid's bucket, ours or not; the drones' count left out).
+- Not seen in a client: a tool.
+
+## 2026-12-21: A Charging Pad says when it has too little power (`pad-no-power-line`)
+Found by reading the code in the known-issues sweep.
+
+- A pad with less than a second's power for a drone charges nothing, and said only "Charging 0 drones within 8 blocks" with a flat drone hovering beside it.
+- Its goggles and Jade now add in gold "Too little power to charge every drone in reach", and so does the line a right-click gives.
+- It is not said with no drone in reach, with every drone full, or for a drone another pad charges. What a pad charges and pays is as before.
+- Docs: `docs/design/plans.md`, "Done, Charging Pad".
+- Test: `HelperBatteryGameTests.aChargingPadChargesADroneAndPaysForIt` reads both lines on an empty pad, a charging one, and an empty one beside it.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-pad-no-power-line`.
+
+Not seen in a client: the test reads both lines; they show where the pad's other lines already do.
+
+## 2026-12-21: The crew keeps its spot when the portal lays a ship a quarter turn round (`portal-crew-spot`)
+- A ship through the Atmospheric Portal is laid down in quarter turns: its own nearest one and the one between the gates. The hull's blocks turned about the middle of the ship's centre block, but the crew's spots turned about that block's corner. So whenever there was a turn, everyone not at the Helm came out one block beside their place (1.4 blocks for a half turn), which could be inside a wall.
+- Both now turn about the same middle (`StationMath.rotatePoint`). A ship that crosses without a turn, and the pilot in the seat, were never off.
+- `ShipPortalGameTests.aShipThroughASideGateKeepsItsCrewsView` was meant to catch this, but measured the held body's spot from the gold block's corner, which moves with the turn in the same wrong way. It measures from the block's middle now.
+- Tests: that GameTest, and `StationMathTest.aPointTurnsWithTheBlocksRoundIt` (every quarter turn). Faults: `faults/portal-crew-spot.txt`, with the ship.
+- Known issues: none new. Not seen in a client: nothing drawn changed.
+
+## 2026-12-21: The Portal Igniter names the block inside a frame that keeps it from lighting (`portal-frame-blocker`)
+Found by reading the code in the known-issues sweep.
+
+- A whole portal frame with something inside said only "Something is inside the frame. Clear it to light the portal." A frame for a vessel can be 32 x 32 inside, and what is in the way may be as small as a torch.
+- It now says "Something is inside the frame: Torch, at 12 70 -34. Clear it to light the portal.", the lowest block inside.
+- Which frames light is as before.
+- Tests: `PortalShapeTest.aBlockedFrameNamesTheLowestBlockInside`; `PortalGameTests.aBrokenFrameDoesNotLight` reads the igniter's line.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-portal-frame-blocker`.
+
+Not seen in a client: the test reads the line; it shows on the action bar, where the shorter line already did.
+
+## 2026-12-21: Glue, item frames, armor stands and carts go through the portal with their ship (`portal-hung-entities`)
+- A ship crosses the Atmospheric Portal as a copy of its blocks. Its super glue was deleted with the old ship, so a bearing or piston started again on Earth let go of what was only glued on; item frames, paintings, armor stands and minecarts were left floating in the level it came from.
+- They are now picked up just before the old ship goes and set down in the new ship's plot, turned with the hull (`ship/AboardEntities`). Which ones: the types Sable keeps in a ship's plot (`#sable:retain_in_sub_level`), so a datapack can add to them, less contraptions (set down as blocks before the crossing) and seats. A cart keeps what it holds and who rides it, except players, who cross as crew.
+- A ship that could not be assembled on the far side has them set down round its loose blocks.
+- Fixes the known issue `portal-loses-hung-entities`.
+- Tests: `ShipPortalGameTests.glueFramesAndStandsAboardCrossWithTheShip` (through a gate that lays the hull a quarter turn round). Faults: `faults/portal-hung-entities.txt`, with the ship.
+- Not seen in a client: no words or drawing changed.
+- Left: a jump or a tug moves the ship itself, so nothing aboard is lost there.
+
+## 2026-12-21: A ship with another hull joined on is turned back by the portal whole (`portal-joined-parts`)
+- What a swivel bearing turns is a hull of its own in Sable, and so is whatever a rope, a spring or a docking connector ties on. The Atmospheric Portal took across only the ship's own blocks: the other hull stayed behind for good, and the bearing came through turning nothing.
+- The portal now asks Sable's chain of joined hulls, and turns such a ship back with a line of its own: "Let go of what a swivel bearing, rope, spring or docking connector joins to the vessel before it can cross." Nothing is taken apart. Our own clamps, tugs and bays were already checked (`Jumps.joined`).
+- A jump still moves such a ship and leaves the joined hull where it was: known issue `jump-leaves-joined-hulls`. Super glue is still lost in a crossing, and what hangs or stands on the ship stays behind: known issue `portal-loses-hung-entities`. Both found by reading Sable's and our code, not yet reproduced in a test.
+- Tests: `ShipPortalGameTests.aShipWithASwivelBearingsPartOnItIsTurnedBackWhole` (a real swivel bearing with its part turned; both hulls still here, nothing arrived). Faults: `faults/portal-joined-parts.txt`, with the ship.
+- Client look: the new line, put on the action bar by command, fits on one line at 1280 x 720 (2026-12-21). The turned-back ship itself was not watched in a client; the GameTest does it.
+
+## 2026-12-21: What a vessel's bearings and pistons move crosses the portal with it (`portal-moving-parts`)
+- A vessel through the Atmospheric Portal lost every block that a Create bearing, piston, pulley or gantry aboard was moving. Such blocks are an entity while they move, which Sable deletes with its vessel; the crossing copies blocks only.
+- Now they are set down as blocks of the vessel, at rest, before it crosses (`ship/MovingParts`), so they come through with it. The machine is told where it is one of Create's own kinds (Aeronautics' propeller bearings are bearings), so it is not left thinking it still turns something.
+- Set down they may reach past the hull, so the gate's fit is asked again: a vessel too big for the gate that way bumps with the usual line.
+- The pilot's line then says so: "The vessel came through the portal, its moving parts set down at rest."
+- A vessel turned back after the parts were set down (too big with them, or the far side blocked) keeps its blocks, at rest: its machines have to be started again.
+- Tests: `ShipPortalGameTests.whatABearingAboardTurnsCrossesWithTheShip` (a Mechanical Bearing and a Clockwork Bearing, each turning a block; both blocks come through and the bearing is at rest). Faults: `faults/portal-moving-parts.txt`, with the ship.
+- Client look: the new line, put on the action bar by command, fits on one line at 1280 x 720 (2026-12-21). The crossing itself was not watched in a client; the GameTest does it.
+
+## 2026-12-21: A portal ring lights at 3 wide and 5 high inside; older lit rings keep working (`portal-ring`)
+- The owner's answers of 2026-12-21 (rows n1220d-portal-mech-fit, n1221b-portal-ring-width, n1221b-portal-old-rings): a ring now lights only at least 3 wide and 5 high inside, so a walking Mech's feet clear the bottom frame (the 12-20 playthrough's Mech caught a 3-high ring). `PortalShape.MIN_SIZE` became `MIN_WIDTH` (3) and `MIN_HEIGHT` (5) for lighting (`PortalShape.lightable`, checked by `AtmosphericPortals.tryLight`; `problemAround` says TOO_SMALL under it), and `LIT_MIN_SIZE` (3), the least a ring is found at (`find`, `findAround`): a portal lit at 3 by 3 before today is still found from its panes, so it keeps working, and CC's `getPortal` still reports it. The Igniter used on such an old lit ring says it is too small and leaves it lit.
+- Player text: the Igniter's line is now "The frame is too small. It needs at least 3 wide and 5 high inside." and the Portal Frame's Replicator description says "at least 3 wide and 5 high inside". `docs/design/earth.md` says the rule.
+- Tests: unit `PortalShapeTest.aRingLightsOnlyAtThreeWideAndFiveHigh`, `aLitRingUnderTheLeastIsStillFound` (14 in the class); GameTest `PortalGameTests.aRingLightsAtFiveHighAndAnOldSmallerPortalStillWorks` (a 3 by 4 ring does not light and reads TOO_SMALL, a 3 by 5 lights, hand-set panes in a 3 by 3 ring are found); `CCPeripheralGameTests.theSpawnAndTravelBlocksArePeripherals` now builds its ring 3 by 5. Faults: 5 of 5 caught (the height least, the lit least, `lightable`'s height, `problemAround`'s least, `tryLight`'s check).
+- Not seen in a client: the Igniter's new line, to be seen with the first-arrival change's client look.
+
+## 2026-12-21: A print that runs out names the block it needs (`print-names-missing`)
+Found by reading the code in the known-issues sweep.
+
+- The Nanite Swarm printing a deployed schematic, or a Monolith's or pylon's ghost, stopped with "Nothing left to print with". A schematic can take dozens of kinds of block, and nothing said which one was missing.
+- It now says "Needs Iron Block in the offhand or pack to print on.", with the name of what the lowest unpaid cell in reach takes first. The words are those of the Swarm's refill of a ghost aboard a vessel.
+- What it prints, and in what order, is as before.
+- Tests: `SchematicPrintGameTests.theSwarmPrintsADeployedBlueprintFromTheBottomUp` and the Monolith's print test in `GhostPrintGameTests` read the line and the name in it.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-print-names-missing`.
+
+Not seen in a client: the tests read the line sent to the player; it shows in the action bar as the old one did.
+
+## 2026-12-21: A Shield Pylon answers a click with a Shield Cell it can't take (`pylon-cell-click`)
+Found by reading the code in the known-issues sweep.
+
+- A right-click with a Shield Cell in hand on a pylon that takes none (still a ghost, or with all its cells in) did nothing and said nothing. With all four pylons charged it did not raise the Shield either, until the cell was put away.
+- Such a click now counts as one with an empty hand: it says how the pylon stands, or raises the Shield. A cell the pylon wants goes in as before.
+- Test: `ClimateShieldGameTests.aPylonTakesItsCellsThroughAnyStone` clicks a pylon and its stone with a cell, short of cells and full.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-pylon-cell-click`.
+
+Not seen in a client: the test reads the line, which is the pylon's own readout, unchanged.
+
+## 2026-12-21: A Shield Pylon whose shaft is too slow says so (`pylon-too-slow`)
+Found by reading the code in the known-issues sweep.
+
+- A Shield Pylon charges only at `earth.pylonMinRpm` (64) or faster. One driven by a Quantum Receiver but geared down below that, which is what a player short of the Receiver's stress does, stood still at its charge, and its goggles and its right-click gave no reason.
+- Both now say in gold "too slow: it charges from 64 RPM up", with the setting's own number. Create's own lines show the speed.
+- When it charges is as before.
+- Docs: `docs/design/earth.md`, the pylon's lines.
+- Test: `ClimateShieldGameTests.onlyAReceiverChargesAPylon` reads both lines at the Receiver's speed and with the slowest speed raised over it.
+- A row on the Running page (decided alone, yours to undo): `n1221m-da-pylon-too-slow`.
+
+Not seen in a client: the test reads both lines; they show where the pylon's other lines already do.
+
+## 2026-12-21: A Relic Scanner says when a ping found nothing, or must wait (`relic-scan-says`)
+Found by reading the code in the known-issues sweep.
+
+- A ping costs 40 energy and starts a 60 second wait. With no wreck in reach it showed no mark and said nothing, and a press during the wait did nothing at all, so the scanner read as broken.
+- It now says "The ping found no wreck within 12000 blocks", or "Relic Scanner: ready again in 43 s". A ping that marks wrecks says nothing more, and without a scanner the key is silent, as before.
+- What a ping costs, its reach and its wait are as before.
+- Tests: `RelicScannerGameTests.aPingIsDear` reads the line of each press; the new `aPingThatFindsNothingSaysSo` pings from a level with no wrecks (Ruined Earth has its own).
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-relic-scan-says`.
+
+Not seen in a client: the tests read both lines; they show on the action bar, where the scanner's power line already does.
+
+## 2026-12-21: Another player's exhaust trail starts at its thrusters (`remote-exhaust-mounts`)
+- The trail of another player's body came from the body's middle, because the thruster mounts were read only from the local player's own model. `BoneProbe` now reads them from each other player's body too, as it is drawn and only while its thrusters are shown firing (`wantOthers`, set each tick by `RemoteExhaust`).
+- The points are kept from the place the body was drawn at, so they hold from any camera. A body out of view, or one that has just started to thrust, still puffs from its middle for want of points.
+- Client only: nothing new is sent or saved.
+- Removes the known issue `remote-thrust`.
+- Client look: two test clients, one watching the other fly up and forward (2026-12-21). A Drone's puffs leave in two columns under its rotors, a Mech's from its legs and its back.
+- Test: `BoneProbeTest.anotherPlayersPointsAreFromWhereItIsDrawnAndGoWithItsThrust`.
+
+## 2026-12-21: The Replicator pays from Dust Tanks aboard ships (`replicator-ship-tanks`)
+The owner's Build it of 2026-12-21 on `n1221f-idea-replicator-ship-tanks`: tanks aboard a ship the body stands on (or any ship nearby) pay too. Built on `replicator-tanks`.
+
+- Closes: n1221f-idea-replicator-ship-tanks
+- `replicator/NearbyDust.around` also asks Sable for the ships whose bounds reach within `replicator.tankRange` of the body, and reads each one's loaded plot chunks near where the body is in the ship's own coordinates. A store there counts by where its middle is in the world now (through the ship's pose), so a turned or moving ship's tanks are judged by the same 8 blocks; all stores, in the world and aboard, are taken nearest first.
+- `NearbyDust.Store` gains `world`, the store's place in the world (its block position stays the plot's for a ship).
+- Both sides: the server pays from them and the screen counts them, from the client's copy of the ship.
+- Docs: `docs/design/replicator-and-tools.md`.
+- Tests: unit `NearbyDustTest` (3: which plot chunks are looked in); GameTest `ReplicatorTankGameTests.aTankAboardAShipPaysByWhereItIsInTheWorld` (a deck turned a quarter round, the near tank pays, the one 10 blocks off does not).
+- Faults (`tools/fault.py`): 4 of 4 caught: ships never read (the GameTest), a store aboard judged by its plot position (the far tank paid), no range check aboard (the far tank paid), the nearest point of a plot chunk taken as its middle (`NearbyDustTest`, 2 failed).
+
+Not seen in a client: no new text or layout; the screen counts more tanks.
+
+## 2026-12-21: The Replicator pays from Dust Tanks nearby (`replicator-tanks`)
+The owner's answer of 2026-12-21 (`n1221b-tank-to-replicator`): "Your Replicator pays from Dust Tanks within 8 b, after your own store."
+
+- Looks changed: scene:arena-drone (not this change: the Drone body's legs a frame further on in their idle swing, 0.117% of the sheet along the model's edges, as in `first-fall`; known issue `look-arena-drone-idle-swing` filed for a root-cause fix)
+- `replicator/NearbyDust` finds every dust store block (`DustSources.BLOCK`: a Dust Tank, a Matter Extractor's store, an addon's) within the new config `replicator.tankRange` (8 blocks, 0 turns it off) of the body, nearest first, reading loaded chunks only.
+- `replicator/TankShares` (pure): the pool a price is chosen from (body and stores together) and the split: the body pays each kind up to what it holds, then the stores in order.
+- `Replicator.queue` chooses the price from the pool and pays the split (each store's share checked with `simulate` first, so nothing is taken when one would refuse). Blueprints pay the same way.
+- A cancel refunds into the body as before; what the body has no room for goes back whole, each kind, into the nearest store that takes it.
+- The Replicator screen counts the same stores (once a tick, from the client's copy of each tank), so Replicate is offered, and the cost lines read, by body and tanks together.
+- Docs: `docs/design/replicator-and-tools.md`.
+- Tests: unit `TankSharesTest` (3); GameTests `ReplicatorTankGameTests.theReplicatorPaysFromItsOwnStoreFirstThenTheNearestTankAndACancelFillsItBack`, `aTankOutOfRangePaysNothing`.
+
+Client look: (2026-12-21, test client, the `first_dust` milestone granted, body at 0 of every kind) with no tank near, the Replicator's Body Blueprint read "Needs more: 2 Metallic, 3 Silicate." and Replicate was greyed; with a Dust Tank holding 40 Metallic and 40 Silicate beside the body, the same row showed both costs as affordable, the "Needs more" line was gone and Replicate was lit.
+
+## A discovery's rock that is mined away leaves no saved row (rocks-gone-for-good, 2026-12-21)
+- A comet's head or a shower's rock removed for good during its run (mined away, or by a command) was taken for one Sable had put away with its chunk, so the run's end saved a row that nothing could ever finish. Now Sable's own word that a ship is gone for good (`RockBodies.init`) is kept in the level's discovery clock for the session, and the run's end keeps no row for such a rock.
+- Not covered: a world closed between the rock's end and its run's end still keeps one row, which does nothing (at most 1024 are kept). Rows saved before this stay until newer ones push them out.
+- The known issue `rock-orphans-saved` is closed.
+- GameTest: `RockOrphanGameTests.aHeadMinedAwayDuringItsRunLeavesNoRow`. It ends the run on the tick the head is mined away and again once Sable has let it go: Sable marks an emptied body removed at once but tells its observers a tick later, and the first draft missed a run ending in between. Faults: the clock forgets what Sable removed, the run's end ignores a body marked removed; caught (2 of 2, in the ship that merged this).
+- Not seen in a client: only a saved row changes.
+
+## 2026-12-21: A block the Swarm prints or puts back counts once (`schematic-counts-once`)
+Found by reading the code in the known-issues sweep.
+
+- Each block the Nanite Swarm printed from a deployed Create schematic counted as two blocks placed, toward the milestones that ask for blocks placed: once by the place event the print fires, and once more by the print itself. It counts once now, as a block placed by hand or by the Swarm's other ways does.
+- A block the Swarm put back in a ghost aboard a vessel (`blockwear/SwarmRefill`) counted twice in the same way, and counts once now.
+- A block an addon's listener stops is still not printed or paid for.
+- Test: `SchematicPrintGameTests.theSwarmPrintsADeployedBlueprintFromTheBottomUp` reads the count after the first use, and `BlockWearGameTests.theSwarmPutsTwoGhostsInReachBackAUse` after the first block put back.
+- A bug fix, so no row.
+
+Not seen in a client: nothing drawn or said changes.
+
+## 2026-12-21: Scrap says which dust has no room (`scrap-no-room`)
+Found by reading the code in the known-issues sweep.
+
+- A piece of Scrap from a wreck is worth Metallic and Carbon dust, and is broken down only when all of it fits. With either one full, a right-click did nothing and said nothing.
+- It now says on the action bar "No room for its Carbon dust: spend some, or store it in a Dust Tank.", naming the first dust that has no room. What it breaks down is unchanged.
+- Docs: `docs/design/relics.md`.
+- Test: `RelicSalvageGameTests.scrapBreaksDownUntilThereIsNoRoom` reads the line with Metallic full and with Carbon full.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-scrap-no-room`.
+
+Not seen in a client: the test reads the line; it shows where every other action bar line does.
+
+## Tools: section-bodies, Mission Control places the words merges open with (2026-12-21, section-bodies)
+- "Bodies", "Repair Bay", "Cargo Railgun", "Backup Cores" and "Discovery" at the start of a merge title name a section now, and "Camera", "Client" and "Multiplayer" are known title openings, so `tools/ship.sh` stops warning about them. Of the last 300 merges two change section: two about comets, now under World.
+- Tests: `test_mission_sections.test_the_words_the_12_21_merges_opened_with_are_placed`, seen to fail on the old map.
+- Known issues: none.
+- Not seen in a client: a tool.
+
+## 2026-12-21: A Vessel Sensor shows its power (`sensor-says-power`)
+Found by reading the code in the known-issues sweep.
+
+- A Vessel Sensor runs on Forge Energy, a little per scan, and showed nothing of it: no goggle line, and Jade had no line on what a scan takes. A player whose program was refused, or whose Holo Projector showed no contacts, could learn why only from the program's error.
+- Engineer's Goggles now show what it holds and "A scan takes 200 FE" (the setting's own number), or in gold "Too little power: a scan takes 200 FE". Jade shows the scan line under its own energy bar.
+- It has a ticker now, only for this: once a second it sends the client what it holds, and only when that has changed.
+- What a scan takes, and when one is refused, are as before.
+- Docs: `docs/design/ships-and-stations.md`, the vessel sensor.
+- Test: `CCVesselSensorGameTests.aVesselSensorNeedsPowerForEachScan` reads both lines and what a client is sent.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-sensor-says-power`.
+
+Not seen in a client: the test reads both lines; they show where every other block's goggle lines do.
+
+## 2026-12-21: A Spire says where its frame has a gap, or what is in its way (`spire-frame-gap`)
+Found by reading the code in the known-issues sweep.
+
+- A Spire tower's frame is 47 blocks. One missing gave only what the frame is, and a block inside it only "Something is inside the tower's frame."
+- It now says "The frame is incomplete: one frame block is missing, at 12 70 -34.", or how many and the one nearest the player, as the launch ring does; and "Something is inside the tower's frame: Stone, at 12 71 -30.", the block nearest the player. With more than half of the frame missing the line says what the frame is, as before.
+- What assembles, and the CC `assemble()` answers, are as before.
+- Tests: `SpireTowerGameTests.aGapOrAnObstacleRefusesAssembly` reads each line.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-spire-frame-gap`.
+
+Not seen in a client: the test reads each line; they show on the action bar, where the shorter lines already did.
+
+## 2026-12-21: A Spire's charge says why it stands still (`spire-stalled-charge`)
+Found by reading the code in the known-issues sweep.
+
+- A Terraforming Spire whose shaft slowed or stopped during the charge kept saying "Charging for a Genesis Pulse: 40%" on the goggles, with no reason for the number standing still. It now says "Charge stopped at 40%: the shaft is too slow", in gold.
+- Using a Spire that was only charging said "A Genesis Pulse is already sweeping out from this Spire." It now says how far the charge is, that the slow shaft holds it, or that it waits for another Spire's pulse.
+- `Start.BUSY` and the CC peripheral's answers are as before.
+- Tests: `SpireCostGameTests.theChargeNeedsRotationAndPaysWhenItEnds` reads both lines with the shaft turning and still; the two-tower test reads them while the charge waits.
+- A row on the Running page (decided alone, yours to undo): `n1221l-da-spire-stalled-charge`.
+
+Not seen in a client: the tests read the lines' keys and numbers; both show where the Spire's other lines already do.
+
+## 2026-12-21: A Station Core keeps its station loaded (`station-chunks`)
+The owner's answer of 2026-12-21 (`n1221b-away-loading`): "A Station Core keeps its chunk and its drones' collect points loaded", with a config cap. This is the first part: the core's own chunk and ship.
+
+- `station/StationChunks`: a NeoForge `TicketController` (`void_reclaimer:station`, registered on the mod bus). Every 100 ticks (spread by the core's place) a Station Core forces the world chunk it stands in, ticking, owned by its station id; aboard a ship it also holds the ship with Sable's ticket (`ShipTickets.hold`), which Sable saves. A station that moves takes its chunk ticket with it.
+- New config `station.loadedChunks` (9; 0 = none, the old behaviour). This PR keeps one chunk at any number above 0, and the comment says so; the collect points, which the cap is for, come next.
+- Let go: breaking the core releases its tickets at once (`StationCoreBlock.onRemove`). NeoForge saves the tickets, so a station is loaded again after a restart; a held station id that no loaded Station Core has for three checks in a row (300 ticks) is let go too, counted per level, so a station that crossed to Earth (its old ship removed with no `onRemove`) lets its deep-space chunk go.
+- A core carried to another ship without its old ship being told (a split taking the heart's piece, a Docking Clamp letting a visitor go, a contraption) left Sable's hold on the old ship for good: each core's look now lets go of every hold its id has on a ship but its own (`ShipTickets.releaseElsewhere`), and the sweep and a break let go of all of them. Found by the review.
+- `debug stations` adds "keeps N chunks loaded" to a core's row.
+- Docs: `docs/design/ships-and-stations.md` (the Station Core), `docs/debug-commands.md`.
+- Tests: GameTests `StationChunksGameTests.aStationCoreKeepsItsChunkLoadedUntilItIsBroken` (the core's own tick holds the chunk, still after the sweep), `aHeldStationWithNoCoreIsLetGo`; aero `StationChunksShipGameTests.aCoreAboardHoldsItsOwnShipAndLetsGoOfOneItLeft`.
+- Review ideas for the owner: a read-only `debug tickets` command listing every saved `void_reclaimer:station` chunk ticket and every Sable hold with its holder, and whether a loaded core, relay or seat still owns it (on the page as `n1221f-idea-debug-tickets`). Not built: two cores with one id in a level (an old copy) take turns holding, one stays loaded; nothing leaks.
+
+Not seen in a client: no new text a player reads but the debug line.
+
+## 2026-12-21: a drone's point aboard a ship is held where the ship is (`station-drones-plot-point`)
+A fix found in review of `station-drones` (its known issue `station-drones-plot-point`): a miner whose mine point is aboard a ship (a rock fragment from `asteroid/Fracture`) made its Cored station force the point's chunk in Sable's plot area, straight from the block position: the fragment was not held, so the miner's real work place was not kept, a cap slot was spent, and a forced plot chunk outside Sable's own holders could load a stored ship's plot.
+
+- `StationChunks`: a collect or mine point is held by the chunk its block is in, in the world (`Ships.worldCentre`): aboard a ship, the chunk the ship is in now; a point whose ship is not loaded, or gone, holds no chunk, and its drone costs its own chunk alone.
+- Docs: `docs/design/ships-and-stations.md` (Station Core).
+- Tests: GameTest `StationDronesGameTests.aDronesPointAboardAShipIsHeldWhereTheShipIsInTheWorld` (a drone whose collect point, standing in for a mine point, is on a deck a chunk off: the station holds its own chunk and the deck's chunk in the world, no plot chunk).
+- Faults (`tools/fault.py`): 1 of 1 caught: the point's chunk taken from its plot position, not the ship's place in the world (the station held a plot chunk millions of blocks off).
+
+Not seen in a client: nothing a player reads changed.
+
+Known issues: `station-drones-plot-point` fixed (deleted); `station-drones-reused-plot` filed (a gone ship's plot given to another ship).
+
+## 2026-12-21: A restart test for a station's drones (`station-drones-restart`)
+- An away farm that stopped after the world was closed and opened again would strand an endgame, and no test covered it. The client run of 2026-12-21 showed it works (`endgame-run-1221`); this keeps it so.
+- Tests: the restart pair `aStationsDroneWorksOnAfterARestart` (`StationDronesGameTests`). A Station Core's tank drone is at its collect point four chunks off, the test lets go of its own chunks and the server stops cleanly; in the next one, with nobody near, the core's chunk is loaded, the core holds the point's chunk too, and the drone ticks. In `tools/restart-batch.txt` and the CI's restart list. Fault: the saved tickets let go as the level loads; caught (1 of 1, in the ship that merged this).
+- Not seen in a client: a test only.
+
+## 2026-12-21: A Station Core holds no chunk for a drone's gone ship (`station-drones-reused-plot`)
+- Fixes the known issue `station-drones-reused-plot`: Sable gives a gone ship's plot to the next ship. A drone never works on that new ship, but its Station Core placed the drone's collect or mine point by the plot alone and held the chunk the new ship was in: one chunk of the station's cap, on a stranger.
+- `StationChunks` reads a loaded drone's links with the ship each was made on (`HelperDrone.linksWithShips`, what its item already carries): a point whose plot now holds another ship holds no chunk, as one whose ship is gone. A source or destination on a reused plot no longer counts as at the new ship's station either.
+- Not covered: a drone that is not loaded has no ship ids in its index row, so it is still placed by the plot until it loads. A drone the core keeps is loaded, and keeping the ids in the row would change saved data.
+- Tests: `StationDronesGameTests.aDronesPointAboardAShipIsHeldWhereTheShipIsInTheWorld` also links a drone to the same point on a ship that is gone: the core holds its own chunk alone. Faults: the point placed by its plot alone, the drone's own ships not asked; caught (2 of 2, in the ship that merged this).
+- Not seen in a client: nothing a player reads changed.
+
+## 2026-12-21: a Station Core's kept drones stay kept (`station-drones-steady`)
+A fix found in review of `station-drones` (its known issue `station-drones-cap-churn`): a core with more drones than its cap fits ranked them by where they were at each look, so a drone left out that drifted into the next chunk was the nearest at the next look and pushed out the farthest working drone, whose chunks were let go mid-route; with five tank drones parked at a cap of 9 that swapped a drone every 100 ticks, each swap loading two far chunks at once.
+
+- `KeptDrones.choose(drones, cap, keptBefore)`: the drones the last look kept come first, while they still fit, then the nearest (ties by id). A smaller cap still keeps the nearer of the kept; room left goes to the nearest of the rest. `StationChunks.tickCore` passes the last plan's drones.
+- Docs: `docs/design/ships-and-stations.md` (Station Core).
+- Tests: unit `KeptDronesTest.aDroneKeptAtTheLastLookStaysKeptWhenOneLeftOutDriftsCloser`; GameTest `StationDronesGameTests` (the cap test: the miner left out is moved beside the core and the tank drone kept before stays kept).
+
+- Faults: 2 of 2 caught (nearest first again, unit; a core that keeps no drones, GameTest).
+
+Not seen in a client: nothing a player reads changed.
+
+Known issues: `station-drones-cap-churn` fixed (deleted).
+
+## 2026-12-21: A Station Core keeps its drones working (`station-drones`)
+The owner's answer of 2026-12-21 (`n1221b-away-loading`, the cap `n1221f-station-chunks-cap`: 9): a Station Core keeps loaded "its chunk, its tank drones' collect points, and a ferry flying between two Cored stations (its own chunk)", within `station.loadedChunks`; and, the owner's answer of 2026-12-21 on `n1221h-station-drones-which`, "Miners too: their mine point and the chunk they are in". The second part, after `station-chunks`.
+
+- `station/KeptDrones` (pure): which drones are the station's (`atStation`: the destination aboard the core's ship, or for a core in the world a world block in its chunk), what each costs (`cost`: a tank drone, one with a collect point, 2 chunks, its collect point's and its own; a miner 2, its mine point's and its own; a ferry whose source is at a Cored station, this one or another, 1, its own), `choose` (nearest first, ties by id, while the drones' chunks and the core's fit in the cap; each drone counted apart, so the cap holds even when drones that shared a chunk part) and `chunks`.
+- `station/StationChunks`: each core's look reads the saved drone index (`DroneIndex`), so a drone already stopped in an unloaded chunk is woken; a loaded drone is taken where it is, an unloaded one where the index last saw it. Its plan (kept drones) is held per station; a kept drone's chunk follows it the tick it flies into the next one (`EntityEvent.EnteringSection`), so it never stops at the edge of the held chunks. `keptDrones(level, station)` reads it. Plans go with a release, the sweep and the server's stop. Whether a source is Cored is read from the loaded station hearts; `Ships.idAt` reads Sable's plot map, no chunk.
+- `debug stations`: "keeps 5 chunks loaded for itself and 2 drones".
+- Config: `station.loadedChunks`' comment says what the cap counts now (runData).
+- Docs: `docs/design/ships-and-stations.md` (the Station Core), `docs/debug-commands.md`.
+- Tests: unit `KeptDronesTest` (5); GameTests `StationDronesGameTests.aCoresTankDroneIsKeptLoadedChunkByChunkAsItFliesToItsCollectPoint` (a tank drone flies 72 blocks out of every chunk the test holds, never more than 2 ticks out of its core's chunks, within the cap), `aCoreKeepsItsTankDronesMinersAndFerriesFromCoredStationsNearestFirstWithinItsCap` (kept: a tank drone, a miner and a ferry from another Cored station; not: a ferry from no core, a ferry bound for the other station; caps 9, 5, 3, 2 and 1).
+
+Not seen in a client: no new text a player reads but the debug line.
+
+The owner answered `n1221h-station-drones-which` on 2026-12-21: as built, and miners too (built here).
+
+Known issues (found in review, `docs/known-issues/`): `station-drones-cap-churn` (more drones than the cap fits swap every look, freezing one mid-route; the next PR), `station-drones-plot-point` (a mine point aboard a ship forces a plot chunk).
+
+## 2026-12-21: A storm on ruined Earth leaves a body on foot alone (`storm-leaves-walkers`)
+- Fixes `walking-mech-drifts` (survival playthrough of 2026-12-20, items 96 and 97): a Mech on foot on ruined Earth slid at 0.6 to 0.9 b/s with no key held, one way for minutes, until a block stopped it, and its clicks missed.
+- **Cause:** the storm of the required addon Create: Advanced Electricity ("stormy"). While one blows, its client pushes the player along its wind every tick, wherever the eyes see the sky: at full strength on the ground, at 0.35 of it in the air. With vanilla's ground friction that comes to about 0.7 b/s. The server never sees a push, so its own speed for the body read zero, as the issue noted. `no-storm-in-space` (2026-11-27) had turned the same push off in deep space.
+- **Fix:** on ruined Earth the push reaches only a body flying on its thrusters (`StormInSpace.pushes`, `mixin/StormInSpaceMixin` at the addon's `StormClient.push`), as our own Earth wind does: `docs/design/earth.md` says Earth's weather moves nothing grounded. Its gusts and wind sound stay, and other dimensions are the addon's.
+- Tests: `StormInSpaceTest` (who is pushed where; the addon still has the method the mixin hooks). Fault: 1 of 1 caught.
+- Client look: on ruined Earth at 381.5 66 386.5, a Mech on foot in survival, no key held, `/weather stormy`: without the fix it slid 4.1 blocks due north within ten seconds until a block stopped it (`build/client-shots/storm-walk-unfixed.png`); with it, it stood on the same spot for 20 s of storm (`storm-walk-fixed.png`). In calm weather it stood still both times.
+
+## 2026-12-21: A surfacing wreck finds room beside a rock (`surfacing-finds-room`)
+- A wreck surfacing builds its wreck at its cloud's centre, and only when every block of it lands on air. That spot never moves, and rocks stand in clouds, so with one rock there the cloud thinned and the Relic Scanner heard a wreck for half an hour, and none ever came. Found by reading the code, not seen in a game.
+- It now tries other places as well, nearest first and one a second: the spot, then a quarter, a half and three quarters of the radius off along each axis (24, 48 and 72 blocks), all where the cloud thins. The mark and the scanner follow the wreck once it is built, as before. A place whose chunks are not loaded yet is not counted as blocked. How many were blocked is kept with the run (`blocked` in its state; an older save reads 0).
+- Tests: GameTest `WreckSurfacingGameTests.aWreckSurfacesBesideTheRockInItsPlace`; unit test `WreckSurfacingsTest.aBlockedWreckHasOtherPlacesNearestFirstAllWhereTheCloudThins`. Faults: `surfacing-finds-room.txt`.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-surfacing-finds-room`.
+- Known issues: none.
+- Not seen in a client: the wreck looks as it did, only its place can differ.
+
+## 2026-12-21: A recall says when the anchor's ship is away (`tether-ship-away`)
+Found by reading the code in the known-issues sweep.
+
+- With the Tether Anchor built into a ship that has unloaded behind the player, holding the recall key said "Tether anchor is out of reach in another dimension.", though the ship was in the same one. It now says "Tether anchor is out of reach: its vessel is too far away, or gone."
+- What a recall reaches is unchanged: a ship that is loaded, as before.
+- Docs: `docs/design/replicator-and-tools.md`, the Tether Anchor.
+- Test: `ShipTetherGameTests.aTetherAnchorAboardAShipRecallsToTheShip` reads the reason for an anchor on a loaded ship, in a plot with no ship, and in another dimension.
+- A row on the Running page (decided alone, yours to undo): `n1221l-da-tether-ship-away`.
+
+Not seen in a client: the test reads which line is chosen; it shows on the action bar as the other tether lines do.
+
+## 2026-12-21: `debug tickets` names the drones a Station Core leaves out (`tickets-drones`)
+- Under each station with helper drones, `debug tickets` now says how many its core keeps working and which did not fit under the cap at the core's last look: "keeps 4 of 8 drones working, cap 9 (station.loadedChunks); left out: 573df20d (needs 2 chunks), ...". The ids are the ones `debug drones` prints.
+- Why: in the endgame farm of 2026-12-21, 8 drones at 8 separate points brought under half of what the same 8 brought from one point, and only reading the chunks by hand showed that 4 had been left out.
+- `StationChunks.leftOut(level, station)` holds the last look's answer. Read only: which drones are kept, and the chunks held, are as before.
+- Tests: `StationDronesGameTests.aCoreKeepsItsTankDronesMinersAndFerriesFromCoredStationsNearestFirstWithinItsCap` reads the line with every drone kept and with two left out. Faults: no drone ever named as left out, every working drone named as left out; caught (2 of 2, in the ship that merged this).
+- Not seen in a client: a debug line, read by the GameTest word for word.
+
+## 2026-12-21: The Tractor Beam says when it has no power (`tractor-no-power`)
+Found by reading the code in the known-issues sweep.
+
+- A use of the Tractor Beam on a vessel with the body out of power did nothing and said nothing. The Repair Arm and the Nanite Swarm say so.
+- It now says "Tractor Beam: no power." on the action bar when a vessel is ahead. What it tugs, and what a tug costs, are unchanged.
+- Test: `AeronauticsGameTests.aTractorBeamTugsASmallShip` tugs with no power first and reads the line.
+- A row on the Running page (decided alone, yours to undo): `n1221n-da-tractor-no-power`.
+
+Not seen in a client: the test reads the line; it shows where every other action bar line does.
+
+## Remote control: wreck-left-line, a wreck says which items wait for a mod (2026-12-21, wreck-left-line)
+- Salvaging a wreck leaves items from a mod that isn't loaded, so they are there when it comes back. The line counted them with those that did not fit ("Salvaged 2 stacks; 1 more will not fit"), so a player made room and nothing changed. It now says "Salvaged 2 stacks; left, as their mod isn't loaded: 1", or both counts when some did not fit too (`link/Wrecks.leftLine`).
+- Tests: `aWreckKeepsAGoneModsParts` reads the line with room to spare and with none. Faults: `playthrough-1220/faults/wreck-left-line.txt` (2).
+- Known issues: none.
+- Client look: a wreck holding two sticks and an item of a gone mod, salvaged with room to spare (2026-12-21): "Salvaged 1 stack; left, as their mod isn't loaded: 1".
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

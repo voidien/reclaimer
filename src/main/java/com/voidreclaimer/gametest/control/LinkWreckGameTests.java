@@ -214,12 +214,40 @@ public final class LinkWreckGameTests {
             stick.put("components", components);
             loot.add(stick);
             shell.setItems(loot);
+            var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             shell.interact(player, InteractionHand.MAIN_HAND);
             helper.assertFalse(shell.isRemoved(), "the wreck went with the gone mod's things in it");
+            // There was room for everything, so the line does not say the four would not fit: no emptied slot would free them.
+            String line = lastLine(said);
+            helper.assertTrue(line.endsWith("; left, as their mod isn't loaded: 4") && !line.contains("fit"), "salvage with room to spare said: " + line);
             helper.assertTrue(gone(shell) == 3 && shell.items().size() == 4 && player.getInventory().countItem(net.minecraft.world.item.Items.STICK) == 0,
                     "salvage left " + shell.items());
+            // With no room for two more stacks either, it counts the two kinds apart.
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                player.getInventory().setItem(slot, new ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+            }
+            ListTag more = shell.items();
+            for (int i = 0; i < 2; i++) {
+                more.add(new ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE).save(player.registryAccess()));
+            }
+            shell.setItems(more);
+            shell.interact(player, InteractionHand.MAIN_HAND);
+            line = lastLine(said);
+            TestPlayers.stopRecording(player);
+            helper.assertTrue(line.equals("Salvaged 0 stacks; 2 more will not fit; left, as their mod isn't loaded: 4"), "salvage with no room said: " + line);
             finish(helper, player, shell);
         });
+    }
+
+    /** The last action-bar line in {@code said}, in English. */
+    private static String lastLine(List<? extends net.minecraft.network.protocol.Packet<?>> said) {
+        String last = "";
+        for (var packet : said) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay()) {
+                last = line.content().getString();
+            }
+        }
+        return last;
     }
 
     private static CompoundTag goneItem() {

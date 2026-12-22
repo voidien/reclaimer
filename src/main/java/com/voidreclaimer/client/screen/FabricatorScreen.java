@@ -1052,7 +1052,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.put").withColor(Kit.DIM));
             }
             if (storageSeen.truncated()) {
-                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.more", storageSeen.kinds() - storageSeen.entries().size()).withColor(Kit.CAUTION));
+                int more = storageSeen.kinds() - storageSeen.entries().size();
+                lines.add(Component.translatable(more == 1 ? "screen.void_reclaimer.fabricator.storage.more_one" : "screen.void_reclaimer.fabricator.storage.more", more).withColor(Kit.CAUTION));
             }
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
         }

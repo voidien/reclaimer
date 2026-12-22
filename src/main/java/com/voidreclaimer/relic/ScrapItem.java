@@ -1,12 +1,14 @@
 package com.voidreclaimer.relic;
 
 import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.registry.DescribedItem;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.salvage.Salvage;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -38,6 +40,7 @@ public class ScrapItem extends Item {
             return InteractionResultHolder.pass(stack);
         }
         if (player instanceof ServerPlayer server && breakDown(server, stack, value) == 0) {
+            sayNoRoom(server, value);
             return InteractionResultHolder.fail(stack);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -46,6 +49,15 @@ public class ScrapItem extends Item {
     /** Whether all of {@code value} fits, so none of it goes to waste. */
     private static boolean fits(DustData dust, DustCost value, float capacity) {
         return value.amounts().entrySet().stream().allMatch(entry -> dust.get(entry.getKey()) + entry.getValue() <= capacity);
+    }
+
+    /** Says on the action bar which dust has no room for one piece's worth: with one kind of it full, none of the piece is broken down. */
+    private static void sayNoRoom(ServerPlayer player, DustCost value) {
+        DustData dust = player.getData(ModAttachments.DUST);
+        float capacity = DustData.capacity(player);
+        value.amounts().entrySet().stream().filter(entry -> dust.get(entry.getKey()) + entry.getValue() > capacity).findFirst()
+                .ifPresent(entry -> player.displayClientMessage(Component.translatable("message.void_reclaimer.relic_scrap.no_room",
+                        DustKinds.name(player.registryAccess(), entry.getKey())).withStyle(ChatFormatting.GRAY), true));
     }
 
     /** Breaks down as much of {@code stack} as fits and says how much that was. */

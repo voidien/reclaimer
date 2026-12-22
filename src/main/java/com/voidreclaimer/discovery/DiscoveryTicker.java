@@ -83,7 +83,7 @@ public final class DiscoveryTicker {
                 continue;
             }
             Long next = clock.next.get(id);
-            if (next == null) {
+            if (DiscoverySchedule.replan(next, entry.everySeconds(), Config.DISCOVERY_RATE_SCALE.get())) {
                 clock.next.put(id, plan(level, entry, now));
                 clock.setDirty();
             } else if (DiscoverySchedule.due(next, now)) {

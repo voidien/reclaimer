@@ -14,8 +14,10 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.OrderedRegistry;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -24,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Other players' thrusters, as the server shows them ({@link ModAttachments#SHOWN_THRUST}, {@link com.voidreclaimer.flight.ShownThrust}):
- * their exhaust trail, from the middle of the body (the thruster mounts are only probed for the local player's own model), and their
+ * their exhaust trail, from the thrusters on their body ({@link BoneProbe#latestOf}; from its middle while it is not drawn), and their
  * thruster sound where they are. Called each client tick the game is not paused, from {@link ClientBodyController}.
  */
 public final class RemoteExhaust {
@@ -43,6 +45,7 @@ public final class RemoteExhaust {
         // another each tick would pile them up.
         SOUNDS.values().removeIf(RemoteThrusterSound::isStopped);
         boolean audible = audible(mc);
+        Set<Integer> firing = new HashSet<>();
         for (Player other : self.level().players()) {
             if (other == self || other.isRemoved()) {
                 continue;
@@ -51,6 +54,7 @@ public final class RemoteExhaust {
             if (!shown.isThrusting()) {
                 continue;
             }
+            firing.add(other.getId());
             trail(other, shown);
             if (audible && !SOUNDS.containsKey(other.getId())) {
                 RemoteThrusterSound sound = new RemoteThrusterSound(other, ModSounds.THRUSTER.get(),
@@ -59,11 +63,13 @@ public final class RemoteExhaust {
                 mc.getSoundManager().play(sound);
             }
         }
+        BoneProbe.wantOthers(firing);
     }
 
     /** Lets go of every sound kept: a new world, or none (the client left it). */
     public static void forget() {
         SOUNDS.clear();
+        BoneProbe.wantOthers(Set.of());
         soundsLevel = null;
     }
 
@@ -90,7 +96,10 @@ public final class RemoteExhaust {
         Vec3 exhaust = thrust.normalize().scale(-1);
         // Another player's speed on this client is its move since the last tick: its delta movement is not kept here.
         Vec3 moved = other.position().subtract(other.xo, other.yo, other.zo);
-        Vec3 origin = other.getBoundingBox().getCenter().add(exhaust.scale(0.6 * other.getScale()));
-        ClientBodyController.puff(other, trail, cosmetics.accent(), List.of(origin), moved.add(exhaust.scale(0.15)));
+        List<Vec3> origins = ThrusterExhaust.origins(BoneProbe.latestOf(other.getId()), other.position());
+        if (origins.isEmpty()) {
+            origins = List.of(other.getBoundingBox().getCenter().add(exhaust.scale(0.6 * other.getScale())));
+        }
+        ClientBodyController.puff(other, trail, cosmetics.accent(), origins, moved.add(exhaust.scale(0.15)));
     }
 }

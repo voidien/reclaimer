@@ -59,6 +59,11 @@ public final class BayHoldRules {
         return speed <= most;
     }
 
+    /** A speed as the bay's use line has it: "7", or "7.5" when it is no whole number. */
+    public static String speedWords(double speed) {
+        return String.format(java.util.Locale.ROOT, speed == Math.rint(speed) ? "%.0f" : "%.1f", speed);
+    }
+
     /**
      * Judges a bay with a formed frame from the vessels {@code inside} it wholly now and those it {@code letGo} before: exactly one inside is
      * held, unless it was let go and has not left since, or it is in {@code tooFast} (moving faster than a bay takes: not held until it

@@ -801,6 +801,11 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         return true;
     }
 
+    /** Whether a Charging Pad is charging this drone at game time {@code now}. */
+    boolean onPad(long now) {
+        return padUntil > now;
+    }
+
     /** What sunlight, a station (all of a Station Core's charging, half of it at an Anchor) and a Charging Pad give here, after any addon has had its say. */
     private float chargePerTick(ServerLevel server) {
         float sun = EnergyTicker.sunExposure(this, position());
@@ -1359,6 +1364,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             dropCarried();
             DroneIndex.forget(this);
             discard();
+            HelperDroneItem.takenBack(player);
             player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.picked_up"), true);
             return InteractionResult.CONSUME;
         }

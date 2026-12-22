@@ -71,7 +71,7 @@ public final class RecipeRows {
             for (Component part : cost) {
                 line.append(", ").append(part);
             }
-            line.append(", ").append(Component.translatable(TIME, seconds));
+            line.append(", ").append(Component.translatable(seconds == 1 ? TIME + "_one" : TIME, seconds));
         }
         return line.append(". ").append(Component.translatable(POSITION, index + 1, count));
     }

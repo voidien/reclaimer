@@ -161,9 +161,14 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         return charge() >= 1f;
     }
 
+    /** Whether it is raised and short of Shield Cells. */
+    public boolean wantsCells() {
+        return raised && cells < cellsNeeded();
+    }
+
     /** Puts one Shield Cell in, by hand. Whether it took it. */
     public boolean takeCell(ItemStack stack) {
-        if (!raised || cells >= cellsNeeded() || !stack.is(ModTags.SHIELD_CELLS)) {
+        if (!wantsCells() || !stack.is(ModTags.SHIELD_CELLS)) {
             return false;
         }
         cells++;
@@ -217,6 +222,11 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         return getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getAxis();
     }
 
+    /** Whether its shaft turns too slowly to charge it, by the rule {@link #chargeAt} goes by: a Receiver geared down for its stress. */
+    private boolean tooSlow() {
+        return !charged() && !MachineMath.runs(getSpeed(), Config.PYLON_MIN_RPM.get());
+    }
+
     /** What a right-click says. */
     public Component readout() {
         if (!raised) {
@@ -230,6 +240,10 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         if (!drivenByReceiver()) {
             return Component.translatable("message.void_reclaimer.pylon.no_receiver", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f),
                     Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.GOLD);
+        }
+        if (tooSlow()) {
+            return Component.translatable("message.void_reclaimer.pylon.slow", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f),
+                    Math.round(Math.abs(getSpeed())), Config.PYLON_MIN_RPM.get()).withStyle(ChatFormatting.GOLD);
         }
         return Component.translatable("message.void_reclaimer.pylon.state", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f), Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.AQUA);
     }
@@ -298,6 +312,8 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
             MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.no_shaft", Component.translatable("message.void_reclaimer.pylon.axis." + shaftAxis().getName()));
         } else if (!(level != null && level.isClientSide ? drivenSeen : drivenByReceiver())) {
             MachineGoggles.say(tooltip, ChatFormatting.GOLD, "pylon.no_receiver");
+        } else if (tooSlow()) {
+            MachineGoggles.say(tooltip, ChatFormatting.GOLD, "pylon.slow", Config.PYLON_MIN_RPM.get());
         }
     }
 
