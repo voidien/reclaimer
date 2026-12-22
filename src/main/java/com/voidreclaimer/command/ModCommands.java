@@ -66,21 +66,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /void_reclaimer link shells <player>}: every shell the player has owned, where it was last seen and how it stands</li>
  *   <li>{@code /void_reclaimer link reach <player> <shell id>}: links to a shell on the player's list, loading its chunks first</li>
  *   <li>{@code /void_reclaimer scene <name>}: builds a ready-made test setup in deep space and moves you to it ({@link com.voidreclaimer.debug.TestScenes})</li>
- *   <li>{@code /void_reclaimer starship spawn}: a placeholder Test Starship 12 blocks ahead of the command source</li>
  * </ul>
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ModCommands {
     private ModCommands() {}
-
-    private static int spawnStarship(CommandSourceStack source) {
-        Vec3 eye = source.getEntity() != null ? source.getEntity().getEyePosition() : source.getPosition();
-        Vec3 pos = com.voidreclaimer.starship.TestStarshipItem.ahead(eye, Vec3.directionFromRotation(source.getRotation()));
-        com.voidreclaimer.starship.TestStarship.spawn(source.getLevel(), pos);
-        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.starship.spawned",
-                String.format(Locale.ROOT, "%.1f %.1f %.1f", pos.x, pos.y, pos.z)), true);
-        return 1;
-    }
 
     /** Sets every section and every module on a body (or only one kind) to a condition, 1 new and 0 spent, to look at wear without waiting for it. */
     private static int wear(CommandSourceStack source, ServerPlayer player, float condition, boolean sections, boolean modules) {
@@ -2664,8 +2654,6 @@ public final class ModCommands {
                                 .executes(ctx -> getSectors(ctx.getSource()))
                                 .then(Commands.argument("count", IntegerArgumentType.integer(0, com.voidreclaimer.earth.Sectors.COUNT))
                                         .executes(ctx -> setSectors(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count"))))))
-                .then(Commands.literal("starship")
-                        .then(Commands.literal("spawn").executes(ctx -> spawnStarship(ctx.getSource()))))
                 .then(Commands.literal("milestone")
                         .then(milestoneAction("grant", true))
                         .then(milestoneAction("revoke", false))

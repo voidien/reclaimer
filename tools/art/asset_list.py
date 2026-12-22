@@ -639,8 +639,6 @@ whole_models = {
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
-    'entity/starship': ('Test Starship: a placeholder for checking RD models in game',
-                        'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
     'entity/spire_tower': ('tall terraforming spire: heavy base, ribbed column, glowing green emitter top',
                            'Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall.'),
     'block/helm': ('ship helm console: brass control panel with levers and a small cyan screen',

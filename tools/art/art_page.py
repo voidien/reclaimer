@@ -124,7 +124,7 @@ KEEP = {
     'titan (entity)': 'warp_cruise, bay_open', 'shuttle (entity)': 'engines_firing, hatch_open',
     'mining_probe (entity)': 'idle, thrust', 'mass_driver (entity)': 'idle, then launch when the launch gets its look',
     'station (entity)': 'none until it is used', 'mech_suit (entity)': 'trim to 3 when it becomes a body',
-    'starship (entity)': 'ignite_prep, gear_cycle (test only)', 'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',
+    'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',
     'helm (block)': 'turn_180',
 }
 

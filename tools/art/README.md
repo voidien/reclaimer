@@ -216,15 +216,15 @@ python3 tools/art/rd_generate.py --promote ship_bow_section --source art/rd/star
 
 **Standalone models with animations** (entities and blocks such as a drop pod, a helper drone, a docked starship):
 ```
-python3 tools/art/rd_generate.py --promote-as entity/starship --source art/rd/starship/model.bbmodel
+python3 tools/art/rd_generate.py --promote-as entity/NAME --source art/rd/NAME/model.bbmodel
 ```
-- **Written:** `geo/entity/starship.geo.json`, `textures/entity/starship.png` and `animations/entity/starship.animation.json`. Also `entity/` or `block/`.
+- **Written:** `geo/entity/NAME.geo.json`, `textures/entity/NAME.png` and `animations/entity/NAME.animation.json`. Also `entity/` or `block/`.
 - **Bones** keep RD's group names (`nose`, `wing_l`, ...) under a root bone named after the model.
 - **Lost parents are repaired.** RD's Re-rig can leave effect groups (`fx_flame_*`, `fx_tool_*`, `fx_watch_*`) at the model's top level, where no bone moves them (a flame floats where the foot was). The promote puts them back under their effect bone (`fx_boot_l`, `fx_jet_l`, `fx_tool`, `fx_watch`; `bbgeo.PARENT_HINTS`) and prints each move.
 - **Size:** RD's size is kept unless you pass `--fit`, `--scale` or `--scale-like` (e.g. `--scale-like body/ship` makes it as long as the Ship rig).
 - **Animations** are converted the way Blockbench's own Bedrock export does it: rotation X/Y and position X negated, positions scaled with the model. Step keys are held until the next key, because GeckoLib reads only a keyframe's `post` value. Loop modes map to GeckoLib's (`loop`, `hold_on_last_frame`, play once).
 - **Checks:** `GeoModelLoadTest` loads every animation through GeckoLib and checks that each moved bone exists in its model. For body animations, that means the rig or any section or module.
-- The entity or block that shows the model is built in its own phase. The exception is `entity/starship`, which the Test Starship entity already draws: re-promote over it (`--promote-as entity/starship --scale-like body/ship --source NEW.bbmodel`) and keep the animation names `ignite_prep` and `gear_cycle`.
+- The entity or block that shows the model is built in its own phase.
 
 **RD's Minecraft (Java) export isn't used:** it tilts boxes freely, which needs Minecraft 1.21.11+. Always promote from the `.bbmodel`.
 - The game draws these models from Phase 5b (body rendering) on.

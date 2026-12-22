@@ -53,7 +53,6 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
-        modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
         modBus.addListener(VoidReclaimerClient::onRegisterBlockColors);
         if (com.voidreclaimer.compat.cc.CCCompat.isLoaded()) {
             com.voidreclaimer.client.render.CCTurtleModellers.register(modBus);
@@ -238,7 +237,6 @@ public final class VoidReclaimerClient {
 
     private static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), com.voidreclaimer.client.render.CargoCrateRenderer::new);
-        event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), com.voidreclaimer.client.render.TestStarshipRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), com.voidreclaimer.client.render.HelperDroneRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.DEBRIS_ROCK.get(), com.voidreclaimer.client.render.DebrisRockRenderer::new);
@@ -266,11 +264,6 @@ public final class VoidReclaimerClient {
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(), com.voidreclaimer.client.render.LaunchComplexRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HOLO_PROJECTOR.get(), com.voidreclaimer.client.render.holo.HoloProjectorRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SPIRE.get(), com.voidreclaimer.client.render.SpireTowerRenderer::new);
-    }
-
-    /** The Test Starship item uses vanilla's spawn egg model: brass shell, cyan spots. */
-    private static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? 0xFFBF8B3A : 0xFF2FC0E0, com.voidreclaimer.registry.ModItems.TEST_STARSHIP.get());
     }
 
     /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */
