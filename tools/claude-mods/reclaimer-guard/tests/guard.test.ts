@@ -206,6 +206,55 @@ test('a running precheck and the fastTest it starts are no clash for heavy.sh, a
   expect(await bash($, `cd ${P}-w5 && git checkout main`)).toMatch(/a build is running in/)
 })
 
+test('tools/verify.sh tools runs beside a heavy job, and any other verify, or one the guard cannot be sure of, does not', async ($, on) => {
+  // guard-tool-tests: the tool tests alone, with no build, datagen or game.
+  const world = engine(on, { isLockHeld: true })
+  const at = `cd ${P}-w5 && `
+
+  for (const light of [
+    'tools/verify.sh tools',
+    'bash tools/verify.sh tools',
+    `${P}-w5/tools/verify.sh tools`,
+    'tools/verify.sh "tools" > /tmp/tools.log 2>&1',
+    'git fetch -q && tools/verify.sh tools | tail -5',
+  ]) {
+    expect(`${light}: ${await bash($, at + light)}`).toBe(`${light}: undefined`)
+  }
+  for (const heavy of [
+    'tools/verify.sh',
+    'tools/verify.sh all',
+    'tools/verify.sh all tools',
+    'tools/verify.sh tools all',
+    'tools/verify.sh $MODE',
+    'tools/verify.sh tool*',
+    'tools/verify.sh "$(echo tools)"',
+    'echo tools; tools/verify.sh',
+    'tools/verify.sh tools; tools/verify.sh all',
+    'tools/gametest.sh tools',
+    'tools/ship.sh tools',
+  ]) {
+    expect(`${heavy}: ${await bash($, at + heavy)}`).toMatch(/another heavy job is running/)
+  }
+  // Nothing is built or tested in the primary checkout, the tool tests included.
+  world.isLockHeld = false
+  expect(await bash($, 'tools/verify.sh tools')).toMatch(/primary checkout/)
+})
+
+test('a running tools/verify.sh tools is no clash for heavy.sh, and a running full verify is', async ($, on) => {
+  const world = engine(on, {
+    procs: '700 bash tools/verify.sh tools\n',
+    cwds: { '700': `${P}-w5` },
+    proc: { '700': { argv: ['bash', 'tools/verify.sh', 'tools'], parent: 50 }, '50': { argv: ['zsh'], parent: 1 } },
+  })
+  const start = `cd ${P}-w6 && tools/heavy.sh tools/verify.sh`
+
+  expect(await bash($, start)).toBeUndefined()
+  for (const argv of [['bash', 'tools/verify.sh', 'all'], ['bash', 'tools/verify.sh'], ['bash', 'tools/verify.sh', 'tools', 'all'], ['bash', 'tools/ship.sh', 'tools']]) {
+    world.proc = { '700': { argv, parent: 50 } }
+    expect(await bash($, start)).toMatch(/a heavy job is running outside tools\/heavy\.sh/)
+  }
+})
+
 test('builds in the primary checkout are refused, and showcase.sh may not sit inside heavy.sh', async ($, on) => {
   engine(on)
 
