@@ -89,6 +89,52 @@ public final class BayHoldGameTests {
     }
 
     /**
+     * A deck with no Helm cannot be thrust out, so the bay's screen and its use line say to break a frame block (bay-no-helm-line), and that
+     * lets it go; once a Helm stands on a held deck they say to thrust again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aBaySaysHowToFreeAVesselWithNoHelmAndThatFreesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_600_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity bay = RepairBayGameTests.build(space, min(pos), max(pos), min(pos));
+                String[] seen = new String[2];
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            seen[0] = howOut(bay);
+                            space.setBlock(BlockPos.containing(deck.top()), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), 3);
+                        })
+                        .thenIdle(BayHolds.HELM_LOOK + 5)
+                        .thenExecute(() -> {
+                            seen[1] = howOut(bay);
+                            space.removeBlock(max(pos), false);
+                        })
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            Status after = bay.status();
+                            boolean stepHolds = BayHolds.isHeld(space, deck.ship().getUniqueId());
+                            deck.remove(space);
+                            RepairBayGameTests.clear(space, min(pos), max(pos));
+                            helper.assertTrue("break a frame block, true".equals(seen[0]), "with no Helm aboard the bay says: " + seen[0]);
+                            helper.assertTrue("thrust, false".equals(seen[1]), "with a Helm aboard the bay says: " + seen[1]);
+                            helper.assertTrue(after == Status.OPEN && !stepHolds, "a frame block broken, the bay reads " + after + ", step holds " + stepHolds);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** The way out {@code bay}'s use line names, and whether its screen is told the vessel has no Helm. */
+    private static String howOut(RepairBayBlockEntity bay) {
+        String key = ((net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents()).getKey();
+        return (key.endsWith("_no_helm") ? "break a frame block" : "thrust") + ", " + com.voidreclaimer.station.RepairBayMenu.sent(bay).helmless();
+    }
+
+    /**
      * A deck moving at 10 blocks a second through a long bay is not taken (above {@code repairBay.captureSpeed}, 7): it keeps its speed, the
      * bay reads formed and {@code debug bay} names it too fast; slowed to 3 inside, it is taken and held still (bay-capture-speed).
      */

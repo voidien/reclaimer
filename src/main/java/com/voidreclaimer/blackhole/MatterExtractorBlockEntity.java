@@ -457,7 +457,8 @@ public class MatterExtractorBlockEntity extends BlockEntity implements com.voidr
                 .withStyle(net.minecraft.ChatFormatting.GRAY)));
         int waits = waitingCount();
         if (waits > 0) {
-            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.matter_extractor.waiting", waits)
+            lines.add(net.minecraft.network.chat.Component.translatable(waits == 1 ? "goggles.void_reclaimer.matter_extractor.waiting_one"
+                    : "goggles.void_reclaimer.matter_extractor.waiting", waits)
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     }

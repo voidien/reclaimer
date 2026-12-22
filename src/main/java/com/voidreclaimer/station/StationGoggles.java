@@ -59,7 +59,7 @@ public final class StationGoggles {
             }
             if (assembled && !itsStation) {
                 // Aboard a vessel that no heart assembled as a station (an Anchor set on a Helm's hull): the count is the vessel's, the limit is not its.
-                MachineGoggles.say(lines, ChatFormatting.GOLD, "station.not_its_station", blocks);
+                MachineGoggles.say(lines, ChatFormatting.GOLD, blocks == 1 ? "station.not_its_station_one" : "station.not_its_station", blocks);
             } else if (assembled) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.assembled", blocks, max);
             } else {

@@ -94,25 +94,34 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
     @Override
     public void tick() {
         super.tick();
-        if (level == null || level.isClientSide || !Config.isEnabled("spinner")) {
+        if (level == null || level.isClientSide || stopped() != null) {
             return;
         }
-        float perTick = MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
         int threads = Config.SPINNER_THREADS.get();
-        ItemStack input = inventory.getStackInSlot(INPUT);
-        ItemStack output = inventory.getStackInSlot(OUTPUT);
-        boolean canRun = perTick > 0f && input.is(ModMaterials.HIGH_PURITY_GRAPHITE.get())
-                && (output.isEmpty() || output.is(ModMaterials.CARBON_THREAD.get()) && output.getCount() + threads <= output.getMaxStackSize());
-        if (!canRun) {
-            return;
-        }
-        progress += perTick;
+        progress += MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
         if (progress >= Config.MACHINE_CYCLE_TICKS.get()) {
             progress -= Config.MACHINE_CYCLE_TICKS.get();
             inventory.extractItem(INPUT, 1, false);
             inventory.insertItem(OUTPUT, thread(threads), false);
             setChanged();
         }
+    }
+
+    /** Why it stands still, as the end of its goggle line's key, or null while it spins: the tick and the goggles ask this alike. */
+    @javax.annotation.Nullable
+    private String stopped() {
+        if (!Config.isEnabled("spinner")) {
+            return "thruster.off";
+        }
+        if (!MachineMath.runs(getSpeed(), Config.MACHINE_MIN_RPM.get())) {
+            return "machine.slow";
+        }
+        if (!inventory.getStackInSlot(INPUT).is(ModMaterials.HIGH_PURITY_GRAPHITE.get())) {
+            return "spinner.no_graphite";
+        }
+        ItemStack output = inventory.getStackInSlot(OUTPUT);
+        boolean room = output.isEmpty() || output.is(ModMaterials.CARBON_THREAD.get()) && output.getCount() + Config.SPINNER_THREADS.get() <= output.getMaxStackSize();
+        return room ? null : "spinner.full";
     }
 
     /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
@@ -138,6 +147,7 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
     @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.progress(tooltip, progress());
+        MachineGoggles.stopped(tooltip, stopped());
         MachineGoggles.items(tooltip, inventory.getStackInSlot(INPUT));
         MachineGoggles.items(tooltip, inventory.getStackInSlot(OUTPUT));
     }

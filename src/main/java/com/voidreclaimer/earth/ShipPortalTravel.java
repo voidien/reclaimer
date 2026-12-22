@@ -5,6 +5,7 @@ import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
@@ -57,6 +58,7 @@ import org.joml.Vector3d;
  * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear,
  * nothing is docked to it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it
  * bumps and the crew is told why. The old ship is removed once the new one stands.
+ * Create contraptions aboard are set down as blocks before it crosses ({@link MovingParts}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
@@ -326,6 +328,12 @@ public final class ShipPortalTravel {
         if (blocks.isEmpty()) {
             return;
         }
+        // Another hull joined on by one of Simulated's own blocks (what a swivel bearing turns, a rope, a spring, a docking connector): only this
+        // hull's blocks would cross, and the other would stay here for good.
+        if (joinedToAnother(ship)) {
+            bump(ship, crew, now, "message.void_reclaimer.ship_portal.joined");
+            return;
+        }
         // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the far side cannot honour.
         for (BlockPos block : blocks) {
             if (from.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
@@ -339,6 +347,16 @@ public final class ShipPortalTravel {
         if (Jumps.joined(from, ship)) {
             bump(ship, crew, now, "message.void_reclaimer.ship_portal.holding");
             return;
+        }
+        // What a bearing, piston or pulley aboard moves is an entity, which Sable deletes with the ship: set down first, it crosses as the
+        // blocks it is made of. They may reach past the hull, so the gate's fit is asked again.
+        boolean partsDown = MovingParts.setDown(from, ship) > 0;
+        if (partsDown) {
+            if (gate != null && !ShipGate.fits(ShipGate.worldExtents(ship.getPlot().getBoundingBox(), ship.logicalPose()), rect.axis(), rect.width(), rect.height())) {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.too_big");
+                return;
+            }
+            blocks = StationAssembly.blocksOf(from, ship);
         }
         int turns = Math.floorMod(StationMath.quarterTurns(ship.logicalPose().orientation()) + delta, 4);
         BlockPos centreBlock = ship.getPlot().getCenterBlock();
@@ -405,6 +423,8 @@ public final class ShipPortalTravel {
             }
         }
         PortalCrewRecord.Crossing record = PortalCrew.crossing(ship, from, to, turns, crewRecord);
+        // Its super glue, item frames, armor stands and carts, which are entities in its plot: Sable would delete the glue and leave the others here.
+        List<com.voidreclaimer.ship.AboardEntities.Carried> carried = com.voidreclaimer.ship.AboardEntities.pickUp(from, ship, centreBlock);
         SubLevelContainer.getContainer(from).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         net.minecraft.world.level.block.Rotation rotation = StationMath.blockRotation(turns);
         for (int i = 0; i < blocks.size(); i++) {
@@ -431,6 +451,9 @@ public final class ShipPortalTravel {
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
         }
+        // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
+        com.voidreclaimer.ship.AboardEntities.setDown(to, carried,
+                arrived == null ? origin : arrived.getPlot().getCenterBlock().offset(origin.subtract(landing.get(0))), turns);
         // The crew, to their spots on the grid-aligned hull, each looking where it looked in the ship's frame; then the exact orientation and
         // the velocity, and the crew turned with the hull (turnCrew).
         Quaterniond setDown = ShipGate.setDown(orientation, turns);
@@ -438,7 +461,7 @@ public final class ShipPortalTravel {
             ServerPlayer player = crew.get(i);
             Vec3 local = crewLocal.get(i);
             BlockPos helmPlot = crewHelm.get(i);
-            Vec3 relTurned = turnLocal(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
+            Vec3 relTurned = StationMath.rotatePoint(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
             // Told first, on its own connection, as the crossing's first turn: a flyer's client turns its roll with it (CrewTurnPayload). Not the pilot, seated again
@@ -487,7 +510,8 @@ public final class ShipPortalTravel {
         for (ServerPlayer player : crew) {
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (now2 != null) {
-                now2.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
+                now2.displayClientMessage(Component.translatable(partsDown ? "message.void_reclaimer.ship_portal.crossed_parts_down"
+                        : "message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
             }
         }
     }
@@ -550,16 +574,6 @@ public final class ShipPortalTravel {
             }
             player.connection.teleport(at.x, at.y, at.z, look.yaw(), look.pitch(), EnumSet.allOf(RelativeMovement.class));
         }
-    }
-
-    /** A ship-local offset turned like the blocks are. */
-    static Vec3 turnLocal(Vec3 offset, int quarterTurns) {
-        return switch (Math.floorMod(quarterTurns, 4)) {
-            case 1 -> new Vec3(offset.z, offset.y, -offset.x);
-            case 2 -> new Vec3(-offset.x, offset.y, -offset.z);
-            case 3 -> new Vec3(-offset.z, offset.y, offset.x);
-            default -> offset;
-        };
     }
 
     /**
@@ -794,6 +808,11 @@ public final class ShipPortalTravel {
     private static boolean coolingDown(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
         return data != null && data.contains(COOLDOWN_TAG) && data.getLong(COOLDOWN_TAG) > now;
+    }
+
+    /** Whether a block aboard {@code ship} or aboard a hull joined to it says another hull hangs on it (Sable's chain, which holds the ship too). */
+    private static boolean joinedToAnother(ServerSubLevel ship) {
+        return dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(ship).stream().anyMatch(other -> other != ship);
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message) {

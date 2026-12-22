@@ -91,7 +91,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.void
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: the block's name (never its given one, which each reader adds, so it shows once), why it is not on the list when it waits for a slot, charges and the sunlight gathered towards the next one. */
+    /** The goggle lines: the block's name (never its given one, which each reader adds, so it shows once), why it is not on the list when it waits for a slot, charges and the sunlight gathered towards the next one, or that it is full. */
     public java.util.List<net.minecraft.network.chat.Component> goggleLines() {
         java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
         lines.add(net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core"));
@@ -101,6 +101,10 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.void
         }
         lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.charges", charges(), com.voidreclaimer.core.CoreCharging.MAX_CHARGES)
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+        if (charges >= CoreCharging.MAX_CHARGES) {
+            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.full").withStyle(net.minecraft.ChatFormatting.GRAY));
+            return lines;
+        }
         lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.sun", Math.round(sunFraction() * 100))
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
         com.voidreclaimer.machine.Sunlight.sayShaded(lines, level, worldPosition);

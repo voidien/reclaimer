@@ -497,6 +497,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.matter_extractor.stopped", "Not extracting: %s");
         add("goggles.void_reclaimer.matter_extractor.unread", "Formed: it reads where it stands within a second");
         add("goggles.void_reclaimer.matter_extractor.waiting", "%s items wait for room in its output");
+        add("goggles.void_reclaimer.matter_extractor.waiting_one", "%s item waits for room in its output");
         add("message.void_reclaimer.jump.spool_started", "Jump drive spooling for %s: %s blocks, %s FE. Jumping in %s s");
         add("message.void_reclaimer.jump.jumped", "Jumped %s blocks to %s");
         add("message.void_reclaimer.jump.not_deep_space", "Jump refused: jumps are made in deep space only");
@@ -621,6 +622,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");
+        add("message.void_reclaimer.railgun.relay_failing_one", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minute.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
         add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
@@ -693,6 +695,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.state", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM");
         add("message.void_reclaimer.pylon.no_shaft", "Pylon: %s/%s cells, %s/%s mB, %s%%, no shaft: it runs %s");
         add("message.void_reclaimer.pylon.no_receiver", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM, but no Quantum Receiver drives it: only the Sphere's power charges it");
+        add("message.void_reclaimer.pylon.slow", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM is too slow: it charges from %s RPM up");
         add("message.void_reclaimer.pylon.axis.x", "east to west");
         add("message.void_reclaimer.pylon.axis.z", "north to south");
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
@@ -910,6 +913,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.monolith.trust.2", "warming");
         add("screen.void_reclaimer.monolith.trust.3", "grateful");
         add("screen.void_reclaimer.monolith.houses", "Houses: %s of %s, %s villagers");
+        add("screen.void_reclaimer.monolith.houses_one", "Houses: %s of %s, %s villager");
         add("screen.void_reclaimer.monolith.tributes", "Tributes");
         add("message.void_reclaimer.survivor.no_trade", "They have nothing to trade with a machine");
         add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
@@ -926,6 +930,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.COLOSSUS_SHELL.get(), "Remote Shell: Colossus");
         add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
+        add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
@@ -936,6 +941,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
         add("message.void_reclaimer.ship_portal.holding", "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.");
         add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the vessel.");
+        add("message.void_reclaimer.ship_portal.joined", "Let go of what a swivel bearing, rope, spring or docking connector joins to the vessel before it can cross.");
         add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a vessel.");
         add("message.void_reclaimer.clamp.docked", "Docked.");
         add("message.void_reclaimer.clamp.released", "Released.");
@@ -988,6 +994,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.on_ship", "Not formed: the vessel this bay was built on is gone.");
         add("message.void_reclaimer.repair_bay.holding", "Holding %s still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it.");
+        add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: break a frame block to free it.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
         add("screen.void_reclaimer.repair_bay.pane.frame", "Frame");
@@ -1019,6 +1027,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.vessel.held", "%s, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_unnamed", "A vessel, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_how", "Thrust to fly out");
+        add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: break a frame block");
         add("screen.void_reclaimer.repair_bay.vessel.none", "None inside");
         add("screen.void_reclaimer.repair_bay.vessel.none_how", "Fly one wholly inside to hold it");
         add("screen.void_reclaimer.repair_bay.vessel.crowded", "%s inside: it holds none");
@@ -1050,6 +1059,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.work.idle", "Repairs the vessel it holds");
         add("screen.void_reclaimer.repair_bay.work.not_formed", "Repairs nothing until formed");
         add("message.void_reclaimer.repair_bay.working", "Repairing the vessel (so far put back: %s, mended: %s). Thrust to fly out.");
+        add("message.void_reclaimer.repair_bay.working_no_helm", "Repairing the vessel (so far put back: %s, mended: %s). It is let go when the repairs are done.");
         add("message.void_reclaimer.repair_bay.short_energy", "Repairs wait: each block needs %s FE. Power the bay, or put a battery beside it.");
         add("message.void_reclaimer.repair_bay.short_dust", "Repairs wait: the bay needs %s dust in a Dust Tank beside it.");
         add("message.void_reclaimer.repair_bay.short_item", "Repairs wait: the bay needs %s in storage beside it or linked to it by cable.");
@@ -1104,7 +1114,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
         // UI 6.1: a station's preview, the first sneak-use on its heart. Keys are passed as key names; colours are never named.
-        add("message.void_reclaimer.station.preview.block", "%s block");
+        add("message.void_reclaimer.station.preview.blocks_one", "%s block");
         add("message.void_reclaimer.station.preview.blocks", "%s blocks");
         add("message.void_reclaimer.station.preview.assemble", "Gathers %s, up to %s. %s + %s again to assemble.");
         add("message.void_reclaimer.station.preview.set_down", "Sets down here: the landing is outlined. %s + %s again to set it down.");
@@ -1283,6 +1293,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_oxygen", "The Spire's tank needs more oxygen: an Electrolyzer makes it.");
         add("message.void_reclaimer.spire.no_rotation", "The Spire's shaft is not turning fast enough to charge.");
         add("message.void_reclaimer.spire.busy", "A Genesis Pulse is already sweeping out from this Spire.");
+        add("message.void_reclaimer.spire.charging", "The tower is already charging for a Genesis Pulse: %s%%.");
+        add("message.void_reclaimer.spire.charge_stalled", "The Spire's shaft is not turning fast enough: its charge stands at %s%%.");
+        add("message.void_reclaimer.spire.waiting", "The tower is charged. It waits while another Spire restores this sector.");
         add("message.void_reclaimer.spire.wrong_world", "The Spire needs ruined ground to work on. Take it through the Atmospheric Portal.");
         add("message.void_reclaimer.spire.no_profile", "No terraform profile is loaded; is the datapack disabled?");
         add("message.void_reclaimer.spire.off_planet", "The tower stands outside the planet's sectors: there is no ground here to restore.");
@@ -1457,6 +1470,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
         add(ModItems.SWARM_DISH.get(), "Swarm Dish");
         add("message.void_reclaimer.swarm_dish.state", "Swarm Dish: taking %s FE a tick, shared among %s dishes, holding %s of %s FE");
+        add("message.void_reclaimer.swarm_dish.state_one", "Swarm Dish: taking %1$s FE a tick, holding %3$s of %4$s FE");
         add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
@@ -1568,6 +1582,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tether.lost", "Tether anchor lost.");
         add("message.void_reclaimer.tether.no_anchor", "No tether anchor registered.");
         add("message.void_reclaimer.tether.other_dimension", "Tether anchor is out of reach in another dimension.");
+        add("message.void_reclaimer.tether.ship_away", "Tether anchor is out of reach: its vessel is too far away, or gone.");
         add("message.void_reclaimer.tether.no_power", "Recall offline: not enough power.");
         add("message.void_reclaimer.tether.cooldown", "Recall teleport recharging: %s s.");
         add("message.void_reclaimer.tether.blocked", "No room to arrive at the anchor.");
@@ -1820,6 +1835,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.took_back", "Heater: took back %s fuel waiting; %s s left on the piece burning");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
+        add("goggles.void_reclaimer.heater.waits", "Unlit: waits for a filled Basin on top or a fan");
+        add("message.void_reclaimer.heater.waits", "Heater: cold, %s fuel waiting for a filled Basin on top or a fan, %s / %s FE");
         add("goggles.void_reclaimer.heater.needs", "Needs %s FE a tick, gets %s");
         add("message.void_reclaimer.fabricator.queued", "Fabricating: %s");
         add("message.void_reclaimer.fabricator.queued_many", "Fabricating: %s, %s jobs");
@@ -1838,6 +1855,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.no_room_for_dust", "No Dust Tank touching the Fabricator has room for the dust this job took.");
         add("message.void_reclaimer.fabricator.far_cancel_refused", "Can't cancel from afar: the output has no room for what the job took, a body's dust paid for it, or no Dust Tank has room for its dust.");
         add("message.void_reclaimer.fabricator.tree.queued", "Fabricating %s x %s in %s runs");
+        add("message.void_reclaimer.fabricator.tree.queued_one", "Fabricating %s x %s in %s run");
         add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s (%s short). A recipe row's star saves its pattern.");
         add("message.void_reclaimer.fabricator.tree.not_made", "This Fabricator has no recipe for %s (%s short): bring it, or make it another way.");
         add("message.void_reclaimer.fabricator.tree.made_by", "No recipe here for %s (%s short): it is made by %s.");
@@ -1903,6 +1921,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
         add("screen.void_reclaimer.fabricator.storage.far", "From afar the storage is shown only: take and put at the Fabricator");
         add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
+        add("screen.void_reclaimer.fabricator.storage.more_one", "%s more kind is not shown");
         add("screen.void_reclaimer.fabricator.patterns", "Patterns");
         add("screen.void_reclaimer.fabricator.patterns.empty", "No patterns saved: click a star by a recipe");
         add("screen.void_reclaimer.fabricator.pattern.save", "Save as a pattern");
@@ -1973,6 +1992,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.relay.count", "Relays in this dimension: %s");
         add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
         add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
+        add("goggles.void_reclaimer.backup_core.full", "Full: sunlight adds no more charges");
         add("goggles.void_reclaimer.backup_core.waiting", "Not on your list: place %s in line for a slot");
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
@@ -1988,6 +2008,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.charged", "Charged");
         add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
+        add("goggles.void_reclaimer.pylon.slow", "Its shaft is too slow: it charges from %s RPM up");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
         add("goggles.void_reclaimer.thruster.idle", "Idle: a redstone signal or a Helm fires it");
@@ -2041,6 +2062,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
         add("goggles.void_reclaimer.station.not_its_station", "Not its station: %s blocks");
+        add("goggles.void_reclaimer.station.not_its_station_one", "Not its station: %s block");
         add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
@@ -2093,6 +2115,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.no_rotation", "The shaft is too slow to charge it");
         add("goggles.void_reclaimer.spire.busy", "A pulse is under way");
         add("goggles.void_reclaimer.spire.charging", "Charging for a Genesis Pulse: %s%%");
+        add("goggles.void_reclaimer.spire.charge_stalled", "Charge stopped at %s%%: the shaft is too slow");
         add("goggles.void_reclaimer.spire.pulse", "A Genesis Pulse is sweeping out: %s%%");
         add("goggles.void_reclaimer.spire.catalysts", "Catalysts: %s of %s");
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
@@ -2105,6 +2128,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
         add("goggles.void_reclaimer.greenhouse.sunlight", "Sunlight: %s%% of full, %s mB of oxygen a second");
         add("goggles.void_reclaimer.greenhouse.dark", "No sunlight reaches its top: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.oxygen_full", "Stopped: its oxygen is full, pipe some out");
         add("goggles.void_reclaimer.greenhouse.no_water", "Out of water: it makes nothing");
         add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
         add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
@@ -2186,6 +2210,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
         add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");
+        add("message.void_reclaimer.wreck.left_unread", "Salvaged %s; left, as their mod isn't loaded: %s");
+        add("message.void_reclaimer.wreck.left_both", "Salvaged %s; %s more will not fit; left, as their mod isn't loaded: %s");
         add("message.void_reclaimer.wreck.empty", "Salvaged %s: the wreck is empty");
         add("message.void_reclaimer.wreck.stacks", "%s stacks");
         add("message.void_reclaimer.wreck.stacks_one", "1 stack");
@@ -2272,6 +2298,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.recipe.new", "New design");
         add("narrator.void_reclaimer.recipe.cost", "%s %s");
         add("narrator.void_reclaimer.recipe.time", "%s seconds");
+        add("narrator.void_reclaimer.recipe.time_one", "%s second");
         add("narrator.void_reclaimer.recipe.position", "Design %s of %s");
         add("narrator.void_reclaimer.journal.position", "Entry %s of %s");
         add("narrator.void_reclaimer.queue.job", "%s: %s%% made. Job %s of %s");
@@ -2451,6 +2478,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("jei.void_reclaimer.time", "%s s");
         add("jei.void_reclaimer.or", "or");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
+        add("goggles.void_reclaimer.machine.slow", "Idle: its shaft is too slow, it needs %s RPM");
+        add("goggles.void_reclaimer.electrolyzer.dry", "Idle: it needs more water");
+        add("goggles.void_reclaimer.electrolyzer.oxygen_full", "Stopped: its oxygen is full, pipe some out");
+        add("goggles.void_reclaimer.electrolyzer.hydrogen_full", "Stopped: its hydrogen is full, pipe some out");
+        add("goggles.void_reclaimer.spinner.no_graphite", "Idle: it needs High-Purity Graphite");
+        add("goggles.void_reclaimer.spinner.full", "Stopped: its output is full, take the thread out");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
@@ -3228,6 +3261,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.section.reach", "reach +%s");
         add("tooltip.void_reclaimer.section.intake", "intake +%s");
         add("tooltip.void_reclaimer.section.rows", "+%s rows");
+        add("tooltip.void_reclaimer.section.rows_one", "+%s row");
         add("tooltip.void_reclaimer.section.stability", "stability +%s");
         add("tooltip.void_reclaimer.section.turn", "turn +%s");
         add("tooltip.void_reclaimer.section.wear", "wear resistance %s");
@@ -3343,6 +3377,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.mount_click", "Click to list the modules that fit");
         add("body.void_reclaimer.mount_listed", "The modules that fit are listed below");
         add("body.void_reclaimer.missing", "%s sections missing");
+        add("body.void_reclaimer.missing_one", "%s section missing");
         add("body.void_reclaimer.complete", "All sections installed");
         add("message.void_reclaimer.body.not_a_section", "That isn't a body section.");
         add("message.void_reclaimer.body.not_a_module", "That isn't a module.");
@@ -3406,6 +3441,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.missing", "Blueprint built where possible. Missing: %s");
         add("message.void_reclaimer.blueprint.count", "%s× %s");
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
+        add("message.void_reclaimer.blueprint.queued_one", "Queued 1 Replicator job for a missing part.");
+        add("message.void_reclaimer.blueprint.queued_some", "Queued %s Replicator jobs, not every missing part. %s");
+        add("message.void_reclaimer.blueprint.queued_some_one", "Queued 1 Replicator job, not every missing part. %2$s");
+        add("message.void_reclaimer.blueprint.queue_none_why", "Nothing queued. %s");
+        add("message.void_reclaimer.blueprint.queue_none", "Nothing queued.");
+        add("message.void_reclaimer.blueprint.queue_none_missing", "Nothing to queue: you have every part of this design.");
+        add("message.void_reclaimer.blueprint.queue_none_coming", "Nothing to queue: the Replicator is making the missing parts already.");
+        add("message.void_reclaimer.blueprint.queue_no_design", "Not queued, as no unlocked design makes them from dust alone: %s");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
@@ -3501,7 +3544,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
-        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
+        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
         add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");

@@ -25,6 +25,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -162,6 +163,31 @@ public final class Drilling {
                 && com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos);
     }
 
+    /**
+     * Whether {@code player} works at {@code state} with no tool that digs it chosen, so nothing on the screen says why it will not give. A
+     * digging tool with a busy hand or no energy is left out: the HUD says "EMPTY HAND NEEDED" or "LOW POWER" then.
+     */
+    static boolean lacksDrill(Player player, BlockState state) {
+        return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) && !player.isCreative() && !(player instanceof FakePlayer)
+                && !digs(Parts.toolType(com.voidreclaimer.body.Bodies.activeTool(player)));
+    }
+
+    /**
+     * Says what rock needs as a body starts on it without a digging tool chosen (drill-needed-line; the survival pass of 2026-12-20, finding
+     * 38). The break speed is 0 then ({@link #onBreakSpeed}), so the rock never breaks and the line in {@link #onBreak} never came.
+     */
+    @SubscribeEvent
+    static void onStartBreaking(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getEntity() instanceof ServerPlayer player
+                && lacksDrill(player, event.getLevel().getBlockState(event.getPos()))) {
+            sayNeeded(player);
+        }
+    }
+
+    private static void sayNeeded(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.drill.needed").withStyle(ChatFormatting.GRAY), true);
+    }
+
     @SubscribeEvent
     static void onBreak(BlockEvent.BreakEvent event) {
         BlockState state = event.getState();
@@ -171,7 +197,7 @@ public final class Drilling {
         if (!canDig(player)) {
             event.setCanceled(true);
             if (!(player instanceof FakePlayer)) {
-                player.displayClientMessage(Component.translatable("message.void_reclaimer.drill.needed").withStyle(ChatFormatting.GRAY), true);
+                sayNeeded(player);
             }
             return;
         }
