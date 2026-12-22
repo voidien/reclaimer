@@ -3,8 +3,8 @@
 - The joining names the Station Anchor first. Simulated's Physics Assembler takes only glued blocks, and Super Glue needs slime and Honey Glue honey, which nothing in deep space gives; the page says that too. Its Recipes and Ponder buttons are the Station Anchor's.
 - It says to switch the Anchor's hold off to fly: a charged Anchor holds its vessel still.
 - A Helm that is not on a vessel says the next step in its goggles and Jade lines: "By a Station Anchor, or glue and a Physics Assembler". The Helm's tooltip and its Replicator text say it too.
-- Tests: `CodexEntryTest.theFirstVesselPageGivesTheSteps` and `whatTheFirstVesselPageNamesOpensByStarship`; `FirstVesselGameTests` (what an Assembler takes, what glue is made of, what an Anchor takes, that a hull an Anchor joined flies once its hold is off, and the power's way from a panel to the thrusters); `GogglesGameTests.theGogglesReadAHelmAndAClampOffAVessel`. FAULTS_RESULT
-- CLIENT_LINE
+- Tests: `CodexEntryTest.theFirstVesselPageGivesTheSteps` and `whatTheFirstVesselPageNamesOpensByStarship`; `FirstVesselGameTests` (what an Assembler takes, what glue is made of, what an Anchor takes, that a hull an Anchor joined flies once its hold is off, and the power's way from a panel to the thrusters); `GogglesGameTests.theGogglesReadAHelmAndAClampOffAVessel`. Seen to fail: 9 faults with `tools/fault.py`, all caught (three in the unit tests, six in the GameTests).
+- Client look: the page opened in the Codex's Systems list, under Vessels above Helm, and read to its end by scrolling; the Helm's goggles and Jade lines on a Helm set down alone in the arena.
 - Known issues: none.
 - Left: the page's ready ship, `first-ship-draft`, waits for the owner's look.
 
