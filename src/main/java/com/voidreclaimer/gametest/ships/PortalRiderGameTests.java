@@ -8,6 +8,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.earth.SettleHold;
 import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.gametest.HeldDecks;
@@ -356,7 +357,15 @@ public final class PortalRiderGameTests {
         });
     }
 
-    /** A ship that lies askew is turned to its true lie two ticks after it lands, at once: its riders go with it and feel nothing of that.
+    /** Ticks a busy server turns an arrived ship late in the test below: by then its riders' speed is read. */
+    private static final int LATE_TURN = 3;
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "portal_riders_turned")
+    public static void turnedInTimeAgain(ServerLevel level) {
+        SettleHold.setExtra(0);
+    }
+
+    /** A ship that lies askew is turned to its true lie some ticks after it lands, at once: its riders go with it and feel nothing of that.
      * The rider here is a drone waiting at its empty barrel, the hull's highest block, as far above it as it works from. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "portal_riders_turned")
     public static void ridersOfAShipThatLiesAskewFeelNoCrashAsItIsTurned(GameTestHelper helper) {
@@ -367,6 +376,7 @@ public final class PortalRiderGameTests {
             RigidBodyHandle.of(rig.ship()).teleport(middle.add(3.0, 0.0, 0.0), new Quaterniond().rotateY(Math.toRadians(35)));
             UUID[] ids = new UUID[1];
             Vec3[] spot = new Vec3[1];
+            SettleHold.setExtra(LATE_TURN);
             helper.startSequence()
                     .thenIdle(2)
                     .thenExecute(() -> {
@@ -380,12 +390,12 @@ public final class PortalRiderGameTests {
                         helper.assertTrue(earth.getEntity(ids[0]) instanceof HelperDrone, "the drone did not cross");
                         spot[0] = earth.getEntity(ids[0]).position();
                     })
-                    .thenIdle(6)
+                    .thenIdle(12)
                     .thenExecute(() -> {
                         Entity drone = earth.getEntity(ids[0]);
                         helper.assertTrue(drone != null, "the drone broke as its ship was turned");
                         helper.assertTrue(drone.position().distanceTo(spot[0]) > 0.8, "the ship was not turned: the drone went only from " + spot[0] + " to " + drone.position());
-                        helper.assertTrue(drone.tickCount >= 4, "the drone ticked only " + drone.tickCount + " times, so it felt nothing at all");
+                        helper.assertTrue(drone.tickCount >= LATE_TURN + 6, "the drone ticked only " + drone.tickCount + " times, so it felt nothing at all");
                         double peak = GForceMeter.track(drone).peak();
                         helper.assertTrue(peak < 5.0, "the drone felt " + peak + " g as its ship was turned");
                         rig.clean();
