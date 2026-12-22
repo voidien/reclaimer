@@ -1505,6 +1505,8 @@ public final class StationGameTests {
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
                         helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
                         int landed = goldAboard(space, shipNamed(space, stationName));
+                        long known = clamp.dockedBlocks().stream().filter(p -> space.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)).count();
+                        helper.assertTrue(known == 1, "docked, the clamp knows " + known + " gold blocks as the vessel's");
                         int again = goldHeldBy(space, shipNamed(space, stationName), docked);
                         helper.runAfterDelay(5, () -> {
                             var holding = clampOf(space, stationName);
