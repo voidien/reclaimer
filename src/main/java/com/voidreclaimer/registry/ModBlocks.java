@@ -330,7 +330,7 @@ public final class ModBlocks {
     /** Shows text from programs or a built-in readout in the air above itself. */
     public static final DeferredBlock<com.voidreclaimer.display.HoloProjectorBlock> HOLO_PROJECTOR = BLOCKS.registerBlock("holo_projector",
             com.voidreclaimer.display.HoloProjectorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5).noOcclusion());
 
     /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. On Forge Energy, a scan at a time. */
     public static final DeferredBlock<com.voidreclaimer.station.VesselSensorBlock> VESSEL_SENSOR = BLOCKS.registerBlock("vessel_sensor",
