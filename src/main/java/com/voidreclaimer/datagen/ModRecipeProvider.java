@@ -265,6 +265,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // The Fabricator's storage link carried along (b1116-storage-cable): with the Fabricator, at First Dust, four cables for a plate and a little
         // silicate. Placeholder price and milestone, the same as the Dust Tank's, one of the Fabricator's own fittings.
         replicator(output, "storage_link_cable", ModItems.STORAGE_LINK_CABLE.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
+        replicator(output, "storage_label", ModItems.STORAGE_LABEL.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
@@ -306,6 +307,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        // The Mech's (row n1222y-q-small-ion). The owner's 45 Silicate is 46: a motor and a superconductor stand for 46 of it, and a take can't pass the base.
+        replicator(output, "light_ion_drive", ModItems.LIGHT_ION_DRIVE.get(), 1, DustCost.of(60, 46, 40, 35), Take.none().motors(1).superconductors(1), 90, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         // The Heavy Salvage Tool opens with the Mech (rows n1207c-heavy-*); the price is a placeholder, the owner's to set.
         replicator(output, "heavy_salvage_tool", ModItems.HEAVY_SALVAGE_TOOL.get(), 1, DustCost.of(60, 30, 0, 30), Take.none().cells(1).plates(4), 120,
                 ReplicatorCategories.TOOLS, Milestones.EXPANSION);

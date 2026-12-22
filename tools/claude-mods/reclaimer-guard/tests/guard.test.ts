@@ -985,3 +985,22 @@ test('a refused command hidden in quotes, a substitution, a heredoc, eval or a r
   expect(wrong.join('\n')).toBe('')
 })
 // hidden:end
+
+test('a syntax check of a script that names a heavy job is let through beside one, and the script itself is not', async ($, on) => {
+  const world = engine(on)
+  world.cwd = `${P}-w12`
+  world.isLockHeld = true
+  world.files = { '/tmp/claude-1000/batch.sh': `cd ${P}-w12\ntools/verify.sh all\n` }
+  for (const check of [
+    'bash -n /tmp/claude-1000/batch.sh',
+    'sh -n /tmp/claude-1000/batch.sh && echo ok',
+    'bash -o noexec /tmp/claude-1000/batch.sh',
+    'zsh -n < /tmp/claude-1000/batch.sh',
+    "cat > /tmp/claude-1000/new.sh <<'EOF'\ntools/verify.sh all\nEOF\nbash -n /tmp/claude-1000/new.sh",
+  ]) {
+    expect(`${check}: ${await bash($, check)}`).toBe(`${check}: undefined`)
+  }
+  for (const run of ['bash /tmp/claude-1000/batch.sh', 'bash -x /tmp/claude-1000/batch.sh', 'bash -n +n /tmp/claude-1000/batch.sh', 'bash -in /tmp/claude-1000/batch.sh']) {
+    expect(`${run}: ${await bash($, run)}`).toMatch(/another heavy job is running/)
+  }
+})
