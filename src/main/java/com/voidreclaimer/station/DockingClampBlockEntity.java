@@ -7,6 +7,7 @@ import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.ship.AboardEntities;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.HelmSeats;
@@ -655,7 +656,10 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         Map<HelmSeat, Vec3> places = new HashMap<>();
         seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
+        // Its glue and what stands on it, which Sable's assembly would leave on the station.
+        var carried = AboardEntities.pickUpFrom(server, blocks, blocks.get(0));
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(server, blocks.get(0), blocks, new BoundingBox3i(min, max));
+        AboardEntities.setDown(server, carried, ship == null ? blocks.get(0) : ship.getPlot().getCenterBlock(), 0);
         if (ship == null) {
             return Status.FAILED;
         }

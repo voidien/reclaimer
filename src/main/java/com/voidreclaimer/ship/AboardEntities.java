@@ -5,7 +5,11 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.index.SableTags;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -50,8 +54,31 @@ public final class AboardEntities {
             return List.of();
         }
         AABB box = new AABB(blocks.minX(), blocks.minY(), blocks.minZ(), blocks.maxX() + 1.0, blocks.maxY() + 1.0, blocks.maxZ() + 1.0).inflate(REACH);
+        return take(level, box, e -> Sable.HELPER.getContaining(e) == ship, centre);
+    }
+
+    /**
+     * Takes what goes along with {@code blocks}, which are about to become a vessel by Sable's bare assembly: the glue over any of them, and
+     * what stands on or in one. What hangs on them is left, since that assembly moves it itself.
+     */
+    public static List<Carried> pickUpFrom(ServerLevel level, Collection<BlockPos> blocks, BlockPos centre) {
+        if (blocks.isEmpty()) {
+            return List.of();
+        }
+        Set<BlockPos> places = new HashSet<>(blocks);
+        AABB box = null;
+        for (BlockPos place : places) {
+            box = box == null ? new AABB(place) : box.minmax(new AABB(place));
+        }
+        var in = Sable.HELPER.getContaining(level, centre);
+        return take(level, box.inflate(1.0), e -> !(e instanceof BlockAttachedEntity) && Sable.HELPER.getContaining(e) == in
+                && (e.getType().is(SUPER_GLUE) ? BlockPos.betweenClosedStream(e.getBoundingBox().deflate(0.1)).anyMatch(places::contains)
+                        : places.contains(e.blockPosition()) || places.contains(e.getOnPos())), centre);
+    }
+
+    private static List<Carried> take(ServerLevel level, AABB box, Predicate<Entity> which, BlockPos centre) {
         List<Carried> carried = new ArrayList<>();
-        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && !e.isPassenger() && goesAlong(e.getType()) && Sable.HELPER.getContaining(e) == ship)) {
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && !e.isPassenger() && goesAlong(e.getType()) && which.test(e))) {
             CompoundTag saved = new CompoundTag();
             if (!entity.save(saved)) {
                 continue;

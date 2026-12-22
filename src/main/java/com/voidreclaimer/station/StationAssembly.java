@@ -1,5 +1,7 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.ship.AboardEntities;
+import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.RecordedChanges;
 import com.voidreclaimer.network.StationPreviewPayload;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -261,9 +263,19 @@ public final class StationAssembly {
         if (!gathered.check().ok() || !(core.getLevel() instanceof ServerLevel level)) {
             return gathered.check().outcome();
         }
+        // Sable's assembly moves blocks and what hangs on them. What a bearing or piston of the station moves is set down first, and gathered with the
+        // rest; the glue and what stands on the station are taken along here, as Simulated's own assembly does.
+        if (MovingParts.stopAt(level, gathered.result().blocks())) {
+            gathered = gather(core);
+            if (!gathered.check().ok()) {
+                return gathered.check().outcome();
+            }
+        }
         BlockPos pos = core.getBlockPos();
         String name = core.stationName();
+        var carried = AboardEntities.pickUpFrom(level, gathered.result().blocks(), pos);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.result().blocks(), gathered.result().boundingBox());
+        AboardEntities.setDown(level, carried, ship == null ? pos : ship.getPlot().getCenterBlock(), 0);
         if (ship == null || ship.getMassTracker() == null || ship.getMassTracker().isInvalid()) {
             return Result.FAILED;
         }

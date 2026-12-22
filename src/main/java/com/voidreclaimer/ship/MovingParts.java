@@ -47,18 +47,21 @@ public final class MovingParts {
 
     /**
      * Stops every bearing, piston and pulley that stands at one of {@code places}, each setting down what it moves where it was assembled from:
-     * for a vessel whose blocks are part of another's just then (a docked one), whose contraptions can't be told from the other's by the plot.
+     * for blocks that are no vessel of their own just then (a docked one's, a station's still in the world). Answers whether there was one.
      */
-    public static void stopAt(ServerLevel level, Collection<BlockPos> places) {
+    public static boolean stopAt(ServerLevel level, Collection<BlockPos> places) {
+        boolean stopped = false;
         for (int pass = 0; pass < PASSES; pass++) {
             boolean any = false;
             for (BlockPos place : places) {
                 any |= stop(level.getBlockEntity(place));
             }
             if (!any) {
-                return;
+                break;
             }
+            stopped = true;
         }
+        return stopped;
     }
 
     /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */
