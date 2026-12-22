@@ -3,7 +3,7 @@
 - Each comes with its spec (`tools/art/models/specs/module/`), made with the model kit; the owner's answer of 2026-12-22 was "All the good ones in", and a separate look graded these ready. Row n1221q-q-models-in: a box to take any of them out again.
 - Their idle animations are in the files and are not played yet: no module plays its own animation today.
 - Tests: `ModuleModelsListedTest` (18 modules still wait for a model), `GeoModelLoadTest` loads each, `test_models.js` compares each with its spec; the kit's `truth.js` loaded each with GeckoLib's own reader, every face where the still draws it.
-- Not seen in a client: looked at together on bodies once all three batches are in ().
+- Not seen in a client: looked at together on bodies once all three batches are in (row n1221q-q-models-in).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
