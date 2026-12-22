@@ -1,9 +1,11 @@
 package com.voidreclaimer.space.hold;
 
+import com.voidreclaimer.body.BodyBoxes;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 
 /**
  * A held body's move among a ship's blocks, in the ship's own coordinates. A plane field's up is a block direction there, and the ship's
@@ -110,8 +112,17 @@ public final class FrameSweep {
      * of it, is left alone, and the move along up always is.
      */
     public static Vec3 backOff(AABB box, List<AABB> parts, Vec3 move, Direction up, double step, boolean grounded) {
+        return backOff(box, parts, List.of(), move, up, step, grounded);
+    }
+
+    /**
+     * {@link #backOff(AABB, List, Vec3, Direction, double, boolean)} where {@code more} is floor as well as {@code parts}: the blocks near
+     * the body that are not its frame's own, in the frame's coordinates, each turned as it is there. Only a face of one that a body stands on
+     * is floor ({@link TurnedSweep#STEEPEST}): the side of a leaning block looks out from under its top's edge, and holds nobody.
+     */
+    public static Vec3 backOff(AABB box, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 move, Direction up, double step, boolean grounded) {
         Direction.Axis upAxis = up.getAxis();
-        if (component(move, upAxis) * up.getAxisDirection().getStep() > 0.0 || !grounded && canFall(box, parts, up, 0.0, 0.0, step)) {
+        if (component(move, upAxis) * up.getAxisDirection().getStep() > 0.0 || !grounded && canFall(box, parts, more, up, 0.0, 0.0, step)) {
             return move;
         }
         Direction.Axis[] across = across(upAxis, Vec3.ZERO);
@@ -119,29 +130,56 @@ public final class FrameSweep {
         double b = component(move, across[1]);
         double stepA = Math.signum(a) * BACK_OFF;
         double stepB = Math.signum(b) * BACK_OFF;
-        while (a != 0.0 && canFall(box, parts, up, a, 0.0, step)) {
+        while (a != 0.0 && canFall(box, parts, more, up, a, 0.0, step)) {
             if (Math.abs(a) <= BACK_OFF) {
                 a = 0.0;
                 break;
             }
             a -= stepA;
         }
-        while (b != 0.0 && canFall(box, parts, up, 0.0, b, step)) {
+        while (b != 0.0 && canFall(box, parts, more, up, 0.0, b, step)) {
             if (Math.abs(b) <= BACK_OFF) {
                 b = 0.0;
                 break;
             }
             b -= stepB;
         }
-        while (a != 0.0 && b != 0.0 && canFall(box, parts, up, a, b, step)) {
+        while (a != 0.0 && b != 0.0 && canFall(box, parts, more, up, a, b, step)) {
             a = Math.abs(a) <= BACK_OFF ? 0.0 : a - stepA;
             b = Math.abs(b) <= BACK_OFF ? 0.0 : b - stepB;
         }
         return vector(upAxis, component(move, upAxis)).add(vector(across[0], a)).add(vector(across[1], b));
     }
 
+    /** Whether {@code box} has no floor within {@code step} under its feet, as {@link #backOff} looks for it. */
+    static boolean overNothing(AABB box, List<AABB> parts, List<BodyBoxes.Box> more, Direction up, double step) {
+        return canFall(box, parts, more, up, 0.0, 0.0, step);
+    }
+
+    /** How thick a turned block's face is taken to be where it is looked for as floor. */
+    private static final double FACE = 1.0E-4;
+
+    /** Whether a face of {@code block} that a body stands on along {@code up} reaches into {@code slab}. */
+    private static boolean floorIn(BodyBoxes.Box slab, BodyBoxes.Box block, Direction up) {
+        for (Direction side : Direction.values()) {
+            Vector3d out = block.turn().transform(new Vector3d(side.getStepX(), side.getStepY(), side.getStepZ()));
+            if (out.dot(up.getStepX(), up.getStepY(), up.getStepZ()) < TurnedSweep.STEEPEST) {
+                continue;
+            }
+            Vector3d half = new Vector3d(block.half());
+            int axis = side.getAxis().ordinal();
+            double reach = half.get(axis);
+            half.setComponent(axis, Math.min(reach, FACE / 2.0));
+            Vector3d middle = new Vector3d(block.middle()).fma(reach - half.get(axis), out);
+            if (BodyBoxes.push(slab, new BodyBoxes.Box("", middle, half, block.turn())).isPresent()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether {@code box}, moved {@code a} and {@code b} across up, has nothing in the slab {@code depth} deep under its feet. */
-    private static boolean canFall(AABB box, List<AABB> parts, Direction up, double a, double b, double depth) {
+    private static boolean canFall(AABB box, List<AABB> parts, List<BodyBoxes.Box> more, Direction up, double a, double b, double depth) {
         Direction.Axis upAxis = up.getAxis();
         Direction.Axis[] across = across(upAxis, Vec3.ZERO);
         AABB moved = box.move(vector(across[0], a).add(vector(across[1], b)));
@@ -152,6 +190,14 @@ public final class FrameSweep {
         for (AABB part : parts) {
             if (part.intersects(slab)) {
                 return false;
+            }
+        }
+        if (!more.isEmpty()) {
+            BodyBoxes.Box under = BodyBoxes.Box.of(slab);
+            for (BodyBoxes.Box other : more) {
+                if (floorIn(under, other, up)) {
+                    return false;
+                }
             }
         }
         return true;
