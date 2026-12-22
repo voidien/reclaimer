@@ -16,20 +16,24 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 
 /**
  * A {@link StorageLabelBlock}'s filter, in Create's own slot ({@link FilteringBehaviour}): a plain item is a ghost, nothing taken from the
  * hand, and a List, Attribute or Package Filter is the real item, taken, given back when it is replaced and dropped once when the plate is
  * broken. Clearable, since Sable copies a block into a ship and clears the old one before removing it: without it the filter would drop as
- * well as move. A filter that can't be read whole (a gone mod's) is kept as saved until it can (extensibility rule 9), and the label reads as
- * blank meanwhile.
+ * well as move. A filter that can't be read whole (a gone mod's) is kept as saved until it can (extensibility rule 9); meanwhile the slot is
+ * empty, but the label is not blank ({@link #filterUnread}): it takes nothing, marked as an overflow or not.
  */
 public class StorageLabelBlockEntity extends SmartBlockEntity implements StorageLabel, KeepsUnread, Clearable {
     /** Where Create's filter behaviour saves the stack in its slot. */
@@ -51,6 +55,18 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
             @Override
             public boolean bypassesInput(ItemStack held) {
                 return held.is(Tags.Items.TOOLS_WRENCH);
+            }
+
+            /** Broken or picked up, its filter item is left at rest where it was: Create's own drop is tossed, and in zero-G it would drift off. */
+            @Override
+            public void destroy() {
+                ItemStack held = getFilter();
+                if (isFilterItem(held) && getWorld() != null) {
+                    Vec3 at = Vec3.atCenterOf(getPos());
+                    getWorld().addFreshEntity(new ItemEntity(getWorld(), at.x, at.y, at.z, held.copy(), 0.0, 0.0, 0.0));
+                    setFilter(ItemStack.EMPTY);
+                }
+                super.destroy();
             }
         };
         behaviours.add(filtering);
@@ -76,16 +92,24 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
         return getBlockState().getValue(StorageLabelBlock.FACING).getOpposite();
     }
 
-    /** A plate with nothing in its slot says nothing, unless it is marked as an overflow. */
-    @Override
-    public boolean isBlank() {
-        return filtering.getFilter().isEmpty() && !overflow();
+    /**
+     * Whether the slot is empty only because the filter saved for it can't be read now. What its container is for is then not known: the
+     * label still counts as one, so the container is not taken for an unlabelled one, and matches nothing. A filter set since is read as any.
+     */
+    public boolean filterUnread() {
+        return filtering.getFilter().isEmpty() && !keptFilter.isEmpty();
     }
 
-    /** Create's own test of its slot: the same item, whatever its data, or what the filter item lets through; everything for an empty one. */
+    /** A plate with nothing in its slot says nothing, unless it is marked as an overflow or its filter can't be read. */
+    @Override
+    public boolean isBlank() {
+        return filtering.getFilter().isEmpty() && !overflow() && !filterUnread();
+    }
+
+    /** Create's own test of its slot: the same item, whatever its data, or what the filter item lets through; everything for an empty one, and nothing for an unread one. */
     @Override
     public boolean matches(ItemStack stack) {
-        return filtering.test(stack);
+        return !filterUnread() && filtering.test(stack);
     }
 
     /** Whether the label is marked as an overflow. */
@@ -126,9 +150,19 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
         return kept.stream().filter(entry -> SavedStacks.readWhole(registries, entry).map(StorageLabelBlockEntity::isFilterItem).orElse(true)).toList();
     }
 
+    /**
+     * Whether a kept entry is a plain item's ghost though it can't be read (an item we know with a gone mod's data on it): the label itself
+     * keeps it, so that it stays unread and not blank, but it was never an item, so the plate's own item does not carry it.
+     */
+    private static boolean unreadGhost(CompoundTag entry) {
+        ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+        return id != null && BuiltInRegistries.ITEM.getOptional(id).filter(item -> !(item instanceof FilterItem)).isPresent();
+    }
+
+    /** What its own item carries when it breaks: the kept filter items, and an item of a gone mod, which may have been one. */
     @Override
     public List<KeptList> keptLists() {
-        return List.of(new KeptList(KEPT_FILTER, entry -> entry, () -> keptFilter, list -> keptFilter = list));
+        return List.of(new KeptList(KEPT_FILTER, entry -> entry, () -> keptFilter.stream().filter(entry -> !unreadGhost(entry)).toList(), list -> keptFilter = list));
     }
 
     @Override

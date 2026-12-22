@@ -24,7 +24,7 @@ public final class StorageLabelPeripheral implements GenericPeripheral {
         return VoidReclaimer.id("storage_label").toString();
     }
 
-    /** What the label shows: {@code name}, {@code displayName} and {@code filterItem} (true for a real Create filter); nil when it is blank. */
+    /** What the label shows: {@code name}, {@code displayName} and {@code filterItem} (true for a real Create filter); nil when it is blank or can't be read. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getFilter(StorageLabelBlockEntity label) {
