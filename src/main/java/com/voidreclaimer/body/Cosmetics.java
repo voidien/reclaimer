@@ -113,7 +113,7 @@ public record Cosmetics(ResourceKey<Casing> casing, int accent, ResourceKey<Trai
         return new Cosmetics(casing, accent, value, sections, tint);
     }
 
-    /** The colour over a whole-model body, which has no casing or accent to paint: see {@code BodyRenderer.getRenderColor}. */
+    /** The colour of a whole-model body, which has no casing or accent to paint: on its paint layer, or over all of it when it has none ({@code BodyTextures.coloured}). */
     public Cosmetics withTint(int value) {
         return new Cosmetics(casing, accent, trail, sections, value & 0xFFFFFF);
     }

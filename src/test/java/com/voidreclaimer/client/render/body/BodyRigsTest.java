@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Cosmetics;
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,8 @@ class BodyRigsTest {
     private static final ResourceLocation PLAIN = VoidReclaimer.id("plain");
     private static final ResourceLocation CLEAN = VoidReclaimer.id("clean");
     private static final ResourceLocation LATE = VoidReclaimer.id("late");
+
+    private static final String PAINTED = ",\"paint\":\"a:p.png\"}";
 
     private static String json(String looks) {
         return "{\"model\":\"a:m\",\"texture\":\"a:t\",\"animations\":\"a:n\",\"scale\":0.5,\"pitches\":true,\"looks\":" + looks + "}";
@@ -81,6 +84,9 @@ class BodyRigsTest {
     /** Loads rig files as the game does, from file ids to their text. */
     private static void load(Map<ResourceLocation, String> files) {
         ResourceManager resources = (ResourceManager) Proxy.newProxyInstance(BodyRigsTest.class.getClassLoader(), new Class<?>[] {ResourceManager.class}, (proxy, method, args) -> {
+            if (method.getName().equals("getResource")) {
+                return java.util.Optional.ofNullable(files.get((ResourceLocation) args[0])).map(text -> new Resource(null, () -> new ByteArrayInputStream(new byte[0])));
+            }
             assertEquals("listResources", method.getName());
             Map<ResourceLocation, Resource> found = new HashMap<>();
             files.forEach((id, text) -> {
@@ -93,6 +99,31 @@ class BodyRigsTest {
             return found;
         });
         BodyRigSpec.Loader.INSTANCE.onResourceManagerReload(resources);
+    }
+
+    /** A colour goes on one way only: into the paint layer, else over the whole model, else (a composed body) nowhere, its casings standing in. */
+    @Test
+    void aColourWashesOnlyAWholeModelWithNoPaintLayer() {
+        String plain = json("[]");
+        BodyRigSpec painted = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(plain.substring(0, plain.length() - 1) + PAINTED)).getOrThrow();
+        assertEquals(0xFF6B6B, new BodyRigs.Rig(LATE, SPECS.get(LATE)).wash(0xFF6B6B));
+        assertEquals(Cosmetics.NO_TINT, new BodyRigs.Rig(LATE, painted).wash(0xFF6B6B), "the layer takes it");
+        assertEquals(Cosmetics.NO_TINT, new BodyRigs.Rig(LATE, null).wash(0xFF6B6B));
+        assertTrue(new BodyRigs.Rig(LATE, null).casings());
+        assertFalse(new BodyRigs.Rig(LATE, painted).casings());
+    }
+
+    @Test
+    void aPaintLayerThatIsNotThereIsNoPaintLayer() {
+        String plain = json("[]");
+        String painted = plain.substring(0, plain.length() - 1) + PAINTED;
+        ResourceLocation file = VoidReclaimer.id("body_rigs/late.json");
+        ResourceLocation layer = ResourceLocation.parse("a:p.png");
+        load(Map.of(file, painted, layer, ""));
+        assertEquals(java.util.Optional.of(layer), BodyRigSpec.Loader.get(LATE).paint());
+        load(Map.of(file, painted));
+        assertEquals(java.util.Optional.empty(), BodyRigSpec.Loader.get(LATE).paint(), "so its colour still shows, over the whole model");
+        assertEquals(0.5f, BodyRigSpec.Loader.get(LATE).scale(), "all else as written");
     }
 
     @Test

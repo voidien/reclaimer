@@ -197,6 +197,7 @@ class BodyRigSpecTest {
         assertNull(minimal.animation("idle"));
         assertEquals(1f, minimal.scale(), "drawn at the body's scale");
         assertTrue(minimal.looks().isEmpty(), "one look unless a rig says otherwise");
+        assertTrue(minimal.paint().isEmpty(), "no paint layer unless a rig names one");
     }
 
     @Test
@@ -207,10 +208,11 @@ class BodyRigSpecTest {
         }
         BodyRigSpec full = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
                 {"model":"a:m","texture":"a:t","animations":"a:n","animation_prefix":"p.","grounded":true,"offset_y":2,"yaw":180,"pitches":true,
-                 "lean":{"pitch":1,"roll":2,"reference_speed":3},"scale":0.5,"looks":[{"min_core_tier":2,"rig":"clean"},{"min_core_tier":4,"rig":"a:late"}],
+                 "lean":{"pitch":1,"roll":2,"reference_speed":3},"scale":0.5,"paint":"a:p.png","looks":[{"min_core_tier":2,"rig":"clean"},{"min_core_tier":4,"rig":"a:late"}],
                  "sockets":{"s":["b"]},"socket_parts":{"q":["c"]},"mounts":{"mount_core_1":{"bone":"b"}},"poses":{"idle":"i"},"layers":{"l":{"idle":"i"}}}""")).getOrThrow();
         assertEquals("a:m a:t a:n p.", full.model() + " " + full.texture() + " " + full.animations() + " " + full.animationPrefix());
         assertTrue(full.grounded() && full.pitches() && full.yaw() == 180f && full.offsetY() == 2f && full.scale() == 0.5f && full.lean().roll() == 2f);
+        assertEquals(java.util.Optional.of(ResourceLocation.parse("a:p.png")), full.paint());
         assertEquals(java.util.List.of("b"), full.sockets().get("s"));
         assertEquals(java.util.List.of("c"), full.socketParts().get("q"));
         assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("clean")),

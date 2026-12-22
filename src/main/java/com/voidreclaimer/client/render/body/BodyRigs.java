@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render.body;
 
 import com.voidreclaimer.body.BodyView;
+import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.Docking;
 import com.voidreclaimer.body.Parts;
 import java.util.List;
@@ -35,6 +36,16 @@ public final class BodyRigs {
         /** Whether the body noses up and down with the look; else it only turns. */
         public boolean pitches() {
             return spec != null ? spec.pitches() : BodyLook.pitches(id);
+        }
+
+        /** Whether its sections take casings and accents of their own: a composed rig's do, a whole model has one texture and one colour. */
+        public boolean casings() {
+            return spec == null;
+        }
+
+        /** The colour the whole model is multiplied by when the body's is {@code tint}: none with a paint layer, which takes the colour instead. */
+        public int wash(int tint) {
+            return spec == null || spec.paint().isPresent() ? Cosmetics.NO_TINT : tint;
         }
 
         /** How big the model is drawn beside the body's own scale. */

@@ -76,7 +76,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      *
      * @param view         the body with its layout
      * @param drawn        the art rig, with its whole-model spec when it has one ({@link BodyRigs})
-     * @param rigTexture   the rig's texture with the body casing painted in
+     * @param rigTexture   the rig's texture, with the body casing or the paint layer's colour painted in
      * @param rigMountBones module mounts that have a bone in the rig, by bone name
      * @param inRigMounts  the mounts that are drawn on rig bones (the others sit inside their section's model)
      * @param specMounts   for a whole-model rig: the installed modules to draw, by the bone they follow
@@ -213,9 +213,10 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
             return new Color(hologramColor);
         }
         Frame current = frame;
-        // Only a whole-model body: a composed one paints its casing and accent section by section.
-        if (current != null && current.spec() != null && current.cosmetics().tint() != Cosmetics.NO_TINT) {
-            return new Color(0xFF000000 | current.cosmetics().tint());
+        // Only a whole model with no paint layer: a layer has the colour in the texture, a composed body its casing and accent by section.
+        int wash = current == null ? Cosmetics.NO_TINT : current.drawn().wash(current.cosmetics().tint());
+        if (wash != Cosmetics.NO_TINT) {
+            return new Color(0xFF000000 | wash);
         }
         return super.getRenderColor(animatable, partialTick, packedLight);
     }
@@ -357,7 +358,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 }
             }
         }
-        ResourceLocation texture = spec != null ? spec.texture()
+        ResourceLocation texture = spec != null ? BodyTextures.INSTANCE.coloured(spec, cosmetics.tint())
                 : BodyTextures.INSTANCE.painted(drawn.id(), entity.registryAccess(), cosmetics.casing(view.data().coreSocket()));
         frame = new Frame(view, drawn, texture, rigMountBones, inRig, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()));
         if (explode > 0f) {
