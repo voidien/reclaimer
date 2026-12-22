@@ -361,6 +361,69 @@ public final class SectionCareGameTests {
         }
     }
 
+    /**
+     * Queue missing pays for a part once and says why it queued no more: a second press finds the first one's jobs, or what the Replicator
+     * finished and holds, and queues nothing ("is making the missing parts already"); with too little dust the line carries "Not enough
+     * dust."; a part no unlocked design makes is named; and with every part in the pack it says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void queueMissingPaysForAPartOnceAndSaysWhyNoMore(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_800.5, 80, 0.5);
+        try {
+            Blueprint design = Blueprint.of(Bodies.data(player));
+            Bodies.removeSection(player, ARM);
+            player.getInventory().clearContent();
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+            player.setData(ModAttachments.DUST, DustData.of(50, 50, 0, 0));
+            var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+
+            // The arm and its thruster, once.
+            int queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 2 && last(chat).startsWith(QUEUED_LINE), "the first press queued " + queued + " and said " + said(chat));
+            DustData paid = player.getData(ModAttachments.DUST);
+            queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 0 && Replicator.data(player).jobs().size() == 2 && player.getData(ModAttachments.DUST).equals(paid),
+                    "a second press paid again for parts in the queue: " + queued + " more, " + paid + " became " + player.getData(ModAttachments.DUST));
+            helper.assertTrue(last(chat).contains("is making the missing parts already"), "the second press said " + last(chat));
+
+            // Finished and held for want of room: the arm is not made again, the thruster is.
+            Replicator.store(player, Replicator.data(player).withJobs(List.of()).withBuffer(List.of(new ItemStack(ModItems.ROTOR_ARM.get()))));
+            queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 1 && Replicator.data(player).jobs().get(0).results().get(0).is(ModItems.THRUSTER_MK1.get()),
+                    "with an arm in the output the press queued " + queued + ": " + Replicator.data(player).jobs());
+            helper.assertTrue(last(chat).contains("Queued 1 Replicator job for"), "one job reads as " + last(chat));
+
+            // No dust: the reason stays on the screen.
+            Replicator.store(player, Replicator.data(player).withJobs(List.of()).withBuffer(List.of()));
+            player.setData(ModAttachments.DUST, DustData.EMPTY);
+            queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 0 && last(chat).contains("Nothing queued. Not enough dust."), "with no dust it queued " + queued + " and said " + last(chat));
+
+            // A part whose design is locked is named.
+            var mount = design.modules().keySet().iterator().next();
+            Replicator.store(player, Replicator.data(player).withoutUnlocked(Milestones.EXPANSION));
+            chat.clear();
+            queued = Blueprints.queueMissing(player, new Blueprint(design.coreSocket(), Map.of(), Map.of(mount, ModItems.THRUSTER_MK2.getId()), design.cosmetics()));
+            helper.assertTrue(queued == 0 && said(chat).stream().anyMatch(line -> line.contains("no unlocked design makes them")
+                    && line.contains(new ItemStack(ModItems.THRUSTER_MK2.get()).getHoverName().getString())), "for a locked part it said " + said(chat));
+
+            // Both in the pack.
+            player.getInventory().add(new ItemStack(ModItems.ROTOR_ARM.get()));
+            player.getInventory().add(new ItemStack(ModItems.THRUSTER_MK1.get()));
+            queued = Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 0 && last(chat).contains("you have every part of this design"), "with every part in the pack it said " + last(chat));
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+        }
+    }
+
+    private static String last(List<net.minecraft.network.protocol.Packet<?>> chat) {
+        List<String> said = said(chat);
+        return said.isEmpty() ? "" : said.get(said.size() - 1);
+    }
+
     /** Each chat line sent, as its translation key, ": " and the text it reads. */
     private static List<String> said(List<net.minecraft.network.protocol.Packet<?>> chat) {
         return chat.stream().map(packet -> ((ClientboundSystemChatPacket) packet).content())
