@@ -819,5 +819,77 @@ export const refusals: Refusal[] = [
    "command": "{ cat docs/debug-commands.md; } | less"
   },
   "deny": "docs/debug-commands.md is too big to read whole.*: find the tool with `python3 tools/debug_lookup.py"
+ },
+ {
+  "id": "heavy-script-checked-then-run",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12",
+   "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
+   "cwds": {
+    "4242": "/home/void/Projects/reclaimer-main"
+   },
+   "files": {
+    "/tmp/claude-1000/batch.sh": "cd /home/void/Projects/reclaimer-w12\ntools/verify.sh all\n"
+   }
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "bash -n /tmp/claude-1000/batch.sh && bash /tmp/claude-1000/batch.sh"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "heavy-script-check-undone",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12",
+   "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
+   "cwds": {
+    "4242": "/home/void/Projects/reclaimer-main"
+   },
+   "files": {
+    "/tmp/claude-1000/batch.sh": "cd /home/void/Projects/reclaimer-w12\ntools/verify.sh all\n"
+   }
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "bash -n +n /tmp/claude-1000/batch.sh"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "heavy-script-check-interactive",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12",
+   "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
+   "cwds": {
+    "4242": "/home/void/Projects/reclaimer-main"
+   },
+   "files": {
+    "/tmp/claude-1000/batch.sh": "cd /home/void/Projects/reclaimer-w12\ntools/verify.sh all\n"
+   }
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "bash -i -n /tmp/claude-1000/batch.sh"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "heavy-script-saved-and-run",
+  "world": {
+   "cwd": "/home/void/Projects/reclaimer-w12",
+   "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
+   "cwds": {
+    "4242": "/home/void/Projects/reclaimer-main"
+   },
+   "files": {
+    "/tmp/claude-1000/batch.sh": "cd /home/void/Projects/reclaimer-w12\ntools/verify.sh all\n"
+   }
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cat > /tmp/claude-1000/new.sh <<'EOF'\ntools/verify.sh all\nEOF\nbash -n /tmp/claude-1000/new.sh; bash /tmp/claude-1000/new.sh"
+  },
+  "deny": "another heavy job is running"
  }
 ]

@@ -1,16 +1,14 @@
 {
   "variants": {
     "axis=x": {
-      "model": "void_reclaimer:block/steam_turbine",
-      "x": 90,
+      "model": "void_reclaimer:block/steam_turbine_whole",
       "y": 90
     },
     "axis=y": {
-      "model": "void_reclaimer:block/steam_turbine"
+      "model": "void_reclaimer:block/steam_turbine_upright_whole"
     },
     "axis=z": {
-      "model": "void_reclaimer:block/steam_turbine",
-      "x": 90
+      "model": "void_reclaimer:block/steam_turbine_whole"
     }
   }
 }

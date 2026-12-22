@@ -23,12 +23,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A crate out in the world: one that was knocked off course, or that nothing caught. It holds its stacks as they were saved, so an item from a mod
  * that has gone stays in it, and it never despawns: drifting where nothing pulls and falling where something does, until someone comes for it.
  */
-public class CargoCrate extends Entity implements com.voidreclaimer.api.body.HandUsable {
+public class CargoCrate extends Entity implements GeoEntity, com.voidreclaimer.api.body.HandUsable {
     private static final String ITEMS = "items";
     private static final String OWNER = "owner";
     private static final double GRAVITY = 0.04;
@@ -36,7 +43,12 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
     /** Slower than this it has stopped, and need not be moved. */
     private static final double STILL = 1.0E-7;
     private static final int NOTE_TICKS = 100;
+    private static final RawAnimation TUMBLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.cargo_crate.idle");
+    /** Ticks it takes to fall into its tumble, and to right itself once it has stopped. */
+    private static final int TUMBLE_TICKS = 10;
+    private static final double RIGHT_TICKS = 20;
 
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private ListTag items = new ListTag();
     @Nullable
     private UUID owner;
@@ -180,6 +192,23 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
     protected void onBelowWorld() {
         setDeltaMovement(Vec3.ZERO);
         setPos(getX(), level().getMinBuildHeight(), getZ());
+    }
+
+    /** It tumbles while it moves, which a client sees for itself, and lies straight once something has stopped it. */
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "tumble", TUMBLE_TICKS,
+                state -> getDeltaMovement().lengthSqr() > STILL ? state.setAndContinue(TUMBLE) : PlayState.STOP));
+    }
+
+    @Override
+    public double getBoneResetTime() {
+        return RIGHT_TICKS;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 
     @Override
