@@ -1145,6 +1145,37 @@ public final class HeldWorldGameTests {
         });
     }
 
+    /**
+     * A sneaking player held to the world's blocks stops at their edge with a ship beside it: a ship of one block, level with the floor past
+     * its edge, 0.2 from the player's side and under nothing on its way. It walks off once it stops sneaking. The stop was off wherever a
+     * ship was near (known issue {@code ship-meets-walker}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingPlayerHeldToTheWorldStopsAtAnEdgeWithAShipBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_620_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, 4, 4))) {
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+            // The ship first, so the floor laid against it is the world's.
+            HeldDecks.Deck ship = HeldDecks.build(space, pos.offset(3, 0, 1), 0, new org.joml.Quaterniond(), (level, top) -> {});
+            Iterable<BlockPos> floor = BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2));
+            floor.forEach(at -> space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                Vec3 top = new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, top.x, top.y, top.z);
+                player.setData(ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE);
+                Holds.holdInWorld(player, Direction.UP, PULL, HoldRule.axis(Direction.UP));
+                HeldPlayerGameTests.sneakToAnEdge(helper, player, top, () -> {
+                    TestPlayers.remove(player);
+                    floor.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                    ship.remove(space);
+                });
+            });
+        });
+    }
+
     /** {@code tick} once a tick for {@code ticks} ticks, a new task each tick, then {@code done}. */
     private static void eachTick(GameTestHelper helper, Runnable tick, int ticks, Runnable done) {
         if (ticks <= 0) {

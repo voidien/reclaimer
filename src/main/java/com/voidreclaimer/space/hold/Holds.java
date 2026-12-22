@@ -2228,19 +2228,18 @@ public final class Holds {
     }
 
     /**
-     * A walking player's own move among the ship's blocks. A sneaking one stops at an edge as vanilla's does (plan step 2.8,
-     * {@link FrameSweep#backOff}), and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
+     * A walking player's own move among its frame's blocks and the others near it. A sneaking one stops at an edge as vanilla's does (plan
+     * step 2.8, {@link FrameSweep#backOff}), either's blocks being floor under it, and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
      */
     private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
         double step = player.maxUpStep();
-        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c). It
-        // sees its ship's blocks only, so where the world's are near it would hold a player on the world's floor still: none there either.
-        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
-        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)
-                || !worldNear(player, hold, box.expandTowards(velocity).inflate(step + 0.1)).isEmpty()) {
+        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c).
+        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             return sweep(player, hold, velocity, step, true);
         }
-        Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
+        AABB reach = box.expandTowards(velocity).inflate(step + 0.1);
+        Vec3 move = FrameSweep.backOff(box, parts(player.level(), reach), worldNear(player, hold, reach), velocity, hold.up, step, stood);
         Vec3 kept = sweep(player, hold, move, step, true);
         return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
     }
