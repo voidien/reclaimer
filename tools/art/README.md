@@ -56,7 +56,7 @@ To change the style, edit `docs/art/style.json`, then run `python3 tools/art/sty
   - A crashed run that sends the same job again uses the same `Idempotency-Key`, so RD returns the old job without charging twice.
   - `--again` makes genuinely new variants.
 
-Rough prices (RD, 2026-10-29):
+Rough prices (RD, 2026-12-22; the whole table is `IMAGE_PRICE` in `rd_generate.py`):
 
 | Job | Price |
 |---|---|
@@ -253,7 +253,7 @@ makes a genuinely new run. The Pixel Fixer needs at least a 16x16 image.
 Example: `python3 tools/art/rd_generate.py --fix asteroid_silicate --tool palette` (the asteroid that came out orange).
 
 ### Repainting part of an image
-The same `--fix` command with RD's generative edit tools ($0.18 a run, run as RD tasks like the others):
+The same `--fix` command with RD's generative edit tools ($0.12 a run, run as RD tasks like the others):
 
 | `--tool` | RD tool | Needs | What it does |
 |---|---|---|---|
