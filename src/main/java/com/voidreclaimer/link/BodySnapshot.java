@@ -72,6 +72,10 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         return more.isEmpty() ? this : new BodySnapshot(body.plusUnreadPending(more), energy, tether, items, selected, health, effects, leftDust, name);
     }
 
+    public BodySnapshot withBody(BodyData value) {
+        return new BodySnapshot(value, energy, tether, items, selected, health, effects, leftDust, name);
+    }
+
     public BodySnapshot withEnergy(EnergyData value) {
         return new BodySnapshot(body, value, tether, items, selected, health, effects, leftDust, name);
     }

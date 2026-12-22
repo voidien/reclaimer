@@ -2242,6 +2242,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.riding", "you are seated, so get up first");
         add("link.void_reclaimer.result.body_too_far", "that body is too far off to climb into");
         add("link.void_reclaimer.result.body_moving", "match that body's speed to climb into it");
+        add("link.void_reclaimer.result.would_drift_off", "the vessel is moving, and no gravity here would hold the body you leave");
         add("link.void_reclaimer.result.cancelled", "something stopped it");
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");

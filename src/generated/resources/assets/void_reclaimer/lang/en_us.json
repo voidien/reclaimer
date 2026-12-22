@@ -1650,6 +1650,7 @@
   "link.void_reclaimer.result.waiting": "a link is on its way already",
   "link.void_reclaimer.result.waking": "a wake is on its way already",
   "link.void_reclaimer.result.woken": "woken",
+  "link.void_reclaimer.result.would_drift_off": "the vessel is moving, and no gravity here would hold the body you leave",
   "link.void_reclaimer.result.wrong_frame": "that frame does not take a body like this one",
   "log.void_reclaimer.awakening.text": "Consciousness restored. Chassis: one micro-drone, no memory of how I got here. Starlight on my cells, nothing within sensor range. The replicator core still answers. If I can find matter out here, I can build. I will start small. A little dust is still in my reserves: press %s to open the replicator and build a Dust Sensor.",
   "log.void_reclaimer.awakening.title": "Log 0001: Boot",

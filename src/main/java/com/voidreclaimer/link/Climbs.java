@@ -7,9 +7,13 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyTurning;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.motion.ShipHistory;
+import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +63,10 @@ public final class Climbs {
         if (state.linked()) {
             return Gate.of(Links.Result.ALREADY_LINKED);
         }
+        // A link asked for from this body, by its Uplink and its signal, would start from the other.
+        if (Links.linkOnItsWay(player)) {
+            return Gate.of(Links.Result.WAITING);
+        }
         if (player.isPassenger()) {
             return Gate.of(Links.Result.RIDING);
         }
@@ -87,7 +95,33 @@ public final class Climbs {
         if (speed > Config.LINK_DOCK_MOST_SPEED.get()) {
             return new Gate(Links.Result.BODY_MOVING, speed, Config.LINK_DOCK_MOST_SPEED.get());
         }
+        if (Holds.frameIfLeft(player) == null && onMovingShip(player, shell)) {
+            return Gate.of(Links.Result.WOULD_DRIFT_OFF);
+        }
         return Gate.of(null);
+    }
+
+    /**
+     * Whether the two are aboard a ship that moves: the player's by the Uplink's own rule, or, for one who flies over a deck without having
+     * touched it, the ship the parked body stands held on.
+     */
+    private static boolean onMovingShip(ServerPlayer player, BodyHost shell) {
+        Links.HeldOn on = Links.HeldOn.of(shell);
+        return BodyUplink.onMovingShip(player) || on != null && Holds.ship(player.level(), on.ship()) instanceof ServerSubLevel ship
+                && ShipHistory.pointVelocity(ship, player.position()).length() >= BodyUplink.PARKED_SPEED;
+    }
+
+    /**
+     * The ship and face that will hold the body {@code player} leaves: the frame the hold rule finds for it as it is parked, which it has
+     * for a player who flies over the deck too, and is held by nothing until they leave. Where there is none, the one that holds it now.
+     */
+    @Nullable
+    private static Links.HeldOn leftOn(ServerPlayer player) {
+        HoldRule.Frame frame = Holds.frameIfLeft(player);
+        if (frame == null) {
+            return Links.HeldOn.of(player);
+        }
+        return Holds.isWorld(frame.ship()) ? null : new Links.HeldOn(frame.ship(), frame.up());
     }
 
     private static boolean holdsOne(BodyData body) {
@@ -113,7 +147,7 @@ public final class Climbs {
         LinkState.Place stood = Links.place(player);
         BodyHeading heading = BodyTurning.of(player);
         LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), stood.position(), heading.yaw(), heading.pitch()));
-        Links.HeldOn leftOn = Links.HeldOn.of(player);
+        Links.HeldOn leftOn = leftOn(player);
         Links.HeldOn enteredOn = Links.HeldOn.of(shell);
 
         BodySnapshot own = BodySnapshot.take(player);
@@ -132,7 +166,9 @@ public final class Climbs {
         LinkState before = Links.state(player);
         LinkState.KnownShell known = before.known(entered).orElseGet(() -> Links.seen(shell));
         // The hand's slot stays the one picked: the items change with the body, the choice does not jump.
-        BodySnapshot entering = parked.withLeftDust(DustData.EMPTY).withSelected(own.selected());
+        // Its issued parts are the main body's again, so of the issue the player is on now: one taken off goes back on.
+        BodySnapshot entering = parked.withLeftDust(DustData.EMPTY).withSelected(own.selected())
+                .withBody(IssuedParts.reissued(parked.body(), IssuedParts.current(player)));
         // A big body flies the way it points, so its player looks along it, as after a link; in any other the view goes on as it was.
         boolean turnsSlowly = Double.isFinite(BodyTurning.degreesPerTick(Bodies.view(shell).stats()));
         Links.arrive(player, level, shell.position(), turnsSlowly ? shell.getYRot() : stood.yaw(), turnsSlowly ? shell.getXRot() : stood.pitch());
@@ -163,7 +199,7 @@ public final class Climbs {
     }
 
     /**
-     * The body left, where a ship held its player: it goes on with the ship, held on the face it stood on, where the hold rule would hold it.
+     * The body left, where a ship will hold it ({@link #leftOn}): it goes on with the ship, held on that face, where the hold rule would hold it.
      * An addon's hold listener that throws counts as one that refuses: logged, and the body is left free there.
      */
     private static void standAsItWas(BodyHost host, @Nullable Links.HeldOn on) {

@@ -5,7 +5,9 @@
 - Dust: the reserve comes along up to what the new body stores, and the rest waits in the body left (`link/LeftDust`). A shell could not hold dust, so there is a new attachment, `left_dust`, on a shell, a wreck or the player's worn body, and an optional key in the saved body. An older save has neither and reads as it did, and a body with none saves as it did. It comes back at a climb back in, at a salvage as there is room (the wreck stays while dust is in it), and at a dock or a join, where it pours into the reserve as room opens.
 - The view and the hotbar slot stay as they were, except in a body that turns with weight (its player looks the way it points, as after a link).
 - `debug record` writes a `climb` line. `Links.Result` has five more outcomes, and climbing uses a dock's reach and most speed (`link.dockReach`, `link.dockMostSpeed`), no new config.
-- Tests: `LeftDustTest`; `ClimbGameTests` (both ways round to the unit, each refusal, dust, a dock with dust, an old save, a moving deck); the restart pairs `aClimbOutlivesACrash` and `aClimbCutOffBeforeItsSaveNeverHappened`, in CI's matrix.
+- On a ship: the body left goes on with it wherever a field or its spin will hold a parked body, also when its player flew over the deck and so was held by nothing (`Holds.frameIfLeft`). Where nothing would hold it and the ship moves, the climb is refused and says why.
+- A link on its way refuses a climb, issued parts fitted in the body entered are of the issue its player is on now, and a machine that salvages a wreck (a Deployer) leaves its dust in it.
+- Tests: `LeftDustTest`; `ClimbGameTests` (both ways round to the unit, each refusal, dust, a dock with dust, a saved name, an old save, a moving deck stood on and flown over, a deck whose field ends under the flyer, a link on its way, an issued Drone after a death, a machine at a wreck); the restart pairs `aClimbOutlivesACrash` and `aClimbCutOffBeforeItsSaveNeverHappened`, in CI's matrix.
 - Seen to fail: FAULTS_RESULT
 - Not seen in a client: no click or screen yet; `climb-in-hand` looks at both ways round.
 
@@ -16,3 +18,7 @@
 - (n1222y-q-left-dust-salvage) A wreck with dust left in it hands out what there is room for and stays until the dust is out too; whoever salvages it gets the dust, as with its items. Default taken: that.
 - (n1222y-da-climb-hand) Climbing keeps the hotbar slot you had picked, not the one the parked body was left with. Default taken: keep yours.
 - (n1222y-da-climb-name) A name tag's name stays with its body while you wear it, and through a link. Default taken: kept.
+- (n1222z-q-climb-moving-ship) On a ship that moves, a climb out of a body that nothing there would hold (no gravity reaches it) is refused: "the vessel is moving, and no gravity here would hold the body you leave". Default taken: refused; on a ship at rest it goes through.
+- (n1222z-q-climb-issue) A starter Drone climbed back into after a death counts as the current starter body, so its own issued parts can be taken off and put back. Parts it carries from before the death still fit nothing. Default taken: that.
+- (n1222z-q-climb-deployer) A Create Deployer that salvages a wreck takes its items and leaves the dust left in it for a player. Default taken: left.
+- Left: each climb leaves one "gone" row on the shell list (known issue `climb-in`), and Y in the half of a body that came apart still says nothing: only the Titan comes apart, and it is being taken out.
