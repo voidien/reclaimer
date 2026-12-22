@@ -94,9 +94,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| Body models (GeckoLib) | 77 | 0 | 0 | 33 | 5 | 0 | 39 |
+| Body models (GeckoLib) | 79 | 0 | 0 | 33 | 5 | 0 | 41 |
 | Body animations | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
-| Body skins (GeckoLib) | 154 | 23 | 0 | 48 | 5 | 0 | 78 |
+| Body skins (GeckoLib) | 158 | 23 | 0 | 48 | 5 | 0 | 82 |
 | Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
@@ -517,7 +517,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | distant pale star alone, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (77)
+### Body models (GeckoLib) (79)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -539,6 +539,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mech_upper_arm (section) | `geo/section/mech_upper_arm.geo.json` | 64x64 tex | art drop 1 (redo optional) | robot upper arm segment, andesite with a brass shoulder joint; single body part, boxy Minecraft-style model | mech_upper_arm, mech_upper_arm_body, mech_upper_arm_casing, mech_upper_arm_frame, cap_forearm |
 | rotor_arm (section) | `geo/section/rotor_arm.geo.json` | 64x64 tex | art drop 1 (redo optional) | thin andesite drone arm ending in a small spinning rotor; single body part, boxy Minecraft-style model | rotor_arm, rotor_arm_casing, rotor_arm_frame, rotor_spin, nozzle_flap_top, nozzle_flap_bottom, mount_thruster_1 |
 | rotor_arm_mk2 (section) | `geo/section/rotor_arm_mk2.geo.json` | 64x64 tex | art drop 1 (redo optional) | reinforced brass drone arm with a larger ducted rotor; single body part, boxy Minecraft-style model | rotor_arm_mk2, rotor_arm_mk2_casing, rotor_arm_mk2_frame, rotor_spin, nozzle_flap_top, nozzle_flap_bottom, mount_thruster_1 |
+| runner_pack (section) | `geo/section/runner_pack.geo.json` | 64x64 tex | made in code (model kit) | the Diver's first pack: a small flying bot in a cradle, with its crate, salvaged; single body part, boxy Minecraft-style model | runner_pack, cradle, bot, fan_r, fan_l, arm_r, arm_l, crate |
+| runner_pack_mk2 (section) | `geo/section/runner_pack_mk2.geo.json` | 64x64 tex | made in code (model kit) | the Diver's first pack: a small flying bot in a cradle, with its crate, clean; single body part, boxy Minecraft-style model | runner_pack_mk2, cradle, bot, fan_r, fan_l, arm_r, arm_l, crate |
 | sensor_dome (section) | `geo/section/sensor_dome.geo.json` | 64x64 tex | art drop 1 (redo optional) | small glass sensor dome on an andesite base, cyan glow inside; single body part, boxy Minecraft-style model | sensor_dome, sensor_dome_casing, sensor_dome_frame, sensor_lens, mount_sensor_1 |
 | tool_claw (section) | `geo/section/tool_claw.geo.json` | 64x64 tex | art drop 1 (redo optional) | small mechanical claw with three copper fingers; single body part, boxy Minecraft-style model | tool_claw, tool_claw_casing, tool_claw_frame, claw_left, claw_right, mount_tool_1, mount_tool_2 |
 | afterburner (module) | `geo/module/afterburner.geo.json` | 64x64 tex | made in code (model kit) | short flared brass nozzle with an orange glow in its throat; single body part, boxy Minecraft-style model | afterburner, afterburner_mount |
@@ -615,7 +617,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.mech.low_power` | `animations/body/mech.animation.json` | mech: drooping, cogs winding down |
 | `animation.void_reclaimer.mech.module_work` | `animations/body/mech.animation.json` | mech: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (154)
+### Body skins (GeckoLib) (158)
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 

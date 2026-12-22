@@ -7,7 +7,7 @@ One spec file a model; one command makes the game's files, checks them and draws
     node $K/sheet.js /ABSOLUTE/OUT.png 'module/*' 'shipped:*' [--cols 8] [--cell 185] [--each]   # contact sheet; shipped: = the game's own modules
     node $K/truth/truth.js 'module/core_*'    # loads the files in GeckoLib and Minecraft themselves; once, on a finished batch
 
-Write `tools/art/models/specs/{module,block,entity}/ID.js` (the file's name is the id; a name starting with `_` is shared code for a family, `require` it). The files land in `build/model-kit/out/` as under `assets/void_reclaimer/`, the still in `build/model-kit/stills/KIND/ID.png`: **Read it, fix, run again, at least twice.** A refused model leaves no files in `out/`; its still is drawn anyway, marked "refused". When several builders share the kit, none edits `kit/` (report what is missing) and each runs only its own ids. `example` is a throwaway.
+Write `tools/art/models/specs/{module,section,block,entity}/ID.js` (the file's name is the id; a name starting with `_` is shared code for a family, `require` it). The files land in `build/model-kit/out/` as under `assets/void_reclaimer/`, the still in `build/model-kit/stills/KIND/ID.png`: **Read it, fix, run again, at least twice.** A refused model leaves no files in `out/`; its still is drawn anyway, marked "refused". When several builders share the kit, none edits `kit/` (report what is missing) and each runs only its own ids. `example` is a throwaway.
 
 A finished model goes into the game with its spec, in one change: copy its files from `build/model-kit/out/` to `src/main/resources/assets/void_reclaimer/`. `node tools/art/models/test_models.js` (in `tools/verify.sh`) then holds the two together: never edit an exported file by hand, change the spec and export again.
 
@@ -16,6 +16,7 @@ A finished model goes into the game with its spec, in one change: copy its files
 ## Axes and size
 16 units a block. Up +Y, **front -Z**, +X the model's own right (on the left of the front still). It stands on y = 0, middle at x = z = 0.
 - **module**: about 4 x 4 x 3 units, 4 texels a unit, foot touching y = 0 near the middle (that is its mount). The working face (lens, drill tip, thruster nozzle, dish) looks to the front, as on the shipped ones. Bones `ID` and `ID_mount` are made for you.
+- **section**: a part of a body with a model of its own, such as the Diver's packs: any size, 1 texel a unit as the Diver has. 0 0 0 is the point where the body's rig plugs it in (`section_places`), so something must be there. A pack: the middle of its back plate, on the hatch's face, standing out to the front (-Z here, +Z in the file). One bone `ID` is made for you.
 - **block**: x, z from -8 to 8, y 0 to 16 (may reach -16..32 in the JSON's own units: 24 out from the middle, y -16 to 32); 1 texel a unit. A cube turns about ONE axis, by 22.5 or 45 either way. The front is north.
 - **entity**: any size, 2 texels a unit (`density: 1` for big ones). Bones `ID` and `root` are made for you. In the file it looks to +Z like the mod's others, so its renderer needs the half turn HelperDroneRenderer has. Use this kind for a multiblock drawn as one model too, with a low density (`0.5`, `0.25`) so its paint fits.
 
@@ -74,6 +75,19 @@ module.exports = {
 };
 ```
 
+## A section (from specs/section/runner_pack.js)
+```js
+module.exports = {
+  about: "a pack ...", tier: 1, apart: ["bot", "crate"],        // apart: bones the game hides or draws by themselves: each must hang together alone, and the rest without them
+  build(m, P) {
+    m.c(null, "iron", [0, 0, -0.5], [6, 6, 1], { name: "back plate" });                              // its back lies on the hatch, at z = 0
+    m.bone("bot", "runner_pack", [0, 4, -4.6]);  m.c("bot", "brass", [0, 4, -3.4], [3, 3, 4.8]);
+    m.bone("crate", "bot", [0, 4, -7]);  m.c("crate", "tan", [0, 4, -7], [2, 2, 2.6]);
+  },
+};
+```
+The game plays no animation of a section, so it holds none (refused): code turns its bones. To see it on its body, `node $K/frames.js diver_mk1 OUTDIR idle --n 1 --cell 460 --views 0,90,148,180 --section pack=runner_pack`, with `--without bot` (the bot is out) or `--only bot`. The body must be exported too, or give `--game`.
+
 ## Calls
 - In the spec: `worn: true` lets a module lie on its body with no foot: trim, a bone under the module's own for each body that wears it (`module/brass_trim.js`).
 - In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
@@ -89,10 +103,10 @@ module.exports = {
 - **Tier**: `tier: 1` rusts andesite, iron and tan and dulls brass; 2 and 3 are clean, so tell 3 and 4 apart by shape: more brass, a bigger light, another ring.
 
 ## Lights
-Cyan, hot and flame go on a module's accent mask: in the game they burn at full brightness in the player's accent colour. Amber, red, ember and green don't: they are lit like paint. In a block a light must be a cube of its own of a glowing material (that element shines in the dark; painted lamps don't). An entity has no glow layer yet.
+Cyan, hot and flame go on a module's or a section's accent mask: in the game they burn at full brightness in the player's accent colour. Amber, red, ember and green don't: they are lit like paint. In a block a light must be a cube of its own of a glowing material (that element shines in the dark; painted lamps don't). An entity has no glow layer yet.
 
 ## What is refused, and the way out
 - **flicker**: two faces in one plane, overlapping. `grow: 0.05` on one, or sink one 0.05 into the other. Rings, drums, cogs and pipes already avoid it within themselves.
 - **floats free**: give it a stalk or bracket; touching along an edge is not enough. Also checked at three moments of each animation.
-- sides under 0.1; block turns or reach the JSON can't hold; paint that won't fit the sheet (module 64x64, 128 at most; block 64x64; entity 256x256); a loop that ends elsewhere than it began; see-through paint on a module or entity.
+- sides under 0.1; block turns or reach the JSON can't hold; paint that won't fit the sheet (module and section 64x64, 128 at most; block 64x64; entity 256x256); a loop that ends elsewhere than it began; see-through paint on a module, section or entity; a section with nothing at 0 0 0 or with an animation.
 - "look at" lines are advice. Faces buried in another cube of the same bone are left out by themselves.

@@ -59,17 +59,39 @@ echo "worktrees (this one, and any with changes or commits not on main):"
 quiet=0
 fault_file=${VR_FAULT_FILE:-.fault-backup.json}
 faulted=()
-while read -r tree; do
-    [ -d "$tree" ] || continue
+# Eight at a time, each into a file of its own, read back in git's order: with 349 worktrees one after another took half a minute
+# (2026-12-22). A file is empty for a worktree that is only counted; a fault's path is on a second line. No optional locks, so a look
+# here never stands in the way of a commit in that worktree.
+tree_lines() { # FILE TREE
+    local tree=$2 branch changed on fault="" state
+    export GIT_OPTIONAL_LOCKS=0
     branch=$(git -C "$tree" symbolic-ref --short -q HEAD || echo "detached $(git -C "$tree" rev-parse --short HEAD)")
     changed=$(git -C "$tree" status --porcelain 2>/dev/null | wc -l)
     if git -C "$tree" merge-base --is-ancestor HEAD origin/main 2>/dev/null; then on="on main"; else on="NOT on main"; fi
-    fault=""
-    if [ -f "$tree/$fault_file" ]; then fault="  FAULT IN PLACE"; faulted+=("$tree"); fi
-    if [ "$tree" != "$here" ] && [ "$changed" -eq 0 ] && [ "$on" = "on main" ] && [ -z "$fault" ]; then quiet=$((quiet + 1)); continue; fi
+    [ ! -f "$tree/$fault_file" ] || fault="  FAULT IN PLACE"
+    if [ "$tree" != "$here" ] && [ "$changed" -eq 0 ] && [ "$on" = "on main" ] && [ -z "$fault" ]; then : > "$1"; return; fi
     state=$([ "$changed" -eq 0 ] && echo clean || echo "$changed changed")
-    printf '  %-24s %-32s %-12s %s%s\n' "$(basename "$tree")" "$branch" "$state" "$on" "$fault"
-done < <(git -C "$here" worktree list --porcelain | awk '/^worktree /{print $2}')
+    { printf '  %-24s %-32s %-12s %s%s\n' "$(basename "$tree")" "$branch" "$state" "$on" "$fault"; [ -z "$fault" ] || echo "$tree"; } > "$1"
+}
+scan=$(mktemp -d)
+(
+    n=0
+    while read -r tree; do
+        [ -d "$tree" ] || continue
+        n=$((n + 1))
+        [ "$n" -le 8 ] || wait -n
+        tree_lines "$scan/$(printf %05d "$n")" "$tree" &
+    done < <(git -C "$here" worktree list --porcelain | awk '/^worktree /{print $2}')
+    wait
+)
+for file in "$scan"/*; do
+    [ -f "$file" ] || continue
+    { IFS= read -r line; IFS= read -r tree; } < "$file" || true
+    if [ -z "$line" ]; then quiet=$((quiet + 1)); continue; fi
+    printf '%s\n' "$line"
+    [ -z "$tree" ] || faulted+=("$tree")
+done
+rm -rf "$scan"
 echo "  ($quiet more, clean and on main)"
 for tree in "${faulted[@]}"; do
     files=$(python3 -c 'import json, sys; print(", ".join(sorted({e["path"] for e in json.load(open(sys.argv[1]))})))' "$tree/$fault_file" 2>/dev/null)

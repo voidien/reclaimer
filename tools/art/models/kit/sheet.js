@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node sheet.js OUT.png PATTERN ... [--cols N] [--cell PIXELS] [--each]: many models on one sheet, front above and back below, drawn from out/.
-// PATTERN: as for check.js, or shipped:GLOB for the game's own modules (shipped:entity/GLOB for its entities). --each: every model fills its cell, sizes no longer compare.
+// PATTERN: as for check.js, or shipped:GLOB for the game's own modules (shipped:entity/GLOB for its entities, shipped:section/GLOB for its sections). --each: every model fills its cell, sizes no longer compare.
 const fs = require("fs"), path = require("path"), C = require("./check.js"), V = require("./render.js"), a = process.argv.slice(2), opt = {}; for (const k of ["cols", "cell"]) { const i = a.indexOf("--" + k); if (i >= 0) opt[k] = +a.splice(i, 2)[1]; } if (a.includes("--each")) { opt.each = true; a.splice(a.indexOf("--each"), 1); }
 const [out, ...pats] = a; if (!out || !pats.length) { console.error("node sheet.js OUT.png PATTERN ... [--cols N] [--cell PIXELS] [--each]"); process.exit(2); }
 const list = [], game = V.reader(C.GAME); for (const p of pats) { if (p.startsWith("shipped:")) { let g = p.slice(8), k = "module"; if (g.includes("/")) [k, g] = g.split("/"); const r = new RegExp("^" + g.replace(/\*/g, ".*") + "$"); for (const f of fs.readdirSync(`${C.GAME}/geo/${k}`).sort()) { const id = f.replace(".geo.json", ""); if (r.test(id) && (id !== "brass_trim" || g === id)) list.push([game, k, id]); } }
