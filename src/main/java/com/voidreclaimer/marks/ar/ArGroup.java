@@ -166,6 +166,11 @@ public record ArGroup(Frame frame, Anchor anchor, @Nullable String vessel, doubl
         return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown, next);
     }
 
+    /** With {@code next} for its shapes, copied once: for many shapes changed together. */
+    ArGroup withShapes(Map<String, ArShape> next) {
+        return new ArGroup(frame, anchor, vessel, x, y, z, yaw, pitch, roll, scale, shown, next);
+    }
+
     /** Without the shape {@code name}. */
     public ArGroup without(String name) {
         Map<String, ArShape> next = new LinkedHashMap<>(shapes);

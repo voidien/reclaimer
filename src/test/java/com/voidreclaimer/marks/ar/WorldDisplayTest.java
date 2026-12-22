@@ -324,13 +324,15 @@ class WorldDisplayTest {
     /**
      * Random edits from two computers, each sent through the payload's codec to a mirror, with changes to another display between them:
      * after every one, the mirror holds each computer's layers exactly as its scene does, in the same order, shapes and shown too, a move
-     * sends no shapes, and a change to another display changes nothing.
+     * sends no shapes, and a change to another display changes nothing. A second mirror is read only now and then, as a frame reads what
+     * several messages brought: it holds the same.
      */
     @Test
     void theClientsMirrorFollowsEveryScene() {
         Random random = new Random(1215);
         ArScene[] scenes = {new ArScene(), new ArScene()};
         ArMirror mirror = new ArMirror(Displays.WORLD_ID);
+        ArMirror seldomRead = new ArMirror(Displays.WORLD_ID);
         ResourceLocation other = ResourceLocation.fromNamespaceAndPath("addon", "screen");
         List<DisplayChange> out = new ArrayList<>();
         ArLimits small = new ArLimits(12, 600, 4, 20, 512);
@@ -366,6 +368,13 @@ class WorldDisplayTest {
                     assertTrue(layer.place().shapes().isEmpty(), "a move sent its shapes");
                 }
                 mirror.apply(roundTrip(change));
+                seldomRead.apply(change);
+            }
+            if (step % 7 == 6) {
+                assertEquals(mirror.computers(), seldomRead.computers(), "a mirror read once in seven steps, after step " + step);
+                for (int c = 0; c < 2; c++) {
+                    assertEquals(order(mirror.groups(c)), order(seldomRead.groups(c)), "its order for computer " + c + " after step " + step);
+                }
             }
             for (int c = 0; c < 2; c++) {
                 assertEquals(List.copyOf(scenes[c].groups().entrySet()), List.copyOf(mirror.groups(c).entrySet()),

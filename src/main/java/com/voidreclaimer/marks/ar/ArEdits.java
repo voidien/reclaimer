@@ -3,7 +3,6 @@ package com.voidreclaimer.marks.ar;
 import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.display.Displays;
 import com.voidreclaimer.marks.display.DisplayChange;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -102,31 +101,17 @@ public final class ArEdits {
     public record Entry(String id, @Nullable ArShape shape, String why) {}
 
     /**
-     * {@code putAll} (the {@code display-putall} PR): puts each of {@code objects}, in their order, as {@link #add} puts one, and the
-     * changes go to {@code out} only once all are done. When one is refused, the scene is put back as it was (also when one throws),
-     * nothing goes to {@code out}, and the answer is its refusal with its id.
+     * {@code putAll} (the {@code display-putall} PR): puts each of {@code objects}, in their order, as {@link #add} puts one, the layer built
+     * once for all of them ({@link ArScene#addAll}), and the changes go to {@code out} only once all are in. When one is refused, the scene
+     * is as it was (also when one throws), nothing goes to {@code out}, and the answer is its refusal with its id.
      */
     public static @Nullable DisplayTarget.Refusal addAll(ArScene scene, int computer, String group, List<Entry> objects, ArLimits limits,
             Consumer<DisplayChange> out) {
-        ArScene saved = scene.copy();
-        List<DisplayChange> made = new ArrayList<>();
-        boolean done = false;
-        try {
-            for (Entry entry : objects) {
-                String why = add(scene, computer, group, entry.id(), entry.shape(), entry.why(), limits, made::add);
-                if (why != null) {
-                    return new DisplayTarget.Refusal(why, entry.id());
-                }
-            }
-            done = true;
-        } finally {
-            // A refusal, or a throw mid-batch: the scene goes back as it was.
-            if (!done) {
-                scene.restore(saved);
-            }
+        DisplayTarget.Refusal refusal = scene.addAll(group, objects, limits);
+        if (refusal == null) {
+            objects.forEach(entry -> out.accept(new DisplayChange.Put(Displays.WORLD_ID, computer, group, entry.id(), entry.shape())));
         }
-        made.forEach(out);
-        return null;
+        return refusal;
     }
 
     /** Takes the shape {@code name} out of the layer {@code group} ({@link ArScene#remove}). */
