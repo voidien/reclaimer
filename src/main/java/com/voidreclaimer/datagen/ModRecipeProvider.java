@@ -137,13 +137,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
-        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120,
+        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(45, 45, 30, 30), 90, DustCost.of(60, 60, 40, 40), 120,
                 DustCost.of(110, 85, 40, 55), 180);
-        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180,
+        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(105, 70, 15, 25), 135, DustCost.of(160, 110, 30, 50), 180,
                 DustCost.of(335, 250, 115, 170), 360);
-        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240,
+        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(140, 90, 20, 30), 180, DustCost.of(215, 150, 40, 70), 240,
                 DustCost.of(445, 330, 150, 225), 480);
-        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300,
+        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(170, 110, 25, 35), 225, DustCost.of(265, 185, 50, 85), 300,
                 DustCost.of(560, 415, 190, 285), 600);
         machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), Take.none().circuits(2), "holoProjector", Milestones.DIVERSIFIED);
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
@@ -383,6 +383,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                 Milestones.FIRST_DUST);
         replicator(output, "rotor_arm_mk2", ModItems.ROTOR_ARM_MK2.get(), 1, DustCost.of(15, 5, 5, 5), Take.none().motors(1), 40, parts, Milestones.EXPANSION);
 
+        // Diver sections (the owner's answers of 2026-12-22): a whole one with its Core Mk I, two pods and two thrusters comes to what its shell costs.
+        replicator(output, "diver_suit", ModItems.DIVER_SUIT.get(), 1, DustCost.of(30, 20, 8, 11), Take.none().circuits(1).plates(2), 60, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "diver_helmet", ModItems.DIVER_HELMET.get(), 1, DustCost.of(11, 12, 4, 4), 20, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "diver_arm", ModItems.DIVER_ARM.get(), 1, DustCost.of(8, 4, 1, 2), 15, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "diver_leg", ModItems.DIVER_LEG.get(), 1, DustCost.of(8, 4, 2, 2), 15, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "diver_tank", ModItems.DIVER_TANK.get(), 1, DustCost.of(8, 3, 1, 1), 15, parts, Milestones.FIRST_STRUCTURE);
+
         // Mech sections: a whole Mech costs about what the Mech frame did.
         replicator(output, "mech_torso", ModItems.MECH_TORSO.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().motors(1).circuits(1).plates(2), 120, parts, Milestones.EXPANSION);
         replicator(output, "mech_head", ModItems.MECH_HEAD.get(), 1, DustCost.of(8, 6, 2, 4), 30, parts, Milestones.EXPANSION);
@@ -432,11 +439,12 @@ public final class ModRecipeProvider extends RecipeProvider {
     private static final ResourceKey<Milestone> LAST_TIER_UNLOCK = Milestones.DYSON_TIER_3;
 
     /** The shells at one setting of {@code link.shellPrices}: the config keeps exactly one set of these. */
-    private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds,
-                              DustCost colossus, int colossusSeconds) {
+    private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost diver, int diverSeconds,
+                              DustCost mech, int mechSeconds, DustCost colossus, int colossusSeconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
         RecipeOutput only = output.withConditions(new ConfigChoiceCondition("shellPrices", setting));
         replicator(only, "drone_shell_" + setting, ModItems.DRONE_SHELL.get(), 1, drone, droneSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
+        replicator(only, "diver_shell_" + setting, ModItems.DIVER_SHELL.get(), 1, diver, diverSeconds, ReplicatorCategories.TOOLS, Milestones.FIRST_STRUCTURE);
         replicator(only, "mech_shell_" + setting, ModItems.MECH_SHELL.get(), 1, mech, mechSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // Dust only: its parts' dust-only prices added up (the heavy pieces' plates, cells and circuits paid in dust).
         replicator(only, "colossus_shell_" + setting, ModItems.COLOSSUS_SHELL.get(), 1, colossus, colossusSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);

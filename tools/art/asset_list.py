@@ -187,6 +187,16 @@ whole = {
 for k, v in whole.items():
     item(G, k, v + ' (item icon of a body part)',
          "Icon only: this section is part of the Colossus's one whole model.")
+diver = {
+    'diver_suit': 'barrel of a deep-sea diving suit, andesite plates with a brass collar and a pump wheel at the back',
+    'diver_helmet': 'round deep-sea diving helmet, andesite and brass, a big cyan window in front',
+    'diver_arm': 'thick diving suit arm, dark rubber sleeve, andesite cuff with a brass ring, a mitt',
+    'diver_leg': 'short diving suit leg, dark rubber, andesite shin plate, a heavy boot with a brass toe',
+    'diver_tank': 'brass bracket for an air tank with a dark strap',
+}
+for k, v in diver.items():
+    item(G, k, v + ' (item icon of a body part)',
+         "Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model.")
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
@@ -606,8 +616,8 @@ whole_models = {
                                    "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/knight_mk1': ('the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates', 'In use (the Mech, below a Core Mk III). Made by the model kit.'),
     'entity/knight_mk2': ('the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems', 'In use (the Mech, from a Core Mk III on). Made by the model kit.'),
-    'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", 'Not used yet (the Diver has no chassis yet).'),
-    'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", 'Not used yet (the Diver has no chassis yet).'),
+    'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", "In use (the Diver's body, below a Core Mk II)."),
+    'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", "In use (the Diver's body, from a Core Mk II on)."),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
                            'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
     'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",

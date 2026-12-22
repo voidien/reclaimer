@@ -168,6 +168,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.PYLON_STONE.get());
                 output.accept(ModItems.SHIELD_CELL.get());
                 output.accept(ModItems.DRONE_SHELL.get());
+                output.accept(ModItems.DIVER_SHELL.get());
                 output.accept(ModItems.MECH_SHELL.get());
                 output.accept(ModItems.COLOSSUS_SHELL.get());
                 output.accept(ModItems.HOLO_PROJECTOR.get());

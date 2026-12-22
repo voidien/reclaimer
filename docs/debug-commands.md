@@ -12,7 +12,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 
 | Task | Tools | Where |
 |---|---|---|
-| Set up a body of any size, every module on it | `body preset <player> drone\|mech\|colossus`, `body preset <player> <chassis> full` | Set up a body |
+| Set up a body of any size, every module on it | `body preset <player> drone\|diver\|mech\|colossus`, `body preset <player> <chassis> full` | Set up a body |
 | Fit or take off a module or a section, or each module with no model or every module, in turn | `body fit <player> <module>`, `body remove <player> <socket>`, `body fit <player> unmodelled next`, `body fit <player> modules next` | Set up a body |
 | Fit, take off or read the HUD Link in the core | `body hudlink <player> fit`, `body hudlink <player> remove`, `body hudlink <player> status` | Set up a body |
 | Fill energy or dust, charge the machines around you | `energy get <player>`, `dust get <player>`, `debug charge` | Fill reserves, Readouts |
@@ -105,7 +105,7 @@ All start with `/void_reclaimer`.
 ### Set up a body
 | Command | What it does |
 |---|---|
-| `body preset <player> drone\|mech\|colossus` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
+| `body preset <player> drone\|diver\|mech\|colossus` | A complete basic body: every socket filled, Mk I core, thrusters and storage |
 | `body preset <player> <chassis> full` | The same with the rest of the modules on it, to see them all: a Mk II core, both storage pods, the four tools in turn, and one of each sensor in turn across the sensor mounts (Dust Sensor, Ore Prospector, Wreck Finder, Relic Scanner, Gravimeter, Storm Scanner, Signal Mapper, Range Module, Mind's Eye), so a look at one sensor's HUD needs no `body remove` and `give` first |
 | `body separate <player>` | Presses the dock key for a player: a body with a body docked in it undocks, one near a parked frame of its own that takes it docks into the nearest (`Docks.byKey`), and any other does nothing |
 | `body fit <player> <module>`, `body fit <player> <module> <socket> <index>` | Fits a module from nothing in the first mount that takes it (an item id, or one with components as `/give` takes it: `body fit @s void_reclaimer:gravimeter[void_reclaimer:orbital_computer={}]` fits a Gravimeter carrying the Orbital Computer, 2026-12-11, `body-fit-components`), by the Body tab's rules, replacing what is there, or says why it won't go. With a socket and index, in that mount only (of the module's kind), so two modules of one kind go on side by side (a Signal Mapper and a Storm Scanner on the test Mech). A core fitted over one carrying a HUD Link takes the Link on (`HudLinks.keepOnSwap`) |

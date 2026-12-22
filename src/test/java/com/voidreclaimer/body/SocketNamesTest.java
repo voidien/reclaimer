@@ -52,4 +52,18 @@ class SocketNamesTest {
                 .filter(type -> !lang.has("socket.void_reclaimer." + type.substring("void_reclaimer:".length()))).toList();
         assertEquals(List.of(), unnamed, "socket types with no socket.void_reclaimer.* name, shown raw in their sections' tooltips");
     }
+
+    /** The body, its size and each of its sockets as the Body tab, the readouts and the boot name them: a new body without one shows its key. */
+    @Test
+    void everyBuiltInBodyItsSizeAndItsSocketsHaveAName() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(ROOT.resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json"))).getAsJsonObject();
+        TreeSet<String> keys = new TreeSet<>();
+        BuiltinBodies.CHASSIS.forEach((key, chassis) -> {
+            keys.add("chassis." + key.location().getPath());
+            keys.add("size." + chassis.sizeClass().location().getPath());
+            chassis.sockets().forEach(socket -> keys.add("socket." + socket.id()));
+        });
+        assertTrue(keys.size() >= 30, "only " + keys.size() + " names asked for, so the scan has stopped working");
+        assertEquals(List.of(), keys.stream().filter(key -> !lang.has("body.void_reclaimer." + key)).toList(), "no body.void_reclaimer.* name");
+    }
 }

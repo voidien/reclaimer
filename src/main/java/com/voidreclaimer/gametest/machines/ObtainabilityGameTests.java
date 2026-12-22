@@ -125,17 +125,18 @@ public final class ObtainabilityGameTests {
         return DustData.capacity(player);
     }
 
-    /** The same pods hold more on a bigger body: a Mech more than a Drone, and the Colossus, the biggest, the most of any. */
+    /** The same pods hold more on a bigger body: a Diver more than a Drone, a Mech more than a Diver, and the Colossus, the biggest, the most of any. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBiggerBodyHoldsMoreDust(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         float drone = capacity(player, BuiltinBodies.DRONE);
+        float diver = capacity(player, BuiltinBodies.DIVER);
         float mech = capacity(player, BuiltinBodies.MECH);
         float colossus = capacity(player, BuiltinBodies.COLOSSUS);
         float most = biggestCapacity(player);
         TestPlayers.remove(player);
-        helper.assertTrue(drone < mech && mech < colossus && colossus == most,
-                "a Drone holds " + drone + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
+        helper.assertTrue(drone < diver && diver < mech && mech < colossus && colossus == most,
+                "a Drone holds " + drone + ", a Diver " + diver + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
         helper.succeed();
     }
 

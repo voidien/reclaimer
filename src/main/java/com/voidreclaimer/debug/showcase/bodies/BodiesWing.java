@@ -8,7 +8,7 @@ public final class BodiesWing {
     private BodiesWing() {}
 
     public static List<Exhibit> exhibits() {
-        return List.of(ShellExhibit.drone(), ShellExhibit.mech(), ShellExhibit.colossus(),
+        return List.of(ShellExhibit.drone(), ShellExhibit.diver(), ShellExhibit.mech(), ShellExhibit.colossus(),
                 new UplinkExhibit(), new RelayNetworkExhibit(), new WreckExhibit(), new PartsLockerExhibit(), RigExhibit.backupCore(),
                 RigExhibit.tether(), new HelperDronesExhibit(), RigExhibit.probeLauncher());
     }

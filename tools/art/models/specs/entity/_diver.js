@@ -20,6 +20,8 @@ module.exports = tier => {
       for (const b of src.bones) if (b.name !== "tanks") m.bone(boneOf(b.name), b.parent === null ? "root" : b.parent === "tanks" ? "chest" : boneOf(b.parent), v3(b.pivot));
       m.bone("core", "helm", v3([0, 21.2, -3.9]));
       // where a module lies down or hangs: a bone of its own, turned
+      m.bone("mount_crown", "helm", v3([0, 22.15, 0]));                // a toothed ring round the top of the helmet, the sensor free above it; gone with it
+      m.bone("mount_trim", "chest", v3([0, 9, 0]));                   // the chest's own axes, for trim made to lie on the barrel (module/_brass_trim_diver)
       m.bone("mount_buckle", "body", v3([0, 9.6, -5.7]), [-90, 0, 0]);
       for (const [s, q] of [["l", -1], ["r", 1]]) m.bone("mount_thruster_" + s, "tank_" + s, v3([q * 6.75, module_(src, tier, "tank_" + s, "thruster").p[1], 7.5]), [-90, 0, 0]);
       if (tier === 1) m.bone("mount_pincer", "hand_l", v3([-8.6, 2.9, 1.3]), [-90, 0, 0]);
@@ -54,9 +56,14 @@ function rig(src, tier) {
     mounts[`${side}_tank__mount_thruster_1`] = own("mount_thruster_" + l, th.s);
     mounts[`${side}_arm__mount_tool_1`] = tier === 1 && l === "l" ? own("mount_pincer", 1.3) : at("hand_" + l, [l === "l" ? -8.6 : 8.6, 3.2, -3.4], 1.65);
   }
+  const V = "void_reclaimer:", trim = "mount_cosmetic_1/" + V;
+  mounts[trim + "cogwheel_crown"] = own("mount_crown", 2.5);
+  mounts[trim + "brass_trim"] = { ...own("mount_trim", 1 / F), part: "brass_trim_diver" };
   return {
+    // The body's own file is named for the body and gives the salvaged look; from a Mk II core on it names the clean one.
+    ...(tier === 1 && { file: "diver", looks: [{ min_core_tier: 2, rig: V + "diver_mk2" }] }),
     grounded: true, yaw: 180,
-    sockets: { left_arm: ["arm_l"], right_arm: ["arm_r"], left_leg: ["thigh_l"], right_leg: ["thigh_r"], left_tank: ["tank_l"], right_tank: ["tank_r"], pack: ["pack"] },
+    sockets: { helmet: ["mount_crown"], left_arm: ["arm_l"], right_arm: ["arm_r"], left_leg: ["thigh_l"], right_leg: ["thigh_r"], left_tank: ["tank_l"], right_tank: ["tank_r"], pack: ["pack"] },
     socket_parts: { helmet: ["helm"] },
     when_empty: { pack: ["wheel", "line0"] },                          // the hatch's wheel and the cut air line, with no pack on
     // A pack is a section with a model of its own. Its origin is the middle of its back plate, on the hatch's face (the page's z 5.8, y 11.8), and it stands

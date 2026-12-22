@@ -59,6 +59,16 @@ class RecipeDescriptionTest {
     }
 
     @Test
+    void theDiverSuitSaysHowItMakesADiver() throws Exception {
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(RecipeDescriptionTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/diver_suit"))).getAsString();
+        assertTrue(line.startsWith("Swap it for the Drone Hull, on any core, to become a Diver."), "the suit says how it makes a Diver, first: " + line);
+    }
+
+    @Test
     void aCoreAboveTheFirstSaysItsTierFirst() throws Exception {
         // First-hour pass, 2026-11-21: the Replicator's detail box shows a line's first two rows and cuts the rest, and the Core Mk II's
         // tier, the one reason to make it before a Mech, came last and was cut. The Mech Torso and the tier refusal point to it.

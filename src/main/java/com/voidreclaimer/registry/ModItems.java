@@ -147,6 +147,24 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> TOOL_CLAW = section("tool_claw", BuiltinBodies.TOOL_CLAW, 1,
             s -> s.mass(0.05f).mount(ModuleKind.TOOL, 2));
 
+    // ---- Diver sections (tier 1, so a Core Mk I runs them) ------------------------------------------------
+
+    /**
+     * The Diver's core section. A full Diver comes to the owner's numbers of 2026-12-22 (16 health, +0.5 reach, two tools, two storage pods, a
+     * sensor) and to mass 1.1 and budget 3.6 without modules, between the Drone's 0.5 and 2.2 and the Mech's 2.1 and 5.
+     */
+    public static final DeferredItem<SectionItem> DIVER_SUIT = section("diver_suit", BuiltinBodies.DIVER_SUIT, 1,
+            s -> s.mass(0.5f).budget(2.4f).health(8f).intake(1.25f).rows(1).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 1)
+                    .mount(ModuleKind.COSMETIC, 1).chassis(BuiltinBodies.DIVER));
+    public static final DeferredItem<SectionItem> DIVER_HELMET = section("diver_helmet", BuiltinBodies.DIVER_HELMET, 1,
+            s -> s.mass(0.1f).health(2f).mount(ModuleKind.SENSOR, 1));
+    public static final DeferredItem<SectionItem> DIVER_ARM = section("diver_arm", BuiltinBodies.DIVER_ARM, 1,
+            s -> s.mass(0.1f).budget(0.2f).health(1f).reach(0.25f).mount(ModuleKind.TOOL, 1));
+    public static final DeferredItem<SectionItem> DIVER_LEG = section("diver_leg", BuiltinBodies.DIVER_LEG, 1,
+            s -> s.mass(0.1f).budget(0.2f).health(1f).stability(0.15f));
+    public static final DeferredItem<SectionItem> DIVER_TANK = section("diver_tank", BuiltinBodies.DIVER_TANK, 1,
+            s -> s.mass(0.05f).budget(0.2f).health(1f).mount(ModuleKind.STORAGE, 1).mount(ModuleKind.THRUSTER, 1));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */
@@ -278,6 +296,7 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.Item> SHIELD_CELL = ITEMS.<net.minecraft.world.item.Item>registerItem("shield_cell", DescribedItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PYLON_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.PYLON_STONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DRONE_SHELL = remoteShell("drone_shell", com.voidreclaimer.body.BuiltinBodies.DRONE);
+    public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DIVER_SHELL = remoteShell("diver_shell", com.voidreclaimer.body.BuiltinBodies.DIVER);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> MECH_SHELL = remoteShell("mech_shell", com.voidreclaimer.body.BuiltinBodies.MECH);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> COLOSSUS_SHELL = remoteShell("colossus_shell", com.voidreclaimer.body.BuiltinBodies.COLOSSUS);
     public static final DeferredItem<BlockItem> PORTAL_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.PORTAL_FRAME);
