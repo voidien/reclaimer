@@ -8,6 +8,7 @@ import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.Docks;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
@@ -123,6 +124,29 @@ public final class GoneBodyGameTests {
                 helper.assertTrue(Bodies.data(player).equals(mech), "the docked Mech is not worn: " + Bodies.data(player));
                 assertFlies(helper, player, "undocked");
                 helper.assertTrue(chatKeys(chat).equals(List.of("message.void_reclaimer.link.frame_unreadable")), "was told " + chatKeys(chat));
+                assertParkedWhole(helper, player, saved, "undocked");
+            } finally {
+                remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A docked body that went: undocked from a frame that did not, it is left as the frame is, and the player goes on in a Drone. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDockedBodyWhoseChassisIsGoneIsLeftAtTheUndock(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_715_000, 80, 1_000);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = player(helper, origin);
+            try {
+                CompoundTag saved = goneShip(false);
+                BodyData frame = Bodies.preset(BuiltinBodies.COLOSSUS);
+                Bodies.store(player, frame.withDocked(read(helper, saved)));
+                helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "no undock");
+                assertFlies(helper, player, "undocked");
+                List<BodyHost> frames = hosts(player).stream().filter(host -> Bodies.data(host).equals(frame)).toList();
+                helper.assertTrue(frames.size() == 1, "the frame is not parked as it was: " + hosts(player));
+                frames.get(0).discard();
                 assertParkedWhole(helper, player, saved, "undocked");
             } finally {
                 remove(player);
