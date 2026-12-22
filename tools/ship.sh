@@ -565,6 +565,8 @@ sys.stdout.write("".join(w + "\0" for w in shlex.split("\n".join(lines), comment
             elif [ "$look_status" = 1 ]; then
                 echo "The look check found looks changed or gone (report: $look_cache/report.txt; each change marked in build/look-regress/):" >&2
                 grep -E '^(changed|missing) ' "$look_cache/report.txt" | cut -c1-160 | head -12 >&2
+                echo "Open each changed picture ($look_cache/current/) beside the old one ($look_dir/) first: a picture that comes out the same" >&2
+                echo "twice is steady, not right (held-idle-stuck, 2026-12-21)." >&2
                 echo "If a change is a bug, fix it and ship again. If it is meant, name each look on a '- Looks changed: LOOK, LOOK' line in the" >&2
                 echo "note and ship again with SHIP_LOOKS=accept, which takes them into the baseline once it lands. Nothing was pushed." >&2
                 exit 1
