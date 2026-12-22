@@ -77,6 +77,10 @@ public final class Climbs {
         if (!player.getUUID().equals(shell.owner())) {
             return Gate.of(Links.Result.NOT_YOURS);
         }
+        // Left for a Drone as it could not be read (GoneBodies): nobody can move in it, and the next login would leave it again.
+        if (Bodies.coreGone(player.registryAccess(), Bodies.data(shell))) {
+            return Gate.of(Links.Result.BODY_UNREADABLE);
+        }
         // One the list does not know can't be told from a copy a crash left, and climbing into such a copy would make its items twice.
         if (Links.stale(shell) || state.known(shell.getUUID()).isEmpty()) {
             return Gate.of(Links.Result.NOT_A_SHELL);

@@ -4,39 +4,55 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.ShipMotion;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.Climbs;
 import com.voidreclaimer.link.Docks;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.network.ToggleFlightSettingPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.SpawnHandler;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.SavedHold;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * A body whose chassis has left the game, with its mod or datapack ({@code link.GoneBodies}): its player goes on in a new starter Drone, and
@@ -66,6 +82,7 @@ public final class GoneBodyGameTests {
                     player.setData(ModAttachments.BODY, body);
                     player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 3));
                     player.getInventory().setItem(FAR_SLOT, new ItemStack(Items.COBBLESTONE, 5));
+                    player.setData(ModAttachments.BODY_NAME, Component.literal("Old Faithful"));
                     var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
                     login(player);
                     player.doTick();
@@ -74,6 +91,12 @@ public final class GoneBodyGameTests {
                     assertParkedWhole(helper, player, saved, what);
                     helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 3 && player.getInventory().countItem(Items.COBBLESTONE) == 0
                             && hosts(player).get(0).items().size() == 1, what + ": the far rows did not stay with the body: " + hosts(player).get(0).items());
+                    BodyHost left = hosts(player).get(0);
+                    helper.assertTrue(left.getCustomName() != null && left.getCustomName().getString().equals("Old Faithful") && !player.hasData(ModAttachments.BODY_NAME),
+                            what + ": the old body is named " + left.getCustomName() + ", the Drone " + player.getExistingDataOrNull(ModAttachments.BODY_NAME));
+                    helper.assertTrue(left.position().distanceTo(player.position()) > 1.5, what + ": it is not left to the side, where there is room");
+                    Links.Result in = Climbs.climb(player, left);
+                    helper.assertTrue(in == Links.Result.BODY_UNREADABLE && !left.isRemoved(), what + ": climbed back into a body nobody can read: " + in);
                     login(player);
                     player.doTick();
                     helper.assertTrue(hosts(player).size() == 1 && chatKeys(chat).size() == 1, what + ": a second login left " + hosts(player).size() + " bodies");
@@ -186,6 +209,190 @@ public final class GoneBodyGameTests {
         });
     }
 
+    /**
+     * A player who logged out held on a deck that drifts, and logs in with their body gone: nothing is left before the ship holds them
+     * again, and the body left then stands held on the deck and rides it on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aGoneBodyLeftOnAMovingDeckRidesIt(GameTestHelper helper) {
+        BlockPos spot = new BlockPos(1_715_000, 230, 1_200);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, spot, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, spot.getX() + 0.5, spot.getY() + 20, spot.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            // Thrusters off, as one standing on a deck has them.
+            ToggleFlightSettingPayload.toggle(player, new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
+            ShellTakeoverOnDeckGameTests.Rig rig = new ShellTakeoverOnDeckGameTests.Rig();
+            Runnable each = () -> {
+                var generator = HeldDecks.generatorAboard(space, rig.deck);
+                if (generator != null) {
+                    generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                }
+                Holds.decide(player);
+                player.doTick();
+                Holds.travel(player);
+            };
+            CompoundTag saved = goneShip(true);
+            String[] atLogin = {"no login"};
+            BodyHost[] left = {null};
+            Vec3[] stood = {null, null};
+            double[] worst = {0.0};
+            int[] off = {0};
+            ShellTakeoverOnDeckGameTests.rig(space, player, spot.offset(-8, 0, 0), new Vec3(6.0, 0.0, 0.0), rig, helper.startSequence())
+                    .thenExecute(() -> {
+                        Vec3 at = rig.deck.world(rig.deck.local(-0.5, 0.0, -0.5));
+                        player.teleportTo(at.x, at.y, at.z);
+                        player.setDeltaMovement(ShipMotion.speedAt(space, rig.deck.ship(), at));
+                        Holds.standOn(player, rig.deck.ship(), Direction.UP);
+                    })
+                    .thenExecuteFor(10, each)
+                    .thenExecute(() -> {
+                        // What the disk gives back: the saved hold, and no live one.
+                        Hold hold = Holds.of(player);
+                        if (hold == null) {
+                            atLogin[0] = "not held on the deck";
+                            return;
+                        }
+                        SavedHold kept = SavedHold.of(hold);
+                        Holds.release(player);
+                        player.setData(ModAttachments.SAVED_HOLD, kept);
+                        player.setData(ModAttachments.BODY, read(helper, saved));
+                        login(player);
+                        atLogin[0] = Bodies.data(player).equals(read(helper, saved)) ? "" : "the body was left before the ship held the player";
+                    })
+                    .thenExecuteFor(45, () -> {
+                        each.run();
+                        if (left[0] == null) {
+                            left[0] = space.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(12.0), host -> host != rig.shell && !host.isRemoved())
+                                    .stream().findFirst().orElse(null);
+                            if (left[0] != null) {
+                                stood[0] = left[0].position();
+                            }
+                            return;
+                        }
+                        Hold hold = Holds.of(left[0]);
+                        if (hold == null || !hold.ship.equals(rig.deck.ship().getUniqueId())) {
+                            off[0]++;
+                            return;
+                        }
+                        if (stood[1] == null) {
+                            stood[1] = hold.feet;
+                        }
+                        worst[0] = Math.max(worst[0], hold.feet.distanceTo(stood[1]));
+                    })
+                    .thenExecute(() -> {
+                        double went = left[0] == null ? 0.0 : left[0].position().distanceTo(stood[0]);
+                        String facts = String.format(Locale.ROOT, "at the login: '%s'; a body left %s, it went %.2f blocks, was off the deck in %d ticks and strayed %.3f on it",
+                                atLogin[0], left[0] != null, went, off[0], worst[0]);
+                        Holds.release(player);
+                        space.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(24.0)).forEach(Entity::discard);
+                        rig.deck.remove(space);
+                        remove(player);
+                        helper.assertTrue(atLogin[0].isEmpty() && left[0] != null, "the body was not left once the ship held the player: " + facts);
+                        helper.assertTrue(went > 3.0 && off[0] <= 1 && worst[0] < 0.1, "the body left does not ride the deck: " + facts);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** With the world's rock, or a vessel's hull, where the body would be left, it is left on the player's own spot and not inside. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGoneBodyIsNotLeftInsideAWall(GameTestHelper helper) {
+        BlockPos rock = new BlockPos(1_715_000, 80, 1_400);
+        BlockPos hull = new BlockPos(1_715_000, 80, 1_600);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, rock, 2, () -> {
+            // The side is the right hand's: west, for one looking south.
+            BlockPos.betweenClosed(rock.offset(-4, -1, -2), rock.offset(-2, 3, 2)).forEach(at -> space.setBlock(at, Blocks.STONE.defaultBlockState(), 3));
+            leftOnItsSpot(helper, rock, "beside rock");
+            BlockPos.betweenClosed(rock.offset(-4, -1, -2), rock.offset(-2, 3, 2)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            TestAreas.inEntityTickingArea(helper, space, hull, 2, () -> {
+                HeldDecks.Deck deck = HeldDecks.build(space, hull.offset(0, -1, 0), 3, new Quaterniond(), (level, top) ->
+                        BlockPos.betweenClosed(top.offset(-3, 0, -2), top.offset(-2, 3, 2)).forEach(at -> level.setBlock(at, Blocks.STONE.defaultBlockState(), 3)));
+                // A few ticks for the new ship's pose and boxes to settle where it was built.
+                helper.runAfterDelay(5, () -> {
+                    try {
+                        leftOnItsSpot(helper, hull, "beside a vessel's wall");
+                    } finally {
+                        deck.remove(space);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    private static void leftOnItsSpot(GameTestHelper helper, BlockPos spot, String what) {
+        ServerPlayer player = player(helper, spot);
+        try {
+            player.setYRot(0f);
+            CompoundTag saved = goneShip(true);
+            player.setData(ModAttachments.BODY, read(helper, saved));
+            login(player);
+            assertParkedWhole(helper, player, saved, what);
+            Vec3 at = hosts(player).get(0).position();
+            helper.assertTrue(at.distanceTo(player.position()) < 0.1, what + ": the body is left at " + at + ", the player at " + player.position());
+        } finally {
+            remove(player);
+        }
+    }
+
+    /** One who logs in on the death screen is asked about as they respawn. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGoneBodyIsLeftAtTheRespawnOfOneWhoLoggedInDead(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_715_000, 80, 1_800);
+        TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = player(helper, origin);
+            try {
+                CompoundTag saved = goneShip(true);
+                player.setData(ModAttachments.BODY, read(helper, saved));
+                player.setHealth(0f);
+                login(player);
+                helper.assertTrue(hosts(player).isEmpty(), "a dead player's body was left");
+                player.setHealth(1f);
+                NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, false));
+                assertFlies(helper, player, "respawned");
+                assertParkedWhole(helper, player, saved, "respawned");
+            } finally {
+                remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** One whose mod had the dimension they were in too stands in the Overworld at the login: they go to deep space first, and the body is left there. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aGoneBodyIsNotLeftWhereItsPlayerMayNotBe(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_715_000.5, 80.0, 2_000.5);
+        CompoundTag saved = goneShip(true);
+        ServerLevel overworld = helper.getLevel();
+        Vec3 here = helper.absoluteVec(new Vec3(1.5, 2.0, 1.5));
+        player.setGameMode(GameType.CREATIVE);
+        player.teleportTo(overworld, here.x, here.y, here.z, 0f, 0f);
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        player.setData(ModAttachments.BODY, read(helper, saved));
+        login(player);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    player.doTick();
+                    helper.assertTrue(!hosts(player).isEmpty() || !overworld.getEntitiesOfClass(BodyHost.class, new AABB(BlockPos.containing(here)).inflate(8.0)).isEmpty(),
+                            "no body is left");
+                })
+                .thenExecute(() -> {
+                    List<BodyHost> wrong = overworld.getEntitiesOfClass(BodyHost.class, new AABB(BlockPos.containing(here)).inflate(8.0));
+                    int astray = wrong.size();
+                    wrong.forEach(Entity::discard);
+                    boolean inSpace = player.level().dimension().equals(ModDimensions.DEEP_SPACE);
+                    try {
+                        helper.assertTrue(astray == 0 && inSpace, "the body is left in the Overworld: " + astray + ", the player in deep space: " + inSpace);
+                        assertParkedWhole(helper, player, saved, "moved to deep space");
+                    } finally {
+                        remove(player);
+                    }
+                })
+                .thenSucceed();
+    }
+
     /** Nor a hop from a station's seat: the player stays in the shell they are in. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aShellWhoseChassisIsGoneTakesNoHop(GameTestHelper helper) {
@@ -224,8 +431,15 @@ public final class GoneBodyGameTests {
         return player.serverLevel().getEntity(shell.getUUID());
     }
 
+    /** The bodies near {@code player}: every one at a place of the test's own, and only the player's at the spawn, where other tests' players arrive too. */
     private static List<BodyHost> hosts(ServerPlayer player) {
-        return player.serverLevel().getEntitiesOfClass(BodyHost.class, new AABB(player.blockPosition()).inflate(16.0), host -> !host.isRemoved());
+        boolean shared = atTheSpawn(player);
+        return player.serverLevel().getEntitiesOfClass(BodyHost.class, new AABB(player.blockPosition()).inflate(16.0),
+                host -> !host.isRemoved() && (!shared || player.getUUID().equals(host.owner())));
+    }
+
+    private static boolean atTheSpawn(ServerPlayer player) {
+        return player.position().closerThan(SpawnHandler.spawnPosition(), 1000.0);
     }
 
     /** What makes a body one to play on in: it moves, it has power, and it is alive. */
@@ -249,7 +463,9 @@ public final class GoneBodyGameTests {
         }
         helper.assertTrue(player.getInventory().countItem(ModItems.CORE_MK3.get()) == 0 && player.getInventory().countItem(Items.IRON_BLOCK) == 0
                 && Bodies.data(player).pending().isEmpty(), what + ": a piece came to the player too");
-        List<ItemEntity> loose = player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(16.0));
+        boolean shared = atTheSpawn(player);
+        List<ItemEntity> loose = player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(16.0),
+                item -> !shared || item.getItem().is(ModItems.CORE_MK3.get()) || item.getItem().is(Items.IRON_BLOCK));
         helper.assertTrue(loose.isEmpty(), what + ": let go in space: " + loose);
     }
 
