@@ -654,8 +654,8 @@ whole_models = {
                         'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
     'entity/spire_tower': ('tall terraforming spire: heavy base, ribbed column, glowing green emitter top',
                            'Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall.'),
-    'block/helm': ('ship helm console: brass control panel with levers and a small cyan screen',
-                   'Programmer placeholder: the Helm block, which turns to face the pilot.'),
+    'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",
+                   'In use (the Helm block, which turns to face the pilot).'),
 }
 for key, (prompt, note) in whole_models.items():
     sub, name = key.split('/')
@@ -666,6 +666,11 @@ for key, (prompt, note) in whole_models.items():
     anim = A + '/animations/%s.animation.json' % key
     names = [n.split('.')[-1] for n in json.load(open(anim))['animations']] if os.path.exists(anim) else []
     rel = '%s/%s.png' % (sub, name)
+    if in_kit('entity', name):
+        add(G, '%s (%s)' % (name, sub), rel, '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit', prompt,
+            note + ' Change the spec in tools/art/models/specs/entity, not the files. Animations: %s.' % (', '.join(names) or 'none'))
+        rows[-1].update(status='made in code (model kit)', model=path)
+        continue
     rows.append(dict(group=G, asset='%s (%s)' % (name, sub), file=full(rel),
                      size='%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), tileable='no',
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,

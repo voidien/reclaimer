@@ -8,7 +8,8 @@ function pack(rects, W, H, corner = 0) {
   const sky = new Int32Array(W).fill(corner, 0, corner); for (const r of rects) { let best = null; if (r.w > W) return null; for (let x = 0; x + r.w <= W; x++) { let y = 0; for (let i = x; i < x + r.w; i++) y = Math.max(y, sky[i]); if (y + r.h <= H && (!best || y < best.y)) best = { x, y }; } if (!best) return null; r.x = best.x; r.y = best.y; for (let i = r.x; i < r.x + r.w; i++) sky[i] = r.y + r.h; } return true;
 }
 function build(m) {
-  const errors = [], warnings = [], kind = m.kind, block = kind === "block", at = G.boneMats(m), S = G.solids(m, at);
+  const errors = [], warnings = [], kind = m.kind, home = m.spec.home || kind, block = kind === "block", at = G.boneMats(m), S = G.solids(m, at);
+  if (home !== kind && !(kind === "entity" && home === "block")) return { files: null, errors: [`home "${home}": only an entity can live elsewhere, and only in "block"`], warnings };
   // ---- what the game can hold
   const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const s of S) for (const side of ["front", "back"]) for (const p of G.corners(s, side)) p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
   const size = hi.map((v, i) => v - lo[i]);
@@ -61,8 +62,8 @@ function build(m) {
     const bones = m.bones.map(b => { const o = { name: b.name }; if (b.parent) o.parent = b.parent; o.pivot = v3(b.pivot); if (b.rot.some(v => v)) o.rotation = rot(b.rot);
       const cs = cubes.filter(c => c.bone === b.name).map(c => { const q = { origin: [r4(c.o[0]), r4(c.o[1]), r4(-c.o[2] - c.size[2])], size: c.size.map(r4) }; if (c.rot) { q.pivot = v3(c.pivot); q.rotation = rot(c.rot); } q.uv = {}; for (const f of FACES) { const F = c.faces[f]; if (F && !F.buried) q.uv[DIR[f]] = { uv: [F.patch.x, F.patch.y], uv_size: [F.w, F.h] }; } return q; }); if (cs.length) o.cubes = cs; return o; });
     const wide = Math.ceil(Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2]) / 8 + 1), tall = Math.ceil(size[1] / 16 + 1);
-    files[`geo/${kind}/${id}.geo.json`] = json({ format_version: "1.12.0", "minecraft:geometry": [{ description: { identifier: `geometry.void_reclaimer.${kind}.${id}`, texture_width: W, texture_height: H, visible_bounds_width: Math.max(wide, 4), visible_bounds_height: Math.max(tall, 3), visible_bounds_offset: [0, r4((lo[1] + hi[1]) / 32), 0] }, bones }] });
-    const dirT = kind === "module" ? "textures/entity/body/" : "textures/entity/"; files[`${dirT}${id}.png`] = png.encode(W, H, px); if (kind === "module") files[`${dirT}${id}_accent.png`] = png.encode(W, H, acc);
+    files[`geo/${home}/${id}.geo.json`] = json({ format_version: "1.12.0", "minecraft:geometry": [{ description: { identifier: `geometry.void_reclaimer.${home}.${id}`, texture_width: W, texture_height: H, visible_bounds_width: Math.max(wide, 4), visible_bounds_height: Math.max(tall, 3), visible_bounds_offset: [0, r4((lo[1] + hi[1]) / 32), 0] }, bones }] });
+    const dirT = kind === "module" ? "textures/entity/body/" : `textures/${home}/`; files[`${dirT}${id}.png`] = png.encode(W, H, px); if (kind === "module") files[`${dirT}${id}_accent.png`] = png.encode(W, H, acc);
     const anims = {}; for (const [n, A] of Object.entries(m.anim)) {
       const o = { loop: A.loop !== false, animation_length: A.length, bones: {} }; if (!(A.length > 0)) { errors.push(`animation ${n}: no length`); continue; }
       for (const [b, ch] of Object.entries(A.bones)) {
@@ -77,7 +78,7 @@ function build(m) {
       }
       anims[`animation.void_reclaimer.${id}.${n}`] = o; for (let i = 1; i < 4; i++) { const g = G.groups(G.solids(m, G.boneMats(m, A, A.length * i / 4))); if (g.length > rest.length) report(g, ` at ${(A.length * i / 4).toFixed(2)} s of ${n}`); }
     }
-    if (Object.keys(anims).length) files[`animations/${kind}/${id}.animation.json`] = json({ format_version: "1.8.0", animations: anims });
+    if (Object.keys(anims).length) files[`animations/${home}/${id}.animation.json`] = json({ format_version: "1.8.0", animations: anims });
     if (kind === "module") { if (size[1] > 5.5 || size[0] > 6 || size[2] > 7) warnings.push(`${size.map(v => v.toFixed(1)).join(" x ")} units: the game's own modules are about 4 x 4 x 3`); if (Math.max(...size) < 2.5) warnings.push("under 2.5 units each way: it will be lost on a body"); if (cubes.length > 45) warnings.push(`${cubes.length} cubes: the busiest shipped module has 37`); }
   }
   return { files, errors: [...new Set(errors)], warnings, info };

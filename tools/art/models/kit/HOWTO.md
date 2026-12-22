@@ -75,6 +75,7 @@ module.exports = {
 ```
 
 ## Calls
+- In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
 - `m.c(bone, material, middle, size, opt)`, `m.box(bone, material, lowCorner, size, opt)`; bone null = the mount or root.
 - `m.ring(bone, middle, r, width, thick, axis, materials, opt)` eight-sided hoop, hole along the axis; a list of materials goes round, null leaves a gap. `m.drum(bone, mat, middle, r, length, axis, opt)` solid. `m.cog(bone, mat, middle, r, width, axis, { fine: 16 teeth })`. `m.pipe(bone, mat, points, thick, { collar: "brass" })`, each step along one axis. All fit blocks too.
 - opt: `rot` degrees about x, y, z (about its middle, or `about: [x,y,z]`); `grow` all sides out; `mirror` a twin at -X; `paint`; `plain` no rivets by themselves; `tier: 1` or `[2,3]` only at that tier; `seed` another scatter of wear; `skip: ["back"]` leave a face out; `free: "why"` may float; `name` for the messages.

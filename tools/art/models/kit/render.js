@@ -35,11 +35,13 @@ function java(R, paths) {
       out.push({ p: JAVA[side].map(c => G.put(M, at(c, e.from, s)).map((v, i) => i === 1 ? v : v - 8)), n: G.dir(M, { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0] }[side]), uv: [0, 1, 2, 3].map(i => U[(i + k) % 4]), tex: R.tex("textures/" + ref + ".png"), cull: true, full: !!e.neoforge_data, mode: j.render_type }); } } }
   return out;
 }
+/** Where an entity's files live: geo/entity, or geo/block when its spec says `home: "block"`. */
+const home = (R, kind, id) => kind === "entity" && !R.raw(`geo/entity/${id}.geo.json`) && R.raw(`geo/block/${id}.geo.json`) ? "block" : kind;
 /** Loads one model by kind and id. at: { anim: name, t: seconds }. */
 function load(R, kind, id, when) {
   if (kind === "block") { const list = [`models/block/${id}.json`]; for (const p of R.parts || []) list.push(`models/block/${id}_${p}.json`); return java(R, list.filter(p => R.raw(p))); }
-  const tex = kind === "module" ? "textures/entity/body/" : "textures/entity/", A = when && R.json(`animations/${kind}/${id}.animation.json`);
-  return gecko(R, `geo/${kind}/${id}.geo.json`, `${tex}${id}.png`, kind === "module" && R.raw(`${tex}${id}_accent.png`) ? `${tex}${id}_accent.png` : null, A && A.animations[Object.keys(A.animations).find(k => k.endsWith("." + when.anim))], when && when.t);
+  const at = home(R, kind, id), tex = kind === "module" ? "textures/entity/body/" : `textures/${at}/`, A = when && R.json(`animations/${at}/${id}.animation.json`);
+  return gecko(R, `geo/${at}/${id}.geo.json`, `${tex}${id}.png`, kind === "module" && R.raw(`${tex}${id}_accent.png`) ? `${tex}${id}_accent.png` : null, A && A.animations[Object.keys(A.animations).find(k => k.endsWith("." + when.anim))], when && when.t);
 }
 const bounds = Q => { const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const q of Q) for (const p of q.p) p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); return { lo, hi, mid: lo.map((v, i) => (v + hi[i]) / 2) }; };
 const GLYPH = { a: "25755", b: "65656", c: "34443", d: "65556", e: "74647", f: "74644", g: "34553", h: "55755", i: "72227", j: "11152", k: "55655", l: "44447", m: "57755", n: "65555", o: "25552", p: "65644", q: "25563", r: "65655", s: "34216", t: "72222", u: "55557", v: "55552", w: "55775", x: "55255", y: "55222", z: "71247", 0: "75557", 1: "26227", 2: "61247", 3: "61216", 4: "55711", 5: "74616", 6: "34757", 7: "71222", 8: "75757", 9: "75716", _: "00007", "-": "00700", ".": "00002", "/": "11244", " ": "00000" };
@@ -93,7 +95,7 @@ function still(R, kind, id, { shipped, anims = [], failed } = {}) {
   else { const U = { lo: B.lo.map((v, i) => Math.min(v, [-8, 0, -8][i])), hi: B.hi.map((v, i) => Math.max(v, [8, 16, 8][i])) }, k = fit(U, 330, 200, 12), v = { ...FRONT, x: 1335, y: 105, mid: U.lo.map((q, i) => (q + U.hi[i]) / 2), scale: k, clip: [1170, 0, 330, 210] }; pg.draw(Q, v); pg.outline(v); pg.text(1178, 194, "in one block"); }
   // as seen in the game: a block 4 off is about 190 pixels high on a 1080 screen, 12 off about 64
   pg.rect(1170, 210, 330, 90, SPACE); const near = kind === "module" ? 12 : 6, S = fit(B, 84, 88, near); [[1215, S], [1290, S * 0.6], [1343, S * 0.33]].forEach(([x, k]) => pg.draw(Q, { ...FRONT, x, y: 255, mid: B.mid, scale: k, dim: 0.75, clip: [1170, 210, 330, 90] })); pg.draw(Q, { ...BACK, x: 1420, y: 255, mid: B.mid, scale: S, dim: 0.75, clip: [1375, 210, 125, 90] });
-  pg.rect(1170, 300, 330, 170, [40, 28, 24]); const texs = kind === "block" ? [`textures/block/${id}.png`, `textures/block/${id}_particle.png`] : kind === "module" ? [`textures/entity/body/${id}.png`, `textures/entity/body/${id}_accent.png`] : [`textures/entity/${id}.png`]; let x = 1174; const ims = texs.map(t => R.tex(t)).filter(Boolean), k = Math.max(0.5, Math.min(Math.floor(162 / ims[0].h), Math.floor(320 / ims.reduce((n, i) => n + i.w + 2, 0)) || 0.5)); for (const im of ims) { pg.image(x, 304, im, k, true); x += (im.w + 2) * k; }
+  pg.rect(1170, 300, 330, 170, [40, 28, 24]); const texs = kind === "block" ? [`textures/block/${id}.png`, `textures/block/${id}_particle.png`] : kind === "module" ? [`textures/entity/body/${id}.png`, `textures/entity/body/${id}_accent.png`] : [`textures/${home(R, kind, id)}/${id}.png`]; let x = 1174; const ims = texs.map(t => R.tex(t)).filter(Boolean), k = Math.max(0.5, Math.min(Math.floor(162 / ims[0].h), Math.floor(320 / ims.reduce((n, i) => n + i.w + 2, 0)) || 0.5)); for (const im of ims) { pg.image(x, 304, im, k, true); x += (im.w + 2) * k; }
   anims.forEach(([n, len, yaw = FRONT.yaw], r) => { for (let i = 0; i < 5; i++) { const y = H + r * 230; pg.rect(i * 300, y, 300, 230, BG[(i + r + 1) % 2]); const q = load(R, kind, id, { anim: n, t: len * i / 5 }); pg.draw(q, { ...FRONT, yaw, x: i * 300 + 150, y: y + 118, mid: B.mid, scale: fit(B, 290, 210, most), clip: [i * 300, y, 300, 230] }); pg.text(i * 300 + 8, y + 8, i ? (len * i / 5).toFixed(2) + " s" : n); } });
   return pg.save();
 }
@@ -104,4 +106,4 @@ function contact(list, { cols = 8, cell = 185, each = false } = {}) {
   all.forEach((a, i) => { const x = i % cols * cell, y = Math.floor(i / cols) * ch, z = each ? fit(a.B, cell, ch / 2 - 14, 60) : by[a.k]; pg.rect(x, y, cell, ch, BG[(i % cols + Math.floor(i / cols)) % 2]); [[FRONT, ch * 0.29], [BACK, ch * 0.76]].forEach(([v, dy]) => pg.draw(a.Q, { ...v, x: x + cell / 2, y: y + dy, mid: a.B.mid, scale: z, clip: [x, y, cell, ch] })); pg.text(x + 5, y + 5, a.id, undefined, a.id.length * 8 > cell - 10 ? 1.5 : 2); });
   return pg.save();
 }
-module.exports = { reader, load, still, contact, bounds, Page, gecko, java, fit, FRONT, BACK, SIDE, BG };
+module.exports = { reader, home, load, still, contact, bounds, Page, gecko, java, fit, FRONT, BACK, SIDE, BG };
