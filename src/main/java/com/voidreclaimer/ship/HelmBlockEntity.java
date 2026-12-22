@@ -81,6 +81,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** What a parked Helm holds with: the dampener and the RCS lock, steered by nothing. */
     private static final FlightSettings PARKED = new FlightSettings(true, false, true, false);
     private static final String PARKED_TAG = "parked";
+    private static final String ENERGY_TAG = "energy";
     /** Saved: the pilot the Helm last told of ({@link com.voidreclaimer.api.event.HelmPilotEvent}), by id and name; absent with none. */
     private static final String TOLD_PILOT_TAG = "told_pilot";
     private static final String TOLD_PILOT_NAME_TAG = "told_pilot_name";
@@ -115,6 +116,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * vessel, so the two fly together, and is dropped when that vessel goes or gets too far off ({@link SpeedMatch#inRange}).
      */
     private final HelmScriptState state = new HelmScriptState();
+    /** Its Forge Energy, which charges its pilot's body, and what it gave them last. */
+    private final HelmPower power = new HelmPower(this::setChanged);
     /**
      * The script flying this Helm (server only, not saved), or null: a computer's six axes, its dampener and its RCS lock, used only
      * while nobody sits here and no clamp holds the vessel. Both holds are on for a computer new to the Helm. {@code computer} is whatever the computer side knows its computer by, compared with
@@ -218,13 +221,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * in the block's update tag.
      */
     record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters, boolean parked, int script,
-            String standing, int distance, String band) {
+            String standing, int distance, String band, int power) {
         /**
          * {@code script}: no script, a script at the Helm that flies, the hold after a script's loss, or a script at the Helm that waits
          * because a pilot sits or a clamp holds the vessel (n1116z-ap-goggles-waits).
          */
         static final int NO_SCRIPT = 0, SCRIPT = 1, SCRIPT_LOST = 2, SCRIPT_WAITS = 3;
-        static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT, "", 0, "");
+        /** {@code power}: Forge Energy to charge a pilot with, charging the one in the chair now, or none. */
+        static final int POWERED = 0, CHARGING = 1, NO_POWER = 2;
+        static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT, "", 0, "", POWERED);
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -239,13 +244,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             tag.putString("standing", standing);
             tag.putInt("hole_distance", distance);
             tag.putString("band", band);
+            tag.putInt("power", power);
             return tag;
         }
 
         static Goggles read(CompoundTag tag) {
             return new Goggles(tag.getString("pilot"), tag.getBoolean("on_ship"), tag.getString("vessel"), tag.getBoolean("docked"),
                     tag.getString("docked_to"), tag.getInt("thrusters"), tag.getBoolean("parked"), tag.getInt("script"), tag.getString("standing"),
-                    tag.getInt("hole_distance"), tag.getString("band"));
+                    tag.getInt("hole_distance"), tag.getString("band"), tag.getInt("power"));
         }
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
@@ -254,8 +260,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             } else {
                 say(lines, net.minecraft.ChatFormatting.AQUA, "helm.pilot", pilot);
             }
+            if (power == CHARGING) {
+                say(lines, net.minecraft.ChatFormatting.AQUA, "helm.charging");
+            } else if (power == NO_POWER) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.no_power");
+            }
             if (!onShip) {
                 say(lines, net.minecraft.ChatFormatting.GOLD, "helm.not_on_vessel");
+                // What makes blocks a vessel is another block's work, which nothing else about a Helm says (first-vessel-words).
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.next_step");
                 return;
             }
             if (vessel.isBlank()) {
@@ -931,6 +944,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
     }
 
+    /** Its Forge Energy (input only) and what it gives its pilot's body. */
+    public HelmPower power() {
+        return power;
+    }
+
     /** Who sits in the chair, or null. */
     @Nullable
     public Player pilot() {
@@ -1034,6 +1052,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         Player pilot = helm.pilot();
         helm.tellOfPilot(server, pilot);
+        if (level.getGameTime() % com.voidreclaimer.energy.BodyCharge.LOOK_TICKS == 0) {
+            helm.power.look(pos, pilot);
+        }
         if ((pilot != null) != helm.chairTurned) {
             helm.chairTurned = pilot != null;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -1620,7 +1641,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         return new Goggles(pilot == null ? "" : pilot.getName().getString(), ship != null, vessel, docked, dockedTo, thrusters, parked,
                 state.script() != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : state.holdsAfterLoss() ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT,
-                standing, distance, band);
+                standing, distance, band, power.charge() > 0f ? Goggles.CHARGING : power.getEnergyStored() == 0 ? Goggles.NO_POWER : Goggles.POWERED);
     }
 
     @Override
@@ -1692,6 +1713,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean(PARKED_TAG, parked);
+        tag.putInt(ENERGY_TAG, power.getEnergyStored());
         if (state.coastsOnLoss()) {
             tag.putBoolean(SCRIPT_COAST_TAG, true);
         }
@@ -1718,6 +1740,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         super.loadAdditional(tag, registries);
         chairTurned = tag.getBoolean(CHAIR_TURNED);
         parked = tag.getBoolean(PARKED_TAG);
+        // None in a save from before Helms took power: it loads empty.
+        power.load(tag.getInt(ENERGY_TAG));
         // Only the server saves these two; a client's update tag has neither, and a client steers nothing.
         state.loadSaved(tag.getBoolean(SCRIPT_COAST_TAG), tag.getBoolean(LOSS_HOLD_TAG));
         toldPilot = tag.hasUUID(TOLD_PILOT_TAG) ? tag.getUUID(TOLD_PILOT_TAG) : null;

@@ -25,7 +25,7 @@ class BodyHeadingTest {
     private static final double EPS = 1e-4;
 
     private static double degreesPerTick(int rank, float mass, float turnRate) {
-        BodyStats stats = new BodyStats(BuiltinBodies.SHIP_SIZE, 1.0, rank, mass, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, turnRate, 0f, 0f);
+        BodyStats stats = new BodyStats(TestBigBodies.FREIGHTER.chassis.sizeClass(), 1.0, rank, mass, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, turnRate, 0f, 0f);
         return BodyHeading.degreesPerTick(stats, BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN, BodyHeading.FASTEST_TURN);
     }
 
@@ -51,6 +51,9 @@ class BodyHeadingTest {
     void aDroneAndAMechFollowTheViewExactly() {
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(0, 2.2f, 0.08f));
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(1, 4.4f, 0.02f));
+        BodyStats lightByWord = new BodyStats(BuiltinBodies.MECH_SIZE, 1.0, 2, 4.4f, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, 0.02f, 0f, 0f, false);
+        assertEquals(Double.POSITIVE_INFINITY, BodyHeading.degreesPerTick(lightByWord, BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN,
+                BodyHeading.FASTEST_TURN), "the size class's word goes over its rank");
         BodyHeading view = new BodyHeading(10f, 5f).toward(7200.5f, -33.25f, Double.POSITIVE_INFINITY);
         assertEquals(7200.5f, view.yaw(), "not wrapped or eased");
         assertEquals(-33.25f, view.pitch());
@@ -58,10 +61,10 @@ class BodyHeadingTest {
 
     @Test
     void theBasicBigBodiesTurnAtTheirNumbers() {
-        // Masses and turn rates of `body preset`: the sections, a Mk I thruster and storage pod on every mount, and the core they need.
-        assertEquals(44.8 / 20, degreesPerTick(2, 15.0f, 0.28f), 1e-5, "Ship");
-        assertEquals(123.1 / 20, degreesPerTick(2, 7.8f, 0.4f), 1e-2, "Shuttle");
-        assertEquals(15.1 / 20, degreesPerTick(3, 39.7f, 0.25f), 1e-2, "Titan");
+        // Masses and turn rates of the basic bodies: the sections, a Mk I thruster and storage pod on every mount, and the core they need.
+        assertEquals(44.8 / 20, degreesPerTick(2, 15.0f, 0.28f), 1e-5, "freighter");
+        assertEquals(123.1 / 20, degreesPerTick(2, 7.8f, 0.4f), 1e-2, "skiff");
+        assertEquals(15.1 / 20, degreesPerTick(3, 39.7f, 0.25f), 1e-2, "leviathan");
     }
 
     @Test
@@ -172,7 +175,7 @@ class BodyHeadingTest {
 
     // ---- among blocks -----------------------------------------------------------------------------------------
 
-    private static final Chassis LONG_BODY = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(
+    private static final Chassis LONG_BODY = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(
             new Socket("root", List.of(), false, Optional.empty(), Vec3.ZERO, "body").withBoxes(new HitBox(new Vec3(0, 0.5, 5), new Vec3(1, 1, 12)))));
 
     /** One box 12 long and 1 across, its feet at the origin, reaching 11 ahead and 1 behind: a long body's nose swings far. */

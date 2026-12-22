@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * foot offered to queue a foot, which its empty shin and thigh would refuse, and nothing said to fit the thigh first.
  */
 class FirstEmptyParentTest {
-    private static final Chassis LEG = new Chassis(BuiltinBodies.SHIP_SIZE, "torso", List.of(
+    private static final Chassis LEG = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "torso", List.of(
             socket("torso", null), socket("pelvis", "torso"), socket("thigh", "pelvis"), socket("shin", "thigh"), socket("foot", "shin"),
             socket("loose", "gone")));
 

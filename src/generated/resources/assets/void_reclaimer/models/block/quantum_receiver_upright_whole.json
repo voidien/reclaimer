@@ -1,0 +1,20 @@
+{
+  "parent": "void_reclaimer:block/quantum_receiver_upright",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/quantum_receiver_upright"
+    },
+    "dish": {
+      "parent": "void_reclaimer:block/quantum_receiver_upright_dish"
+    },
+    "focus": {
+      "parent": "void_reclaimer:block/quantum_receiver_upright_focus"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "dish",
+    "focus"
+  ],
+  "loader": "neoforge:composite"
+}
