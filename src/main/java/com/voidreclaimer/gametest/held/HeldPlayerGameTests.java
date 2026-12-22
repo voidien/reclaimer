@@ -1985,6 +1985,8 @@ public final class HeldPlayerGameTests {
                 Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
                 player.doTick();
+                // Its frame places it every tick in play, which sets its box; nothing here does, and a Mech's size is the one a player starts at.
+                player.setPos(player.position());
                 double width = player.getBbWidth();
                 double height = player.getBbHeight();
                 Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
