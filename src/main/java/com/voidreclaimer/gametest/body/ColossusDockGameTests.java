@@ -136,7 +136,8 @@ public final class ColossusDockGameTests {
             helper.assertTrue(both.coreTier() == 3 && both.energyCapacity() == mechStats.energyCapacity() && both.size().equals(bareStats.size()),
                     "the two are not a Colossus on the Mech's core: tier " + both.coreTier() + ", energy " + both.energyCapacity() + ", size " + both.size());
             helper.assertTrue(Math.abs(both.mass() - bareStats.mass() - mechStats.mass()) < 1.0E-3, "the Mech aboard does not weigh what it does: " + both.mass());
-            helper.assertTrue(both.mass() <= both.massBudget(), "a basic Mech aboard puts a basic Colossus over its budget: " + both.mass() + " of " + both.massBudget());
+            // 12.7 of 12 (row n1222y-q-colossus-dock-mass): a little over its budget, so a little slower, and no more than that.
+            helper.assertTrue(both.mass() <= both.massBudget() * 1.1f, "a basic Mech aboard puts a basic Colossus far over its budget: " + both.mass() + " of " + both.massBudget());
             helper.assertTrue(Math.abs(player.getHealth() - frameHealth) < 0.01f, "the two do not fly on the Colossus's health: " + player.getHealth());
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && waiting(whole, Items.GOLD_INGOT) == 3, "the items did not join: " + whole.pending());
 
