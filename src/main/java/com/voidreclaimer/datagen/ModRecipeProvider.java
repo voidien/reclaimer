@@ -209,6 +209,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Space has no kelp (the owner's answers of 2026-11-02: the Fabricator); belts and the Spout need Dried Kelp, the last gap the
         // reachability solver found. From Carbon and Ice dust alone. Placeholder price.
         fabricating(output, "dried_kelp", new ItemStack(net.minecraft.world.item.Items.DRIED_KELP, 4), List.of(), DustCost.of(0, 0, 2, 4), 2f, 40);
+        // Wool for Create's three filters, which are a nugget, any wool and a nugget (the owner's answers of 2026-12-21, storage sorting):
+        // space has no sheep and no string, so it is spun from Silicate dust alone, like mineral wool. Open from the start.
+        fabricating(output, "white_wool", new ItemStack(net.minecraft.world.item.Items.WHITE_WOOL, 2), List.of(), DustCost.of(0, 8, 0, 0), 2f, 40);
         // Blueprints (the owner's answers of 2026-11-15): a ship is saved with Create's Empty Schematic, made of paper and light blue dye,
         // neither of which space has. From Carbon and Silicate dust, open from the start. Placeholder price (a default taken alone:
         // Running page row n1115b-empty-schematic).
