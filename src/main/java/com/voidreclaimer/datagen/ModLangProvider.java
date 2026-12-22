@@ -1559,7 +1559,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.held.stuck_vessel", "Held by the vessel: tap %s, then fly off");
         add("message.void_reclaimer.held.stuck_rock.off", "Held by the rock: %s turns the thrusters on");
         add("message.void_reclaimer.held.stuck_vessel.off", "Held by the vessel: %s turns the thrusters on");
-        add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
+        add("message.void_reclaimer.nanite.mend_dust", "Not enough %s dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");
         add("message.void_reclaimer.nanite.refill_refused", "It can't be put back here.");
