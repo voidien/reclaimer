@@ -45,16 +45,24 @@ class RecipeDescriptionTest {
     }
 
     @Test
-    void theMechTorsoSaysHowItMakesAMech() throws Exception {
-        // First-hour pass, 2026-11-21: after Expansion the torso and its kit said what they held, not that the torso takes the Drone Hull's
-        // place, nor that its tier waits for a Core Mk II.
+    void aSpareCoreSectionSaysItsBodyComesAsAShell() throws Exception {
+        // A body stays the frame it was built on (BodyRules.otherFrame): a torso or a Core Kit makes no Mech of a Drone, so its line names the
+        // Remote Shell that does, and the shell's line says to climb in.
         JsonObject lang;
         try (Reader in = new InputStreamReader(RecipeDescriptionTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
             lang = JsonParser.parseReader(in).getAsJsonObject();
         }
-        for (String recipe : new String[] {"mech_torso", "mech_core_kit"}) {
-            String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + recipe))).getAsString();
-            assertTrue(line.contains("Drone Hull") && line.contains("Core Mk II"), recipe + " says how it makes a Mech: " + line);
+        for (String body : new String[] {"mech", "colossus"}) {
+            String name = body.equals("mech") ? "Mech" : "Colossus";
+            for (String recipe : new String[] {body + "_torso", body + "_core_kit"}) {
+                String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + recipe))).getAsString();
+                assertTrue(line.contains("To get a " + name + ", make its Remote Shell.") && !line.contains("Drone Hull"),
+                        recipe + " says how a " + name + " is got: " + line);
+            }
+            for (String price : new String[] {"cheap", "reduced", "parts", "premium"}) {
+                String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + body + "_shell_" + price))).getAsString();
+                assertTrue(line.contains("right-click it to climb in"), body + "_shell_" + price + " says how to climb in: " + line);
+            }
         }
     }
 
