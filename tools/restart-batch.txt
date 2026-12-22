@@ -33,6 +33,7 @@ main aDysonTierReachedOutlivesARestart
 main aWaitingDerelictOutlivesARestart
 main aBayCopyOutlivesARestart
 main aStationsDroneWorksOnAfterARestart
+main aBodyCarriedOffIsThereOnceAfterARestart
 aero aHeldShipLoadsItself
 aero aDriftingShipKeepsItsSpeed
 aero aWornVesselOutlivesARestart
