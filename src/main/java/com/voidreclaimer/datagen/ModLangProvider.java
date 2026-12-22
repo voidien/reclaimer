@@ -700,7 +700,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.slow", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM is too slow: it charges from %s RPM up");
         add("message.void_reclaimer.pylon.axis.x", "east to west");
         add("message.void_reclaimer.pylon.axis.z", "north to south");
-        add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
+        add("message.void_reclaimer.nanite.print_wants", "Needs %s in the offhand or pack to print on.");
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         add("message.void_reclaimer.ship_blueprint.saved", "Saved this vessel's %s blocks as blueprint %s");

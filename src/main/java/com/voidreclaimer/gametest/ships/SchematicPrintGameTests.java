@@ -65,6 +65,14 @@ public final class SchematicPrintGameTests {
         return out;
     }
 
+    /** Whether the last system line the player was sent is the Swarm's "needs" line, naming {@code item}. */
+    private static boolean lastWants(List<net.minecraft.network.protocol.Packet<?>> said, net.minecraft.world.item.Item item) {
+        return !said.isEmpty() && said.get(said.size() - 1) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet
+                && packet.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                && line.getKey().equals("message.void_reclaimer.nanite.print_wants")
+                && line.getArgs()[0] instanceof net.minecraft.network.chat.Component name && name.equals(new ItemStack(item).getHoverName());
+    }
+
     private static int count(ServerPlayer player, net.minecraft.world.item.Item item) {
         int out = player.getOffhandItem().is(item) ? player.getOffhandItem().getCount() : 0;
         for (ItemStack stack : player.getInventory().items) {
@@ -112,7 +120,9 @@ public final class SchematicPrintGameTests {
                     player.teleportTo(anchor.getX() - reach - 6.0, anchor.getY(), anchor.getZ() + 2.5);
                     helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NO_GHOST, "it reached a blueprint too far off");
                     player.teleportTo(anchor.getX() - 2.5, anchor.getY(), anchor.getZ() + 2.5);
+                    var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                     helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NOTHING, "with nothing to print with it did not stop at the blueprint");
+                    helper.assertTrue(lastWants(said, Items.IRON_BLOCK), "with nothing to print with it did not name the block it needs: " + said);
                     helper.assertTrue(printed(space, anchor).isEmpty(), "it printed from nothing: " + printed(space, anchor));
 
                     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_BLOCK, 1));
