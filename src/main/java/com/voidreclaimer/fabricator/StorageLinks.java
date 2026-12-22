@@ -331,11 +331,14 @@ public final class StorageLinks {
      * Puts {@code stack} into the storage touching {@code pos}, as far as it has a place for it: the labels say where, then the containers
      * that already hold the item ({@link StoragePut}). What is left, empty when it all went in, goes to {@code rest} before anyone is told of
      * the put ({@link com.voidreclaimer.api.event.StorageSortedEvent}), so that no listener meets an item in the storage and in a hand.
+     * Returns why something was left, if anything was.
      */
-    public static void put(Level level, BlockPos pos, ItemStack stack, Consumer<ItemStack> rest) {
+    public static StorageRefusal put(Level level, BlockPos pos, ItemStack stack, Consumer<ItemStack> rest) {
         StoragePut storage = new StoragePut(level, pos);
         rest.accept(storage.insert(stack, false));
+        StorageRefusal why = storage.why();
         storage.tell();
+        return why;
     }
 
     /** {@link #put(Level, BlockPos, ItemStack, Consumer)} of a stack nothing else holds. What is left: empty when it all went in. */
