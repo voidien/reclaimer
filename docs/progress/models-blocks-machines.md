@@ -5,7 +5,7 @@
 - The Docking Clamp and the Gyroscope got `noOcclusion()`, as the other seven had, so the faces of their neighbours are drawn behind them. The Gyroscope's item keeps its flat icon, and the Uplink Seat always faces north, as before.
 - Seventeen face textures are gone; the new sheets list themselves in the art list from the specs in `tools/art/models/specs/block/`.
 - Tests: `KitBlockPartsTest` (a part no generated model names would not be drawn; seen to fail on every part before `runData`, and to pass on models made as `kitWhole` writes them), `test_models.js` compares each file with its spec, `TexturesListedTest`; the kit's `truth.js` loaded each file with Minecraft's own reader.
-- Not seen in a client: looked at together on one run before the merge (row n1221q-q-models-in).
+- Client look: the machines upright and on their sides, from four sides, one on a shaft; nothing missing, all sit and face right (pictures of 2026-12-22, one run for the whole stack).
 - Known issues: none.
 
 ## Decisions pending (for the owner)

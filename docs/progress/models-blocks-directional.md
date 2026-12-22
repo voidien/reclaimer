@@ -6,7 +6,7 @@
 - The Ion Thruster's mouth sits 3.5 pixels inside its block. Nothing starts with a gap there: the ship thrusters draw no exhaust at all, neither particles nor a renderer (`ThrusterExhaust` is the player's body only).
 - `asset_list.py` lists every block that has a spec by itself, its sheet and its break dust; 20 face textures nothing uses any more are gone.
 - Tests: `test_models.js` compares each with its spec; `TexturesListedTest`; `fastTest`.
-- Not seen in a client: looked at together on one run before the merge (row n1221q-q-models-in).
+- Client look: the directional blocks from the front, above and behind, on a floor, a wall and a ceiling; nothing missing, all sit and face right (pictures of 2026-12-22, one run for the whole stack).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
