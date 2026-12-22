@@ -1503,6 +1503,10 @@ public final class StationGameTests {
                     helper.runAfterDelay(5, () -> {
                         var clamp = clampOf(space, stationName);
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertFalse(clamp.isDocked(), "it docked by itself");
+                        // Started again in the tick it docks: a bearing with no shaft may have come to rest on the way.
+                        int docking = goldHeldBy(space, shipNamed(space, visitorName), before);
+                        helper.assertTrue(docking == 0, "the test needs its machine moving the gold block as it docks: " + docking + " still there");
                         helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
                         int landed = goldAboard(space, shipNamed(space, stationName));
                         long known = clamp.dockedBlocks().stream().filter(p -> space.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)).count();
