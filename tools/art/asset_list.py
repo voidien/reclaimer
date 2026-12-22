@@ -622,6 +622,8 @@ whole_models = {
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
+    'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", 'Not used yet (the Diver has no chassis yet).'),
+    'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", 'Not used yet (the Diver has no chassis yet).'),
     'entity/starship': ('Test Starship: a placeholder for checking RD models in game',
                         'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
@@ -642,6 +644,10 @@ for key, (prompt, note) in whole_models.items():
         add(G, '%s (%s)' % (name, sub), rel, '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit', prompt,
             note + ' Change the spec in tools/art/models/specs/entity, not the files. Animations: %s.' % (', '.join(names) or 'none'))
         rows[-1].update(status='made in code (model kit)', model=path)
+        if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+            add(G, '%s (%s), paint layer' % (name, sub), '%s/%s_paint.png' % (sub, name), '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit',
+                'the painted plates of %s in light greys, to be multiplied by a colour' % name, 'Written with the model: `coat` in its spec says which plates.')
+            rows[-1].update(status='made in code (model kit)', model=path)
         continue
     rows.append(dict(group=G, asset='%s (%s)' % (name, sub), file=full(rel),
                      size='%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), tileable='no',

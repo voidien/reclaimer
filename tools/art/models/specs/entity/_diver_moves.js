@@ -41,7 +41,7 @@ function gait({ T, down, speed, heel, toe, lift, back, wide, out }) {
   const v = speed * 16 / 0.62 * T, z0 = -v * down / 2 + back;
   const flat = f => { const s = f / down, z = z0 + v * f; if (s < 0.16) { const p = heel * (1 - s / 0.16), [y, zz] = rolled(z, p, HEEL); return [y, zz, p]; } if (s < 0.46) return [2.6, z, 0]; const p = -toe * Math.pow((s - 0.46) / 0.54, 1.4), [y, zz] = rolled(z, p, TOE); return [y, zz, p]; };
   const A = flat(down), B = flat(0);
-  return (p, s) => { const f = mod1(p + (s < 0 ? 0 : 0.5)); let y, z, a; if (f <= down) [y, z, a] = flat(f); else { const k = (f - down) / (1 - down), g = v * (1 - down) * 0.45, h = [2 * k ** 3 - 3 * k * k + 1, k ** 3 - 2 * k * k + k, 3 * k * k - 2 * k ** 3, k ** 3 - k * k]; z = h[0] * A[1] + h[1] * g + h[2] * B[1] + h[3] * g; y = mix(A[0], B[0], sm(k)) + lift * sin(Math.PI * Math.pow(k, 0.8)); a = mix(A[2], B[2], sm(k * 1.25)); }
+  return (p, s) => { const f = mod1(p + (s < 0 ? 0 : 0.5)); let y, z, a; if (f <= down) [y, z, a] = flat(f); else { const k = (f - down) / (1 - down), g = v * (1 - down), h = [2 * k ** 3 - 3 * k * k + 1, k ** 3 - 2 * k * k + k, 3 * k * k - 2 * k ** 3, k ** 3 - k * k]; z = h[0] * A[1] + h[1] * g * 0.7 + h[2] * B[1] + h[3] * g; y = mix(A[0], B[0], sm(k)) + lift * sin(Math.PI * Math.pow(k, 0.8)); a = mix(A[2], B[2], sm(k * 1.25)); }
     return { at: [s * wide, y, z], rot: [a, -s * out, 0], down: f <= down }; };
 }
 const at = r => ({ r });

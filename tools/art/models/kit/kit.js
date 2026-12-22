@@ -202,7 +202,7 @@ function run(spec, id, kind) {
       if (!todo.length && !c.opt.plain && !c.opt.soft && Math.min(nu, nv) >= 8 && ["andesite", "iron", "tan"].includes(cv.M.r)) P.rivets()(cv);
       for (const fn of todo) fn(cv);
       const bare = !c.opt.coat || Array.isArray(c.opt.coat) && !c.opt.coat.includes(f); if (c.opt.coat && m.mats[c.mat].glow) throw new Error(`cube ${c.name}: a light takes no coat of paint`);
-      c.faces[f] = { w: nu, h: nv, t: cv.t.map(t => t && { coat: bare || t.r !== cv.M.r ? 0 : COAT[clamp(t.i - cv.M.b + 3, 0, 5)], rgb: [1, 3, 5].map(i => parseInt(RAMP[t.r][t.i].substr(i, 2), 16)), a: t.a, glow: m.mats[t.k].glow ? 1 : 0, accent: m.mats[t.k].accent ? (t.i >= 4 ? 255 : t.i >= 2 ? 120 : 60) : 0 }) };
+      c.faces[f] = { w: nu, h: nv, t: cv.t.map(t => t && { coat: t.coat ? t.coat : bare || t.r !== cv.M.r ? 0 : COAT[clamp(t.i - cv.M.b + 3, 0, 5)], rgb: [1, 3, 5].map(i => parseInt(RAMP[t.r][t.i].substr(i, 2), 16)), a: t.a, glow: m.mats[t.k].glow ? 1 : 0, accent: m.mats[t.k].accent ? (t.i >= 4 ? 255 : t.i >= 2 ? 120 : 60) : 0 }) };
     }
   }
   m.anim = spec.anim || {};

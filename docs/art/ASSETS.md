@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 92 | 0 | 0 | 49 | 5 | 0 | 38 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 184 | 23 | 0 | 80 | 5 | 0 | 76 |
-| Entity and block models (GeckoLib) | 13 | 1 | 0 | 0 | 0 | 6 | 6 |
+| Entity and block models (GeckoLib) | 17 | 1 | 0 | 0 | 0 | 6 | 10 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (77)
@@ -660,7 +660,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (13)
+### Entity and block models (GeckoLib) (17)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -674,6 +674,10 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
+| diver_mk1 (entity) | `entity/diver_mk1.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk1 (entity), paint layer | `entity/diver_mk1_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| diver_mk2 (entity) | `entity/diver_mk2.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, clean: the same suit in andesite, iron, brass and copper | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk2 (entity), paint layer | `entity/diver_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | starship (entity) | `entity/starship.png` | 256x472 tex | no | placeholder | Test Starship: a placeholder for checking RD models in game; boxy Minecraft-style model | Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship"). Promote with --promote-as entity/starship. Animations: ignite_prep, gear_cycle. |
 | spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |
