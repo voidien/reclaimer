@@ -123,6 +123,46 @@ class ComponentPricesTest {
         assertThrows(IllegalArgumentException.class, () -> ComponentPrices.Take.none().plates(0));
     }
 
+    /**
+     * The Diver's shell is the owner's price (2026-12-22: 140 metallic, 90 silicate, 30 carbon, 20 ice), and a whole Diver made piece by
+     * piece, with a Mk I core, two pods and two thrusters, comes to the same in dust alone. All of it opens at First Structure.
+     */
+    @Test
+    void aDiverMadePieceByPieceCostsItsShell() throws Exception {
+        Map<ResourceLocation, Float> owner = Map.of(DustKinds.METALLIC, 140f, DustKinds.SILICATE, 90f, DustKinds.CARBON, 30f, DustKinds.ICE, 20f);
+        Map<String, Integer> body = new java.util.TreeMap<>(Map.of("diver_suit", 1, "diver_helmet", 1, "diver_arm", 2, "diver_leg", 2, "diver_tank", 2,
+                "core_mk1", 1, "thruster_mk1", 2, "storage_mk1", 2));
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            assertEquals(owner.getOrDefault(kind, 0f), dust(recipe("replicator/diver_shell_parts").getAsJsonObject("cost"), kind), "the shell in " + kind.getPath());
+            float pieces = 0f;
+            for (Map.Entry<String, Integer> piece : body.entrySet()) {
+                JsonObject made = recipe("replicator/" + piece.getKey());
+                pieces += piece.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(owner.getOrDefault(kind, 0f), pieces, 0.01f, "its pieces in " + kind.getPath());
+        }
+        for (String made : List.of("diver_suit", "diver_helmet", "diver_arm", "diver_leg", "diver_tank", "diver_shell_cheap", "diver_shell_reduced",
+                "diver_shell_parts", "diver_shell_premium")) {
+            assertEquals("void_reclaimer:first_structure", recipe("replicator/" + made).get("milestone").getAsString(), made);
+        }
+    }
+
+    /** At every setting of {@code link.shellPrices} a Diver's shell costs more than a Drone's and less than a Mech's, and takes longer and less long. */
+    @Test
+    void aDiverShellStandsBetweenADronesAndAMechs() throws Exception {
+        for (String setting : List.of("cheap", "reduced", "parts", "premium")) {
+            List<Float> totals = new java.util.ArrayList<>();
+            List<Integer> ticks = new java.util.ArrayList<>();
+            for (String size : List.of("drone", "diver", "mech")) {
+                JsonObject shell = recipe("replicator/" + size + "_shell_" + setting);
+                totals.add((float) DustKinds.BUILTIN.keySet().stream().mapToDouble(kind -> dust(shell.getAsJsonObject("cost"), kind)).sum());
+                ticks.add(shell.get("ticks").getAsInt());
+            }
+            assertTrue(totals.get(0) < totals.get(1) && totals.get(1) < totals.get(2), setting + " dust " + totals);
+            assertTrue(ticks.get(0) < ticks.get(1) && ticks.get(1) < ticks.get(2), setting + " ticks " + ticks);
+        }
+    }
+
     @Test
     void theMechTorsoTakesItsComponentsAndPaysTheRest() throws Exception {
         JsonObject torso = recipe("replicator/mech_torso");

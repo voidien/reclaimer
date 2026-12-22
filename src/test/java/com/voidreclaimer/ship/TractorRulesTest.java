@@ -66,7 +66,8 @@ class TractorRulesTest {
             lang = JsonParser.parseReader(in).getAsJsonObject();
         }
         String line = lang.get("item.void_reclaimer.tractor_beam.tooltip").getAsString();
-        String expected = "up to " + Math.round(BuiltinBodies.DRONE_TRACTOR_MOST_MASS) + " mass on a Drone, " + Math.round(BuiltinBodies.MECH_TRACTOR_MOST_MASS)
+        String expected = "up to " + Math.round(BuiltinBodies.DRONE_TRACTOR_MOST_MASS) + " mass on a Drone, " + Math.round(BuiltinBodies.DIVER_TRACTOR_MOST_MASS)
+                + " on a Diver, " + Math.round(BuiltinBodies.MECH_TRACTOR_MOST_MASS)
                 + " on a Mech or bigger";
         assertTrue(line.contains(expected), "the tooltip doesn't say '" + expected + "': " + line);
     }

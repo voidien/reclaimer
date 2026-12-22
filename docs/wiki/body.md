@@ -1,6 +1,6 @@
 Your body is built from parts, and you rebuild it as you go, on the Body tab of the Replicator.
 
-Every body has a frame, and the frame's size class sets how big you are, how many parts fit and how much mass you can carry. You start as a Drone. The Mech opens at Expansion and the Colossus at Starship. A bigger frame takes over the parts that still fit.
+Every body has a frame, and the frame's size class sets how big you are, how many parts fit and how much mass you can carry. You start as a Drone. The Diver, a diving suit with two hands and two back tanks, opens with your first base (First Structure) and runs on the core you have. The Mech opens at Expansion and the Colossus at Starship. A bigger frame takes over the parts that still fit.
 
 Inside the frame go the core, thrusters, storage, sensors and tools. Tools work from an empty hand: hold the module wheel key to pick the active one, and keep a hotbar slot free, or a tool has no hand to work from.
 

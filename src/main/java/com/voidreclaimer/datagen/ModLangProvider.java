@@ -1522,7 +1522,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
-        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 200 on a Mech or bigger.");
+        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 100 on a Diver, 200 on a Mech or bigger.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
         add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
@@ -2427,7 +2427,8 @@ public final class ModLangProvider extends LanguageProvider {
                 + "reach milestones.");
         add("codex.void_reclaimer.body.title", "Body");
         add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
-                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A new frame "
+                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries: a Diver holds "
+                + "more than a Drone and opens with my first base. A new frame "
                 + "keeps my core; the old sections come off with their modules, to be fitted again.");
         add("codex.void_reclaimer.tools.title", "Tools");
         add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
@@ -3199,8 +3200,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Mech.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Mech.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Diver or a Mech.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Diver or a Mech.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.block_mass", "Mass: %s kg");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
@@ -3211,7 +3212,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.plating", "+%s health");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
         add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
-        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone or Mech");
+        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone, Diver or Mech");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
@@ -3376,7 +3377,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier. Swap in a stronger core module first.");
         add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
         add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there: not in a shell, nor a frame with a body docked in it.");
-        add("message.void_reclaimer.body.no_trim", "This body has nowhere to wear that. A Mech does.");
+        add("message.void_reclaimer.body.no_trim", "This body has nowhere to wear that. A Diver or a Mech does.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
@@ -3500,6 +3501,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_cheap", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_reduced", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_parts", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_premium", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
@@ -3519,11 +3524,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Diver's suit or a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Diver's helmet or a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
         add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
         add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
@@ -3534,6 +3539,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.core_mk2", "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging.");
         add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts, the Colossus's among them. A core with far more energy.");
         add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, such as Hull Plating Mk III. The core that stores the most energy.");
+        add("replicator.void_reclaimer.description.diver_arm", "A Diver's arm. It carries a tool module, and each adds a quarter of a block of reach.");
+        add("replicator.void_reclaimer.description.diver_helmet", "A Diver's helmet. It carries a sensor module.");
+        add("replicator.void_reclaimer.description.diver_leg", "A Diver's leg. Fit two, and it flies steadier.");
+        add("replicator.void_reclaimer.description.diver_suit", "Swap it for the Drone Hull, on any core, to become a Diver. The core of a Diver body, it holds your power core, and every other Diver piece attaches to it.");
+        add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
@@ -3621,7 +3631,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.compact_gyro", "A Drone or Mech rolls half as fast again. Goes in a utility mount.");
+        add("replicator.void_reclaimer.description.compact_gyro", "A Drone, Diver or Mech rolls half as fast again. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.mag_boots", "Switch your thrusters off and the boots hold you to iron, hull and other magnetic blocks, on a moving vessel too. A jump lets go. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");

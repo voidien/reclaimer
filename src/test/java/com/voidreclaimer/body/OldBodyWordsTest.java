@@ -62,15 +62,15 @@ class OldBodyWordsTest {
         assertTrue(items.contains("module(\"hull_plating_mk3\", ModuleStats.utility(4,"), "Hull Plating Mk III is no longer tier 4");
     }
 
-    /** The trims' words name the Mech, whose chassis takes them. */
+    /** The trims' words name the Diver and the Mech, whose chassis take them. */
     @Test
     void theTrimsNameABodyThatWearsThem() throws IOException {
         JsonObject lang = lang();
         for (String trim : List.of("brass_trim", "cogwheel_crown")) {
-            assertTrue(lang.get("item.void_reclaimer." + trim + ".tooltip").getAsString().contains("a Mech"));
-            assertTrue(lang.get("replicator.void_reclaimer.description." + trim).getAsString().contains("a Mech's"));
+            assertTrue(lang.get("item.void_reclaimer." + trim + ".tooltip").getAsString().contains("a Diver or a Mech"));
+            assertTrue(lang.get("replicator.void_reclaimer.description." + trim).getAsString().matches(".*a Diver's (suit|helmet) or a Mech's.*"));
         }
-        assertTrue(lang.get("message.void_reclaimer.body.no_trim").getAsString().contains("A Mech does."));
+        assertTrue(lang.get("message.void_reclaimer.body.no_trim").getAsString().contains("A Diver or a Mech does."));
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER).trim(), "the Diver's chassis refuses trim");
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).trim(), "the Mech's chassis refuses trim");
     }
