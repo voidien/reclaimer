@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -34,6 +35,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * the subtitle says so and names the key for next time. Only the client keeps a body's flight input, so the server sends it
  * {@link EngageThrustersPayload}; it goes out from the dimension-changed event, which comes after the change has synced the body's
  * attachments: the arrival's callback comes before, and a client told there would still hold the body it had before the change.
+ *
+ * <p>A body that comes back to the game off the ground over Earth has them engaged too (the owner's answer of 2026-12-21, row
+ * {@code n1221j-earth-rejoin-thrusters}): the engaged state is the client's alone and not saved, so a Mech left hovering fell to its
+ * death. One that left standing on the ground comes back walking. It is shown nothing: the HUD reads its thrusters.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class EngageHint {
@@ -45,6 +50,14 @@ public final class EngageHint {
     /** Whether a body told on arrival has its thrusters engaged for it: on its first arrival over Earth only. */
     static boolean engagesForIt(boolean told, boolean firstVisit) {
         return told && firstVisit;
+    }
+
+    /**
+     * Whether a body that logs in has its thrusters engaged for it: over Earth, off the ground, and one a first arrival would engage
+     * ({@code told}, {@link #onArrival(boolean, boolean)}).
+     */
+    static boolean engagesOnRejoin(boolean overEarth, boolean onGround, boolean told) {
+        return overEarth && !onGround && told;
     }
 
     /** Whether Earth is missing from the dimensions this player has been in: its first arrival, asked before the arrival notes it. */
@@ -103,6 +116,17 @@ public final class EngageHint {
     @SubscribeEvent
     static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && ENGAGE_AFTER_THE_CHANGE.remove(player.getUUID())) {
+            PacketDistributor.sendToPlayer(player, EngageThrustersPayload.INSTANCE);
+        }
+    }
+
+    /**
+     * The login event comes after the body's attachments are synced and after a saved vehicle is mounted; last of its listeners, so it
+     * reads where the others leave the body. Whether it stands on the ground is what its player file says.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && engagesOnRejoin(RuinedEarth.is(player.level()), player.onGround(), onArrival(player))) {
             PacketDistributor.sendToPlayer(player, EngageThrustersPayload.INSTANCE);
         }
     }
