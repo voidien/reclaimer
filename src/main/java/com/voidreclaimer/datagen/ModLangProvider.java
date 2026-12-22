@@ -2471,6 +2471,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("jei.void_reclaimer.time", "%s s");
         add("jei.void_reclaimer.or", "or");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
+        add("goggles.void_reclaimer.machine.slow", "Idle: its shaft is too slow, it needs %s RPM");
+        add("goggles.void_reclaimer.electrolyzer.dry", "Idle: it needs more water");
+        add("goggles.void_reclaimer.electrolyzer.oxygen_full", "Stopped: its oxygen is full, pipe some out");
+        add("goggles.void_reclaimer.electrolyzer.hydrogen_full", "Stopped: its hydrogen is full, pipe some out");
+        add("goggles.void_reclaimer.spinner.no_graphite", "Idle: it needs High-Purity Graphite");
+        add("goggles.void_reclaimer.spinner.full", "Stopped: its output is full, take the thread out");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");

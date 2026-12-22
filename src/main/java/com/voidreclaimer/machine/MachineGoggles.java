@@ -69,6 +69,16 @@ public final class MachineGoggles {
         tooltip.add(Component.translatable("goggles.void_reclaimer." + key, args).withStyle(style));
     }
 
+    /**
+     * Why a kinetic machine stands still, in gold, when {@code key} says so ({@code goggles.void_reclaimer.<key>}); nothing for null, a
+     * machine at work. Every such line may read the slowest speed the machines run at.
+     */
+    static void stopped(List<Component> tooltip, @javax.annotation.Nullable String key) {
+        if (key != null) {
+            say(tooltip, ChatFormatting.GOLD, key, com.voidreclaimer.Config.MACHINE_MIN_RPM.get());
+        }
+    }
+
     /** How far through its work a machine is, {@code share} from 0 to 1. */
     static void progress(List<Component> tooltip, float share) {
         line(tooltip, "progress", Math.round(share * 100f));
