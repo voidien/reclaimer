@@ -405,11 +405,20 @@ public class MagClampBlockEntity extends BlockEntity implements com.simibubi.cre
 
     /**
      * After a load, or once the held ship's chunk is back: holds it again where it is, if it still lies where it was held. If it drifted
-     * off while one of them was not loaded, the clamp has lost it.
+     * off while one of them was not loaded, the clamp has lost it; so has a clamp set down in the world, its ship's blocks no ship.
      */
     private void lockAgain(ServerLevel server) {
         ServerSubLevel own = Ships.shipAt(server, worldPosition);
-        if (own == null || held == null) {
+        if (held == null) {
+            return;
+        }
+        if (own == null) {
+            if (!Ships.inPlots(server, worldPosition)) {
+                // Set down in the world with its ship's blocks (a station's Anchor, Aeronautics' disassembly), which copies its data: it is on
+                // no ship and never will be, so it lets the other go, as the Asteroid Tug does, rather than say for good that it holds it.
+                letGo(MagClampEvent.LetGo.Reason.LOST);
+                set(Status.NOT_ON_SHIP);
+            }
             return;
         }
         if (!(SubLevelContainer.getContainer(server).getSubLevel(held) instanceof ServerSubLevel other) || other.isRemoved()) {
