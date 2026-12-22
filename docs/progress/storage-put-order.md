@@ -3,7 +3,7 @@
 - **At a station with a vessel docked, each side's own containers come first.** What is put away at the station fills the station's chests before the visitor's, though the visitor's hold has some of the item, and what is put away aboard the visitor stays aboard. What a job is paid from is as before, by distance.
 - A put that undoes a take has a call of its own, `StorageLinks.putBack` (what a quick take had no pocket room for; what a refused Repair Bay or repair drone fill had taken). It does the same as a put for now. Once labels can refuse an item, only the put may: what an undo can't place is dropped.
 - Tests: `StorageOrderTest` (each step before a nearer container, a full one falling through, nearest first, none offered twice or asked for nothing), `FabricatorStorageViewGameTests.aPutGoesToTheChestThatHoldsItBeforeANearerOne` and `aQuickTakeWithFullPocketsPutsTheRestBack`, `StationGameTests.whatIsPutAwayStaysOnItsOwnSideOfTheClamp`.
-- FAULTS_LINE
+- Seen to fail: eight faults with `tools/fault.py` (a container offered twice, a finished stack still offered; no step for the container that holds the item, none for any other; the quick take's rest not put back; both sides of the clamp as one, the vessel's own side taken for the station's, the other side never used), each caught.
 - Not seen in a client: no words or drawing changed.
 - Left: the Fabricator's own output and a cancelled job's items still go nearest first (`fabricator-output-order`, next). A vessel that docks counts as the station's for up to a second before its side is known, as its storage does.
 
