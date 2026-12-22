@@ -1819,6 +1819,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.gone_new_shell", "Shell gone for good, and my main body can't be read, so I go on in a new starter shell where I would have woken. I can't wake until the main body is mended.");
         add("hud.void_reclaimer.home_unreadable", "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED");
         add("hud.void_reclaimer.home_unreadable.short", "MAIN BODY CAN'T BE READ");
+        add("message.void_reclaimer.link.body_unreadable", "My body can't be read (a missing mod?), so I go on in a new Drone. The old one stays parked here, whole, until it can be.");
+        add("message.void_reclaimer.link.body_unreadable_empty", "My body can't be read, and nothing of it is left. I go on in a new Drone.");
+        add("message.void_reclaimer.link.frame_unreadable", "My frame can't be read (a missing mod?), so I left it. It stays parked here, whole, until it can be.");
+        add("message.void_reclaimer.link.shell_unreadable", "That shell can't be read (a missing mod?), so I woke. It stays where it is, whole, until it can be.");
         add("message.void_reclaimer.link.seat_lost", "My Uplink Seat was lost while I was away. The main body stopped charging when it went.");
         add("message.void_reclaimer.link.vessel_lost", "The vessel I left my main body aboard was lost while I was away. It stopped charging when it went.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
@@ -2202,6 +2206,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.cargo_unreadable", "that drone carries something that can't be read (a missing mod?), so it stays a drone");
         add("link.void_reclaimer.result.not_yours", "that shell is not yours");
         add("link.void_reclaimer.result.cannot_reach", "you cannot go where it is");
+        add("link.void_reclaimer.result.body_unreadable", "that shell can't be read (a missing mod?), so it stays where it is");
         add("link.void_reclaimer.result.home_unreadable", "your main body could not be read, so you stay in this body; you can still hop to a shell");
         add("link.void_reclaimer.result.player_gone", "you left before the link ran");
         add("link.void_reclaimer.result.not_found", "the shell is not where it was listed");

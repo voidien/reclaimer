@@ -137,8 +137,14 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         return entity.getData(ModAttachments.TETHER).withRecalling(false);
     }
 
-    /** This body fitted to its layout, which a datapack may have changed while it lay in storage. What no longer fits comes back as pending items. */
+    /**
+     * This body fitted to its layout, which a datapack may have changed while it lay in storage. What no longer fits comes back as pending items.
+     * One nobody can say the kind of any more ({@link Bodies#coreGone}) stays as it is: its own layout may come back.
+     */
     private BodyData fitted(RegistryAccess registries) {
+        if (Bodies.coreGone(registries, body)) {
+            return body;
+        }
         BodyRules.Change change = BodyRules.normalize(body, Bodies.chassis(registries, body));
         return change.returned().isEmpty() ? body : change.body().plusPending(change.returned());
     }
