@@ -101,6 +101,11 @@ public final class PhotoScript {
                     later(mc -> PhotoDebug.setLabels(on));
                     return 1;
                 })))
+                // Every body held on its idle animation's first frame, so a picture of one is the same every time (look-regress.sh's scenes).
+                .then(Commands.literal("still").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
+                    com.voidreclaimer.client.render.body.BodyRenderer.setStill(BoolArgumentType.getBool(c, "on"));
+                    return 1;
+                })))
                 // One fake mark of every kind on the HUD, some in view and some at the edge, to see the shapes and labels in one shot.
                 // "markers top": labelled marks crowded at the top edge and just under it, for a look at the labels there (vrphoto-markers-top).
                 .then(Commands.literal("markers").then(Commands.literal("top").executes(c -> {

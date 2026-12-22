@@ -97,8 +97,11 @@ scene() {
     # The body turned to the scene's view at once: a standing Mech faces by its body yaw, which keeps up to 50 degrees of the turns
     # before, and the sheet stands in front of it, so the picture moved from run to run (look-arena-mech-stable).
     $Q cmd "/vrphoto face 0 0 body" >/dev/null
+    # Its idle held on the first frame: a Drone's legs swing, and a sheet caught them a frame earlier or later (look-arena-drone-still).
+    $Q cmd "/vrphoto still true" >/dev/null
     look_sleep 3
     $Q photo look-regress-now >/dev/null && mv build/client-shots/look-regress-now.png "$now/$2"
+    $Q cmd "/vrphoto still false" >/dev/null
     $Q key F1
 }
 # The creative inventory's twin opens only in creative; every other screen is shot in survival.
