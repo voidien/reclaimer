@@ -1,6 +1,8 @@
 package com.voidreclaimer.fabricator;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.DockingClampBlockEntity;
@@ -21,6 +23,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 
@@ -33,6 +38,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * the Fabricator counts as touching it. Each container counts once, by its place ({@link StoredContainer}): a double chest or a vault met at
  * two of its blocks, and a shulker box that both touches the Fabricator and is aboard its ship.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class StorageLinks {
     private StorageLinks() {}
 
@@ -48,6 +54,17 @@ public final class StorageLinks {
      * @param docked  the blocks of each vessel a Docking Clamp aboard holds, which are in the ship's plot while it does
      */
     private record Aboard(long tick, List<BlockPos> storage, List<Set<BlockPos>> docked) {}
+
+    /**
+     * A vessel that docks joins its station at once: the look kept of the station is dropped before any other listener reads it, or for up to
+     * {@link #ABOARD_TICKS} what is made aboard the vessel would go into the station's chests. A vessel let go needs nothing: its blocks are
+     * no longer where the look has them, and it is a new ship.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onDocked(ShipDockedEvent event) {
+        ABOARD.keySet().removeIf(ship -> ship.getUniqueId().equals(event.getStation()));
+        DustLinks.forget(event.getStation());
+    }
 
     /** Whether a block counts as storage: in {@link ModTags#LINKED_STORAGE} and not in {@link ModTags#NOT_LINKED}. */
     public static boolean counts(BlockState state) {
