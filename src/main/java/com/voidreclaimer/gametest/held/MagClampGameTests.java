@@ -27,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -291,6 +292,13 @@ public final class MagClampGameTests {
         });
     }
 
+    /** Whether the clamp's goggle lines hold the text {@code key}. */
+    private static boolean says(MagClampBlockEntity clamp, String key) {
+        java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        clamp.addMachineLines(lines);
+        return lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said && said.getKey().equals(key));
+    }
+
     /** A clamp turned on without energy pulls nothing: the other ship stays where it lay, and the clamp says why. */
     @GameTest(template = "empty", timeoutTicks = 160, batch = "mag_clamp")
     public static void aMagClampWithoutEnergyPullsNothing(GameTestHelper helper) {
@@ -305,6 +313,16 @@ public final class MagClampGameTests {
                         clamp.status(), clamp.isPulling(), moved, clamp.storedEnergy());
                 helper.assertTrue(clamp.status() == Status.NO_ENERGY && !clamp.isPulling() && !clamp.isLocked(), "without energy the clamp: " + said);
                 helper.assertTrue(moved < 0.05, "without energy the other ship was pulled: " + said);
+                // A client hears the status and says it on the goggles; a save does not hold it.
+                MagClampBlockEntity seen = new MagClampBlockEntity(clamp.getBlockPos(), clamp.getBlockState());
+                CompoundTag sent = clamp.getUpdateTag(space.registryAccess());
+                seen.loadWithComponents(sent, space.registryAccess());
+                helper.assertTrue(seen.status() == Status.NO_ENERGY && says(seen, "message.void_reclaimer.mag_clamp.no_energy"),
+                        "a client's goggles do not say why the clamp pulls nothing: " + sent);
+                sent.putString("shown_status", Status.STALLED.name());
+                seen.loadWithComponents(sent, space.registryAccess());
+                helper.assertTrue(says(seen, "goggles.void_reclaimer.mag_clamp.stalled"), "a client's goggles do not say that the pull has stalled");
+                helper.assertTrue(!clamp.saveWithoutMetadata(space.registryAccess()).contains("shown_status"), "the status a client is sent was saved");
                 helper.succeed();
             });
         });

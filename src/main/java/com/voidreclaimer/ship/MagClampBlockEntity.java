@@ -3,21 +3,26 @@ package com.voidreclaimer.ship;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.asteroid.RockJoints;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.station.SensorEnergy;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -32,12 +37,19 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and it locks. It tells the game bus as it locks and lets go ({@link MagClampEvent}), and a Helm's Mag Clamps key switches every clamp
  * aboard ({@link MagClamps#toggleAtHelm}). Locking to the world's blocks is a later step.
  */
-public class MagClampBlockEntity extends BlockEntity {
+public class MagClampBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     /** Ticks between looks: for something to lock to while on, or to hold again after a load. */
     static final int LOOK_TICKS = 5;
 
     /** What the clamp last did or found, for the peripheral and the message on use. */
-    public enum Status { IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED, PULLING, NO_ENERGY, STALLED, REFUSED }
+    public enum Status {
+        IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED, PULLING, NO_ENERGY, STALLED, REFUSED;
+
+        /** Whether all is as asked: a click and the goggles say the others in a warning colour. */
+        public boolean good() {
+            return this == LOCKED || this == RELEASED || this == IDLE || this == PULLING;
+        }
+    }
 
     /** What a pulling clamp pulls toward: the other ship, and the point on it, in that ship's own plot. */
     public record Aim(UUID ship, Vec3 local) {}
@@ -51,6 +63,10 @@ public class MagClampBlockEntity extends BlockEntity {
     private static final double STALL_GAIN = 0.05;
     private static final int STALL_LOOKS = 20;
     private static final String ENERGY = "energy";
+    /** In an update tag alone, never saved: the status, for the client's goggles. */
+    private static final String SHOWN_STATUS = "shown_status";
+    /** Ticks between checks of what the client's goggles show: a whole number of {@link #LOOK_TICKS}. */
+    private static final int TELL_TICKS = 20;
 
     /** The ship held, or null. */
     @Nullable
@@ -64,6 +80,8 @@ public class MagClampBlockEntity extends BlockEntity {
     /** Turned on by a computer; redstone turns it on as well. */
     private boolean computerOn;
     private Status status = Status.IDLE;
+    /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     /** The joint that holds it while both are loaded; made again from where they are after a load. Not saved. */
     @Nullable
     private PhysicsConstraintHandle joint;
@@ -99,6 +117,55 @@ public class MagClampBlockEntity extends BlockEntity {
 
     public Status status() {
         return status;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** What a click says of it (a stall in a shorter line, to fit), then its power. */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        String said = (status == Status.STALLED ? "goggles" : "message") + ".void_reclaimer.mag_clamp." + status.name().toLowerCase(java.util.Locale.ROOT);
+        lines.add(Component.translatable(said).withStyle(status.good() ? ChatFormatting.GRAY : ChatFormatting.GOLD));
+        MachineGoggles.energy(lines, stored, energyCapacity());
+    }
+
+    /** What a client knows of it is what the goggles show: it hears once a second, when that has changed. */
+    private void tellClients(ServerLevel server) {
+        if (server.getGameTime() % TELL_TICKS == 0 && !Ships.lingering(server, worldPosition)) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** The client gets what the goggles show: its power, and the status only the server knows. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt(ENERGY, stored);
+        tag.putString(SHOWN_STATUS, status.name());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** The status an update tag names; {@code or} for one this build does not know. */
+    private static Status statusNamed(String name, Status or) {
+        for (Status one : Status.values()) {
+            if (one.name().equals(name)) {
+                return one;
+            }
+        }
+        return or;
     }
 
     /** Whether it is on: by a computer, or by redstone. */
@@ -192,6 +259,7 @@ public class MagClampBlockEntity extends BlockEntity {
             clamp.pulling = null;
             clamp.progress = MagClampPullMath.Progress.NONE;
         }
+        clamp.tellClients(server);
     }
 
     /** Locks to the other ship whose solid block touches the clamp's face, if there is one. */
@@ -428,6 +496,9 @@ public class MagClampBlockEntity extends BlockEntity {
         computerOn = tag.getBoolean("computer_on");
         stored = Math.max(0, tag.getInt(ENERGY));
         status = held == null ? Status.IDLE : Status.LOCKED;
+        if (tag.contains(SHOWN_STATUS)) {
+            status = statusNamed(tag.getString(SHOWN_STATUS), status);
+        }
     }
 
     @Override
