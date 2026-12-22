@@ -219,6 +219,11 @@ jobs:
           - aDockAndAnUndockOutliveACrash
           - anEscapeOutlivesACrash
           - aMechAndItsColossiOutliveACrash
+          - aSavedTripHomeOutlivesACrash
+          - anUnsavedTripHomeOutlivesACrash
+          - aRunnersPutOutlivesACrash
+          - aRunnersTakeOutlivesACrash
+          - aSavedTripBackOutlivesACrash
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
           - aFabricatorsOrdersAndPatternsOutliveACrash
