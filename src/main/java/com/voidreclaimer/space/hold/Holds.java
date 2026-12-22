@@ -2239,15 +2239,15 @@ public final class Holds {
             return sweep(player, hold, velocity, step, true);
         }
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
-        AABB reach = box.expandTowards(velocity).inflate(step + 0.1);
-        Vec3 move = FrameSweep.backOff(box, parts(player.level(), reach), worldNear(player, hold, reach), velocity, hold.up, step, stood);
+        List<BodyBoxes.Box> world = worldNear(player, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            // Their floor can lean, where a cut move still slides: the stop and the sweep go together (EdgeStop).
+            return worldSweep(player, hold, hold.upVector(), velocity, step, true, false, true, world);
+        }
+        Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
         Vec3 kept = sweep(player, hold, move, step, true);
-        return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
-    }
-
-    /** The speed on an axis after a back-off: what was wanted where the move went as far as it was let, what the sweep kept where a block stopped it. */
-    private static double heldBack(double wanted, double moved, double kept) {
-        return Math.abs(kept - moved) > 1.0E-7 ? kept : wanted;
+        return new Vec3(EdgeStop.heldBack(velocity.x, move.x, kept.x), EdgeStop.heldBack(velocity.y, move.y, kept.y),
+                EdgeStop.heldBack(velocity.z, move.z, kept.z));
     }
 
     /**
@@ -2840,10 +2840,10 @@ public final class Holds {
      * world's in one sweep ({@link TurnedSweep}), so neither can slide it into the other, and notes the face it stands on, which it is then
      * pressed onto ({@link #moveUp}): a world floor that leans in the ship's frame holds it still. First it is pushed out of any world block
      * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. It climbs a step as
-     * {@link TurnedSweep} does.
+     * {@link TurnedSweep} does. {@code edgeStop} is for a sneaking player's own move, stopped at an edge ({@link EdgeStop}).
      */
     private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, double step, boolean ownMove, boolean claim,
-            List<BodyBoxes.Box> world) {
+            boolean edgeStop, List<BodyBoxes.Box> world) {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
         hold.sweptUp = up;
@@ -2853,8 +2853,9 @@ public final class Holds {
             pushFromWorld(entity, hold, up, world);
         }
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
-        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
-                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), world, velocity, step, stoodOn(hold, up), claim);
+        List<AABB> parts = parts(entity.level(), TurnedSweep.reach(box, velocity, step));
+        TurnedSweep.Swept swept = edgeStop ? EdgeStop.sweep(hold.up, hold.feet, width, height, parts, world, velocity, step, stoodOn(hold, up))
+                : TurnedSweep.sweep(up, hold.feet, width, height, parts, world, velocity, step, stoodOn(hold, up), claim);
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {
             hold.grounded = swept.grounded();
@@ -3066,7 +3067,7 @@ public final class Holds {
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, world);
+            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, false, world);
         }
         hold.ground = null;
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
@@ -3156,7 +3157,7 @@ public final class Holds {
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, world);
+            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, false, world);
         }
         TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
                 parts(entity.level(), TurnedSweep.reach(box, velocity, step)), List.of(), velocity, step, stoodOn(hold, up), claim);
