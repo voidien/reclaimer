@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -182,7 +183,7 @@ public final class Replicator {
         List<ItemStack> refund = new ArrayList<>(job.items().stream().map(ItemStack::copy).toList());
         refitLink(player, refund, CoreLinkPay.home(job, currentBody(player)));
         for (ItemStack item : refund) {
-            player.getInventory().add(item); // shrinks it to whatever didn't fit, which waits in the output
+            putIn(player.getInventory(), item); // what doesn't fit waits in the output
             after = ReplicatorLogic.toBuffer(after, item);
         }
         store(player, after);
@@ -270,13 +271,23 @@ public final class Replicator {
         return true;
     }
 
+    /**
+     * Puts as much of {@code stack} in {@code inventory} as fits and shrinks it to the rest. One at a time: a creative player's own
+     * {@code add} destroys what it has no room for.
+     */
+    static void putIn(Inventory inventory, ItemStack stack) {
+        while (!stack.isEmpty() && (inventory.getFreeSlot() >= 0 || inventory.getSlotWithRemainingSpace(stack) >= 0)) {
+            inventory.add(stack.split(1));
+        }
+    }
+
     /** Moves as much of the output buffer as fits into the inventory. */
     public static void collect(ServerPlayer player) {
         ReplicatorData data = data(player);
         List<ItemStack> remaining = new ArrayList<>();
         for (ItemStack stack : data.buffer()) {
             ItemStack copy = stack.copy();
-            player.getInventory().add(copy);
+            putIn(player.getInventory(), copy);
             if (!copy.isEmpty()) {
                 remaining.add(copy);
             }
@@ -287,6 +298,10 @@ public final class Replicator {
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
+            return;
+        }
+        // On the death screen it waits: what a job finished there would go in the dead body's inventory, which the respawn does not bring.
+        if (!player.isAlive()) {
             return;
         }
         if (player.tickCount >= MILESTONE_GRACE_TICKS && player.tickCount % MILESTONE_CHECK_TICKS == 0) {
@@ -320,7 +335,7 @@ public final class Replicator {
             // A job that took the core's HUD Link fits the Link it makes there (n1215l-mk2-core-fit).
             boolean fitted = refitLink(player, outputs, CoreLinkPay.home(job, currentBody(player)));
             for (ItemStack output : outputs) {
-                player.getInventory().add(output); // shrinks output to whatever didn't fit
+                putIn(player.getInventory(), output);
                 updated = ReplicatorLogic.toBuffer(updated, output);
             }
             player.displayClientMessage(Component.translatable(fitted ? "message.void_reclaimer.replicator.done_fitted" : "message.void_reclaimer.replicator.done", name)
