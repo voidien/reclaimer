@@ -78,7 +78,7 @@ class DebugUnreadableTest {
 
     @Test
     void aBlueprintNamesEachGonePartBySocketOrMountAndNothingWhenAllRead() {
-        ResourceLocation frame = ResourceLocation.parse("void_reclaimer:mech_frame");
+        ResourceLocation frame = ResourceLocation.parse("void_reclaimer:mech_torso");
         Map<String, ResourceLocation> sections = new LinkedHashMap<>();
         sections.put("torso", frame);
         sections.put("left_arm", ResourceLocation.parse("gone_mod:claw_arm"));

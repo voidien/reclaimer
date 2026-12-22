@@ -92,7 +92,7 @@ public final class Bodies {
     }
 
     private static BodyData starter(java.util.function.UnaryOperator<ItemStack> mark) {
-        Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
+        Map<String, ItemStack> sections = BasicSections.of(BuiltinBodies.DRONE);
         sections.replaceAll((socket, stack) -> mark.apply(stack));
         return new BodyData("hull", sections, Map.of(
                 new BodyData.Mount("hull", ModuleKind.CORE, 0), mark.apply(new ItemStack(ModItems.CORE_MK1.get())),
@@ -117,7 +117,7 @@ public final class Bodies {
     public static BodyData preset(ResourceKey<Chassis> key, boolean full) {
         ResourceKey<Chassis> chassisKey = BuiltinBodies.CHASSIS.containsKey(key) ? key : BuiltinBodies.DRONE;
         Chassis chassis = BuiltinBodies.CHASSIS.get(chassisKey);
-        Map<String, ItemStack> sections = BodyMigration.basicSections(chassisKey);
+        Map<String, ItemStack> sections = BasicSections.of(chassisKey);
         if (chassisKey.equals(BuiltinBodies.MECH)) {
             sections.put("back", new ItemStack(ModItems.ROTOR_ARM.get())); // the jetpack: a Drone rotor arm
         }
@@ -662,7 +662,7 @@ public final class Bodies {
         }
     }
 
-    /** Hands out items that left the body without an inventory at hand (save migration, layout changes). */
+    /** Hands out items that left the body without an inventory at hand (layout changes, a part kept as saved that reads again). */
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && !data(player).pending().isEmpty()) {

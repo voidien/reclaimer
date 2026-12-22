@@ -375,12 +375,6 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SURVEY_SCANNER = ITEMS.registerSimpleBlockItem(ModBlocks.SURVEY_SCANNER);
     public static final DeferredItem<BlockItem> BACKUP_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.BACKUP_CORE);
 
-    static {
-        // Frames became core sections; worlds from before keep their items.
-        ITEMS.addAlias(VoidReclaimer.id("drone_frame"), DRONE_HULL.getId());
-        ITEMS.addAlias(VoidReclaimer.id("mech_frame"), MECH_TORSO.getId());
-    }
-
     private ModItems() {}
 
     private static DeferredItem<com.voidreclaimer.link.RemoteShellItem> remoteShell(String name, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis) {

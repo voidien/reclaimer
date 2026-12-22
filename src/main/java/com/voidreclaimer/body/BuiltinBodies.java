@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The built-in size classes, chassis layouts and socket types, exactly as datagen writes them. Datapacks can change
- * or add layouts; code only refers to these ids for the starter body and save migration.
+ * or add layouts; code only refers to these ids for the starter body and the basic ones.
  */
 public final class BuiltinBodies {
     // ---- size classes -------------------------------------------------------------------------------------

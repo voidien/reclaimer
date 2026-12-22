@@ -28,9 +28,6 @@ import net.minecraft.world.item.ItemStack;
  * <p>The data doesn't depend on the chassis registry: which sockets and mounts are valid is checked against the
  * layout by {@link BodyRules} ({@link BodyRules#normalize} moves misfits to {@link #pending()}).
  *
- * <p>Saves from before body sections (a {@code frame} and {@code parts} per kind) migrate on load
- * ({@link BodyMigration}).
- *
  * <p>A smaller body docked into this frame as its core ({@link #docked()}, the Modular Body page, rows {@code n1119k-body-*}) is saved
  * whole inside it, under {@code docked}, and may hold one of its own: a Drone in a Mech in a Colossus. Whatever makes a body from another
  * body passes it on, as it does the entries kept unread.
@@ -84,15 +81,9 @@ public final class BodyData implements BodyParts {
             Cosmetics.CODEC.lenientOptionalFieldOf("cosmetics", Cosmetics.DEFAULT).forGetter(BodyData::cosmetics),
             ModCodecs.keepingUnread(ItemStack.OPTIONAL_CODEC, "an item a body was handing back").lenientOptionalFieldOf("pending", ModCodecs.Kept.none())
                     .forGetter(data -> new ModCodecs.Kept<>(data.pending, data.unread.pending())),
-            // Since FORMAT 2. Lazy, as it is this codec.
+            // Lazy, as it is this codec.
             ModCodecs.keepingFirst(Codec.lazyInitialized(() -> BodyData.CODEC), "a docked body").lenientOptionalFieldOf("docked", ModCodecs.Kept.none())
-                    .forGetter(data -> new ModCodecs.Kept<>(data.docked == null ? List.of() : List.of(data.docked), data.unread.docked())),
-            // Pre-section saves. Never written (defaults are omitted).
-            ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("frame", ItemStack.EMPTY).forGetter(data -> ItemStack.EMPTY),
-            Codec.unboundedMap(ModuleKind.CODEC, ItemStack.OPTIONAL_CODEC.listOf()).lenientOptionalFieldOf("parts", Map.of())
-                    .forGetter(data -> Map.of()),
-            // Always written, so a save without it is from before FORMAT.
-            Codec.INT.optionalFieldOf("format", 0).forGetter(data -> BodyData.FORMAT)
+                    .forGetter(data -> new ModCodecs.Kept<>(data.docked == null ? List.of() : List.of(data.docked), data.unread.docked()))
     ).apply(instance, BodyData::decode));
 
     /** The body without what is docked in it: a composite takes six fields at most. */
@@ -112,11 +103,6 @@ public final class BodyData implements BodyParts {
             (body, docked) -> body.withDocked(docked.orElse(null))));
 
     public static final BodyData EMPTY = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of());
-
-    /**
-     * The save format. 2 since a body can hold a docked one ({@code docked}); a body saved before has nothing docked, and reads as it did.
-     */
-    static final int FORMAT = 2;
 
     /**
      * Saved entries that couldn't be read, such as parts from a mod that has gone, each as it was saved: kept and written back, so they
@@ -198,20 +184,7 @@ public final class BodyData implements BodyParts {
     }
 
     private static BodyData decode(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
-                                   int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ModCodecs.Kept<BodyData> docked,
-                                   ItemStack legacyFrame, Map<ModuleKind, List<ItemStack>> legacyParts, int format) {
-        BodyData body = read(coreSocket, sections, modules, activeTool, cosmetics, pending, legacyFrame, legacyParts);
-        Unread unread = body.unread;
-        return new BodyData(body.coreSocket, body.sections, body.modules, body.activeTool, body.cosmetics, body.pending,
-                new Unread(unread.sections, unread.modules, unread.pending, docked.unread()), docked.read().isEmpty() ? null : docked.read().get(0));
-    }
-
-    private static BodyData read(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
-                                 int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ItemStack legacyFrame,
-                                 Map<ModuleKind, List<ItemStack>> legacyParts) {
-        if (sections.read().isEmpty() && sections.unread().isEmpty() && !legacyFrame.isEmpty()) {
-            return BodyMigration.fromFrame(legacyFrame, legacyParts, activeTool, cosmetics);
-        }
+                                   int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ModCodecs.Kept<BodyData> docked) {
         // Two entries for one socket or mount: a part kept as saved while its mod was gone, read again now, where another part went
         // meanwhile. The first keeps its place and the other is handed back, never lost.
         List<ItemStack> handBack = new ArrayList<>(pending.read());
@@ -232,7 +205,7 @@ public final class BodyData implements BodyParts {
             }
         });
         return new BodyData(coreSocket, sectionMap, moduleMap, activeTool, cosmetics, handBack,
-                new Unread(sections.unread(), modules.unread(), pending.unread()), null);
+                new Unread(sections.unread(), modules.unread(), pending.unread(), docked.unread()), docked.read().isEmpty() ? null : docked.read().get(0));
     }
 
     private static Map<String, ItemStack> toSectionMap(List<SectionEntry> entries) {
@@ -351,7 +324,7 @@ public final class BodyData implements BodyParts {
         return cosmetics;
     }
 
-    /** Items that left the body while no inventory was at hand (save migration); handed out on the next tick. */
+    /** Items that left the body while no inventory was at hand; handed out on the next tick. */
     public List<ItemStack> pending() {
         return pending;
     }
