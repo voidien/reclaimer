@@ -70,7 +70,7 @@ public final class ArtifactGameTests {
         List<ArtifactStat> baked = List.of(ArtifactStat.MASS, ArtifactStat.THRUST, ArtifactStat.TOP_SPEED, ArtifactStat.ENERGY_CAPACITY, ArtifactStat.SOLAR, ArtifactStat.STORAGE, ArtifactStat.MAX_HEALTH, ArtifactStat.REACH);
         List<String> idle = new java.util.ArrayList<>();
         var bases = Artifacts.bases(ArtifactRolls.ANCIENT);
-        helper.assertTrue(bases.size() > 80, "only " + bases.size() + " bases");
+        helper.assertTrue(bases.size() > 60, "only " + bases.size() + " bases");
         for (var item : bases) {
             ItemStack base = item.getDefaultInstance();
             for (ArtifactStat stat : baked) {

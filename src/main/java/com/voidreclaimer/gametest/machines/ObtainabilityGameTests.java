@@ -291,31 +291,61 @@ public final class ObtainabilityGameTests {
         return "fits no socket of any chassis (" + String.join(", ", tried) + ")";
     }
 
-    /** Installs the crafted module on some mount of some chassis. Returns an error text, or null. */
+    /**
+     * Installs the crafted module on some mount of some chassis, as the body comes and then with the strongest core it takes: no body comes
+     * with the core a tier 4 module asks for. Returns an error text, or null.
+     */
     private static String installModule(ServerPlayer player, Item item) {
         List<String> tried = new ArrayList<>();
         for (ResourceKey<Chassis> key : chassisKeys()) {
             Bodies.store(player, Bodies.preset(key));
-            BodyView view = Bodies.view(player);
-            for (BodyData.Mount mount : view.mounts()) {
-                int slot = slotOf(player, item);
-                if (slot < 0) {
-                    return "the crafted item is gone from the inventory";
-                }
-                BodyRules.Check check = BodyRules.canInstallModule(view, mount, player.getInventory().items.get(slot));
-                if (check != BodyRules.Check.OK) {
-                    tried.add(key.location().getPath() + "/" + mount.socket() + ":" + mount.kind() + mount.index() + "=" + check);
-                    continue;
-                }
-                BodyRules.Check result = Bodies.installModule(player, mount, slot);
-                if (result != BodyRules.Check.OK) {
-                    tried.add(key.location().getPath() + "/" + mount.socket() + " install=" + result);
-                    continue;
-                }
-                return Bodies.data(player).module(mount).is(item) ? null : "install said OK but the module is not on the body";
+            String error = installModule(player, key, item, tried);
+            if (NO_MOUNT.equals(error)) {
+                Bodies.store(player, withStrongestCore(Bodies.view(player)));
+                error = installModule(player, key, item, tried);
+            }
+            if (!NO_MOUNT.equals(error)) {
+                return error;
             }
         }
         return "fits no mount of any chassis (" + tried.size() + " tried, e.g. " + tried.stream().limit(3).collect(Collectors.joining(", ")) + ")";
+    }
+
+    private static final String NO_MOUNT = "no mount takes it";
+
+    /** The body with a Core Mk IV on each core mount whose own rules take one. */
+    private static BodyData withStrongestCore(BodyView view) {
+        BodyData body = view.data();
+        ItemStack core = new ItemStack(ModItems.CORE_MK4.get());
+        for (BodyData.Mount mount : view.mounts()) {
+            if (mount.kind() == ModuleKind.CORE && BodyRules.canInstallModule(view, mount, core) == BodyRules.Check.OK) {
+                body = body.withModule(mount, core.copy());
+            }
+        }
+        return body;
+    }
+
+    /** Tries every mount of the body worn. Null when it went on, {@link #NO_MOUNT} when none takes it, or what went wrong. */
+    private static String installModule(ServerPlayer player, ResourceKey<Chassis> key, Item item, List<String> tried) {
+        BodyView view = Bodies.view(player);
+        for (BodyData.Mount mount : view.mounts()) {
+            int slot = slotOf(player, item);
+            if (slot < 0) {
+                return "the crafted item is gone from the inventory";
+            }
+            BodyRules.Check check = BodyRules.canInstallModule(view, mount, player.getInventory().items.get(slot));
+            if (check != BodyRules.Check.OK) {
+                tried.add(key.location().getPath() + "/" + mount.socket() + ":" + mount.kind() + mount.index() + "=" + check);
+                continue;
+            }
+            BodyRules.Check result = Bodies.installModule(player, mount, slot);
+            if (result != BodyRules.Check.OK) {
+                tried.add(key.location().getPath() + "/" + mount.socket() + " install=" + result);
+                continue;
+            }
+            return Bodies.data(player).module(mount).is(item) ? null : "install said OK but the module is not on the body";
+        }
+        return NO_MOUNT;
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
