@@ -255,7 +255,7 @@ public final class JumpChainGameTests {
                 helper.assertTrue(sprung, "a spring to the world did not tie the vessel");
                 helper.assertTrue(unloaded, "a spring to a hull that is not loaded did not tie the vessel");
                 helper.assertTrue(docked, "a docking connector held by one in the world did not tie the vessel");
-                helper.assertTrue(stays && debug.size() == 1 && debug.get(0).contains("not jumped: the ") && debug.get(0).contains("aboard \"Held deck"),
+                helper.assertTrue(stays && debug.size() == 1 && debug.get(0).contains("not jumped: the ") && debug.get(0).contains("aboard Vessel Held deck"),
                         "debug shipjump moved a tied vessel " + !stays + ", or did not name the joint: " + debug);
                 helper.assertTrue(loose, "a vessel whose joints all end aboard it reads tied");
                 helper.assertTrue(roped && ropeTies && refused == JumpRefusal.TIED, "a rope to the world, tied " + roped + ", read " + ropeTies + ", refused " + refused);
