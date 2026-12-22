@@ -26,7 +26,7 @@ import org.joml.Matrix4d;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
-/** The bodies' paint layers as files, and the Drone's two looks: which core wears which, and how wide it is in the world. */
+/** The bodies' paint layers as files, and the Drone's and the Mech's two looks: which core wears which, and how wide the Drone is in the world. */
 class BodyPaintLayersTest {
     /** A layer covers a few plates. Of the sheet's texels, which many plates may share, so only roughly what is seen. */
     private static final double LEAST = 0.05;
@@ -96,7 +96,7 @@ class BodyPaintLayersTest {
             double share = (double) painted / solid;
             assertTrue(share >= LEAST && share <= MOST, rig.getKey() + ": paint covers " + share + " of its texture");
         }
-        assertTrue(layers >= 2, "the Drone's two looks have a layer each");
+        assertTrue(layers >= 4, "the Drone's two looks and the Mech's have a layer each");
     }
 
     @Test
@@ -111,6 +111,24 @@ class BodyPaintLayersTest {
         assertEquals(rigs.get("drone").sockets(), rigs.get("drone_gyroscope_mk2").sockets());
         assertEquals(rigs.get("drone").mounts().keySet(), rigs.get("drone_gyroscope_mk2").mounts().keySet());
         assertNotEquals(rigs.get("drone").paint(), rigs.get("drone_gyroscope_mk2").paint());
+    }
+
+    /** The owner's rule (2026-12-22): salvage until a Core Mk III. A Mech's parts need a Core Mk II, so with the Drone's rule none would ever be salvaged. */
+    @Test
+    void theMechIsTheSalvagedKnightUntilACoreOfTheThirdMark() throws Exception {
+        Map<String, BodyRigSpec> rigs = rigs();
+        for (int tier = 0; tier <= 5; tier++) {
+            BodyRigs.Rig rig = BodyRigs.look(VoidReclaimer.id("mech"), tier, id -> rigs.get(id.getPath()));
+            assertEquals(tier < 3 ? "geo/entity/knight_mk1.geo.json" : "geo/entity/knight_mk2.geo.json", rig.model().getPath(), "a core of tier " + tier);
+            assertEquals(1f, rig.scale(), "drawn at its own size: it is made for a box of 1.8 blocks");
+        }
+        BodyRigSpec salvaged = rigs.get("mech");
+        BodyRigSpec clean = rigs.get("knight_mk2");
+        assertEquals(salvaged.sockets(), clean.sockets(), "a better core takes no part away");
+        assertEquals(salvaged.mounts(), clean.mounts(), "nor moves a module");
+        assertEquals(salvaged.poses(), clean.poses());
+        assertEquals(salvaged.lean(), clean.lean());
+        assertNotEquals(salvaged.paint(), clean.paint());
     }
 
     /** The owner's size (2026-12-22): about 0.8 of a block wide, so it still goes through a one-block crawlspace. */

@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render.body;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.HashMap;
 import java.util.List;
@@ -116,7 +117,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             controller.forceAnimationReset();
         }
         boolean layered = frame.spec() != null && frame.spec().hasLayerFor(BodyLook.MODULE_WORK);
-        String name = animation(frame, BodyLook.mainKeys(wearer.swinging, layered, wearer.isPassenger(), pose, idleTicks(wearer)));
+        String name = animation(frame, BodyLook.mainKeys(wearer.swinging, layered, seated(wearer), pose, idleTicks(wearer)));
         return name == null ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(name));
     }
 
@@ -136,6 +137,16 @@ public final class BodyAnimatable implements GeoReplacedEntity {
     private static boolean hasAnimation(ResourceLocation file, String name) {
         BakedAnimations animations = GeckoLibCache.getBakedAnimations().get(file);
         return animations != null && animations.getAnimation(name) != null;
+    }
+
+    /** Whether the wearer is in a seat: a rider, or the body left in an Uplink Seat ({@link #inUplinkSeat}). */
+    static boolean seated(LivingEntity wearer) {
+        return wearer.isPassenger() || inUplinkSeat(wearer);
+    }
+
+    /** Whether this is the main body shown in an Uplink Seat while its mind is away: it stands on the seat's top and rides nothing. */
+    static boolean inUplinkSeat(LivingEntity wearer) {
+        return wearer instanceof BodyHost host && host.role() == HostRole.MIRROR;
     }
 
     private BodyLook.Pose pose(LivingEntity wearer) {

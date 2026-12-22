@@ -36,9 +36,9 @@ class BodyRigBonesTest {
             "diver_mk2", SUIT,
             "drone", GYROSCOPE,
             "drone_gyroscope_mk2", GYROSCOPE,
-            "knight_mk1", KNIGHT,
+            "colossus", Set.of("chest", "spine"),
             "knight_mk2", KNIGHT,
-            "mech", Set.of("chest", "spine"),
+            "mech", KNIGHT,
             "shuttle", Set.of("body"),
             "titan", Set.of());
     /**
@@ -49,7 +49,7 @@ class BodyRigBonesTest {
             "diver_mk2", Set.of(),
             "drone", Set.of(),
             "drone_gyroscope_mk2", Set.of(),
-            "knight_mk1", Set.of(),
+            "colossus", Set.of(),
             "knight_mk2", Set.of(),
             "mech", Set.of(),
             "shuttle", Set.of(),
@@ -60,7 +60,7 @@ class BodyRigBonesTest {
             "diver_mk2", Set.of(),
             "drone", Set.of(),
             "drone_gyroscope_mk2", Set.of(),
-            "knight_mk1", Set.of(),
+            "colossus", Set.of(),
             "knight_mk2", Set.of(),
             "mech", Set.of(),
             "shuttle", Set.of(),
@@ -132,16 +132,16 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void everyBoneWithCubesHasAnOwner(String name) throws Exception {
         assertEquals(KNOWN_LOOSE_BONES.get(name), loose(name), name + ": bones no socket hides and nothing marks as always on");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void everySectionThatComesOffChangesTheModel(String name) throws Exception {
         JsonObject chassis = name.startsWith("diver_") ? BodyRigSpecTest.diverChassis()
-                : json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replaceFirst("knight_mk\\d", "mech") + ".json");
+                : json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replace("knight_mk2", "mech") + ".json");
         JsonObject rig = rig(name);
         Set<String> empty = new HashSet<>();
         for (JsonElement element : chassis.getAsJsonArray("sockets")) {
@@ -156,7 +156,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void alwaysOnMeansACoreBoneNoSocketHides(String name) throws Exception {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);
@@ -196,7 +196,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void everyListedBoneIsInTheModel(String name) throws Exception {
         JsonObject rig = rig(name);
         Set<String> names = bones(rig).keySet();

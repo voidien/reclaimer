@@ -111,7 +111,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void everyMountTouchesTheModel(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -137,7 +137,7 @@ class BodyRigMountsTest {
 
     /** Measured between the middles of the two modules, so that two which grow different ways from one place, as on a Diver's tank, are told apart. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk2", "mech", "shuttle", "titan"})
     void neighboursLeaveRoomForTheirModules(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -162,7 +162,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "colossus", "knight_mk2", "mech", "shuttle", "titan"})
     void leftAndRightMountsMirrorEachOther(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, double[]> points = mounts(rig, bones(rig));
@@ -181,19 +181,72 @@ class BodyRigMountsTest {
     }
 
     @Test
-    void theMechsThrusterPodsGoWithItsArms() throws Exception {
-        JsonObject sockets = json("body_rigs/mech.json").getAsJsonObject("sockets");
+    void theColossussThrusterPodsGoWithItsArms() throws Exception {
+        JsonObject sockets = json("body_rigs/colossus.json").getAsJsonObject("sockets");
         assertTrue(sockets.getAsJsonArray("left_upper_arm").toString().contains("thruster_l"), "the left pod would float with no arm");
         assertTrue(sockets.getAsJsonArray("right_upper_arm").toString().contains("thruster_r"), "the right pod would float with no arm");
     }
 
     @Test
-    void theMechsSensorsSitSmallOnItsHead() throws Exception {
-        JsonObject mounts = json("body_rigs/mech.json").getAsJsonObject("mounts");
-        for (String name : List.of("head__mount_sensor_1", "head__mount_sensor_2")) {
-            JsonObject mount = mounts.getAsJsonObject(name);
-            assertEquals("head", mount.get("bone").getAsString(), name + " should turn with the head");
-            assertTrue(mount.get("scale").getAsDouble() * MODULE_HEIGHT <= 3.12, name + " would stand taller than the head");
+    void theMechsSensorsAndItsCrownAreSmallOnItsHelmAndTurnWithIt() throws Exception {
+        for (String rigName : List.of("mech", "knight_mk2")) {
+            JsonObject rig = json("body_rigs/" + rigName + ".json");
+            JsonObject mounts = rig.getAsJsonObject("mounts");
+            for (String name : List.of("head__mount_sensor_1", "head__mount_sensor_2")) {
+                JsonObject mount = mounts.getAsJsonObject(name);
+                assertEquals("helm", mount.get("bone").getAsString(), rigName + ": " + name + " should turn with the helm");
+                assertTrue(mount.get("scale").getAsDouble() * MODULE_HEIGHT <= 3.12, rigName + ": " + name + " would stand taller than the helm");
+            }
+            assertEquals("helm", parent(rig, mounts.getAsJsonObject("mount_cosmetic_1/void_reclaimer:cogwheel_crown").get("bone").getAsString()), rigName + ": the crown is on the helm");
+            assertEquals("chest", parent(rig, mounts.getAsJsonObject("mount_cosmetic_1/void_reclaimer:brass_trim").get("bone").getAsString()), rigName + ": the brass is on the chest");
         }
+    }
+
+    private static String parent(JsonObject rig, String name) throws Exception {
+        for (JsonElement bone : json(rig.get("model").getAsString().split(":")[1]).getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            if (bone.getAsJsonObject().get("name").getAsString().equals(name)) {
+                return bone.getAsJsonObject().get("parent").getAsString();
+            }
+        }
+        throw new AssertionError("no bone " + name);
+    }
+
+    /** The Brass Trim lies on the breastplate: each of its pieces touches the chest or the pack, or stands on one that does, and none reaches the arms' room or the belt. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mech", "knight_mk2"})
+    void theBrassTrimLiesOnTheBreastplate(String rigName) throws Exception {
+        JsonObject rig = json("body_rigs/" + rigName + ".json");
+        Map<String, Bone> bones = bones(rig);
+        for (String mount : List.of("mount_cosmetic_1", "pelvis__mount_cosmetic_1")) {
+            JsonObject place = rig.getAsJsonObject("mounts").getAsJsonObject(mount + "/void_reclaimer:brass_trim");
+            double[] at = mounts(rig, bones).get(mount + "/void_reclaimer:brass_trim");
+            int pieces = 0;
+            for (JsonElement element : json("geo/module/brass_trim.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+                if (!element.getAsJsonObject().get("name").getAsString().equals(place.get("part").getAsString())) {
+                    continue;
+                }
+                for (JsonElement cube : element.getAsJsonObject().getAsJsonArray("cubes")) {
+                    double[] low = vector(cube.getAsJsonObject().getAsJsonArray("origin"));
+                    double[] size = vector(cube.getAsJsonObject().getAsJsonArray("size"));
+                    for (int i = 0; i < 3; i++) {
+                        low[i] = at[i] + low[i] * scale(rig, mount + "/void_reclaimer:brass_trim");
+                    }
+                    double off = Double.MAX_VALUE;
+                    for (int k = 0; k < 125; k++) {
+                        double[] spot = {low[0] + size[0] * (k % 5) / 4, low[1] + size[1] * (k / 5 % 5) / 4, low[2] + size[2] * (k / 25) / 4};
+                        off = Math.min(off, Math.min(nearest(bones.get("chest"), spot), nearest(bones.get("pack"), spot)));
+                    }
+                    // A bolt stands on a corner plate, not on the chest itself.
+                    assertTrue(off <= 0.7, rigName + ": a piece of the trim at " + java.util.Arrays.toString(low) + " floats " + off + " px off");
+                    assertTrue(Math.max(Math.abs(low[0]), Math.abs(low[0] + size[0])) < 5.5 && low[1] > 14.2, rigName + ": a piece of the trim reaches an arm or the belt");
+                    pieces++;
+                }
+            }
+            assertTrue(pieces >= 10, rigName + ": the trim has " + pieces + " pieces");
+        }
+    }
+
+    private static double nearest(Bone bone, double[] point) {
+        return bone.cubes().stream().mapToDouble(cube -> cube.distance(point)).min().orElseThrow();
     }
 }

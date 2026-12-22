@@ -134,6 +134,14 @@ public final class BodyLook {
      */
     public static final String SEATED = "seated";
 
+    /**
+     * How far down a sitting body is drawn, in blocks. An Uplink Seat's sitter ({@code onSeatTop}) has its feet on the seat's block, where a body
+     * that can't sit stands; one that can sits in it, from the floor of the seat's block, as it does in a Helm's chair, whose rider is there already.
+     */
+    public static double seatDrop(boolean onSeatTop, boolean canSit) {
+        return onSeatTop && canSit ? 1.0 : 0.0;
+    }
+
     /** Pose key of the tool animation, played while the player swings. */
     public static final String MODULE_WORK = "module_work";
 
