@@ -49,7 +49,7 @@ public final class BuiltinBodies {
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
             DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
-            MECH_SIZE, new SizeClass(1.2, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS),
+            MECH_SIZE, new SizeClass(1.2, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             SHIP_SIZE, new SizeClass(3.0, 2, 3.0).inOrbit().parking(),
             // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
@@ -57,7 +57,7 @@ public final class BuiltinBodies {
             TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking(),
             // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard. Too big for
             // the portal: it stays in orbit like the Ship and Titan (the owner, 2026-12-06).
-            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit());
+            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit().turningWithWeight(true));
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
 
