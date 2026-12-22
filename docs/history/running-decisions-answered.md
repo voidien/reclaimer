@@ -2,6 +2,100 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-22: 91 answers
+
+- `n1221q-da-rd-tool-pictures` The Retro Diffusion tool sends and checks its pictures better: **Keep (recommended)** Kept as built.
+- `n1221q-da-rd-tool-faults` The Retro Diffusion tool never loses a paid picture: **Keep (recommended)** Kept as built.
+- `n1221q-da-fit-modules` A new debug command: body fit PLAYER modules next: **Keep (recommended)** Kept as built.
+- `n1221q-da-model-kit` The model kit is in the repository: **Keep (recommended)** Kept as built.
+- `n1221n-da-surfacing-finds-room` A surfacing wreck finds room beside a rock: **Keep (recommended)** Kept as built.
+- `n1221n-da-land-issue-list` A landing rebuilds the known-issues list: **Keep (recommended)** Kept as built.
+- `n1221n-da-cloud-scanner-needs-sensor` The Cloud Scanner key says when there is no Dust Sensor: **Keep (recommended)** Kept as built.
+- `n1221n-da-extractor-casing-gap` A Matter Extractor says where its casing has a gap: **Keep (recommended)** Kept as built.
+- `n1221n-da-relic-scan-says` A Relic Scanner says when a ping found nothing, or must wait: **Keep (recommended)** Kept as built.
+- `n1221n-da-pad-no-power-line` A Charging Pad says when it has too little power: **Keep (recommended)** Kept as built.
+- `n1221n-da-pylon-cell-click` A Shield Pylon answers a click with a Shield Cell it can't take: **Keep (recommended)** Kept as built.
+- `n1221n-da-tractor-no-power` The Tractor Beam says when it has no power: **Keep (recommended)** Kept as built.
+- `n1221n-da-mend-names-dust` A mend short of dust names the dust: **Keep (recommended)** Kept as built.
+- `n1221n-da-scrap-no-room` Scrap says which dust has no room: **Keep (recommended)** Kept as built.
+- `n1221n-da-bay-too-fast-line` A Repair Bay says when a vessel is too fast to hold: **Keep (recommended)** Kept as built.
+- `n1221j-da-portal-joined-parts` A ship with another hull joined on (swivel bearing, rope, spring, docking connector) at the portal: **Keep (recommended)** Kept as built.
+- `n1221j-da-portal-moving-parts` A ship's moving parts when it goes through the Atmospheric Portal: **Keep (recommended)** Kept as built.
+- `n1221j-da-one-of-a-kind` Lines that count one thing: **Keep (recommended)** Kept as built.
+- `n1221j-da-wreck-left-line` What salvage says about items whose mod isn't loaded: **Keep (recommended)** Kept as built.
+- `n1221j-da-blueprint-queue-once` What Queue says on a Body Blueprint's missing parts: **Keep (recommended)** Kept as built.
+- `n1221j-da-bay-no-helm-line` The Repair Bay says how to free a vessel with no Helm: **Keep (recommended)** Kept as built.
+- `n1221j-da-drill-needed-line` Rock says it needs a drill when you start on it without one: **Keep (recommended)** Kept as built.
+- `n1221l-da-tether-ship-away` A recall says when the anchor's ship is away: **Keep (recommended)** Kept as built.
+- `n1221m-da-pylon-too-slow` A Shield Pylon whose shaft is too slow says so: **Keep (recommended)** Kept as built.
+- `n1221n-da-mag-clamp-goggles` A Mag Clamp says its state on the goggles: **Keep (recommended)** Kept as built.
+- `n1221n-da-sensor-says-power` A Vessel Sensor shows its power: **Keep (recommended)** Kept as built.
+- `n1221n-da-print-names-missing` A print that runs out names the block it needs: **Keep (recommended)** Kept as built.
+- `n1221m-da-heater-waits` A Heater with fuel in it says what it waits for: **Keep (recommended)** Kept as built.
+- `n1221m-da-full-lines` A full Greenhouse and a full Backup Core say they are full: **Keep (recommended)** Kept as built.
+- `n1221l-da-machine-says-stopped` The Electrolyzer and the Spinner say why they stand still: **Keep (recommended)** Kept as built.
+- `n1221n-da-portal-frame-blocker` The Portal Igniter names the block inside a frame that keeps it from lighting: **Keep (recommended)** Kept as built.
+- `n1221n-da-spire-frame-gap` A Spire says where its frame has a gap, or what is in its way: **Keep (recommended)** Kept as built.
+- `n1221l-da-spire-stalled-charge` A Spire says why its charge stands still: **Keep (recommended)** Kept as built.
+- `n1221j-da-core-name-once` A Backup Core's given name shows once in the goggles and Jade: **Keep (recommended)** Kept as built.
+- `n1221j-da-batch-lines` The Replicator's detail box no longer says a block's line twice: **Keep (recommended)** Kept as built.
+- `n1221j-da-client-options-seed` The test client copies missing options: **Keep (recommended)** Kept as built.
+- `n1221j-da-discovery-list-now` debug discovery list says where a run is now: **Keep (recommended)** Kept as built.
+- `n1221j-da-tickets-drones` debug tickets names the drones a Station Core leaves out: **Keep (recommended)** Kept as built.
+- `n1221j-da-vrphoto-still` A new debug command: /vrphoto still true|false: **Keep (recommended)** Kept as built.
+- `n1221i-da-cc-collect-tank-words` The wording of setCollect's two new refusals: **Keep (recommended)** Kept as built.
+- `n1221i-da-debug-tickets-words` The wording and order of the debug tickets lines: **Keep (recommended)** Kept as built.
+- `n1221i-da-entity-delay-knob` A new --entity-delay N knob for tools/gametest.sh: **Keep (recommended)** Kept as built.
+- `n1221q-idea-more-models` Idea: the next ten models: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221q-idea-flame-throttle` Idea: a thruster's flame follows the throttle: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221q-idea-glow-layer` Idea: lamps that glow in the dark: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221q-idea-moving-parts` Idea: moving parts on the machines: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221q-idea-utility-mounts` Idea: utility modules show on the body: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221q-idea-module-idles` Idea: modules move on the body: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221l-idea-recall-far-vessel` Idea: the recall key reaches an anchor on a vessel that has unloaded: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221k-idea-drone-links-follow` Idea: a drone's links follow their block when a station is assembled or set down: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221j-idea-bay-let-go-button` Idea: A "Let go" button on the Repair Bay's screen: **Build it** Being built in the stretch of 2026-12-22.
+- `n1221j-idea-guard-lighter` Idea: let the guard pass commands that only name a heavy job: **Build it** Being built in the stretch of 2026-12-22.
+- `n1221j-idea-shield-cell-fabricator` Idea: make Shield Cells in a Fabricator: **Build it** Being built in the stretch of 2026-12-22.
+- `n1221i-idea-dust-bucket` Idea: a Dust Bucket: **Build it** Being built in the stretch of 2026-12-22.
+- `n1221i-idea-bucket-open-space` Idea: a bucket poured into open space: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221i-idea-drones-left-out` Idea: say which drones a Station Core leaves out: **Later (recommended)** Later: kept in the archive of ideas.
+- `n1221j-ferry-tank-gesture` How does a drone become a ferry between two Dust Tanks?: **As built (recommended)** Kept as built.
+- `n1221i-dust-pour-name` What is a pool of poured dust called?: **Dust (recommended)** Kept as built.
+- `n1221i-dust-pour-cc` Should a pool of dust get a CC peripheral?: **No peripheral (recommended)** Kept as built.
+- `n1221i-dust-pour-hose` Should a Create hose pulley pour and drain dust pools?: **Make it carry the kind too** Being built in the stretch of 2026-12-22.
+- `n1221i-dust-pour-still` Does a dust pool spread or fall on Earth?: **Never: a still powder (recommended)** Kept as built.
+- `n1221i-dust-pour-pipe` Should an open Create pipe end pour dust into the world?: **Pours a pool and drains it back (recommended)** Kept as built.
+- `n1221i-gas-shimmer-tanks` Should gases look see-through in tanks and pipes too?: **World blocks only (recommended)** Kept as built.
+- `n1221i-gas-shimmer-glints` What makes a poured gas shimmer over time?: **Water's texture plus glints (recommended)** Kept as built.
+- `n1221i-gas-shimmer-alpha` How faint should a poured gas be, and how much should its blocks differ?: **38% opacity, blocks 0 to 35% lighter (recommended)** Kept as built.
+- `n1221i-fluid-blocks-gases` On Earth, do Oxygen and Hydrogen flow down like water?: **Down like water (recommended)** Kept as built.
+- `n1221i-fluid-blocks-sounds` Which sounds do our fluid buckets play?: **Their own sounds later (art)** Nothing now: the buckets keep playing water until art gives them their own.
+- `n1221i-fluid-blocks-pipe` Does Create's open pipe end pour our fluids into the world?: **Pours, as water (recommended)** Kept as built.
+- `n1221i-fluid-blocks-flowing` In zero-G, does a flowing (not source) block stay or drain?: **Stays where it is** Being built in the stretch of 2026-12-22.
+- `n1221i-fluid-blocks-field` Do our poured fluids flow inside a Gravity Generator's field?: **Any field flows** Being built in the stretch of 2026-12-22.
+- `n1221i-fluid-nebulite-fire` What does Nebulite Propellant do beside fire or lava?: **Burns away to fire (recommended)** Kept as built.
+- `n1221i-fluid-touch-numbers` How strongly do Coolant Fluid and Bio-Nutrient Slurry hold a body back?: **These numbers (recommended)** Kept as built.
+- `n1221i-cc-collect-tank-partial` setCollect with only one or two tank numbers: error or ignore?: **An error (recommended)** Kept as built.
+- `n1221i-replicator-any-ship` Which ships' Dust Tanks pay for the Replicator?: **Any ship in range (recommended)** Kept as built.
+- `n1221i-station-drones-count` How does a Station Core count its drones against its chunk cap?: **Keep as built: per-drone chunks, nearest first (recommended)** Kept as built.
+- `n1221q-q-icon-look` Which look should new icons copy?: **Dark outline, 8 to 12 colours (recommended)** The Retro Diffusion tool takes this look next.
+- `n1221q-q-ferry-tank` A drone carrying fluid shows a crate: **Show the tank when the load is fluid (recommended)** Being built in the stretch of 2026-12-22.
+- `n1221q-q-cyan` Cyan on the Mag Clamp, Tether Anchor and deflector: **Keep: a little cyan (recommended)** Kept as built.
+- `n1221q-q-rcs-shape` A smaller touch box for the RCS Thruster: **Keep: a full block (recommended)** Kept as built.
+- `n1221q-q-seat-facing` Should the Uplink Seat face the way you place it?: **Yes: it faces you as you place it (recommended)** Being built in the stretch of 2026-12-22.
+- `n1221q-q-debris-bright` How bright are a debris storm's rocks?: **Keep: full brightness (recommended)** Kept as built.
+- `n1221q-q-block-outline` Models that reach outside their block: **Keep: a full block to touch (recommended)** Kept as built.
+- `n1221q-q-block-light` Nine blocks now let light through: **Keep: light passes them (recommended)** Kept as built.
+- `n1221q-q-models-in` Which of the new models should come out or change?: **Keep: all of them, but for what I tick on the models page (recommended)** Kept as built.
+- `n1221j-q-jump-joined-hulls` What should a jump do with a hull joined on by a swivel bearing, rope, spring or docking connector?: **Move the whole chain (recommended)** Being built in the stretch of 2026-12-22.
+- `n1221k-q-portal-shells-drones` Parked bodies and Helper Drones aboard a ship that goes through the Atmospheric Portal: **Take them along (recommended)** Being built in the stretch of 2026-12-22.
+- `n1221j-earth-rejoin-thrusters` Should a Mech that rejoins in mid-air over Earth start with its thrusters on?: **Thrusters on when it rejoins off the ground (recommended)** Being built in the stretch of 2026-12-22.
+- `n1221j-storm-on-earth` What should the electricity addon's storm do on ruined Earth?: **No storm once the Shield is up (recommended)** Built and merged (bdd1cc5af).
+- `n1221p-q-drop-big-bodies` Which big bodies should go?: **answered on the bodies page** Ship, Shuttle and Titan go; the Colossus stays. The questions are on the page Replacing the big bodies: https://claude.ai/artifact/LDv7fR6JUwDFyWdbpUoMYG
+- `n1221p-q-shell-shapes` Do these three shapes suit you?: **answered on the bodies page** A nested gyroscope Drone, the Diver at about 1.2 blocks, and an armoured knight Mech at 1.8.
+- `n1221p-q-shell-style` Which style should the new shells have?: **answered on the bodies page** Clockwork, made with our own model kit; Retro Diffusion dropped for bodies.
+
 ## Moved 2026-12-21 (later): 6 answers
 
 - `n1221h-station-drones-which` Which drones does a Station Core keep working, and how do they count against its cap of 9 chunks?: **Miners too: their mine point and the chunk they are in** Built into station-drones: the rule as built, and each miner costs 2 chunks, its mine point's and its own.
