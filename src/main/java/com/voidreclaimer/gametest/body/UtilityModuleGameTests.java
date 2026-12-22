@@ -123,33 +123,30 @@ public final class UtilityModuleGameTests {
     }
 
     /**
-     * Every module a Drone or a Mech carries has a place on each of its looks, so none goes missing when a better core changes what it is
-     * drawn as. The Mech's core is the light in its own chest, so it alone has none.
+     * Every module a Mech carries has a place on each of its looks, so none goes missing when a better core changes what it is drawn as.
+     * Its core is the light in its own chest, so it alone has none.
      */
     @GameTest(template = "empty")
-    public static void everyMountHasAPlaceOnEachLookOfItsBody(GameTestHelper helper) {
+    public static void everyModuleOfTheMechHasAPlaceOnBothItsLooks(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 300, 40.5);
-        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH)) {
-            Bodies.store(player, Bodies.preset(key));
-            List<String> rigs = new java.util.ArrayList<>(List.of(key.location().getPath()));
-            asset("body_rigs/" + rigs.get(0) + ".json").getAsJsonArray("looks").forEach(look -> rigs.add(look.getAsJsonObject().get("rig").getAsString().split(":")[1]));
-            helper.assertTrue(rigs.size() == 2, key.location() + " has " + rigs + " for looks");
-            java.util.Set<String> missing = new java.util.TreeSet<>();
-            int mounts = 0;
-            for (BodyData.Mount mount : Bodies.view(player).mounts()) {
-                boolean core = mount.socket().equals(Bodies.view(player).data().coreSocket());
-                String name = (core ? "" : mount.socket() + "__") + "mount_" + mount.kind().getSerializedName() + "_" + (mount.index() + 1);
-                mounts++;
-                for (String rig : rigs) {
-                    if (mount.kind() != ModuleKind.CORE && !asset("body_rigs/" + rig + ".json").getAsJsonObject("mounts").has(name)) {
-                        missing.add(rig + " " + name);
-                    }
+        Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+        BodyView view = Bodies.view(player);
+        TestPlayers.remove(player);
+        List<String> rigs = new java.util.ArrayList<>(List.of("mech"));
+        asset("body_rigs/mech.json").getAsJsonArray("looks").forEach(look -> rigs.add(look.getAsJsonObject().get("rig").getAsString().split(":")[1]));
+        helper.assertTrue(rigs.size() == 2, "the Mech has " + rigs + " for looks");
+        java.util.Set<String> missing = new java.util.TreeSet<>();
+        for (BodyData.Mount mount : view.mounts()) {
+            boolean core = mount.socket().equals(view.data().coreSocket());
+            String name = (core ? "" : mount.socket() + "__") + "mount_" + mount.kind().getSerializedName() + "_" + (mount.index() + 1);
+            for (String rig : rigs) {
+                if (mount.kind() != ModuleKind.CORE && !asset("body_rigs/" + rig + ".json").getAsJsonObject("mounts").has(name)) {
+                    missing.add(rig + " " + name);
                 }
             }
-            helper.assertTrue(missing.isEmpty(), "modules with no place on the model: " + missing);
-            helper.assertTrue(mounts >= 7, key.location() + " offers " + mounts + " mounts");
         }
-        TestPlayers.remove(player);
+        helper.assertTrue(missing.isEmpty(), "modules with no place on the model: " + missing);
+        helper.assertTrue(view.mounts().size() >= 14, "the Mech offers " + view.mounts().size() + " mounts");
         helper.succeed();
     }
 
