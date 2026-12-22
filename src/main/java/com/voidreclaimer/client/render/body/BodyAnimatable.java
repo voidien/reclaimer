@@ -104,8 +104,11 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             if (idle == null) {
                 return PlayState.STOP;
             }
+            PlayState playing = state.setAndContinue(RawAnimation.begin().thenLoop(idle));
+            // Read after the idle is set: setting another one starts it easing in. Speed 0 during that easing reads as its first tick
+            // twice, and GeckoLib then drops the animation for good and the body stands bare (held-idle-stuck).
             controller.setAnimationSpeed(controller.getAnimationState() == AnimationController.State.RUNNING ? 0.0 : 1.0);
-            return state.setAndContinue(RawAnimation.begin().thenLoop(idle));
+            return playing;
         }
         if (controller.getAnimationSpeed() == 0.0) {
             // Let go: it eases back in from the held frame.
