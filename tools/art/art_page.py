@@ -100,12 +100,6 @@ META = {
         'Same size as now (64x64, 128x128 for the Ship)',
         "Accent masks are painted in Blockbench: white where the player's accent colour shows.",
     ),
-    'Missing module models': (
-        'Modules that work but have no 3D model, so they are invisible on the body.',
-        '.bbmodel, small (64x64 texture)',
-        '<code>--promote ID_model</code> (for example <code>storm_scanner_model</code>). Bones: <code>ID</code> '
-        'as root and <code>ID_mount</code> as the attach point. I check each in game.',
-    ),
     'Entity and block models (GeckoLib)': (
         'Whole models drawn as one piece: the Titan, Shuttle, probe, launcher and placeholders.',
         '.bbmodel with its animations; texture size as listed',
@@ -124,7 +118,7 @@ KEEP = {
     'titan (entity)': 'warp_cruise, bay_open', 'shuttle (entity)': 'engines_firing, hatch_open',
     'mining_probe (entity)': 'idle, thrust', 'mass_driver (entity)': 'idle, then launch when the launch gets its look',
     'station (entity)': 'none until it is used', 'mech_suit (entity)': 'trim to 3 when it becomes a body',
-    'starship (entity)': 'ignite_prep, gear_cycle (test only)', 'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',
+    'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',
     'helm (block)': 'turn_180',
 }
 

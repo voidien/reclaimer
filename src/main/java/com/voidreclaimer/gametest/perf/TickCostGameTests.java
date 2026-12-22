@@ -2,10 +2,10 @@ package com.voidreclaimer.gametest.perf;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.TickCost;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -219,7 +219,7 @@ public final class TickCostGameTests {
     }
 
     /**
-     * The held-bodies line beside the held travel row (row n1201g-tickcost-row-counts): on one deck, two Shuttle shells parked as big
+     * The held-bodies line beside the held travel row (row n1201g-tickcost-row-counts): on one deck, two skiff shells parked as big
      * bodies, three pigs held as bodies of one box, a player held and a loose item held, so a measurement says 5.0 mobs and shells a
      * tick, 2.0 of them parked big bodies, and 1.0 players, none parked big, over whatever an earlier batch left held (counted first):
      * the item is held but is no body, so it is not counted.
@@ -234,7 +234,7 @@ public final class TickCostGameTests {
                 List<Entity> things = new ArrayList<>();
                 for (int side : new int[] {-8, 8}) {
                     Vec3 at = deck.world(deck.local(side, 0.0, -6.0));
-                    BodyHost shell = BodyHost.spawn(space, at, HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                    BodyHost shell = BodyHost.spawn(space, at, HostRole.SHELL, TestBodies.of(helper, TestBodies.SKIFF), null);
                     things.add(shell);
                     Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
                 }

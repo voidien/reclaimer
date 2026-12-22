@@ -5,7 +5,6 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.Wear;
@@ -16,6 +15,7 @@ import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.HelperDrone;
@@ -105,7 +105,7 @@ public final class GForceGameTests {
         BlockPos pos = new BlockPos(481_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
             float health = player.getHealth();
@@ -161,13 +161,13 @@ public final class GForceGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             try {
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                TestBodies.wear(helper, player, TestBodies.FREIGHTER);
                 TestPlayers.endSpawnProtection(player);
                 GForceMeter.tick(player);
                 GForceTrack track = GForceMeter.track(player);
                 double most = GForce.mostReported(Handling.of(player), GForceMeter.pull(player).length(), ThrusterFlight.weight(player),
                         Config.CLOUD_DRAG.get());
-                helper.assertTrue(most > GForce.REPORT_ROOM && most < 500.0, "the bound for a Ship body was " + most + " g");
+                helper.assertTrue(most > GForce.REPORT_ROOM && most < 500.0, "the bound for a freighter was " + most + " g");
                 double half = most / 2.0;
                 GForceMeter.heard(player, 500.0);
                 GForceMeter.tick(player);
@@ -230,7 +230,7 @@ public final class GForceGameTests {
         BlockPos pos = new BlockPos(485_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             TestPlayers.Recorder told = TestPlayers.record(player, GForceStatePayload.TYPE);
             GForceMeter.tick(player);
             int first = told.count(GForceStatePayload.class);
@@ -269,10 +269,10 @@ public final class GForceGameTests {
         return GForceMeter.track(player);
     }
 
-    /** A survival Ship body at full health in deep space, its spawn grace over. */
-    private static ServerPlayer shipBody(GameTestHelper helper, BlockPos pos) {
+    /** A survival freighter (the test pack's big body) at full health in deep space, its spawn grace over. */
+    private static ServerPlayer freighter(GameTestHelper helper, BlockPos pos) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+        TestBodies.wear(helper, player, TestBodies.FREIGHTER);
         player.setHealth(player.getMaxHealth());
         TestPlayers.endSpawnProtection(player);
         player.invulnerableTime = 0;
@@ -287,7 +287,7 @@ public final class GForceGameTests {
     public static void aLoadOverTheHeldLimitWearsTheFrameFirst(GameTestHelper helper) {
         BlockPos pos = new BlockPos(486_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             try {
                 float health = player.getHealth();
                 GForceTrack track = overload(player, 30);
@@ -297,7 +297,7 @@ public final class GForceGameTests {
                 helper.assertTrue(frame < 0.9f, "a load of " + track.load() + " g wore the frame only to " + frame);
                 body.sections().forEach((socket, section) -> helper.assertTrue(socket.equals(body.coreSocket()) || Wear.condition(section) == 1f,
                         "the frame had room, yet " + socket + " wore to " + Wear.condition(section)));
-                helper.assertTrue(!body.modules().isEmpty(), "the Ship has no modules to leave unworn");
+                helper.assertTrue(!body.modules().isEmpty(), "the freighter has no modules to leave unworn");
                 body.modules().forEach((mount, module) -> helper.assertTrue(Wear.condition(module) == 1f,
                         "the frame had room, yet the module on " + mount + " wore to " + Wear.condition(module)));
                 helper.assertTrue(player.getHealth() == health, "the frame had room, yet health went from " + health + " to " + player.getHealth());
@@ -316,14 +316,14 @@ public final class GForceGameTests {
     public static void harmPastTheFrameWearsTheOtherSectionsThenHurts(GameTestHelper helper) {
         BlockPos pos = new BlockPos(487_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             try {
                 BodyData body = Bodies.data(player);
                 BodyData worn = body;
                 for (String socket : body.sections().keySet()) {
                     worn = worn.withSection(socket, Wear.withCondition(body.section(socket), 0.8f));
                 }
-                helper.assertTrue(!body.modules().isEmpty(), "the Ship has no modules to wear");
+                helper.assertTrue(!body.modules().isEmpty(), "the freighter has no modules to wear");
                 for (BodyData.Mount mount : body.modules().keySet()) {
                     worn = worn.withModule(mount, Wear.withCondition(body.module(mount), 0.8f));
                 }
@@ -362,7 +362,7 @@ public final class GForceGameTests {
                     }
                     rooms += room;
                 }
-                helper.assertTrue(light > 0, "the Ship has no module lighter than its section: nothing here weighs a module's room");
+                helper.assertTrue(light > 0, "the freighter has no module lighter than its section: nothing here weighs a module's room");
                 float health = player.getHealth();
                 float spared = Bodies.healthUnderPlating(player);
                 GForceBodyHarm.harm(player, track, rooms + 0.25);
@@ -390,7 +390,7 @@ public final class GForceGameTests {
     public static void aRefusedGForceHurtIsLostNotChargedLater(GameTestHelper helper) {
         BlockPos pos = new BlockPos(501_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             float full;
             float spared;
             float refused;
@@ -423,7 +423,7 @@ public final class GForceGameTests {
             }
             String facts = String.format(java.util.Locale.ROOT, "health %.2f of the body's %.2f under its plating: %.2f after the refused hurt, %.2f once it could be hurt, %.2f after "
                     + "the same owed again; still owed after the refusal %.4f", full, spared, refused, later, hurt, owedAfterRefusal);
-            helper.assertTrue(spared > 4f, "the Ship has too little health to try this on: " + facts);
+            helper.assertTrue(spared > 4f, "the freighter has too little health to try this on: " + facts);
             helper.assertTrue(refused == full, "an invulnerable body was hurt: " + facts);
             helper.assertTrue(owedAfterRefusal == 0.0, "the refused hurt is still owed: " + facts);
             helper.assertTrue(later == full, "the refused hurt was charged when the body could be hurt: " + facts);
@@ -437,7 +437,7 @@ public final class GForceGameTests {
     public static void aGForceEventCanSpareABody(GameTestHelper helper) {
         BlockPos pos = new BlockPos(488_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             try {
                 player.addTag(TestEventListeners.NO_G_FORCE);
                 float health = player.getHealth();
@@ -462,7 +462,7 @@ public final class GForceGameTests {
         BlockPos pos = new BlockPos(489_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             ArmorStand seat = new ArmorStand(EntityType.ARMOR_STAND, level);
             try {
                 seat.setNoGravity(true);
@@ -496,7 +496,7 @@ public final class GForceGameTests {
         BlockPos pos = new BlockPos(490_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             ArmorStand seat = new ArmorStand(EntityType.ARMOR_STAND, level);
             try {
                 player.addTag(TestEventListeners.G_FORCE_TENTH);
@@ -591,7 +591,7 @@ public final class GForceGameTests {
         BlockPos pos = new BlockPos(500_000, 300, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             try {
                 GForceMeter.tick(player);
                 Vec3 speed = new Vec3(0.0, 0.0, -0.5);
@@ -634,7 +634,7 @@ public final class GForceGameTests {
     public static void aCrashCalledOffReadsNothing(GameTestHelper helper) {
         BlockPos pos = new BlockPos(492_000, 300, 0);
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = shipBody(helper, pos);
+            ServerPlayer player = freighter(helper, pos);
             try {
                 player.addTag(TestEventListeners.NO_CRASH);
                 GForceMeter.tick(player);

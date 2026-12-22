@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.ships;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestEventListeners;
@@ -2757,7 +2758,7 @@ public final class StationGameTests {
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() - 1.5, pos.getZ() - 8.0);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHUTTLE));
+            com.voidreclaimer.body.Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF));
             player.setYRot(0f);
             player.setXRot(0f);
             var ahead = new net.minecraft.world.phys.Vec3(0.0, 0.0, 2.0);
@@ -2765,7 +2766,7 @@ public final class StationGameTests {
             command(server, space, pos, "fill " + (pos.getX() - 3) + " " + (pos.getY() - 3) + " " + pos.getZ() + " " + (pos.getX() + 3) + " " + (pos.getY() + 3) + " " + pos.getZ() + " minecraft:iron_block");
             command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.body.BoxCollision.resolve(player, ahead).z < 2.0, "the Shuttle went through a ship ahead of it, " + shipsOver(space, pos, player)))
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.body.BoxCollision.resolve(player, ahead).z < 2.0, "the skiff went through a ship ahead of it, " + shipsOver(space, pos, player)))
                     .thenExecute(() -> command(server, space, pos, "sable teleport @e " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " 45 0"))
                     .thenIdle(5)
                     .thenExecute(() -> {
@@ -2773,7 +2774,7 @@ public final class StationGameTests {
                         command(server, space, pos, "sable remove @e");
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                         TestPlayers.remove(player);
-                        helper.assertTrue(allowed < 8.0, "the Shuttle went through a ship turned 45 degrees");
+                        helper.assertTrue(allowed < 8.0, "the skiff went through a ship turned 45 degrees");
                         helper.succeed();
                     });
         });

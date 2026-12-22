@@ -32,8 +32,6 @@ public record BodyHeading(float yaw, float pitch, float roll) {
     public static final double SLOWEST_TURN = 6.0;
     /** Degrees a second, so a big body stripped of its weight still doesn't whip round. */
     public static final double FASTEST_TURN = 240.0;
-    /** The smallest size class that turns with weight, the Ship's. */
-    private static final int HEAVY_RANK = 2;
     /** A turn eases in over its last few degrees, each tick going this share of what is left: the 3 a second the Helm's aim uses. */
     private static final double EASE = 0.15;
     /** Degrees from the view at which a turn is over. */
@@ -49,9 +47,9 @@ public record BodyHeading(float yaw, float pitch, float roll) {
      */
     public record Turn(BodyHeading heading, Vec3 push) {}
 
-    /** The most a body can turn in a tick, in degrees. A body too small to turn with weight has no limit. */
+    /** The most a body can turn in a tick, in degrees. A body that does not turn with its weight has no limit. */
     public static double degreesPerTick(BodyStats stats, double factor, double slowest, double fastest) {
-        if (stats.sizeRank() < HEAVY_RANK) {
+        if (!stats.turnsWithWeight()) {
             return Double.POSITIVE_INFINITY;
         }
         return Mth.clamp(factor * stats.turnRate() / stats.mass(), slowest, fastest) / FlightStats.TICKS_PER_SECOND;
