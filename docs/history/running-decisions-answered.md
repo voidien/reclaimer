@@ -2,6 +2,10 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-22: 1 answers
+
+- `n1222z-q-land-stack` Merge the finished branches into the game?: **Merge them all, once every check passes (your answer in chat: "yes, if checks pass")** The checks passed on 2026-12-22 (8377d8e33); auto mode refused the merge, so it waits as `n1222z-q-land-blocked`.
+
 ## Moved 2026-12-22: 4 answers
 
 - `n1222y-q-log-dyson3` New words for the Dyson tier 3 log: **The first draft (recommended)** Being built in the stretch of 2026-12-22.
