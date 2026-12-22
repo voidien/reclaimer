@@ -4,8 +4,8 @@
 - Where no field reaches, every block of a pool stays where it is, the flowing ones too (row n1221i-fluid-blocks-flowing); they no longer drain away. Switch the field off and the pool stands as it was; take its source and the flowed blocks still stand. Switch the field on again and they settle: a fed pool goes on flowing, an unfed one dries up. Fluid that ran past a field's edge hangs there.
 - A flowing block left in zero-G is not taken by a bucket, as water's is not: light a field over it, place a block in it, or drain it with a hose pulley.
 - `HeldFluids` notes what zero-G holds, so a field that changes wakes it at once; random ticks wake a pool from before a restart, or one a ship's field moves over.
-- Tests: `GravityFieldTest.anyPullPullsWhicheverWayItGoesAndNoneDoesNot`; `PouredFluidGameTests.aPoolFlowsUnderAWallsPullKeepsStillWithoutItAndSettlesWhenItIsBack` and `aPoolFlowsUnderAPointsPullFromAboveAndARandomTickWakesOneNothingNoted`. SEEN
-- CLIENT
+- Tests: `GravityFieldTest.anyPullPullsWhicheverWayItGoesAndNoneDoesNot`; `PouredFluidGameTests.aPoolFlowsUnderAWallsPullKeepsStillWithoutItAndSettlesWhenItIsBack` and `aPoolFlowsUnderAPointsPullFromAboveAndARandomTickWakesOneNothingNoted`. Each seen to fail (`tools/fault.py`): the field change not told to `HeldFluids`, a flowing block drained away in zero-G, only a downward pull counted (GameTest and unit test), a random tick that wakes nothing, and what an open pipe drained left standing.
+- Client look: a coolant block over a lit floor generator ran over the deck and its edge; with the generator and then the source taken away, the flowed blocks stood as they were. A wall's and a point's field were not looked at in a client.
 - Known issues: none.
 
 ## Decisions pending (for the owner)

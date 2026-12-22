@@ -216,7 +216,8 @@ public final class DustHoseGameTests {
             for (int x = 0; x < CUP; x++) {
                 pool(level, LIMITS.offset(x, -1, 0), DustKinds.ICE);
             }
-            IFluidHandler[] low = {null};
+            // Never null: a step whose assertion failed still lets the next one run, whose own error would hide it.
+            IFluidHandler[] low = {hose};
             int[] moved = {0};
             helper.startSequence().thenExecuteFor(100, () -> moved[0] += hose.drain(1000, FluidAction.EXECUTE).getAmount()).thenExecute(() -> {
                 helper.assertTrue(moved[0] == CUP * 1000 && pools(level, LIMITS).isEmpty(), CUP + " pools gave " + moved[0] + " mB and left " + pools(level, LIMITS));
