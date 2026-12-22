@@ -10,3 +10,4 @@
 
 ## Decisions pending (for the owner)
 - (n1222y-q-colossus-dock-core) A Mech needs a Core Mk III to ride in a Colossus, the rule every dock pair has. Default taken: the same rule, so the Mk II Mech is refused.
+- (n1222y-q-colossus-dock-mass) A basic Mech aboard a basic Colossus weighs 12.7 on a mass budget of 12, so the two fly about 5% over it, a little slower and thirstier, and a half turn takes about 4.7 s where the Colossus alone takes 3. Default taken: no number changed. The other choices: a budget of 13 or 14 for the Colossus, or less of a docked body's mass counted (in every pair).

@@ -464,7 +464,7 @@ public final class ExtensionGameTests {
 
     /**
      * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
-     * command itself, it counts the test pack's five dangling ids, says each as the check does, and returns the count.
+     * command itself, it counts the test pack's six dangling ids, says each as the check does, and returns the count.
      */
     @GameTest(template = "empty")
     public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
@@ -499,10 +499,10 @@ public final class ExtensionGameTests {
             throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
         }
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
-        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("5 ids in the loaded data name nothing (the recipes and"
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("6 ids in the loaded data name nothing (the recipes and"
                 + " loot tables as of the last /reload, the other data as the world loaded):"));
         problems.forEach(problem -> meant.add("  " + problem));
-        helper.assertTrue(problems.size() == 5, "the check found " + problems.size() + " ids, not the test pack's five");
+        helper.assertTrue(problems.size() == 6, "the check found " + problems.size() + " ids, not the test pack's six");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
         helper.assertTrue(count == 5, "debug datapack returned " + count + ", not 5");
         helper.succeed();
