@@ -257,6 +257,7 @@ public final class LostUnreadableHomeGameTests {
                                 spare, 0, 1f, new ListTag()), player.registryAccess());
                         player.setShiftKeyDown(true);
                         left.interact(player, InteractionHand.MAIN_HAND);
+                        left.interact(player, InteractionHand.MAIN_HAND);
                         player.setShiftKeyDown(false);
                         helper.assertTrue(left.role() == HostRole.WRECK, "the starter shell was not scrapped");
                         helper.assertTrue(holds(player, left).counts().equals(parts.counts()),

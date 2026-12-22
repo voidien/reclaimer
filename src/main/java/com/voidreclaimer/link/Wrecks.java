@@ -108,11 +108,23 @@ public final class Wrecks {
         wreck.setDrift(way.lengthSqr() < 1.0e-4 ? new Vec3(DRIFT, 0.0, 0.0) : way.normalize().scale(DRIFT));
     }
 
-    /** Its owner gives up an idle shell: it becomes a wreck to loot like any other. Nothing else ends a parked shell. */
+    /**
+     * Its owner gives up an idle shell: it becomes a wreck to loot like any other. Nothing else ends a parked shell. A player is asked first,
+     * and a second click on it in time does it ({@link ScrapAsk}). A machine's click has nobody to ask, so it scraps at once.
+     */
     static void scrap(ServerPlayer player, BodyHost shell) {
         if (!player.getUUID().equals(shell.owner())) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.not_yours"), true);
             return;
+        }
+        if (!(player instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+            long now = shell.level().getGameTime();
+            boolean confirmed = player.getData(ModAttachments.SCRAP_ASK).confirmedBy(shell.getUUID(), now);
+            player.setData(ModAttachments.SCRAP_ASK, confirmed ? ScrapAsk.NONE : new ScrapAsk(shell.getUUID(), now));
+            if (!confirmed) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.scrap_confirm"), true);
+                return;
+            }
         }
         make(shell, null, false);
         // The list is saved now and the shell's chunk is not: a crash would bring the chunk's shell back whole under a list that

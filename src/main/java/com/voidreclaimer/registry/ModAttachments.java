@@ -89,6 +89,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_STATUS = ATTACHMENT_TYPES.register("runner_status",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
 
+    /** The parked body a player was just asked about scrapping ({@link com.voidreclaimer.link.ScrapAsk}). Transient, and the server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.link.ScrapAsk>> SCRAP_ASK = ATTACHMENT_TYPES.register("scrap_ask",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.ScrapAsk.NONE).build());
+
     /**
      * The thruster keys others see a player firing ({@link com.voidreclaimer.flight.ShownThrust}): its direction keys while its thrusters
      * fire, else none. Transient: the server sets it each tick it changes, and it goes to everyone who can see the player but the player

@@ -2269,6 +2269,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
+        add("message.void_reclaimer.shell.scrap_confirm", "Do that again to scrap this body. Its parts and cargo stay in the wreck.");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
         add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");

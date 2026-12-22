@@ -44,8 +44,8 @@ public final class RemoteShellGameTests {
     }
 
     /**
-     * A flying body never sneaks: Shift is its down thruster and its client clears the sneak. With thrust down held, a click on its own
-     * shell scraps it and a Body Blueprint used in the air saves over its design, as a sneaking click and use do (known issue L22).
+     * A flying body never sneaks: Shift is its down thruster and its client clears the sneak. With thrust down held, two clicks on its
+     * own shell scrap it and a Body Blueprint used in the air saves over its design, as a sneaking click and use do (known issue L22).
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aFlyingBodyHoldingThrustDownScrapsAShellAndSavesOverABlueprint(GameTestHelper helper) {
@@ -63,6 +63,7 @@ public final class RemoteShellGameTests {
                 player.setData(ModAttachments.FLIGHT_INPUT, down);
                 boolean handUsable = shell.usedByHand(player);
                 shell.interact(player, InteractionHand.MAIN_HAND);
+                shell.interact(player, InteractionHand.MAIN_HAND);
                 HostRole after = shell.role();
                 // The Blueprint: saved from a Mech, the body loses a hand, and a use with thrust down saves the new body over it.
                 Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
@@ -73,7 +74,7 @@ public final class RemoteShellGameTests {
                 paper.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
                 var design = player.getMainHandItem().get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
                 helper.assertTrue(handUsable, "thrust down held, a click on the player's own shell is not the hand's");
-                helper.assertTrue(after == HostRole.WRECK, "thrust down held, a click did not scrap the shell: it is " + after);
+                helper.assertTrue(after == HostRole.WRECK, "thrust down held, two clicks did not scrap the shell: it is " + after);
                 helper.assertTrue(design != null && design.differsFrom(Bodies.data(player)).isEmpty(),
                         "thrust down held, the Blueprint was not saved over: it differs in " + (design == null ? "everything" : design.differsFrom(Bodies.data(player))));
                 helper.succeed();

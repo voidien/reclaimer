@@ -334,6 +334,7 @@ public final class LinkLedgerGameTests {
             helper.assertTrue(shell.role() == HostRole.SHELL, "someone else scrapped a shell");
             player.setShiftKeyDown(true);
             shell.interact(player, InteractionHand.MAIN_HAND);
+            shell.interact(player, InteractionHand.MAIN_HAND);
             helper.assertTrue(shell.role() == HostRole.WRECK, "sneak-use left the shell standing");
             helper.assertTrue(known(player, shell.getUUID()).wrecked(), "the list does not say it is a wreck");
             helper.assertFalse(shell.items().isEmpty(), "a scrapped shell has nothing in it");
