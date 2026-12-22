@@ -3,8 +3,8 @@
 - The server takes the press only from a player that screen is still open for: in reach of the bay, no spectator, and the bay holding something (`RepairBayMenu.clickMenuButton`).
 - A held vessel with none of our Helms was told "break a frame block"; its lines name the button now ("No Helm: press Let go").
 - The addon event `RepairBayEvent.LetGo` gives the reason `COMPUTER` for the button too, documented as "told to": no new value in a fixed set, and a computer hears no more than before.
-- Tests: `BayHoldGameTests.theScreensLetGoButtonFreesTheVesselForAPlayerAtTheBay` (from out of reach, by a spectator, for another screen's number, at the bay, and again); `RepairBayScreenTest` measures the button's place and label and when it can be pressed.
-- Client look: CLIENT_LOOK_PENDING
+- Tests: `BayHoldGameTests.theScreensLetGoButtonFreesTheVesselForAPlayerAtTheBay` (from out of reach and by a spectator, each through the packet and past it; for another screen's number, at the bay, and again); `RepairBayScreenTest` measures the button's place and label and when it can be pressed.
+- Client look: the screen at GUI scale 2 and 3, holding a vessel, holding one with no Helm, with none inside and with repairs done: the button is lit in the first two and dim in the others, clear of the title and the power bar.
 - Known issue `bay-hold-no-helm` narrowed: any held vessel can be freed by the button; thrust from another mod's controls still lets none go.
 
 ## Decisions pending (for the owner)

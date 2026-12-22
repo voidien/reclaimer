@@ -231,6 +231,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.MATTER_EXTRACTOR.get(), matterExtractor);
         wiredConduit();
         storageLinkCable();
+        storageLabel();
         var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));
         directionalBlock(ModBlocks.BIO_ENGINE.get(), bioEngine);
         simpleBlockItem(ModBlocks.BIO_ENGINE.get(), bioEngine);
@@ -613,6 +614,36 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     /** The Storage Link Cable: the same post and arms as the conduit, in its own texture. */
     private void storageLinkCable() {
         connectingPost(ModBlocks.STORAGE_LINK_CABLE.get(), "storage_link_cable", com.voidreclaimer.fabricator.StorageLinkCableBlock::side);
+    }
+
+    /** The Storage Label: a plate 14 pixels wide and 2 thick, turned to face away from its container, in one texture plain and one for overflow. */
+    private void storageLabel() {
+        var plain = labelPlate("storage_label");
+        var overflow = labelPlate("storage_label_overflow");
+        getVariantBuilder(ModBlocks.STORAGE_LABEL.get()).forAllStatesExcept(state -> {
+            net.minecraft.core.Direction facing = state.getValue(com.voidreclaimer.fabricator.StorageLabelBlock.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                    .modelFile(state.getValue(com.voidreclaimer.fabricator.StorageLabelBlock.OVERFLOW) ? overflow : plain)
+                    .rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
+        }, com.voidreclaimer.fabricator.StorageLabelBlock.WATERLOGGED);
+        simpleBlockItem(ModBlocks.STORAGE_LABEL.get(), plain);
+    }
+
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder labelPlate(String name) {
+        var face = modLoc("block/" + name);
+        return models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", face).texture("face", face)
+                .element().from(1, 0, 1).to(15, 2, 15)
+                .allFaces((direction, builder) -> {
+                    builder.texture("#face");
+                    if (direction == net.minecraft.core.Direction.DOWN) {
+                        builder.cullface(net.minecraft.core.Direction.DOWN);
+                    } else if (direction.getAxis().isHorizontal()) {
+                        builder.uvs(1, 13, 15, 15);
+                    }
+                })
+                .end();
     }
 
     /**
