@@ -206,6 +206,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - events: vr_repair_done, vr_repair_short
 
 ## uplink-seat: Uplink Seat (void_reclaimer:uplink_seat)
+- getFacing() -> string: The way it faces, as a side's name (`"north"` and so on)
 - getOccupant() -> string: That player's name, or an empty string
 - getRange() -> number: How far the seat reaches now, in blocks
 - getSeatId() -> string: The seat's id, which it keeps for good
