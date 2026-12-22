@@ -324,7 +324,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
         simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
         var uplinkSeat = models().cubeBottomTop("uplink_seat", modLoc("block/station_core_side"), modLoc("block/station_core_bottom"), modLoc("block/station_core_top"));
-        simpleBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
+        // Its front is the model's north side.
+        horizontalBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockWithItem(ModBlocks.CHARGING_PAD.get(), models().slab("charging_pad", modLoc("block/charging_pad_side"), modLoc("block/charging_pad_side"), modLoc("block/charging_pad_top")));
         // The Heater: one model per heat, the grille dark, orange (heated) or cyan (superheated).
