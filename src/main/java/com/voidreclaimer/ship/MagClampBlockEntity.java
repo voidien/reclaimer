@@ -251,7 +251,8 @@ public class MagClampBlockEntity extends BlockEntity implements com.simibubi.cre
                 clamp.set(Status.LOST);
             }
         } else if (clamp.status == Status.NOT_ON_SHIP || clamp.status == Status.NOTHING_THERE || clamp.status == Status.FAILED
-                || clamp.status == Status.PULLING || clamp.status == Status.NO_ENERGY || clamp.status == Status.STALLED || clamp.status == Status.REFUSED) {
+                || clamp.status == Status.PULLING || clamp.status == Status.NO_ENERGY || clamp.status == Status.STALLED || clamp.status == Status.REFUSED
+                || clamp.status == Status.LOST) {
             clamp.set(Status.IDLE);
         }
         if (!on || clamp.isLocked()) {
