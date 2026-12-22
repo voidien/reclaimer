@@ -84,14 +84,14 @@ public final class HelmPowerGameTests {
                             battery.energy().receiveEnergy(10_000, false);
                             given[0] = battery.energy().getEnergyStored() + helm.power().getEnergyStored();
                         })
-                        .thenWaitUntil(() -> helper.assertTrue(energy(pilot) > START + 4f, "its pilot's energy is " + energy(pilot) + ", the Helm holds "
+                        .thenWaitUntil(() -> helper.assertTrue(energy(pilot) > START + 7f, "its pilot's energy is " + energy(pilot) + ", the Helm holds "
                                 + helm.power().getEnergyStored() + " FE, sun " + EnergyTicker.bodySun(pilot)))
                         .thenExecute(() -> {
                             float gained = energy(pilot) - START;
                             int spent = given[0] - battery.energy().getEnergyStored() - helm.power().getEnergyStored();
-                            helper.assertTrue(Math.abs(gained - 4.5f) < 1e-3f, "three looks gave " + gained + ", wanted 4.5");
-                            helper.assertTrue(spent == 45, "the vessel paid " + spent + " FE for " + gained + ", wanted 45");
-                            helper.assertTrue(new HelmPeripheral().getPilotCharge(helm) == 1.5, "a computer reads " + new HelmPeripheral().getPilotCharge(helm));
+                            helper.assertTrue(Math.abs(gained - 9f) < 1e-3f, "three looks gave " + gained + ", wanted 9");
+                            helper.assertTrue(spent == 90, "the vessel paid " + spent + " FE for " + gained + ", wanted 90");
+                            helper.assertTrue(new HelmPeripheral().getPilotCharge(helm) == 3.0, "a computer reads " + new HelmPeripheral().getPilotCharge(helm));
                             helper.assertTrue(says(helm, "charging") && !says(helm, "no_power"), "the goggles do not say it charges its pilot");
                             helper.assertTrue(pilot.getData(ModAttachments.BODY_CHARGE).charging(), "the pilot's cells carry no mark");
                             pilot.stopRiding();
@@ -128,12 +128,12 @@ public final class HelmPowerGameTests {
             helm.power().receiveEnergy(500, false);
             helper.assertTrue(helm.seat(pilot), "the pilot could not sit at the Helm");
             float sun = EnergyTicker.bodySun(pilot) * Config.ENERGY_SUN_CHARGE.get().floatValue() * com.voidreclaimer.body.Bodies.stats(pilot).solarRate();
-            helper.assertTrue(sun > 0.1f && sun < 1.4f, "the open sun gives " + sun + " a second, so this test shows nothing");
+            helper.assertTrue(sun > 0.1f && sun < 2.9f, "the open sun gives " + sun + " a second, so this test shows nothing");
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(helm.power().charge() > 0f, "the Helm gave nothing in a sun of " + sun))
                     .thenExecute(() -> {
                         float gave = helm.power().charge();
-                        helper.assertTrue(Math.abs(gave + sun - 1.5f) < 1e-3f, "the Helm gave " + gave + " on a sun of " + sun + ", together not 1.5");
+                        helper.assertTrue(Math.abs(gave + sun - 3f) < 1e-3f, "the Helm gave " + gave + " on a sun of " + sun + ", together not 3");
                         int paid = 500 - helm.power().getEnergyStored();
                         helper.assertTrue(paid == (int) Math.ceil(gave * 10 - 1e-3), "it paid " + paid + " FE for " + gave);
                         helper.assertTrue(helm.power().extractEnergy(100, false) == 0, "energy was drawn out of a Helm");
@@ -141,7 +141,7 @@ public final class HelmPowerGameTests {
                         helper.assertTrue(again instanceof HelmBlockEntity copy && copy.power().getEnergyStored() == helm.power().getEnergyStored(),
                                 "a saved Helm lost its power");
                         pilot.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
-                        BodyCharge.Given none = BodyCharge.give(pilot, pos, 1.5, 10.0, 500);
+                        BodyCharge.Given none = BodyCharge.give(pilot, pos, 3.0, 10.0, 500);
                         helper.assertTrue(none.fe() == 0 && none.energy() == 0f, "a creative player was charged");
                         TestPlayers.remove(pilot);
                         space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);

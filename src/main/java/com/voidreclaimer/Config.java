@@ -834,7 +834,7 @@ public final class Config {
         BUILDER.pop();
         BUILDER.comment("The Helm.").push("ship");
         HELM_CHARGE = BUILDER.comment("Energy per second a Helm with power gives the body of whoever sits in it. It makes up what sunlight does not give, to this rate, and never adds to a sun as strong. 0: a Helm charges no one.")
-                .defineInRange("helmCharge", 1.5, 0.0, 1000.0);
+                .defineInRange("helmCharge", 3.0, 0.0, 1000.0);
         HELM_CHARGE_FE = BUILDER.comment("Forge Energy a Helm uses for each unit of energy it gives its pilot. 0: it charges for free.").defineInRange("helmChargeFePerEnergy", 10.0, 0.0, 1_000_000.0);
         HELM_FE_BUFFER = BUILDER.comment("Forge Energy a Helm holds to charge its pilot. Flying uses none of it.").defineInRange("helmFeBuffer", 1000, 1, 100_000_000);
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
