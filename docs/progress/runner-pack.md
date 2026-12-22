@@ -1,0 +1,32 @@
+## 2026-12-22: The Runner, a bot on the Diver's back (`runner-pack`)
+- The first pack for the Diver: a small bot in a cradle that flies matching stacks from the inventory to one Fabricator's storage and brings back what the body runs short of. It opens at First Structure. The design is in `docs/design/body.md`, "The Runner".
+- Two filter slots, "Bring" and "Send home", each taking an item or one of Create's filters, on a screen of their own ("Set filters" in the Body tab). An empty slot moves nothing. The home is set with a sneak-use on a Fabricator, as a Helper Drone's links are.
+- The storage's own sorting decides where a stack goes. With no place for it the bot stays, or comes back with it, and says so.
+- The bot is drawn from the synced trip; its crate shows only while it carries something. The pack looks as the body does: salvaged, and clean from a Core Mk II on (the owner, 2026-12-22). A rig names the look, so any section with a second model and texture has it.
+- For addons: the components `runner`, `runner_filters` and `runner_trip`, and `RunnerTripEvent.Start` (can be cancelled) and `.End`. No CC peripheral (the owner).
+
+### Where the stack is, for each way a trip can end
+The bot's hooks are the component `runner_trip` of the pack, in the body's data, which is saved with the player. Every row was watched tick by tick in its test: the count over inventory, hooks and storage never changes (`RunnerRig.watch`).
+
+| The trip | Where the stack is, moment by moment | Test |
+|---|---|---|
+| Out loaded, put away | Inventory; hooks from the tick it leaves; storage from the tick it arrives (`StorageLinks.put` clears the hooks before anyone hears of the put) | `aTripTakesSalvageHomeSortedAndBringsAStackBack` |
+| Fetches | Storage; hooks from the tick it is there; inventory from the tick it is back | the same, `aListFilterIsKeptAtOneStackOfEachItem` |
+| No place at home before it leaves | Never leaves the inventory; with room for part, only that part goes | `aStorageWithNoPlaceKeepsTheStackOnTheBody` |
+| Storage fills while it flies | Hooks both ways; inventory when it is back | `aHomeThatFillsOrGoesOnTheWaySendsTheStackBack` |
+| Fabricator broken while it flies | The same | the same |
+| Home's chunk not loaded, or its ship gone, on arrival | The same path as a home that is gone (`reach` is asked again on arrival); before leaving it never goes | `aHomeThatIsNotLoadedStaysThatWay`, `aRunnerServesAFabricatorAboardAStation` (both before leaving) |
+| No room on the body when it is back | What fits goes in the inventory, the rest stays on the hooks (`held`) and goes in as slots free | `aStackWithNoRoomStaysOnTheBotUntilThereIs` |
+| Pack taken off, or swapped | Inventory in that tick, before the pack moves; with no room it stays in the pack item, which hands it to its holder | `aTripThatIsCutShortGivesTheStackBack`, `aPackOffTheBodyGivesUpWhatItHolds` |
+| Dimension changed | Hooks through the change; inventory at the first tick there | `aTripThatIsCutShortGivesTheStackBack` |
+| Logged out | Saved on the hooks; inventory at login | `aLogoutOnTheWayGivesTheStackBack` |
+| Body died, docked, or climbed out of | Inventory before the body's items are read (`BodySnapshot.tidy`), so it goes where they go | `aWreckHoldsWhatTheBotCarried` (death; the other two run the same call and have no test of their own) |
+| Pack item burnt or lost in a black hole | Spilled where it was, with real filter items | `aPackOffTheBodyGivesUpWhatItHolds` |
+| Start cancelled by an addon | Never leaves the inventory | `rangePowerAndAnAddonKeepItHome` |
+| Crash on the way home, saved since it left | Hooks in the save; inventory at login | `aSavedTripHomeOutlivesACrash` |
+| Crash on the way home, not saved since | Inventory in the save | `anUnsavedTripHomeOutlivesACrash` |
+| Crash right after it was put away | Storage: its chunk is written first, then the player | `aRunnersPutOutlivesACrash` |
+| Crash right after it was taken | Hooks: the player is written first, then the chunk | `aRunnersTakeOutlivesACrash` |
+| Crash on the way back, saved | Hooks in the save; inventory at login | `aSavedTripBackOutlivesACrash` |
+
+What no test can show: a crash between the two writes of one hand-over, a few milliseconds, leaves the stack in both places rather than in none. Aboard a ship the container is Sable's to save, so a crash there within its save interval can double or lose a stack, as one moved by hand.
