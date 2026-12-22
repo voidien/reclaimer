@@ -26,7 +26,7 @@ class PortalWordsTest {
     /** The words the owner asked for, and the rule behind them: every built-in body smaller than the Colossus does go down. */
     @Test
     void aBodyThatStaysInOrbitIsToldWhatGoesDown() throws IOException {
-        assertEquals("This body is too big for the portal. Go down in a smaller one, or in a ship.",
+        assertEquals("This body is too big for the portal. Go down in a smaller one.",
                 lang().get("message.void_reclaimer.portal.stays_in_orbit").getAsString());
         int colossus = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.COLOSSUS_SIZE).rank();
         assertTrue(BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.COLOSSUS_SIZE).staysInOrbit());
