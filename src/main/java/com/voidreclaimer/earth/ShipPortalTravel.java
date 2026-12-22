@@ -5,6 +5,7 @@ import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
@@ -57,6 +58,7 @@ import org.joml.Vector3d;
  * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear,
  * nothing is docked to it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it
  * bumps and the crew is told why. The old ship is removed once the new one stands.
+ * Create contraptions aboard are set down as blocks before it crosses ({@link MovingParts}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
@@ -340,6 +342,16 @@ public final class ShipPortalTravel {
             bump(ship, crew, now, "message.void_reclaimer.ship_portal.holding");
             return;
         }
+        // What a bearing, piston or pulley aboard moves is an entity, which Sable deletes with the ship: set down first, it crosses as the
+        // blocks it is made of. They may reach past the hull, so the gate's fit is asked again.
+        boolean partsDown = MovingParts.setDown(from, ship) > 0;
+        if (partsDown) {
+            if (gate != null && !ShipGate.fits(ShipGate.worldExtents(ship.getPlot().getBoundingBox(), ship.logicalPose()), rect.axis(), rect.width(), rect.height())) {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.too_big");
+                return;
+            }
+            blocks = StationAssembly.blocksOf(from, ship);
+        }
         int turns = Math.floorMod(StationMath.quarterTurns(ship.logicalPose().orientation()) + delta, 4);
         BlockPos centreBlock = ship.getPlot().getCenterBlock();
         List<BlockPos> turned = new ArrayList<>(blocks.size());
@@ -487,7 +499,8 @@ public final class ShipPortalTravel {
         for (ServerPlayer player : crew) {
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (now2 != null) {
-                now2.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
+                now2.displayClientMessage(Component.translatable(partsDown ? "message.void_reclaimer.ship_portal.crossed_parts_down"
+                        : "message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
             }
         }
     }
