@@ -25,6 +25,11 @@ public final class AtmosphericPortals {
         return PortalShape.problemAround(frame(level), empty(level), clicked);
     }
 
+    /** The lowest block inside the whole ring {@code clicked} belongs to, which keeps it from lighting ({@link PortalShape#blockerAround}). */
+    public static Optional<BlockPos> blocker(Level level, BlockPos clicked) {
+        return PortalShape.blockerAround(frame(level), empty(level), clicked);
+    }
+
     private static Predicate<BlockPos> frame(Level level) {
         return pos -> level.getBlockState(pos).is(ModBlocks.PORTAL_FRAMES);
     }

@@ -361,6 +361,10 @@ public final class PortalGameTests {
                 helper.assertFalse(AtmosphericPortals.tryLight(space, origin.below()), "a frame with stone inside lit");
                 helper.assertTrue(AtmosphericPortals.problem(space, origin.below()) == PortalShape.Problem.BLOCKED,
                         "stone inside read as " + AtmosphericPortals.problem(space, origin.below()));
+                BlockPos stone = origin.east(4).above(3);
+                var said = com.voidreclaimer.earth.PortalIgniterItem.why(space, origin.below());
+                helper.assertTrue(said.equals(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.frame.blocked_by",
+                        Blocks.STONE.getName(), stone.getX(), stone.getY(), stone.getZ())), "with stone inside the igniter says " + said);
                 helper.succeed();
             } finally {
                 clear(space, origin);

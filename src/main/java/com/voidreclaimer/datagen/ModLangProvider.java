@@ -936,6 +936,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.blocked", "Something is inside the frame. Clear it to light the portal.");
+        add("message.void_reclaimer.portal.frame.blocked_by", "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.");
         add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
