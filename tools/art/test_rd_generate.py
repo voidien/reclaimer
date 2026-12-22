@@ -57,6 +57,12 @@ def bbmodel(groups_v5=False, extra_elements=(), textures=1):
     return json.dumps(model)
 
 
+def numbered_sheet(w, h, cells=16):
+    """RD's effects sheet: 4x4 frames of the size asked for, each one flat colour, the red its number; the rest empty."""
+    return rd.png_write([[(n * 10, 0, 0, 255) if (n := y // h * 4 + x // w) < cells else (0, 0, 0, 0) for x in range(w * 4)]
+                         for y in range(h * 4)])
+
+
 class Fake(http.server.BaseHTTPRequestHandler):
     server_version = 'fake-rd'
     state = None
@@ -95,11 +101,12 @@ class Fake(http.server.BaseHTTPRequestHandler):
                 return self.reply({'status': 'failed', 'error': {'code': 'inference_failed'}})
             b = t['body']
             if b.get('return_spritesheet'):
-                imgs = [checker(b['width'] * 2, b['height'] * 2)]  # 2x2 grid of frames
+                imgs = [s.get('sheet') or numbered_sheet(b['width'], b['height'])]
             else:
                 imgs = [checker(b['width'], b['height']) for _ in range(b['num_images'])]
             return self.reply({'status': 'succeeded', 'result': {
-                'base64_images': [base64.b64encode(i).decode() for i in imgs], 'balance_cost': 0.06 * b['num_images']}})
+                'base64_images': [base64.b64encode(i).decode() for i in imgs], 'balance_cost': 0.06 * b['num_images'],
+                'inference_id': 'inf_1'}})
         if self.path.startswith('/v2/edit/tasks/'):
             t = s['tasks'][self.path.rsplit('/', 1)[1]]
             t['polls'] += 1
@@ -586,6 +593,35 @@ class RdGenerateTest(unittest.TestCase):
         self.assertTrue(body['return_spritesheet'])
         px = rd.png_read(self.read(self.staged('nanite_swarm', 'v1.png')))
         self.assertEqual((len(px[0]), len(px)), (16, 64), '4 frames stacked like the .mcmeta expects')
+        self.assertEqual([px[y][0][0] for y in (0, 16, 32, 48)], [0, 40, 80, 120], 'whole frames, spread over all 16')
+
+    def test_a_sheet_that_does_not_fit_is_kept_and_not_cut(self):
+        self.assertEqual([f[0][0][0] for f in rd.frames_from_sheet(rd.png_read(numbered_sheet(24, 24, 9)), 24, 24, 4)],
+                         [0, 20, 40, 60], 'empty cells are no frames')
+        Fake.state['sheet'] = checker(100, 100)
+        rd.main(['--asset', 'nanite_swarm', '--method', 'image', '--yes'])
+        self.assertIn('does not divide', rd.load_state()['assets']['nanite_swarm']['jobs'][0]['error'])
+        self.assertTrue(os.path.exists(self.staged('nanite_swarm', 'raw', 'v1.png')))
+        self.assertFalse(os.path.exists(self.staged('nanite_swarm', 'v1.png')))
+        with self.assertRaisesRegex(ValueError, 'has 3 frames'):
+            rd.frames_from_sheet(rd.png_read(numbered_sheet(24, 24, 3)), 24, 24, 4)
+
+    def test_craft_tier(self):
+        rd.main(['--asset', 'quartz_wafer', '--asset', 'ashen_slag', '--image-tier', 'craft', '--variants', '6', '--yes'])
+        item, tile = sorted((c[2] for c in self.real_inference()), key=lambda b: b['prompt_style'])
+        self.assertEqual((item['prompt_style'], tile['prompt_style']), ('rd_craft__item', 'rd_craft__texture'))
+        self.assertEqual((item['num_images'], tile['num_images']), (4, 4), 'four is the most RD makes at once')
+        self.assertNotIn('tile_x', tile, 'the style joins its own edges')
+        with open(self.staged('quartz_wafer', 'raw', 'reply-t0.json')) as f:
+            self.assertEqual(json.load(f)['inference_id'], 'inf_1', 'the rest of the reply is kept')
+
+    def test_a_restyle_sends_no_transparency(self):
+        self.put_texture('item/drone_hull.png')
+        rd.main(['--asset', 'drone_hull', '--restyle', '--yes'])
+        sent = rd.png_read(base64.b64decode(self.real_inference()[0][2]['input_image']))
+        self.assertEqual({px[3] for row in sent for px in row}, {255})
+        self.assertEqual(sent[0][0], (255, 255, 255, 255), 'clear turns white')
+        self.assertEqual(rd.solid([[(9, 8, 7, 110)]]), [[(9, 8, 7, 255)]], 'glass keeps its colour')
 
     def test_models_and_animations(self):
         with mock.patch('builtins.input', return_value='y'):
