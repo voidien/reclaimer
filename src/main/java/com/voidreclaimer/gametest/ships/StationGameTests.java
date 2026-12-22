@@ -1431,6 +1431,83 @@ public final class StationGameTests {
     }
 
     /**
+     * With a vessel docked, what is put away at the station goes into the station's own chest though the vessel's already holds some of the
+     * item, and what is put away aboard the vessel stays aboard it (the owner's answer of 2026-12-21: a visitor does not fly off with the
+     * station's goods). The other side's chests take only what one's own have no room for.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatIsPutAwayStaysOnItsOwnSideOfTheClamp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_617_000, 200, 3_000);
+        String station = "Put order dock";
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " minecraft:chest");
+            ((net.minecraft.world.Container) space.getBlockEntity(pos.south(6))).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(station);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, "vr_test_" + pos.getX());
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor).teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
+                            new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var docking = clampOf(space, station);
+                        helper.assertTrue(docking != null && docking.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED,
+                                "the clamp did not dock: " + (docking == null ? "no clamp" : docking.status()));
+                        // Past the 20 ticks the storage aboard a ship is remembered for.
+                        helper.runAfterDelay(25, () -> {
+                            String wrong = putAcrossAClamp(space, station);
+                            remove(server, space, pos, station);
+                            helper.assertTrue(wrong.isEmpty(), wrong);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** What went wrong as items were put away at the named station and aboard the vessel docked to it, or an empty text. */
+    private static String putAcrossAClamp(ServerLevel space, String station) {
+        var clamp = clampOf(space, station);
+        BlockPos home = coreOf(space, station).getBlockPos();
+        BlockPos hold = clamp.dockedBlocks().stream().filter(at -> space.getBlockState(at).is(Blocks.CHEST)).findFirst().orElse(null);
+        if (hold == null) {
+            return "the docked vessel's chest is not aboard";
+        }
+        var chest = (net.minecraft.world.Container) space.getBlockEntity(hold);
+        var diamond = net.minecraft.world.item.Items.DIAMOND;
+        var gold = net.minecraft.world.item.Items.GOLD_INGOT;
+        var stone = net.minecraft.world.item.Items.COBBLESTONE;
+        var left = com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(diamond, 5));
+        if (!left.isEmpty() || chest.countItem(diamond) != 1) {
+            return "five diamonds put away at the station: left " + left + ", the vessel's chest holds " + chest.countItem(diamond) + " (want the 1 it had)";
+        }
+        com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(gold, 5));
+        com.voidreclaimer.fabricator.StorageLinks.put(space, hold, new net.minecraft.world.item.ItemStack(gold, 3));
+        if (chest.countItem(gold) != 3) {
+            return "gold put away aboard the vessel should stay aboard though the station holds some: the vessel's chest holds " + chest.countItem(gold) + " (want 3)";
+        }
+        // More than the station's own chest has slots for: the rest goes aboard the vessel.
+        for (int stacks = 0; stacks < StationAnchorBlockEntity.CHEST_LIMIT; stacks++) {
+            com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(stone, 64));
+        }
+        return chest.countItem(stone) > 0 ? "" : "with the station's own chest full, nothing went into the vessel's";
+    }
+
+    /**
      * A vessel docked with a bearing turning a block, and let go with the bearing turning it again, leaves with the block: neither the docking nor
      * the letting go gives it to the station.
      */

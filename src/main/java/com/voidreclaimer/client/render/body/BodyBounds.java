@@ -137,6 +137,9 @@ public final class BodyBounds {
             Matrix4f turned = new Matrix4f(at).translate(x, y, z).rotateZ((float) cube.rotation().z).rotateY((float) cube.rotation().y)
                     .rotateX((float) cube.rotation().x).translate(-x, -y, -z);
             for (GeoQuad quad : cube.quads()) {
+                if (quad == null) {
+                    continue; // a face its model leaves out
+                }
                 for (GeoVertex vertex : quad.vertices()) {
                     grow(box, turned.transformPosition(vertex.position(), new Vector3f()));
                 }
