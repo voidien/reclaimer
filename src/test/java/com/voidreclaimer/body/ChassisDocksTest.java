@@ -26,11 +26,13 @@ class ChassisDocksTest {
                 BuiltinBodies.MECH, List.of(BuiltinBodies.DRONE),
                 BuiltinBodies.SHIP, List.of(BuiltinBodies.MECH),
                 BuiltinBodies.SHUTTLE, List.of(BuiltinBodies.MECH),
+                BuiltinBodies.COLOSSUS, List.of(BuiltinBodies.MECH),
                 BuiltinBodies.TITAN, List.of(BuiltinBodies.MECH));
         pairs.forEach((key, docks) -> assertEquals(docks, BuiltinBodies.CHASSIS.get(key).docks(), key.location().toString()));
         Chassis ship = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP);
         assertTrue(ship.takes(BuiltinBodies.MECH));
         assertFalse(ship.takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Frigate");
+        assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS).takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Colossus");
         assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE).takes(BuiltinBodies.DRONE), "nothing docks into a Drone");
     }
 
