@@ -3412,6 +3412,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.missing", "Blueprint built where possible. Missing: %s");
         add("message.void_reclaimer.blueprint.count", "%s× %s");
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
+        add("message.void_reclaimer.blueprint.queued_one", "Queued 1 Replicator job for a missing part.");
+        add("message.void_reclaimer.blueprint.queued_some", "Queued %s Replicator jobs, not every missing part. %s");
+        add("message.void_reclaimer.blueprint.queued_some_one", "Queued 1 Replicator job, not every missing part. %2$s");
+        add("message.void_reclaimer.blueprint.queue_none_why", "Nothing queued. %s");
+        add("message.void_reclaimer.blueprint.queue_none", "Nothing queued.");
+        add("message.void_reclaimer.blueprint.queue_none_missing", "Nothing to queue: you have every part of this design.");
+        add("message.void_reclaimer.blueprint.queue_none_coming", "Nothing to queue: the Replicator is making the missing parts already.");
+        add("message.void_reclaimer.blueprint.queue_no_design", "Not queued, as no unlocked design makes them from dust alone: %s");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
@@ -3507,7 +3515,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
-        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
+        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
         add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
