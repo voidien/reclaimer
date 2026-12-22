@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 /**
@@ -1426,6 +1427,150 @@ public final class StationGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A vessel docked with a bearing turning a block, and let go with the bearing turning it again, leaves with the block: neither the docking nor
+     * the letting go gives it to the station.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatADockedVesselsBearingTurnsLeavesWithIt(GameTestHelper helper) {
+        letGoWithItsGold(helper, new BlockPos(145_000, 200, 3_000), "Turning dock", BEARING, StationGameTests::turn, StationGameTests::turn, null);
+    }
+
+    /** Docked with its bearing turning a block and let go with the bearing at rest, it leaves with the block: the docking counted it as the vessel's. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatABearingTurnedAsItDockedLeavesWithTheVessel(GameTestHelper helper) {
+        letGoWithItsGold(helper, new BlockPos(145_400, 200, 3_000), "Resting dock", BEARING, StationGameTests::turn, null, null);
+    }
+
+    /** Let go in the tick its bearing starts turning, a vessel leaves with the block: the clamp stops the bearing first. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatABearingTurnsAsItIsLetGoLeavesWithTheVessel(GameTestHelper helper) {
+        letGoWithItsGold(helper, new BlockPos(145_600, 200, 3_000), "Starting dock", BEARING, null, null, StationGameTests::turn);
+    }
+
+    /** Let go with its piston a block out, a vessel leaves with the block the piston pushes, which is set down a cell on from where it docked. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatADockedVesselsPistonPushedLeavesWithIt(GameTestHelper helper) {
+        letGoWithItsGold(helper, new BlockPos(145_800, 200, 3_000), "Pushing dock", PISTON, null, null, StationGameTests::pushOut);
+    }
+
+    /** Commands (their coordinates from the rig's place) that build a visitor whose bearing, on the far one of two stones, has a gold block on it. */
+    private static final List<String> BEARING = List.of("fill ~ ~ ~5 ~ ~ ~6 minecraft:stone", "setblock ~ ~1 ~6 create:mechanical_bearing[facing=up]",
+            "setblock ~ ~2 ~6 minecraft:gold_block");
+    /** The same with a piston and its pole; the second stone holds the piston to the vessel once the pole has gone up into it. */
+    private static final List<String> PISTON = List.of("fill ~ ~ ~5 ~ ~1 ~5 minecraft:stone", "setblock ~ ~ ~6 create:piston_extension_pole[facing=up]",
+            "setblock ~ ~1 ~6 create:mechanical_piston[facing=up]", "setblock ~ ~2 ~6 minecraft:gold_block");
+
+    /** Starts the machines aboard a vessel or a station. */
+    private interface Mover {
+        void start(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship);
+    }
+
+    /**
+     * Docks a visitor built by {@code build} at a station's clamp and lets it go; it must have its one gold block then, and the station none.
+     * Its machines are started by {@code before} the docking, by {@code docked} five ticks before it is let go and by {@code atRelease} in the
+     * tick it is; a null starts nothing.
+     */
+    private static void letGoWithItsGold(GameTestHelper helper, BlockPos pos, String stationName, List<String> build, @Nullable Mover before,
+            @Nullable Mover docked, @Nullable Mover atRelease) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            build.forEach(line -> command(server, space, pos, "execute positioned " + x + " " + y + " " + z + " run " + line));
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    int moving = goldHeldBy(space, visitor, before);
+                    helper.assertTrue(moving == 0, "the test needs its machine moving the gold block: " + moving + " still there");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
+                    body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, stationName);
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertFalse(clamp.isDocked(), "it docked by itself");
+                        // Started again in the tick it docks: a bearing with no shaft may have come to rest on the way.
+                        int docking = goldHeldBy(space, shipNamed(space, visitorName), before);
+                        helper.assertTrue(docking == 0, "the test needs its machine moving the gold block as it docks: " + docking + " still there");
+                        helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        int landed = goldAboard(space, shipNamed(space, stationName));
+                        long known = clamp.dockedBlocks().stream().filter(p -> space.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)).count();
+                        helper.assertTrue(known == 1, "docked, the clamp knows " + known + " gold blocks as the vessel's");
+                        int again = goldHeldBy(space, shipNamed(space, stationName), docked);
+                        helper.runAfterDelay(5, () -> {
+                            var holding = clampOf(space, stationName);
+                            int last = goldHeldBy(space, shipNamed(space, stationName), atRelease);
+                            helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
+                                    "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
+                            helper.runAfterDelay(5, () -> {
+                                int left = goldAboard(space, shipNamed(space, stationName));
+                                int gone = goldAboard(space, shipNamed(space, visitorName));
+                                remove(server, space, pos, stationName);
+                                remove(server, space, pos, visitorName);
+                                helper.assertTrue(landed == 1 && again == 0 && last == 0, "docked, the gold block should be set down, and be moving once its machine"
+                                        + " is started: " + landed + ", " + again + ", " + last);
+                                helper.assertTrue(gone == 1 && left == 0, "let go, the vessel has " + gone + " gold blocks and the station " + left);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Starts {@code mover} aboard {@code ship} and answers how many gold blocks are still blocks: 0 as they should be, or with nothing to start. */
+    private static int goldHeldBy(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, @Nullable Mover mover) {
+        if (mover == null) {
+            return 0;
+        }
+        mover.start(level, ship);
+        return goldAboard(level, ship);
+    }
+
+    /** Starts every Mechanical Piston aboard {@code ship} pushing, as a turning shaft would, and has it a block out already. */
+    private static void pushOut(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (var entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+            if (entity instanceof com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity piston) {
+                piston.setSpeed(-32);
+                try {
+                    piston.assemble();
+                } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                    throw new IllegalStateException("the piston can't start: " + e.component.getString());
+                }
+                piston.offset = 1;
+                piston.setSpeed(0);
+            }
+        }
+    }
+
+    /** Sets every Mechanical Bearing aboard {@code ship} turning what is on it. */
+    private static void turn(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (var entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+            if (entity instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing) {
+                bearing.assemble();
+            }
+        }
+    }
+
+    /** How many gold blocks are among {@code ship}'s blocks, -1 for no ship. */
+    private static int goldAboard(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        return ship == null ? -1 : (int) StationAssembly.blocksOf(level, ship).stream().filter(p -> level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)).count();
     }
 
     /**
