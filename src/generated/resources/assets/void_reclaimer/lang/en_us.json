@@ -2116,7 +2116,7 @@
   "message.void_reclaimer.monolith.unraised": "Data Monolith: %s of %s blocks left to fill with the Nanite Swarm",
   "message.void_reclaimer.mouse_steering": "Helm steering: the mouse turns the vessel",
   "message.void_reclaimer.nanite.blocked": "Something is in the way.",
-  "message.void_reclaimer.nanite.mend_dust": "Not enough dust to mend it.",
+  "message.void_reclaimer.nanite.mend_dust": "Not enough %s dust to mend it.",
   "message.void_reclaimer.nanite.mend_refused": "It can't be mended now.",
   "message.void_reclaimer.nanite.no_blocks": "No material: hold a block in the offhand or carry Scaffold.",
   "message.void_reclaimer.nanite.no_power": "Nanites offline: low power.",
