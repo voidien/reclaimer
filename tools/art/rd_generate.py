@@ -73,6 +73,7 @@ PREFIXES = (
 
 # Size limits per style (from RD's llms.txt, 2026-10-29). With a key, the live limits from /styles/selector win.
 STYLE_LIMITS = {
+    'rd_craft__item': (16, 32, 4), 'rd_craft__texture': (16, 32, 4),
     'rd_plus__mc_item': (16, 128, 16), 'rd_plus__mc_texture': (16, 128, 16),
     'rd_fast__mc_item': (16, 128, 16), 'rd_fast__mc_texture': (16, 128, 16),
     'rd_plus__ui_element': (64, 384, 16), 'rd_plus__default': (64, 384, 16), 'rd_plus__environment': (64, 384, 16),
@@ -81,8 +82,15 @@ STYLE_LIMITS = {
     'rd_animation__vfx': (24, 96, 1),
     'rd_tile__tile_variation': (16, 128, 4),
 }
-IMAGE_PRICE = {'rd_fast': 0.03, 'rd_plus': 0.06, 'rd_mini': 0.06, 'rd_pro': 0.18, 'rd_animation': 0.25, 'rd_tile': 0.06,
-               'user': 0.18}  # 'user' = custom styles, which run on RD Pro
+# USD an image, by style family or by full style id where one differs (RD's llms.txt, 2026-12). With a key, RD's own free
+# estimate wins. 'user' = custom styles, which run on RD Pro.
+IMAGE_PRICE = {'rd_craft': 0.03, 'rd_craft__block': 0.05, 'rd_fast': 0.03, 'rd_lite': 0.05, 'rd_plus': 0.06, 'rd_mini': 0.06,
+               'rd_core': 0.10, 'rd_pro': 0.18, 'user': 0.18, 'rd_tile': 0.06, 'rd_tile__tileset': 0.10,
+               'rd_tile__tileset_advanced': 0.10, 'rd_animation': 0.07, 'rd_animation__any_animation': 0.25,
+               'rd_animation__big_animation': 0.25, 'rd_animation__8_dir_rotation': 0.25, 'rd_advanced_animation': 0.14,
+               'rd_advanced_animation__custom_action': 0.25, 'rd_advanced_animation__subtle_motion': 0.25,
+               'rd_advanced_animation__rotate': 0.10}
+PRO_LARGE = 0.26  # RD Pro and custom styles above 256 px
 LOWPOLY_PRICE = {16: 0.25, 32: 0.50, 64: 0.85, 128: 1.20, 256: 3.00}
 LOWPOLY_ANIMATE_PRICE = {16: 0.15, 32: 0.25, 64: 0.35, 128: 0.50, 256: 1.00}
 LITE_GENERATE, LITE_OTHER = 0.10, 0.08
@@ -133,15 +141,23 @@ def upscale(pixels, k):
     return [[px for px in row for _ in range(k)] for row in pixels for _ in range(k)]
 
 
-def frames_from_sheet(pixels, frame, count):
-    """Cuts `count` square frames of size `frame` out of a sprite sheet, row by row."""
-    sh, sw = len(pixels), len(pixels[0])
-    out = []
-    for fy in range(0, sh - frame + 1, frame):
-        for fx in range(0, sw - frame + 1, frame):
-            if len(out) < count:
-                out.append([row[fx:fx + frame] for row in pixels[fy:fy + frame]])
-    return out
+def frames_from_sheet(pixels, w, h, count):
+    """`count` frames, evenly spread over a sprite sheet whose cells are the size that was asked for. RD sends as many
+    frames as the style makes (its effects style: 16 on a 4x4 sheet, whatever was asked), and may leave cells empty."""
+    sw, sh = len(pixels[0]), len(pixels)
+    if sw % w or sh % h:
+        raise ValueError('the sheet is %dx%d, which does not divide into %dx%d frames: look at raw/' % (sw, sh, w, h))
+    cells = [[row[x:x + w] for row in pixels[y:y + h]] for y in range(0, sh, h) for x in range(0, sw, w)]
+    cells = [c for c in cells if any(px[3] for row in c for px in row)]
+    if len(cells) < count:
+        raise ValueError('the sheet has %d frames, %d are needed: look at raw/' % (len(cells), count))
+    return [cells[i * len(cells) // count] for i in range(count)]
+
+
+def solid(pixels):
+    """RD takes pictures without transparency: clear pixels turn white, the background its prompts ask for, and see-through
+    ones (glass, the portal) keep their colour."""
+    return [[px[:3] + (255,) if px[3] > 25 else (255, 255, 255, 255) for px in row] for row in pixels]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -274,7 +290,9 @@ def jobs_for(row, args, limits):
     jobs = []
     if method.startswith('RD image'):
         style, tile, remove_bg, frames = image_style(row)
-        if args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
+        if args.image_tier == 'craft' and style.startswith('rd_plus__mc_'):
+            style, tile = style.replace('rd_plus__mc_', 'rd_craft__'), False  # asked to join, it sends one flat colour
+        elif args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
             style = style.replace('rd_plus__', 'rd_%s__' % args.image_tier)
         tw, th = target_size(row)
         if frames:
@@ -293,6 +311,10 @@ def jobs_for(row, args, limits):
         if getattr(args, 'restyle', False):
             job = restyle(job, row, args, limits)
         if job:
+            most = limits.get(job['style'], (0, 0, job['variants']))[2]
+            if job['variants'] > most:  # RD would send only that many without a word
+                print('  %s: %d variants, the most %s makes at once' % (row['key'], most, job['style']))
+                job['variants'] = most
             jobs.append(job)
     if '3D blocky' in method:
         size = args.model_size or MODEL_SIZE.get(row['asset'], 'auto')
@@ -436,8 +458,13 @@ def selected(rows, args):
 
 def offline_price(job):
     if job['kind'] == 'image':
-        tier = job['style'].split('__')[0]
-        return IMAGE_PRICE.get(tier, 0.06) * job['variants']
+        family = job['style'].split('__')[0]
+        if family in ('rd_pro', 'user') and max(job['width'], job['height']) > 256:
+            return PRO_LARGE * job['variants']
+        each = IMAGE_PRICE.get(job['style'], IMAGE_PRICE.get(family))
+        if each is None:
+            sys.exit('no price known for the style %s: add it to IMAGE_PRICE' % job['style'])
+        return each * job['variants']
     if job['kind'] == 'model':
         if job['style'].endswith('_lite'):
             return LITE_GENERATE * job['variants']
@@ -470,7 +497,7 @@ def restyle(job, row, args, limits):
             print('  skip %s: its texture is %dx%d, which does not scale to %dx%d' % (row['key'], sw, sh, job['width'], job['height']))
             return None
         pixels = upscale(pixels, k)
-    job['input'] = base64.b64encode(png_write(pixels)).decode()
+    job['input'] = base64.b64encode(png_write(solid(pixels))).decode()
     job['strength'] = None if job['style'] == 'rd_tile__tile_variation' else args.strength
     return job
 
@@ -615,24 +642,18 @@ def print_plan(plan, total):
 def submit(row, job, key, state, salt):
     a = state['assets'].setdefault(row['key'], {'group': row['group'], 'asset': row['asset'], 'file': row['file'],
                                                 'model': row['model'], 'jobs': []})
+    # RD answers a key it knows with the job it made then, so a job RD failed (and refunded) needs a new key to be tried again.
+    failed = sum(j['kind'] == job['kind'] and j['status'] == 'failed' for j in a['jobs'])
+    tried = (salt, failed) if failed else (salt,)
     if job['kind'] == 'image':
         body = image_body(job, row)
-        k = idem('image', row['key'], json.dumps(body, sort_keys=True), salt)
-        res = request('POST', '/inferences', key, body, idempotency=k)
-        rec = dict(kind='image', task=res['task_id'], target=list(job['target']), frames=job['frames'],
-                   style=job['style'], status='submitted', salt=salt)
+        send(a, state, key, '/inferences', body, idem('image', row['key'], json.dumps(body, sort_keys=True), *tried),
+             dict(kind='image', target=list(job['target']), cell=[job['width'], job['height']], frames=job['frames'], style=job['style'], salt=salt))
     elif job['kind'] == 'model':
-        body = None
-        rec = None
         for v in range(job['variants']):
-            body = model_body(job, row, ARGS)
-            k = idem('model', row['key'], job['prompt'], job['size'], job['style'], v, salt)
-            res = request('POST', '/lowpoly/generate', key, body, idempotency=k)
-            rec = dict(kind='model', task=res['task_id'], asset_id=res.get('asset_id'), status='submitted', salt=salt,
-                       style=job['style'])
-            add_job(a, rec)
-        save_state(state)
-        return
+            send(a, state, key, '/lowpoly/generate', model_body(job, row, ARGS),
+                 idem('model', row['key'], job['prompt'], job['size'], job['style'], v, *tried),
+                 dict(kind='model', salt=salt, style=job['style']))
     else:
         rig = state['assets'].get(slug(job['rig']))
         model = next((j for j in reversed(rig['jobs']) if j['kind'] == 'model' and j['status'] == 'done'), None) \
@@ -640,30 +661,59 @@ def submit(row, job, key, state, salt):
         if not model:
             print('  skip %s: generate the %s model first (--asset "%s")' % (row['key'], job['rig'], job['rig']))
             return
-        k = idem('animate', row['key'], model['asset_id'], job['prompt'], salt)
-        res = request('POST', '/lowpoly/assets/%s/animate' % model['asset_id'], key,
-                      dict(prompt=job['prompt']), idempotency=k)
-        rec = dict(kind='animate', task=res['task_id'], asset_id=model['asset_id'], rig=slug(job['rig']),
-                   name=job['name'], status='submitted', salt=salt)
-    add_job(a, rec)
+        send(a, state, key, '/lowpoly/assets/%s/animate' % model['asset_id'], dict(prompt=job['prompt']),
+             idem('animate', row['key'], model['asset_id'], job['prompt'], *tried),
+             dict(kind='animate', asset_id=model['asset_id'], rig=slug(job['rig']), name=job['name'], salt=salt))
+
+
+def send(asset, state, key, path, body, k, rec):
+    """Buys a job. Its request is on disk under its key before it goes out, so a reply lost on the way is asked for again
+    (by --resume or the next run) under the same key, which RD never charges twice."""
+    rec.update(status='sending', request=dict(path=path, body=body, key=k))
+    asset['jobs'].append(rec)
+    save_state(state)
+    post(asset, state, key, rec)
+
+
+def post(asset, state, key, rec):
+    out = rec['request']
+    try:
+        res = request('POST', out['path'], key, out['body'], idempotency=out['key'])
+    except ApiError as e:
+        if 400 <= e.status < 500:  # refused: RD made nothing. Anything else may have reached it, and stays 'sending'
+            rec.update(status='failed', error=str(e)[:300])
+            del rec['request']
+            save_state(state)
+        raise
+    del rec['request']
+    old = next((j for j in asset['jobs'] if j is not rec and j.get('task') == res['task_id']), None)
+    if old:  # RD answered with a job we already know
+        asset['jobs'].remove(rec)
+        if old['status'] != 'done':
+            old['status'] = 'submitted'
+    else:
+        rec.update(task=res['task_id'], status='submitted')
+        if res.get('asset_id'):
+            rec['asset_id'] = res['asset_id']
     save_state(state)
 
 
-def add_job(asset, rec):
-    """Adds a job record; a resubmit that RD answered with a task we already know (same Idempotency-Key) reuses it."""
-    for old in asset['jobs']:
-        if old['task'] == rec['task']:
-            if old['status'] != 'done':
-                old['status'] = 'submitted'
-            return
-    asset['jobs'].append(rec)
+def waiting(job):
+    """RD has the job and has not finished it, whatever it calls that (running, waiting_for_plan_slot, ...)."""
+    return job['status'] not in ('sending', 'done', 'failed', 'collect_failed')
 
 
 def poll(key, state):
     """Polls every unfinished job until all are done or failed, saving results as they arrive."""
+    for akey, a in state['assets'].items():
+        for job in [j for j in a['jobs'] if j['status'] == 'sending']:
+            try:
+                post(a, state, key, job)
+                print('  %s: its lost reply was asked for again' % akey)
+            except ApiError as e:
+                print('  %s: not submitted: %s (--resume tries again)' % (akey, e))
     while True:
-        open_jobs = [(k, j) for k, a in state['assets'].items() for j in a['jobs']
-                     if j['status'] in ('submitted', 'pending', 'running')]
+        open_jobs = [(k, j) for k, a in state['assets'].items() for j in a['jobs'] if waiting(j)]
         if not open_jobs:
             return
         for akey, job in open_jobs:
@@ -689,7 +739,7 @@ def poll(key, state):
             else:
                 job['status'] = status or job['status']
             save_state(state)
-        still = sum(1 for _, a in state['assets'].items() for j in a['jobs'] if j['status'] in ('submitted', 'pending', 'running'))
+        still = sum(waiting(j) for a in state['assets'].values() for j in a['jobs'])
         if still:
             print('  %d job(s) still running...' % still)
             time.sleep(POLL_SECONDS)
@@ -705,6 +755,9 @@ def collect(akey, job, res, key, state):
             blobs = [download(u) for u in (result.get('output_urls') or [])]
         if not blobs:
             raise ValueError('no images in the result')
+        # What else RD sent (a Craft style adds the block's model and an id for follow-up jobs), beside the pictures.
+        with open(os.path.join(folder, 'raw', 'reply-%s.json' % job['task']), 'w') as f:
+            json.dump({k: v for k, v in result.items() if k != 'base64_images'}, f, indent=1)
         # Variants are numbered across jobs (v1-v4, then v5-v8 from an --again run); collecting the same job again
         # overwrites its own numbers.
         if 'first' not in job:
@@ -720,12 +773,7 @@ def collect(akey, job, res, key, state):
                 continue
             pixels = png_read(blob)
             if job['frames']:
-                side = min(len(pixels), len(pixels[0]))
-                frames = frames_from_sheet(pixels, side if len(pixels) == len(pixels[0]) else
-                                           min(len(pixels), len(pixels[0])), job['frames'])
-                if len(frames) < job['frames']:
-                    side = max(len(pixels), len(pixels[0])) // job['frames']
-                    frames = frames_from_sheet(pixels, side, job['frames'])
+                frames = frames_from_sheet(pixels, job['cell'][0], job['cell'][1], job['frames'])
                 pixels = [row for fr in frames for row in downscale(fr, tw, th)]
             else:
                 pixels = downscale(pixels, tw, th)
@@ -1056,7 +1104,8 @@ def main(argv=None):
     p.add_argument('--model-style', choices=sorted(MODEL_STYLES),
                    help='3D style: blocky ($0.25-3.00 by size) or blocky_lite ($0.10 flat, simpler; animations $0.08). '
                         'Without it, a run that makes models shows both prices and asks.')
-    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini'], default='plus', help='Minecraft image styles tier')
+    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini', 'craft'], default='plus',
+                   help="Minecraft image styles tier; craft is RD's newer family for 16x16 icons and tiles, at half the price of plus")
     p.add_argument('--no-refs', action='store_true', help="don't send the item icon as a 3D reference image")
     p.add_argument('--no-style', action='store_true',
                    help="don't apply docs/art/style.json (palette, prompt template, custom styles) to this run")
@@ -1160,12 +1209,12 @@ def main(argv=None):
     for row in selected(rows, args):
         done = state['assets'].get(row['key'], {}).get('jobs', [])
         for job in jobs_for(row, args, limits):
-            if not args.again and not args.restyle and any(j['kind'] == job['kind'] and j['status'] in ('done', 'submitted', 'pending', 'running')
+            if not args.again and not args.restyle and any(j['kind'] == job['kind'] and j['status'] not in ('failed', 'collect_failed')
                                       for j in done):
                 continue
             plan.append((row, job))
     if not plan:
-        print('Nothing to do (no matching rows, or all generated already; --again makes new ones).')
+        print('Nothing to do (no matching rows, or all generated or sent already; --again makes new ones, --resume fetches what is still out).')
         return 0
     # 3D jobs can use Blocky or Blocky Lite. Without --model-style, price both and let the user pick.
     has_models = any(j['kind'] in ('model', 'animate') for _, j in plan)

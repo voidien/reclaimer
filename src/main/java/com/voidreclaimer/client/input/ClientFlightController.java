@@ -106,7 +106,7 @@ public final class ClientFlightController {
 
     /**
      * Engages the thrusters as Space would, when the server says so ({@code EngageThrustersPayload}: a body's first arrival over Earth,
-     * row n1220d-earth-first-fall). A body that can't engage them here is left alone; one that can keeps them engaged until it lands
+     * row n1220d-earth-first-fall, or a login off the ground there, row n1221j-earth-rejoin-thrusters). A body that can't engage them here is left alone; one that can keeps them engaged until it lands
      * with no up-thrust held, as after Space.
      */
     public static void engageNow() {
