@@ -2,8 +2,11 @@ package com.voidreclaimer.debug;
 
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.runner.RunnerFilters;
+import com.voidreclaimer.body.runner.RunnerTrip;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.link.BodySnapshot;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -222,9 +225,32 @@ public record ItemCensus(Map<String, Integer> counts) {
         }
     }
 
+    /**
+     * A stack, by its kind. A Runner pack counts without where its bot is and what its two filter slots show, and what is really in it on its
+     * own: the stack on the bot's hooks, and a filter item in a slot (a picture of an item is none). So a stack the bot takes from the
+     * inventory, or brings back, has not vanished or appeared, nor has the pack changed.
+     */
     private static void add(Map<String, Integer> counts, ItemStack stack) {
-        if (!stack.isEmpty()) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        RunnerTrip trip = stack.get(ModDataComponents.RUNNER_TRIP.get());
+        RunnerFilters filters = stack.get(ModDataComponents.RUNNER_FILTERS.get());
+        if (trip == null && filters == null) {
             counts.merge(kind(stack), stack.getCount(), Integer::sum);
+            return;
+        }
+        ItemStack bare = stack.copy();
+        bare.remove(ModDataComponents.RUNNER_TRIP.get());
+        bare.remove(ModDataComponents.RUNNER_FILTERS.get());
+        counts.merge(kind(bare), bare.getCount(), Integer::sum);
+        if (trip != null) {
+            add(counts, trip.carried());
+        }
+        for (int slot = 0; filters != null && slot < RunnerFilters.SLOTS; slot++) {
+            if (RunnerFilters.isFilterItem(filters.in(slot))) {
+                add(counts, filters.in(slot));
+            }
         }
     }
 
