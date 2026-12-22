@@ -310,6 +310,47 @@ public final class PortalGameTests {
         });
     }
 
+    /**
+     * A Mech that comes back to the game in mid-air over Earth is sent the engage as it logs in, whatever number of times it has been
+     * there; one that left standing on the ground, one with its thrusters switched off and a Drone, which always flies, are sent nothing
+     * (row n1221j-earth-rejoin-thrusters). Through the real player file, which is where standing on the ground is read from.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMechBackInMidAirOverEarthIsEngagedAndOneOnTheGroundWalks(GameTestHelper helper) {
+        ServerPlayer[] player = {TestPlayers.survivalOnRuinedEarth(helper, 1_610_000.5, 300, 0.5)};
+        var flight = com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS;
+        try {
+            com.voidreclaimer.body.Bodies.store(player[0], com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            assertEngagesAtLogin(helper, player, false, 1, "a Mech back in mid-air");
+            assertEngagesAtLogin(helper, player, true, 0, "a Mech back on the ground");
+
+            player[0].setData(flight, player[0].getData(flight).withThrustersOff(true));
+            assertEngagesAtLogin(helper, player, false, 0, "a Mech with its thrusters switched off");
+            player[0].setData(flight, player[0].getData(flight).withThrustersOff(false));
+
+            com.voidreclaimer.body.Bodies.store(player[0], com.voidreclaimer.body.Bodies.starter());
+            assertEngagesAtLogin(helper, player, false, 0, "a Drone, which always flies there,");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player[0]);
+        }
+    }
+
+    /**
+     * Logs {@code player[0]} out, on the ground or off it, and back in through its player file, puts the player that came back in its
+     * place and checks how many engages it was sent as it logged in.
+     */
+    private static void assertEngagesAtLogin(GameTestHelper helper, ServerPlayer[] player, boolean onGround, int engages, String who) {
+        com.mojang.authlib.GameProfile account = player[0].getGameProfile();
+        player[0].setOnGround(onGround);
+        TestPlayers.remove(player[0]);
+        TestPlayers.Recorder sent = TestPlayers.record(account.getId(), com.voidreclaimer.network.EngageThrustersPayload.TYPE);
+        player[0] = TestPlayers.joinAs(helper, account.getId(), account.getName());
+        helper.assertTrue(RuinedEarth.is(player[0].level()) && player[0].onGround() == onGround, who + " did not come back to Earth as it left");
+        int got = sent.count(com.voidreclaimer.network.EngageThrustersPayload.class);
+        helper.assertTrue(got == engages, who + " was sent " + got + " engages at its login, not " + engages);
+    }
+
     /** A ring 3 wide and {@code height} high inside, its bottom-left inside block {@code origin}, width along X, corners left out. */
     private static void smallRing(ServerLevel level, BlockPos origin, int height) {
         for (int across = -1; across <= 3; across++) {
