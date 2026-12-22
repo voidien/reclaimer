@@ -12,13 +12,14 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The Mech of the replay of 2026-11-24, pinned on its first rock (world vrfirst6): the rock's real blocks around its feet, read from the
- * world, and the up and feet `debug held` gave. Its box, leaning 39 degrees off the face that held it, rests in a slot one block wide.
+ * world, and the up `debug held` gave. Its box, leaning 39 degrees off the face that held it, rests in a slot one block wide. The feet are where
+ * today's Mech (0.6 by 1.8) comes to rest from the replay's (1745.748, -305.458, -3721.626), where that one (0.72 by 2.16) was jammed.
  */
 class HeldJamTest {
     private static final double WIDTH = 0.6;
     private static final double HEIGHT = 1.8;
     private static final Vec3 UP = new Vec3(-0.537, 0.775, 0.332).normalize();
-    private static final Vec3 FEET = new Vec3(1745.748, -305.458, -3721.626);
+    private static final Vec3 FEET = new Vec3(1745.9572296093193, -305.75996079557063, -3721.688489865089);
     /** y, z, and the blocks from x 1742 to 1747: '#' rock, '.' nothing. */
     private static final String[][] ROCK = {
             {"-307", "-3723", "..####"},
