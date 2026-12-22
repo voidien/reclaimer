@@ -1,5 +1,8 @@
 {
   "core_socket": "torso",
+  "docks": [
+    "void_reclaimer:mech"
+  ],
   "size_class": "void_reclaimer:colossus",
   "sockets": [
     {

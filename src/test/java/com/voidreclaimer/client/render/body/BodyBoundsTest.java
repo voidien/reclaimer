@@ -70,4 +70,16 @@ class BodyBoundsTest {
         float[] box = box(bone("flamed", cube(Vec3.ZERO, Vec3.ZERO)), bone("fx_flame", cube(new Vec3(160, 0, 0), new Vec3(0, Math.PI, 0))));
         assertEquals(1f, box[3], 1e-4f, "the flame counted");
     }
+
+    @Test
+    void aRigsScaleShrinksTheWholeBoxAboutItsOriginAndLeavesTheModelsOwnAlone() {
+        float[] box = box(bone("scaled", cube(new Vec3(16, 0, 0), new Vec3(0, Math.PI, 0))));
+        float[] half = BodyBounds.scaled(box, 0.5f);
+        assertEquals(0.5f, half[0], 1e-4f);
+        assertEquals(1.5f, half[3], 1e-4f);
+        assertEquals(0.5f, half[4], 1e-4f);
+        assertEquals(3f, box[3], 1e-4f, "the measured box is kept for the next reader");
+        float[] none = BodyBounds.scaled(box(), 0.5f);
+        assertEquals(Float.MAX_VALUE, none[0], "nothing measured stays nothing measured");
+    }
 }

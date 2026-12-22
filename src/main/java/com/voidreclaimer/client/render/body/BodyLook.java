@@ -1,12 +1,15 @@
 package com.voidreclaimer.client.render.body;
 
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.BodyData;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.cache.object.GeoBone;
 
@@ -15,33 +18,37 @@ import software.bernie.geckolib.cache.object.GeoBone;
  * the bone names parts attach to, which animation plays, and how a casing material is painted into a body texture.
  */
 public final class BodyLook {
-    /** The body rigs the art drop provides (geo/body/NAME.geo.json). */
-    public static final Set<String> RIGS = Set.of("drone", "mech", "ship", "titan", "shuttle", "colossus");
-    public static final String DEFAULT_RIG = "drone";
+    /** The rig of a body whose chassis has none of its own. */
+    public static final ResourceLocation DEFAULT_RIG = VoidReclaimer.id("drone");
+    private static final ResourceLocation MECH_RIG = VoidReclaimer.id("mech");
+    private static final ResourceLocation COLOSSUS_RIG = VoidReclaimer.id("colossus");
 
     /** Side of the casing swatch in the top-left corner of every body and section texture. */
     public static final int SWATCH = 16;
 
     private BodyLook() {}
 
-    /** The rig for a chassis: its id's path when the art has one (drone, mech, ship), else the Drone rig. */
-    public static String rig(@Nullable ResourceKey<Chassis> chassis) {
-        if (chassis != null) {
-            String path = chassis.location().getPath();
-            if (RIGS.contains(path)) {
-                return path;
-            }
+    /**
+     * The rig for a chassis: the one under its own id when there is one ({@code there}: a {@code body_rigs} file, or a composed rig's model),
+     * else ours of the same name, else the Drone's.
+     */
+    public static ResourceLocation rig(@Nullable ResourceLocation chassis, Predicate<ResourceLocation> there) {
+        if (chassis == null) {
+            return DEFAULT_RIG;
         }
-        return DEFAULT_RIG;
+        ResourceLocation ours = VoidReclaimer.id(chassis.getPath());
+        return there.test(chassis) ? chassis : there.test(ours) ? ours : DEFAULT_RIG;
     }
 
     /** The rig for a body on {@code chassis}, whose core section is {@code core}: a part of a bigger body is drawn with that body's rig. */
-    public static String rig(com.voidreclaimer.api.body.Chassis chassis, @Nullable com.voidreclaimer.api.body.SectionStats core) {
-        return chassis.halfOf().orElseGet(() -> rig(core == null ? null : core.chassis().orElse(null)));
+    public static ResourceLocation rig(Chassis chassis, @Nullable SectionStats core, Predicate<ResourceLocation> there) {
+        ResourceLocation id = chassis.halfOf().map(whole -> whole.indexOf(':') < 0 ? VoidReclaimer.id(whole) : ResourceLocation.tryParse(whole))
+                .orElseGet(() -> core == null ? null : core.chassis().map(ResourceKey::location).orElse(null));
+        return rig(id, there);
     }
 
     /** Whether the rig turns with the look pitch (flyers nose up and down; the upright Mech and Colossus only turn). */
-    public static boolean pitches(String rig) {
+    public static boolean pitches(ResourceLocation rig) {
         return !upright(rig);
     }
 
@@ -55,8 +62,8 @@ public final class BodyLook {
     }
 
     /** The rigs of the bodies that stand and walk, with their origin at the pelvis: the Mech, and the Colossus that is its shape at scale 5. */
-    public static boolean upright(String rig) {
-        return "mech".equals(rig) || "colossus".equals(rig);
+    public static boolean upright(ResourceLocation rig) {
+        return MECH_RIG.equals(rig) || COLOSSUS_RIG.equals(rig);
     }
 
     /** Name of the bone a module sits on in the body rig: {@code mount_core_1} on the core, {@code head__mount_sensor_1} elsewhere. */
@@ -216,9 +223,9 @@ public final class BodyLook {
         return pose(speed, previousSpeed, lowPower, speed, 0.0, false);
     }
 
-    /** Animation id inside a body rig's animation file: {@code animation.void_reclaimer.<rig>.<state>}. */
-    public static String animationName(String rig, String state) {
-        return "animation.void_reclaimer." + rig + "." + state;
+    /** Animation id inside a composed rig's animation file: {@code animation.<namespace>.<rig>.<state>}. */
+    public static String animationName(ResourceLocation rig, String state) {
+        return "animation." + rig.getNamespace() + "." + rig.getPath() + "." + state;
     }
 
     /**
@@ -237,6 +244,35 @@ public final class BodyLook {
                 int sy = y * swatchSide / SWATCH;
                 out[y * width + x] = swatch[sy * swatchSide + sx];
             }
+        }
+        return out;
+    }
+
+    /**
+     * Lays a paint layer over a body's texture: each texel of {@code paint}, a neutral grey, is multiplied by {@code colour} and covers
+     * the texel of {@code base} under it by its own alpha. The base's alpha stays, so paint never adds to the model's shape. Pixels and
+     * colour are 8 bits a channel with alpha on top, the other three in the same order in all of them. A layer of another size is sampled
+     * to fit. Returns a new array; the inputs are not changed.
+     */
+    public static int[] paintOver(int[] base, int width, int[] paint, int paintWidth, int colour) {
+        int[] out = base.clone();
+        if (width <= 0 || paintWidth <= 0 || paint.length < paintWidth) {
+            return out;
+        }
+        int height = base.length / width;
+        int paintHeight = paint.length / paintWidth;
+        for (int i = 0; i < width * height; i++) {
+            int over = paint[(i / width) * paintHeight / height * paintWidth + (i % width) * paintWidth / width];
+            int alpha = over >>> 24;
+            if (alpha == 0) {
+                continue;
+            }
+            int texel = base[i] & 0xFF000000;
+            for (int shift = 0; shift < 24; shift += 8) {
+                int painted = (over >> shift & 0xFF) * (colour >> shift & 0xFF) / 255;
+                texel |= ((base[i] >> shift & 0xFF) * (255 - alpha) + painted * alpha) / 255 << shift;
+            }
+            out[i] = texel;
         }
         return out;
     }

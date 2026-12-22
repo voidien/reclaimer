@@ -10,7 +10,7 @@ public final class BodyModel extends GeoModel<BodyAnimatable> {
     @Override
     public ResourceLocation getModelResource(BodyAnimatable animatable) {
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        return frame == null ? VoidReclaimer.id("geo/body/" + BodyLook.DEFAULT_RIG + ".geo.json") : frame.modelResource();
+        return frame == null ? VoidReclaimer.id("geo/body/drone.geo.json") : frame.modelResource();
     }
 
     @Override
@@ -27,6 +27,6 @@ public final class BodyModel extends GeoModel<BodyAnimatable> {
     @Override
     public ResourceLocation getAnimationResource(BodyAnimatable animatable) {
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        return frame == null ? VoidReclaimer.id("animations/body/" + BodyLook.DEFAULT_RIG + ".animation.json") : frame.animationResource();
+        return frame == null ? VoidReclaimer.id("animations/body/drone.animation.json") : frame.animationResource();
     }
 }

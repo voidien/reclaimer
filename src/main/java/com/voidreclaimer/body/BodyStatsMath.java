@@ -141,7 +141,8 @@ public final class BodyStatsMath {
                 bySize * speedFactor / FlightStats.TICKS_PER_SECOND, sideBrake * handling, sideThrust * handling);
         return new BodyStats(sizeKey, size.scale(), size.rank(), mass, budget, coreTier, flight,
                 (float) (1.0 + ENERGY_PENALTY * overload), energyCapacity, solarRate, Math.max(MIN_HEALTH, health), reach,
-                intake, Math.min(BodyStats.MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, rollBoost, dysonSolar);
+                intake, Math.min(BodyStats.MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, rollBoost, dysonSolar,
+                size.heavy());
     }
 
     /** How far over the budget: 0 within budget, 0.5 at 150% of it. */

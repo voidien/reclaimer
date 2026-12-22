@@ -5,6 +5,7 @@ import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.body.BodyHarm;
 import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.hold.HoldRule;
@@ -181,7 +182,7 @@ public class BodyHarmGameTests {
 
     /**
      * A Colossus (scale 5, nine blocks tall) stuck in a block put on it is moved out by its vanilla box, as a Mech is: only a body flown on
-     * its own boxes (a Ship, a Shuttle, a Titan) is left to the flight rules ({@code BodyHarm.isBig}, 228fa3314). The known issue said it had no test.
+     * its own boxes (the test pack's freighter) is left to the flight rules ({@code BodyHarm.isBig}, 228fa3314). The known issue said it had no test.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aColossusStuckInBlocksIsMovedOutInsteadOfSuffocating(GameTestHelper helper) {
@@ -275,12 +276,12 @@ public class BodyHarmGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             TestPlayers.endSpawnProtection(player);
             Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 12, 6));
             try {
                 cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
-                helper.assertTrue(player.isInWall() && !level.noCollision(player), "the Ship starts inside stone");
+                helper.assertTrue(player.isInWall() && !level.noCollision(player), "the freighter starts inside stone");
                 Vec3 at = player.position();
                 for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS; tick++) {
                     BodyHarm.relieve(player);
@@ -306,7 +307,7 @@ public class BodyHarmGameTests {
         TestAreas.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
             player.setXRot(0f);
@@ -341,13 +342,13 @@ public class BodyHarmGameTests {
                 cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
                 TestPlayers.remove(player);
             }
-            String facts = String.format(java.util.Locale.ROOT, "in the open %.3f deep, stuck %.3f deep, after %d ticks %.3f deep, moved %.2f blocks; the Ship's boxes span %.1f x %.1f x %.1f",
+            String facts = String.format(java.util.Locale.ROOT, "in the open %.3f deep, stuck %.3f deep, after %d ticks %.3f deep, moved %.2f blocks; the freighter's boxes span %.1f x %.1f x %.1f",
                     inTheOpen, stuck, ticks, after, moved, extent.getXsize(), extent.getYsize(), extent.getZsize());
-            helper.assertTrue(inTheOpen < 1.0E-3, "the Ship should start clear: " + facts);
-            helper.assertTrue(stuck >= 0.5, "the block should be deep in the Ship, or the flight rules leave it alone: " + facts);
-            helper.assertTrue(moved > 0.5, "the Ship was not moved out of the block it stands in: " + facts);
+            helper.assertTrue(inTheOpen < 1.0E-3, "the freighter should start clear: " + facts);
+            helper.assertTrue(stuck >= 0.5, "the block should be deep in the freighter, or the flight rules leave it alone: " + facts);
+            helper.assertTrue(moved > 0.5, "the freighter was not moved out of the block it stands in: " + facts);
             helper.assertTrue(ticks >= 30, "it was moved after only " + ticks + " ticks, before the two seconds were up: " + facts);
-            helper.assertTrue(after < 1.0E-3, "the Ship is moved and is still in the block: " + facts);
+            helper.assertTrue(after < 1.0E-3, "the freighter is moved and is still in the block: " + facts);
             helper.assertTrue(moved <= 14.0, "the nearest clear spot is not that far: " + facts);
             helper.succeed();
         });
@@ -363,7 +364,7 @@ public class BodyHarmGameTests {
         TestAreas.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             TestPlayers.endSpawnProtection(player);
             player.setYRot(0f);
             player.setXRot(0f);
@@ -409,7 +410,7 @@ public class BodyHarmGameTests {
             String facts = String.format(java.util.Locale.ROOT, "stone out to %d from %s, %.3f deep, a clear spot found: %s; after %d ticks it moved %.3f blocks, health %.1f of %.1f, alive %s; one search took %d ms and the %d ticks %d ms",
                     reach, middle.toShortString(), deep, nearest, ticks, moved, after, health, player.isAlive(), searchMs, ticks, ticksMs);
             TestPlayers.remove(player);
-            helper.assertTrue(deep >= 0.5, "the Ship should be deep in the stone: " + facts);
+            helper.assertTrue(deep >= 0.5, "the freighter should be deep in the stone: " + facts);
             helper.assertTrue(!nearest, "there should be no clear spot within reach: " + facts);
             helper.assertTrue(moved < 0.01, "a body with no clear spot near was moved: " + facts);
             helper.assertTrue(after >= health, "a body stuck in rock was hurt: " + facts);

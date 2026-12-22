@@ -107,6 +107,8 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_COLLECT = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_REPAIR = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_WATCH = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    /** Whether its load is fluid, read or not: a client draws its tank for it, not the crate (ferry-tank). */
+    private static final EntityDataAccessor<Boolean> FLUID_ABOARD = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     /** Its owner, so the owner's client can mark the rocks on course for the pad it watches (the watch drone, PR 4, 2026-11-19). */
     private static final EntityDataAccessor<Optional<UUID>> OWNER_SEEN = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -324,6 +326,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         builder.define(LINK_WATCH, Optional.empty());
         builder.define(STATUS, (byte) HelperStatus.IDLE.ordinal());
         builder.define(OWNER_SEEN, Optional.empty());
+        builder.define(FLUID_ABOARD, false);
     }
 
     /** Its owner as the client knows it: empty for none, and on the server the same as {@link #owner}. */
@@ -530,8 +533,19 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** For tests: the fluid aboard. */
     public void setFluid(FluidStack stack) {
-        fluid = stack.copy();
-        unreadFluid = null;
+        holdFluid(stack.copy(), null);
+    }
+
+    /** Every change of the fluid aboard goes through here, so a client always knows whether there is any. */
+    private void holdFluid(FluidStack stack, @Nullable CompoundTag unread) {
+        fluid = stack;
+        unreadFluid = unread;
+        entityData.set(FLUID_ABOARD, !stack.isEmpty() || unread != null);
+    }
+
+    /** Whether it carries fluid, on a client too: it is then drawn with its tank and without the crate. */
+    public boolean carriesFluid() {
+        return entityData.get(FLUID_ABOARD);
     }
 
     /** The fluid aboard as saved (read or not), or null for none: on the item and in the save. */
@@ -545,17 +559,16 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** Carries the fluid {@code saved}: read when it reads, else kept as saved. */
     public void setFluidTag(@Nullable CompoundTag saved) {
-        fluid = FluidStack.EMPTY;
-        unreadFluid = null;
+        holdFluid(FluidStack.EMPTY, null);
         if (saved == null || saved.isEmpty()) {
             return;
         }
         Optional<FluidStack> read = FluidStack.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), saved).result();
         if (read.isPresent()) {
-            fluid = read.get();
+            holdFluid(read.get(), null);
         } else {
             LOGGER.warn("A Helper Drone carries fluid {} that can't be read (a missing mod?): it is kept as saved", saved.getString("id"));
-            unreadFluid = saved.copy();
+            holdFluid(FluidStack.EMPTY, saved.copy());
         }
     }
 
@@ -1330,7 +1343,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             }
             FluidStack taken = from.drain(offer, IFluidHandler.FluidAction.EXECUTE);
             if (!taken.isEmpty()) {
-                fluid = taken;
+                holdFluid(taken, null);
                 return;
             }
         }
@@ -1366,7 +1379,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             IFluidHandler tanks = fluidsAt(server, pos);
             if (tanks != null) {
                 int filled = tanks.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
-                fluid = fluid.copyWithAmount(fluid.getAmount() - filled);
+                holdFluid(fluid.copyWithAmount(fluid.getAmount() - filled), null);
             }
         }
         IItemHandler handler = inventoryAt(server, pos);

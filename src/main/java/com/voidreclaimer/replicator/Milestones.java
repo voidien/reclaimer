@@ -228,7 +228,10 @@ public final class Milestones {
                 new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("backup_core"))),
                 new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS))), 3));
         map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(2), 2));
-        map.put(EXPANSION, new Milestone(new MilestoneCriteria.DustCollected(Optional.empty(), EXPANSION_DUST, true), 4));
+        // After First Structure (the owner's answer of 2026-12-22): the first base comes before the next body.
+        map.put(EXPANSION, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(FIRST_STRUCTURE.location()),
+                new MilestoneCriteria.DustCollected(Optional.empty(), EXPANSION_DUST, true))), 4));
         map.put(STARSHIP, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(EXPANSION.location()),
                 new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("coolant_frame_plate"), VoidReclaimer.id("carbon_composite_plate"),

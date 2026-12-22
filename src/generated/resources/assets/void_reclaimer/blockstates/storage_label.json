@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=down,overflow=false": {
+      "model": "void_reclaimer:block/storage_label",
+      "x": 180
+    },
+    "facing=down,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow",
+      "x": 180
+    },
+    "facing=east,overflow=false": {
+      "model": "void_reclaimer:block/storage_label",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,overflow=false": {
+      "model": "void_reclaimer:block/storage_label",
+      "x": 90
+    },
+    "facing=north,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow",
+      "x": 90
+    },
+    "facing=south,overflow=false": {
+      "model": "void_reclaimer:block/storage_label",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,overflow=false": {
+      "model": "void_reclaimer:block/storage_label"
+    },
+    "facing=up,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow"
+    },
+    "facing=west,overflow=false": {
+      "model": "void_reclaimer:block/storage_label",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,overflow=true": {
+      "model": "void_reclaimer:block/storage_label_overflow",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

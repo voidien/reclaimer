@@ -111,7 +111,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void everyMountTouchesTheModel(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -132,7 +132,7 @@ class BodyRigMountsTest {
 
     /** Measured between the middles of the two modules, so that two which grow different ways from one place, as on a Diver's tank, are told apart. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void neighboursLeaveRoomForTheirModules(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -149,7 +149,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void leftAndRightMountsMirrorEachOther(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, double[]> points = mounts(rig, bones(rig));

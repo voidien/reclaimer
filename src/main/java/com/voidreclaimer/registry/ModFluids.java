@@ -32,8 +32,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /**
  * The fluids of the nebula chains and of terraforming. They live in Create tanks, pipes, basins and spouts, and each has a bucket and a block
  * (id the fluid's own) that a bucket or Create's open pipe end pours into the world and takes back up, as water's. In deep space a pour stays
- * one still block where it was poured; anywhere with world-down gravity it flows as water does ({@link PouredFluid}, the owner's answers
- * of 2026-12-21, n1221h-fluid-*). All use vanilla water's textures, tinted, and render see-through as water does.
+ * one still block where it was poured; inside any gravity field, and outside deep space, it flows as water does ({@link PouredFluid}, the
+ * owner's answers of 2026-12-21, n1221h-fluid-*, and 2026-12-22). All use vanilla water's textures, tinted, and render see-through as water does.
  */
 public final class ModFluids {
     public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, VoidReclaimer.MOD_ID);

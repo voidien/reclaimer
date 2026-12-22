@@ -7,34 +7,49 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class BodyLookTest {
-    @Test
-    void builtinChassisUseTheirOwnRig() {
-        assertEquals("drone", BodyLook.rig(BuiltinBodies.DRONE));
-        assertEquals("mech", BodyLook.rig(BuiltinBodies.MECH));
-        assertEquals("ship", BodyLook.rig(BuiltinBodies.SHIP));
-        assertEquals("colossus", BodyLook.rig(BuiltinBodies.COLOSSUS));
+    /** The rigs there are, in place of the loaded files: ours, and one of an addon's. */
+    private static final java.util.Set<ResourceLocation> THERE = java.util.Set.of(VoidReclaimer.id("drone"), VoidReclaimer.id("mech"),
+            VoidReclaimer.id("ship"), VoidReclaimer.id("titan"), other("tripod"));
+
+    private static ResourceLocation other(String path) {
+        return ResourceLocation.fromNamespaceAndPath("addon", path);
     }
 
     @Test
-    void unknownOrMissingChassisFallBackToTheDroneRig() {
-        assertEquals("drone", BodyLook.rig(null));
-        assertEquals("drone", BodyLook.rig(ResourceKey.create(VoidReclaimerRegistries.CHASSIS, VoidReclaimer.id("tripod"))));
+    void aChassisUsesTheRigOfItsOwnId() {
+        assertEquals(VoidReclaimer.id("mech"), BodyLook.rig(VoidReclaimer.id("mech"), THERE::contains));
+        assertEquals(VoidReclaimer.id("ship"), BodyLook.rig(VoidReclaimer.id("ship"), THERE::contains));
+        assertEquals(other("tripod"), BodyLook.rig(other("tripod"), THERE::contains), "an addon's chassis has its own rig");
+    }
+
+    @Test
+    void aChassisWithNoRigOfItsOwnFallsBackToOursOfItsNameThenTheDrones() {
+        assertEquals(VoidReclaimer.id("mech"), BodyLook.rig(other("mech"), THERE::contains), "as before rigs went by namespace");
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig(other("barge"), THERE::contains));
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig(VoidReclaimer.id("tripod"), THERE::contains), "another namespace's rig is not ours");
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig((ResourceLocation) null, THERE::contains));
+    }
+
+    @Test
+    void aPartOfABiggerBodyIsDrawnWithThatBodysRig() {
+        assertEquals(VoidReclaimer.id("titan"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE), null, THERE::contains));
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), null, THERE::contains), "no core section names no chassis");
     }
 
     @Test
     void onlyTheMechAndTheColossusStayUpright() {
-        assertTrue(BodyLook.pitches("drone"));
-        assertTrue(BodyLook.pitches("ship"));
-        assertFalse(BodyLook.pitches("mech"));
-        assertFalse(BodyLook.pitches("colossus"));
+        assertTrue(BodyLook.pitches(VoidReclaimer.id("drone")));
+        assertTrue(BodyLook.pitches(VoidReclaimer.id("ship")));
+        assertFalse(BodyLook.pitches(VoidReclaimer.id("mech")));
+        assertFalse(BodyLook.pitches(VoidReclaimer.id("colossus")));
+        assertTrue(BodyLook.pitches(other("mech")), "an addon's composed rig of that name is its own");
     }
 
     @Test
@@ -98,8 +113,8 @@ class BodyLookTest {
 
     @Test
     void animationNamesMatchTheArtFiles() {
-        assertEquals("animation.void_reclaimer.mech.low_power", BodyLook.animationName("mech", BodyLook.Pose.LOW_POWER.animation()));
-        assertEquals("animation.void_reclaimer.ship.thrust", BodyLook.animationName("ship", BodyLook.Pose.THRUST.animation()));
+        assertEquals("animation.void_reclaimer.mech.low_power", BodyLook.animationName(VoidReclaimer.id("mech"), BodyLook.Pose.LOW_POWER.animation()));
+        assertEquals("animation.void_reclaimer.ship.thrust", BodyLook.animationName(VoidReclaimer.id("ship"), BodyLook.Pose.THRUST.animation()));
     }
 
     @Test

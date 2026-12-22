@@ -11,6 +11,7 @@
       "id": "#c:barrels",
       "required": false
     },
+    "#minecraft:shulker_boxes",
     {
       "id": "#c:shulker_boxes",
       "required": false

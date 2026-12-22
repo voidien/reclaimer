@@ -46,6 +46,14 @@ class GravityFieldTest {
     }
 
     @Test
+    void anyPullPullsWhicheverWayItGoesAndNoneDoesNot() {
+        for (Vec3 way : new Vec3[] {new Vec3(0, -1, 0), new Vec3(0, 1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, -1)}) {
+            assertTrue(GravityField.pulls(way.scale(GravityField.NORMAL * 0.1)), "a tenth of normal gravity toward " + way + " is a pull");
+        }
+        assertFalse(GravityField.pulls(Vec3.ZERO));
+    }
+
+    @Test
     void overlappingFieldsAddUpToNoMoreThanNormal() {
         Vec3 one = new Vec3(0, -GravityField.NORMAL, 0);
         assertEquals(GravityField.NORMAL, GravityField.add(one, one).length(), EPS);

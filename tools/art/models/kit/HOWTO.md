@@ -76,6 +76,7 @@ module.exports = {
 
 ## Calls
 - In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
+- Two marks of one body, and moves worked out rather than keyed by hand: `specs/entity/_knight.js`, its moves in `_knight_moves.js` (feet solved to stand still on the ground at the game's own pace, a cape pushed clear of the legs, `coat` set texel by texel in a paint helper: `c.t[i].coat`, a grey from 1 to 255). `node tools/art/models/kit/frames.js ID OUTDIR` draws every animation of a body as a contact sheet with its modules on: look at it.
 - `m.c(bone, material, middle, size, opt)`, `m.box(bone, material, lowCorner, size, opt)`; bone null = the mount or root.
 - `m.ring(bone, middle, r, width, thick, axis, materials, opt)` eight-sided hoop, hole along the axis; a list of materials goes round, null leaves a gap. `m.drum(bone, mat, middle, r, length, axis, opt)` solid. `m.cog(bone, mat, middle, r, width, axis, { fine: 16 teeth })`. `m.pipe(bone, mat, points, thick, { collar: "brass" })`, each step along one axis. All fit blocks too.
 - opt: `rot` degrees about x, y, z (about its middle, or `about: [x,y,z]`); `grow` all sides out; `mirror` a twin at -X; `paint`; `plain` no rivets by themselves; `tier: 1` or `[2,3]` only at that tier; `seed` another scatter of wear; `skip: ["back"]` leave a face out; `free: "why"` may float; `coat: true` (or a list of faces) takes the player's paint; `name` for the messages.

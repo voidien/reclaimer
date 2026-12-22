@@ -20,6 +20,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
              'entity/titan.png', 'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
 def full(rel):
@@ -116,6 +117,8 @@ item(G, 'ore_prospector', 'stubby brass probe with a dark grip and a pale teal c
 item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cyan glow at its tip')
 item(G, 'rcs_jets', 'small square brass block with four tiny nozzles pointing out of its corners')
 item(G, 'ion_drive', 'slim andesite drive with a violet glow at a narrow nozzle')
+item(G, 'light_ion_drive', 'small round brass drive seen at a slant, a dark grid with cyan points in its open front',
+     'Drawn from the model kit still of its own model.')
 item(G, 'mining_laser', 'long andesite barrel on a brass mount with a red glow at the muzzle')
 item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
 item(G, 'ion_shield_upgrade', 'small brass ring with a cyan coil set in it and four copper contact pins')
@@ -279,6 +282,9 @@ for k, (d, c) in fluids.items():
     item(G, k + '_bucket', 'vanilla-style iron bucket filled with ' + d,
          'Keep the vanilla bucket shape; only the contents change. Fluid tint in code: ' + c + '.')
 
+item(G, 'dust_bucket', 'vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it',
+     'Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind\'s colour. Now NeoForge\'s bucket model.')
+
 # ---------- blocks ----------
 G = 'Blocks'
 def block(asset, rel, desc, tile='yes', notes='', phase='now', model=''):
@@ -288,7 +294,7 @@ def block(asset, rel, desc, tile='yes', notes='', phase='now', model=''):
 for k, (d, c) in {'silicate': ('sandy tan porous space rock', '#D9B38C'),
                   'ice': ('pale cyan frozen space rock with frost cracks', '#9FE2FF'),
                   'carbon': ('dark grey-violet sooty space rock', '#6E6A80'),
-                  'metallic': ('silver-grey metallic space rock with shiny flecks', '#B8C2CC')}.items():
+                  'metallic': ('silver-grey metallic space rock with small shiny specks', '#B8C2CC')}.items():
     block('asteroid_' + k, 'block/asteroid_%s.png' % k, d,
           notes='Dust kind color ' + c + '. Worlds have huge surfaces of it: it must tile without visible seams or repeats.')
 block('scaffold', 'block/scaffold.png', 'light andesite metal scaffold grid with open gaps')
@@ -338,11 +344,11 @@ block('cyan_hull_plating', 'block/cyan_hull_plating.png', 'the Hull Plate recolo
 block('pale_hull_plating', 'block/pale_hull_plating.png', 'the Hull Plate recoloured pale grey-white, like an ark panel', tile='yes')
 block('dark_hull_plating', 'block/dark_hull_plating.png', 'the Hull Plate recoloured near-black', tile='yes')
 block('hazard_plating', 'block/hazard_plating.png', 'a hull plate painted in diagonal yellow and black hazard stripes, dark steel rim', tile='yes')
-block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; cutout, transparent centre', tile='yes')
+block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty', tile='yes')
 block('viewport_pane_top', 'block/viewport_pane_top.png', 'the edge of a thin viewport: steel frame seen end on', tile='yes')
-block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, holes transparent; cutout', tile='yes')
+block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open', tile='yes')
 block('hull_door_bottom', 'block/hull_door_bottom.png', 'lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot', tile='no')
-block('hull_door_top', 'block/hull_door_top.png', 'upper half of the same door: framed panel with a square window cut through (transparent) and a cyan strip below it', tile='no')
+block('hull_door_top', 'block/hull_door_top.png', 'upper half of the same door: framed panel with a square window hole cut through and a cyan strip below it', tile='no')
 block('hull_hatch', 'block/hull_hatch.png', 'a square steel hatch: framed, a dark X brace, a small cyan handle near one edge', tile='no')
 block('sliding_hatch', 'block/sliding_hatch.png', 'a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges', tile='yes')
 block('iris_hatch', 'block/iris_hatch.png', 'a shut steel iris seen face on: eight curved blades meeting at the middle, in two tones, dark rim, brass corner rivets', tile='no')
@@ -361,6 +367,8 @@ block('hull_lamp_on', 'block/hull_lamp_on.png', 'the same ship lamp lit: the pan
 block('wired_hull_plate', 'block/wired_hull_plate.png', 'a dark hull plate with a copper wire laid in a groove across the middle and a lit dot at each end (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
 block('wired_conduit', 'block/wired_conduit.png', 'dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
 block('storage_link_cable', 'block/storage_link_cable.png', 'a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL)', tile='yes')
+block('storage_label', 'block/storage_label.png', 'a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL)', tile='no')
+block('storage_label_overflow', 'block/storage_label_overflow.png', 'the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow (a placeholder drawn by hand with PIL)', tile='no')
 block('hull_battery', 'block/hull_battery.png', 'a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on)', tile='no')
 block('jump_drive', 'block/jump_drive.png', 'a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on)', tile='no')
 block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: steel plate with a dim band across the middle', tile='yes')
@@ -400,11 +408,11 @@ block('data_monolith_lit', 'block/data_monolith_lit.png', 'the same black stone 
 block('spinner_side', 'block/spinner_side.png', 'machine side: brass casing with a spinning spool of black thread visible',
       tile='no', model='Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib).')
 block('spinner_end', 'block/spinner_end.png', 'machine end face: brass casing with a shaft hole in the middle', tile='no')
-ores = {'coal': 'black coal lumps', 'copper': 'orange and green copper veins', 'gold': 'bright gold flecks',
-        'iron': 'pale tan iron ore flecks', 'lead': 'dull blue-grey lead nuggets', 'lithium': 'pale pink-white lithium crystals',
-        'nickel': 'pale yellow-green nickel grains', 'platinum': 'bright silver-white platinum flecks',
+ores = {'coal': 'black coal lumps', 'copper': 'orange and green copper lumps', 'gold': 'bright gold nuggets',
+        'iron': 'pale tan iron ore lumps', 'lead': 'dull blue-grey lead nuggets', 'lithium': 'pale pink-white lithium crystals',
+        'nickel': 'pale yellow-green nickel grains', 'platinum': 'bright silver-white platinum nuggets',
         'quartz': 'white quartz crystals', 'redstone': 'glowing red redstone specks',
-        'void_alloy': 'dark violet crystals with a faint glow', 'zinc': 'pale blue-green zinc flecks'}
+        'void_alloy': 'dark violet crystals with a faint glow', 'zinc': 'pale blue-green zinc lumps'}
 for k, d in ores.items():
     block('asteroid_%s_ore' % k, 'block/asteroid_%s_ore.png' % k, 'dark grey asteroid rock with embedded ' + d,
           notes='An ore inside asteroid rock: it tiles like the rock around it.')
@@ -449,16 +457,17 @@ for spec in sorted(os.listdir('tools/art/models/specs/block')):
         continue
     about = re.search(r'about: "([^"]*)"', open('tools/art/models/specs/block/' + spec).read())
     about = about.group(1) if about else 'painted by the model kit with its model'  # a spec shared by two ways up says it in its _ file
+    about, _, moves = about.partition('. ')  # what it looks like, which is a prompt's 250 characters at most; then how its parts move
     for name, d in ((k, about), (k + '_particle', 'the metal of the break dust of ' + k)):
         rel = 'block/%s.png' % name
-        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.',
+        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.' + (' ' + moves if moves and name == k else ''),
             model=A + '/models/block/%s.json' % k)
         rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
       notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
 for n, d in [(1, 'one short thin dark crack'), (2, 'a branching dark crack across the face'),
              (3, 'many dark cracks spread over the whole face, about to break')]:
-    block('wear_crack_%d' % n, 'block/wear_crack_%d.png' % n, d + ', on a transparent background', tile='no',
+    block('wear_crack_%d' % n, 'block/wear_crack_%d.png' % n, d + ', nothing else drawn', tile='no',
           notes='Wear stage %d of 3: an overlay drawn over the worn block\'s own texture (cutout), so everything but the cracks stays transparent.' % n)
 # Act III slice (ruined_earth, the Atmospheric Portal, the Spire): placeholders exist, so they are ordinary rows now.
 block('ashen_slag', 'block/ashen_slag.png', 'grey-black ashen slag ground with cinders', phase='11',
@@ -475,34 +484,34 @@ G = 'HUD & GUI'
 for k, d in {'energy_full': 'full segment', 'energy_half': 'half-filled segment', 'energy_empty': 'empty segment',
              'energy_empty_warning': 'empty segment flashing red warning'}.items():
     add(G, k, 'gui/sprites/hud/%s.png' % k, '90x9', 'no', 'RD image',
-        'pixel art HUD energy bar, 90x9, ten cyan battery cells in a row, ' + d + ', transparent background',
+        'HUD energy bar, 90x9, ten cyan battery cells in a row, ' + d,
         'Replaces the hunger bar slot. Must stay exactly 90x9.')
 for k, (d, c) in {'metallic': ('silver-grey metal grains', '#B8C2CC'), 'silicate': ('sandy tan rock grit', '#D9B38C'),
                   'ice': ('pale cyan ice shards', '#9FE3FF'), 'carbon': ('dark grey-violet soot flakes', '#6E6A80')}.items():
     add(G, 'dust_icon_' + k, 'gui/sprites/hud/dust_%s.png' % k, '9x9', 'no', 'RD image',
-        'tiny pixel art icon, 9x9, a small pile of ' + d + ' (' + c + '), dark 1px outline, transparent background',
+        'tiny icon, 9x9, a small pile of ' + d + ' (' + c + '), dark 1px outline',
         'Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc).')
 add(G, 'dust_icon_comet', 'gui/sprites/hud/dust_comet.png', '9x9', 'no', 'RD image',
-    'tiny pixel art icon, 9x9, a small pale violet comet (#E6B8FF) with a short fading tail, dark 1px outline, transparent background',
+    'tiny icon, 9x9, a small pale violet comet (#E6B8FF) with a short fading tail, dark 1px outline',
     'Beside the Comet Dust amount in the HUD meter (its row shows only while some is held), the Replicator prices and the Dust Sensor. Placeholder drawn by script (`comet-dust`, 2026-12-19).')
 gui = [
     ('kit_panel', 'gui/sprites/kit/panel.png', '72x72',
-     'pixel art sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly',
+     'sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly',
      "The owner's GUI kit 2 (2026-11-03), nine-slice with a 24 px border. A brass version is coming from RD: same size and border."),
     ('kit_button', 'gui/sprites/kit/button.png', '70x20',
-     'pixel art GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle',
+     'GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle',
      'Kit 2, nine-slice (6 px ends, 4 px top and bottom); hover and disabled are tints of it.'),
-    ('kit_slot', 'gui/sprites/kit/slot.png', '18x18', 'pixel art item slot, steel rim, plain dark plum inside', 'Kit 2.'),
-    ('kit_slot_lit', 'gui/sprites/kit/slot_lit.png', '18x18', 'pixel art item slot, steel rim, lit blue inside', 'Kit 2: a selected slot.'),
+    ('kit_slot', 'gui/sprites/kit/slot.png', '18x18', 'item slot, steel rim, plain dark plum inside', 'Kit 2.'),
+    ('kit_slot_lit', 'gui/sprites/kit/slot_lit.png', '18x18', 'item slot, steel rim, lit blue inside', 'Kit 2: a selected slot.'),
     ('kit3_thin_panel', 'gui/sprites/kit/thin_panel.png', '12x12',
-     'pixel art thin GUI frame, 1px dark outline, 1px andesite grey rim, small brass rivet in each corner, fully transparent middle, 9-slice friendly',
+     'thin GUI frame, 1px dark outline, 1px andesite grey rim, small brass rivet in each corner, empty middle, 9-slice friendly',
      "Kit 3 of the UI redo (2026-12-02, row n1202k-ui-art-kit), nine-slice with a 4 px border; the middle stays transparent (the code fills it, see-through). Placeholder drawn to the style guide."),
     ('module_wheel', 'gui/sprites/hud/module_wheel.png', '128x128',
-     'pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight', 'Same: code change needed.'),
+     'radial selection wheel, six segments, dark translucent metal with cyan highlight', 'Same: code change needed.'),
     ('milestone_toast_icon', 'gui/sprites/toast/milestone.png', '16x16',
-     'pixel art icon of a glowing AI core with a data spark', 'Toast shows no icon now; code change needed.'),
+     'icon of a glowing AI core with a data spark', 'Toast shows no icon now; code change needed.'),
     ('ai_core_glyph', 'gui/sprites/icon/ai_core.png', '16x16',
-     'pixel art glyph of a glowing AI core, cyan ring round a bright eye, brass mounting ticks',
+     'glyph of a glowing AI core, cyan ring round a bright eye, brass mounting ticks',
      "The Replicator's mark: its Codex page (the page's sprite) and its JEI category. Placeholder drawn by script until RD art."),
     ('mod_logo', 'src/main/resources/logo.png', '500x100',
      'pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars',
@@ -513,15 +522,15 @@ for asset, rel, size, prompt, notes in gui:
 
 G = 'Holo-displays'
 add(G, 'holo_panel', 'holo/panel.png', '16x16', 'no', 'RD image',
-    'pixel art translucent hologram panel, faint scanlines, white and light grey, 16x16',
+    'translucent hologram panel, faint scanlines, white and light grey, 16x16',
     'Tinted in code, so keep it white and grey. HoloTexturesTest checks the texel the globe marks sample: it must stay opaque white.')
 add(G, 'holo_glow', 'holo/glow.png', '16x16', 'no', 'RD image',
-    'pixel art soft round glow, white fading to transparent, 16x16',
+    'soft round glow, white fading out to nothing, 16x16',
     'Tinted in code, so keep it white.')
 
 G = 'Sky'
 add(G, 'sun', 'environment/sun.png', '64x64', 'no', 'RD image',
-    'pixel art distant pale star on transparent background, soft glow, small bright core',
+    'distant pale star alone, soft glow, small bright core',
     'Deep space draws vanilla\'s sun texture now (DeepSpaceEffects). A custom one needs a one-line code change.', 'optional')
 
 # ---------- 3D models (GeckoLib), redo with RD's blocky 3D mode ----------
@@ -589,7 +598,7 @@ for f in sorted(os.listdir(T + 'entity/body')):
         rows[-1]['status'] = 'made in code (model kit)'
         continue
     add(G, name, rel, size_of(rel), 'no', 'Blockbench (paint mask)' if accent else 'comes with the RD 3D model',
-        ('accent mask: white where the player\'s accent color shows, transparent elsewhere' if accent else
+        ('accent mask: white where the player\'s accent color shows, nothing elsewhere' if accent else
          'the texture atlas exported with the RD 3D model of this part'),
         ('Paint over the base texture in Blockbench: RD does not make masks. Tinted in code, so keep it white/greyscale.' if accent else
          'RD exports a texture atlas with the model. Set its size to this one (or tell me if it changes).'))
@@ -614,7 +623,7 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
     'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
@@ -622,10 +631,14 @@ whole_models = {
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
+    'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
+                                   "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),
+    'entity/drone_gyroscope_mk2': ("the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper",
+                                   "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
+    'entity/knight_mk1': ('the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
+    'entity/knight_mk2': ('the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
     'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", 'Not used yet (the Diver has no chassis yet).'),
     'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", 'Not used yet (the Diver has no chassis yet).'),
-    'entity/starship': ('Test Starship: a placeholder for checking RD models in game',
-                        'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
                            'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
     'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",
@@ -654,6 +667,10 @@ for key, (prompt, note) in whole_models.items():
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,
                      prompt=prompt + '; boxy Minecraft-style model',
                      notes=note + ' Promote with --promote-as %s. Animations: %s.' % (key, ', '.join(names) or 'none')))
+    if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+        rows.append(dict(rows[-1], asset='%s (%s), paint layer' % (name, sub), file=full('%s/%s_paint.png' % (sub, name)), method='model kit',
+                         prompt='the painted plates of %s in light greys, to be multiplied by a colour' % name,
+                         notes='Written with the model: `coat` in its spec says which plates.'))
 
 # ---------- future phases ----------
 G = 'Future phases'
@@ -667,7 +684,7 @@ fut = [
     ('9', 'power_beam', 'effect texture', 'environment/power_beam.png', 'RD image (VFX animation)',
      'vertical beam of soft cyan-white light, fading at the edges, 16x64 strip', 'Drawn from the Dyson swarm to the receiver.'),
     ('9', 'dyson_swarm_sprites', 'sky textures', 'environment/dyson_{swarm,lattice,shell}.png', 'RD image',
-     'tiny satellites / lattice segments / shell panels around a sun, pixel art, transparent',
+     'tiny satellites / lattice segments / shell panels around a sun',
      'DysonSky draws these procedurally now; textures optional.'),
     ('11', 'ruined_earth sky', 'sky textures', 'environment/ruined_*.png', 'RD image',
      'smoggy brown-orange sky, three eras: choked, clearing, healed', 'Three-era sky.'),
@@ -681,11 +698,11 @@ fut = [
     ('11', 'industrial_mech', 'body or entity', 'entity/industrial_mech.png', 'RD 3D blocky + animate (GeckoLib)',
      'heavy industrial mech, copper and andesite, hazard stripes', 'Defined in the design doc; if it is a body chassis it follows the socket contract.'),
     ('11', 'planetary_grid_hud', 'GUI', 'gui/planetary_grid.png', 'RD image',
-     'pixel art 4x4 planetary sector map, dark screen with cyan grid lines', '256x256 GUI sprite.'),
+     '4x4 planetary sector map, dark screen with cyan grid lines', '256x256 GUI sprite.'),
     ('13', 'data_monolith', 'block model', 'block/data_monolith_*.png', 'RD 3D blocky',
      'tall black monolith with faint cyan circuit lines and an output drawer', 'Design not settled in the doc yet.'),
     ('14', 'restoration_hud', 'GUI', 'gui/restoration.png', 'RD image',
-     'pixel art planet restoration progress panel, green and blue', '256x256 GUI sprite.'),
+     'planet restoration progress panel, green and blue', '256x256 GUI sprite.'),
 ]
 for phase, asset, kind, rel, method, prompt, notes in fut:
     rows.append(dict(group=G, asset=asset, file=T + rel, size='16x16' if kind.startswith('block') else '-',

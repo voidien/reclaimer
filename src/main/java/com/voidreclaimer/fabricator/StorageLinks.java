@@ -3,14 +3,17 @@ package com.voidreclaimer.fabricator;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The storage a Fabricator pays a job from before the body (the owner's answers of 2026-11-14): the storage blocks (a chest, a barrel, a
@@ -27,17 +29,24 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * machine's slots never count) that touch one of its six faces, by their item handlers, and when it is on a ship or station, every storage
  * block aboard it, touching or not. A chain of belts or funnels into a chest beside it reaches farther, as in any Create factory, and so does
  * a run of Storage Link Cables ({@link StorageLinkCableBlock}, {@link CableNetwork}): a container touching any cable of a run that touches
- * the Fabricator counts as touching it. A double chest touching with both halves counts once.
+ * the Fabricator counts as touching it. Each container counts once, by its place ({@link StoredContainer}): a double chest or a vault met at
+ * two of its blocks, and a shulker box that both touches the Fabricator and is aboard its ship.
  */
 public final class StorageLinks {
     private StorageLinks() {}
 
     /** How long, in ticks, the storage blocks aboard a ship are remembered before the ship is looked through again. */
     static final int ABOARD_TICKS = 20;
-    /** The storage blocks aboard each ship, as of a tick: looking through a big ship is not done for every job, screen and stock check. */
+    /** The storage blocks aboard each ship, and the vessels docked to it, as of a tick: looking through a big ship is not done for every job, screen and stock check. */
     private static final Map<ServerSubLevel, Aboard> ABOARD = new WeakHashMap<>();
 
-    private record Aboard(long tick, List<BlockPos> storage) {}
+    /**
+     * What a look through a ship found.
+     *
+     * @param storage where its storage blocks are
+     * @param docked  the blocks of each vessel a Docking Clamp aboard holds, which are in the ship's plot while it does
+     */
+    private record Aboard(long tick, List<BlockPos> storage, List<Set<BlockPos>> docked) {}
 
     /** Whether a block counts as storage: in {@link ModTags#LINKED_STORAGE} and not in {@link ModTags#NOT_LINKED}. */
     public static boolean counts(BlockState state) {
@@ -103,27 +112,38 @@ public final class StorageLinks {
         return new Reach(walk, List.copyOf(storage), List.copyOf(readers));
     }
 
-    /** Adds the handlers of the storage blocks touching {@code pos}, each once, to {@code found}. */
-    private static void touching(Level level, BlockPos pos, List<IItemHandler> found) {
+    /** Adds the container at {@code at}, as asked for on {@code side} (null for none), to {@code found}, unless it is there already. */
+    private static void add(Level level, BlockPos at, @Nullable Direction side, List<StoredContainer> found) {
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, side);
+        if (handler == null) {
+            return;
+        }
+        StoredContainer container = StoredContainer.of(level, at, handler);
+        for (StoredContainer known : found) {
+            if (known.same(container)) {
+                return;
+            }
+        }
+        found.add(container);
+    }
+
+    /** Adds the containers touching {@code pos}, each once, to {@code found}. */
+    private static void touching(Level level, BlockPos pos, List<StoredContainer> found) {
         for (Direction side : Direction.values()) {
             BlockPos at = pos.relative(side);
-            if (!level.isLoaded(at) || !counts(level.getBlockState(at))) {
-                continue;
-            }
-            IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, side.getOpposite());
-            if (handler != null && !found.contains(handler)) {
-                found.add(handler);
+            if (level.isLoaded(at) && counts(level.getBlockState(at))) {
+                add(level, at, side.getOpposite(), found);
             }
         }
     }
 
     /**
-     * The handlers of the storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}),
-     * and, when {@code pos} is on a ship or station, of every storage block aboard it (nearest first), none when
-     * {@code fabricator.storageLinks} is off. Reads nothing in an unloaded chunk.
+     * The storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}), and, when
+     * {@code pos} is on a ship or station, every container aboard it (nearest first), each once; none when {@code fabricator.storageLinks}
+     * is off. Reads nothing in an unloaded chunk.
      */
-    public static List<IItemHandler> around(Level level, BlockPos pos) {
-        List<IItemHandler> found = new ArrayList<>();
+    public static List<StoredContainer> containers(Level level, BlockPos pos) {
+        List<StoredContainer> found = new ArrayList<>();
         if (!Config.FABRICATOR_STORAGE.get()) {
             return found;
         }
@@ -132,51 +152,54 @@ public final class StorageLinks {
             touching(level, cable, found);
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
-            for (IItemHandler handler : aboard(server, ship, pos)) {
-                if (!found.contains(handler)) {
-                    found.add(handler);
-                }
-            }
+            aboard(server, ship, pos, found);
         }
         return found;
     }
 
-    /** The handlers of every storage block aboard {@code ship}, in no order: what a ship's own Fabricator, and a docked one's, may draw from. */
-    public static List<IItemHandler> aboard(ServerLevel level, ServerSubLevel ship) {
-        return aboard(level, ship, null);
+    /** The item handlers of {@link #containers}, in the same order. */
+    public static List<IItemHandler> around(Level level, BlockPos pos) {
+        return containers(level, pos).stream().map(StoredContainer::handler).toList();
     }
 
-    /** The same, nearest {@code from} first when it is given. */
-    private static List<IItemHandler> aboard(ServerLevel level, ServerSubLevel ship, BlockPos from) {
-        List<BlockPos> positions = new ArrayList<>(aboardPositions(level, ship));
-        if (from != null) {
-            positions.sort(Comparator.comparingDouble(at -> at.distSqr(from)));
-        }
-        List<IItemHandler> handlers = new ArrayList<>();
+    /** Adds the containers aboard {@code ship} to {@code found}, nearest {@code from} first. */
+    private static void aboard(ServerLevel level, ServerSubLevel ship, BlockPos from, List<StoredContainer> found) {
+        List<BlockPos> positions = new ArrayList<>(aboard(level, ship).storage());
+        positions.sort(Comparator.comparingDouble(at -> at.distSqr(from)));
         for (BlockPos at : positions) {
-            IItemHandler handler = level.isLoaded(at) ? level.getCapability(Capabilities.ItemHandler.BLOCK, at, null) : null;
-            if (handler != null && !handlers.contains(handler)) {
-                handlers.add(handler);
+            if (level.isLoaded(at)) {
+                add(level, at, null, found);
             }
         }
-        return handlers;
     }
 
-    /** Where the storage blocks of {@code ship} are, in its plot, as of at most {@link #ABOARD_TICKS} ago. */
-    private static List<BlockPos> aboardPositions(ServerLevel level, ServerSubLevel ship) {
+    /**
+     * The blocks of each vessel docked to the ship or station {@code pos} is on, one set a vessel, as of at most {@link #ABOARD_TICKS} ago:
+     * two blocks are on one side of a clamp when each set holds both or neither. None off a ship.
+     */
+    static List<Set<BlockPos>> dockedAt(Level level, BlockPos pos) {
+        return level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship ? aboard(server, ship).docked() : List.of();
+    }
+
+    /** Where the storage blocks of {@code ship} are, in its plot, and what is docked to it, as of at most {@link #ABOARD_TICKS} ago. */
+    private static Aboard aboard(ServerLevel level, ServerSubLevel ship) {
         long now = level.getGameTime();
         Aboard cached = ABOARD.get(ship);
         if (cached != null && now >= cached.tick() && now - cached.tick() < ABOARD_TICKS) {
-            return cached.storage();
+            return cached;
         }
         List<BlockPos> storage = new ArrayList<>();
+        List<Set<BlockPos>> docked = new ArrayList<>();
         for (BlockPos at : Ships.blocksOf(level, ship)) {
             if (counts(level.getBlockState(at))) {
                 storage.add(at.immutable());
+            } else if (level.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                docked.add(Set.copyOf(clamp.dockedBlocks()));
             }
         }
-        ABOARD.put(ship, new Aboard(now, List.copyOf(storage)));
-        return storage;
+        Aboard found = new Aboard(now, List.copyOf(storage), List.copyOf(docked));
+        ABOARD.put(ship, found);
+        return found;
     }
 
     /** Copies of what the storage touching {@code pos} holds, the slots a job could take from: for a screen to count and a computer to read. */
@@ -303,14 +326,33 @@ public final class StorageLinks {
         return taken;
     }
 
-    /** Puts {@code stack} into the storage touching {@code pos}, nearest first, as far as it has room. What is left: empty when it all went in. */
+    /**
+     * Puts {@code stack} into the storage touching {@code pos}, as far as it has room: a container that already holds the item first, then
+     * any ({@link StoragePut}). What is left: empty when it all went in.
+     */
     public static ItemStack put(Level level, BlockPos pos, ItemStack stack) {
-        ItemStack left = stack.copy();
-        for (IItemHandler handler : around(level, pos)) {
-            if (left.isEmpty()) {
-                break;
+        return new StoragePut(level, pos).insert(stack, false);
+    }
+
+    /**
+     * Puts back what was just taken out of the storage touching {@code pos} and could not be used. In the order {@link #put} goes by, and
+     * then any container with room, whatever that order would leave out: only a storage with no room at all gives some of it back. What is
+     * left of an undone take is dropped, so an undo always comes here and never to {@link #put}, whose order may one day refuse an item.
+     */
+    public static ItemStack putBack(Level level, BlockPos pos, ItemStack stack) {
+        List<ItemStack> left = putBack(level, pos, List.of(stack));
+        return left.isEmpty() ? ItemStack.EMPTY : left.get(0);
+    }
+
+    /** {@link #putBack(Level, BlockPos, ItemStack)} of several stacks, with one look at the storage. What is left of them, no empty stack among it. */
+    static List<ItemStack> putBack(Level level, BlockPos pos, List<ItemStack> stacks) {
+        List<ItemStack> left = new ArrayList<>();
+        StoragePut storage = new StoragePut(level, pos);
+        for (ItemStack stack : stacks) {
+            ItemStack rest = storage.insert(stack, false);
+            if (!rest.isEmpty()) {
+                left.add(rest);
             }
-            left = ItemHandlerHelper.insertItemStacked(handler, left, false);
         }
         return left;
     }

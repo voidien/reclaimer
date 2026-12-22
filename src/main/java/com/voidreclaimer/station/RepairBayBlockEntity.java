@@ -256,7 +256,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     }
 
     /**
-     * A computer's {@code stop()}: lets the held vessel go, and it is not held again until it has left the box (or {@link #start}). False
+     * A computer's {@code stop()}, and the Let go button of the bay's screen ({@link RepairBayMenu#LET_GO}): lets the held vessel go, and it is not held again until it has left the box (or {@link #start}). False
      * when the bay holds nothing.
      */
     public boolean stop() {

@@ -87,6 +87,16 @@ public final class HelperFluidFerryGameTests {
         level.setBlock(pos, state, 3);
     }
 
+    /** Whether a client that has only just been sent {@code drone}, with what the server sends as it starts to show it, draws fluid aboard. */
+    private static boolean clientSeesFluid(HelperDrone drone) {
+        HelperDrone there = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), drone.level());
+        var sent = drone.getEntityData().getNonDefaultValues();
+        if (sent != null) {
+            there.getEntityData().assignValues(sent);
+        }
+        return there.carriesFluid();
+    }
+
     /** 7,000 mB of water goes over in two trips, 5,000 and then 2,000, and the drone ends with none aboard. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aDroneFerriesFluidBetweenTwoTanksInTripsOfItsCarry(GameTestHelper helper) {
@@ -105,12 +115,15 @@ public final class HelperFluidFerryGameTests {
                     })
                     .thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(20)).stream()
                             .anyMatch(drone -> drone.fluid().getAmount() == Config.HELPER_FLUID_CARRY.get()), "no drone carries a whole trip of fluid"))
+                    .thenExecute(() -> helper.assertTrue(clientSeesFluid(level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(20)).get(0)),
+                            "a client sees no fluid aboard the drone that took some"))
                     .thenWaitUntil(() -> helper.assertTrue(water(level, b) == 7_000, "the destination holds " + water(level, b) + " mB"))
                     .thenExecute(() -> {
                         try {
                             helper.assertTrue(water(level, a) == 0, "the source kept " + water(level, a) + " mB");
                             HelperDrone drone = level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(20)).get(0);
                             helper.assertTrue(drone.fluid().isEmpty(), "the drone kept " + drone.fluid().getAmount() + " mB");
+                            helper.assertFalse(clientSeesFluid(drone), "a client still sees fluid aboard the emptied drone");
                         } finally {
                             removeDrones(level, pos);
                             level.setBlock(a, Blocks.AIR.defaultBlockState(), 3);
@@ -237,7 +250,13 @@ public final class HelperFluidFerryGameTests {
             try {
                 drone.setFluid(new FluidStack(Fluids.WATER, 1_234));
                 CompoundTag saved = drone.saveWithoutId(new CompoundTag());
+                helper.assertTrue(clientSeesFluid(drone), "a client sees no fluid aboard");
                 drone.setFluid(FluidStack.EMPTY);
+                helper.assertFalse(clientSeesFluid(drone), "a client sees fluid aboard an empty drone");
+                // As a restart or a chunk loaded again makes it: a new drone, read from the save, before its first tick.
+                HelperDrone again = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), level);
+                again.load(saved);
+                helper.assertTrue(clientSeesFluid(again), "a client sees no fluid aboard a drone just loaded with some");
                 drone.load(saved);
                 helper.assertTrue(drone.fluid().is(Fluids.WATER) && drone.fluid().getAmount() == 1_234, "saved and read: " + drone.fluid().getAmount());
                 ItemStack item = drone.toItem();
@@ -255,6 +274,7 @@ public final class HelperFluidFerryGameTests {
                 CompoundTag withGone = set.get(0).saveWithoutId(new CompoundTag());
                 withGone.put("fluid", gone.copy());
                 set.get(0).load(withGone);
+                helper.assertTrue(clientSeesFluid(set.get(0)), "a client sees no fluid aboard a drone whose fluid can't be read");
                 helper.assertTrue(set.get(0).fluid().isEmpty() && gone.equals(set.get(0).fluidTag()), "an unknown fluid read as " + set.get(0).fluidTag());
                 helper.assertTrue(gone.equals(set.get(0).saveWithoutId(new CompoundTag()).getCompound("fluid")), "an unknown fluid was not written back");
                 var onItem = set.get(0).toItem().get(ModDataComponents.HELPER_FLUID.get());
