@@ -161,9 +161,14 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised, Mach
         return charge() >= 1f;
     }
 
+    /** Whether it is raised and short of Shield Cells. */
+    public boolean wantsCells() {
+        return raised && cells < cellsNeeded();
+    }
+
     /** Puts one Shield Cell in, by hand. Whether it took it. */
     public boolean takeCell(ItemStack stack) {
-        if (!raised || cells >= cellsNeeded() || !stack.is(ModTags.SHIELD_CELLS)) {
+        if (!wantsCells() || !stack.is(ModTags.SHIELD_CELLS)) {
             return false;
         }
         cells++;
