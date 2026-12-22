@@ -6,9 +6,11 @@
 - The view and the hotbar slot stay as they were, except in a body that turns with weight (its player looks the way it points, as after a link).
 - `debug record` writes a `climb` line. `Links.Result` has five more outcomes, and climbing uses a dock's reach and most speed (`link.dockReach`, `link.dockMostSpeed`), no new config.
 - On a ship: the body left goes on with it wherever a field or its spin will hold a parked body, also when its player flew over the deck and so was held by nothing (`Holds.frameIfLeft`). Where nothing would hold it and the ship moves, the climb is refused and says why.
+- The body left stands where its player stood by the ship's pose now: a held player's own place is a tick of the deck's travel behind in between, and the body left was too.
 - A link on its way refuses a climb, issued parts fitted in the body entered are of the issue its player is on now, and a machine that salvages a wreck (a Deployer) leaves its dust in it.
 - Tests: `LeftDustTest`; `ClimbGameTests` (both ways round to the unit, each refusal, dust, a dock with dust, a saved name, an old save, a moving deck stood on and flown over, a deck whose field ends under the flyer, a link on its way, an issued Drone after a death, a machine at a wreck); the restart pairs `aClimbOutlivesACrash` and `aClimbCutOffBeforeItsSaveNeverHappened`, in CI's matrix.
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: 39 of 39 faults caught (36 in the unit tests and GameTests, 3 in the two restart pairs).
+- Known issues: each climb leaves one "gone" row on the shell list (`climb-in`).
 - Not seen in a client: no click or screen yet; `climb-in-hand` looks at both ways round.
 
 ## Decisions pending (for the owner)
@@ -21,4 +23,3 @@
 - (n1222z-q-climb-moving-ship) On a ship that moves, a climb out of a body that nothing there would hold (no gravity reaches it) is refused: "the vessel is moving, and no gravity here would hold the body you leave". Default taken: refused; on a ship at rest it goes through.
 - (n1222z-q-climb-issue) A starter Drone climbed back into after a death counts as the current starter body, so its own issued parts can be taken off and put back. Parts it carries from before the death still fit nothing. Default taken: that.
 - (n1222z-q-climb-deployer) A Create Deployer that salvages a wreck takes its items and leaves the dust left in it for a player. Default taken: left.
-- Left: each climb leaves one "gone" row on the shell list (known issue `climb-in`), and Y in the half of a body that came apart still says nothing: only the Titan comes apart, and it is being taken out.
