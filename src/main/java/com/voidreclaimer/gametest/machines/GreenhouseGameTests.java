@@ -58,6 +58,10 @@ public final class GreenhouseGameTests {
         return new FluidStack(Fluids.WATER, amount);
     }
 
+    private static String lines(GreenhouseBlockEntity greenhouse) {
+        return greenhouse.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+    }
+
     /**
      * In deep space's sun it makes its full rate from water, takes plain and Purified Water but not lava, keeps its tanks through a save,
      * makes nothing switched off, and a real Create pump draws its oxygen into a tank.
@@ -113,9 +117,23 @@ public final class GreenhouseGameTests {
                         toggle.set(false);
                         greenhouse.work(level);
                         int off = greenhouse.made();
+                        String offLines = lines(greenhouse);
                         toggle.set(true);
+                        helper.assertTrue(offLines.contains("Switched off in the settings") && !offLines.contains("Sunlight"), "switched off its goggles say " + offLines);
                         helper.assertTrue(off == 0, "switched off it made " + off + " mB");
                         helper.assertTrue(greenhouse.waterTank().getFluidAmount() == water, "switched off it used water");
+
+                        // A full oxygen tank stops it: its goggles say so instead of "0 mB of oxygen a second".
+                        FluidStack held = greenhouse.oxygenTank().getFluid().copy();
+                        greenhouse.work(level);
+                        String working = lines(greenhouse);
+                        helper.assertTrue(working.contains(rate + " mB of oxygen a second") && !working.contains("Stopped"), "at work its goggles say " + working);
+                        greenhouse.oxygenTank().setFluid(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), greenhouse.capacity()));
+                        greenhouse.work(level);
+                        String full = lines(greenhouse);
+                        helper.assertTrue(greenhouse.made() == 0 && full.contains("Stopped: its oxygen is full, pipe some out") && !full.contains("a second"),
+                                "full of oxygen its goggles say " + full);
+                        greenhouse.oxygenTank().setFluid(held);
 
                         level.setBlock(pipe, com.simibubi.create.AllBlocks.FLUID_PIPE.getDefaultState(), 3);
                         level.setBlock(tank, com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState(), 3);
