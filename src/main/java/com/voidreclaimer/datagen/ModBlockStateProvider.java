@@ -278,8 +278,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.TERRAFORMING_SPIRE.get(), spire);
         simpleBlockItem(ModBlocks.TERRAFORMING_SPIRE.get(), spire);
         simpleBlock(ModBlocks.SPIRE_COLUMN.get(), models().getBuilder("spire_column").texture("particle", modLoc("block/terraforming_spire")));
-        var thruster = models().cubeBottomTop("chemical_thruster", modLoc("block/chemical_thruster_side"),
-                modLoc("block/chemical_thruster_back"), modLoc("block/chemical_thruster_nozzle"));
+        var thruster = models().getExistingFile(modLoc("block/chemical_thruster"));
         directionalBlock(ModBlocks.CHEMICAL_THRUSTER.get(), thruster);
         simpleBlockItem(ModBlocks.CHEMICAL_THRUSTER.get(), thruster);
         var ion = models().cubeBottomTop("ion_thruster", modLoc("block/ion_thruster_side"),

@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 187 | 176 | 0 | 3 | 8 | 0 | 0 |
+| Blocks | 186 | 173 | 0 | 3 | 8 | 0 | 2 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (187)
+### Blocks (186)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -436,9 +436,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | placeholder | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
-| chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
-| chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |
-| chemical_thruster_nozzle | `block/chemical_thruster_nozzle.png` | 16x16 | no | placeholder | dark round thruster bell seen end on, an orange glow in its throat |  |
 | ion_thruster_side | `block/ion_thruster_side.png` | 16x16 | no | placeholder | slim andesite thruster casing with a violet coil band |  |
 | ion_thruster_back | `block/ion_thruster_back.png` | 16x16 | no | placeholder | andesite back plate with a cable socket |  |
 | ion_thruster_nozzle | `block/ion_thruster_nozzle.png` | 16x16 | no | placeholder | narrow ion nozzle seen end on with a violet glow |  |
@@ -488,6 +485,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
+| chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat. Nozzle +Y, back y 0; the bell ends at y 17 | Change the spec in tools/art/models/specs/block, not the picture. |
+| chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
 | wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | placeholder | one short thin dark crack, on a transparent background | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
 | wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | placeholder | a branching dark crack across the face, on a transparent background | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |

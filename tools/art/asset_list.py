@@ -1,7 +1,7 @@
 # Builds docs/art/assets.csv and docs/art/ASSETS.md (tools/art/assets_header.md + generated tables) from one list.
 # Run from anywhere: python3 tools/art/asset_list.py
 # 'art drop 1' status comes from the files changed by the art-drop commit 0df8a88; update the lists below when assets change.
-import csv, os, struct, subprocess, sys
+import csv, os, re, struct, subprocess, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 A = 'src/main/resources/assets/void_reclaimer'
@@ -429,9 +429,6 @@ for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'v
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
-    ('chemical_thruster_side', 'steel thruster casing with copper fuel lines'),
-    ('chemical_thruster_back', 'steel back plate with a fuel pipe inlet and four bolts'),
-    ('chemical_thruster_nozzle', 'dark round thruster bell seen end on, an orange glow in its throat'),
     ('ion_thruster_side', 'slim andesite thruster casing with a violet coil band'),
     ('ion_thruster_back', 'andesite back plate with a cable socket'),
     ('ion_thruster_nozzle', 'narrow ion nozzle seen end on with a violet glow'),
@@ -486,6 +483,17 @@ for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no',
           notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
           'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
+# Blocks of the model kit: one sheet a model and one plain square for its break dust, both painted by the block's spec.
+for spec in sorted(os.listdir('tools/art/models/specs/block')):
+    k = spec[:-3]
+    if k[0] == '_' or k == 'example':
+        continue
+    about = re.search(r'about: "([^"]*)"', open('tools/art/models/specs/block/' + spec).read()).group(1)
+    for name, d in ((k, about), (k + '_particle', 'the metal of the break dust of ' + k)):
+        rel = 'block/%s.png' % name
+        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.',
+            model=A + '/models/block/%s.json' % k)
+        rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
       notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
 for n, d in [(1, 'one short thin dark crack'), (2, 'a branching dark crack across the face'),
