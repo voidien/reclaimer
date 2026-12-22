@@ -423,6 +423,8 @@ public final class ShipPortalTravel {
             }
         }
         PortalCrewRecord.Crossing record = PortalCrew.crossing(ship, from, to, turns, crewRecord);
+        // Its super glue, item frames, armor stands and carts, which are entities in its plot: Sable would delete the glue and leave the others here.
+        List<com.voidreclaimer.ship.AboardEntities.Carried> carried = com.voidreclaimer.ship.AboardEntities.pickUp(from, ship, centreBlock);
         SubLevelContainer.getContainer(from).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         net.minecraft.world.level.block.Rotation rotation = StationMath.blockRotation(turns);
         for (int i = 0; i < blocks.size(); i++) {
@@ -449,6 +451,9 @@ public final class ShipPortalTravel {
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
         }
+        // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
+        com.voidreclaimer.ship.AboardEntities.setDown(to, carried,
+                arrived == null ? origin : arrived.getPlot().getCenterBlock().offset(origin.subtract(landing.get(0))), turns);
         // The crew, to their spots on the grid-aligned hull, each looking where it looked in the ship's frame; then the exact orientation and
         // the velocity, and the crew turned with the hull (turnCrew).
         Quaterniond setDown = ShipGate.setDown(orientation, turns);
