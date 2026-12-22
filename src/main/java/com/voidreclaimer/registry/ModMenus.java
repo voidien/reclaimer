@@ -46,5 +46,9 @@ public final class ModMenus {
     public static final Supplier<MenuType<com.voidreclaimer.blackhole.MatterExtractorMenu>> MATTER_EXTRACTOR = MENUS.register("matter_extractor",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.blackhole.MatterExtractorMenu::new));
 
+    /** A fitted Runner: its two filters and why its bot stands still. */
+    public static final Supplier<MenuType<com.voidreclaimer.body.runner.RunnerMenu>> RUNNER = MENUS.register("runner",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.body.runner.RunnerMenu::new));
+
     private ModMenus() {}
 }

@@ -128,7 +128,7 @@ public final class Docks {
         if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
             return new Gate(Links.Result.CORE_TOO_WEAK, whole, null);
         }
-        // A frame parked on a deck gives the two its place there, still parked, as a half does when a body joins up.
+        // A frame parked on a deck gives the two its place there, still parked.
         Hold hold = Holds.of(frame);
         Vec3 spot = null;
         if (hold != null && hold.big()) {
@@ -143,6 +143,11 @@ public final class Docks {
     /** {@code player}'s body docked into {@code frame}, as one body: what {@link #gate} weighs the core and the room by. */
     public static BodyView whole(ServerPlayer player, BodyHost frame) {
         return Bodies.preview(Bodies.data(frame).withDocked(Bodies.data(player)), player.registryAccess());
+    }
+
+    /** Whether {@code frame}'s chassis takes the body {@code player} flies as its core, whatever else the gate asks. */
+    public static boolean takes(net.minecraft.world.entity.player.Player player, BodyHost frame) {
+        return Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(frame).chassis()::takes).isPresent();
     }
 
     /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
@@ -175,6 +180,9 @@ public final class Docks {
                 .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy(),
                         parked.tether(), parked.effects().stream().map(effect -> (CompoundTag) effect).toList())));
         Bodies.store(player, docked);
+        // Dust left in the frame joins as its items do: what the reserve has room for now, the rest as room opens.
+        LeftDust.set(player, LeftDust.in(player).plus(parked.leftDust()));
+        LeftDust.pour(player, player);
         player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
@@ -283,19 +291,9 @@ public final class Docks {
         BodyData frameBody = whole.withDocked(null);
         BodyStats innerStats = Bodies.preview(inner, player.registryAccess()).stats();
         BodyStats frameStats = Bodies.preview(frameBody, player.registryAccess()).stats();
-        int open = innerStats.inventorySlots();
         Inventory inventory = player.getInventory();
-        ListTag all = new ListTag();
-        inventory.save(all);
-        ListTag left = new ListTag();
         List<Integer> leaving = new java.util.ArrayList<>();
-        for (Tag entry : all) {
-            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
-            if (slot >= open && slot < MAIN) {
-                left.add(entry.copy());
-                leaving.add(slot);
-            }
-        }
+        ListTag left = beyond(player, innerStats.inventorySlots(), leaving);
         float frameEnergy = Math.min(dock.map(LinkState.Dock::frameEnergy).orElse(0f), frameStats.energyCapacity());
         // The frame's own tether and effects, set aside at the dock (L76); a dock from before they were kept has none.
         ListTag frameEffects = new ListTag();
@@ -314,7 +312,7 @@ public final class Docks {
         long epoch = dock.isPresent() ? Math.max(dock.get().epoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1 : Links.FIRST_EPOCH;
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
         LinkState.Place here = Links.place(player);
-        LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
+        LinkState.Place at = Links.inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), Links.standsAt(player), heading.yaw(), heading.pitch()));
         // The row keeps its place on the list, so the frame keeps its picker number.
         player.setData(ModAttachments.LINK, state.withoutInnermostDock().withOutbox(new LinkState.Outbox(id, epoch, tag, at, false))
                 .withKnown(new LinkState.KnownShell(id, epoch, at, wrecked, false).withRelays(RangeModule.carries(frame))));
@@ -331,9 +329,9 @@ public final class Docks {
                 Links.salvaged(host);
             } else {
                 parkInTheirPlace(player, host);
-                // One not parked there (held as one box, as a Mech is, or with no room to park) goes on with the deck, for the rule to take at rest.
+                // One not parked there (held as one box, as a Mech is, or with no room to park) is held where the two stood, at once.
                 if (Holds.of(host) == null) {
-                    Links.movesWithItsShip(host, heldOn);
+                    Links.standAsItWas(host, heldOn);
                 }
             }
         }, () -> Outboxes.lookAgain(id));
@@ -355,7 +353,24 @@ public final class Docks {
         }
         Links.saveNow(player.server);
         Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
+        // A docked body that is gone is no better to go on in than its frame was.
+        GoneBodies.goOn(player);
         return true;
+    }
+
+    /** What {@code player} carries in the inventory rows past the first {@code open} slots, as saved, with those slots added to {@code leaving}. */
+    static ListTag beyond(ServerPlayer player, int open, List<Integer> leaving) {
+        ListTag all = new ListTag();
+        player.getInventory().save(all);
+        ListTag left = new ListTag();
+        for (Tag entry : all) {
+            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
+            if (slot >= open && slot < MAIN) {
+                left.add(entry.copy());
+                leaving.add(slot);
+            }
+        }
+        return left;
     }
 
     /**
@@ -363,8 +378,8 @@ public final class Docks {
      * issue L76): the same frame and face, pointing the same way in it, going on over the deck as the two went. Before, it was put back free:
      * it stood still in the world while a moving deck went on, and the hold rule took it a tick later at the deck's own speed backwards, so
      * it slid. Before the player wears the docked body, whose hold this is. A frame held as one box (a Mech) is never parked; and where the
-     * frame would not fit there, or an addon's hold listener refuses it or throws, it is put back free still, at the ship's speed there
-     * ({@code Links.movesWithItsShip}).
+     * frame would not fit there, or an addon's hold listener refuses it or throws, it goes on as one held as one box does
+     * ({@code Links.standAsItWas}): held on that face, or free at the ship's speed there, clear of its hull.
      */
     private static void parkInTheirPlace(ServerPlayer player, BodyHost frame) {
         Vec3 spot = Holds.parkSpotFor(player, Bodies.view(frame));

@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * the name defaults to {@code body.<ns>.size.<path>}.
  *
  * @param scale value of the vanilla {@code generic.scale} attribute for bodies of this class
- * @param rank  ordering for "at least this size" checks (modules with a minimum size); built-ins 0, 1, 2
+ * @param rank  ordering for "at least this size" checks (modules with a minimum size); built-ins 0 (the Drone), 1 (the Diver), 2 (the Mech) and 3 (the Colossus)
  * @param speedFactor multiplies the top speed of the body's best thruster, so a big body covers ground to match its size
  * @param maxSpeed    the most any body of this class can reach, in blocks a second, however good its thrusters
  * @param parksAboard a body of this class with hit boxes of its own, its thrusters switched off in a plane gravity field it fits whole
@@ -21,7 +21,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param stepHeight  how high a body of this class steps up as it walks, in blocks (the vanilla {@code generic.step_height}); empty keeps
  *                    the body's own (0.6, as a player's), since {@code generic.scale} does not scale a step
  * @param walkPace    times the body's walking speed (the vanilla {@code generic.movement_speed}), on the ground and on a deck: a body
- *                    many blocks tall would otherwise walk at a player's pace, which {@code generic.scale} does not change either
+ *                    many blocks tall would otherwise walk at a player's pace, which {@code generic.scale} does not change either. A rig's
+ *                    {@code walk} and {@code run} are made for one speed, so a change here needs them made again
  * @param tractorMostMass the heaviest vessel a Tractor Beam on a body of this class drags; empty takes the nearest smaller class's that
  *                    sets one, then the config {@code tractorMostMass} ({@code ship/TractorBeam.mostMass})
  * @param turnsWithWeight whether a body of this class swings round slowly, the slower the heavier it is, rather than facing where its
@@ -87,6 +88,11 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
     /** The same size, walking with a step of {@code step} blocks at {@code pace} times the walking speed. */
     public SizeClass walking(double step, double pace) {
         return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace, tractorMostMass, turnsWithWeight);
+    }
+
+    /** The same size, walking with the body's own step at {@code pace} times the walking speed. */
+    public SizeClass pacing(double pace) {
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, pace, tractorMostMass, turnsWithWeight);
     }
 
     /** The same size, whose Tractor Beam drags vessels up to {@code mass}. */

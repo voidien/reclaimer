@@ -62,12 +62,12 @@ public final class UtilityModuleGameTests {
     public static void onlyABodyThatShowsTrimWearsIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 8.5);
         ItemStack[] trims = {new ItemStack(ModItems.BRASS_TRIM.get()), new ItemStack(ModItems.COGWHEEL_CROWN.get())};
-        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.MECH)) {
+        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.DIVER, BuiltinBodies.MECH)) {
             TestBodies.wear(helper, player, key);
             BodyView view = Bodies.view(player);
             List<BodyData.Mount> mounts = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).toList();
             helper.assertTrue(!mounts.isEmpty(), key.location() + " has no cosmetic mount to try");
-            BodyRules.Check expected = key.equals(BuiltinBodies.MECH) ? BodyRules.Check.OK : BodyRules.Check.NO_TRIM;
+            BodyRules.Check expected = key.equals(BuiltinBodies.MECH) || key.equals(BuiltinBodies.DIVER) ? BodyRules.Check.OK : BodyRules.Check.NO_TRIM;
             for (BodyData.Mount mount : mounts) {
                 for (ItemStack trim : trims) {
                     var check = BodyRules.canInstallModule(view, mount, trim);
@@ -117,8 +117,40 @@ public final class UtilityModuleGameTests {
                 }
             }
         }
-        helper.assertTrue(places >= 2, "only " + places + " places read: no whole-model body takes trim?");
+        helper.assertTrue(places >= 6, "only " + places + " places read: no whole-model body takes trim?");
         TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
+     * Every module a Drone or a Mech carries has a place on each of its looks, so none goes missing when a better core changes what it is
+     * drawn as. Their core is the light in their own chest, so it alone has none.
+     */
+    @GameTest(template = "empty")
+    public static void everyModuleOfTheDroneAndTheMechHasAPlaceOnBothTheirLooks(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 300, 40.5);
+        java.util.Set<String> missing = new java.util.TreeSet<>();
+        for (var body : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH)) {
+            String own = body.location().getPath();
+            Bodies.store(player, Bodies.preset(body));
+            BodyView view = Bodies.view(player);
+            List<String> rigs = new java.util.ArrayList<>(List.of(own));
+            asset("body_rigs/" + own + ".json").getAsJsonArray("looks").forEach(look -> rigs.add(look.getAsJsonObject().get("rig").getAsString().split(":")[1]));
+            helper.assertTrue(rigs.size() == 2, "the " + own + " has " + rigs + " for looks");
+            for (BodyData.Mount mount : view.mounts()) {
+                boolean core = mount.socket().equals(view.data().coreSocket());
+                String name = (core ? "" : mount.socket() + "__") + "mount_" + mount.kind().getSerializedName() + "_" + (mount.index() + 1);
+                for (String rig : rigs) {
+                    if (mount.kind() != ModuleKind.CORE && !asset("body_rigs/" + rig + ".json").getAsJsonObject("mounts").has(name)) {
+                        missing.add(rig + " " + name);
+                    }
+                }
+            }
+            int least = body == BuiltinBodies.DRONE ? 11 : 14;
+            helper.assertTrue(view.mounts().size() >= least, "the " + own + " offers " + view.mounts().size() + " mounts");
+        }
+        TestPlayers.remove(player);
+        helper.assertTrue(missing.isEmpty(), "modules with no place on the model: " + missing);
         helper.succeed();
     }
 

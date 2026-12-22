@@ -174,7 +174,9 @@ class BodyStatsTest {
         assertEquals(7, drone.sockets().size());
         assertEquals(16, mech.sockets().size(), "15 + the optional back socket");
         assertEquals(31, freighter.sockets().size());
-        for (Chassis chassis : List.of(drone, mech, freighter)) {
+        Chassis diver = BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER);
+        assertEquals(9, diver.sockets().size(), "8 + the hatch for a pack");
+        for (Chassis chassis : List.of(drone, diver, mech, freighter)) {
             Set<String> ids = chassis.sockets().stream().map(Socket::id).collect(Collectors.toSet());
             assertEquals(chassis.sockets().size(), ids.size(), "socket ids unique");
             assertTrue(chassis.socket(chassis.coreSocket()).required(), "core socket required");
@@ -187,6 +189,10 @@ class BodyStatsTest {
         assertTrue(freighter.socket("hardpoint_1").accepts(BuiltinBodies.HAND));
         assertTrue(mech.socket("back").accepts(BuiltinBodies.ROTOR_ARM));
         assertFalse(mech.socket("left_hand").accepts(BuiltinBodies.ROTOR_ARM));
+        for (Socket socket : diver.sockets()) {
+            assertTrue(List.of(drone, mech, freighter).stream().flatMap(other -> other.sockets().stream()).noneMatch(other -> socket.accepts().stream().anyMatch(other::accepts)),
+                    "the Diver shares its " + socket.id() + " with another body");
+        }
     }
 
     @Test
@@ -280,10 +286,22 @@ class BodyStatsTest {
 
     @Test
     void theSizeClassesGiveTheOwnersSpeedsOnAMarkOneThruster() {
-        Map.of(BuiltinBodies.DRONE_SIZE, 10.0, BuiltinBodies.MECH_SIZE, 14.0, BuiltinBodies.COLOSSUS_SIZE, 20.0).forEach((key, wanted) ->
+        Map.of(BuiltinBodies.DRONE_SIZE, 10.0, BuiltinBodies.DIVER_SIZE, 12.0, BuiltinBodies.MECH_SIZE, 14.0, BuiltinBodies.COLOSSUS_SIZE, 20.0).forEach((key, wanted) ->
                 assertEquals(wanted, markOneSpeed(BuiltinBodies.SIZE_CLASSES.get(key)), 1e-6, key.location().toString()));
         Map.of(TestBigBodies.LEVIATHAN, 20.0, TestBigBodies.FREIGHTER, 30.0, TestBigBodies.SKIFF, 40.0).forEach((body, wanted) ->
                 assertEquals(wanted, markOneSpeed(body.size), 1e-6, body.chassis.sizeClass().location().toString()));
+    }
+
+    /** The sizes in order, so a module made for one fits it and the bigger ones. The Diver came in below the Mech (2026-12-22) and the others moved up. */
+    @Test
+    void theSizesStandInOrderAndTheDiverIsBelowTheMech() {
+        assertEquals(List.of(0, 1, 2, 3), java.util.stream.Stream.of(BuiltinBodies.DRONE_SIZE, BuiltinBodies.DIVER_SIZE, BuiltinBodies.MECH_SIZE, BuiltinBodies.COLOSSUS_SIZE)
+                .map(key -> BuiltinBodies.SIZE_CLASSES.get(key).rank()).toList());
+        SizeClass diver = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.DIVER_SIZE);
+        assertEquals(1.2, 1.8 * diver.scale(), 0.05, "about 1.2 blocks tall");
+        assertTrue(1.5 * diver.scale() > 1.0, "crouching it fits the one-block crawlspaces that are the Drone's alone");
+        assertFalse(diver.heavy(), "it turns at once, as the Drone and the Mech do");
+        assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER).walks());
     }
 
     private static double markOneSpeed(SizeClass size) {

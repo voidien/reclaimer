@@ -1365,7 +1365,8 @@ public final class StationGameTests {
     /**
      * The Fabricator's links through the clamp (the owner's answer of 2026-11-14, Fabricator Step 3): a docked vessel's blocks join the
      * station, so its chest and its Dust Tank are aboard the station and count for a Fabricator there, as every container aboard does
-     * ({@code fabricator/StorageLinks}, {@code DustLinks}); let go, the vessel takes them with it and they count no more.
+     * ({@code fabricator/StorageLinks}, {@code DustLinks}), in the tick it docks though the station was looked through just before; let go, the
+     * vessel takes them with it and they count no more.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aDockedVesselsStorageCountsForTheStationsFabricator(GameTestHelper helper) {
@@ -1408,7 +1409,10 @@ public final class StationGameTests {
                     helper.runAfterDelay(5, () -> {
                         var clamp = clampOf(space, "Docked storage");
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        String still = reach(space, "Docked storage");
+                        helper.assertTrue("diamond false, dust false".equals(still), "just before docking the station's Fabricator reached " + still);
                         helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        String atOnce = reach(space, "Docked storage");
                         // Past the 20 ticks the storage aboard a ship is remembered for.
                         helper.runAfterDelay(25, () -> {
                             String docked = reach(space, "Docked storage");
@@ -1419,6 +1423,7 @@ public final class StationGameTests {
                                 String released = reach(space, "Docked storage");
                                 remove(server, space, pos, "Docked storage");
                                 remove(server, space, pos, visitorName);
+                                helper.assertTrue("diamond true, dust true".equals(atOnce), "in the tick the vessel docked the station's Fabricator reached " + atOnce);
                                 helper.assertTrue("diamond true, dust true".equals(docked), "with the vessel docked the station's Fabricator reached " + docked);
                                 helper.assertTrue("diamond false, dust false".equals(released), "with the vessel let go the station's Fabricator reached " + released);
                                 helper.succeed();
@@ -1438,7 +1443,143 @@ public final class StationGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void whatIsPutAwayStaysOnItsOwnSideOfTheClamp(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_617_000, 200, 3_000);
-        String station = "Put order dock";
+        withADockedChest(helper, pos, "Put order dock", () -> {}, StationGameTests::putAcrossAClamp);
+    }
+
+    /**
+     * A docked vessel's Storage Label steers what goes into its own hold and nothing at the station: a new item still goes into the station's
+     * chest, which has no label, and aboard the vessel an item with no place is refused (the owner's answer of 2026-12-21).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aDockedVesselsLabelDoesNotSteerTheStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_690_000, 200, 3_000);
+        withADockedChest(helper, pos, "Label dock", () -> {
+            labelFor(TestPlayers.deepSpace(helper), pos.south(7), net.minecraft.core.Direction.SOUTH, net.minecraft.world.item.Items.IRON_INGOT);
+        }, StationGameTests::putBesideADockedLabel);
+    }
+
+    /**
+     * With a label at the station, what an undo gives back there goes into the station's own chests, the ones with no label and other things in
+     * them too, before a docked vessel's: not into the visitor's for holding the item already, and not for being empty.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatAnUndoGivesBackStaysOnItsOwnSideOfTheClamp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_703_000, 200, 3_000);
+        withADockedChest(helper, pos, "Undo dock", () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(pos.east(), Blocks.CHEST.defaultBlockState(), 3);
+            labelFor(space, pos.east().above(), net.minecraft.core.Direction.UP, net.minecraft.world.item.Items.IRON_INGOT);
+        }, StationGameTests::undoBesideADockedChest);
+    }
+
+    /** A Storage Label for {@code item} at {@code at}, facing {@code facing}, on the block behind it. */
+    private static void labelFor(ServerLevel space, BlockPos at, net.minecraft.core.Direction facing, net.minecraft.world.item.Item item) {
+        space.setBlock(at, com.voidreclaimer.registry.ModBlocks.STORAGE_LABEL.get().defaultBlockState()
+                .setValue(com.voidreclaimer.fabricator.StorageLabelBlock.FACING, facing), 3);
+        ((com.voidreclaimer.fabricator.StorageLabelBlockEntity) space.getBlockEntity(at)).setPlain(new net.minecraft.world.item.ItemStack(item));
+    }
+
+    /** What went wrong as diamonds and emeralds were given back at the named station, which has a label for iron, or an empty text. */
+    private static String undoBesideADockedChest(ServerLevel space, String station) {
+        BlockPos home = coreOf(space, station).getBlockPos();
+        BlockPos hold = clampOf(space, station).dockedBlocks().stream().filter(at -> space.getBlockState(at).is(Blocks.CHEST)).findFirst().orElse(null);
+        if (hold == null) {
+            return "the docked vessel's chest is not aboard";
+        }
+        var chest = (net.minecraft.world.Container) space.getBlockEntity(hold);
+        var diamond = net.minecraft.world.item.Items.DIAMOND;
+        var emerald = net.minecraft.world.item.Items.EMERALD;
+        java.util.function.Function<net.minecraft.world.item.Item, Integer> back = item -> {
+            int[] left = {0};
+            com.voidreclaimer.fabricator.StorageLinks.putBack(space, home, List.of(new net.minecraft.world.item.ItemStack(item, 5)), rest -> left[0] += rest.getCount());
+            return left[0];
+        };
+        // The station's unlabelled chest is not empty, so only the last resort of an undo takes the item there.
+        int stone = com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 5)).getCount();
+        int refused = com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(emerald, 5)).getCount();
+        if (stone != 0 || refused != 5) {
+            return "the station's label does not steer it: left " + stone + " of 5 cobblestone (want 0) and " + refused + " of 5 emeralds (want 5)";
+        }
+        int diamonds = back.apply(diamond), held = chest.countItem(diamond);
+        chest.clearContent();
+        int emeralds = back.apply(emerald), taken = chest.countItem(emerald);
+        return diamonds + emeralds + taken == 0 && held == 1 ? "" : "given back at the station: left " + diamonds + " diamonds and " + emeralds + " emeralds, the vessel's chest had "
+                + held + " diamonds (want its own 1) and, once empty, took " + taken + " emeralds (want 0)";
+    }
+
+    /** One docked vessel's label does not make another docked vessel strict: with the station full, the one without a label takes what is left. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aDockedVesselsLabelDoesNotSteerAnotherVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_704_000, 200, 3_000);
+        withADockedChest(helper, pos, "Two dock", true, () -> labelFor(TestPlayers.deepSpace(helper), pos.south(7), net.minecraft.core.Direction.SOUTH,
+                net.minecraft.world.item.Items.IRON_INGOT), (space, station) -> {
+            BlockPos home = coreOf(space, station).getBlockPos();
+            List<net.minecraft.world.Container> chests = clampsOf(space, station).stream().flatMap(clamp -> clamp.dockedBlocks().stream())
+                    .filter(at -> space.getBlockState(at).is(Blocks.CHEST)).distinct().map(at -> (net.minecraft.world.Container) space.getBlockEntity(at)).toList();
+            var labelled = chests.stream().filter(chest -> chest.countItem(net.minecraft.world.item.Items.DIAMOND) == 1).findFirst().orElse(null);
+            var plain = chests.stream().filter(chest -> chest.countItem(net.minecraft.world.item.Items.GOLD_INGOT) == 1).findFirst().orElse(null);
+            if (chests.size() != 2 || labelled == null || plain == null) {
+                return "want two docked vessels' chests, one with a diamond and one with gold: " + chests.size() + " there";
+            }
+            var stone = net.minecraft.world.item.Items.COBBLESTONE;
+            int left = 0;
+            for (int stacks = 0; stacks < StationAnchorBlockEntity.CHEST_LIMIT + 2; stacks++) {
+                left += com.voidreclaimer.fabricator.StorageLinks.put(space, home, new net.minecraft.world.item.ItemStack(stone, 64)).getCount();
+            }
+            return labelled.countItem(stone) == 0 && plain.countItem(stone) > 0 ? "" : "with the station full, the labelled vessel holds " + labelled.countItem(stone)
+                    + " cobblestone (want 0) and the other " + plain.countItem(stone) + " (want some), left " + left;
+        });
+    }
+
+    /** Every Docking Clamp aboard the station named {@code name}. */
+    private static List<com.voidreclaimer.station.DockingClampBlockEntity> clampsOf(ServerLevel space, String name) {
+        List<com.voidreclaimer.station.DockingClampBlockEntity> clamps = new java.util.ArrayList<>();
+        var ship = shipNamed(space, name);
+        if (ship != null) {
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(p) instanceof com.voidreclaimer.station.DockingClampBlockEntity clamp) {
+                    clamps.add(clamp);
+                }
+            }
+        }
+        return clamps;
+    }
+
+    /** What went wrong as items were put away at the named station and aboard the vessel docked to it, whose chest is labelled for iron, or an empty text. */
+    private static String putBesideADockedLabel(ServerLevel space, String station) {
+        BlockPos home = coreOf(space, station).getBlockPos();
+        BlockPos hold = clampOf(space, station).dockedBlocks().stream().filter(at -> space.getBlockState(at).is(Blocks.CHEST)).findFirst().orElse(null);
+        if (hold == null) {
+            return "the docked vessel's chest is not aboard";
+        }
+        var chest = (net.minecraft.world.Container) space.getBlockEntity(hold);
+        var iron = net.minecraft.world.item.Items.IRON_INGOT;
+        var gold = net.minecraft.world.item.Items.GOLD_INGOT;
+        java.util.function.BiFunction<BlockPos, net.minecraft.world.item.Item, Integer> left =
+                (at, item) -> com.voidreclaimer.fabricator.StorageLinks.put(space, at, new net.minecraft.world.item.ItemStack(item, 5)).getCount();
+        // The station's chest is not empty when the gold comes: an empty one would take it under a label too.
+        int stone = left.apply(home, net.minecraft.world.item.Items.COBBLESTONE);
+        int goldLeft = left.apply(home, gold), ironLeft = left.apply(home, iron);
+        if (stone + goldLeft + ironLeft != 0 || chest.countItem(gold) + chest.countItem(iron) != 0) {
+            return "put away at the station: left " + goldLeft + " gold and " + ironLeft + " iron, the vessel's chest holds " + chest.countItem(gold) + " and "
+                    + chest.countItem(iron) + " (want all of it in the station's)";
+        }
+        int aboard = left.apply(hold, iron), emeralds = left.apply(hold, net.minecraft.world.item.Items.EMERALD);
+        return aboard == 0 && chest.countItem(iron) == 5 && emeralds == 5 ? "" : "put away aboard the vessel: its chest holds " + chest.countItem(iron) + " of 5 iron, left "
+                + emeralds + " of 5 emeralds (want all, as no label and no chest takes them)";
+    }
+
+    /**
+     * A station at {@code pos} with a vessel docked to it that carries a chest with a diamond in it, and what {@code onVessel} set beside it;
+     * then {@code wrong} says what is wrong there, an empty text for nothing.
+     */
+    private static void withADockedChest(GameTestHelper helper, BlockPos pos, String station, Runnable onVessel, java.util.function.BiFunction<ServerLevel, String, String> wrong) {
+        withADockedChest(helper, pos, station, false, onVessel, wrong);
+    }
+
+    /** With {@code second}, another vessel is docked above, on a clamp of its own, with one gold ingot in its chest. */
+    private static void withADockedChest(GameTestHelper helper, BlockPos pos, String station, boolean second, Runnable onVessel,
+                                         java.util.function.BiFunction<ServerLevel, String, String> wrong) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -1448,9 +1589,23 @@ public final class StationGameTests {
             command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
             command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " minecraft:chest");
             ((net.minecraft.world.Container) space.getBlockEntity(pos.south(6))).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            onVessel.run();
             command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            BlockPos above = pos.offset(1, 4, 1);
+            if (second) {
+                space.setBlock(above, Blocks.STONE.defaultBlockState(), 3);
+                space.setBlock(above.above(), Blocks.CHEST.defaultBlockState(), 3);
+                ((net.minecraft.world.Container) space.getBlockEntity(above.above())).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));
+                command(server, space, pos, "sable assemble connected " + above.getX() + " " + above.getY() + " " + above.getZ());
+            }
             helper.runAfterDelay(2, () -> {
                 AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                if (second) {
+                    AeronauticsGameTests.nameShip(server, space, above);
+                    space.setBlock(above.below(4), Blocks.STONE.defaultBlockState(), 3);
+                    space.setBlock(above.below(3), com.voidreclaimer.registry.ModBlocks.DOCKING_CLAMP.get().defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP), 3);
+                }
                 command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
@@ -1462,15 +1617,23 @@ public final class StationGameTests {
                     helper.assertTrue(visitor != null, "no visitor ship");
                     dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor).teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
                             new Quaterniond(visitor.logicalPose().orientation()));
+                    if (second) {
+                        var other = shipNamed(space, "vr_test_" + above.getX());
+                        helper.assertTrue(other != null, "no second visitor ship");
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(other).teleport(new Vector3d(other.logicalPose().position()).add(0, -1.9, 0),
+                                new Quaterniond(other.logicalPose().orientation()));
+                    }
                     helper.runAfterDelay(5, () -> {
-                        var docking = clampOf(space, station);
-                        helper.assertTrue(docking != null && docking.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED,
-                                "the clamp did not dock: " + (docking == null ? "no clamp" : docking.status()));
+                        for (int clamp = 0; clamp < (second ? 2 : 1); clamp++) {
+                            var docking = clampsOf(space, station).stream().filter(at -> !at.isDocked()).findFirst().orElse(null);
+                            helper.assertTrue(docking != null && docking.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED,
+                                    "clamp " + clamp + " did not dock: " + (docking == null ? "no clamp" : docking.status()));
+                        }
                         // Past the 20 ticks the storage aboard a ship is remembered for.
                         helper.runAfterDelay(25, () -> {
-                            String wrong = putAcrossAClamp(space, station);
+                            String said = wrong.apply(space, station);
                             remove(server, space, pos, station);
-                            helper.assertTrue(wrong.isEmpty(), wrong);
+                            helper.assertTrue(said.isEmpty(), said);
                             helper.succeed();
                         });
                     });

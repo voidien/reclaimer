@@ -1,0 +1,147 @@
+{
+  "model": "void_reclaimer:geo/entity/diver_mk1.geo.json",
+  "texture": "void_reclaimer:textures/entity/diver_mk1.png",
+  "paint": "void_reclaimer:textures/entity/diver_mk1_paint.png",
+  "animations": "void_reclaimer:animations/entity/diver_mk1.animation.json",
+  "animation_prefix": "animation.void_reclaimer.diver_mk1.",
+  "looks": [
+    {
+      "min_core_tier": 2,
+      "rig": "void_reclaimer:diver_mk2"
+    }
+  ],
+  "grounded": true,
+  "yaw": 180,
+  "sockets": {
+    "helmet": [
+      "mount_crown"
+    ],
+    "left_arm": [
+      "arm_l"
+    ],
+    "right_arm": [
+      "arm_r"
+    ],
+    "left_leg": [
+      "thigh_l"
+    ],
+    "right_leg": [
+      "thigh_r"
+    ],
+    "left_tank": [
+      "tank_l"
+    ],
+    "right_tank": [
+      "tank_r"
+    ],
+    "pack": [
+      "pack"
+    ]
+  },
+  "socket_parts": {
+    "helmet": [
+      "helm"
+    ]
+  },
+  "when_empty": {
+    "pack": [
+      "wheel",
+      "line0"
+    ]
+  },
+  "section_places": {
+    "pack": {
+      "bone": "pack",
+      "offset": [0, -1.459, -0.182],
+      "yaw": 180,
+      "scale": 0.912
+    }
+  },
+  "mounts": {
+    "mount_core_1": {
+      "bone": "core",
+      "offset": [0, -1.824, 0],
+      "yaw": 0,
+      "scale": 0.866
+    },
+    "mount_cosmetic_1": {
+      "bone": "mount_buckle",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.656
+    },
+    "helmet__mount_sensor_1": {
+      "bone": "helm",
+      "offset": [-0.729, 9.847, 0.547],
+      "yaw": 12,
+      "scale": 0.729
+    },
+    "left_tank__mount_storage_1": {
+      "bone": "tank_l",
+      "offset": [-1.049, -6.838, -2.279],
+      "yaw": 180,
+      "scale": 1.596
+    },
+    "left_tank__mount_thruster_1": {
+      "bone": "mount_thruster_l",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.094
+    },
+    "left_arm__mount_tool_1": {
+      "bone": "mount_pincer",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.185
+    },
+    "right_tank__mount_storage_1": {
+      "bone": "tank_r",
+      "offset": [1.049, -5.379, -2.279],
+      "yaw": 180,
+      "scale": 1.231
+    },
+    "right_tank__mount_thruster_1": {
+      "bone": "mount_thruster_r",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.912
+    },
+    "right_arm__mount_tool_1": {
+      "bone": "hand_r",
+      "offset": [0, -3.1, 3.1],
+      "yaw": 0,
+      "scale": 1.504
+    },
+    "mount_cosmetic_1/void_reclaimer:cogwheel_crown": {
+      "bone": "mount_crown",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 2.279
+    },
+    "mount_cosmetic_1/void_reclaimer:brass_trim": {
+      "bone": "mount_trim",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1,
+      "part": "brass_trim_diver"
+    }
+  },
+  "layers": {
+    "tool_arms": {
+      "module_work": "swing_tool_arms"
+    }
+  },
+  "poses": {
+    "idle": "idle",
+    "idle_long": "idle_long",
+    "thrust": "thrust",
+    "brake": "brake",
+    "low_power": "low_power",
+    "back": "back",
+    "strafe_left": "strafe_left",
+    "strafe_right": "strafe_right",
+    "walk": "walk",
+    "run": "run",
+    "seated": "seated"
+  }
+}

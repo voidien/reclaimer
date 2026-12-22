@@ -141,17 +141,17 @@ class RecipeRowsTest {
         assertEquals("Sensor mount: empty. Its modules listed. Part 2 of 5",
                 english(RecipeRows.mount(1, 5, Component.literal("Sensor"), null, true)));
         assertEquals("Install Basic Hips. Part 3 of 5", english(RecipeRows.install(2, 5, Component.literal("Basic Hips"), null)));
-        assertEquals("Titan Hips. Too heavy for this frame. Part 4 of 5",
-                english(RecipeRows.install(3, 5, Component.literal("Titan Hips"), Component.literal("Too heavy for this frame"))));
+        assertEquals("Colossus Hips. Too heavy for this frame. Part 4 of 5",
+                english(RecipeRows.install(3, 5, Component.literal("Colossus Hips"), Component.literal("Too heavy for this frame"))));
         assertEquals("Queue Dust Sensor in the Replicator. Part 5 of 5", english(RecipeRows.queue(4, 5, Component.literal("Dust Sensor"))));
     }
 
     /** A kit is drawn as its first part, so the tooltip's last line names the kit and counts its parts; one part needs no name. */
     @Test
     void aKitInTheQueueRowIsNamedAsAKit() {
-        assertEquals("Click to queue in the Replicator", english(RecipeRows.queueHint(Component.literal("Frigate Keel"), 1)));
-        assertEquals("Click to queue the Frigate Core Kit: 3 parts", english(RecipeRows.queueHint(Component.literal("Frigate Core Kit"), 3)));
-        assertEquals("Queue Frigate Core Kit in the Replicator. Part 2 of 8", english(RecipeRows.queue(1, 8, Component.literal("Frigate Core Kit"))));
+        assertEquals("Click to queue in the Replicator", english(RecipeRows.queueHint(Component.literal("Colossus Torso"), 1)));
+        assertEquals("Click to queue the Colossus Core Kit: 3 parts", english(RecipeRows.queueHint(Component.literal("Colossus Core Kit"), 3)));
+        assertEquals("Queue Colossus Core Kit in the Replicator. Part 2 of 8", english(RecipeRows.queue(1, 8, Component.literal("Colossus Core Kit"))));
     }
 
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */

@@ -35,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The HUD Link (docs/design/ui.md, "HUD Link"): fitted, it rides on the core as a component and the body counts it; swapping the core moves
- * it, a Titan's either core counts, taking it off gives it back, a saved core keeps it, a core broken down hands it back, and its recipe opens
+ * it, either core of a body with two counts, taking it off gives it back, a saved core keeps it, a core broken down hands it back, and its recipe opens
  * at First Dust. The HUD Link Mk II ("HUD Link Mk II and AR"): fitted over a Mk I it swaps and gives the Mk I back, the HUD counts it, it
  * alone draws AR, and its recipe opens at Expansion and takes a Mk I.
  */
@@ -43,8 +43,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class HudLinkGameTests {
     private static final BodyData.Mount HULL_CORE = new BodyData.Mount("hull", ModuleKind.CORE, 0);
-    private static final BodyData.Mount SAUCER_CORE = new BodyData.Mount("saucer", ModuleKind.CORE, 0);
-    private static final BodyData.Mount NECK_CORE = new BodyData.Mount("neck", ModuleKind.CORE, 0);
+    private static final BodyData.Mount SECOND_CORE = new BodyData.Mount("hull", ModuleKind.CORE, 1);
 
     private HudLinkGameTests() {}
 
@@ -94,7 +93,7 @@ public final class HudLinkGameTests {
 
     /**
      * A core swapped for another hands its Link on, and the old core leaves without it; a new core that brings its own Link keeps it and the
-     * old core keeps its own; a new frame (the Mech torso) keeps the Link on the core that rides into it. Never a Link made or lost.
+     * old core keeps its own; a new core section keeps the Link on the core that stays on it. Never a Link made or lost.
      */
     @GameTest(template = "empty")
     public static void aCoreSwapMovesTheLinkToTheNewCore(GameTestHelper helper) {
@@ -116,11 +115,11 @@ public final class HudLinkGameTests {
             helper.assertTrue(HudLink.carries(player.getInventory().items.get(2)), "the core that left lost its own Link");
             helper.assertTrue(links(player) == 2, "two Links became " + links(player));
 
-            // The Mech step: a new core section, and the core with its Link rides into the new frame.
-            player.getInventory().items.set(3, new ItemStack(ModItems.MECH_TORSO.get()));
-            helper.assertTrue(Bodies.installSection(player, "hull", 3) == BodyRules.Check.OK, "the Mech torso was refused");
-            helper.assertTrue(HudLinks.fitted(player), "the Mech lost the Link");
-            helper.assertTrue(links(player) == 2, "after the Mech step there are " + links(player) + " Links");
+            // A new core section: the core with its Link stays on it.
+            player.getInventory().items.set(3, new ItemStack(ModItems.DRONE_HULL.get()));
+            helper.assertTrue(Bodies.installSection(player, "hull", 3) == BodyRules.Check.OK, "the new hull was refused");
+            helper.assertTrue(HudLinks.fitted(player), "the core lost the Link under a new hull");
+            helper.assertTrue(links(player) == 2, "with the new hull there are " + links(player) + " Links");
 
             // The debug command's swap hands it on too.
             var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
@@ -134,24 +133,24 @@ public final class HudLinkGameTests {
         }
     }
 
-    /** A Titan counts a Link on either core, and swapping the core that carries it moves it to the new core in the same mount. */
+    /** A body with two cores (a datapack's section can have two mounts) counts a Link on either, and swapping the core that carries it moves it to the new core in the same mount. */
     @GameTest(template = "empty")
-    public static void eitherCoreOfATitanCounts(GameTestHelper helper) {
+    public static void eitherOfTwoCoresCounts(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_245_000.5, 80, 0.5);
         try {
-            BodyData titan = Bodies.preset(BuiltinBodies.TITAN);
-            helper.assertFalse(HudLink.fitted(titan), "a plain Titan counts a Link");
-            helper.assertTrue(HudLink.fitted(titan.withModule(NECK_CORE, carrying(titan.module(NECK_CORE)))), "a Link on the neck's core is not counted");
-            helper.assertTrue(HudLink.fitted(titan.withModule(SAUCER_CORE, carrying(titan.module(SAUCER_CORE)))), "a Link on the saucer's core is not counted");
+            BodyData two = twoCores();
+            helper.assertFalse(HudLink.fitted(two), "a plain body with two cores counts a Link");
+            helper.assertTrue(HudLink.fitted(two.withModule(SECOND_CORE, carrying(two.module(SECOND_CORE)))), "a Link on the second core is not counted");
+            helper.assertTrue(HudLink.fitted(two.withModule(HULL_CORE, carrying(two.module(HULL_CORE)))), "a Link on the first core is not counted");
 
-            Bodies.store(player, titan.withModule(NECK_CORE, carrying(titan.module(NECK_CORE))));
-            helper.assertTrue(HudLinks.fitted(player), "the Titan does not count its neck's Link");
-            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.ALREADY, "a second Link went into a Titan");
+            Bodies.store(player, two.withModule(SECOND_CORE, carrying(two.module(SECOND_CORE))));
+            helper.assertTrue(HudLinks.fitted(player), "the body does not count its second core's Link");
+            helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK.get())) == HudLinks.Fit.ALREADY, "a second Link went into a body with two cores");
             player.getInventory().items.set(0, new ItemStack(ModItems.CORE_MK4.get()));
-            helper.assertTrue(Bodies.installModule(player, NECK_CORE, 0) == BodyRules.Check.OK, "the neck's core swap was refused");
+            helper.assertTrue(Bodies.installModule(player, SECOND_CORE, 0) == BodyRules.Check.OK, "the second core's swap was refused");
             BodyData after = Bodies.data(player);
-            helper.assertTrue(HudLink.carries(after.module(NECK_CORE)), "the neck's new core does not carry the Link");
-            helper.assertFalse(HudLink.carries(after.module(SAUCER_CORE)), "the Link moved to the saucer's core");
+            helper.assertTrue(HudLink.carries(after.module(SECOND_CORE)), "the second mount's new core does not carry the Link");
+            helper.assertFalse(HudLink.carries(after.module(HULL_CORE)), "the Link moved to the first core");
             helper.assertTrue(links(player) == 1, "after the swap there are " + links(player) + " Links");
             helper.succeed();
         } finally {
@@ -518,11 +517,11 @@ public final class HudLinkGameTests {
     }
 
     /**
-     * The swap on a docked body and a Titan: with a Drone docked in a Mech, the Mk II goes on the Drone's core in place of its Mk I, the Mech
-     * frame stays whole and its idle core keeps its own Link; on a Titan it goes on whichever core carries the Mk I, the other left alone.
+     * The swap on a docked body and one with two cores: with a Drone docked in a Mech, the Mk II goes on the Drone's core in place of its Mk I, the Mech
+     * frame stays whole and its idle core keeps its own Link; on two cores it goes on whichever core carries the Mk I, the other left alone.
      */
     @GameTest(template = "empty")
-    public static void aMk2SwapsOnTheCoreThatRunsADockedBodyOrATitan(GameTestHelper helper) {
+    public static void aMk2SwapsOnTheCoreThatRunsADockedBodyOrOnEitherOfTwo(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_261_000.5, 80, 0.5);
         try {
             player.getInventory().clearContent();
@@ -544,14 +543,14 @@ public final class HudLinkGameTests {
             helper.assertTrue(HudLinks.drawsAr(player), "the docked Mk II does not draw AR");
             helper.assertTrue(TestPlayers.slotOf(player.getInventory(), ModItems.HUD_LINK.get()) >= 0, "the Drone's Mk I did not come back");
 
-            for (BodyData.Mount carrier : new BodyData.Mount[] {NECK_CORE, SAUCER_CORE}) {
-                BodyData.Mount other = carrier.equals(NECK_CORE) ? SAUCER_CORE : NECK_CORE;
-                BodyData titan = Bodies.preset(BuiltinBodies.TITAN);
-                Bodies.store(player, titan.withModule(carrier, carrying(titan.module(carrier))));
-                helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.OK, "the Titan's Mk II fit was refused");
+            for (BodyData.Mount carrier : new BodyData.Mount[] {SECOND_CORE, HULL_CORE}) {
+                BodyData.Mount other = carrier.equals(SECOND_CORE) ? HULL_CORE : SECOND_CORE;
+                BodyData two = twoCores();
+                Bodies.store(player, two.withModule(carrier, carrying(two.module(carrier))));
+                helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.OK, "the Mk II fit on two cores was refused");
                 HudLink on = Bodies.data(player).module(carrier).get(ModDataComponents.HUD_LINK.get());
-                helper.assertTrue(on != null && on.stack().is(ModItems.HUD_LINK_MK2.get()), "the " + carrier.socket() + " core carries " + on);
-                helper.assertFalse(HudLink.carries(Bodies.data(player).module(other)), "the " + other.socket() + " core took a Link");
+                helper.assertTrue(on != null && on.stack().is(ModItems.HUD_LINK_MK2.get()), "core " + carrier.index() + " carries " + on);
+                helper.assertFalse(HudLink.carries(Bodies.data(player).module(other)), "core " + other.index() + " took a Link");
             }
             helper.succeed();
         } finally {
@@ -582,6 +581,11 @@ public final class HudLinkGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /** The starter Drone with a second core mount on its hull and a Core Mk I in it. */
+    private static BodyData twoCores() {
+        return com.voidreclaimer.gametest.TestBodies.withSecondCore(Bodies.preset(BuiltinBodies.DRONE), new ItemStack(ModItems.CORE_MK1.get()));
     }
 
     /** A mount of {@code body}'s own that holds a core, or null. */

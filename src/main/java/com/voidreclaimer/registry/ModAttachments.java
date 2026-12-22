@@ -85,6 +85,18 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<FlightInput>> FLIGHT_INPUT = ATTACHMENT_TYPES.register("flight_input",
             () -> AttachmentType.builder(() -> FlightInput.NONE).build());
 
+    /** Server-only, transient: what the last look of a player's Runner found, so that it is said once and its screen can show it. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_STATUS = ATTACHMENT_TYPES.register("runner_status",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
+
+    /** The reason to stand still a Runner last told its player, or idle for none ({@link com.voidreclaimer.body.runner.RunnerStatus#told}). Transient, and the server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_TOLD = ATTACHMENT_TYPES.register("runner_told",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
+
+    /** The parked body a player was just asked about scrapping ({@link com.voidreclaimer.link.ScrapAsk}). Transient, and the server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.link.ScrapAsk>> SCRAP_ASK = ATTACHMENT_TYPES.register("scrap_ask",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.ScrapAsk.NONE).build());
+
     /**
      * The thruster keys others see a player firing ({@link com.voidreclaimer.flight.ShownThrust}): its direction keys while its thrusters
      * fire, else none. Transient: the server sets it each tick it changes, and it goes to everyone who can see the player but the player
@@ -338,6 +350,13 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.discovery.DiscoverySky.STREAM_CODEC)
                     .build());
 
+    /** Per-player: the milestones whose reward was given (replicator/MilestoneRewards), so none is given twice. Saved, kept on death. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.replicator.MilestoneRewards>> MILESTONE_REWARDS = ATTACHMENT_TYPES.register("milestone_rewards",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.replicator.MilestoneRewards.NONE)
+                    .serialize(com.voidreclaimer.replicator.MilestoneRewards.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** Per-player: the kinds of discovery found (a comet, a rogue wreck...), for the milestone criterion {@code discovered}. Saved, kept on death. */
     public static final Supplier<AttachmentType<com.voidreclaimer.discovery.DiscoveryFinds>> DISCOVERY_FINDS = ATTACHMENT_TYPES.register("discovery_finds",
             () -> AttachmentType.builder(() -> com.voidreclaimer.discovery.DiscoveryFinds.NONE)
@@ -450,8 +469,8 @@ public final class ModAttachments {
 
     /**
      * The overworld's one ledger of what happened to players while they were away, a section each for the Backup Cores that went
-     * (core/CoresGone), the vessel they logged out aboard (blackhole/CrewAway) and the Uplink Seat they were linked from (link/SeatsAway);
-     * each read and dropped at that player's login (core/AwayLedger). Saved, not synced.
+     * (core/CoresGone), the vessel they logged out aboard (blackhole/CrewAway) and the Uplink Seat they were linked from (link/SeatsAway)
+     * and where their parked bodies have got to (link/BodiesAway); each read and dropped at that player's login (core/AwayLedger). Saved, not synced.
      */
     public static final Supplier<AttachmentType<com.voidreclaimer.core.AwayLedger>> AWAY_LEDGER = ATTACHMENT_TYPES.register("away_ledger",
             () -> AttachmentType.builder(() -> com.voidreclaimer.core.AwayLedger.EMPTY)
@@ -588,6 +607,22 @@ public final class ModAttachments {
             () -> AttachmentType.<java.util.List<net.minecraft.nbt.CompoundTag>>builder(() -> java.util.List.of())
                     .serialize(net.minecraft.nbt.CompoundTag.CODEC.listOf())
                     .build());
+
+    /**
+     * Dust that waits in a body, a shell's, a wreck's or the one a player wears: what the reserve had no room for when its player climbed
+     * out of it into one with less storage ({@code link.LeftDust}). Saved with the body, and kept on death with it (a new starter body takes
+     * it off); absent when there is none, as in every save from before it. Server only.
+     */
+    public static final Supplier<AttachmentType<DustData>> LEFT_DUST = ATTACHMENT_TYPES.register("left_dust",
+            () -> AttachmentType.builder(() -> DustData.EMPTY).serialize(DustData.CODEC).copyOnDeath().build());
+
+    /**
+     * The name a name tag gave the body the player wears while it stood parked, so it has it again when it is parked next
+     * ({@code link.BodySnapshot}). Absent for a body with none. A parked body's own name is its entity's. Server only.
+     */
+    public static final Supplier<AttachmentType<net.minecraft.network.chat.Component>> BODY_NAME = ATTACHMENT_TYPES.register("body_name",
+            () -> AttachmentType.<net.minecraft.network.chat.Component>builder(() -> net.minecraft.network.chat.Component.empty())
+                    .serialize(net.minecraft.network.chat.ComponentSerialization.CODEC).copyOnDeath().build());
 
     /** How clean the link is, 1 with no static. For the HUD, and not saved: it is worked out again every second. */
     public static final Supplier<AttachmentType<Float>> LINK_SIGNAL = ATTACHMENT_TYPES.register("link_signal",

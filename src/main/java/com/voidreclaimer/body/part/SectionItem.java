@@ -3,18 +3,27 @@ package com.voidreclaimer.body.part;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.body.runner.RunnerPacks;
 import com.voidreclaimer.registry.DescribedItem;
+import com.voidreclaimer.registry.ModDataComponents;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 /**
- * A body section (hull, torso, limb, wing, ...). Does nothing in the hand: install it in a socket from the Body tab.
+ * A body section (hull, torso, limb, wing, ...). Does nothing in the hand, a Runner's link to its home aside: install it in a socket from the
+ * Body tab.
  * Its stats live in the {@code section} component; core sections also name their chassis.
  */
 public class SectionItem extends Item {
@@ -27,9 +36,30 @@ public class SectionItem extends Item {
         return com.voidreclaimer.relic.Artifacts.named(stack, super.getName(stack));
     }
 
+    /** A Runner in the hand is linked to its home with a sneak-use on a Fabricator. */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        return context.getItemInHand().has(ModDataComponents.RUNNER.get()) ? RunnerPacks.link(context) : super.useOn(context);
+    }
+
+    /** What a Runner's bot still carries once the pack is off the body goes to whoever holds the pack. */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (entity instanceof ServerPlayer player) {
+            RunnerPacks.unload(player, stack);
+        }
+    }
+
+    /** A pack lost to fire, lava or an explosion spills what its bot carries, as a shulker box does. A black hole's edge takes it with all it holds. */
+    @Override
+    public void onDestroyed(ItemEntity entity) {
+        RunnerPacks.spill(entity);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DescribedItem.describe(this, tooltip);
+        RunnerPacks.describe(stack, tooltip);
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         SectionStats stats = Parts.section(stack);
         if (stats == null) {

@@ -66,7 +66,7 @@ public final class ModItems {
 
     public static final DeferredItem<ModuleItem> CORE_MK1 = module("core_mk1", ModuleStats.core(1, 0.2f, new ModuleStats.Core(100f, 1.0f)));
     public static final DeferredItem<ModuleItem> CORE_MK2 = module("core_mk2", ModuleStats.core(2, 0.5f, new ModuleStats.Core(250f, 1.5f)));
-    /** Ship sections are tier 3 and Titan sections tier 4, and a section can't be above the core's tier: these two open them. */
+    /** Heavy sections are tier 3, and a section can't be above the core's tier: a Mk III opens them, and a Mk IV the tier 4 modules. */
     public static final DeferredItem<ModuleItem> CORE_MK3 = module("core_mk3", ModuleStats.core(3, 1.0f, new ModuleStats.Core(500f, 2.0f)));
     public static final DeferredItem<ModuleItem> CORE_MK4 = module("core_mk4", ModuleStats.core(4, 1.6f, new ModuleStats.Core(1000f, 3.0f)));
     /** Twice the plain core's sunlight on 60% of its store, and more with each Dyson tier. */
@@ -99,7 +99,7 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> STORAGE_MK1 = module("storage_mk1", ModuleStats.storage(1, 0.2f, new ModuleStats.Storage(1, 100f)));
     public static final DeferredItem<ModuleItem> STORAGE_MK2 = module("storage_mk2", ModuleStats.storage(2, 0.5f, new ModuleStats.Storage(2, 300f)));
 
-    /** Dust storage with no inventory rows, in a utility mount. A Mk I is what lets a Ship with full storage hold a Titan Core Kit's price. */
+    /** Dust storage with no inventory rows, in a utility mount. */
     public static final DeferredItem<ModuleItem> DUST_COMPRESSOR_MK1 = module("dust_compressor_mk1", ModuleStats.utility(2, 0.5f, new ModuleStats.Storage(0, 600f)));
     public static final DeferredItem<ModuleItem> DUST_COMPRESSOR_MK2 = module("dust_compressor_mk2", ModuleStats.utility(3, 1.0f, new ModuleStats.Storage(0, 1200f)));
     public static final DeferredItem<ModuleItem> DUST_COMPRESSOR_MK3 = module("dust_compressor_mk3", ModuleStats.utility(4, 2.0f, new ModuleStats.Storage(0, 2400f)));
@@ -147,6 +147,29 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> TOOL_CLAW = section("tool_claw", BuiltinBodies.TOOL_CLAW, 1,
             s -> s.mass(0.05f).mount(ModuleKind.TOOL, 2));
 
+    // ---- Diver sections (tier 1, so a Core Mk I runs them) ------------------------------------------------
+
+    /**
+     * The Diver's core section. A full Diver comes to the owner's numbers of 2026-12-22 (16 health, +0.5 reach, two tools, two storage pods, a
+     * sensor) and to mass 1.1 and budget 3.6 without modules, between the Drone's 0.5 and 2.2 and the Mech's 2.1 and 5.
+     */
+    public static final DeferredItem<SectionItem> DIVER_SUIT = section("diver_suit", BuiltinBodies.DIVER_SUIT, 1,
+            s -> s.mass(0.5f).budget(2.4f).health(8f).intake(1.25f).rows(1).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 1)
+                    .mount(ModuleKind.COSMETIC, 1).chassis(BuiltinBodies.DIVER));
+    public static final DeferredItem<SectionItem> DIVER_HELMET = section("diver_helmet", BuiltinBodies.DIVER_HELMET, 1,
+            s -> s.mass(0.1f).health(2f).mount(ModuleKind.SENSOR, 1));
+    public static final DeferredItem<SectionItem> DIVER_ARM = section("diver_arm", BuiltinBodies.DIVER_ARM, 1,
+            s -> s.mass(0.1f).budget(0.2f).health(1f).reach(0.25f).mount(ModuleKind.TOOL, 1));
+    public static final DeferredItem<SectionItem> DIVER_LEG = section("diver_leg", BuiltinBodies.DIVER_LEG, 1,
+            s -> s.mass(0.1f).budget(0.2f).health(1f).stability(0.15f));
+    public static final DeferredItem<SectionItem> DIVER_TANK = section("diver_tank", BuiltinBodies.DIVER_TANK, 1,
+            s -> s.mass(0.05f).budget(0.2f).health(1f).mount(ModuleKind.STORAGE, 1).mount(ModuleKind.THRUSTER, 1));
+
+    /** The Diver's first pack: a small bot on the back that flies stacks to and from its home storage. */
+    public static final DeferredItem<SectionItem> RUNNER_PACK = ITEMS.register("runner_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.RUNNER.get(), new com.voidreclaimer.api.body.RunnerStats(2f))));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */
@@ -174,59 +197,6 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> MECH_FOOT = section("mech_foot", BuiltinBodies.FOOT, 2,
             s -> s.mass(0.05f).stability(0.1f).mount(ModuleKind.THRUSTER, 1));
 
-    // ---- Ship sections (tier 3; craftable from Phase 6) ---------------------------------------------------
-
-    /** The Ship's core section; was the Ship frame. */
-    public static final DeferredItem<SectionItem> SHIP_KEEL = section("ship_keel", BuiltinBodies.SHIP_KEEL, 3,
-            s -> s.mass(2f).budget(11f).health(14f).intake(2f).rows(3).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 2).mount(ModuleKind.COSMETIC, 1)
-                    .mount(ModuleKind.STORAGE, 1).chassis(BuiltinBodies.SHIP));
-    public static final DeferredItem<SectionItem> SHIP_BOW = section("ship_bow", BuiltinBodies.BOW, 3,
-            s -> s.mass(0.5f).budget(1f).health(2f).intake(0.5f));
-    public static final DeferredItem<SectionItem> SHIP_BRIDGE = section("ship_bridge", BuiltinBodies.BRIDGE, 3,
-            s -> s.mass(0.4f).health(2f).reach(1f).mount(ModuleKind.SENSOR, 1));
-    public static final DeferredItem<SectionItem> SHIP_HULL_SEGMENT = section("ship_hull_segment", BuiltinBodies.HULL_SEGMENT, 3,
-            s -> s.mass(0.4f).budget(1f).health(3f));
-    public static final DeferredItem<SectionItem> SHIP_HULL_SEGMENT_MK2 = section("ship_hull_segment_mk2", BuiltinBodies.HULL_SEGMENT, 3,
-            s -> s.mass(0.4f).budget(1.2f).health(4f).wear(0.5f).mount(ModuleKind.STORAGE, 1));
-    public static final DeferredItem<SectionItem> SHIP_WING = section("ship_wing", BuiltinBodies.WING, 3,
-            s -> s.mass(0.3f).turn(0.07f).mount(ModuleKind.COSMETIC, 1));
-    public static final DeferredItem<SectionItem> SHIP_ENGINE_NACELLE = section("ship_engine_nacelle", BuiltinBodies.ENGINE_NACELLE, 3,
-            s -> s.mass(0.4f).mount(ModuleKind.THRUSTER, 2));
-    public static final DeferredItem<SectionItem> SHIP_ENGINE_NACELLE_MK2 = section("ship_engine_nacelle_mk2", BuiltinBodies.ENGINE_NACELLE, 3,
-            s -> s.mass(0.35f).health(1f).wear(0.5f).mount(ModuleKind.THRUSTER, 2));
-    public static final DeferredItem<SectionItem> SHIP_HARDPOINT = section("ship_hardpoint", BuiltinBodies.HARDPOINT, 3,
-            s -> s.mass(0.1f).mount(ModuleKind.TOOL, 1));
-    public static final DeferredItem<SectionItem> SHIP_CARGO_BAY = section("ship_cargo_bay", BuiltinBodies.CARGO_BAY, 3,
-            s -> s.mass(0.3f).mount(ModuleKind.STORAGE, 1));
-    public static final DeferredItem<SectionItem> SHIP_SENSOR_MAST = section("ship_sensor_mast", BuiltinBodies.SENSOR_MAST, 3,
-            s -> s.mass(0.1f).reach(1f).mount(ModuleKind.SENSOR, 1));
-    public static final DeferredItem<SectionItem> SHIP_RCS_CLUSTER = section("ship_rcs_cluster", BuiltinBodies.RCS_CLUSTER, 3,
-            s -> s.mass(0.15f).turn(0.07f));
-    public static final DeferredItem<SectionItem> SHIP_DORSAL_SPINE = section("ship_dorsal_spine", BuiltinBodies.DORSAL_SPINE, 3,
-            s -> s.mass(0.5f).budget(2f).health(3f).mount(ModuleKind.COSMETIC, 1));
-    public static final DeferredItem<SectionItem> SHIP_VENTRAL_FIN = section("ship_ventral_fin", BuiltinBodies.VENTRAL_FIN, 3,
-            s -> s.mass(0.3f).health(1f).stability(0.1f).mount(ModuleKind.COSMETIC, 1));
-
-    // ---- Shuttle sections (tier 3; the hull is the core section; a second Ship-class layout) --------------
-
-    public static final DeferredItem<SectionItem> SHUTTLE_HULL = section("shuttle_hull", BuiltinBodies.SHUTTLE_HULL, 3,
-            s -> s.mass(1.8f).budget(9f).health(12f).intake(2f).rows(3).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 2).mount(ModuleKind.STORAGE, 2)
-                    .mount(ModuleKind.COSMETIC, 1).chassis(BuiltinBodies.SHUTTLE));
-    public static final DeferredItem<SectionItem> SHUTTLE_NOSE = section("shuttle_nose", BuiltinBodies.SHUTTLE_NOSE, 3,
-            s -> s.mass(0.4f).budget(1f).health(2f).intake(0.5f));
-    public static final DeferredItem<SectionItem> SHUTTLE_WINDSHIELD = section("shuttle_windshield", BuiltinBodies.SHUTTLE_WINDSHIELD, 3,
-            s -> s.mass(0.3f).reach(1f).mount(ModuleKind.SENSOR, 1));
-    public static final DeferredItem<SectionItem> SHUTTLE_DOME = section("shuttle_dome", BuiltinBodies.SHUTTLE_DOME, 3,
-            s -> s.mass(0.3f).mount(ModuleKind.SENSOR, 1));
-    public static final DeferredItem<SectionItem> SHUTTLE_RIDGE = section("shuttle_ridge", BuiltinBodies.SHUTTLE_RIDGE, 3,
-            s -> s.mass(0.3f).budget(1f).mount(ModuleKind.COSMETIC, 1));
-    public static final DeferredItem<SectionItem> SHUTTLE_AFT = section("shuttle_aft", BuiltinBodies.SHUTTLE_AFT, 3,
-            s -> s.mass(0.5f).budget(1f).health(2f).mount(ModuleKind.STORAGE, 1));
-    public static final DeferredItem<SectionItem> SHUTTLE_STRUT = section("shuttle_strut", BuiltinBodies.SHUTTLE_STRUT, 3,
-            s -> s.mass(0.15f).stability(0.05f));
-    public static final DeferredItem<SectionItem> SHUTTLE_NACELLE = section("shuttle_nacelle", BuiltinBodies.SHUTTLE_NACELLE, 3,
-            s -> s.mass(0.4f).turn(0.2f).mount(ModuleKind.THRUSTER, 2));
-
     // ---- Colossus sections (tier 3; the torso is the core section; the Mech's limbs fill the rest) ---------
 
     /**
@@ -248,30 +218,6 @@ public final class ModItems {
     /** The jetpack and a second pair of storage mounts: what the hauler carries on its back. */
     public static final DeferredItem<SectionItem> COLOSSUS_BACK_FRAME = section("colossus_back_frame", BuiltinBodies.COLOSSUS_BACK_FRAME, 3,
             s -> s.mass(0.54f).budget(3f).health(6f).turn(0.1f).mount(ModuleKind.STORAGE, 2).mount(ModuleKind.THRUSTER, 1));
-
-    // ---- Titan sections (tier 4; the saucer is the core section) -----------------------------------------
-
-    public static final DeferredItem<SectionItem> TITAN_SAUCER = section("titan_saucer", BuiltinBodies.TITAN_SAUCER, 4,
-            s -> s.mass(9f).budget(40f).health(70f).intake(8f).rows(3).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 3).mount(ModuleKind.STORAGE, 2)
-                    .mount(ModuleKind.COSMETIC, 1).mount(ModuleKind.TOOL, 2).mount(ModuleKind.THRUSTER, 2).chassis(BuiltinBodies.TITAN));
-    /**
-     * The drive half's own core goes on the neck, so the half has one once it separates (the owner's answer, 2026-11-12). The neck is
-     * lighter by a Core Mk IV's 1.6 (it was 3), so a whole Titan weighs what it did and keeps the owner's 12 s half turn.
-     */
-    public static final DeferredItem<SectionItem> TITAN_NECK = section("titan_neck", BuiltinBodies.TITAN_NECK, 4,
-            s -> s.mass(1.4f).budget(23f).health(20f).mount(ModuleKind.CORE, 1).mount(ModuleKind.TOOL, 2));
-    public static final DeferredItem<SectionItem> TITAN_BRIDGE = section("titan_bridge", BuiltinBodies.TITAN_BRIDGE, 4,
-            s -> s.mass(2.5f).health(10f).reach(3f).mount(ModuleKind.SENSOR, 1));
-    public static final DeferredItem<SectionItem> TITAN_SENSOR_ARRAY = section("titan_sensor_array", BuiltinBodies.TITAN_SENSOR_ARRAY, 4,
-            s -> s.mass(1.5f).reach(2f).mount(ModuleKind.SENSOR, 2));
-    public static final DeferredItem<SectionItem> TITAN_DEFLECTOR = section("titan_deflector", BuiltinBodies.TITAN_DEFLECTOR, 4,
-            s -> s.mass(3f).health(20f).stability(0.3f));
-    public static final DeferredItem<SectionItem> TITAN_BAY_DOOR = section("titan_bay_door", BuiltinBodies.TITAN_BAY_DOOR, 4,
-            s -> s.mass(3f).budget(5f).mount(ModuleKind.STORAGE, 2));
-    public static final DeferredItem<SectionItem> TITAN_PYLON = section("titan_pylon", BuiltinBodies.TITAN_PYLON, 4,
-            s -> s.mass(2.5f).health(10f).turn(0.0625f));
-    public static final DeferredItem<SectionItem> TITAN_NACELLE = section("titan_nacelle", BuiltinBodies.TITAN_NACELLE, 4,
-            s -> s.mass(4f).turn(0.0625f).mount(ModuleKind.THRUSTER, 3));
 
     /** A saved body design: save, rebuild from the inventory, queue what's missing. */
     public static final DeferredItem<com.voidreclaimer.body.part.BlueprintItem> BODY_BLUEPRINT = ITEMS.register("body_blueprint",
@@ -355,10 +301,8 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.Item> SHIELD_CELL = ITEMS.<net.minecraft.world.item.Item>registerItem("shield_cell", DescribedItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> PYLON_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.PYLON_STONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DRONE_SHELL = remoteShell("drone_shell", com.voidreclaimer.body.BuiltinBodies.DRONE);
+    public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DIVER_SHELL = remoteShell("diver_shell", com.voidreclaimer.body.BuiltinBodies.DIVER);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> MECH_SHELL = remoteShell("mech_shell", com.voidreclaimer.body.BuiltinBodies.MECH);
-    public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> SHIP_SHELL = remoteShell("ship_shell", com.voidreclaimer.body.BuiltinBodies.SHIP);
-    public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> SHUTTLE_SHELL = remoteShell("shuttle_shell", com.voidreclaimer.body.BuiltinBodies.SHUTTLE);
-    public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> TITAN_SHELL = remoteShell("titan_shell", com.voidreclaimer.body.BuiltinBodies.TITAN);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> COLOSSUS_SHELL = remoteShell("colossus_shell", com.voidreclaimer.body.BuiltinBodies.COLOSSUS);
     public static final DeferredItem<BlockItem> PORTAL_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.PORTAL_FRAME);
     public static final DeferredItem<com.voidreclaimer.earth.PortalIgniterItem> PORTAL_IGNITER = ITEMS.registerItem("portal_igniter",
@@ -454,13 +398,6 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SKY_SENSOR = ITEMS.registerSimpleBlockItem(ModBlocks.SKY_SENSOR);
     public static final DeferredItem<BlockItem> SURVEY_SCANNER = ITEMS.registerSimpleBlockItem(ModBlocks.SURVEY_SCANNER);
     public static final DeferredItem<BlockItem> BACKUP_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.BACKUP_CORE);
-
-    static {
-        // Frames became core sections; worlds from before keep their items.
-        ITEMS.addAlias(VoidReclaimer.id("drone_frame"), DRONE_HULL.getId());
-        ITEMS.addAlias(VoidReclaimer.id("mech_frame"), MECH_TORSO.getId());
-        ITEMS.addAlias(VoidReclaimer.id("ship_frame"), SHIP_KEEL.getId());
-    }
 
     private ModItems() {}
 

@@ -1,0 +1,151 @@
+{
+  "basic_body": {
+    "core": {
+      "id": "void_reclaimer:core_mk1"
+    },
+    "sections": {
+      "helmet": {
+        "id": "void_reclaimer:diver_helmet"
+      },
+      "left_arm": {
+        "id": "void_reclaimer:diver_arm"
+      },
+      "left_leg": {
+        "id": "void_reclaimer:diver_leg"
+      },
+      "left_tank": {
+        "id": "void_reclaimer:diver_tank"
+      },
+      "right_arm": {
+        "id": "void_reclaimer:diver_arm"
+      },
+      "right_leg": {
+        "id": "void_reclaimer:diver_leg"
+      },
+      "right_tank": {
+        "id": "void_reclaimer:diver_tank"
+      },
+      "suit": {
+        "id": "void_reclaimer:diver_suit"
+      }
+    }
+  },
+  "core_socket": "suit",
+  "size_class": "void_reclaimer:diver",
+  "sockets": [
+    {
+      "accepts": [
+        "void_reclaimer:diver_suit"
+      ],
+      "area": "core",
+      "id": "suit",
+      "required": true
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_helmet"
+      ],
+      "area": "head",
+      "id": "helmet",
+      "pivot": [
+        0.0,
+        7.0,
+        0.0
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_arm"
+      ],
+      "area": "arms",
+      "id": "left_arm",
+      "pivot": [
+        5.5,
+        4.0,
+        0.0
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_leg"
+      ],
+      "area": "legs",
+      "id": "left_leg",
+      "pivot": [
+        2.5,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_tank"
+      ],
+      "area": "back",
+      "id": "left_tank",
+      "pivot": [
+        5.0,
+        5.5,
+        4.5
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_arm"
+      ],
+      "area": "arms",
+      "id": "right_arm",
+      "pivot": [
+        -5.5,
+        4.0,
+        0.0
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_leg"
+      ],
+      "area": "legs",
+      "id": "right_leg",
+      "pivot": [
+        -2.5,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:diver_tank"
+      ],
+      "area": "back",
+      "id": "right_tank",
+      "pivot": [
+        -5.0,
+        5.5,
+        4.5
+      ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:pack"
+      ],
+      "area": "back",
+      "extra": true,
+      "id": "pack",
+      "pivot": [
+        0.0,
+        3.9,
+        5.1
+      ]
+    }
+  ],
+  "walks": true
+}

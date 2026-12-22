@@ -19,7 +19,7 @@ import org.joml.Vector3dc;
 /**
  * A parked big body at rest (known issue {@code measure-tick-costs}; the owner's answer of 2026-12-01, "skip the sweep while at rest"):
  * what one of its sweeps took in and gave back, kept while that sweep moved it nowhere, so the same sweep asked again is answered without
- * gathering a block. Before, its boxes were swept against every block in their reach each tick, about 2 ms a tick for a Titan, though
+ * gathering a block. Before, its boxes were swept against every block in their reach each tick, about 2 ms a tick for a 61-block body, though
  * nothing moved.
  *
  * <p>The answer given again is the sweep's own, never a guess: it is given only while everything that sweep read is as it was. So it

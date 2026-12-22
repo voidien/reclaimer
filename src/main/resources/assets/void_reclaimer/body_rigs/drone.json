@@ -36,6 +36,12 @@
       "yaw": 0,
       "scale": 1.147
     },
+    "mount_utility_1": {
+      "bone": "yoke",
+      "offset": [0, -16.675, -5.6],
+      "yaw": 180,
+      "scale": 0.6
+    },
     "sensor_dome__mount_sensor_1": {
       "bone": "sensor",
       "offset": [0, 0, 0],
@@ -71,6 +77,12 @@
       "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.721
+    },
+    "tool_claw__mount_tool_2": {
+      "bone": "mount_tool_2",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.0
     }
   },
   "poses": {

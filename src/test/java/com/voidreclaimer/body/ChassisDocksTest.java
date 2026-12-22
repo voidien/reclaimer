@@ -23,6 +23,7 @@ class ChassisDocksTest {
     void theMechTakesTheDroneAndTheBigBodiesTakeTheMech() {
         Map<Chassis, List<ResourceKey<Chassis>>> pairs = Map.of(
                 BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE), List.of(),
+                BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER), List.of(),
                 BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), List.of(BuiltinBodies.DRONE),
                 TestBigBodies.FREIGHTER.chassis, List.of(BuiltinBodies.MECH),
                 TestBigBodies.SKIFF.chassis, List.of(BuiltinBodies.MECH),
@@ -30,6 +31,7 @@ class ChassisDocksTest {
                 BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS), List.of(BuiltinBodies.MECH));
         pairs.forEach((chassis, docks) -> assertEquals(docks, chassis.docks(), chassis.sizeClass().location().toString()));
         Chassis freighter = TestBigBodies.FREIGHTER.chassis;
+        assertTrue(BuiltinBodies.CHASSIS.values().stream().noneMatch(chassis -> chassis.takes(BuiltinBodies.DIVER)), "a Diver rides in no other body");
         assertTrue(freighter.takes(BuiltinBodies.MECH));
         assertFalse(freighter.takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a freighter");
         assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS).takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Colossus");
@@ -65,7 +67,7 @@ class ChassisDocksTest {
     @Test
     void theOldConstructorTakesNone() {
         Chassis mech = BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH);
-        Chassis old = new Chassis(mech.sizeClass(), mech.coreSocket(), mech.sockets(), mech.name(), mech.cockpit(), mech.walks(), mech.halfOf(),
+        Chassis old = new Chassis(mech.sizeClass(), mech.coreSocket(), mech.sockets(), mech.name(), mech.cockpit(), mech.walks(),
                 mech.trim(), mech.basicBody());
         assertEquals(List.of(), old.docks());
         assertEquals(List.of(BuiltinBodies.DRONE), old.withDocks(List.of(BuiltinBodies.DRONE)).withWalks(false).docks(), "a with... keeps the pairs");

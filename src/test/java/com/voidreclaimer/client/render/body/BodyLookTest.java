@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class BodyLookTest {
     /** The rigs there are, in place of the loaded files: ours, and one of an addon's. */
     private static final java.util.Set<ResourceLocation> THERE = java.util.Set.of(VoidReclaimer.id("drone"), VoidReclaimer.id("mech"),
-            VoidReclaimer.id("ship"), VoidReclaimer.id("titan"), other("tripod"));
+            VoidReclaimer.id("freighter"), VoidReclaimer.id("colossus"), other("tripod"));
 
     private static ResourceLocation other(String path) {
         return ResourceLocation.fromNamespaceAndPath("addon", path);
@@ -25,7 +25,7 @@ class BodyLookTest {
     @Test
     void aChassisUsesTheRigOfItsOwnId() {
         assertEquals(VoidReclaimer.id("mech"), BodyLook.rig(VoidReclaimer.id("mech"), THERE::contains));
-        assertEquals(VoidReclaimer.id("ship"), BodyLook.rig(VoidReclaimer.id("ship"), THERE::contains));
+        assertEquals(VoidReclaimer.id("freighter"), BodyLook.rig(VoidReclaimer.id("freighter"), THERE::contains));
         assertEquals(other("tripod"), BodyLook.rig(other("tripod"), THERE::contains), "an addon's chassis has its own rig");
     }
 
@@ -38,15 +38,17 @@ class BodyLookTest {
     }
 
     @Test
-    void aPartOfABiggerBodyIsDrawnWithThatBodysRig() {
-        assertEquals(VoidReclaimer.id("titan"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE), null, THERE::contains));
-        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), null, THERE::contains), "no core section names no chassis");
+    void theCoreSectionsChassisPicksTheRig() {
+        var torso = new com.voidreclaimer.api.body.SectionStats(BuiltinBodies.COLOSSUS_TORSO, 3, 0f, 0f, 0f, 0f, 0f, 0, 0f, 0f, 0f, java.util.Map.of(),
+                java.util.Optional.of(BuiltinBodies.COLOSSUS));
+        assertEquals(VoidReclaimer.id("colossus"), BodyLook.rig(torso, THERE::contains));
+        assertEquals(VoidReclaimer.id("drone"), BodyLook.rig((com.voidreclaimer.api.body.SectionStats) null, THERE::contains), "no core section names no chassis");
     }
 
     @Test
     void onlyTheMechAndTheColossusStayUpright() {
         assertTrue(BodyLook.pitches(VoidReclaimer.id("drone")));
-        assertTrue(BodyLook.pitches(VoidReclaimer.id("ship")));
+        assertTrue(BodyLook.pitches(VoidReclaimer.id("freighter")));
         assertFalse(BodyLook.pitches(VoidReclaimer.id("mech")));
         assertFalse(BodyLook.pitches(VoidReclaimer.id("colossus")));
         assertTrue(BodyLook.pitches(other("mech")), "an addon's composed rig of that name is its own");
@@ -114,7 +116,7 @@ class BodyLookTest {
     @Test
     void animationNamesMatchTheArtFiles() {
         assertEquals("animation.void_reclaimer.mech.low_power", BodyLook.animationName(VoidReclaimer.id("mech"), BodyLook.Pose.LOW_POWER.animation()));
-        assertEquals("animation.void_reclaimer.ship.thrust", BodyLook.animationName(VoidReclaimer.id("ship"), BodyLook.Pose.THRUST.animation()));
+        assertEquals("animation.void_reclaimer.freighter.thrust", BodyLook.animationName(VoidReclaimer.id("freighter"), BodyLook.Pose.THRUST.animation()));
     }
 
     @Test
@@ -200,10 +202,10 @@ class BodyLookTest {
         // Vanilla multiplies the distance by the body scale after this: result * scale is what the camera really gets.
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 0.4f, 1.2f), "a Drone keeps vanilla's distance");
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 1f, 1.1f), "so does a Mech");
-        assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a ship: by its own size");
+        assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a freighter: by its own size");
         float ship = BodyRenderEvents.cameraDistance(4f, 3f, 2.4f) * 3f;
-        float titan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;
-        assertEquals(titan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");
+        float leviathan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;
+        assertEquals(leviathan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 3f, 0f), "no model loaded yet: vanilla's distance");
     }
 
@@ -236,5 +238,29 @@ class BodyLookTest {
         assertEquals(java.util.List.of("run", "walk", "idle"), BodyLook.fallbacks(BodyLook.Pose.RUN));
         assertEquals(java.util.List.of("walk", "idle"), BodyLook.fallbacks(BodyLook.Pose.WALK));
         assertEquals(java.util.List.of("module_work", "run", "walk", "idle"), BodyLook.layerKeys(true, BodyLook.Pose.RUN));
+    }
+
+    /** A body in a seat sits, whatever its ship does and with its power down too, where its model can; the others show what they did before. */
+    @Test
+    void aBodyInASeatSitsWhereItsModelCan() {
+        for (BodyLook.Pose pose : BodyLook.Pose.values()) {
+            java.util.List<String> keys = BodyLook.mainKeys(false, true, true, pose, 0);
+            assertEquals("seated", keys.get(0), pose + " in a seat");
+            assertEquals(BodyLook.fallbacks(pose), keys.subList(1, keys.size()), pose + " in a seat, on a model that can't sit");
+            assertEquals(BodyLook.fallbacks(pose), BodyLook.mainKeys(false, true, false, pose, 0), pose + " out of a seat");
+        }
+        assertEquals(java.util.List.of("seated", "idle_long", "idle"), BodyLook.mainKeys(false, true, true, BodyLook.Pose.IDLE, BodyLook.IDLE_VARIANT_TICKS));
+        assertEquals("seated", BodyLook.mainKeys(true, true, true, BodyLook.Pose.IDLE, 0).get(0), "the arm swings as a layer over the seat");
+        assertEquals(java.util.List.of("module_work", "seated", "idle"), BodyLook.mainKeys(true, false, true, BodyLook.Pose.IDLE, 0), "a swing with no layer shows");
+        assertEquals(java.util.List.of("low_power", "idle"), BodyLook.mainKeys(true, false, false, BodyLook.Pose.LOW_POWER, 0), "no swing with no power");
+    }
+
+    /** The body left in an Uplink Seat has its feet on the seat's block: only one with a seated move is drawn down in it. */
+    @Test
+    void onlyABodyThatCanSitIsDrawnDownInAnUplinkSeat() {
+        assertEquals(1.0, BodyLook.seatDrop(true, true, 1.0), "a Mech sits from the floor of the seat's block");
+        assertEquals(0.808, BodyLook.seatDrop(true, true, 0.68), 1e-9, "a Diver as high as a Helm's chair holds it");
+        assertEquals(0.0, BodyLook.seatDrop(true, false, 0.5), "a Drone stays on the seat, not in it");
+        assertEquals(0.0, BodyLook.seatDrop(false, true, 0.68), "a Helm's rider is down in the chair already");
     }
 }

@@ -321,7 +321,7 @@ public final class BodyHarm {
         return AABB.ofSize(player.getEyePosition(), width, 1.0E-6, width);
     }
 
-    /** Whether the body has hit boxes of its own (a Ship, a Titan): flown on the client, and the flight rules' business, which send one deep in blocks for two seconds back to where it was clear. */
+    /** Whether the body has hit boxes of its own (a Colossus, or a big flyer of an addon's): flown on the client, and the flight rules' business, which send one deep in blocks for two seconds back to where it was clear. */
     private static boolean isBig(ServerPlayer player) {
         // A walker with extra boxes (a Colossus) stands on its vanilla box, so it is relieved in a wall as the Mech is (Colossus PR 3a).
         return BodyBoxes.kind(Bodies.view(player).chassis()) == BodyBoxes.Kind.BOXES;

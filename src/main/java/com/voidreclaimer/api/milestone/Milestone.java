@@ -5,7 +5,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * A progression milestone. Reaching one unlocks the Replicator recipes that name it and adds a first-person log entry
@@ -16,20 +19,34 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param criterion when it is reached
  * @param order     position in the AI log and in checking order (ties sort by id)
+ * @param reward    a loot table ({@code advancement_reward} parameters: the player and where it is) whose items a player is given on reaching
+ *                  it, once; what doesn't fit the inventory waits in the Replicator's output
  */
 public record Milestone(MilestoneCriterion criterion, int order, Optional<Component> title, Optional<Component> hint,
-                        Optional<Component> logTitle, Optional<Component> logText) {
+                        Optional<Component> logTitle, Optional<Component> logText, Optional<ResourceKey<LootTable>> reward) {
     public static final Codec<Milestone> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             MilestoneCriterion.CODEC.fieldOf("criterion").forGetter(Milestone::criterion),
             Codec.INT.optionalFieldOf("order", 100).forGetter(Milestone::order),
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(Milestone::title),
             ComponentSerialization.CODEC.optionalFieldOf("hint").forGetter(Milestone::hint),
             ComponentSerialization.CODEC.optionalFieldOf("log_title").forGetter(Milestone::logTitle),
-            ComponentSerialization.CODEC.optionalFieldOf("log_text").forGetter(Milestone::logText)
+            ComponentSerialization.CODEC.optionalFieldOf("log_text").forGetter(Milestone::logText),
+            com.voidreclaimer.registry.ModCodecs.key(Registries.LOOT_TABLE).optionalFieldOf("reward").forGetter(Milestone::reward)
     ).apply(instance, Milestone::new));
+
+    /** One that gives nothing. */
+    public Milestone(MilestoneCriterion criterion, int order, Optional<Component> title, Optional<Component> hint, Optional<Component> logTitle,
+                     Optional<Component> logText) {
+        this(criterion, order, title, hint, logTitle, logText, Optional.empty());
+    }
 
     public Milestone(MilestoneCriterion criterion, int order) {
         this(criterion, order, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    /** The same, giving {@code table}'s items when it is reached. */
+    public Milestone withReward(ResourceKey<LootTable> table) {
+        return new Milestone(criterion, order, title, hint, logTitle, logText, Optional.of(table));
     }
 
     public boolean isReached(MilestoneContext context) {

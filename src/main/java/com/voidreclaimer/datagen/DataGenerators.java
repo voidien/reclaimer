@@ -47,6 +47,7 @@ public final class DataGenerators {
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
                 List.of(new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK),
                         new LootTableProvider.SubProviderEntry(ModTributeLootProvider::new, LootContextParamSets.EMPTY),
+                        new LootTableProvider.SubProviderEntry(ModRewardLootProvider::new, LootContextParamSets.ADVANCEMENT_REWARD),
                         new LootTableProvider.SubProviderEntry(ModRelicLootProvider::new, LootContextParamSets.CHEST),
                         new LootTableProvider.SubProviderEntry(ModBlackHoleLootProvider::new, LootContextParamSets.CHEST)), registries));
     }

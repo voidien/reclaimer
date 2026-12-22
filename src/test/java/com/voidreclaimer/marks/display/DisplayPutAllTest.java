@@ -15,15 +15,20 @@ import com.voidreclaimer.marks.ProgramPanels;
 import com.voidreclaimer.marks.ar.ArEdits;
 import com.voidreclaimer.marks.ar.ArGroup;
 import com.voidreclaimer.marks.ar.ArLimits;
+import com.voidreclaimer.marks.ar.ArMirror;
 import com.voidreclaimer.marks.ar.ArScene;
 import com.voidreclaimer.marks.ar.ArShape;
+import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import javax.annotation.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -194,6 +199,101 @@ class DisplayPutAllTest {
         assertNull(ArEdits.addAll(scene, 7, "g", List.of(shape("a"), shape("b"), shape("old")), LIMITS, sent::add));
         assertEquals(List.of("old", "a", "b"), List.copyOf(scene.groups().get("g").shapes().keySet()));
         assertEquals(List.of("a", "b", "old"), sent.stream().map(change -> ((DisplayChange.Put) change).id()).toList());
+    }
+
+    /**
+     * Random batches on one scene, and the same objects put one at a time on another, taken back when one is refused: the same answer, the
+     * same scene and the same changes, through every refusal a world batch has.
+     */
+    @Test
+    void aWorldBatchDoesWhatItsObjectsWouldOneAtATime() {
+        Random random = new Random(1222);
+        ArLimits small = new ArLimits(12, 700, 4, 20, 512);
+        ArScene scene = new ArScene();
+        ArScene single = new ArScene();
+        Set<String> answers = new TreeSet<>();
+        for (int round = 0; round < 3_000; round++) {
+            String group = "g" + random.nextInt(3);
+            if (random.nextInt(4) == 0) {
+                assertEquals(single.setGroup(group, ArGroup.Options.NONE, small), scene.setGroup(group, ArGroup.Options.NONE, small));
+            }
+            if (random.nextInt(4) == 0) {
+                assertEquals(single.removeGroup(group), scene.removeGroup(group));
+            }
+            List<ArEdits.Entry> objects = new ArrayList<>();
+            for (int i = random.nextInt(6); i > 0; i--) {
+                String id = random.nextInt(40) == 0 ? " " : "s" + random.nextInt(9);
+                objects.add(switch (random.nextInt(12)) {
+                    case 0 -> bad(id);
+                    case 1 -> new ArEdits.Entry(id, ArShape.of(new ArShape.Sphere(0, 0, 0, -1)), ArScene.BAD_SHAPE);
+                    case 2, 3, 4 -> new ArEdits.Entry(id, ArShape.of(new ArShape.Sphere(0, random.nextInt(3), 0, 1)), ArScene.BAD_SHAPE);
+                    default -> new ArEdits.Entry(id, ArShape.of(new ArShape.Box(random.nextInt(3), 0, 0, 1, 1, 1)), ArScene.BAD_SHAPE);
+                });
+            }
+            ArScene tried = single.copy();
+            List<DisplayChange> singly = new ArrayList<>();
+            DisplayTarget.Refusal expected = null;
+            for (ArEdits.Entry entry : objects) {
+                String why = ArEdits.add(tried, 7, group, entry.id(), entry.shape(), entry.why(), small, singly::add);
+                if (why != null) {
+                    expected = new DisplayTarget.Refusal(why, entry.id());
+                    singly.clear();
+                    break;
+                }
+            }
+            single = expected == null ? tried : single;
+            List<DisplayChange> sent = new ArrayList<>();
+            assertEquals(expected, ArEdits.addAll(scene, 7, group, objects, small, sent::add), "round " + round);
+            assertEquals(singly, sent, "round " + round);
+            assertEquals(order(single), order(scene), "round " + round);
+            assertEquals(single.groups(), scene.groups(), "round " + round);
+            answers.add(expected == null ? "done" : expected.why());
+        }
+        assertEquals(new TreeSet<>(Set.of("done", ArScene.NO_SUCH_GROUP, ArScene.UNNAMED, ArScene.BAD_SHAPE, ArScene.FULL,
+                ArScene.TOO_MANY_TRIANGLES)), answers, "a refusal the run never met");
+    }
+
+    private static List<String> order(ArScene scene) {
+        return scene.groups().entrySet().stream().map(entry -> entry.getKey() + ":" + entry.getValue().shapes().keySet()).toList();
+    }
+
+    /**
+     * A full batch put again makes little garbage: the layer is built once for all its objects on the server, and once on the client when
+     * it is read. Built for each object, 256 of them make several MB on each side, 20 times a second for a program at the full rate.
+     */
+    @Test
+    void aFullWorldBatchBuildsItsLayerOnce() {
+        ArScene scene = new ArScene();
+        assertNull(scene.setGroup("g", ArGroup.Options.NONE, LIMITS));
+        List<ArEdits.Entry> objects = new ArrayList<>();
+        for (int i = 0; i < LIMITS.shapes(); i++) {
+            objects.add(shape("s" + i));
+        }
+        ArMirror mirror = new ArMirror(Displays.WORLD_ID);
+        mirror.apply(new DisplayChange.Layer(Displays.WORLD_ID, 7, "g", ArGroup.NEW));
+        List<DisplayChange> sent = new ArrayList<>();
+        assertNull(ArEdits.addAll(scene, 7, "g", objects, LIMITS, sent::add));
+        sent.forEach(mirror::apply);
+        assertEquals(scene.groups(), mirror.groups(7));
+        long server = allocated(() -> assertNull(ArEdits.addAll(scene, 7, "g", objects, LIMITS, change -> {})));
+        long client = allocated(() -> {
+            sent.forEach(mirror::apply);
+            assertEquals(LIMITS.shapes(), mirror.groups(7).get("g").shapes().size());
+        });
+        assertTrue(server < 500_000, "a batch of 256 made " + server + " bytes on the server");
+        assertTrue(client < 500_000, "a batch of 256 made " + client + " bytes on the client");
+    }
+
+    /** What {@code work} allocates on this thread, the least of three goes (the first loads classes). */
+    private static long allocated(Runnable work) {
+        com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long least = Long.MAX_VALUE;
+        for (int go = 0; go < 3; go++) {
+            long before = threads.getCurrentThreadAllocatedBytes();
+            work.run();
+            least = Math.min(least, threads.getCurrentThreadAllocatedBytes() - before);
+        }
+        return least;
     }
 
     @Test

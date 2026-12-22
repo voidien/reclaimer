@@ -52,7 +52,8 @@ import net.minecraft.util.ExtraCodecs;
  *                        animation)}, in name order (at most {@link #MAX_LAYERS}). A pose that has a layer entry is no longer played by the
  *                        main animation for {@code module_work}, so an arms-only swing can run while the body keeps flying
  * @param poses           animation per pose key ({@code idle}, {@code thrust}, {@code brake}, {@code back}, {@code strafe_left},
- *                        {@code strafe_right}, {@code low_power}, {@code module_work}); a missing pose falls back
+ *                        {@code strafe_right}, {@code walk}, {@code run}, {@code seated}, {@code idle_long}, {@code low_power}, {@code module_work});
+ *                        a missing pose falls back
  *                        ({@link BodyLook#fallbacks})
  * @param scale           how big the model is drawn beside the body's own scale: everything on it goes along (its mounts and the modules on
  *                        them, its bounds, its exhaust); the body's hit box does not
@@ -81,15 +82,17 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
     /**
      * A module position on a rig: the bone it follows, an offset from that bone's pivot in pixels (the same axes as the
      * pivots in the {@code .geo.json}), and a turn about the vertical axis in degrees. {@code part} names the one bone of the
-     * module's model to draw, for a model with a shape for each body (the Brass Trim); none draws it whole.
+     * module's model to draw, for a model with a shape for each body (the Brass Trim); none draws it whole. {@code look} is read of a section's
+     * place: the ending of the model and texture to draw it with, for a pack that is clean on a clean body ({@code _mk2}).
      */
-    public record Mount(String bone, List<Double> offset, float yaw, float scale, java.util.Optional<String> part) {
+    public record Mount(String bone, List<Double> offset, float yaw, float scale, java.util.Optional<String> part, java.util.Optional<String> look) {
         public static final Codec<Mount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("bone").forGetter(Mount::bone),
                 Codec.DOUBLE.listOf().optionalFieldOf("offset", List.of(0.0, 0.0, 0.0)).forGetter(Mount::offset),
                 Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Mount::yaw),
                 Codec.FLOAT.optionalFieldOf("scale", 1f).forGetter(Mount::scale),
-                Codec.STRING.optionalFieldOf("part").forGetter(Mount::part)
+                Codec.STRING.optionalFieldOf("part").forGetter(Mount::part),
+                Codec.STRING.optionalFieldOf("look").forGetter(Mount::look)
         ).apply(instance, Mount::new));
 
         public Mount {

@@ -112,6 +112,8 @@ public final class DatapackChecks {
             found.need(owner, "exposure", weather.exposure(), "weather exposure type", exposures);
             weather.effects().forEach(effect -> found.need(owner, "effects", effect.type(), "weather effect type", effects));
         }));
+        access.registry(VoidReclaimerRegistries.MILESTONE).ifPresent(registry -> registry.entrySet().forEach(entry ->
+                found.need("Milestone " + entry.getKey().location(), "reward", entry.getValue().reward().map(ResourceKey::location), "loot table", lootTables)));
         access.registry(VoidReclaimerRegistries.HINT).ifPresent(registry -> registry.entrySet().forEach(entry -> {
             String owner = "Hint " + entry.getKey().location();
             found.need(owner, "when", entry.getValue().when(), "hint condition", conditions);

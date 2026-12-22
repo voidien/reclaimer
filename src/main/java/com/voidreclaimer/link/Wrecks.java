@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * What is left of a destroyed shell. It keeps the shell's look, but everything it carried or was built from, sections and modules
@@ -107,11 +108,23 @@ public final class Wrecks {
         wreck.setDrift(way.lengthSqr() < 1.0e-4 ? new Vec3(DRIFT, 0.0, 0.0) : way.normalize().scale(DRIFT));
     }
 
-    /** Its owner gives up an idle shell: it becomes a wreck to loot like any other. Nothing else ends a parked shell. */
+    /**
+     * Its owner gives up an idle shell: it becomes a wreck to loot like any other. Nothing else ends a parked shell. A player is asked first,
+     * and a second click on it in time does it ({@link ScrapAsk}). A machine's click has nobody to ask, so it scraps at once.
+     */
     static void scrap(ServerPlayer player, BodyHost shell) {
         if (!player.getUUID().equals(shell.owner())) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.not_yours"), true);
             return;
+        }
+        if (!(player instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+            long now = shell.level().getGameTime();
+            boolean confirmed = player.getData(ModAttachments.SCRAP_ASK).confirmedBy(shell.getUUID(), now);
+            player.setData(ModAttachments.SCRAP_ASK, confirmed ? ScrapAsk.NONE : new ScrapAsk(shell.getUUID(), now));
+            if (!confirmed) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.scrap_confirm"), true);
+                return;
+            }
         }
         make(shell, null, false);
         // The list is saved now and the shell's chunk is not: a crash would bring the chunk's shell back whole under a list that
@@ -207,7 +220,15 @@ public final class Wrecks {
             }
         }
         wreck.setItems(left);
-        if (left.isEmpty()) {
+        // Dust that waited in the body comes out as its items do: what there is room for, and the rest stays.
+        // A machine's hand (a Deployer) takes items only: dust in its reserve would be gone, so it stays for a player.
+        float dust = player instanceof FakePlayer ? 0f : LeftDust.pour(player, wreck);
+        float dustLeft = LeftDust.in(wreck).total();
+        if (left.isEmpty() && dustLeft > 0f) {
+            Links.salvaged(wreck);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.dust_left", stacks(taken), (int) Math.floor(dust),
+                    (int) Math.ceil(dustLeft)), true);
+        } else if (left.isEmpty()) {
             Links.destroyed(wreck);
             wreck.discard();
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", stacks(taken)), true);

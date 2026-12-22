@@ -164,7 +164,7 @@ public final class ShellTakeoverOnDeckGameTests {
     }
 
     /** The deck a test builds and the shell it stands on it. */
-    private static final class Rig {
+    static final class Rig {
         HeldDecks.Deck deck;
         BodyHost shell;
     }
@@ -198,7 +198,7 @@ public final class ShellTakeoverOnDeckGameTests {
     }
 
     /** Adds to {@code sequence} the building of {@link #takenOver}'s deck, its drift and its held shell, which then rides it a while. */
-    private static GameTestSequence rig(ServerLevel space, ServerPlayer player, BlockPos pos, Vec3 drift, Rig rig, GameTestSequence sequence) {
+    static GameTestSequence rig(ServerLevel space, ServerPlayer player, BlockPos pos, Vec3 drift, Rig rig, GameTestSequence sequence) {
         return sequence.thenExecute(() -> rig.deck = HeldDecks.build(space, pos, 3, new Quaterniond(),
                         (level, top) -> HeldDecks.generatorOn(level, top.below(), BlockPos.ZERO, 8)))
                 .thenIdle(5)

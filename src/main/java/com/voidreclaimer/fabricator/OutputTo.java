@@ -12,7 +12,7 @@ public enum OutputTo implements StringRepresentable {
     SLOTS,
     /**
      * The storage touching the Fabricator, or aboard its ship. A finished job still lands in the output slots; every few ticks the slots
-     * are emptied into the storage, so they only fill when the storage has no room, and a job never waits for room while the storage has some.
+     * are emptied into the storage, so they only fill when the storage has no place for it (no room, or none its labels allow).
      */
     STORAGE;
 

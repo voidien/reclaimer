@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** How heavy a vessel a body's Tractor Beam drags, by its size class: a Drone 50, a Mech 200, the bigger classes as the Mech. */
+/** How heavy a vessel a body's Tractor Beam drags, by its size class: a Drone 50, a Diver 100, a Mech 200, the bigger classes as the Mech. */
 class TractorRulesTest {
     private static final double CONFIG = 200.0;
     private static final List<SizeClass> BUILT_IN = List.copyOf(BuiltinBodies.SIZE_CLASSES.values());
@@ -26,6 +26,7 @@ class TractorRulesTest {
     @Test
     void aDroneDragsFiftyAMechTwoHundred() {
         assertEquals(50.0, most(BuiltinBodies.DRONE_SIZE));
+        assertEquals(100.0, most(BuiltinBodies.DIVER_SIZE), "a Diver (the owner, 2026-12-22)");
         assertEquals(200.0, most(BuiltinBodies.MECH_SIZE));
     }
 
@@ -65,7 +66,8 @@ class TractorRulesTest {
             lang = JsonParser.parseReader(in).getAsJsonObject();
         }
         String line = lang.get("item.void_reclaimer.tractor_beam.tooltip").getAsString();
-        String expected = "up to " + Math.round(BuiltinBodies.DRONE_TRACTOR_MOST_MASS) + " mass on a Drone, " + Math.round(BuiltinBodies.MECH_TRACTOR_MOST_MASS)
+        String expected = "up to " + Math.round(BuiltinBodies.DRONE_TRACTOR_MOST_MASS) + " mass on a Drone, " + Math.round(BuiltinBodies.DIVER_TRACTOR_MOST_MASS)
+                + " on a Diver, " + Math.round(BuiltinBodies.MECH_TRACTOR_MOST_MASS)
                 + " on a Mech or bigger";
         assertTrue(line.contains(expected), "the tooltip doesn't say '" + expected + "': " + line);
     }

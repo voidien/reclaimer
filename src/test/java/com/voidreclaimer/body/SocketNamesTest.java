@@ -15,8 +15,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every socket type a built-in chassis takes has a name in the English lang file, read in each section's tooltip ("Titan sensor array
- * section · Tier 4"): the Shuttle's and the Titan's had none, and their tooltips showed "socket.void_reclaimer.titan_sensor_array". The key
+ * Every socket type a built-in chassis takes has a name in the English lang file, read in each section's tooltip ("Colossus torso
+ * section · Tier 3"): two bodies' had none once, and their tooltips showed "socket.void_reclaimer." and the id. The key
  * is built from the id, so {@code TranslationKeysTest} can't see it. Reads the generated chassis and lang files; run runData after changing them.
  */
 class SocketNamesTest {
@@ -47,9 +47,23 @@ class SocketNamesTest {
                 }
             }
         }
-        assertTrue(types.size() >= 30, "only " + types.size() + " socket types found, so the scan has stopped working");
+        assertTrue(types.size() >= 15, "only " + types.size() + " socket types found, so the scan has stopped working");
         List<String> unnamed = types.stream().filter(type -> type.startsWith("void_reclaimer:"))
                 .filter(type -> !lang.has("socket.void_reclaimer." + type.substring("void_reclaimer:".length()))).toList();
         assertEquals(List.of(), unnamed, "socket types with no socket.void_reclaimer.* name, shown raw in their sections' tooltips");
+    }
+
+    /** The body, its size and each of its sockets as the Body tab, the readouts and the boot name them: a new body without one shows its key. */
+    @Test
+    void everyBuiltInBodyItsSizeAndItsSocketsHaveAName() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(ROOT.resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json"))).getAsJsonObject();
+        TreeSet<String> keys = new TreeSet<>();
+        BuiltinBodies.CHASSIS.forEach((key, chassis) -> {
+            keys.add("chassis." + key.location().getPath());
+            keys.add("size." + chassis.sizeClass().location().getPath());
+            chassis.sockets().forEach(socket -> keys.add("socket." + socket.id()));
+        });
+        assertTrue(keys.size() >= 30, "only " + keys.size() + " names asked for, so the scan has stopped working");
+        assertEquals(List.of(), keys.stream().filter(key -> !lang.has("body.void_reclaimer." + key)).toList(), "no body.void_reclaimer.* name");
     }
 }

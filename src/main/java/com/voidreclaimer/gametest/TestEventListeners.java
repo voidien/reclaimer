@@ -64,7 +64,6 @@ public final class TestEventListeners {
     public static final String BONUS_OUTPUT = "vr_test_bonus_output";
 
     /** This player's body can't come apart or go back together. */
-    public static final String REFUSE_SEPARATION = "vr_test_refuse_separation";
 
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
@@ -161,6 +160,17 @@ public final class TestEventListeners {
             for (var place : JUMP_PLACES) {
                 event.add(place.kind(), place.id(), place.name(), place.at());
             }
+        }
+    }
+
+    /** The blocks whose sorted puts are kept, by their place, and what was kept, in order, for the tests to read. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> WATCH_SORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.List<com.voidreclaimer.api.event.StorageSortedEvent> SORTED = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onStorageSorted(com.voidreclaimer.api.event.StorageSortedEvent event) {
+        if (WATCH_SORTED.contains(event.getSource())) {
+            SORTED.add(event);
         }
     }
 
@@ -381,20 +391,6 @@ public final class TestEventListeners {
         }
     }
 
-    @SubscribeEvent
-    static void onBodyApart(com.voidreclaimer.api.event.BodySeparationEvent.Apart event) {
-        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    static void onBodyTogether(com.voidreclaimer.api.event.BodySeparationEvent.Together event) {
-        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
-            event.setCanceled(true);
-        }
-    }
-
     /**
      * What Repair Bays told of the vessels put in this map, oldest first (the extension test of {@code RepairBayEvent}): "taken", "done"
      * with the blocks put back and the stages mended, and "let_go" with the reason in lower case. Vessels not in it are not written down.
@@ -469,6 +465,35 @@ public final class TestEventListeners {
         }
     }
 
+    /** This player can't climb into another body: the extension test of {@code BodySwapEvent}. */
+    public static final String REFUSE_CLIMB = "vr_test_refuse_climb";
+    /** What each player's climbs have done, oldest first: "climb" and the shell entered, then "climbed", that shell and the body left. */
+    public static final Map<UUID, List<String>> CLIMB_EVENTS = new ConcurrentHashMap<>();
+    /** Run as this entity leaves its level, once: what a crash test ends the game with in the middle of a move. */
+    public static final Map<UUID, Runnable> AS_IT_LEAVES = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onClimb(com.voidreclaimer.api.event.BodySwapEvent.Pre event) {
+        CLIMB_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("climb " + event.getEntered());
+        if (event.getPlayer().getTags().contains(REFUSE_CLIMB)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onClimbed(com.voidreclaimer.api.event.BodySwapEvent.Swapped event) {
+        CLIMB_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                .add("climbed " + event.getEntered() + " " + event.getLeft());
+    }
+
+    @SubscribeEvent
+    static void onLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        Runnable then = event.getLevel().isClientSide() ? null : AS_IT_LEAVES.remove(event.getEntity().getUUID());
+        if (then != null) {
+            then.run();
+        }
+    }
+
     /** This player's body can't dock or undock: the extension test of {@code BodyDockEvent}. */
     public static final String REFUSE_DOCK = "vr_test_refuse_dock";
     /** What each player's docks have done, oldest first: the event's name and the frame's id. */
@@ -532,6 +557,14 @@ public final class TestEventListeners {
     static void onJumpPost(com.voidreclaimer.api.event.ShipJumpEvent.Post event) {
         JUMPS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
                 .add("paid " + event.getCost() + " riders " + event.getRiders());
+    }
+
+    /** Why each vessel's spools stopped with no jump, oldest first, by its Sable id, from {@code ShipJumpEvent.Stopped}. */
+    public static final Map<UUID, List<String>> JUMPS_STOPPED = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onJumpStopped(com.voidreclaimer.api.event.ShipJumpEvent.Stopped event) {
+        JUMPS_STOPPED.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(event.getReason());
     }
 
     /** A vessel by this name is not caught up along its orbit: an addon cancels it, the extension test of {@code ShipCaughtUpEvent}. */

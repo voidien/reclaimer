@@ -281,31 +281,44 @@ public final class ExtensionGameTests {
         }
     }
 
-    /** A datapack chassis (with a datapack size class) takes over when its core section is installed. */
+    /**
+     * A datapack chassis (with a datapack size class) sets the layout of a body that has no core section. On a body of another frame its core
+     * section is refused when the chassis declares a {@code basic_body}, as its shell is the way to it, and still sets the layout when it
+     * declares none, as it then has no shell.
+     */
     @GameTest(template = "empty")
     public static void datapackChassisSetsTheLayout(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 65_000.5, 80, 0.5);
         try {
+            ResourceKey<com.voidreclaimer.api.body.Chassis> tripod = ResourceKey.create(VoidReclaimerRegistries.CHASSIS,
+                    ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));
             ItemStack core = new ItemStack(Items.IRON_BLOCK);
             core.set(ModDataComponents.SECTION.get(), new SectionStats(ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod_body"),
-                    1, 0.3f, 2f, 6f, 0f, 1f, 1, 0f, 0f, 0f, Map.of(ModuleKind.CORE, 1),
-                    Optional.of(ResourceKey.create(VoidReclaimerRegistries.CHASSIS, ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod")))));
+                    1, 0.3f, 2f, 6f, 0f, 1f, 1, 0f, 0f, 0f, Map.of(ModuleKind.CORE, 1), Optional.of(tripod)));
             player.getInventory().items.set(0, core);
-            // What the swap will name as come off: the modules among what it returns, which is what the inventory gains (n1124c-swap-returns-modules).
-            // A swap to a size class no bigger than the Drone's leaves no shell (only a step up does), so the parts come to the inventory.
-            java.util.List<ItemStack> preview = BodyRules.modulesAmong(BodyRules.installSection(Bodies.view(player), "hull", core.copy()).returned());
-            int said = preview.size();
-            // Their names as they read before they are given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
-            java.util.List<String> sayNames = preview.stream().limit(BodyRules.MODULES_NAMED).map(stack -> stack.getHoverName().getString()).toList();
-            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
-            long held = player.getInventory().items.stream().filter(stack -> com.voidreclaimer.body.Parts.module(stack) != null).count();
-            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "tripod core refused");
-            long gained = player.getInventory().items.stream().filter(stack -> com.voidreclaimer.body.Parts.module(stack) != null).count() - held;
-            helper.assertTrue(said >= 1 && said == gained, "the swap names " + said + " modules returned, the inventory gained " + gained);
-            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
-                    .collect(java.util.stream.Collectors.joining(" | "));
-            helper.assertTrue(sayNames.stream().allMatch(told::contains) && !told.contains("Air"),
-                    "the swap's chat line should name " + sayNames + " and not Air; the chat said: " + told);
+            BodyData drone = Bodies.data(player);
+            BodyRules.Check check = Bodies.installSection(player, "hull", 0);
+            helper.assertTrue(check == BodyRules.Check.OTHER_FRAME && Bodies.data(player).equals(drone), "the tripod's core on a Drone: " + check);
+
+            com.voidreclaimer.body.BodyView view = Bodies.view(player);
+            com.voidreclaimer.api.body.Chassis declared = view.layouts().apply(tripod);
+            com.voidreclaimer.api.body.Chassis bare = new com.voidreclaimer.api.body.Chassis(declared.sizeClass(), declared.coreSocket(), declared.sockets(),
+                    declared.name(), declared.cockpit(), declared.walks(), declared.trim(), Optional.empty());
+            com.voidreclaimer.body.BodyView noShell = new com.voidreclaimer.body.BodyView(view.data(), view.chassis(), view.stats(), view.sizes(),
+                    key -> key.equals(tripod) ? bare : view.layouts().apply(key));
+            check = BodyRules.canInstallSection(noShell, "hull", core);
+            helper.assertTrue(check == BodyRules.Check.OK, "the core section of a chassis with no shell, the only way to its body: " + check);
+            BodyRules.Change switched = BodyRules.installSection(noShell, "hull", core.copy());
+            helper.assertTrue(switched.body().coreSocket().equals("body") && switched.body().sections().size() == 1, "it did not switch: " + switched.body().sections());
+            helper.assertTrue(BodyRules.modulesAmong(switched.returned()).size() + switched.body().modules().size() == drone.modules().size(),
+                    "the switch lost a module: " + switched.returned() + " and " + switched.body().modules());
+
+            // A Drone whose hull is gone is on no frame.
+            Map<String, ItemStack> rest = new java.util.LinkedHashMap<>(drone.sections());
+            rest.remove("hull");
+            Bodies.store(player, new BodyData("hull", rest, drone.modules(), 0, drone.cosmetics(), List.of()));
+            check = Bodies.installSection(player, "hull", 0);
+            helper.assertTrue(check == BodyRules.Check.OK, "a body with no core section refused the tripod's: " + check);
             helper.assertTrue(Bodies.data(player).coreSocket().equals("body"), "layout not switched");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.25) < 1e-6, "datapack size class not applied");
             helper.assertTrue(Bodies.view(player).missing().size() == 3, "tripod legs");

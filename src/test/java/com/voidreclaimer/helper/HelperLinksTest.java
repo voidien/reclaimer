@@ -175,4 +175,40 @@ class HelperLinksTest {
         assertEquals(java.util.Map.of(), new HelperLinks(Optional.of(A), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), java.util.Map.of(B, SHIP)).ships(), "the full constructor kept a ship of a place no link names");
     }
+
+    private static final java.util.UUID NEW_SHIP = new java.util.UUID(7, 7);
+    private static final java.util.UUID OTHER_SHIP = new java.util.UUID(8, 8);
+
+    @Test
+    void linksAllAboardAShipThatCrossedAreItsBlocksThereAndOfThatLevel() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).madeIn(Level.END).withShips(java.util.Map.of(A, SHIP));
+        HelperLinks there = links.crossed(pos -> true, pos -> pos.offset(100, 0, 0), Optional.of(NEW_SHIP), Level.END, Level.OVERWORLD);
+        assertEquals(Optional.of(A.offset(100, 0, 0)), there.source());
+        assertEquals(Optional.of(B.offset(100, 0, 0)), there.destination());
+        assertEquals(java.util.Map.of(A.offset(100, 0, 0), NEW_SHIP, B.offset(100, 0, 0), NEW_SHIP), there.ships(), "a link names the ship that is gone, or none");
+        assertTrue(there.fitDimension(Level.OVERWORLD) && !there.fitDimension(Level.END), "the links are not of the level the ship is in: " + there.dimension());
+        HelperLinks pad = HelperLinks.EMPTY.withRepair(A).crossed(pos -> true, pos -> B, Optional.of(NEW_SHIP), Level.END, Level.OVERWORLD);
+        assertEquals(Optional.of(B), pad.repair());
+        assertEquals(Optional.of(B), HelperLinks.EMPTY.withWatch(A).crossed(pos -> true, pos -> B, Optional.empty(), Level.END, Level.OVERWORLD).watch());
+        HelperLinks loose = links.crossed(pos -> true, pos -> pos, Optional.empty(), Level.END, Level.OVERWORLD);
+        assertEquals(java.util.Map.of(), loose.ships(), "a hull in loose blocks is no ship");
+    }
+
+    @Test
+    void aLinkLeftBehindKeepsTheLinksOfTheLevelItIsInUntilTheShipIsBack() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).withShips(java.util.Map.of(A, SHIP, B, OTHER_SHIP));
+        BlockPos moved = A.offset(100, 0, 0);
+        HelperLinks away = links.crossed(A::equals, pos -> pos.offset(100, 0, 0), Optional.of(NEW_SHIP), Level.END, Level.OVERWORLD);
+        assertEquals(Optional.of(moved), away.source());
+        assertEquals(Optional.of(B), away.destination(), "the link left behind was moved");
+        assertEquals(java.util.Map.of(moved, NEW_SHIP, B, OTHER_SHIP), away.ships());
+        assertEquals(Optional.of(Level.END), away.dimension(), "links with no level kept take the one they were left in");
+        HelperLinks back = away.crossed(moved::equals, pos -> A, Optional.of(SHIP), Level.OVERWORLD, Level.END);
+        assertEquals(links.madeIn(Level.END), back, "the way back does not give the links the drone set out with");
+    }
+
+    @Test
+    void noLinksStayNoneThroughACrossing() {
+        assertEquals(HelperLinks.EMPTY, HelperLinks.EMPTY.crossed(pos -> true, pos -> B, Optional.of(SHIP), Level.END, Level.OVERWORLD));
+    }
 }

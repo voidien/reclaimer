@@ -104,7 +104,6 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue REPAIR_ARM_REACH;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
-    public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_DOCK_REACH;
     public static final ModConfigSpec.DoubleValue LINK_DOCK_MOST_SPEED;
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
@@ -349,6 +348,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue FABRICATOR_STORAGE;
     public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue FABRICATOR_CABLE_BLOCKS;
+    public static final ModConfigSpec.BooleanValue FABRICATOR_SORT_STORAGE;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
@@ -744,8 +744,7 @@ public final class Config {
         REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
         REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
-        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
-        LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);
+        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps, and at which one told to come back stops.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         // Placeholder numbers (the Modular Body page, row n1119k-body-how, said "a few blocks" and "speeds matched").
         LINK_DOCK_REACH = BUILDER.comment("Blocks between a body and its parked frame, box to box, for the body to dock into it.").defineInRange("dockReach", 2.0, 0.0, 64.0);
         LINK_DOCK_MOST_SPEED = BUILDER.comment("Blocks a second a body may move against its parked frame and still dock into it.").defineInRange("dockMostSpeed", 1.0, 0.0, 100.0);
@@ -1195,6 +1194,7 @@ public final class Config {
         FABRICATOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a computer's job, or a standing order's, costs for each unit of energy its recipe costs a body (a plain crafting recipe costs one unit; the Fabricator's own recipes say). Taken from the Fabricator's buffer when the job is queued, and what the buffer lacks is drawn from the batteries touching it. 0: such jobs cost no Forge Energy.").defineInRange("fePerEnergy", 100, 0, 1_000_000);
         FABRICATOR_STORAGE = BUILDER.comment("Whether a Fabricator pays a job from the containers touching it (chests, barrels, vaults, a vessel's storage) after what the body carries. Off: only the body pays.").define("storageLinks", true);
         FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
+        FABRICATOR_SORT_STORAGE = BUILDER.comment("Whether what is put into a Fabricator's storage, by a player or by the Fabricator, is sorted: to the containers a Storage Label says are for it, then to those that already hold the item. Off: labels are not read, and it goes into the nearest container with room.").define("sortStorage", true);
         FABRICATOR_CABLE_BLOCKS = BUILDER.comment("Most Storage Link Cables one run carries a Fabricator's storage link along (b1116-storage-cable): the containers touching any cable of the run, counted out from the Fabricator, count as touching it. The cables past this many are left out, nearest kept. A vessel or station's own Fabricator needs none: every container aboard counts.").defineInRange("cableBlocks", 64, 1, 512);
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
@@ -1529,7 +1529,7 @@ public final class Config {
                 .defineInRange("spoolTicks", 200, 0, 72_000);
         JUMP_FAR_END_TICKS = BUILDER.comment("Ticks past the spool a jump waits for the far end to load and show a clear spot, before it is refused.")
                 .defineInRange("farEndTicks", 200, 0, 72_000);
-        JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for.")
+        JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for. A vessel that reaches further, with what is joined to it, keeps more, up to 8.")
                 .defineInRange("farChunks", 3, 0, 8);
         JUMP_CLEAR_REACH = BUILDER.comment("Blocks round a jump's target a clear spot is looked for, in the chunks kept loaded there; none, and the jump is refused.")
                 .defineInRange("clearReach", 256.0, 0.0, 4_096.0);

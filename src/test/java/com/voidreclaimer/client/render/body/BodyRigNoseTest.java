@@ -59,17 +59,10 @@ class BodyRigNoseTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"drone, pod_fl, pod_bl", "drone_gyroscope_mk2, pod_fr, pod_br", "diver_mk1, core, wheel", "diver_mk2, core, line7", "knight_mk1, fauld_l, pack", "knight_mk2, foot_r, cape_m_0", "mech, toe_l, backpack", "shuttle, nose, exhaust_l", "titan, saucer, bay_door"})
+    @CsvSource({"drone, pod_fl, pod_bl", "drone_gyroscope_mk2, pod_fr, pod_br", "diver, core, wheel", "diver_mk2, core, line7", "colossus, toe_l, backpack", "knight_mk2, foot_r, cape_m_0", "mech, fauld_l, pack"})
     void aWholeModelRigFacesWhereItLooks(String rig, String front, String back) throws Exception {
         JsonObject spec = json("/assets/void_reclaimer/body_rigs/" + rig + ".json");
         JsonObject model = json("/assets/void_reclaimer/" + spec.get("model").getAsString().split(":")[1]);
         assertNoseFaces(rig, cubesZ(model, front), cubesZ(model, back), spec.get("yaw").getAsFloat());
-    }
-
-    /** The Ship has no spec: it is composed from sections plugged in at its bones, so it reads their pivots, and has no rig yaw. */
-    @Test
-    void theComposedShipFacesWhereItLooks() throws Exception {
-        JsonObject model = json("/assets/void_reclaimer/geo/body/ship.geo.json");
-        assertNoseFaces("ship", pivotZ(model, "bow"), pivotZ(model, "hull_6"), 0f);
     }
 }

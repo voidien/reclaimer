@@ -15,7 +15,7 @@ class CraftTurnTest {
         assertEquals(0.375, CraftTurn.allowed(0.75, CraftTurn.NANOS_PER_TICK / 2), 1e-9);
     }
 
-    /** A mouse that rested a second gets two ticks of turn, not twenty: it can't whip a Titan round after a pause. */
+    /** A mouse that rested a second gets two ticks of turn, not twenty: it can't whip a big body round after a pause. */
     @Test
     void aRestedMouseSavesNothingUp() {
         assertEquals(1.5, CraftTurn.allowed(0.75, 20 * CraftTurn.NANOS_PER_TICK), 1e-9);

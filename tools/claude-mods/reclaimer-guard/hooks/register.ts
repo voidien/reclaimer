@@ -8,7 +8,7 @@ type Settings = { primary: string; lock: string; forge: string }
 type Proc = { pid: number; command: string; cwd: string }
 type Refusal = { at: number; rule: string; command: string }
 type Verdict = { rule: string; reason: string }
-type Heavy = { isHeavy: boolean; isWrapped: boolean; isSelfLocking: boolean; isPrecheck: boolean; inner: string }
+type Heavy = { isHeavy: boolean; isWrapped: boolean; isSelfLocking: boolean; isLight: boolean; inner: string }
 
 const MINUTE = 60_000
 const SCRIPTS = 'verify|ci-local|gametest|land|ship|restart-test|showcase'
@@ -20,6 +20,9 @@ const SELF_LOCKING = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?tools\/showcase\.sh(?=\s|$)/
 // tools/ship.sh --precheck runs only the light steps of a ship (its fastTest through tools/light.sh), so it is no clash with a heavy
 // job (n1209m-guard-precheck). It is still a heavy job for the primary checkout's rule: it commits and merges main.
 const SHIP_WORD = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?tools\/ship\.sh(?=\s|$)/
+// tools/verify.sh tools runs every tool's own test and no build, datagen or game, so it is no clash either (guard-tool-tests, the owner's
+// "Yes, let that one through" of 2026-12-22). It stays a heavy job for the primary checkout's rule, as every verify is.
+const VERIFY_WORD = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?tools\/verify\.sh(?=\s|$)/
 const WRAPPER = /^(?:(?:bash|sh)\s+)?(?:\S*\/)?heavy\.sh\s+([\s\S]*)$/
 const SCRIPT_ARG = new RegExp(`(^|/)tools/(${SCRIPTS})\\.sh$`)
 const PROC_PATTERN = `GradleWrapperMain|devlaunch|BootstrapLauncher|tools/(${SCRIPTS})\\.sh`
@@ -106,7 +109,7 @@ export function heavyOf(text: string): Heavy {
     isHeavy: HEAVY_WORD.test(inner) && !GRADLE_QUERY.test(inner),
     isWrapped: wrapped !== null,
     isSelfLocking: SELF_LOCKING.test(inner),
-    isPrecheck: isShipPrecheck(inner),
+    isLight: isShipPrecheck(inner) || isToolTests(inner),
     inner,
   }
 }
@@ -135,11 +138,11 @@ function isPlainWord(word: string): boolean {
   return !/_SUB_|_ARITH_/.test(word) && !/[$`*?[\]{}<>&|;()~\\]/.test(word.replace(/'[^']*'|"(?:[^"\\$`]|\\.)*"/g, ''))
 }
 
-// Whether a command (heavy.sh's inner one, or a segment) is `tools/ship.sh --precheck ...` as ship.sh reads it: the words after the
-// script, past a redirection or two at the end, must all be plain, or it counts as the heavy ship it may be.
-export function isShipPrecheck(text: string): boolean {
-  const found = SHIP_WORD.exec(text)
-  if (found === null) return false
+// The arguments a segment gives the script `word` finds at its start, past a redirection or two at the end; null when it runs another
+// command, or when any of them is a word the guard can't be sure of.
+function plainArguments(text: string, word: RegExp): string[] | null {
+  const found = word.exec(text)
+  if (found === null) return null
   const words = tokens(text.slice(found[0].length))
   for (;;) {
     const last = words[words.length - 1] ?? ''
@@ -149,12 +152,34 @@ export function isShipPrecheck(text: string): boolean {
     else break
   }
 
-  return words.every(isPlainWord) && shipArgsArePrecheck(words.map(unquoteShell))
+  return words.every(isPlainWord) ? words.map(unquoteShell) : null
 }
 
-// Whether a running process is a ship's precheck or a job one started (its fastTest): its own command line, or that of a parent
-// up to four levels, is `bash tools/ship.sh --precheck ...` as /proc reads it, each argument whole. Unreadable is no precheck.
-async function isPrecheckJob($: Engine, pid: number): Promise<boolean> {
+// Whether a command (heavy.sh's inner one, or a segment) is `tools/ship.sh --precheck ...` as ship.sh reads it: the words after the
+// script must all be plain, or it counts as the heavy ship it may be.
+export function isShipPrecheck(text: string): boolean {
+  const args = plainArguments(text, SHIP_WORD)
+
+  return args !== null && shipArgsArePrecheck(args)
+}
+
+// Whether verify.sh, given these arguments, runs the tool tests alone: its mode is its first argument, and with a second one the guard
+// is not sure what was meant.
+export function verifyArgsAreToolTests(args: readonly string[]): boolean {
+  return args.length === 1 && args[0] === 'tools'
+}
+
+// Whether a command is `tools/verify.sh tools`, and nothing after it but a redirection.
+export function isToolTests(text: string): boolean {
+  const args = plainArguments(text, VERIFY_WORD)
+
+  return args !== null && verifyArgsAreToolTests(args)
+}
+
+// Whether a running process is a ship's precheck, a run of the tool tests, or a job one started (the precheck's fastTest): its own command
+// line, or that of a parent up to four levels, is `bash tools/ship.sh --precheck ...` or `bash tools/verify.sh tools` as /proc reads it,
+// each argument whole. Unreadable is neither.
+async function isLightJob($: Engine, pid: number): Promise<boolean> {
   let at = pid
   for (let level = 0; level < 5 && at > 1; level += 1) {
     const argv = await $.process
@@ -163,9 +188,10 @@ async function isPrecheckJob($: Engine, pid: number): Promise<boolean> {
         r => r.stdout.split('\0').filter((word, i, all) => word !== '' || i < all.length - 1),
         () => [] as string[],
       )
-    const script = argv.findIndex(word => /(?:^|\/)tools\/ship\.sh$/.test(word))
+    const script = argv.findIndex(word => /(?:^|\/)tools\/(?:ship|verify)\.sh$/.test(word))
     const exe = (argv[0] ?? '').split('/').pop() ?? ''
-    if ((script === 0 || (script === 1 && /^(?:bash|sh)$/.test(exe))) && shipArgsArePrecheck(argv.slice(script + 1))) return true
+    const isLight = (argv[script] ?? '').endsWith('ship.sh') ? shipArgsArePrecheck : verifyArgsAreToolTests
+    if ((script === 0 || (script === 1 && /^(?:bash|sh)$/.test(exe))) && isLight(argv.slice(script + 1))) return true
     const stat = await $.process.run(['cat', `/proc/${at}/stat`], { timeoutMs: 5_000 }).then(
       r => r.stdout,
       () => '',
@@ -1061,12 +1087,12 @@ export async function judge($: Engine, command: string, settings: Settings): Pro
       }
     }
 
-    if (heavy.isHeavy && !heavy.isSelfLocking && !heavy.isPrecheck) {
+    if (heavy.isHeavy && !heavy.isSelfLocking && !heavy.isLight) {
       // tools/heavy.sh may run a second job in its slot 2, "<lock>.2" (heavy-two-slots): either lock held means heavy.sh's jobs run.
       const isHeld = (await isLockHeld($, settings.lock)) || (await isLockHeld($, `${settings.lock}.2`))
-      // A ship's precheck and the fastTest it runs are light jobs beside a heavy one: no clash (n1209m-guard-precheck).
+      // A ship's precheck, the fastTest it runs and the tool tests are light jobs beside a heavy one: no clash (n1209m-guard-precheck).
       const all = []
-      for (const p of await running()) if (!(await isPrecheckJob($, p.pid))) all.push(p)
+      for (const p of await running()) if (!(await isLightJob($, p.pid))) all.push(p)
       // Unwrapped: anything heavy on the machine is a clash. Wrapped: heavy.sh
       // waits for the lock and for the Android build, but not for one of this
       // project's heavy jobs someone started without the lock.
@@ -1174,7 +1200,7 @@ async function status($: Engine): Promise<string> {
   return [
     `reclaimer-guard is ${state}. In Void Reclaimer's folders it refuses:`,
     '- git checkout, switch, stash, rebase, reset --hard, merge, pull, restore or clean in a worktree while a Gradle run or test script runs there',
-    '- a heavy job (gradlew, verify, ci-local, gametest, land, ship, client start) outside tools/heavy.sh while another heavy job runs, and one inside it while a heavy job runs outside the lock; a syntax check (`bash -n FILE`), `tools/ship.sh --precheck` and its fastTest are light, and pass',
+    '- a heavy job (gradlew, verify, ci-local, gametest, land, ship, client start) outside tools/heavy.sh while another heavy job runs, and one inside it while a heavy job runs outside the lock; a syntax check (`bash -n FILE`), `tools/ship.sh --precheck` and its fastTest, and `tools/verify.sh tools` are light, and pass',
     '- tools/showcase.sh inside tools/heavy.sh, where it waits on its own lock',
     '- a build in the primary checkout',
     '- an Edit or Write of a file in the primary checkout, a shell redirect, tee or sed -i into it, and a git command that changes it (checkout, switch, reset, commit, stash, rebase, a worktree added inside it, ...); a handoff, solo-questions.md and a fast-forward to origin/main pass',

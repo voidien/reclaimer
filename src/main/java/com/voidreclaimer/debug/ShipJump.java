@@ -1,9 +1,13 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.Locale;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
@@ -31,6 +35,23 @@ public final class ShipJump {
         }
     }
 
+    /**
+     * Why {@code debug shipjump} leaves {@code ship} where it is: a joint of it, or of a hull joined to it, ends on the world or on a hull
+     * not loaded, and would be stretched over the whole way ({@link JoinedHulls#tiedAt}). Names the joint and where it is. Null when free.
+     */
+    @Nullable
+    public static String tied(ServerLevel level, ServerSubLevel ship) {
+        BlockPos at = JoinedHulls.of(level, ship).tiedAt();
+        if (at == null) {
+            return null;
+        }
+        ServerSubLevel hull = Ships.shipAt(level, at);
+        Vec3 world = Ships.worldCentre(level, at);
+        return String.format(Locale.ROOT, "the %s at %.1f %.1f %.1f, aboard %s, ends on a block of the world or on a hull not loaded",
+                level.getBlockState(at).getBlock().getName().getString(), world.x, world.y, world.z,
+                hull == null ? "no vessel" : ShipSpeed.vessel(hull.getName(), hull.getUniqueId()));
+    }
+
     /** Puts {@code ship}'s middle (its pose's place) at {@code to}, turned and moving as it was. */
     public static Result jump(ServerSubLevel ship, Vec3 to) {
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
@@ -39,19 +60,24 @@ public final class ShipJump {
         Vec3 from = new Vec3(at.x(), at.y(), at.z());
         Vec3 before = speed(handle);
         if (ship.getLevel() instanceof ServerLevel level) {
-            Jumps.holdFarEnd(level, to);
+            JoinedHulls chain = JoinedHulls.of(level, ship);
+            Jumps.holdFarEnd(level, to, Jumps.farChunks(chain));
             BlockPos chunk = BlockPos.containing(to);
             level.getChunk(chunk.getX() >> 4, chunk.getZ() >> 4);
-            var box = ship.boundingBox();
-            GForceMeter.carried(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            for (var hull : chain.hulls()) {
+                var box = hull.boundingBox();
+                GForceMeter.carried(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            }
+            chain.move(level, to.subtract(from));
+        } else {
+            handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         }
-        handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         return new Result(from, to, before, speed(handle));
     }
 
     /**
      * {@code debug shiplevel}: puts {@code ship} back as it was built, unturned, where it is, and stops it: the camera check's held cases
-     * leave the scene ship turned by their spins, and a Titan never stood on a deck left 137° over (camera-harness, 2026-12-14).
+     * leave the scene ship turned by their spins, and a 61-block body never stood on a deck left 137° over (camera-harness, 2026-12-14).
      */
     public static void level(ServerSubLevel ship) {
         ShipSpeed.spin(ship, Vec3.ZERO);

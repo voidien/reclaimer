@@ -8,20 +8,15 @@ import com.voidreclaimer.body.BuiltinBodies;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
-/** The bodies the debug commands name: every built-in one but a half, the smallest class first. */
+/** The bodies the debug commands name: every built-in one, the smallest class first. */
 class BodyNamesTest {
     @Test
-    void everyBuiltInBodyButAHalfHasItsName() {
-        Set<ResourceKey<Chassis>> whole = BuiltinBodies.CHASSIS.keySet().stream()
-                .filter(key -> BuiltinBodies.CHASSIS.get(key).halfOf().isEmpty()).collect(Collectors.toSet());
-        assertEquals(whole, new HashSet<>(BodyNames.all().values()));
+    void everyBuiltInBodyHasItsName() {
+        assertEquals(BuiltinBodies.CHASSIS.keySet(), new HashSet<>(BodyNames.all().values()));
         BodyNames.all().forEach((name, key) -> assertEquals(key.location().getPath(), name));
-        assertTrue(BodyNames.all().keySet().containsAll(List.of("drone", "mech", "colossus")), "named: " + BodyNames.all().keySet());
+        assertTrue(BodyNames.all().keySet().containsAll(List.of("drone", "diver", "mech", "colossus")), "named: " + BodyNames.all().keySet());
     }
 
     @Test

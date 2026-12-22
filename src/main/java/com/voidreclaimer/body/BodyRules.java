@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -31,6 +32,11 @@ public final class BodyRules {
         TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM,
         /** The socket hangs off one with no section in it (its {@code parent}): that one is fitted first. */
         NO_PARENT,
+        /**
+         * The core section of another body's frame. A body stays the frame it was built on (the owner's yes of 2026-12-22): another one is got
+         * by building its Remote Shell, setting it down and climbing in ({@code link.Climbs}). See {@link #otherFrame}.
+         */
+        OTHER_FRAME,
         /** A part issued with an earlier starter body: it fits only the body it came with ({@code IssuedParts}). Checked with the player. */
         OLD_ISSUE,
         /** A part issued with a starter body, offered to a shell: it fits only the main body ({@code IssuedParts}). Checked with the player. */
@@ -50,8 +56,24 @@ public final class BodyRules {
     // ---- sections -----------------------------------------------------------------------------------------
 
     /**
-     * Whether {@code stack} may go into {@code socketId}, replacing what is there. The core socket takes any core
-     * section: a different chassis changes the layout ({@link #installSection}).
+     * Whether {@code section} is the core section of another frame than the one this body is built on: it names another chassis than the
+     * core section fitted now. A body with no core section, or one whose chassis isn't loaded, is on no frame, so it takes any core
+     * section: nobody is left with a body that nothing fits. Nor is a chassis meant that has no Remote Shell ({@link Bodies#hasShell}):
+     * its core section is the only way to its body, so it still sets the layout.
+     */
+    public static boolean otherFrame(BodyView view, SectionStats section) {
+        ResourceKey<Chassis> built = Bodies.chassisKey(view.data()).orElse(null);
+        if (!section.isCore() || built == null || view.layouts().apply(built) == null) {
+            return false;
+        }
+        ResourceKey<Chassis> offered = section.chassis().get();
+        Chassis layout = view.layouts().apply(offered);
+        return !offered.equals(built) && layout != null && Bodies.hasShell(offered, layout);
+    }
+
+    /**
+     * Whether {@code stack} may go into {@code socketId}, replacing what is there. The core socket takes a core section of the frame the
+     * body is built on, for a worn or a lost one, and no other's ({@link #otherFrame}).
      */
     public static Check canInstallSection(BodyView view, String socketId, ItemStack stack) {
         SectionStats section = Parts.section(stack);
@@ -74,12 +96,14 @@ public final class BodyRules {
         if (coreSocket && view.data().docked() != null) {
             return Check.DOCKED;
         }
-        boolean half = view.chassis().halfOf().isPresent();
-        if (half ? !socket.accepts(section.socketType()) : coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
+        if (coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
             return Check.WRONG_SOCKET;
         }
-        if (coreSocket && !half && view.layouts().apply(section.chassis().get()) == null) {
+        if (coreSocket && view.layouts().apply(section.chassis().get()) == null) {
             return Check.UNKNOWN_CHASSIS;
+        }
+        if (coreSocket && otherFrame(view, section)) {
+            return Check.OTHER_FRAME;
         }
         if (!coreSocket && !hangsOn(view.chassis(), socket, view.data().sections())) {
             return Check.NO_PARENT;
@@ -99,8 +123,8 @@ public final class BodyRules {
 
     /**
      * Installs a section (already checked with {@link #canInstallSection}). The replaced section leaves; modules stay
-     * on mounts the new section also has. A core section of another chassis switches the layout: sections and
-     * modules that don't fit the new one leave.
+     * on mounts the new section also has. A core section of another chassis switches the layout, where
+     * {@link #otherFrame} lets one on: sections and modules that don't fit the new one leave.
      */
     public static Change installSection(BodyView view, String socketId, ItemStack stack) {
         BodyData data = view.data();
@@ -133,39 +157,6 @@ public final class BodyRules {
         Change normalized = normalize(result, layout);
         returned.addAll(normalized.returned());
         return new Change(normalized.body(), returned);
-    }
-
-    /**
-     * What a core swap leaves of the old body {@code old} (on {@code oldLayout}) once the new body {@code next} is made: every part of it
-     * the new body did not keep, each in the place it had, as a body of its own; the old core section always leaves, and a module on it stays
-     * on the new core when that has its mount. The change's returned are the parts the old body can't hold without the ones that left
-     * ({@link #normalize}). The old Drone at the Mech step stays as a shell made of this (IDEA-008, row n1207a-drone-after).
-     */
-    public static Change leftBehind(BodyData old, Chassis oldLayout, BodyData next) {
-        return normalize(leftParts(old, next), oldLayout);
-    }
-
-    /**
-     * The parts of {@code old} that {@code next} did not keep, each where it was, before they are fitted to a layout ({@link #leftBehind}).
-     * Pure on the stacks alone (no part data is read), so every part of {@code old} is in exactly one of {@code next} and this.
-     */
-    static BodyData leftParts(BodyData old, BodyData next) {
-        String oldCore = old.coreSocket();
-        Map<String, ItemStack> sections = new LinkedHashMap<>();
-        old.sections().forEach((socket, stack) -> {
-            if (socket.equals(oldCore) || !ItemStack.matches(stack, next.section(socket))) {
-                sections.put(socket, stack.copy());
-            }
-        });
-        Map<BodyData.Mount, ItemStack> modules = new LinkedHashMap<>();
-        old.modules().forEach((mount, stack) -> {
-            BodyData.Mount there = mount.socket().equals(oldCore) ? new BodyData.Mount(next.coreSocket(), mount.kind(), mount.index()) : mount;
-            boolean sectionLeft = !mount.socket().equals(oldCore) && sections.containsKey(mount.socket());
-            if (sectionLeft || !ItemStack.matches(stack, next.module(there))) {
-                modules.put(mount, stack.copy());
-            }
-        });
-        return new BodyData(oldCore, sections, modules, old.activeTool(), old.cosmetics(), List.of());
     }
 
     /** Takes a section and every module on it off the body, and the sections that hang off it, with theirs ({@link #normalize}). */
@@ -283,8 +274,7 @@ public final class BodyRules {
             SectionStats section = Parts.section(stack);
             boolean core = socketId.equals(chassis.coreSocket());
             boolean fits = socket != null && section != null
-                    && (chassis.halfOf().isPresent() ? socket.accepts(section.socketType())
-                            : core ? section.isCore() : !section.isCore() && socket.accepts(section.socketType()));
+                    && (core ? section.isCore() : !section.isCore() && socket.accepts(section.socketType()));
             if (fits) {
                 sections.put(socketId, stack);
             } else {
@@ -438,9 +428,8 @@ public final class BodyRules {
     }
 
     /**
-     * The line for a section swap that sent {@code modules} modules back to the inventory, or null when none came off. A new frame takes
-     * every old section off, and a module rides in its section, so the body is for a moment without its thruster, sensor and tools
-     * (the replay of 2026-11-24). The line names them (the owner's answer of 2026-11-24, n1124c-swap-returns-modules): one, two and three
+     * The line for a section swap that sent {@code modules} modules back to the inventory, or null when none came off. A
+     * module stays where it was only when the new section has its mount: a tool leaves with a Mk II forearm swapped for a plain one. The line names them (the owner's answer of 2026-11-24, n1124c-swap-returns-modules): one, two and three
      * names each have their line, and the line for more names three and counts the rest ({@link #MODULES_NAMED}).
      */
     @Nullable
@@ -451,18 +440,7 @@ public final class BodyRules {
     }
 
     /**
-     * The line for the Mech step that left the old Drone as a Remote Shell holding {@code modules} modules ({@link #leftBehind}). The swap is
-     * made in the Replicator, whose screen hides the shell as it appears, so without a word the Drone's sensor and tools seemed lost (the
-     * playthrough of 2026-12-20). With none on it the line only says the shell is there; with some it names them as
-     * {@link #modulesReturnedKey} does and says how to get them back: scrap the shell, then salvage its wreck.
-     */
-    public static String droneShellLeftKey(int modules) {
-        String key = "message.void_reclaimer.body.drone_shell_left";
-        return modules <= 0 ? key : modules <= MODULES_NAMED ? key + "_" + modules : key + "_more";
-    }
-
-    /**
-     * The names for a swap's line with repeats joined, "4 Thruster Mk I", in the order first seen: a full Drone's shell read "Dust Sensor,
+     * The names for a swap's line with repeats joined, "4 Thruster Mk I", in the order first seen: a full body's read "Dust Sensor,
      * Thruster Mk I, Thruster Mk I and 4 more" (the client look of 2026-12-20). A line's key and its count go by the size of this list.
      */
     public static List<Component> namesGrouped(List<Component> names) {

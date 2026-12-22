@@ -31,6 +31,7 @@ class ModuleSizeTest {
     void aModuleFitsItsSizeAndBigger() {
         SizeClass mech = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.MECH_SIZE);
         assertEquals(BodyRules.Check.TOO_SMALL, BodyRules.fitsSize(mech, rank(BuiltinBodies.DRONE_SIZE)));
+        assertEquals(BodyRules.Check.TOO_SMALL, BodyRules.fitsSize(mech, rank(BuiltinBodies.DIVER_SIZE)), "the Mech's modules are not the Diver's (the owner, 2026-12-22)");
         assertEquals(BodyRules.Check.OK, BodyRules.fitsSize(mech, rank(BuiltinBodies.MECH_SIZE)));
         assertEquals(BodyRules.Check.OK, BodyRules.fitsSize(mech, rank(BuiltinBodies.COLOSSUS_SIZE)));
     }
@@ -40,6 +41,15 @@ class ModuleSizeTest {
         for (SizeClass size : BuiltinBodies.SIZE_CLASSES.values()) {
             assertEquals(BodyRules.Check.UNKNOWN_SIZE, BodyRules.fitsSize(null, size.rank()), "rank " + size.rank());
         }
+    }
+
+    /** The owner's answer of 2026-12-22 (row n1222y-q-uplink-milestone): the Uplink Module opens with the Mech, the smallest body that carries it. */
+    @Test
+    void theUplinkModuleOpensWithTheMechThatCarriesIt() throws IOException {
+        Path recipes = root().resolve("src/generated/resources/data/void_reclaimer/recipe/replicator");
+        String module = JsonParser.parseString(Files.readString(recipes.resolve("uplink_module.json"))).getAsJsonObject().get("milestone").getAsString();
+        assertEquals("void_reclaimer:expansion", module);
+        assertEquals(JsonParser.parseString(Files.readString(recipes.resolve("mech_shell_parts.json"))).getAsJsonObject().get("milestone").getAsString(), module);
     }
 
     @Test

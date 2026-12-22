@@ -1,8 +1,12 @@
 package com.voidreclaimer.fabricator;
 
 import com.mojang.serialization.MapCodec;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsInputHandler;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.voidreclaimer.registry.ModBlockEntities;
 import java.util.EnumMap;
 import java.util.Map;
@@ -10,7 +14,11 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
@@ -28,6 +36,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -36,7 +45,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * slot saying what the container is for and an overflow mark a wrench flips. {@link #FACING} points away from what it is fixed to, so the
  * container is the block behind it ({@link #labelled}). The filter is in {@link StorageLabelBlockEntity}; the overflow mark is in the state,
  * so the client draws it (a brass rim) and assembly, docking and a blueprint carry it with nothing more to do. It stays where it is when its
- * container goes, as nothing may pop off into space. It steers no sorting yet: that is the next step.
+ * container goes, as nothing may pop off into space. What it says steers where a Fabricator's storage puts things ({@link StoragePut}).
  */
 public class StorageLabelBlock extends Block implements IBE<StorageLabelBlockEntity>, IWrenchable, SimpleWaterloggedBlock {
     public static final MapCodec<StorageLabelBlock> CODEC = simpleCodec(StorageLabelBlock::new);
@@ -111,6 +120,21 @@ public class StorageLabelBlock extends Block implements IBE<StorageLabelBlockEnt
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
+    }
+
+    /**
+     * A click on the face beside the slot ({@link StorageLabelSlot}) does what one on it does: Create's own handler has taken those on it, and
+     * leaves the same ones alone (a wrench, a clipboard, a sneak, adventure mode).
+     */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        FilteringBehaviour filtering = BlockEntityBehaviour.get(level, pos, FilteringBehaviour.TYPE);
+        if (filtering == null || hit.getDirection() != state.getValue(FACING) || filtering.bypassesInput(player.getMainHandItem())
+                || AllBlocks.CLIPBOARD.isIn(player.getMainHandItem()) || !ValueSettingsInputHandler.canInteract(player) || !filtering.mayInteract(player)) {
+            return super.useItemOn(held, state, level, pos, player, hand, hit);
+        }
+        filtering.onShortInteract(player, hand, hit.getDirection(), hit);
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
     /** A wrench flips the overflow mark, wherever on the plate it is used, and says which it is now; sneaking picks the label up. */

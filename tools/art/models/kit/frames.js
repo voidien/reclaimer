@@ -1,18 +1,20 @@
 #!/usr/bin/env node
-// node frames.js ID OUTDIR [ANIMATION ...] [--n 8] [--cell 190] [--views 0,90,-32,148] [--paint RRGGBB] [--bare] [--game] [--by geo/block/helm]
+// node frames.js ID OUTDIR [ANIMATION ...] [--n 8] [--cell 190] [--views 0,90,-32,148] [--paint RRGGBB] [--bare] [--game] [--by geo/block/helm] [--size 0.68] [--wear brass_trim,cogwheel_crown]
 //          [--section SOCKET=ID] [--without BONE,BONE] [--only BONE]
 // Contact sheets of a body rig's animations, one picture each: a row a view (degrees: 0 the front, 90 its left side, 148 the back), n frames of one cycle,
 // on a ground line. Drawn from the files `check.js` wrote (--game: the game's own), with a module on every mount of its body_rigs file (--bare: none).
 // --section: a section with a model of its own at the place the rig names for that socket (its section_places), the bones of its when_empty hidden;
 // --without: less these bones of it and what hangs on them; --only: just that bone of it and what hangs on it.
-// --paint: the paint layer over it in that colour. --by: another model of the game beside it in the same place, as a chair to sit on.
+// --wear: trim, each at the place the rig writes for it. --paint: the paint layer over it in that colour. --by: another model of the game beside it in the same place, as a chair to
+// sit on (geo/block/helm, or a block's own models/block/uplink_seat). --size: the size class's scale of the body, 1 without: the chair is drawn that much bigger, and as
+// low under it as a rider of that size sits (vanilla: 0.6 of a block over the seat's floor, less 0.6 times its scale).
 const fs = require("fs"), path = require("path"), G = require("./geom.js"), V = require("./render.js"), C = require("./check.js");
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf("--" + n); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = n => { const i = args.indexOf("--" + n); if (i >= 0) args.splice(i, 1); return i >= 0; };
-const n = +opt("n", 8), cell = +opt("cell", 190), views = opt("views", "0,90,-32,148").split(",").map(Number), paint = opt("paint"), by = opt("by"), section = opt("section"), without = opt("without", "").split(",").filter(Boolean), alone = opt("only"), bare = flag("bare"), game = flag("game"), [id, dir, ...only] = args;
+const n = +opt("n", 8), cell = +opt("cell", 190), views = opt("views", "0,90,-32,148").split(",").map(Number), paint = opt("paint"), by = opt("by"), size = +opt("size", 1), wear = (opt("wear") || "").split(",").filter(Boolean), section = opt("section"), without = opt("without", "").split(",").filter(Boolean), alone = opt("only"), bare = flag("bare"), game = flag("game"), [id, dir, ...only] = args;
 if (!id || !dir) { console.error("node frames.js ID OUTDIR [ANIMATION ...]"); process.exit(2); }
-const R = V.reader(game ? C.GAME : C.OUT), M = V.reader(C.GAME), rig = R.json(`body_rigs/${id}.json`), geo = R.json(`geo/entity/${id}.geo.json`)["minecraft:geometry"][0], A = R.json(`animations/entity/${id}.animation.json`).animations;
+const R = V.reader(game ? C.GAME : C.OUT), M = V.reader(C.GAME), home = (game ? C.GAME : C.OUT) + "/body_rigs", rig = fs.existsSync(home) && fs.readdirSync(home).map(f => R.json("body_rigs/" + f)).find(r => r.model.endsWith(`/${id}.geo.json`)), geo = R.json(`geo/entity/${id}.geo.json`)["minecraft:geometry"][0], A = R.json(`animations/entity/${id}.animation.json`).animations;
 /** What stands on a mount when nothing says otherwise. */
-const STAND = { thruster: "thruster_mk2", storage: "storage_mk2", sensor: "dust_sensor", tool: "mechanical_drill", cosmetic: "running_lights", core: "core_mk2" };
+const STAND = { thruster: "thruster_mk2", storage: "storage_mk2", sensor: "dust_sensor", tool: "mechanical_drill", cosmetic: "running_lights", core: "core_mk2", utility: "uplink_module" };
 const H = m => { const s = [-1, 1, -1]; return m.map((v, i) => i % 4 === 3 ? v * s[i >> 2] : v * s[i >> 2] * s[i % 4]); };
 function painted(tex) { if (!paint) return tex; const p = R.tex(`textures/entity/${id}_paint.png`), col = [0, 2, 4].map(i => parseInt(paint.substr(i, 2), 16)), px = Buffer.from(tex.px); for (let i = 0; i < px.length; i += 4) if (p.px[i + 3]) for (let k = 0; k < 3; k++) px[i + k] = p.px[i + k] * col[k] / 255; return { ...tex, px }; }
 const skin = painted(R.tex(`textures/entity/${id}.png`));
@@ -30,16 +32,17 @@ function at(anim, t) {
   }
   if (bare || !rig) return Q;
   for (const [name, m] of Object.entries(rig.mounts || {})) {
-    const what = name === "mount_cosmetic_1" ? "cogwheel_crown" : STAND[name.match(/mount_([a-z]+)_/)[1]], file = `geo/module/${what}.geo.json`; if (!M.raw(file)) continue;
+    const [on, item] = name.split(":"), what = item || STAND[name.match(/mount_([a-z]+)_/)[1]]; if (item && (!wear.includes(item) || !on.startsWith("mount_"))) continue;
+    const file = `geo/module/${what}.geo.json`; if (!M.raw(file)) continue;
     const T = placed(Q, m, mats);
     if (G.dot(...[0, 1].map(() => G.dir(T, [0, 1, 0]))) < 1e-6) continue;
-    for (const q of V.gecko(M, file, `textures/entity/body/${what}.png`, `textures/entity/body/${what}_accent.png`)) Q.push({ ...q, p: q.p.map(v => G.put(T, v)), n: G.dir(T, q.n) });
+    for (const q of V.gecko(M, file, `textures/entity/body/${what}.png`, `textures/entity/body/${what}_accent.png`)) if (!m.part || q.bone === m.part) Q.push({ ...q, p: q.p.map(v => G.put(T, v)), n: G.dir(T, q.n) });
   }
   return Q;
 }
 /** A bone's channels held at their first key. */
 const first = b => Object.fromEntries(Object.entries(b).map(([c, k]) => [c, { 0: Object.entries(k).sort((x, y) => x[0] - y[0])[0][1] }]));
-const beside = by ? V.gecko(M, by + ".geo.json", by.replace("geo/", "textures/") + ".png", null) : [];
+const beside = (!by ? [] : by.startsWith("models/") ? V.java(M, [by + ".json"]) : V.gecko(M, by + ".geo.json", by.replace("geo/", "textures/") + ".png", null)).map(q => ({ ...q, p: q.p.map(v => [v[0] / size, (v[1] - 9.6 * (1 - size)) / size, v[2] / size]) }));
 fs.mkdirSync(dir, { recursive: true });
 for (const [name, a] of Object.entries(A)) {
   const short = name.split(".").at(-1), over = Object.values(A)[0]; // a move of one arm is drawn over the first animation, as a layer is

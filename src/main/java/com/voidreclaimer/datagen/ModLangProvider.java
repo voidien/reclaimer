@@ -172,7 +172,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.low_power", "LOW POWER: no thrust. Find sunlight");
         add("hud.void_reclaimer.low_power.mid", "LOW POWER: no thrust");
         add("hud.void_reclaimer.low_power.short", "LOW POWER");
-        // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
+        // A body with no thrust at all, such as a Mech whose shins and feet carry no thruster module.
         add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.no_thrusters.short", "NO THR");
 
@@ -218,16 +218,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.signal_map_off", "Signal map off");
         add("key.void_reclaimer.prospector_ore", "Ore Prospector: Pick Ore");
         add("hud.void_reclaimer.ore_prospector.following", "Ping follows %s");
-        add("key.void_reclaimer.separate", "Separate or Rejoin Body");
-        add("message.void_reclaimer.separate.separated", "Separated. The drive half holds here until it is linked.");
-        add("message.void_reclaimer.separate.rejoined", "Rejoined.");
-        add("message.void_reclaimer.separate.no_half_near", "The other half is too far off to join.");
-        add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
-        add("message.void_reclaimer.separate.no_room", "The whole body won't fit where the other half is parked.");
+        add("key.void_reclaimer.separate", "Dock or Undock Body");
         add("message.void_reclaimer.separate.refused", "The body can't do that now.");
         add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
         add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
         add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
+        add("message.void_reclaimer.climb.done", "Climbed in. My old body stays parked here.");
+        add("message.void_reclaimer.climb.done_dust", "Climbed in. No room for %s dust, so it stays in my old body.");
         add("message.void_reclaimer.separate.dock_refused_speed", "Can't: %s (%s of %s b/s).");
         add("message.void_reclaimer.separate.dock_refused_far", "Can't: %s (%s of %s blocks).");
         add("key.void_reclaimer.unlink", "Leave Shell");
@@ -522,12 +519,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.not_seated", "Jump refused: sit at the vessel's Helm to jump");
         add("message.void_reclaimer.jump.unknown_place", "Jump refused: you know no place by that name");
         add("message.void_reclaimer.jump.no_drive", "Jump refused: this vessel carries no Jump Drive");
-        add("message.void_reclaimer.jump.spooling", "Jump refused: this vessel is spooling already");
+        add("message.void_reclaimer.jump.spooling", "Jump refused: this vessel, or one joined to it, is spooling already");
         add("message.void_reclaimer.jump.resting", "Jump refused: the drives are settling after a cancelled spool");
         add("message.void_reclaimer.jump.catching_up", "Jump refused: this vessel is still catching up on its orbit");
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
+        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring or connector ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.too_long", "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
         add("message.void_reclaimer.jump.not_charged", "Jump refused: the drives aboard hold too little charge");
@@ -720,6 +719,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         add("message.void_reclaimer.ship_blueprint.saved", "Saved this vessel's %s blocks as blueprint %s");
         add("message.void_reclaimer.ship_blueprint.saved_one", "Saved this vessel's 1 block as blueprint %2$s");
+        add("message.void_reclaimer.milestone_reward", "Reached %s. For you: %s");
+        add("message.void_reclaimer.milestone_reward.waits", "Reached %s. For you: %s. Your inventory is full, so it waits in the Replicator: press Collect output there");
+        add("schematic.void_reclaimer.first_ship", "First Ship");
+        add("schematic.void_reclaimer.first_ship.what", "The plan of a small vessel. You make its blocks.");
+        add("schematic.void_reclaimer.first_ship.place", "Right-click to place its outline. Hold %s to aim in open space.");
+        add("schematic.void_reclaimer.first_ship.print", "Then use it on a Blueprint Printer with the blocks in a chest beside it.");
         add("message.void_reclaimer.ship_blueprint.refused", "This vessel can't be saved as a blueprint");
         add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
         add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");
@@ -941,21 +946,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.monolith.online", "Data Monolith online: %s of %s FE, using %s FE/t");
         add("message.void_reclaimer.monolith.dark", "Data Monolith dark: %s of %s FE, needs %s FE/t");
         add(ModItems.DRONE_SHELL.get(), "Remote Shell: Drone");
+        add(ModItems.DIVER_SHELL.get(), "Remote Shell: Diver");
         add(ModItems.MECH_SHELL.get(), "Remote Shell: Mech");
-        add(ModItems.SHIP_SHELL.get(), "Remote Shell: Frigate");
-        add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
         add(ModItems.COLOSSUS_SHELL.get(), "Remote Shell: Colossus");
-        add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
+        add("message.void_reclaimer.ship_portal.left_aboard_one", "1 parked body or Helper Drone aboard stayed behind: it is too big for the portal, or its owner isn't in the game.");
+        add("message.void_reclaimer.ship_portal.left_aboard", "%s parked bodies or Helper Drones aboard stayed behind: they are too big for the portal, or their owner isn't in the game.");
         add("message.void_reclaimer.ship_portal.left_behind", "The vessel went through the portal without you. This body is too big for it.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.blocked", "Something is inside the frame. Clear it to light the portal.");
         add("message.void_reclaimer.portal.frame.blocked_by", "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.");
-        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Go down in a smaller one, or in a ship.");
+        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Go down in a smaller one.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
         add("message.void_reclaimer.ship_portal.holding", "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.");
@@ -1469,6 +1474,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.tank", "Tank: %s dust");
         add("message.void_reclaimer.helper.status.ship_gone", "Waiting: the vessel its chest is on is not loaded or has gone. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.ship_fast", "Waiting: the vessel its chest is on is going too fast to follow. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.links_away", "Waiting: something it is linked to is in another dimension. It holds still until it is back there. Carrying %s.");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
         // UI 6.2: helper drone links you can see, while a Helper Drone item is held.
         add("hud.void_reclaimer.helper.link.source", "Source");
@@ -1488,6 +1494,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
         add("hud.void_reclaimer.helper.mark.ship_gone", "Its vessel isn't loaded");
         add("hud.void_reclaimer.helper.mark.ship_fast", "Its vessel is too fast");
+        add("hud.void_reclaimer.helper.mark.links_away", "Its links are elsewhere");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
@@ -1529,7 +1536,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.mechanical_drill.tooltip", "Tool module: breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("item.void_reclaimer.mining_laser.tooltip", "Tool module: grinds asteroid rock to dust from a distance, slower than the Mechanical Drill and for more energy. Ore drops whole: a Tractor Beam draws it in.");
         add("item.void_reclaimer.cutting_torch.tooltip", "Tool module: breaks rock faster than any other tool, and wears out much faster too.");
-        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 200 on a Mech or bigger.");
+        add("item.void_reclaimer.tractor_beam.tooltip", "Tool module: while active it draws in loose items close by; a use tugs a vessel toward you: up to 50 mass on a Drone, 100 on a Diver, 200 on a Mech or bigger.");
         add("item.void_reclaimer.repair_arm.tooltip", "Tool module: mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges.");
         add("item.void_reclaimer.wreck_finder.tooltip", "Sensor module: marks your wrecks and shells on the HUD, however far off, in the level you are in. An ion storm blinds it.");
         add("item.void_reclaimer.ore_prospector.tooltip", "Sensor module: marks the nearest vein of each ore on the HUD, through any rock, and pings faster as you close in. The biggest rocks hold ores the small ones never do.");
@@ -1554,12 +1561,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.portal_igniter.tooltip", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         // The Running Lights' hand use and the Remote Shells, which had no line anywhere (ModuleItem and RemoteShellItem show them through DescribedItem).
         add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
-        add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.ship_shell.tooltip", "A folded Frigate shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.shuttle_shell.tooltip", "A folded Shuttle shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.titan_shell.tooltip", "A folded Titan shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
+        add("item.void_reclaimer.diver_shell.tooltip", "A folded Diver shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
+        add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
+        add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
         add(ModBlocks.DUST_POOL.get(), "Dust");
@@ -1749,9 +1754,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
-        add("recipe.void_reclaimer.ship_core_kit", "Frigate Core Kit");
-        add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
-        add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
         add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
         add("recipe.void_reclaimer.orbital_computer", "Orbital Computer");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
@@ -1833,6 +1835,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.gone_new_shell", "Shell gone for good, and my main body can't be read, so I go on in a new starter shell where I would have woken. I can't wake until the main body is mended.");
         add("hud.void_reclaimer.home_unreadable", "MAIN BODY CAN'T BE READ: NO WAKE UNTIL IT IS MENDED");
         add("hud.void_reclaimer.home_unreadable.short", "MAIN BODY CAN'T BE READ");
+        add("message.void_reclaimer.link.body_unreadable", "My body can't be read (a missing mod?), so I go on in a new Drone. The old one stays parked here, whole, until it can be.");
+        add("message.void_reclaimer.link.body_unreadable_empty", "My body can't be read, and nothing of it is left. I go on in a new Drone.");
+        add("message.void_reclaimer.link.frame_unreadable", "My frame can't be read (a missing mod?), so I left it. It stays parked here, whole, until it can be.");
+        add("message.void_reclaimer.link.shell_unreadable", "That shell can't be read (a missing mod?), so I woke. It stays where it is, whole, until it can be.");
         add("message.void_reclaimer.link.seat_lost", "My Uplink Seat was lost while I was away. The main body stopped charging when it went.");
         add("message.void_reclaimer.link.vessel_lost", "The vessel I left my main body aboard was lost while I was away. It stopped charging when it went.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
@@ -1990,7 +1996,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
-        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage is full.\nClick to put it into its output slots.");
+        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage has no place for it.\nClick to put it into its output slots.");
 
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
         add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
@@ -2010,6 +2016,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
         add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
+        // storage-label-feedback, 2026-12-22: why the storage left something over, on the Storage tab, the Fabricator's screen and its goggles.
+        add("message.void_reclaimer.fabricator.storage.no_storage", "No storage here for %s");
+        add("message.void_reclaimer.fabricator.storage.no_storage.tip", "Put a chest against this Fabricator, or run a Storage Link Cable to one.");
+        add("message.void_reclaimer.fabricator.storage.no_place", "No container takes %s");
+        add("message.void_reclaimer.fabricator.storage.no_place.tip", "Put a Storage Label for it on a container, or add an empty one with no label.");
+        add("message.void_reclaimer.fabricator.storage.full", "No room left for %s");
+        add("message.void_reclaimer.fabricator.storage.full.tip", "The containers for it are full. Make room in one, or add an empty one with no label.");
+        add("goggles.void_reclaimer.storage_label.on", "On: %s");
+        add("goggles.void_reclaimer.storage_label.no_storage", "No storage behind it");
+        add("goggles.void_reclaimer.storage_label.for", "For: %s");
+        add("goggles.void_reclaimer.storage_label.blank", "Blank: it sorts nothing");
+        add("goggles.void_reclaimer.storage_label.unread", "Its filter can't be read: it takes nothing");
+        add("goggles.void_reclaimer.storage_label.overflow", "Overflow");
+        add("goggles.void_reclaimer.storage_label.overflow_all", "Overflow: takes what has no other place");
+        add("goggles.void_reclaimer.storage_label.overflow_for", "Overflow: takes this when it has no other place");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
@@ -2029,6 +2050,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("config.jade.plugin_void_reclaimer.wear", "Void Reclaimer: a worn block's condition");
+        add("config.jade.plugin_void_reclaimer.parked_body", "Void Reclaimer: what a click does at my own parked body");
+        add("goggles.void_reclaimer.parked_body.climb", "%s: climb in");
+        add("goggles.void_reclaimer.parked_body.dock", "%s: dock this body in it");
+        add("goggles.void_reclaimer.parked_body.dust", "Dust left in it: %s");
         add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
@@ -2211,16 +2236,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.new_shell", "your main body could not be read, so you went on in a new starter shell");
         add("link.void_reclaimer.result.already_linked", "you are in a shell already, so wake first");
         add("link.void_reclaimer.result.not_linked", "you are not in a shell");
-        add("link.void_reclaimer.result.separated", "the body came apart");
-        add("link.void_reclaimer.result.rejoined", "the halves are one again");
-        add("link.void_reclaimer.result.no_half", "this body does not come apart");
-        add("link.void_reclaimer.result.no_half_near", "the other half is too far off to join");
-        add("link.void_reclaimer.result.parts_in_the_way", "a part fitted while apart is where the other half goes");
-        add("link.void_reclaimer.result.no_room", "the whole body would not fit where the other half is parked");
+        add("link.void_reclaimer.result.no_room", "the two would not fit where the frame is parked");
         add("link.void_reclaimer.result.not_a_shell", "that is not a shell, or it is gone");
         add("link.void_reclaimer.result.cargo_unreadable", "that drone carries something that can't be read (a missing mod?), so it stays a drone");
         add("link.void_reclaimer.result.not_yours", "that shell is not yours");
         add("link.void_reclaimer.result.cannot_reach", "you cannot go where it is");
+        add("link.void_reclaimer.result.body_unreadable", "that shell can't be read (a missing mod?), so it stays where it is");
         add("link.void_reclaimer.result.home_unreadable", "your main body could not be read, so you stay in this body; you can still hop to a shell");
         add("link.void_reclaimer.result.player_gone", "you left before the link ran");
         add("link.void_reclaimer.result.not_found", "the shell is not where it was listed");
@@ -2238,15 +2259,23 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.speeds_differ", "match the frame's speed to dock");
         add("link.void_reclaimer.result.core_too_weak", "my core can't run that frame's parts");
         add("link.void_reclaimer.result.one_dock", "a frame takes one docked body, and this one is already part of a dock");
+        add("link.void_reclaimer.result.climbed", "climbed in: the old body stays parked");
+        add("link.void_reclaimer.result.body_docked", "a body is docked in one of the two, so undock it first");
+        add("link.void_reclaimer.result.riding", "you are seated, so get up first");
+        add("link.void_reclaimer.result.body_too_far", "that body is too far off to climb into");
+        add("link.void_reclaimer.result.body_moving", "match that body's speed to climb into it");
+        add("link.void_reclaimer.result.would_drift_off", "the vessel is moving, and no gravity here would hold the body you leave");
         add("link.void_reclaimer.result.cancelled", "something stopped it");
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
+        add("message.void_reclaimer.shell.scrap_confirm", "Do that again to scrap this body. Its parts and cargo stay in the wreck.");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
         add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");
         add("message.void_reclaimer.wreck.left_unread", "Salvaged %s; left, as their mod isn't loaded: %s");
         add("message.void_reclaimer.wreck.left_both", "Salvaged %s; %s more will not fit; left, as their mod isn't loaded: %s");
+        add("message.void_reclaimer.wreck.dust_left", "Salvaged %s and %s dust; no room for %s more dust");
         add("message.void_reclaimer.wreck.empty", "Salvaged %s: the wreck is empty");
         add("message.void_reclaimer.wreck.stacks", "%s stacks");
         add("message.void_reclaimer.wreck.stacks_one", "1 stack");
@@ -2444,8 +2473,10 @@ public final class ModLangProvider extends LanguageProvider {
                 + "reach milestones.");
         add("codex.void_reclaimer.body.title", "Body");
         add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
-                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A new frame "
-                + "keeps my core; the old sections come off with their modules, to be fitted again.");
+                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries: a Diver holds "
+                + "more than a Drone and opens with my first base. A body "
+                + "stays the frame it was built on: for a bigger one I build its Remote Shell and set it down. %s on a parked body of mine "
+                + "climbs into it, and this one stays parked. %s beside a bigger frame docks this body in it, as its core.");
         add("codex.void_reclaimer.tools.title", "Tools");
         add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
                 + "is active.");
@@ -2465,7 +2496,10 @@ public final class ModLangProvider extends LanguageProvider {
                 + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin. "
                 + "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off. "
                 + "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair. "
-                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.");
+                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.\n"
+                + "Once a container wears a Storage Label, all that goes into a Fabricator's storage has its place. What a label shows goes there; a container "
+                + "goes on taking what it already holds; one marked as overflow with a wrench takes the rest, and an empty one with no label takes one new thing. "
+                + "What has no place stays with me or in the Fabricator, and its screen says why: no container takes it, or there is no room left.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
@@ -2484,7 +2518,11 @@ public final class ModLangProvider extends LanguageProvider {
                 + "6. The joining. A Station Anchor set in the hull takes every block that touches: I sneak-use it once to see them, and again to join them. "
                 + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
                 + "blocks held by Super Glue, which is made with slime, or Honey Glue, which is made with honey.\n"
-                + "Then I sit at the Helm.");
+                + "Then I sit at the Helm.\n"
+                + "Starship also gives me a plan to start from: the First Ship, a Create schematic. It is only the plan, and I still make every block of it. "
+                + "I hold it and right-click where it should stand, with %s held to aim in open space. Then I use it on a Blueprint Printer that has "
+                + "power and a chest of the blocks touching it, or I use the Nanite Swarm beside it with the blocks in my pack. "
+                + "It has a Station Anchor of its own at the back, to join it as in step 6.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
@@ -3102,6 +3140,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.reason.other_dimension", "another dimension");
         add("screen.void_reclaimer.jump_list.reason.too_far", "out of range");
         add("screen.void_reclaimer.jump_list.reason.holding", "held or holding");
+        add("screen.void_reclaimer.jump_list.reason.tied", "tied to something fixed");
+        add("screen.void_reclaimer.jump_list.reason.too_long", "too long to jump");
         add("screen.void_reclaimer.jump_list.reason.in_pull", "this vessel is in a pull");
         add("screen.void_reclaimer.jump_list.reason.target_in_pull", "in a black hole's pull");
         add("screen.void_reclaimer.jump_list.reason.not_charged", "too little charge");
@@ -3216,8 +3256,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Mech.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Mech.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Diver or a Mech.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Diver or a Mech.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.block_mass", "Mass: %s kg");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
@@ -3228,7 +3268,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.plating", "+%s health");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
         add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
-        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone or Mech");
+        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone, Diver or Mech");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
@@ -3257,6 +3297,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ROTOR_ARM.get(), "Rotor Arm");
         add(ModItems.ROTOR_ARM_MK2.get(), "Rotor Arm Mk II");
         add(ModItems.TOOL_CLAW.get(), "Tool Claw");
+        add(ModItems.DIVER_SUIT.get(), "Diver Suit");
+        add(ModItems.DIVER_HELMET.get(), "Diver Helmet");
+        add(ModItems.DIVER_ARM.get(), "Diver Arm");
+        add(ModItems.DIVER_LEG.get(), "Diver Leg");
+        add(ModItems.DIVER_TANK.get(), "Diver Tank");
+        add(ModItems.RUNNER_PACK.get(), "Runner");
+        runner();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3268,47 +3315,15 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MECH_SHIN.get(), "Mech Shin");
         add(ModItems.MECH_SHIN_MK2.get(), "Mech Shin Mk II");
         add(ModItems.MECH_FOOT.get(), "Mech Foot");
-        add(ModItems.SHIP_KEEL.get(), "Frigate Keel");
-        add(ModItems.SHIP_BOW.get(), "Frigate Bow");
-        add(ModItems.SHIP_BRIDGE.get(), "Frigate Bridge");
-        add(ModItems.SHIP_HULL_SEGMENT.get(), "Hull Segment");
-        add(ModItems.SHIP_HULL_SEGMENT_MK2.get(), "Hull Segment Mk II");
-        add(ModItems.SHIP_WING.get(), "Frigate Wing");
-        add(ModItems.SHIP_ENGINE_NACELLE.get(), "Engine Nacelle");
-        add(ModItems.SHIP_ENGINE_NACELLE_MK2.get(), "Engine Nacelle Mk II");
-        add(ModItems.SHIP_HARDPOINT.get(), "Hardpoint");
-        add(ModItems.SHIP_CARGO_BAY.get(), "Cargo Bay");
-        add(ModItems.SHIP_SENSOR_MAST.get(), "Sensor Mast");
-        add(ModItems.SHIP_RCS_CLUSTER.get(), "RCS Cluster");
-        add(ModItems.SHIP_DORSAL_SPINE.get(), "Dorsal Spine");
-        add(ModItems.SHIP_VENTRAL_FIN.get(), "Ventral Fin");
-        add(ModItems.SHUTTLE_HULL.get(), "Shuttle Hull");
-        add(ModItems.SHUTTLE_NOSE.get(), "Shuttle Nose");
-        add(ModItems.SHUTTLE_WINDSHIELD.get(), "Shuttle Windshield");
-        add(ModItems.SHUTTLE_DOME.get(), "Shuttle Dome");
-        add(ModItems.SHUTTLE_RIDGE.get(), "Shuttle Ridge");
-        add(ModItems.SHUTTLE_AFT.get(), "Shuttle Aft Section");
-        add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
-        add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
-        add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
         add(ModItems.COLOSSUS_TORSO.get(), "Colossus Torso");
         add(ModItems.COLOSSUS_PELVIS.get(), "Colossus Pelvis");
         add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
         add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
         add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
-        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
-        add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
-        add(ModItems.TITAN_NECK.get(), "Titan Neck");
-        add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
-        add(ModItems.TITAN_SENSOR_ARRAY.get(), "Titan Sensor Array");
-        add(ModItems.TITAN_DEFLECTOR.get(), "Titan Deflector");
-        add(ModItems.TITAN_BAY_DOOR.get(), "Titan Bay Door");
-        add(ModItems.TITAN_PYLON.get(), "Titan Pylon");
-        add(ModItems.TITAN_NACELLE.get(), "Titan Nacelle");
-        add("item.void_reclaimer.titan_saucer.tooltip", "Core section of a Titan, a body over 60 blocks long. Needs a Core Mk IV.");
-        add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
-        add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
-        add("item.void_reclaimer.ship_keel.tooltip", "Core section of a Frigate. Needs a Core Mk III.");
+        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Fits only a Colossus; needs a Core Mk III.");
+        add("item.void_reclaimer.drone_hull.tooltip", "Core section of a Drone, to replace a worn one. Fits only a Drone.");
+        add("item.void_reclaimer.diver_suit.tooltip", "Core section of a Diver, to replace a worn one. Fits only a Diver.");
+        add("item.void_reclaimer.mech_torso.tooltip", "Core section of a Mech, to replace a worn one. Fits only a Mech.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.budget", "budget +%s");
@@ -3325,33 +3340,19 @@ public final class ModLangProvider extends LanguageProvider {
         for (var type : java.util.Map.ofEntries(
                 java.util.Map.entry("drone_hull", "Drone hull"), java.util.Map.entry("sensor_dome", "Sensor dome"),
                 java.util.Map.entry("rotor_arm", "Rotor arm"), java.util.Map.entry("tool_claw", "Tool claw"),
+                java.util.Map.entry("diver_suit", "Diver suit"), java.util.Map.entry("diver_helmet", "Diver helmet"),
+                java.util.Map.entry("diver_arm", "Diver arm"), java.util.Map.entry("diver_leg", "Diver leg"), java.util.Map.entry("diver_tank", "Diver tank"), java.util.Map.entry("pack", "Diver pack"),
                 java.util.Map.entry("mech_torso", "Mech torso"), java.util.Map.entry("pelvis", "Pelvis"), java.util.Map.entry("head", "Head"),
                 java.util.Map.entry("upper_arm", "Upper arm"), java.util.Map.entry("forearm", "Forearm"), java.util.Map.entry("hand", "Hand"),
                 java.util.Map.entry("thigh", "Thigh"), java.util.Map.entry("shin", "Shin"), java.util.Map.entry("foot", "Foot"),
-                java.util.Map.entry("ship_keel", "Frigate keel"), java.util.Map.entry("bow", "Bow"), java.util.Map.entry("bridge", "Bridge"),
-                java.util.Map.entry("hull_segment", "Hull segment"), java.util.Map.entry("wing", "Wing"),
-                java.util.Map.entry("engine_nacelle", "Engine nacelle"), java.util.Map.entry("hardpoint", "Hardpoint"),
-                java.util.Map.entry("cargo_bay", "Cargo bay"), java.util.Map.entry("sensor_mast", "Sensor mast"),
-                java.util.Map.entry("rcs_cluster", "RCS cluster"), java.util.Map.entry("dorsal_spine", "Dorsal spine"),
-                java.util.Map.entry("ventral_fin", "Ventral fin"),
-                java.util.Map.entry("shuttle_nose", "Shuttle nose"), java.util.Map.entry("shuttle_hull", "Shuttle hull"),
-                java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
-                java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
-                java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
                 java.util.Map.entry("colossus_torso", "Colossus torso"), java.util.Map.entry("colossus_pelvis", "Colossus pelvis"),
                 java.util.Map.entry("colossus_head", "Colossus head"), java.util.Map.entry("colossus_hand", "Colossus hand"),
-                java.util.Map.entry("colossus_back_frame", "Colossus back frame"),
-                java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
-                java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
-                java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
-                java.util.Map.entry("titan_bridge", "Titan bridge"), java.util.Map.entry("titan_sensor_array", "Titan sensor array")).entrySet()) {
+                java.util.Map.entry("colossus_back_frame", "Colossus back frame")).entrySet()) {
             add("socket.void_reclaimer." + type.getKey(), type.getValue());
         }
         add("body.void_reclaimer.chassis.drone", "Drone");
+        add("body.void_reclaimer.chassis.diver", "Diver");
         add("body.void_reclaimer.chassis.mech", "Mech");
-        add("body.void_reclaimer.chassis.ship", "Frigate");
-        add("body.void_reclaimer.chassis.titan", "Titan");
-        add("body.void_reclaimer.chassis.shuttle", "Shuttle");
         add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
         add("body.void_reclaimer.area.core", "Core");
@@ -3366,32 +3367,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.area.control", "Control");
         add("body.void_reclaimer.area.weapons", "Hardpoints");
         add("body.void_reclaimer.area.cargo", "Cargo");
-        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "keel", "bow",
-                "bridge", "wing_port", "wing_starboard", "mast_port", "mast_starboard", "rcs_fore", "rcs_aft", "dorsal_spine", "ventral_fin")) {
+        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "suit", "helmet", "pack")) {
             add("body.void_reclaimer.socket." + socket, readable(socket));
         }
         for (String corner : java.util.List.of("front_left", "front_right", "back_left", "back_right")) {
             add("body.void_reclaimer.socket.rotor_" + corner, "Rotor, " + readable(corner).toLowerCase(java.util.Locale.ROOT));
         }
         for (String side : java.util.List.of("left", "right")) {
-            for (String limb : java.util.List.of("upper_arm", "forearm", "hand", "thigh", "shin", "foot")) {
+            for (String limb : java.util.List.of("upper_arm", "forearm", "hand", "thigh", "shin", "foot", "arm", "leg", "tank")) {
                 add("body.void_reclaimer.socket." + side + "_" + limb, readable(side) + " " + readable(limb).toLowerCase(java.util.Locale.ROOT));
             }
         }
-        for (int i = 1; i <= 6; i++) {
-            add("body.void_reclaimer.socket.hull_" + i, "Hull segment " + i);
-            add("body.void_reclaimer.socket.hardpoint_" + i, "Hardpoint " + i);
-        }
-        for (int i = 1; i <= 4; i++) {
-            add("body.void_reclaimer.socket.nacelle_" + i, "Engine nacelle " + i);
-            add("body.void_reclaimer.socket.cargo_" + i, "Cargo bay " + i);
-        }
         add("body.void_reclaimer.size.drone", "Drone");
+        add("body.void_reclaimer.size.diver", "Diver");
         add("body.void_reclaimer.size.mech", "Mech");
-        add("body.void_reclaimer.size.ship", "Frigate");
-        add("body.void_reclaimer.size.shuttle", "Shuttle");
         add("body.void_reclaimer.size.colossus", "Colossus");
-        add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
         add("body.void_reclaimer.casing.brass", "Brass");
         add("body.void_reclaimer.casing.copper", "Copper");
@@ -3445,7 +3435,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier. Swap in a stronger core module first.");
         add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
         add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there: not in a shell, nor a frame with a body docked in it.");
-        add("message.void_reclaimer.body.no_trim", "This body has nowhere to wear that. A Mech does.");
+        add("message.void_reclaimer.body.no_trim", "This body has nowhere to wear that. A Diver or a Mech does.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
@@ -3458,20 +3448,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.modules_returned_2", "%s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_3", "%s, %s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_more", "%s, %s, %s and %s more returned: fit them once their sections are in.");
-        add("message.void_reclaimer.body.drone_shell_left", "My old Drone stays here as a Remote Shell.");
         // A module named more than once in a swap line, "4 Thruster Mk I" (BodyRules.namesGrouped).
         add("message.void_reclaimer.body.named_count", "%s %s");
-        add("message.void_reclaimer.body.drone_shell_left_1",
-                "My old Drone stays here as a Remote Shell, with its %s. Sneak and use it to scrap it, then use the wreck to take it.");
-        add("message.void_reclaimer.body.drone_shell_left_2",
-                "My old Drone stays here as a Remote Shell, with its %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
-        add("message.void_reclaimer.body.drone_shell_left_3",
-                "My old Drone stays here as a Remote Shell, with its %s, %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
-        add("message.void_reclaimer.body.drone_shell_left_more", "My old Drone stays here as a Remote Shell, with its %s, %s, %s and %s more."
-                + " Sneak and use it to scrap it, then use the wreck to take them.");
+        // A body stays the frame it was built on (BodyRules.OTHER_FRAME): the way to another one is its shell and a climb.
+        add("message.void_reclaimer.body.other_frame", "Another body's frame. Build that body's Remote Shell, set it down and climb in.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
-        add("message.void_reclaimer.body.returned", "Parts that no longer fit your body were returned to your inventory.");
+        add("message.void_reclaimer.body.returned", "What had no place on this body is in your inventory now.");
         add("body.void_reclaimer.condition", "Condition %s%%");
         add("body.void_reclaimer.repair", "[Repair: %s]");
         add("body.void_reclaimer.paint", "Casing: %s");
@@ -3503,6 +3486,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queue_none_coming", "Nothing to queue: the Replicator is making the missing parts already.");
         add("message.void_reclaimer.blueprint.queue_no_design", "Not queued, as no unlocked design makes them from dust alone: %s");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
+        // The design's core section is another frame's (Blueprints.otherFrame): nothing is fitted, queued or paid.
+        add("message.void_reclaimer.blueprint.other_frame", "That design is a %1$s and this body isn't, so nothing was done. Climb into a %1$s first.");
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
@@ -3556,7 +3541,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
-        add("replicator.void_reclaimer.description.storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow. Four to a batch.");
+        add("replicator.void_reclaimer.description.storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place. Four to a batch.");
         add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
@@ -3565,30 +3550,22 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it. Lit aboard, it keeps a vessel loaded.");
-        add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_cheap", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_reduced", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_parts", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_premium", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_cheap", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_reduced", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_parts", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_premium", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_cheap", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_premium", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_cheap", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_reduced", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_parts", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_premium", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside, bigger for a vessel, then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout. The readouts are built in; the Display Link is Create's.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
@@ -3598,24 +3575,30 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
-        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
+        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later, in a body of the same frame, to rebuild it from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Diver's suit or a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Diver's helmet or a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
-        add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.colossus_core_kit", "Spares for a Colossus: its torso, pelvis and head, cheaper as a set. To get a Colossus, make its Remote Shell.");
         add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
         add("replicator.void_reclaimer.description.colossus_head", "A Colossus head with three sensor mounts.");
         add("replicator.void_reclaimer.description.colossus_pelvis", "The hips of a Colossus. Its legs attach to them, and they add stability.");
-        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
+        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body, a spare for one you have. It holds the power core and storage; every other piece attaches to it. To get a Colossus, make its Remote Shell.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging.");
         add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts, the Colossus's among them. A core with far more energy.");
         add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, such as Hull Plating Mk III. The core that stores the most energy.");
-        add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
+        add("replicator.void_reclaimer.description.diver_arm", "A Diver's arm. It carries a tool module, and each adds a quarter of a block of reach.");
+        add("replicator.void_reclaimer.description.diver_helmet", "A Diver's helmet. It carries a sensor module.");
+        add("replicator.void_reclaimer.description.diver_leg", "A Diver's leg. Fit two, and it flies steadier.");
+        add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
+        add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
+        add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
+        add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
@@ -3624,7 +3607,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
-        add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.mech_core_kit", "Spares for a Mech: its torso, pelvis and head, cheaper as a set. To get a Mech, make its Remote Shell.");
         add("replicator.void_reclaimer.description.mech_foot", "A Mech foot. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_forearm", "A Mech forearm. Attach it between the upper arm and the hand.");
         add("replicator.void_reclaimer.description.mech_forearm_mk2", "A sturdier Mech forearm with a tool mount of its own.");
@@ -3634,7 +3617,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_shin", "A Mech shin. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_shin_mk2", "A sturdier Mech shin that also carries a thruster module.");
         add("replicator.void_reclaimer.description.mech_thigh", "A Mech thigh. Attach it between the pelvis and the shin.");
-        add("replicator.void_reclaimer.description.mech_torso", "Swap it for the Drone Hull, on a Core Mk II, to become a Mech. The core of a Mech body, it holds your power core and storage, and every other Mech piece attaches to it.");
+        add("replicator.void_reclaimer.description.mech_torso", "The core of a Mech body, a spare for one you have. It holds the power core and storage, and every other piece attaches to it. To get a Mech, make its Remote Shell.");
         add("replicator.void_reclaimer.description.mech_upper_arm", "A Mech upper arm. Attach it to the torso, then add a forearm.");
         // The word before "Turtle" in the name of a turtle that carries the Mechanical Drill (CC: Tweaked, CC track item 3).
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
@@ -3662,30 +3645,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wafer_mould", "Lies on a Depot under a Spout of Liquid Silicon, which casts a Quartz Wafer. Not used up.");
         add("replicator.void_reclaimer.description.scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm. Eight to a batch.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
-        add("replicator.void_reclaimer.description.ship_bow", "The front of a Frigate. Adds a little hull strength and dust intake.");
-        add("replicator.void_reclaimer.description.ship_bridge", "The Frigate's bridge. It extends your reach and has a sensor mount.");
-        add("replicator.void_reclaimer.description.ship_cargo_bay", "A Frigate cargo bay with a storage mount for more room.");
-        add("replicator.void_reclaimer.description.ship_core_kit", "The three main Frigate pieces: keel, bridge and bow, cheaper as a set.");
-        add("replicator.void_reclaimer.description.ship_dorsal_spine", "A spine along the top of the Frigate. It adds hull strength and a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_engine_nacelle", "A Frigate engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.ship_engine_nacelle_mk2", "A lighter, tougher engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.ship_hardpoint", "A Frigate hardpoint with a tool mount.");
-        add("replicator.void_reclaimer.description.ship_hull_segment", "A hull segment. It adds mass budget and strength to the Frigate.");
-        add("replicator.void_reclaimer.description.ship_hull_segment_mk2", "A better hull segment with more strength and a storage mount.");
-        add("replicator.void_reclaimer.description.ship_keel", "The core of a Frigate body. It holds your power core and storage; every other Frigate piece attaches to it.");
-        add("replicator.void_reclaimer.description.ship_rcs_cluster", "Small thrusters that help the Frigate turn faster.");
-        add("replicator.void_reclaimer.description.ship_sensor_mast", "A mast with a sensor mount that also extends your reach.");
-        add("replicator.void_reclaimer.description.ship_ventral_fin", "A fin under the Frigate. It adds stability and strength, and has a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_wing", "A Frigate wing. It helps the Frigate turn and has a cosmetic mount.");
-        add("replicator.void_reclaimer.description.shuttle_aft", "The rear of a Shuttle, with a storage mount.");
-        add("replicator.void_reclaimer.description.shuttle_core_kit", "The three main Shuttle pieces: hull, windshield and nose, cheaper as a set.");
-        add("replicator.void_reclaimer.description.shuttle_dome", "A dome on the Shuttle with a sensor mount.");
-        add("replicator.void_reclaimer.description.shuttle_hull", "The core of a Shuttle body. It holds your power core and storage; every other Shuttle piece attaches to it.");
-        add("replicator.void_reclaimer.description.shuttle_nacelle", "A Shuttle engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.shuttle_nose", "The nose of a Shuttle.");
-        add("replicator.void_reclaimer.description.shuttle_ridge", "A ridge along the top of the Shuttle, with a cosmetic mount.");
-        add("replicator.void_reclaimer.description.shuttle_strut", "A strut that joins a Shuttle engine pod to the hull.");
-        add("replicator.void_reclaimer.description.shuttle_windshield", "The Shuttle's windshield, with a sensor mount.");
         add("replicator.void_reclaimer.description.silicon_grit", "Turns 8 silicate dust into 4 Silicon Grit, a raw material for the Silicon chain in Create machines.");
         add("replicator.void_reclaimer.description.spinner", "A Create machine that spins High-Purity Graphite into Carbon Thread when a shaft turns it.");
         add("replicator.void_reclaimer.description.storage_mk1", "A storage pod. It adds inventory rows and dust capacity.");
@@ -3726,7 +3685,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.compact_gyro", "A Drone or Mech rolls half as fast again. Goes in a utility mount.");
+        add("replicator.void_reclaimer.description.compact_gyro", "A Drone, Diver or Mech rolls half as fast again. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.mag_boots", "Switch your thrusters off and the boots hold you to iron, hull and other magnetic blocks, on a moving vessel too. A jump lets go. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
@@ -3737,15 +3696,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.survey_scanner", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");
         add("replicator.void_reclaimer.description.thruster_mk2", "A stronger thruster module with more thrust.");
-        add("replicator.void_reclaimer.description.titan_bay_door", "A Titan bay door with two storage mounts.");
-        add("replicator.void_reclaimer.description.titan_bridge", "The Titan's bridge, with a sensor mount.");
-        add("replicator.void_reclaimer.description.titan_core_kit", "The three main Titan pieces: saucer, neck and bridge, cheaper as a set.");
-        add("replicator.void_reclaimer.description.titan_deflector", "The Titan's front deflector.");
-        add("replicator.void_reclaimer.description.titan_nacelle", "A Titan engine pod with three thruster mounts.");
-        add("replicator.void_reclaimer.description.titan_neck", "The neck that joins the Titan's bridge to its saucer.");
-        add("replicator.void_reclaimer.description.titan_pylon", "A pylon that carries a Titan engine pod.");
-        add("replicator.void_reclaimer.description.titan_saucer", "The core of a Titan body. It holds your power core and storage; every other Titan piece attaches to it.");
-        add("replicator.void_reclaimer.description.titan_sensor_array", "A Titan sensor array with two sensor mounts.");
         add("replicator.void_reclaimer.description.tool_claw", "A claw for the Drone with two tool mounts.");
     }
 
@@ -3834,7 +3784,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
-        blockLine("storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow.");
+        blockLine("storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place.");
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
@@ -3846,5 +3796,45 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
         blockLine("matter_extractor", "The heart of a 3 x 3 x 3 casing of frame blocks, in the middle of its near face: sneak-use to form it. Runs on Forge Energy.");
         blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
+    }
+
+    /** The Runner, the Diver's first pack: its screen, its item, and what it says when its bot can't fly. */
+    private void runner() {
+        add("body.void_reclaimer.runner.open", "Set filters");
+        add("screen.void_reclaimer.runner.bring", "Bring");
+        add("screen.void_reclaimer.runner.bring.hint", "Keeps you at one stack of each item this lets through, fetched from home. Takes one item or a filter.");
+        add("screen.void_reclaimer.runner.send_home", "Send home");
+        add("screen.void_reclaimer.runner.send_home.hint", "Flies each item this lets through home, a stack a trip. Never from your hotbar. Takes one item or a filter.");
+        add("screen.void_reclaimer.runner.nothing", "Nothing");
+        add("screen.void_reclaimer.runner.empty_hooks", "Its hooks are empty.");
+        add("screen.void_reclaimer.runner.state.out", "On its way home");
+        add("screen.void_reclaimer.runner.state.back", "On its way back");
+        add("screen.void_reclaimer.runner.state.full", "Holding a stack");
+        add("screen.void_reclaimer.runner.state.waiting", "Waiting");
+        add("screen.void_reclaimer.runner.state.not_set", "Not set");
+        add("screen.void_reclaimer.runner.state.stopped", "Stopped");
+        add("tooltip.void_reclaimer.runner.no_home", "No home. Sneak-use a Fabricator to set it.");
+        add("tooltip.void_reclaimer.runner.home", "Home: %s %s %s");
+        add("tooltip.void_reclaimer.runner.bring", "Brings: %s");
+        add("tooltip.void_reclaimer.runner.send_home", "Sends home: %s");
+        add("tooltip.void_reclaimer.runner.carries", "Carries %s %s");
+        add("hud.void_reclaimer.runner.home", "Runner home");
+        add("message.void_reclaimer.runner.home_set", "Runner home set: %s %s %s. Fit the pack to a Diver's back.");
+        add("message.void_reclaimer.runner.not_a_home", "A Runner's home is a Fabricator.");
+        add("message.void_reclaimer.runner.says", "Runner: %s");
+        add("message.void_reclaimer.runner.idle", "Nothing to bring or send home.");
+        add("message.void_reclaimer.runner.no_filters", "Set what it brings or sends home.");
+        add("message.void_reclaimer.runner.no_home", "No home. Take the pack off and sneak-use a Fabricator with it.");
+        add("message.void_reclaimer.runner.other_dimension", "Its home is in another dimension.");
+        add("message.void_reclaimer.runner.home_far", "Its home is more than %s blocks away.");
+        add("message.void_reclaimer.runner.home_not_loaded", "Its home is not loaded.");
+        add("message.void_reclaimer.runner.home_gone", "The Fabricator at its home is gone.");
+        add("message.void_reclaimer.runner.home_too_fast", "The vessel its home is on moves too fast.");
+        add("message.void_reclaimer.runner.no_storage_home", "No storage at the Fabricator it calls home.");
+        add("message.void_reclaimer.runner.no_place_home", "No container at home takes what it would send.");
+        add("message.void_reclaimer.runner.no_room_home", "No room left at home for what it would send.");
+        add("message.void_reclaimer.runner.no_room_body", "No room in your inventory.");
+        add("message.void_reclaimer.runner.no_power", "Not enough energy for a trip.");
+        add("message.void_reclaimer.runner.ready", "Ready.");
     }
 }

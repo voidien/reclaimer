@@ -31,6 +31,16 @@ public final class HelmPower implements IEnergyStorage {
         stored = Math.max(0, fe);
     }
 
+    /** Whether it can't charge a pilot for want of power: what its goggles then say. */
+    boolean outOfPower() {
+        return outOfPower(stored, Config.HELM_CHARGE.get(), Config.HELM_CHARGE_FE.get());
+    }
+
+    /** As {@link #outOfPower()}: never of a Helm that charges for free ({@code fePerEnergy} 0) or charges no one ({@code perSecond} 0). */
+    static boolean outOfPower(int stored, double perSecond, double fePerEnergy) {
+        return stored <= 0 && perSecond > 0.0 && fePerEnergy > 0.0;
+    }
+
     /** One look, once a second: charges {@code pilot}, the body in the chair, if there is one. */
     void look(BlockPos helm, @Nullable Player pilot) {
         BodyCharge.Given given = pilot instanceof ServerPlayer body

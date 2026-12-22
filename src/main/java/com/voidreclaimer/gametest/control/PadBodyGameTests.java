@@ -168,4 +168,50 @@ public final class PadBodyGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * A Mech shell astride two pads: the one that charged it first is down to a trickle of 20 Forge Energy a second (2 energy), and the
+     * full one beside it takes the body over and is then the only one to charge it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFullPadTakesABodyOverFromOneDownToATrickle(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(1_723_000, 200, 0);
+        // The pad fed a trickle, or null. Asked for here, not in the area's step: onEachTick from inside a step can crash the server.
+        ChargingPadBlockEntity[] fed = {null};
+        helper.onEachTick(() -> {
+            if (fed[0] != null) {
+                fed[0].energy().receiveEnergy(1, false);
+            }
+        });
+        TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(pos).inflate(16)).forEach(BodyHost::discard);
+            BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(4, 6, 3)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            space.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(pos.east(), ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity trickle = (ChargingPadBlockEntity) space.getBlockEntity(pos);
+            ChargingPadBlockEntity full = (ChargingPadBlockEntity) space.getBlockEntity(pos.east());
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 200, pos.getY(), pos.getZ());
+            BodyHost shell = BodyHost.shellAt(space, new Vec3(pos.getX() + 1.0, pos.getY() + 0.5, pos.getZ() + 0.5), Bodies.preset(BuiltinBodies.MECH),
+                    owner.getUUID(), java.util.UUID.randomUUID());
+            float start = energy(shell);
+            fed[0] = trickle;
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(energy(shell) > start && trickle.bodiesCharging() == 1, "the first pad did not charge the shell"))
+                    .thenIdle(25)
+                    .thenExecute(() -> {
+                        helper.assertTrue(trickle.bodiesCharging() == 1 && full.bodiesCharging() == 0, "the trickle did not keep the shell while nothing else could charge it");
+                        full.energy().receiveEnergy(5_000, false);
+                    })
+                    .thenIdle(45)
+                    .thenExecute(() -> {
+                        fed[0] = null;
+                        helper.assertTrue(full.bodiesCharging() == 1, "the full pad gives the shell nothing while an empty one trickles, it holds " + full.storedEnergy());
+                        helper.assertTrue(trickle.bodiesCharging() == 0, "both pads charge the shell");
+                        shell.discard();
+                        TestPlayers.remove(owner);
+                    })
+                    .thenSucceed();
+        });
+    }
 }

@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-227 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
+198 rows, with the 16 envelope colours as one and shells at the default price. 112 open in survival today.
 
 ## Replicator
 
@@ -69,7 +69,14 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 2 / 4 / 0 / 0 |  |  |
 | `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 | 1 |  |
 | `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 0 / 10 | 1 |  |
+| `diver_arm` | Diver Arm | parts | 8 / 4 / 1 / 2 | 15 s |  |  | 1 |  |
+| `diver_helmet` | Diver Helmet | parts | 11 / 12 / 4 / 4 | 20 s |  |  | 1 |  |
+| `diver_leg` | Diver Leg | parts | 8 / 4 / 2 / 2 | 15 s |  |  | 1 |  |
+| `diver_suit` | Diver Suit | parts | 22 / 12 / 8 / 11 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 8 / 11 | 1 |  |
+| `diver_tank` | Diver Tank | parts | 8 / 3 / 1 / 1 | 15 s |  |  | 1 |  |
 | `mag_boots` | Mag Boots | parts | 32 / 22 / 0 / 0 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 0 / 0 | 1 |  |
+| `runner_pack` | Runner | parts | 23 / 6 / 1 / 1 | 45 s | 1 #void_reclaimer:components/circuit | 27 / 14 / 1 / 1 |  |  |
+| `diver_shell_parts` | Remote Shell: Diver | tools | 140 / 90 / 20 / 30 | 180 s |  |  |  |  |
 
 ### Diversified
 
@@ -135,6 +142,7 @@ Build the first base (First Structure), and gather 200 dust of one kind
 | `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 60 / 45 / 20 / 30 | 2 |  |
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 20 / 10 / 0 | 2 |  |
 | `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 30 / 10 / 0 / 10 | 2 | Mech up |
+| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 5 / 15 |  |  |
 | `heavy_salvage_tool` | Heavy Salvage Tool | tools | 34 / 22 / 0 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 60 / 30 / 0 / 30 | 2 | Mech up |
 | `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 10 / 40 |  |  |
@@ -225,7 +233,6 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `orbital_computer` | Orbital Computer | modules | 40 / 50 / 20 / 40 | 90 s | 1 #?, 1 Void Alloy |  | 1 |  |
 | `range_module` | Range Module | modules | 24 / 16 / 30 / 30 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 50 / 40 / 30 / 40 | 1 |  |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 30 / 30 / 10 / 20 | 1 |  |
-| `ship_cargo_bay` | Cargo Bay | parts | 16 / 12 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 20 / 10 / 14 | 3 |  |
 | `colossus_back_frame` | Colossus Back Frame | parts | 18 / 14 / 12 / 18 | 70 s | 3 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 28 / 22 / 12 / 18 | 3 |  |
 | `colossus_core_kit` | Colossus Core Kit x3 | parts | 84 / 76 / 60 / 80 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 130 / 100 / 60 / 90 | 3 |  |
 | `colossus_hand` | Colossus Hand | parts | 10 / 10 / 6 / 9 | 40 s | 2 #void_reclaimer:components/plate | 14 / 10 / 6 / 9 | 3 |  |
@@ -233,39 +240,13 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `colossus_pelvis` | Colossus Pelvis | parts | 32 / 30 / 18 / 26 | 90 s | 4 #void_reclaimer:components/plate | 40 / 30 / 18 / 26 | 3 |  |
 | `colossus_torso` | Colossus Torso | parts | 40 / 47 / 32 / 38 | 180 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 70 / 55 / 32 / 48 | 3 |  |
 | `core_mk3` | Core Mk III | parts | 66 / 38 / 30 / 40 | 180 s | 1 #void_reclaimer:components/superconductor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 120 / 90 / 50 / 70 | 3 |  |
-| `ship_dorsal_spine` | Dorsal Spine | parts | 16 / 22 / 12 / 18 | 60 s | 6 #void_reclaimer:components/plate | 28 / 22 / 12 / 18 | 3 |  |
 | `dust_compressor_mk2` | Dust Compressor Mk II | parts | 106 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 140 / 140 / 90 / 90 | 3 |  |
-| `ship_engine_nacelle` | Engine Nacelle | parts | 18 / 18 / 10 / 24 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 24 | 3 |  |
-| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 36 / 38 / 30 / 50 | 140 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell | 70 / 50 / 30 / 60 | 3 |  |
 | `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |  |
-| `ship_bow` | Frigate Bow | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
-| `ship_bridge` | Frigate Bridge | parts | 22 / 6 / 14 / 20 | 70 s | 2 #void_reclaimer:components/circuit | 30 / 22 / 14 / 20 | 3 |  |
-| `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 150 / 114 / 74 / 102 | 3 |  |
-| `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 120 / 90 / 60 / 80 | 3 |  |
-| `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 18 / 14 / 8 / 12 | 3 |  |
 | `gyro_stabiliser` | Gyro Stabiliser | parts | 60 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 80 / 60 / 40 / 60 | 3 | Colossus up |
-| `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 8 / 6 / 10 | 3 |  |
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 120 / 60 / 30 / 20 | 3 |  |
-| `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 20 / 16 / 10 / 14 | 3 |  |
-| `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 20 / 32 / 25 / 25 | 120 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 50 / 40 / 25 / 35 | 3 |  |
 | `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 20 / 20 | 1 |  |
-| `ship_rcs_cluster` | RCS Cluster | parts | 6 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 14 / 10 / 8 / 12 | 3 |  |
-| `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 14 / 10 / 8 / 12 | 3 |  |
-| `shuttle_aft` | Shuttle Aft Section | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 28 / 22 / 14 / 20 | 3 |  |
-| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 130 / 98 / 64 / 85 | 3 |  |
-| `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
-| `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 100 / 75 / 50 / 65 | 3 |  |
-| `shuttle_nacelle` | Shuttle Nacelle | parts | 18 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 30 / 22 / 14 / 20 | 3 |  |
-| `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
-| `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 11 | 3 |  |
-| `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 10 / 8 / 5 / 7 | 3 |  |
-| `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
-| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
-| `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 10 | 3 |  |
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
-| `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
-| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |  |
 
 ### Dyson Tier 1 (locked in survival)
 
@@ -339,16 +320,6 @@ Raise the Dyson Sphere to sky tier 3
 | `dust_compressor_mk3` | Dust Compressor Mk III | parts | 320 / 320 / 200 / 200 | 300 s |  |  | 4 |  |
 | `hull_plating_mk3` | Hull Plating Mk III | parts | 300 / 160 / 80 / 60 | 300 s |  |  | 4 |  |
 | `solar_core_mk4` | Solar Core Mk IV | parts | 600 / 450 / 300 / 380 | 420 s | 3 Void Alloy |  | 4 |  |
-| `titan_bay_door` | Titan Bay Door | parts | 340 / 250 / 170 / 230 | 360 s | 2 Void Alloy |  | 4 |  |
-| `titan_bridge` | Titan Bridge | parts | 360 / 260 / 180 / 240 | 360 s | 3 Void Alloy |  | 4 |  |
-| `titan_core_kit` | Titan Core Kit x3 | parts | 1650 / 1220 / 830 / 1100 | 1500 s | 13 Void Alloy |  | 4 |  |
-| `titan_deflector` | Titan Deflector | parts | 260 / 190 / 130 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_nacelle` | Titan Nacelle | parts | 300 / 220 / 150 / 200 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_neck` | Titan Neck | parts | 280 / 200 / 140 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy |  | 4 |  |
-| `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy |  | 4 |  |
-| `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy |  | 4 |  |
-| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 #void_reclaimer:tier4_cores |  |  |  |
 
 ### First Green (locked in survival)
 

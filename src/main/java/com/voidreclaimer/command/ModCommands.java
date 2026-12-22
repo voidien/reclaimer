@@ -136,6 +136,13 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Debug: the player climbs into a parked shell of theirs, as a right-click on it does (debug/ClimbDebug). Returns how many lines. */
+    private static int linkClimb(CommandSourceStack source, ServerPlayer player, @javax.annotation.Nullable net.minecraft.world.entity.Entity shell) {
+        java.util.List<String> lines = com.voidreclaimer.debug.ClimbDebug.climb(player, shell);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Debug: {@link #linkForce} for a shell by its id, wherever it is. The shell's chunks load first, so the report comes later. */
     private static int linkReach(CommandSourceStack source, ServerPlayer player, java.util.UUID shell) {
         com.voidreclaimer.link.Links.requestLink(player, shell, result -> reportLink(source, result));
@@ -262,6 +269,11 @@ public final class ModCommands {
         var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
         if (ship.isEmpty()) {
             source.sendFailure(Component.literal("No ship in this level"));
+            return 0;
+        }
+        String tied = com.voidreclaimer.debug.ShipJump.tied(source.getLevel(), ship.get());
+        if (tied != null) {
+            source.sendFailure(Component.literal(com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()) + " not jumped: " + tied));
             return 0;
         }
         var jumped = by ? com.voidreclaimer.debug.ShipJump.jumpBy(ship.get(), place) : com.voidreclaimer.debug.ShipJump.jump(ship.get(), place);
@@ -2511,6 +2523,11 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("shell", EntityArgument.entity())
                                                 .executes(ctx -> linkForce(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), EntityArgument.getEntity(ctx, "shell"))))))
+                        .then(Commands.literal("climb")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkClimb(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), null))
+                                        .then(Commands.argument("shell", EntityArgument.entity())
+                                                .executes(ctx -> linkClimb(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), EntityArgument.getEntity(ctx, "shell"))))))
                         .then(Commands.literal("break-home")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> com.voidreclaimer.debug.HomeBreak.breakHome(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
@@ -2698,7 +2715,7 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> {
                                             var result = com.voidreclaimer.network.SeparateBodyPayload.apply(EntityArgument.getPlayer(ctx, "player"));
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Separation: " + result), false);
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Dock key: " + result.map(Enum::toString).orElse("nothing to dock into")), false);
                                             return 1;
                                         })))
                         .then(Commands.literal("fit")
@@ -2760,6 +2777,12 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorInfo(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("sort")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(context))
+                                                .executes(ctx -> fabricatorSort(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                        net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "item").createItemStack(1, false))))))
                         .then(Commands.literal("unreadable")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
@@ -3401,6 +3424,17 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code fabricator sort <pos> <item>}: which container of its storage the item would go into, and why ({@code fabricator/FabricatorSort}). */
+    private static int fabricatorSort(CommandSourceStack source, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack stack) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
+            source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.fabricator.FabricatorSort.lines(source.getLevel(), fabricator, stack);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
     }
 
     /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */

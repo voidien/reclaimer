@@ -44,8 +44,8 @@ public final class RemoteShellGameTests {
     }
 
     /**
-     * A flying body never sneaks: Shift is its down thruster and its client clears the sneak. With thrust down held, a click on its own
-     * shell scraps it and a Body Blueprint used in the air saves over its design, as a sneaking click and use do (known issue L22).
+     * A flying body never sneaks: Shift is its down thruster and its client clears the sneak. With thrust down held, two clicks on its
+     * own shell scrap it and a Body Blueprint used in the air saves over its design, as a sneaking click and use do (known issue L22).
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aFlyingBodyHoldingThrustDownScrapsAShellAndSavesOverABlueprint(GameTestHelper helper) {
@@ -63,6 +63,7 @@ public final class RemoteShellGameTests {
                 player.setData(ModAttachments.FLIGHT_INPUT, down);
                 boolean handUsable = shell.usedByHand(player);
                 shell.interact(player, InteractionHand.MAIN_HAND);
+                shell.interact(player, InteractionHand.MAIN_HAND);
                 HostRole after = shell.role();
                 // The Blueprint: saved from a Mech, the body loses a hand, and a use with thrust down saves the new body over it.
                 Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
@@ -73,7 +74,7 @@ public final class RemoteShellGameTests {
                 paper.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
                 var design = player.getMainHandItem().get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
                 helper.assertTrue(handUsable, "thrust down held, a click on the player's own shell is not the hand's");
-                helper.assertTrue(after == HostRole.WRECK, "thrust down held, a click did not scrap the shell: it is " + after);
+                helper.assertTrue(after == HostRole.WRECK, "thrust down held, two clicks did not scrap the shell: it is " + after);
                 helper.assertTrue(design != null && design.differsFrom(Bodies.data(player)).isEmpty(),
                         "thrust down held, the Blueprint was not saved over: it differs in " + (design == null ? "everything" : design.differsFrom(Bodies.data(player))));
                 helper.succeed();
@@ -131,7 +132,7 @@ public final class RemoteShellGameTests {
                 helper.assertTrue(player.getMainHandItem().is(ModItems.DRONE_SHELL.get()), "the shell was used up");
                 Chassis tripod = tripod(player);
                 Chassis bare = new Chassis(tripod.sizeClass(), tripod.coreSocket(), tripod.sockets(), tripod.name(), tripod.cockpit(),
-                        tripod.walks(), tripod.halfOf(), tripod.trim(), java.util.Optional.empty());
+                        tripod.walks(), tripod.trim(), java.util.Optional.empty());
                 helper.assertTrue(Bodies.basic(bare) == null, "a chassis that declares no basic body still has one");
                 helper.succeed();
             } finally {
@@ -185,13 +186,26 @@ public final class RemoteShellGameTests {
      */
     @GameTest(template = "empty")
     public static void theMechsBasicBodyIsInItsDataAndTakesItsLimbsBack(GameTestHelper helper) {
+        basicBodyTakesItsLimbsBack(helper, com.voidreclaimer.body.BuiltinBodies.MECH, new ItemStack(ModItems.MECH_SHELL.get()), 15);
+        helper.succeed();
+    }
+
+    /** The Diver's the same, on a Mk I core: all seven of its limbs and tanks are tier 1. */
+    @GameTest(template = "empty")
+    public static void theDiversBasicBodyIsInItsDataAndTakesItsLimbsBack(GameTestHelper helper) {
+        basicBodyTakesItsLimbsBack(helper, com.voidreclaimer.body.BuiltinBodies.DIVER, new ItemStack(ModItems.DIVER_SHELL.get()), 7);
+        int tier = Bodies.preview(Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER), helper.getLevel().registryAccess()).stats().coreTier();
+        helper.assertTrue(tier == 1, "its basic body has a core of tier " + tier);
+        helper.succeed();
+    }
+
+    private static void basicBodyTakesItsLimbsBack(GameTestHelper helper, net.minecraft.resources.ResourceKey<Chassis> key, ItemStack shell, int atLeast) {
         net.minecraft.core.RegistryAccess access = helper.getLevel().registryAccess();
-        Chassis mech = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(com.voidreclaimer.body.BuiltinBodies.MECH);
-        com.voidreclaimer.body.BodyData declared = Bodies.basic(mech);
-        helper.assertTrue(declared != null, "the Mech's data declares no basic body");
-        ItemStack shell = new ItemStack(ModItems.MECH_SHELL.get());
+        Chassis chassis = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(key);
+        com.voidreclaimer.body.BodyData declared = Bodies.basic(chassis);
+        helper.assertTrue(declared != null, key.location() + "'s data declares no basic body");
         com.voidreclaimer.body.BodyData unfolded = com.voidreclaimer.link.RemoteShellItem.bodyOf(shell, access);
-        com.voidreclaimer.body.BodyData preset = Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH);
+        com.voidreclaimer.body.BodyData preset = Bodies.preset(key);
         for (com.voidreclaimer.body.BodyData other : List.of(unfolded, preset)) {
             helper.assertTrue(declared.sections().keySet().equals(other.sections().keySet()),
                     "sections " + declared.sections().keySet() + " against " + other.sections().keySet());
@@ -214,8 +228,7 @@ public final class RemoteShellGameTests {
             helper.assertTrue(check == com.voidreclaimer.body.BodyRules.Check.OK, socket + " came off and will not go back on: " + check);
             limbs++;
         }
-        helper.assertTrue(limbs >= 15, "only " + limbs + " limbs were tried");
-        helper.succeed();
+        helper.assertTrue(limbs >= atLeast, "only " + limbs + " limbs were tried");
     }
 
     /**
@@ -276,104 +289,9 @@ public final class RemoteShellGameTests {
     @GameTest(template = "empty")
     public static void theSeatAndTheShellsCanBeMade(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (String name : List.of("uplink_seat", "drone_shell_parts", "mech_shell_parts", "ship_shell_parts", "shuttle_shell_parts", "colossus_shell_parts")) {
+        for (String name : List.of("uplink_seat", "drone_shell_parts", "diver_shell_parts", "mech_shell_parts", "colossus_shell_parts")) {
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/" + name)).isPresent(), "no recipe for " + name);
         }
-        helper.succeed();
-    }
-
-    /**
-     * Its parts cost more than any body holds, so it is paid in real sections and a fee a Titan can hold, and a Core Mk IV for the second
-     * core it unfolds with, on the neck.
-     */
-    @GameTest(template = "empty")
-    public static void theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold(GameTestHelper helper) {
-        var recipe = helper.getLevel().getServer().getRecipeManager().byKey(VoidReclaimer.id("replicator/titan_shell_parts"));
-        helper.assertTrue(recipe.isPresent(), "no recipe for the Titan shell");
-        var value = (com.voidreclaimer.replicator.ReplicatorRecipe) recipe.get().value();
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
-        player.getInventory().clearContent();
-        com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-        for (var mount : List.copyOf(com.voidreclaimer.body.Bodies.data(player).modules().keySet())) {
-            if (mount.kind() == com.voidreclaimer.api.body.ModuleKind.STORAGE) {
-                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.data(player).withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.STORAGE_MK2.get())));
-            }
-        }
-        float capacity = com.voidreclaimer.dust.DustData.capacity(player);
-        var dust = com.voidreclaimer.dust.DustData.of(0, 0, 0, 0);
-        for (var cost : value.cost().amounts().entrySet()) {
-            helper.assertTrue(cost.getValue() <= capacity, "a Titan can't hold the fee: " + cost);
-            dust = dust.with(cost.getKey(), cost.getValue());
-        }
-        player.setData(com.voidreclaimer.registry.ModAttachments.DUST, dust);
-        com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(value.milestone()));
-        var id = VoidReclaimer.id("replicator/titan_shell_parts");
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "queued with no sections");
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_SAUCER.get()));
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get()));
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "queued with no second core");
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK4.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED, "not queued with the sections, the core and the fee");
-        helper.assertTrue(player.getInventory().isEmpty(), "the sections stayed");
-        TestPlayers.remove(player);
-        helper.succeed();
-    }
-
-    /**
-     * A survival player in deep space with what the Titan shell's recipe asks but its second core: the fee in dust, its milestone and the three
-     * sections, in a clear inventory.
-     */
-    private static ServerPlayer playerWithTheTitanSections(GameTestHelper helper) {
-        var id = VoidReclaimer.id("replicator/titan_shell_parts");
-        var value = (com.voidreclaimer.replicator.ReplicatorRecipe) helper.getLevel().getServer().getRecipeManager().byKey(id).orElseThrow().value();
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
-        player.getInventory().clearContent();
-        var dust = com.voidreclaimer.dust.DustData.of(0, 0, 0, 0);
-        for (var cost : value.cost().amounts().entrySet()) {
-            dust = dust.with(cost.getKey(), cost.getValue());
-        }
-        player.setData(com.voidreclaimer.registry.ModAttachments.DUST, dust);
-        com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(value.milestone()));
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_SAUCER.get()));
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get()));
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()));
-        return player;
-    }
-
-    /**
-     * The extension point {@code #void_reclaimer:tier4_cores}: the second core is any item of the tag. The GameTest pack adds a clock to it, so a clock
-     * pays it as a Core Mk IV does, and a Core Mk III, which is in no such tag, does not.
-     */
-    @GameTest(template = "empty")
-    public static void theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag(GameTestHelper helper) {
-        var id = VoidReclaimer.id("replicator/titan_shell_parts");
-        ServerPlayer player = playerWithTheTitanSections(helper);
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS,
-                "a Core Mk III, in no tier 4 tag, paid the second core");
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
-                "an item the tag was given by a pack did not pay the second core");
-        TestPlayers.remove(player);
-        helper.succeed();
-    }
-
-    /**
-     * The tag's built-in members: the Core Mk IV, and the Solar Core Mk IV (the owner's answer of 2026-11-14, the CC track's list): a Solar Core Mk IV
-     * pays the Titan shell's second core as a Core Mk IV does, and a Solar Core Mk III, a lesser core, does not.
-     */
-    @GameTest(template = "empty")
-    public static void aSolarCoreMk4PaysTheTitanShellsSecondCore(GameTestHelper helper) {
-        var id = VoidReclaimer.id("replicator/titan_shell_parts");
-        ServerPlayer player = playerWithTheTitanSections(helper);
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK3.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS,
-                "a Solar Core Mk III paid the second core");
-        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK4.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
-                "a Solar Core Mk IV did not pay the second core");
-        TestPlayers.remove(player);
         helper.succeed();
     }
 
@@ -387,7 +305,7 @@ public final class RemoteShellGameTests {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         var access = helper.getLevel().registryAccess();
         List<String> under = new java.util.ArrayList<>();
-        for (var shell : List.of(ModItems.DRONE_SHELL, ModItems.MECH_SHELL, ModItems.SHIP_SHELL, ModItems.SHUTTLE_SHELL, ModItems.COLOSSUS_SHELL)) {
+        for (var shell : List.of(ModItems.DRONE_SHELL, ModItems.DIVER_SHELL, ModItems.MECH_SHELL, ModItems.COLOSSUS_SHELL)) {
             var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/" + shell.getId().getPath() + "_parts"))
                     .orElseThrow().value();
             helper.assertTrue(recipe.inputs().isEmpty(), "the " + shell.getId().getPath() + " takes items");
@@ -414,11 +332,10 @@ public final class RemoteShellGameTests {
         helper.succeed();
     }
 
-    /** A Colossus shell rides a probe, as the Mech's and the Frigate's do (row n1119m-colossus-small); the Titan's is too big. */
+    /** A Colossus shell rides a probe, as the Mech's does (row n1119m-colossus-small). */
     @GameTest(template = "empty")
     public static void aColossusShellRidesAProbe(GameTestHelper helper) {
         helper.assertTrue(new ItemStack(ModItems.COLOSSUS_SHELL.get()).is(com.voidreclaimer.registry.ModTags.PROBE_PAYLOADS), "a Colossus shell can't ride a probe");
-        helper.assertFalse(new ItemStack(ModItems.TITAN_SHELL.get()).is(com.voidreclaimer.registry.ModTags.PROBE_PAYLOADS), "a Titan shell rides a probe");
         helper.succeed();
     }
 
@@ -427,9 +344,6 @@ public final class RemoteShellGameTests {
     public static void theConfigKeepsOneSetOfShellPrices(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String setting : List.of("cheap", "reduced", "premium")) {
-            helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/ship_shell_" + setting)).isEmpty(), "a second price for the ship shell: " + setting);
-            helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/shuttle_shell_" + setting)).isEmpty(), "a second price for the shuttle shell: " + setting);
-            helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/titan_shell_" + setting)).isEmpty(), "a second price for the titan shell: " + setting);
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/colossus_shell_" + setting)).isEmpty(), "a second price for the colossus shell: " + setting);
         }
         helper.assertTrue(new ConfigChoiceCondition("shellPrices", "parts").test(null), "the default did not pass");

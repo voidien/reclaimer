@@ -1,5 +1,6 @@
 {
   "values": [
-    "void_reclaimer:repair_arm"
+    "void_reclaimer:repair_arm",
+    "minecraft:name_tag"
   ]
 }

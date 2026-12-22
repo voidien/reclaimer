@@ -16,7 +16,8 @@
 # meanwhile, so no job behind it passes it, and each hold is a "memory-hold" line in the job log (below) and one on stderr. A
 # whole-machine job takes both slots, waiting until both are free, and keeps its place in the queue as any job does: the full CI
 # (tools/ci-local.sh), a restart test or batch (tools/restart-test.sh, tools/restart-batch.sh) and the test client
-# (tools/client-test/quick.sh, look.sh, look-regress.sh, a Gradle runClient), found by those names in the command; VR_HEAVY_WHOLE=1 makes any job one.
+# (tools/client-test/quick.sh, look.sh, look-regress.sh, look_lib.sh, a Gradle runClient), found by those names in the command, in a batch's steps
+# and in a script of one's own that either runs (heavy-reads-scripts, 2026-12-22); VR_HEAVY_WHOLE=1 makes any job one.
 # tools/showcase.sh, which takes the lock itself, takes both too, and `quick.sh idle` counts a job in either slot. With two slots the
 # guesses of --queue model both (heavy-queue-two-slots, n1209e-idea-queue-two-slot-guess): each slot is free when its holder's guessed
 # end comes, a waiting job starts when the first slot is free (a whole-machine job when both are) and keeps that slot (both) for its
@@ -141,9 +142,39 @@ mem_kb() { awk '$1 == "MemAvailable:" { print $2; exit }' "$meminfo" 2>/dev/null
 # "9.8" for a number of kB, in GB with one decimal.
 gb() { awk -v k="$1" 'BEGIN { printf "%.1f", k / 1048576 }'; }
 # Whether the command takes the whole machine, both slots: the full CI, a restart test or batch, the test client (heavy-two-slots).
-# VR_HEAVY_WHOLE=1 says so for any command.
-whole_re='(^|[[:space:]/:"'"'"'])(ci-local\.sh|restart-batch\.sh|restart-test\.sh|client-test/quick\.sh|client-test/look\.sh|client-test/look-regress\.sh|runClient)([[:space:];&|"'"'"']|$)'
-whole_machine() { [ -n "${VR_HEAVY_WHOLE:-}" ] || [[ " $* " =~ $whole_re ]]; }
+# VR_HEAVY_WHOLE=1 says so for any command. A script of one's own ("bash look3.sh", as a command or in a batch) counts as what it runs, and
+# a waiting batch as its steps (heavy-reads-scripts): a look started that way ran as a one-slot job beside another client, which cost it its
+# turn. Read one level deep and without its comment lines; a script under a tools/ folder is known by its name alone (verify.sh names restart tests it
+# does not run).
+whole_re='(^|[[:space:]/:"'"'"'])(ci-local\.sh|restart-batch\.sh|restart-test\.sh|client-test/quick\.sh|client-test/look\.sh|client-test/look-regress\.sh|client-test/look_lib\.sh|runClient)([[:space:];&|"'"'"']|$)'
+whole_in() { # TEXT [FOLDER, default this one]: whether a job of this text is a whole-machine one, its relative names from FOLDER
+    local home=${2:-$PWD} dir line words word last file
+    [[ " ${1//$'\n'/ } " =~ $whole_re ]] && return 0
+    while IFS= read -r line; do
+        [[ $line =~ ^[[:space:]]*# ]] && continue
+        dir=$home last=""
+        read -ra words <<< "$line"
+        for word in "${words[@]}"; do
+            word=${word//[\"\'\;\&\|\(\)]/}
+            file=${word/#\~/$HOME}
+            [[ $file = /* ]] || file=$dir/$file
+            case "$last" in
+                cd) dir=$file ;;
+                --batch | heavy-batch.sh | */heavy-batch.sh)
+                    if [ -f "$file" ] && [ -r "$file" ] && whole_in "$(< "$file")" "$home"; then return 0; fi ;;
+                *) case "$file" in
+                    */tools/*) ;;
+                    *.sh)
+                        if [ -f "$file" ] && [ -r "$file" ] \
+                            && [[ " $(grep -vE '^[[:space:]]*#' "$file" | tr '\n' ' ') " =~ $whole_re ]]; then return 0; fi ;;
+                esac ;;
+            esac
+            last=$word
+        done
+    done <<< "$1"
+    return 1
+}
+whole_machine() { [ -n "${VR_HEAVY_WHOLE:-}" ] || whole_in "$*"; }
 usage() { # [status]: 2 (the default) prints to stderr, 0 (asked for with -h or --help) to stdout
     local status=${1:-2}
     {
@@ -483,7 +514,7 @@ show_queue() {
             # With two slots (heavy-queue-two-slots) it starts when the first slot is free, a whole-machine job when both are.
             whole=0
             if [ "$slots" -ge 2 ]; then
-                [[ " $(command_of "$pid") " =~ $whole_re ]] && whole=1
+                if whole_in "$(command_of "$pid")" "$(readlink "/proc/$pid/cwd" 2>/dev/null)"; then whole=1; fi
                 if [ "$whole" = 1 ]; then
                     [ "$ahead2" -le "$ahead" ] || ahead=$ahead2
                     ahead2=$ahead
@@ -789,11 +820,11 @@ case "${1:-}" in
         set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$checks_file" ;;
     --batch)
         # Steps in one hold (n1209e-idea-heavy-batch): tools/heavy-batch.sh runs them, checked first so a bad file takes no ticket. The
-        # batch takes the whole machine when any step would (a client look, a restart test), read from the file's text.
+        # batch takes the whole machine when any step would (a client look, a restart test), read from the file's text and its steps' scripts.
         [ $# -eq 2 ] || { echo "heavy.sh: --batch takes one file of steps" >&2; usage; }
         batch_runner=$(dirname "$0")/heavy-batch.sh
         bash "$batch_runner" --check "$2" >/dev/null || exit 2
-        if [ "$slots" -ge 2 ] && [[ " $(tr '\n' ' ' < "$2") " =~ $whole_re ]]; then export VR_HEAVY_WHOLE=1; fi
+        if [ "$slots" -ge 2 ] && whole_in "$(< "$2")"; then export VR_HEAVY_WHOLE=1; fi
         set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" ;;
     --chain)
         # Steps given on the line, under one ticket (n1130y-heavy-chain): written as a batch file, then run as --batch runs one.
@@ -816,7 +847,7 @@ case "${1:-}" in
         printf '%s\n' "$@" > "$chain_file" || { echo "heavy.sh: --chain cannot write $chain_file" >&2; exit 2; }
         batch_runner=$(dirname "$0")/heavy-batch.sh
         bash "$batch_runner" --check "$chain_file" >/dev/null || exit 2
-        if [ "$slots" -ge 2 ] && [[ " $(tr '\n' ' ' < "$chain_file") " =~ $whole_re ]]; then export VR_HEAVY_WHOLE=1; fi
+        if [ "$slots" -ge 2 ] && whole_in "$(< "$chain_file")"; then export VR_HEAVY_WHOLE=1; fi
         chain_text="heavy-batch.sh chain: $chain_text"
         set -- bash "$(cd "$(dirname "$batch_runner")" && pwd)/heavy-batch.sh" "$chain_file" ;;
     -h | --help) usage 0 ;;

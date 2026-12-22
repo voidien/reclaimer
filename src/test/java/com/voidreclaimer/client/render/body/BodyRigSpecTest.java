@@ -37,33 +37,17 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
-            "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
-    /** Both marks of the Diver, which has no chassis yet: these are the sockets its chassis is to have, the suit first. */
-    private static final java.util.List<String> DIVERS = java.util.List.of("diver_mk1", "diver_mk2");
-    private static final java.util.List<String> DIVER_SOCKETS = java.util.List.of(
-            "suit", "helmet", "left_arm", "right_arm", "left_leg", "right_leg", "left_tank", "right_tank", "pack");
+            "mech", BuiltinBodies.MECH, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE,
+            "diver", BuiltinBodies.DIVER, "diver_mk2", BuiltinBodies.DIVER, "colossus", BuiltinBodies.COLOSSUS, "knight_mk2", BuiltinBodies.MECH);
+    private static final java.util.List<String> DIVERS = java.util.List.of("diver", "diver_mk2");
 
     /** Every rig the game has a file for. */
     private static java.util.List<String> everyRig() {
-        return java.util.stream.Stream.concat(RIGS.keySet().stream(), DIVERS.stream()).toList();
+        return java.util.List.copyOf(RIGS.keySet());
     }
 
-    /** The Diver's chassis as far as a rig cares: its sockets, and the one that can't come off. */
-    static JsonObject diverChassis() {
-        JsonArray sockets = new JsonArray();
-        for (String id : DIVER_SOCKETS) {
-            JsonObject socket = new JsonObject();
-            socket.addProperty("id", id);
-            sockets.add(socket);
-        }
-        JsonObject chassis = new JsonObject();
-        chassis.add("sockets", sockets);
-        chassis.addProperty("core_socket", "suit");
-        return chassis;
-    }
     private static final java.util.regex.Pattern MOUNT_NAME =
-            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
+            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic|utility)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
 
     private static BodyRigSpec spec(String rig) throws IOException {
         return BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, json("body_rigs/" + rig + ".json")).getOrThrow();
@@ -97,9 +81,6 @@ class BodyRigSpecTest {
             }
             everySocketIsOneOf(entry.getKey(), sockets);
         }
-        for (String rig : DIVERS) {
-            everySocketIsOneOf(rig, Set.copyOf(DIVER_SOCKETS));
-        }
     }
 
     private static void everySocketIsOneOf(String rig, Set<String> sockets) throws IOException {
@@ -130,9 +111,6 @@ class BodyRigSpecTest {
             chassis.sockets().forEach(socket -> sockets.add(socket.id()));
             everyMountIsOnOneOf(entry.getKey(), sockets);
         }
-        for (String rig : DIVERS) {
-            everyMountIsOnOneOf(rig, Set.copyOf(DIVER_SOCKETS));
-        }
     }
 
     private static void everyMountIsOnOneOf(String rig, Set<String> sockets) throws IOException {
@@ -150,7 +128,7 @@ class BodyRigSpecTest {
         for (String rig : DIVERS) {
             assertEquals(Set.of("mount_core_1", "mount_cosmetic_1", "helmet__mount_sensor_1", "left_arm__mount_tool_1", "right_arm__mount_tool_1",
                     "left_tank__mount_storage_1", "left_tank__mount_thruster_1", "right_tank__mount_storage_1", "right_tank__mount_thruster_1"),
-                    spec(rig).mounts().keySet(), rig);
+                    spec(rig).mounts().keySet().stream().filter(name -> !name.contains("/")).collect(java.util.stream.Collectors.toSet()), rig);
             assertTrue(spec(rig).hasLayerFor(BodyLook.MODULE_WORK), rig + " works with its mitts as a layer");
         }
     }
@@ -166,6 +144,9 @@ class BodyRigSpecTest {
                 assertTrue(animations.has(id), rig + ": no animation " + id + " for pose " + key);
             }
             assertFalse(spec.poses().isEmpty(), rig + " has no animation at all");
+        }
+        for (String rig : new String[] {"mech", "knight_mk2"}) {
+            assertNotNull(spec(rig).animation(BodyLook.SEATED), rig + " would stand through its chair");
         }
         assertNull(spec("mech").animation("low_power"), "the mech has no low-power animation (it falls back to idle)");
     }
@@ -186,7 +167,7 @@ class BodyRigSpecTest {
         }
         BodyRigSpec mech = spec("mech");
         assertTrue(mech.hasLayerFor(BodyLook.MODULE_WORK), "the Mech swings its tool arm as a layer");
-        assertEquals("animation.void_reclaimer.mech_suit.swing_tool_arms", mech.layerAnimation(0, BodyLook.MODULE_WORK));
+        assertEquals("animation.void_reclaimer.knight_mk1.swing", mech.layerAnimation(0, BodyLook.MODULE_WORK));
         assertNull(mech.layerAnimation(0, "thrust"));
         assertNull(mech.layerAnimation(2, BodyLook.MODULE_WORK), "no third layer");
     }
@@ -199,6 +180,7 @@ class BodyRigSpecTest {
         }
         known.add(BodyLook.MODULE_WORK);
         known.add(BodyLook.IDLE_LONG);
+        known.add(BodyLook.SEATED);
         for (String rig : everyRig()) {
             for (String key : spec(rig).poses().keySet()) {
                 assertTrue(known.contains(key), rig + ": unknown pose key " + key);
@@ -207,33 +189,36 @@ class BodyRigSpecTest {
     }
 
     @Test
-    void theMechAndTheTitanStandOnTheirOriginTheOthersAreCentred() throws IOException {
+    void theWalkersStandOnTheirOriginTheOthersAreCentred() throws IOException {
         assertTrue(spec("mech").grounded());
-        assertTrue(spec("titan").grounded());
-        assertTrue(spec("knight_mk1").grounded() && spec("knight_mk2").grounded());
-        assertTrue(spec("diver_mk1").grounded() && spec("diver_mk2").grounded());
+        assertTrue(spec("knight_mk2").grounded());
+        assertTrue(spec("diver").grounded() && spec("diver_mk2").grounded());
         assertFalse(spec("drone").grounded());
-        assertFalse(spec("shuttle").grounded());
+    }
+
+    /** The Diver is patched up on the core a First Structure player has, and clean from the next one on (the owner, 2026-12-22). */
+    @Test
+    void theDiverIsSalvagedOnAMarkOneCoreAndCleanFromAMarkTwoOn() throws IOException {
+        assertEquals("void_reclaimer:geo/entity/diver_mk1.geo.json", spec("diver").model().toString());
+        assertEquals("void_reclaimer:geo/entity/diver_mk2.geo.json", spec("diver_mk2").model().toString());
+        assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("diver_mk2"))), spec("diver").looks());
+        assertTrue(spec("diver_mk2").looks().isEmpty(), "the clean look names another");
     }
 
     @Test
-    void theDroneAndTheShuttleHidePartsBySocket() throws IOException {
+    void theDroneHidesPartsBySocketAndPitches() throws IOException {
         assertEquals(java.util.Set.of("sensor_dome", "rotor_front_left", "rotor_front_right", "rotor_back_left", "rotor_back_right", "tool_claw"),
                 spec("drone").sockets().keySet());
-        assertEquals(java.util.Set.of("nose", "windshield", "dome", "ridge", "aft", "strut_l", "strut_l2", "strut_r", "strut_r2", "nacelle_l", "nacelle_r"),
-                spec("shuttle").sockets().keySet());
-        assertTrue(spec("drone").pitches() && spec("shuttle").pitches());
+        assertTrue(spec("drone").pitches());
     }
 
     @Test
-    void theTitanFliesLikeAShipAndTheMechStaysUpright() throws IOException {
-        assertTrue(spec("titan").pitches());
+    void theWalkersStayUpright() throws IOException {
         assertFalse(spec("mech").pitches());
-        assertFalse(spec("diver_mk1").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
+        assertFalse(spec("diver").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
         assertFalse(spec("colossus").pitches(), "the Colossus stands as the Mech does");
         assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
-        assertEquals(180f, spec("titan").yaw());
     }
 
     @Test
@@ -306,18 +291,29 @@ class BodyRigSpecTest {
     /** A trim is drawn only where the rig gives it a place of its own; a module with no such place sits where the mount says. */
     @Test
     void aModuleTakesItsOwnPlaceAndATrimHasNoOther() throws IOException {
-        BodyRigSpec mech = spec("mech");
+        for (String rig : new String[] {"mech", "knight_mk2"}) {
+            aModuleTakesItsOwnPlaceAndATrimHasNoOther(spec(rig));
+        }
+    }
+
+    private static void aModuleTakesItsOwnPlaceAndATrimHasNoOther(BodyRigSpec mech) throws IOException {
         ResourceLocation crown = ResourceLocation.parse("void_reclaimer:cogwheel_crown");
         ResourceLocation trim = ResourceLocation.parse("void_reclaimer:brass_trim");
         ResourceLocation lamps = ResourceLocation.parse("void_reclaimer:running_lights");
         for (String mount : new String[] {"mount_cosmetic_1", "pelvis__mount_cosmetic_1"}) {
-            assertEquals("head", mech.place(mount, crown, true).bone());
+            assertEquals("mount_crown", mech.place(mount, crown, true).bone());
+            assertEquals("mount_trim", mech.place(mount, trim, true).bone());
             assertEquals("brass_trim_mech", mech.place(mount, trim, true).part().orElseThrow());
         }
-        assertEquals("chest", mech.place("mount_cosmetic_1", lamps, false).bone());
+        assertEquals("mount_brow", mech.place("mount_cosmetic_1", lamps, false).bone());
         assertTrue(mech.place("mount_cosmetic_1", lamps, false).part().isEmpty());
         assertNull(mech.place("mount_cosmetic_1", ResourceLocation.parse("a:pack_trim"), true), "a trim with no place of its own is not drawn at the lamps'");
         assertNull(spec("drone").place("mount_cosmetic_1", crown, true));
+        for (String diver : DIVERS) {
+            assertEquals("mount_crown", spec(diver).place("mount_cosmetic_1", crown, true).bone(), diver);
+            assertEquals("brass_trim_diver", spec(diver).place("mount_cosmetic_1", trim, true).part().orElseThrow(), diver);
+            assertEquals("mount_buckle", spec(diver).place("mount_cosmetic_1", lamps, false).bone(), diver);
+        }
     }
 
     /** The Brass Trim has a shape for each body: the Mech's is the one left showing, and the others come back for the next body. */
@@ -340,15 +336,14 @@ class BodyRigSpecTest {
 
     @Test
     void theWalkersHaveAWalkAndARunAndNobodyElseDoes() throws IOException {
-        for (String rig : new String[] {"mech", "colossus"}) {
-            assertEquals("animation.void_reclaimer.mech_suit.menace_walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
-            assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
-        }
+        assertEquals("animation.void_reclaimer.mech_suit.menace_walk", spec("colossus").animation(BodyLook.Pose.WALK.animation()), "the Colossus walks");
+        assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec("colossus").animation(BodyLook.Pose.RUN.animation()), "the Colossus runs");
         for (String rig : everyRig()) {
-            if (DIVERS.contains(rig) || rig.startsWith("knight_")) {
-                assertEquals("animation.void_reclaimer." + rig + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
-                assertEquals("animation.void_reclaimer." + rig + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
-            } else if (!rig.equals("mech") && !rig.equals("colossus")) {
+            String model = rig.equals("mech") ? "knight_mk1" : rig.equals("diver") ? "diver_mk1" : rig;
+            if (DIVERS.contains(rig) || model.startsWith("knight_")) {
+                assertEquals("animation.void_reclaimer." + model + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
+                assertEquals("animation.void_reclaimer." + model + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
+            } else if (!rig.equals("colossus")) {
                 assertNull(spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " has no walk: it falls back to idle");
             }
         }

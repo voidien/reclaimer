@@ -17,24 +17,27 @@ public final class JumpRules {
      *
      * @param deepSpace   the vessel is in deep space
      * @param sameLevel   the place is in the vessel's level
-     * @param spooling    the vessel is spooling for a jump already (left false when asking again for that very spool)
+     * @param spooling    the vessel, or a hull joined to it, is spooling for a jump already (left false when asking again for that very spool)
      * @param resting     the vessel's last spool was cancelled less than a spool's length ago (row {@code n1120v-jump-spool-loader})
-     * @param behind      the vessel woke behind and an orbit catch-up has not caught it up yet ({@code ShipCatchUp.isBehind})
+     * @param behind      the vessel, or a hull joined to it, woke behind and an orbit catch-up has not caught it up yet ({@code ShipCatchUp.isBehind})
      * @param drives      Jump Drives aboard
      * @param distance    blocks from the vessel's middle to the place
      * @param range       how far a jump may go now
-     * @param holding     a Mag Clamp or a tug aboard holds something
-     * @param inPull      the vessel's middle is inside a black hole's pull
+     * @param holding     a Mag Clamp or a tug aboard holds something, or one aboard a hull joined to it ({@link JoinedHulls})
+     * @param tied        a joint aboard ends on something a jump can't take along ({@link JoinedHulls#tied})
+     * @param tooLong     the vessel, with what is joined to it, reaches past the chunks a jump can hold loaded round its far end
+     * @param inPull      the vessel's middle, or that of a hull joined to it, is inside a black hole's pull
      * @param targetInPull the place is inside a black hole's pull
      * @param stored      FE the drives aboard hold together
      * @param cost        FE the jump costs
      */
     public record Facts(boolean deepSpace, boolean sameLevel, boolean spooling, boolean resting, boolean behind, int drives, double distance, double range, boolean holding,
-                        boolean inPull, boolean targetInPull, long stored, long cost) {}
+                        boolean tied, boolean tooLong, boolean inPull, boolean targetInPull, long stored, long cost) {}
 
     /** Every rule {@link #refusal} asks, in the order it asks them: the first one broken is the one said ({@code debug jumpcheck} lists them all). */
     public static final List<JumpRefusal> RULES = List.of(JumpRefusal.NOT_DEEP_SPACE, JumpRefusal.NO_DRIVE, JumpRefusal.SPOOLING, JumpRefusal.RESTING,
-            JumpRefusal.CATCHING_UP, JumpRefusal.OTHER_DIMENSION, JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.IN_PULL, JumpRefusal.TARGET_IN_PULL, JumpRefusal.NOT_CHARGED);
+            JumpRefusal.CATCHING_UP, JumpRefusal.OTHER_DIMENSION, JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.TIED, JumpRefusal.TOO_LONG, JumpRefusal.IN_PULL,
+            JumpRefusal.TARGET_IN_PULL, JumpRefusal.NOT_CHARGED);
 
     /** The first rule {@code facts} breaks, or null when the vessel may jump. */
     @Nullable
@@ -69,6 +72,8 @@ public final class JumpRules {
             case OTHER_DIMENSION -> !facts.sameLevel();
             case TOO_FAR -> !(facts.distance() <= facts.range());
             case HOLDING -> facts.holding();
+            case TIED -> facts.tied();
+            case TOO_LONG -> facts.tooLong();
             case IN_PULL -> facts.inPull();
             case TARGET_IN_PULL -> facts.targetInPull();
             case NOT_CHARGED -> facts.stored() < facts.cost();

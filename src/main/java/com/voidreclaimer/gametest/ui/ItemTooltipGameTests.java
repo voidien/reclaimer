@@ -99,10 +99,8 @@ public final class ItemTooltipGameTests {
         }
         helper.assertTrue(said >= 0 && pattern > said, "the Running Lights' line is not above their pattern: " + lights);
         shows(helper, ModItems.DRONE_SHELL.get(), "drone_shell");
+        shows(helper, ModItems.DIVER_SHELL.get(), "diver_shell");
         shows(helper, ModItems.MECH_SHELL.get(), "mech_shell");
-        shows(helper, ModItems.SHIP_SHELL.get(), "ship_shell");
-        shows(helper, ModItems.SHUTTLE_SHELL.get(), "shuttle_shell");
-        shows(helper, ModItems.TITAN_SHELL.get(), "titan_shell");
         shows(helper, ModItems.COLOSSUS_SHELL.get(), "colossus_shell");
         helper.succeed();
     }

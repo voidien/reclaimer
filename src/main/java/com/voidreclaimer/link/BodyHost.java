@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body.HandUsable {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(BodyHost.class, EntityDataSerializers.INT);
-    /** Blocks ahead per unit of scale, with one to spare: long bodies such as the Shuttle reach far past their hit box. */
+    /** Blocks ahead per unit of scale, with one to spare: long bodies reach far past their hit box. */
     private static final double AHEAD = 4.0;
     private static final int STALE_CHECK_TICKS = 20;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -118,7 +118,32 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return level.addFreshEntity(host) ? Optional.of(host) : Optional.empty();
     }
 
-    /** A new shell of {@code owner}'s in their view, far enough off for its size. Debug only: nothing in survival makes one yet. */
+    /**
+     * This body as {@code whole}, its whole saved tag, makes it again at {@code at} in {@code level} with link number {@code epoch}: a shell a
+     * ship took into another level ({@link Crossings}), with all it had, its order, its name and what an addon keeps on it too, which
+     * {@link #restore}'s snapshot leaves out. At rest. Empty when the level will not take it.
+     */
+    static Optional<BodyHost> again(ServerLevel level, LinkState.Place at, UUID id, long epoch, CompoundTag whole, float health) {
+        if (level.getEntity(id) instanceof BodyHost stale) {
+            stale.discard();
+        }
+        BodyHost host = new BodyHost(ModEntities.BODY_HOST.get(), level);
+        host.load(whole);
+        host.setUUID(id);
+        host.moveTo(at.position().x, at.position().y, at.position().z, at.yaw(), at.pitch());
+        host.setYBodyRot(at.yaw());
+        host.setYHeadRot(at.yaw());
+        host.setDeltaMovement(Vec3.ZERO);
+        host.epoch = epoch;
+        if (!level.addFreshEntity(host)) {
+            return Optional.empty();
+        }
+        // The body's own health limit is put back as it joins (onAddedToLevel): a tag read before that is cut to the bare one.
+        host.setHealth(Math.min(health, host.getMaxHealth()));
+        return Optional.of(host);
+    }
+
+    /** A new shell of {@code owner}'s in their view, far enough off for its size: what a Remote Shell item sets down. */
     public static BodyHost shellAhead(ServerPlayer owner, BodyData body) {
         Vec3 eyes = owner.getEyePosition();
         BodyHost shell = spawn(owner.serverLevel(), eyes, HostRole.SHELL, body, owner.getUUID());
@@ -206,8 +231,13 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
             ShellOrders.step(this);
         }
         if (!level().isClientSide && tickCount % STALE_CHECK_TICKS == 0 && role() != HostRole.MIRROR) {
-            if (!goIfReplaced() && Links.stale(this)) {
-                Links.noteOldCopy(this);
+            if (!goIfReplaced()) {
+                if (Links.stale(this)) {
+                    Links.noteOldCopy(this);
+                } else {
+                    Links.moved(this);
+                    Links.relayed(this);
+                }
             }
         }
     }
@@ -259,13 +289,14 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
     }
 
     /**
-     * Whether a right-click is for this body: a wreck to salvage, a shell to scrap with sneak held, or a parked frame to dock into whose chassis
-     * takes the body the player flies (modular body PR 3b), unless the player's active tool works on bodies ({@code #void_reclaimer:shell_tools},
-     * the Repair Arm), which keeps the click. Whose frame it is, is the server's to say: the client does not know a shell's owner.
+     * Whether a right-click is for this body: a wreck to salvage, a shell to scrap with sneak held, or a parked shell to climb into (the
+     * owner's answer, 2026-12-22; docking is the separation key's), unless what the player clicks with works on bodies
+     * ({@code #void_reclaimer:shell_tools}: the Repair Arm as the active tool, a name tag in the hand), which keeps the click. Whose shell it
+     * is, is the server's to say: the client does not know a shell's owner.
      */
     @Override
     public boolean usedByHand(Player player) {
-        return role() == HostRole.WRECK || role() == HostRole.SHELL && (sneaking(player) || docksBy(player));
+        return role() == HostRole.WRECK || role() == HostRole.SHELL && (sneaking(player) || climbsBy(player));
     }
 
     /** A sneaking click, or a flying body's: in flight Shift is the down thruster and the client clears the sneak (known issue L22). */
@@ -273,9 +304,8 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return player.isSecondaryUseActive() || com.voidreclaimer.flight.FlightSneakUse.sneaking(player);
     }
 
-    private boolean docksBy(Player player) {
-        return !Bodies.activeTool(player).is(ModTags.SHELL_TOOLS)
-                && Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(this).chassis()::takes).isPresent();
+    private static boolean climbsBy(Player player) {
+        return !Bodies.activeTool(player).is(ModTags.SHELL_TOOLS) && !player.getMainHandItem().is(ModTags.SHELL_TOOLS);
     }
 
     @Override
@@ -288,7 +318,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
             if (scrap) {
                 Wrecks.scrap(server, this);
             } else if (role() == HostRole.SHELL) {
-                Docks.say(server, Docks.dock(server, this), this);
+                Climbs.say(server, Climbs.climb(server, this), this);
             } else {
                 Wrecks.salvage(server, this);
             }

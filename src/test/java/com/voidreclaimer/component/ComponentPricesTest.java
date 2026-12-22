@@ -123,6 +123,62 @@ class ComponentPricesTest {
         assertThrows(IllegalArgumentException.class, () -> ComponentPrices.Take.none().plates(0));
     }
 
+    /**
+     * The Diver's shell is the owner's price (2026-12-22: 140 metallic, 90 silicate, 30 carbon, 20 ice), and a whole Diver made piece by
+     * piece, with a Mk I core, two pods and two thrusters, comes to the same in dust alone. All of it opens at First Structure.
+     */
+    @Test
+    void aDiverMadePieceByPieceCostsItsShell() throws Exception {
+        Map<ResourceLocation, Float> owner = Map.of(DustKinds.METALLIC, 140f, DustKinds.SILICATE, 90f, DustKinds.CARBON, 30f, DustKinds.ICE, 20f);
+        Map<String, Integer> body = new java.util.TreeMap<>(Map.of("diver_suit", 1, "diver_helmet", 1, "diver_arm", 2, "diver_leg", 2, "diver_tank", 2,
+                "core_mk1", 1, "thruster_mk1", 2, "storage_mk1", 2));
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            assertEquals(owner.getOrDefault(kind, 0f), dust(recipe("replicator/diver_shell_parts").getAsJsonObject("cost"), kind), "the shell in " + kind.getPath());
+            float pieces = 0f;
+            for (Map.Entry<String, Integer> piece : body.entrySet()) {
+                JsonObject made = recipe("replicator/" + piece.getKey());
+                pieces += piece.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(owner.getOrDefault(kind, 0f), pieces, 0.01f, "its pieces in " + kind.getPath());
+        }
+        for (String made : List.of("diver_suit", "diver_helmet", "diver_arm", "diver_leg", "diver_tank", "diver_shell_cheap", "diver_shell_reduced",
+                "diver_shell_parts", "diver_shell_premium")) {
+            assertEquals("void_reclaimer:first_structure", recipe("replicator/" + made).get("milestone").getAsString(), made);
+        }
+    }
+
+    /** The Runner is a cradle at a tank's price and a bot of two Rotor Arms, a Tool Claw and a Sensor Dome, and opens with the suit. */
+    @Test
+    void aRunnerCostsATankAndTheBotsParts() throws Exception {
+        JsonObject runner = recipe("replicator/runner_pack");
+        Map<String, Integer> parts = Map.of("diver_tank", 1, "rotor_arm", 2, "tool_claw", 1, "sensor_dome", 1);
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            float sum = 0f;
+            for (Map.Entry<String, Integer> part : parts.entrySet()) {
+                JsonObject made = recipe("replicator/" + part.getKey());
+                sum += part.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(sum, dust(runner.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
+        }
+        assertEquals("void_reclaimer:first_structure", runner.get("milestone").getAsString());
+    }
+
+    /** At every setting of {@code link.shellPrices} a Diver's shell costs more than a Drone's and less than a Mech's, and takes longer and less long. */
+    @Test
+    void aDiverShellStandsBetweenADronesAndAMechs() throws Exception {
+        for (String setting : List.of("cheap", "reduced", "parts", "premium")) {
+            List<Float> totals = new java.util.ArrayList<>();
+            List<Integer> ticks = new java.util.ArrayList<>();
+            for (String size : List.of("drone", "diver", "mech")) {
+                JsonObject shell = recipe("replicator/" + size + "_shell_" + setting);
+                totals.add((float) DustKinds.BUILTIN.keySet().stream().mapToDouble(kind -> dust(shell.getAsJsonObject("cost"), kind)).sum());
+                ticks.add(shell.get("ticks").getAsInt());
+            }
+            assertTrue(totals.get(0) < totals.get(1) && totals.get(1) < totals.get(2), setting + " dust " + totals);
+            assertTrue(ticks.get(0) < ticks.get(1) && ticks.get(1) < ticks.get(2), setting + " ticks " + ticks);
+        }
+    }
+
     @Test
     void theMechTorsoTakesItsComponentsAndPaysTheRest() throws Exception {
         JsonObject torso = recipe("replicator/mech_torso");
@@ -176,78 +232,6 @@ class ComponentPricesTest {
                 Map.entry("probe_launcher", new Priced(200, 120, 60, 120, Map.of("power_cell", 1, "motor", 2, "plate", 4))),
                 Map.entry("probe_casing", new Priced(30, 20, 0, 10, Map.of("plate", 4))));
         assertPriced(table);
-    }
-
-    /**
-     * The Ship's sections and its Core Kit (step 4d) take their components, and pay the rest. The kit takes what its three sections
-     * take, and stays cheaper in dust than the three made singly.
-     */
-    @Test
-    void theShipsSectionsAndKitTakeTheirComponentsAndPayTheRest() throws Exception {
-        Map<String, Priced> table = Map.ofEntries(
-                Map.entry("ship_keel", new Priced(120, 90, 60, 80, Map.of("plate", 8, "power_cell", 1))),
-                Map.entry("ship_bow", new Priced(24, 18, 12, 16, Map.of("plate", 2, "circuit", 1))),
-                Map.entry("ship_bridge", new Priced(30, 22, 14, 20, Map.of("circuit", 2))),
-                Map.entry("ship_hull_segment", new Priced(20, 16, 10, 14, Map.of("plate", 4))),
-                Map.entry("ship_hull_segment_mk2", new Priced(50, 40, 25, 35, Map.of("plate", 6, "power_cell", 1))),
-                Map.entry("ship_wing", new Priced(18, 14, 8, 12, Map.of("plate", 3))),
-                Map.entry("ship_engine_nacelle", new Priced(30, 20, 10, 24, Map.of("motor", 1, "plate", 2))),
-                Map.entry("ship_engine_nacelle_mk2", new Priced(70, 50, 30, 60, Map.of("motor", 2, "power_cell", 1))),
-                Map.entry("ship_hardpoint", new Priced(12, 8, 6, 10, Map.of("plate", 2))),
-                Map.entry("ship_cargo_bay", new Priced(24, 20, 10, 14, Map.of("plate", 2, "circuit", 1))),
-                Map.entry("ship_sensor_mast", new Priced(14, 10, 8, 12, Map.of("circuit", 1))),
-                Map.entry("ship_rcs_cluster", new Priced(14, 10, 8, 12, Map.of("motor", 1))),
-                Map.entry("ship_dorsal_spine", new Priced(28, 22, 12, 18, Map.of("plate", 6))),
-                Map.entry("ship_ventral_fin", new Priced(16, 12, 8, 10, Map.of("plate", 3))),
-                Map.entry("ship_core_kit", new Priced(150, 114, 74, 102, Map.of("plate", 10, "power_cell", 1, "circuit", 3))));
-        assertPriced(table);
-
-        // The kit is the keel, the bridge and the bow in one job: the sum of their takes, and less dust than the three singly.
-        Map<String, Integer> sum = new java.util.TreeMap<>();
-        for (String part : java.util.List.of("ship_keel", "ship_bridge", "ship_bow")) {
-            takenBy(recipe("replicator/" + part)).forEach((kind, count) -> sum.merge(kind, count, Integer::sum));
-        }
-        assertEquals(sum, takenBy(recipe("replicator/ship_core_kit")), "the kit takes what its three sections take");
-        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
-            float singly = 0;
-            for (String part : java.util.List.of("ship_keel", "ship_bridge", "ship_bow")) {
-                singly += dust(recipe("replicator/" + part).getAsJsonObject("cost"), dust);
-            }
-            assertTrue(dust(recipe("replicator/ship_core_kit").getAsJsonObject("cost"), dust) <= singly, "the kit costs no more " + dust.getPath() + " than its sections");
-        }
-    }
-
-    /**
-     * The Shuttle's sections and Core Kit (step 4d, second half) take their components, and pay the rest. As the Ship's, the kit takes what
-     * its three sections take (the hull, the windshield and the nose) and costs no more dust than they do.
-     */
-    @Test
-    void theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRest() throws Exception {
-        Map<String, Priced> table = Map.ofEntries(
-                Map.entry("shuttle_hull", new Priced(100, 75, 50, 65, Map.of("plate", 6, "power_cell", 1))),
-                Map.entry("shuttle_nose", new Priced(20, 15, 10, 14, Map.of("plate", 2, "circuit", 1))),
-                Map.entry("shuttle_windshield", new Priced(24, 18, 12, 16, Map.of("plate", 2, "circuit", 1))),
-                Map.entry("shuttle_dome", new Priced(20, 15, 10, 14, Map.of("circuit", 1))),
-                Map.entry("shuttle_ridge", new Priced(16, 12, 8, 11, Map.of("plate", 3))),
-                Map.entry("shuttle_aft", new Priced(28, 22, 14, 20, Map.of("motor", 1, "plate", 2))),
-                Map.entry("shuttle_strut", new Priced(10, 8, 5, 7, Map.of("plate", 2))),
-                Map.entry("shuttle_nacelle", new Priced(30, 22, 14, 20, Map.of("motor", 1, "plate", 2))),
-                Map.entry("shuttle_core_kit", new Priced(130, 98, 64, 85, Map.of("plate", 10, "power_cell", 1, "circuit", 2))));
-        assertPriced(table);
-
-        List<String> parts = List.of("shuttle_hull", "shuttle_windshield", "shuttle_nose");
-        Map<String, Integer> sum = new java.util.TreeMap<>();
-        for (String part : parts) {
-            takenBy(recipe("replicator/" + part)).forEach((kind, count) -> sum.merge(kind, count, Integer::sum));
-        }
-        assertEquals(sum, takenBy(recipe("replicator/shuttle_core_kit")), "the kit takes what its three sections take");
-        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
-            float singly = 0;
-            for (String part : parts) {
-                singly += dust(recipe("replicator/" + part).getAsJsonObject("cost"), dust);
-            }
-            assertTrue(dust(recipe("replicator/shuttle_core_kit").getAsJsonObject("cost"), dust) <= singly, "the kit costs no more " + dust.getPath() + " than its sections");
-        }
     }
 
     /**

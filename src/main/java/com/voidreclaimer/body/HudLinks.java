@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The HUD Link in the body's core (docs/design/ui.md, "HUD Link"): fitting it, taking it off, and keeping it when the core it rides on is
  * swapped. The Link is a data component on the core module's stack ({@link HudLink}), so it goes wherever that core goes: into the inventory
- * with a core taken out, into a wreck, back with the core, and into a new frame with the core module that rides there. Swapping the core
+ * with a core taken out, into a wreck, and back with the core. A new core section leaves it on the core module that stays. Swapping the core
  * module for another moves it to the new core, unless that one brings its own. One Link a core: a Link that draws AR (the HUD Link Mk II,
  * {@code #void_reclaimer:ar_links}) fitted where one that does not is goes on in its place and gives that one back (docs/design/ui.md, "HUD
  * Link Mk II and AR"). Server side; {@link #fitted} and {@link #drawsAr} read the synced body on both sides.
@@ -38,7 +38,7 @@ public final class HudLinks {
 
     private HudLinks() {}
 
-    /** Whether a working core of {@code entity}'s body carries a HUD Link: either core of a Titan; with a body docked, the docked body's. */
+    /** Whether a working core of {@code entity}'s body carries a HUD Link: any core of a body with more than one; with a body docked, the docked body's. */
     public static boolean fitted(LivingEntity entity) {
         return HudLink.fitted(Bodies.data(entity));
     }
@@ -349,8 +349,8 @@ public final class HudLinks {
     public record Working(Place place, ItemStack link) {}
 
     /**
-     * The HUD Link a working core of {@code body} carries, as {@link HudLink#fitted} counts one (the cores of the innermost docked body, either
-     * core of a Titan), with its place; empty when none does. Pure: the Replicator's screen reads the synced body with it.
+     * The HUD Link a working core of {@code body} carries, as {@link HudLink#fitted} counts one (the cores of the innermost docked body, any
+     * of its cores), with its place; empty when none does. Pure: the Replicator's screen reads the synced body with it.
      */
     public static Optional<Working> working(BodyData body) {
         List<BodyData> bodies = body.bodies();

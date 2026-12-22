@@ -194,6 +194,10 @@ public final class StationChunks {
             // A loaded drone knows the ship each link was made on: a gone ship's plot goes to another ship, and a link names no block of that one.
             HelperDrone loaded = level.getEntity(row.drone()) instanceof HelperDrone drone ? drone : null;
             HelperLinks links = loaded == null ? row.links() : loaded.linksWithShips();
+            if (!links.fitDimension(level.dimension())) {
+                // Its ship took it through the Atmospheric Portal: it holds still, and its links' numbers name other places here.
+                continue;
+            }
             BlockPos destination = links.destination().orElse(null);
             if (!KeptDrones.atStation(destination, destination == null ? null : shipOf(level, links, destination), coreShip, coreChunk)) {
                 continue;

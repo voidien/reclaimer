@@ -3,8 +3,8 @@
 // Boots are placed, not swung: feet() says where each boot stands on the ground, and the leg is worked out from that, so a planted boot stays planted.
 const { turn, mul, put } = require("../../kit/geom.js");
 const PI2 = 2 * Math.PI, D = 180 / Math.PI, { sin, cos, abs, min, max, floor, exp, hypot } = Math;
-/** Blocks a second of a player's walk and sprint (vanilla's; the size class sets no pace of its own). A size class with a `walk_pace` must have these times it. */
-const WALK = 4.317, RUN = 5.612;
+/** Blocks a second the Diver walks and runs: a player's (vanilla's) times the size class's `walk_pace` (`size_class/diver.json`). Change both together. */
+const PACE = 0.7, WALK = 4.317 * PACE, RUN = 5.612 * PACE;
 const mix = (a, b, k) => a + (b - a) * k, sm = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, mod1 = v => v - floor(v), r3 = v => Math.round(v * 1e3) / 1e3 + 0;
 /** A bump: 0 outside a..d, 1 between b and c. */
 const hold = (t, a, b, c, d) => sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c)));
@@ -44,7 +44,7 @@ function gait({ T, down, speed, heel, toe, lift, back, wide, out }) {
   return (p, s) => { const f = mod1(p + (s < 0 ? 0 : 0.5)); let y, z, a; if (f <= down) [y, z, a] = flat(f); else { const k = (f - down) / (1 - down), g = v * (1 - down), h = [2 * k ** 3 - 3 * k * k + 1, k ** 3 - 2 * k * k + k, 3 * k * k - 2 * k ** 3, k ** 3 - k * k]; z = h[0] * A[1] + h[1] * g * 0.7 + h[2] * B[1] + h[3] * g; y = mix(A[0], B[0], sm(k)) + lift * sin(Math.PI * Math.pow(k, 0.8)); a = mix(A[2], B[2], sm(k * 1.25)); }
     return { at: [s * wide, y, z], rot: [a, -s * out, 0], down: f <= down }; };
 }
-const at = r => ({ r });
+const at = r => ({ r }), at0 = (r, m) => ({ r, m });
 /** Arms at rest beside the barrel. The salvaged left hand is a pincer, turned to face the leg. */
 const ARMS = tier => ({ arm_l: [0, 0, -22], arm_r: [6, 0, 22], fore_l: [10, 0, 10], fore_r: [16, 0, -10], hand_l: [0, tier === 1 ? 65 : 0, 0], hand_r: [0, 0, 0] });
 const arms = (tier, add) => { const o = {}, base = ARMS(tier); for (const k in base) o[k] = at(base[k].map((v, i) => v + (add[k] ? add[k][i] : 0))); return o; };
@@ -58,7 +58,7 @@ const stream = k => { let last = 0; return UP.map((u, i) => { const a = i ? (u +
 function trail(P, t, drive, { k = 0, wave = 2.5, lag = 0.05, L, n = 1 }) {
   const S = stream(k), now = drive(t); let px = now.x, pz = now.z;
   for (let i = 0; i < 8; i++) { const d = drive(t - (i + 1) * lag), w = 1 - i * 0.07, x = d.x * w, z = d.z * w, f = PI2 * n / L; P["line" + i] = at([S[i] + (x - px) + sin(t * f - i * 0.6) * wave, 0, (z - pz) + sin(t * f + 1 - i * 0.5) * wave * 0.7]); px = x; pz = z; }
-  const late = drive(t - 0.07); for (const [b, s] of [["tank_l", -1], ["tank_r", 1]]) { const o = P[b] ? P[b].r : [0, 0, 0]; P[b] = at([o[0] + (late.x - now.x) * 0.45, 0, o[2] + (late.z - now.z) * 0.45 + s * max(0, abs(late.x - now.x) * 0.1)]); }
+  const late = drive(t - 0.07); for (const [b, s] of [["tank_l", -1], ["tank_r", 1]]) { const o = P[b] ? P[b].r : [0, 0, 0]; P[b] = at0([o[0] + (late.x - now.x) * 0.45, 0, o[2] + (late.z - now.z) * 0.45 + s * max(0, abs(late.x - now.x) * 0.1)], P[b] && P[b].m); }
   return P;
 }
 
@@ -105,10 +105,10 @@ function walking(tier, g, w, strides) {
   const drive = t => { const p = t / g.T; return { x: cos(2 * PI2 * (p - w.low)) * w.hose, z: cos(PI2 * (p - mid)) * w.roll * 1.6 }; };
   return { L, step: g.T / 20, gait: g, foot, pose: t => trail(pose(t), t, drive, { L, k: w.wind, wave: 3, lag: g.T * 0.13, n: 1 }) };
 }
-const walk = tier => walking(tier, { T: 0.32, down: 0.34, speed: WALK, heel: 20, toe: 52, lift: 1.6, back: 1.7, wide: 3.5, out: 9 },
-  { low: 0.12, lean: -5, chest: 0, nod: 1.6, look: 4, roll: 7, sway: 1.1, yaw: 9, sink: 0.75, bob: 0.4, arm: 24, reach: 4, bend: 14, open: 7, hose: 5, wind: 0.12 }, 4);
-const run = tier => walking(tier, { T: 0.32, down: 0.27, speed: RUN, heel: 14, toe: 58, lift: 2.6, back: 2.2, wide: 3.2, out: 6 },
-  { low: 0.12, lean: -13, chest: -3, nod: 2.4, look: 13, roll: 6, sway: 0.9, yaw: 13, sink: 0.8, bob: 0.65, arm: 40, reach: 8, bend: 34, open: 9, hose: 8, wind: 0.42 }, 4);
+const walk = tier => walking(tier, { T: 0.42, down: 0.38, speed: WALK, heel: 20, toe: 48, lift: 1.7, back: 1.7, wide: 3.5, out: 9 },
+  { low: 0.12, lean: -4, chest: 0, nod: 1.8, look: 3, roll: 9, sway: 1.4, yaw: 9, sink: 0.75, bob: 0.4, arm: 24, reach: 4, bend: 14, open: 7, hose: 5, wind: 0.12 }, 4);
+const run = tier => walking(tier, { T: 0.36, down: 0.33, speed: RUN, heel: 14, toe: 54, lift: 2.4, back: 2.2, wide: 3.2, out: 6 },
+  { low: 0.12, lean: -10, chest: -3, nod: 2.4, look: 10, roll: 8, sway: 1.1, yaw: 13, sink: 0.8, bob: 0.65, arm: 40, reach: 8, bend: 34, open: 9, hose: 8, wind: 0.42 }, 4);
 
 // ---- in flight, in a wind from the way it goes
 /** A pose in flight, legs hung free: { body, chest, helm, arms, legs: { thigh_l, ... } }. */
@@ -168,6 +168,21 @@ function swing(tier) {
   return { L, step: 0.02, pose: t => { const P = {}; for (const [n, s] of [["l", -1], ["r", 1]]) { const [a, f, h] = arm(s, stroke(t / L + (s < 0 ? 0.5 : 0))); P["arm_" + n] = at(a); P["fore_" + n] = at(f); P["hand_" + n] = at(h); } return P; } };
 }
 
+/** Seated, in a Helm's chair or an Uplink Seat: it sits forward on the cushion, where a pack behind it is clear of the backrest, the mitts in its lap between
+ *  the armrests and the short legs straight out over the edge. Only the helmet and the breath move: a boot swings now and then. */
+const SIT = { up: 6.5, on: -9.2, lean: -8 };
+function seated(tier) {
+  const L = 8, look = stops([[0, 0], [1.6, 14], [3.4, -12], [5.6, 0]]), kick = t => hold(t, 6, 6.3, 6.5, 7);
+  const pose = t => { const b = breath(t), y = look(t);
+    return { body: at0([SIT.lean, 0, 0], [0, SIT.up, SIT.on]), chest: at([b * 0.5, 0, 0]), helm: at([-b * 0.4 - SIT.lean, y, 0]),
+      ...arms(tier, { arm_l: [50 + b, 0, 52], arm_r: [44 - b, 0, -52], fore_l: [14, 0, -10], fore_r: [8, 0, 10], hand_l: [0, 0, 0], hand_r: [0, 0, 0] }),
+      thigh_l: at([88 + kick(t) * 4, 5, 0]), thigh_r: at([88, -5, 0]), shin_l: at([-24 + kick(t) * 14, 0, 0]), shin_r: at([-24, 0, 0]), foot_l: at([6, 0, 0]), foot_r: at([6, 0, 0]),
+      tank_l: at0([6, 0, 5], [0, 1.4, 0]), tank_r: at0([6, 0, -5], [0, 1.4, 0]), wheel: at([0, 0, 0]) }; };
+  // the end of the air line, which hangs out behind, is turned up in front of the backrest
+  const line = P => { P.line6.r[0] -= 80; return P; };
+  return { L, step: 0.1, pose: t => line(trail(pose(t), t, t => ({ x: breath(t) * 0.6, z: 0 }), { L, k: 0, wave: 1, n: 1, lag: 0.09 })) };
+}
+
 /** Turns a set of poses into keys: sampled, then thinned to what a straight line between two keys cannot say. */
 function keys(A, F) {
   const N = Math.round(A.L / A.step), T = [...Array(N + 1)].map((_, i) => i * A.L / N), S = T.map((t, i) => A.pose(i === N && !A.open ? 0 : t)), bones = {}, short = max(...S.map(p => p.short || 0));
@@ -181,5 +196,5 @@ function keys(A, F) {
   }
   return { length: r3(A.L), bones };
 }
-const ALL = { idle, idle_long: idleLong, walk, run, thrust, brake, low_power: lowPower, back, strafe_left: strafe(-1), strafe_right: strafe(1), swing_tool_arms: swing };
+const ALL = { idle, idle_long: idleLong, walk, run, thrust, brake, low_power: lowPower, back, strafe_left: strafe(-1), strafe_right: strafe(1), seated, swing_tool_arms: swing };
 module.exports = { moves: (src, tier, F) => Object.fromEntries(Object.entries(ALL).map(([n, f]) => [n, keys(f(tier), F)])), ALL, WALK, RUN };

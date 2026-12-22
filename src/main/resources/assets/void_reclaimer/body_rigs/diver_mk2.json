@@ -7,6 +7,9 @@
   "grounded": true,
   "yaw": 180,
   "sockets": {
+    "helmet": [
+      "mount_crown"
+    ],
     "left_arm": [
       "arm_l"
     ],
@@ -45,7 +48,8 @@
       "bone": "pack",
       "offset": [0, -1.459, -0.182],
       "yaw": 180,
-      "scale": 0.912
+      "scale": 0.912,
+      "look": "_mk2"
     }
   },
   "mounts": {
@@ -102,6 +106,19 @@
       "offset": [0, -3.1, 3.1],
       "yaw": 0,
       "scale": 1.504
+    },
+    "mount_cosmetic_1/void_reclaimer:cogwheel_crown": {
+      "bone": "mount_crown",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 2.279
+    },
+    "mount_cosmetic_1/void_reclaimer:brass_trim": {
+      "bone": "mount_trim",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1,
+      "part": "brass_trim_diver"
     }
   },
   "layers": {
@@ -119,6 +136,7 @@
     "strafe_left": "strafe_left",
     "strafe_right": "strafe_right",
     "walk": "walk",
-    "run": "run"
+    "run": "run",
+    "seated": "seated"
   }
 }

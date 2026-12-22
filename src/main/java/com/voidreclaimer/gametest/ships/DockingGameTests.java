@@ -30,6 +30,7 @@ import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -260,6 +261,37 @@ public final class DockingGameTests {
         });
     }
 
+    private static final BlockPos UNREAD = new BlockPos(400_200, 300, 0);
+
+    /**
+     * What the frame carried comes with the dock: a stack it can read whole among the items that wait, and one it can't (a gone mod's
+     * component) kept as saved beside them, never read stripped of that part or lost (extensibility rule 9).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockKeepsWhatTheFrameCarriedThatItCantRead(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, UNREAD, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, UNREAD.getX() + 0.5, UNREAD.getY(), UNREAD.getZ() + 0.5);
+            Bodies.store(player, droneMk3());
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            ListTag carried = new ListTag();
+            carried.add(slotted(player, new ItemStack(Items.EMERALD, 2), 0));
+            CompoundTag gold = slotted(player, new ItemStack(Items.GOLD_INGOT), 1);
+            CompoundTag components = new CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            gold.put("components", components);
+            carried.add(gold);
+            mech.setItems(carried);
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            BodyData body = Bodies.data(player);
+            helper.assertTrue(waiting(body, Items.EMERALD) == 2 && waiting(body, Items.GOLD_INGOT) == 0, "the items that wait are " + body.pending());
+            helper.assertTrue(body.unread().pending().size() == 1 && body.unread().pending().get(0) instanceof CompoundTag kept
+                            && kept.getString("id").equals("minecraft:gold_ingot") && kept.getCompound("components").contains("gone_mod:affix") && !kept.contains("Slot"),
+                    "what it can't read wasn't kept whole, as saved: " + body.unread().pending());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     private static final BlockPos REFUSALS = new BlockPos(398_400, 300, 0);
 
     /**
@@ -380,8 +412,8 @@ public final class DockingGameTests {
     private static final BlockPos KEY = new BlockPos(399_600, 300, 0);
 
     /**
-     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it is the
-     * separation key as before; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
+     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it does
+     * nothing; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theSeparationKeyDocksIntoTheNearestFrameAndUndocks(GameTestHelper helper) {
@@ -389,16 +421,16 @@ public final class DockingGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, KEY.getX() + 0.5, KEY.getY(), KEY.getZ() + 0.5);
             ServerLevel level = player.serverLevel();
             Bodies.store(player, droneMk3());
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF, "the key did something with no frame near");
+            helper.assertTrue(SeparateBodyPayload.apply(player).isEmpty(), "the key did something with no frame near");
             BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF && !far.isRemoved() && !small.isRemoved(),
+            helper.assertTrue(SeparateBodyPayload.apply(player).isEmpty() && !far.isRemoved() && !small.isRemoved(),
                     "the key docked into a Mech 12 blocks off or into a Drone");
             BodyHost mech = frame(player, player.position().add(2.4, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             BodyHost nearer = frame(player, player.position().add(0.0, 0.0, 2.0), Bodies.preset(BuiltinBodies.MECH));
             UUID id = nearer.getUUID();
             nearer.xo = nearer.getX() - 0.5;
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.SPEEDS_DIFFER, "the key docked into a Mech going 10 blocks a second");
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.SPEEDS_DIFFER::equals).isPresent(), "the key docked into a Mech going 10 blocks a second");
             // link dockgate reads the key's frame and the dock's own gate (n1120f-dock-readout).
             List<String> why = com.voidreclaimer.debug.DockGateReadout.lines(player);
             helper.assertTrue(why.get(1).equals("  frame " + id.toString().substring(0, 8) + ", the one the key picks")
@@ -406,10 +438,10 @@ public final class DockingGameTests {
             nearer.setOldPosAndRot();
             why = com.voidreclaimer.debug.DockGateReadout.lines(player);
             helper.assertTrue(why.get(why.size() - 1).equals("  the gate: would dock (an addon may still say no)"), "link dockgate read " + why);
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.DOCKED, "the key did not dock");
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.DOCKED::equals).isPresent(), "the key did not dock");
             helper.assertTrue(nearer.isRemoved() && !mech.isRemoved() && Links.state(player).docks().size() == 1
                     && Links.state(player).docks().get(0).frame().equals(id), "the key did not dock into the nearer Mech");
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.UNDOCKED && level.getEntity(id) instanceof BodyHost
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.UNDOCKED::equals).isPresent() && level.getEntity(id) instanceof BodyHost
                     && Bodies.data(player).docked() == null, "the key did not undock");
             if (level.getEntity(id) instanceof BodyHost back) {
                 back.discard();
@@ -425,19 +457,26 @@ public final class DockingGameTests {
     private static final BlockPos CLICK = new BlockPos(399_800, 300, 0);
 
     /**
-     * A right-click on a parked Mech of the player's docks a Drone into it (modular body PR 3b); a Drone frame does not take the click, a
-     * sneaking one still scraps, and a Repair Arm made active keeps the click for itself ({@code #void_reclaimer:shell_tools}).
+     * A right-click on a parked body of the player's climbs into it, a Mech whose chassis would take the Drone flown and a Drone alike, and
+     * says so; from beside it the separation key docks still. The Repair Arm made active and a name tag in the hand keep the click for
+     * themselves ({@code #void_reclaimer:shell_tools}), and what Jade is sent for the owner names both ways in.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aRightClickOnAParkedFrameDocksIntoIt(GameTestHelper helper) {
+    public static void aRightClickClimbsIntoAParkedBodyAndTheKeyDocks(GameTestHelper helper) {
         TestAreas.inEntityTickingArea(helper, CLICK, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLICK.getX() + 0.5, CLICK.getY(), CLICK.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
             BodyData drone = droneMk3();
             Bodies.store(player, drone);
             BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
             BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
-            helper.assertTrue(!small.usedByHand(player), "a Drone frame takes a right-click from a Drone");
-            helper.assertTrue(mech.usedByHand(player), "a Mech does not take a right-click from a Drone");
+            helper.assertTrue(small.usedByHand(player) && mech.usedByHand(player), "a parked body does not take a right-click");
+            CompoundTag told = new CompoundTag();
+            com.voidreclaimer.link.ParkedBodyLines.write(told, player, mech);
+            CompoundTag smallTold = new CompoundTag();
+            com.voidreclaimer.link.ParkedBodyLines.write(smallTold, player, small);
+            helper.assertTrue(com.voidreclaimer.link.ParkedBodyLines.lines(told).size() == 2 && com.voidreclaimer.link.ParkedBodyLines.lines(smallTold).size() == 1,
+                    "Jade is not told of the climb at both and of the dock at the Mech alone: " + told + ", " + smallTold);
 
             var view = Bodies.view(player);
             String socket = drone.sections().keySet().stream().filter(each -> view.section(each) != null && view.section(each).mounts(ModuleKind.TOOL) > 0)
@@ -446,15 +485,33 @@ public final class DockingGameTests {
             Bodies.store(player, drone.withModule(arm, new ItemStack(ModItems.REPAIR_ARM.get())));
             Bodies.store(player, Bodies.data(player).withActiveTool(Bodies.view(player).toolMounts().indexOf(arm)));
             helper.assertTrue(Bodies.activeTool(player).is(ModItems.REPAIR_ARM.get()), "the Repair Arm is not the active tool");
-            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active docks instead of mending");
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active climbs instead of mending");
             Bodies.store(player, drone);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.NAME_TAG));
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with a name tag climbs instead of naming");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
             UUID id = mech.getUUID();
+            List<net.minecraft.network.protocol.Packet<?>> sent = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             mech.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1
-                    && Links.state(player).docks().get(0).frame().equals(id), "the right-click did not dock into the Mech");
-            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock");
-            if (player.serverLevel().getEntity(id) instanceof BodyHost back) {
+            TestPlayers.stopRecording(player);
+            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() == null && Bodies.chassisKey(Bodies.data(player)).filter(BuiltinBodies.MECH::equals).isPresent()
+                    && !Links.state(player).linked() && Links.state(player).docks().isEmpty(), "the right-click did not climb into the Mech");
+            helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said && said.overlay()
+                    && said.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                    && words.getKey().equals("message.void_reclaimer.climb.done"), "the climb said " + sent);
+            BodyHost left = level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8.0), host -> host != small && !host.isRemoved()).get(0);
+            left.setOldPosAndRot();
+            left.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(left.isRemoved() && Bodies.data(player).equals(drone), "the right-click did not climb back into the Drone");
+
+            BodyHost parked = level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8.0), host -> host != small && !host.isRemoved()).get(0);
+            parked.setOldPosAndRot();
+            UUID frame = parked.getUUID();
+            helper.assertTrue(!frame.equals(id) && SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.DOCKED)) && Links.state(player).docks().get(0).frame().equals(frame),
+                    "the key from beside the Mech did not dock the Drone into it");
+            helper.assertTrue(SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.UNDOCKED)), "the key did not undock");
+            if (level.getEntity(frame) instanceof BodyHost back) {
                 back.discard();
             }
             small.discard();
@@ -740,9 +797,9 @@ public final class DockingGameTests {
 
     /**
      * Known issue L76, for a frame held as one box: a Drone docks into its Mech standing on a deck that drifts at 4.5 blocks a second, rides it
-     * till it stands at rest there, and undocks. The Mech goes on with the deck: the rule takes it a tick later, a tick of the deck's travel
-     * behind where it was left at most, and it stands still there. Before, it was left at rest in the world and slid at the deck's speed
-     * backwards.
+     * till it stands at rest there, and undocks. The Mech stands on the deck at once, exactly where the two stood (the owner's answer to row
+     * n1221r-q-undock-mech-lag), and still. Before, the rule took it a tick later, a tick of the deck's travel behind: 3 blocks at 60 a
+     * second, and in a cabin into its rear wall.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "dock_moving_deck")
     public static void aMechUndockedOnAMovingDeckStaysWhereItWasLeft(GameTestHelper helper) {
@@ -796,10 +853,13 @@ public final class DockingGameTests {
                         boolean riding = two != null && !two.big() && ship.equals(two.ship) && two.grounded;
                         // Along the deck: a standing body keeps a tick of the pull downward.
                         double ridingSpeed = two == null ? Double.NaN : Math.hypot(two.velocity.x, two.velocity.z);
-                        Vec3 rodeTo = onDeck.apply(player);
+                        // Where the two stand in the deck's own frame: a place in the world is a tick behind the deck until the next tick.
+                        Vec3 rodeTo = two == null ? onDeck.apply(player) : two.feet.subtract(deck.top());
                         Links.Result undocked = Docks.undock(player);
                         BodyHost back = space.getEntity(id) instanceof BodyHost host ? host : null;
-                        Vec3 left = back == null ? null : onDeck.apply(back);
+                        Vec3 left = back == null ? null : rodeTo;
+                        Hold atOnce = back == null ? null : Holds.of(back);
+                        boolean stoodAtOnce = atOnce != null && !atOnce.big() && ship.equals(atOnce.ship);
                         Vec3 playerLeft = onDeck.apply(player);
                         boolean playerHeld = Holds.isHeld(player);
                         Vec3[] early = {null};
@@ -815,9 +875,9 @@ public final class DockingGameTests {
                             double aTick = Math.hypot(4.0, 2.0) / 20.0;
                             double moved = deck.world(deck.top()).distanceTo(deckFrom);
                             String facts = String.format(java.util.Locale.ROOT, "the Mech stood held as one box %s; docked %s at %s on the deck; the two "
-                                    + "held standing %s at %.4f a tick, at %s; undocked %s, the Mech back %s, left at %s, 40 ticks on held %s, on the deck %s, "
+                                    + "held standing %s at %.4f a tick, at %s; undocked %s, the Mech back %s, held at once %s, left at %s, 40 ticks on held %s, on the deck %s, "
                                     + "%.4f blocks from there (a tick of the deck is %.4f), %.4f of it after the third tick; the Drone held at once %s, then %s, %.4f blocks from where it was; the deck moved %.2f", stood,
-                                    docked, dockedAt, riding, ridingSpeed, rodeTo, undocked, back != null, left, hold != null,
+                                    docked, dockedAt, riding, ridingSpeed, rodeTo, undocked, back != null, stoodAtOnce, left, hold != null,
                                     hold != null && ship.equals(hold.ship), off, aTick, slid, playerHeld, Holds.isHeld(player),
                                     onDeck.apply(player).distanceTo(playerLeft), moved);
                             VoidReclaimer.LOGGER.info("DOCK Mech on a moving deck: {}", facts);
@@ -826,7 +886,7 @@ public final class DockingGameTests {
                             helper.assertTrue(stood && docked == Links.Result.DOCKED && riding && ridingSpeed < 0.01,
                                     "the two do not stand at rest on the deck before the undock: " + facts);
                             helper.assertTrue(undocked == Links.Result.UNDOCKED && back != null, "the Drone did not undock: " + facts);
-                            helper.assertTrue(hold != null && ship.equals(hold.ship) && off < aTick + 0.03 && slid < 0.01,
+                            helper.assertTrue(stoodAtOnce && hold != null && ship.equals(hold.ship) && off < 0.03 && slid < 0.01,
                                     "the Mech did not stay where it was left on the deck: " + facts);
                             helper.succeed();
                         });

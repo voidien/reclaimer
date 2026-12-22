@@ -68,6 +68,7 @@ def stand_in(body, all_sections):
     whole, name, core = BODIES[body]
     chassis = json.loads(show(f'{OURS}chassis/{whole}.json'))
     size = json.loads(show(f'{OURS}size_class/{whole}.json'))
+    size['rank'] += 1  # the Diver came in between the Drone and the Mech after SOURCE, and every bigger size moved up one
     sockets, basic = [], {}
     for socket in chassis['sockets']:
         old = socket['accepts'][0].removeprefix('void_reclaimer:')

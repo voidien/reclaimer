@@ -57,7 +57,8 @@ import org.joml.Vector3d;
  * exact orientation and given its velocity back; the seated pilot and anyone standing on it are brought along to their
  * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear,
  * nothing is docked to it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it
- * bumps and the crew is told why. The old ship is removed once the new one stands.
+ * bumps and the crew is told why. The old ship is removed once the new one stands. The parked bodies and Helper Drones aboard go too
+ * ({@link PortalRiders}), and a main body its player left aboard through its own Uplink.
  * Create contraptions aboard are set down as blocks before it crosses ({@link MovingParts}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -372,7 +373,8 @@ public final class ShipPortalTravel {
         // Centre the hull across the gate, lift it so its lowest block, and its crew's lowest feet, clear the gate's floor row, and set it
         // CLEARANCE blocks beyond the plane along the way it arrives. A crew member hung under the hull is set down below it (its clear
         // spot), so by the blocks alone it would land in the floor or the ground (known issue crew-under-hull-lands-in-ground).
-        int lowest = Math.min(minY, lowestFeet(from, ship, crew, centreBlock));
+        PortalRiders.Aboard aboard = PortalRiders.aboard(from, ship);
+        int lowest = Math.min(Math.min(minY, lowestFeet(from, ship, crew, centreBlock)), PortalRiders.lowestFeet(ship, aboard.going(), centreBlock));
         double depth = arriving.getAxis() == Direction.Axis.Z ? maxZ - minZ + 1 : maxX - minX + 1;
         double along = CLEARANCE + depth / 2.0;
         Vec3 centre = gateBase.add(arriving.getStepX() * along, 1.0 - lowest, arriving.getStepZ() * along);
@@ -422,6 +424,9 @@ public final class ShipPortalTravel {
                 player.stopRiding();
             }
         }
+        List<PortalRiders.Rider> riders = PortalRiders.letGo(from, ship, aboard.going());
+        List<ServerPlayer> uplinked = com.voidreclaimer.link.BodyUplink.leftAboard(from, ship.getUniqueId(),
+                home -> !RuinedEarth.is(from) && PortalTravel.tooBig(com.voidreclaimer.body.Bodies.preview(home, from.registryAccess())));
         PortalCrewRecord.Crossing record = PortalCrew.crossing(ship, from, to, turns, crewRecord);
         // Its super glue, item frames, armor stands and carts, which are entities in its plot: Sable would delete the glue and leave the others here.
         List<com.voidreclaimer.ship.AboardEntities.Carried> carried = com.voidreclaimer.ship.AboardEntities.pickUp(from, ship, centreBlock);
@@ -452,17 +457,21 @@ public final class ShipPortalTravel {
             arrived.setUserDataTag(data);
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
-        com.voidreclaimer.ship.AboardEntities.setDown(to, carried,
-                arrived == null ? origin : arrived.getPlot().getCenterBlock().offset(origin.subtract(landing.get(0))), turns);
+        Relaid world = new Relaid(centreBlock, origin, turns);
+        Relaid plot = arrived == null ? world : new Relaid(centreBlock, arrived.getPlot().getCenterBlock().offset(origin.subtract(landing.get(0))), turns);
+        com.voidreclaimer.ship.AboardEntities.setDown(to, carried, plot.now(), turns);
         // The crew, to their spots on the grid-aligned hull, each looking where it looked in the ship's frame; then the exact orientation and
         // the velocity, and the crew turned with the hull (turnCrew).
         Quaterniond setDown = ShipGate.setDown(orientation, turns);
+        List<PortalRiders.Landed> landed = PortalRiders.land(from, to, riders, arrived, world, plot, setDown);
+        for (ServerPlayer player : uplinked) {
+            com.voidreclaimer.link.BodyUplink.crossed(player, to, arrived, plot::point, plot::way);
+        }
         for (int i = 0; i < crew.size(); i++) {
             ServerPlayer player = crew.get(i);
             Vec3 local = crewLocal.get(i);
             BlockPos helmPlot = crewHelm.get(i);
-            Vec3 relTurned = StationMath.rotatePoint(local.subtract(Vec3.atLowerCornerOf(centreBlock)), turns);
-            Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
+            Vec3 spot = world.point(local);
             FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot()).levelTurnedBy(setDown);
             // Told first, on its own connection, as the crossing's first turn: a flyer's client turns its roll with it (CrewTurnPayload). Not the pilot, seated again
             // just below: its view has no roll, and its new client player is not a passenger till the seat reaches it.
@@ -479,6 +488,11 @@ public final class ShipPortalTravel {
                 }
             }
         }
+        if (!riders.isEmpty() || !uplinked.isEmpty()) {
+            // Their crash-safe copies are on the disk before any chunk is written without them.
+            com.voidreclaimer.link.Links.saveNow(server);
+        }
+        PortalRiders.tellStaying(from, aboard.staying(), crew);
         if (arrived == null) {
             record.settled("never settled: the far side could not assemble the ship");
             for (ServerPlayer player : crew) {
@@ -502,6 +516,7 @@ public final class ShipPortalTravel {
                 turnCrew(server, to, crew, arrived.getUniqueId(), before, exact);
                 Pose3d after = new Pose3d(before);
                 after.orientation().set(exact);
+                PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
                 PortalCrew.settled(server, to, record, crew, arrived, after, turns);
             } else {
                 record.settled("never settled: the arrived ship was gone before the settle");
@@ -640,14 +655,15 @@ public final class ShipPortalTravel {
      * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
      * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
      * goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one held to the world's blocks or floating
-     * free, a mob or an item.
+     * free, a mob or an item. A Helper Drone that goes with its ship ({@link PortalRiders}) is left to it the same way.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
-        if (!(entity instanceof ServerPlayer player)) {
+        boolean drone = entity instanceof com.voidreclaimer.helper.HelperDrone;
+        if (!drone && !(entity instanceof ServerPlayer)) {
             return false;
         }
         // Most bodies in a pane are on no ship: they are told so before the portal's frame is walked.
-        List<ServerSubLevel> ships = aboard(level, player);
+        List<ServerSubLevel> ships = drone ? shipsUnder(level, entity) : aboard(level, (ServerPlayer) entity);
         if (ships.isEmpty()) {
             return false;
         }
@@ -657,11 +673,19 @@ public final class ShipPortalTravel {
         }
         long now = level.getGameTime();
         for (ServerSubLevel ship : ships) {
-            if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now) && crewOf(level, ship).contains(player)) {
+            if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now)
+                    && (drone ? !PortalRiders.stays(level, entity) : crewOf(level, ship).contains(entity))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** The ships {@code entity}, a Helper Drone, is aboard ({@link PortalRiders#on}). */
+    private static List<ServerSubLevel> shipsUnder(ServerLevel level, net.minecraft.world.entity.Entity entity) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        return container == null ? List.of() : container.getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && ship.boundingBox() != null && PortalRiders.on(entity, ship)).toList();
     }
 
     /** How far in {@link #blocksInside} pulls each face of a box: vanilla's own inset in {@code Entity.checkInsideBlocks}. */
@@ -791,8 +815,8 @@ public final class ShipPortalTravel {
     }
 
     /**
-     * Takes out of {@code crew} each body too big for the portal ({@link PortalTravel#staysInOrbit}: a Ship, Titan or Colossus class stays in orbit),
-     * telling it the vessel went without it: a Frigate parked on a hull that fits the gate stays behind, as it did before a held body counted
+     * Takes out of {@code crew} each body too big for the portal ({@link PortalTravel#staysInOrbit}: a Colossus stays in orbit),
+     * telling it the vessel went without it: a big body parked on a hull that fits the gate stays behind, as it did before a held body counted
      * as crew (the review of 2026-11-29). Not in the pane's own words, which send it down aboard a vessel, and in the chat, since the pane it
      * may be left floating in writes those on the action bar every tick (portal-words).
      */

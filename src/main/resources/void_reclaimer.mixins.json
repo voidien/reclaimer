@@ -4,6 +4,7 @@
   "package": "com.voidreclaimer.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "PackSchematicMixin",
     "FallingBlockMixin",
     "ItemRestMixin",
     "ItemSleepMixin",
@@ -33,6 +34,9 @@
     "GameTestPlotDelayMixin",
     "GameTestTicketRecordMixin",
     "ChunkMapAccessor",
+    "ChunkMapSaveInvoker",
+    "ChunkStorageAccessor",
+    "PlayerListSaveInvoker",
     "DimensionDataStorageAccessor",
     "DistanceManagerAccessor",
     "TickingTrackerAccessor",

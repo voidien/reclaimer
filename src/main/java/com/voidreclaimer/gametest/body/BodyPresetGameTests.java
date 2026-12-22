@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.TestPlayers;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -44,32 +45,52 @@ public final class BodyPresetGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
+    public static void diverPresetIsComplete(GameTestHelper helper) {
+        check(helper, BuiltinBodies.DIVER, 89_010.5, false);
+        check(helper, BuiltinBodies.DIVER, 89_015.5, true);
+    }
+
+    /**
+     * The owner's numbers for the Diver (2026-12-22): 16 health, half a block more reach, 1.2 times a Drone's speed, two tools, two storage pods and
+     * one sensor, on the Mk I core a First Structure player has; it lifts what it carries.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDiverHasTheOwnersNumbers(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var view = Bodies.preview(Bodies.preset(BuiltinBodies.DIVER), access);
+        var stats = view.stats();
+        var drone = Bodies.preview(Bodies.preset(BuiltinBodies.DRONE), access).stats();
+        String facts = String.format(java.util.Locale.ROOT, "health %.2f mass %.2f budget %.2f reach %.2f (a Drone %.2f) rows %d scale %.2f rank %d core %d", stats.maxHealth(),
+                stats.mass(), stats.massBudget(), stats.reach(), drone.reach(), stats.rows(), stats.scale(), stats.sizeRank(), stats.coreTier());
+        helper.assertTrue(Math.abs(stats.maxHealth() - 16f) < 1e-3, "health " + facts);
+        helper.assertTrue(Math.abs(stats.reach() - 0.5f) < 1e-3, "reach " + facts);
+        helper.assertTrue(stats.scale() == 0.68 && stats.sizeRank() == 1, "size " + facts);
+        helper.assertTrue(stats.rows() == 3, "a row of its own and one in each of two Storage Mk I: " + facts);
+        // Three is also the most a body opens, so its own row is read off the suit.
+        int own = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DIVER_SUIT.get()).get(com.voidreclaimer.registry.ModDataComponents.SECTION.get()).baseRows();
+        helper.assertTrue(own == 1, "the suit alone opens " + own + " rows");
+        helper.assertTrue(stats.coreTier() == 1, "its preset is not on a Mk I core: " + facts);
+        java.util.Map<com.voidreclaimer.api.body.ModuleKind, Long> mounts = view.mounts().stream()
+                .collect(java.util.stream.Collectors.groupingBy(BodyData.Mount::kind, java.util.stream.Collectors.counting()));
+        helper.assertTrue(mounts.equals(java.util.Map.of(com.voidreclaimer.api.body.ModuleKind.CORE, 1L, com.voidreclaimer.api.body.ModuleKind.UTILITY, 1L,
+                com.voidreclaimer.api.body.ModuleKind.COSMETIC, 1L, com.voidreclaimer.api.body.ModuleKind.SENSOR, 1L, com.voidreclaimer.api.body.ModuleKind.TOOL, 2L,
+                com.voidreclaimer.api.body.ModuleKind.STORAGE, 2L, com.voidreclaimer.api.body.ModuleKind.THRUSTER, 2L)), "mounts " + mounts);
+        for (boolean full : new boolean[] {false, true}) {
+            helper.assertTrue(!Bodies.preview(Bodies.preset(BuiltinBodies.DIVER, full), access).stats().overloaded(), (full ? "full" : "basic") + ": over its budget");
+        }
+        // The Mech's own modules are not for it, and a Mech's limb has no place on it.
+        for (var module : List.of(com.voidreclaimer.registry.ModItems.MINING_LASER, com.voidreclaimer.registry.ModItems.HEAVY_SALVAGE_TOOL)) {
+            var full = Bodies.preview(Bodies.preset(BuiltinBodies.DIVER, true), access);
+            var mount = full.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.TOOL).findFirst().orElseThrow();
+            var answer = BodyRules.canInstallModule(full, mount, new net.minecraft.world.item.ItemStack(module.get()));
+            helper.assertTrue(answer == BodyRules.Check.TOO_SMALL, "a Diver answered " + answer + " to " + module.getId());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void mechPresetIsComplete(GameTestHelper helper) {
         check(helper, BuiltinBodies.MECH, 89_020.5, false);
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipPresetIsComplete(GameTestHelper helper) {
-        check(helper, BuiltinBodies.SHIP, 89_040.5, false);
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shuttlePresetIsComplete(GameTestHelper helper) {
-        check(helper, BuiltinBodies.SHUTTLE, 89_120.5, false);
-    }
-
-    /** The Shuttle has its own scale and layout, at the Ship's rank so parts and unlocks treat the two alike. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shuttleIsSmallerThanTheShipAtTheSameRank(GameTestHelper helper) {
-        var shuttle = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHUTTLE);
-        helper.assertTrue(shuttle.sizeClass().equals(BuiltinBodies.SHUTTLE_SIZE), "not its own size class");
-        helper.assertTrue(!shuttle.sockets().equals(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP).sockets()), "the same layout as the Ship");
-        var ship = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.SHIP_SIZE);
-        var size = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.SHUTTLE_SIZE);
-        helper.assertTrue(size.scale() == 2.0, "the Shuttle's scale changed: " + size.scale());
-        helper.assertTrue(ship.scale() == 3.0, "the Ship's scale changed: " + ship.scale());
-        helper.assertTrue(size.rank() == ship.rank(), "a different rank changes what fits and what unlocks");
-        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
@@ -94,7 +115,7 @@ public final class BodyPresetGameTests {
         helper.assertTrue(stats.mass() < stats.massBudget(), "mass " + facts);
         helper.assertTrue(Math.abs(stats.massBudget() - 12f) <= 1f, "budget " + facts);
         helper.assertTrue(!stats.overloaded(), "over its budget: " + facts);
-        helper.assertTrue(stats.scale() == 5.0 && stats.sizeRank() == 2, "scale or rank " + facts);
+        helper.assertTrue(stats.scale() == 5.0 && stats.sizeRank() == 3, "scale or rank " + facts);
         helper.assertTrue(stats.rows() == 3, "rows " + facts);
         var mech = Bodies.preview(Bodies.preset(BuiltinBodies.MECH, true), access).stats();
         helper.assertTrue(Math.abs(stats.reach() - (mech.reach() + 6f)) < 1e-3, "reach is the Mech's and 6 more: " + facts + ", Mech " + mech.reach());
@@ -137,28 +158,43 @@ public final class BodyPresetGameTests {
         }
     }
 
-    /** The five heavy pieces take their sockets, the Mech's pieces still do, and a Mech's own limbs stay on when it takes the heavy torso. */
+    /** A Diver walks at 0.7 of a player's pace, from its size class's data (diver-walk; the owner, 2026-12-22), with a player's step, and a Mech after it walks as a player again. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aMechThatTakesAColossusTorsoKeepsItsLimbs(GameTestHelper helper) {
+    public static void aDiverWalksAtSevenTenthsOfAPlayersPace(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_210.5, 80, 0.5);
+        try {
+            var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+            var step = player.getAttribute(Attributes.STEP_HEIGHT);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER));
+            double walk = speed.getValue();
+            double steps = step.getValue();
+            player.setSprinting(true);
+            double run = speed.getValue();
+            player.setSprinting(false);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            double mech = speed.getValue();
+            player.setSprinting(true);
+            double mechRun = speed.getValue();
+            String facts = String.format(java.util.Locale.ROOT, "Diver walk %.4f run %.4f step %.2f, Mech walk %.4f run %.4f", walk, run, steps, mech, mechRun);
+            helper.assertTrue(Math.abs(mech - speed.getBaseValue()) < 1e-6 && Math.abs(walk - mech * 0.7) < 1e-6, "walking: " + facts);
+            helper.assertTrue(Math.abs(run - mechRun * 0.7) < 1e-6 && run > walk, "running: " + facts);
+            helper.assertTrue(Math.abs(steps - step.getBaseValue()) < 1e-6, "its step: " + facts);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The five heavy pieces take their sockets, and every piece of a Mech's but its torso fits a Colossus too, which keeps a Colossus repairable with a Mech's parts. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aColossusTakesItsHeavyPiecesAndAMechsLimbs(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        // The heavy pieces are tier 3: a Mech with its Mk II core must get a Mk III before it takes one.
-        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
-        var core = mech.modules().keySet().stream().filter(m -> m.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
-        var lowCore = Bodies.preview(mech, access);
         var torso = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.COLOSSUS_TORSO.get());
-        helper.assertTrue(BodyRules.canInstallSection(lowCore, "torso", torso) == BodyRules.Check.TIER_TOO_HIGH, "a Mk II core let a tier-3 torso on");
-        mech = mech.withModule(core, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
-        var view = Bodies.preview(mech, access);
-        helper.assertTrue(BodyRules.canInstallSection(view, "torso", torso) == BodyRules.Check.OK, "the Mech will not take a Colossus torso: " + BodyRules.canInstallSection(view, "torso", torso));
-        BodyRules.Change change = BodyRules.installSection(view, "torso", torso);
-        helper.assertTrue(change.returned().size() == 1 && change.returned().get(0).is(com.voidreclaimer.registry.ModItems.MECH_TORSO.get()),
-                "only the old torso should come off, not the limbs: " + change.returned());
-        var grown = Bodies.preview(change.body(), access);
-        helper.assertTrue(grown.chassis().sizeClass().equals(BuiltinBodies.COLOSSUS_SIZE), "it is still a " + grown.chassis().sizeClass());
-        for (String socket : BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).sockets().stream().map(com.voidreclaimer.api.body.Socket::id).toList()) {
-            if (!socket.equals("torso")) {
-                helper.assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(change.body().section(socket), mech.section(socket)), socket + " changed");
-            }
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
+        for (String socket : mech.sections().keySet()) {
+            var worn = Bodies.preview(Bodies.preset(BuiltinBodies.COLOSSUS), access);
+            BodyRules.Check check = BodyRules.canInstallSection(worn, socket, mech.section(socket));
+            helper.assertTrue(check == (socket.equals("torso") ? BodyRules.Check.OTHER_FRAME : BodyRules.Check.OK), "a Mech's " + socket + " on a Colossus: " + check);
         }
         // Each heavy piece goes where it belongs, and the Colossus's own torso goes nowhere else.
         BodyData colossus = Bodies.preset(BuiltinBodies.COLOSSUS);
@@ -174,34 +210,13 @@ public final class BodyPresetGameTests {
         helper.succeed();
     }
 
+    /** A section can't be above the core's tier: the Colossus's pieces (3) need a Core Mk III. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void titanPresetIsComplete(GameTestHelper helper) {
-        check(helper, BuiltinBodies.TITAN, 89_080.5, false);
-    }
-
-    /** The Titan is a new size class over 50 blocks long: the rig is 8.4 blocks at scale 1. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void titanIsTheBiggestSizeClass(GameTestHelper helper) {
-        double titan = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.TITAN_SIZE).scale();
-        helper.assertTrue(titan * 8.4 > 50.0, "the Titan would be only " + titan * 8.4 + " blocks long");
-        for (var other : java.util.List.of(BuiltinBodies.DRONE_SIZE, BuiltinBodies.MECH_SIZE, BuiltinBodies.SHIP_SIZE)) {
-            helper.assertTrue(BuiltinBodies.SIZE_CLASSES.get(other).scale() < titan, other.location() + " is not smaller");
-            helper.assertTrue(BuiltinBodies.SIZE_CLASSES.get(other).rank() < BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.TITAN_SIZE).rank(), "rank");
-        }
-        helper.succeed();
-    }
-
-    /** A section can't be above the core's tier: Ship sections (3) need a Core Mk III, Titan sections (4) a Core Mk IV. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipAndTitanSectionsNeedTheirCores(GameTestHelper helper) {
+    public static void colossusPiecesNeedTheirCore(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_100.5, 80, 0.5);
         try {
-            check(helper, player, BuiltinBodies.SHIP, "wing_port", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SHIP_WING.get()),
+            check(helper, player, BuiltinBodies.COLOSSUS, "head", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.COLOSSUS_HEAD.get()),
                     com.voidreclaimer.registry.ModItems.CORE_MK2.get(), com.voidreclaimer.registry.ModItems.CORE_MK3.get());
-            check(helper, player, BuiltinBodies.SHUTTLE, "nose", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SHUTTLE_NOSE.get()),
-                    com.voidreclaimer.registry.ModItems.CORE_MK2.get(), com.voidreclaimer.registry.ModItems.CORE_MK3.get());
-            check(helper, player, BuiltinBodies.TITAN, "bridge", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()),
-                    com.voidreclaimer.registry.ModItems.CORE_MK3.get(), com.voidreclaimer.registry.ModItems.CORE_MK4.get());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -343,7 +358,7 @@ public final class BodyPresetGameTests {
         helper.assertTrue(listed.subList(0, 4).equals(java.util.List.of("dust_sensor", "ore_prospector", "wreck_finder", "relic_scanner")),
                 "the first sensors in turn are " + listed.subList(0, 4));
         int most = 0;
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS, BuiltinBodies.TITAN)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
             java.util.List<String> fitted = Bodies.preset(key, true).modules().entrySet().stream()
                     .filter(entry -> entry.getKey().kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR)
                     .map(entry -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()).getPath()).toList();
@@ -360,9 +375,9 @@ public final class BodyPresetGameTests {
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void fullPresetsCarryEveryModuleAndAllFit(GameTestHelper helper) {
         java.util.Set<String> expected = java.util.Set.of("dust_sensor", "mechanical_drill", "matter_harvester", "salvage_tool",
-                "nanite_swarm", "core_mk2", "core_mk3", "core_mk4", "storage_mk1", "storage_mk2");
+                "nanite_swarm", "core_mk2", "core_mk3", "storage_mk1", "storage_mk2");
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS, BuiltinBodies.TITAN)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
             BodyData preset = Bodies.preset(key, true);
             helper.assertTrue(BodyRules.normalize(preset, BuiltinBodies.CHASSIS.get(key)).returned().isEmpty(),
                     key.location() + " full preset has parts that don't fit");

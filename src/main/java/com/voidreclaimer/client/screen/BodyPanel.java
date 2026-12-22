@@ -409,7 +409,7 @@ final class BodyPanel {
     /**
      * The room for a fitted section's name in details {@code rightWidth} wide: from past its icon to a space short of its [Remove]
      * ({@code removeWidth} wide, drawn 2 px in from the right; 0 when the section can't be removed), or to the right margin. A longer name
-     * is cut with "..." there: "Titan Sensor Array" ran 6 px under [Remove] in the Body tab's 150 px.
+     * is cut with "..." there: a section's name of 18 letters ran 6 px under [Remove] in the Body tab's 150 px.
      */
     static int sectionNameRoom(int rightWidth, int removeWidth) {
         int end = removeWidth > 0 ? rightWidth - 2 - removeWidth - NAME_GAP : rightWidth - 2;
@@ -500,7 +500,7 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", com.voidreclaimer.body.InventoryLock.openSlots(player)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
-        // A Ship and up turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
+        // A body that turns with its weight turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
         double turn = com.voidreclaimer.body.BodyTurning.limits().degreesPerSecond(stats);
         if (Double.isFinite(turn)) {
             ty += 10;
@@ -551,6 +551,12 @@ final class BodyPanel {
             ty = renderCondition(graphics, player, view.data(), socketId, tx, ty, mouseX, mouseY);
             if (!wholeModel(view)) {
                 ty = renderPaint(graphics, player, view.data().cosmetics(), socketId, tx, ty, mouseX, mouseY);
+            }
+            if (section.has(com.voidreclaimer.registry.ModDataComponents.RUNNER.get())) {
+                Component open = Component.translatable("body.void_reclaimer.runner.open");
+                chip(graphics, tx, ty, font.width(open) + 6, open, false, mouseX, mouseY);
+                press(graphics, tx, ty, font.width(open) + 6, 11, open, () -> PacketDistributor.sendToServer(BodyActionPayload.openRunner(socketId)));
+                ty += 13;
             }
         }
         ty += 3;
@@ -916,7 +922,9 @@ final class BodyPanel {
         if (section == null || socket == null) {
             return false;
         }
-        return socketId.equals(view.chassis().coreSocket()) ? section.isCore() : socket.accepts(section.socketType());
+        // Not another frame's core section: the body would refuse it (BodyRules.otherFrame).
+        return socketId.equals(view.chassis().coreSocket()) ? section.isCore() && !BodyRules.otherFrame(view, section)
+                : socket.accepts(section.socketType());
     }
 
     /** The first Body Blueprint with a saved design in the inventory, or null. */

@@ -40,11 +40,9 @@ public final class BodyLook {
         return there.test(chassis) ? chassis : there.test(ours) ? ours : DEFAULT_RIG;
     }
 
-    /** The rig for a body on {@code chassis}, whose core section is {@code core}: a part of a bigger body is drawn with that body's rig. */
-    public static ResourceLocation rig(Chassis chassis, @Nullable SectionStats core, Predicate<ResourceLocation> there) {
-        ResourceLocation id = chassis.halfOf().map(whole -> whole.indexOf(':') < 0 ? VoidReclaimer.id(whole) : ResourceLocation.tryParse(whole))
-                .orElseGet(() -> core == null ? null : core.chassis().map(ResourceKey::location).orElse(null));
-        return rig(id, there);
+    /** The rig for a body whose core section is {@code core}: the one of the chassis it names. */
+    public static ResourceLocation rig(@Nullable SectionStats core, Predicate<ResourceLocation> there) {
+        return rig(core == null ? null : core.chassis().map(ResourceKey::location).orElse(null), there);
     }
 
     /** Whether the rig turns with the look pitch (flyers nose up and down; the upright Mech and Colossus only turn). */
@@ -78,6 +76,15 @@ public final class BodyLook {
         List<GeoBone> others = shapes.stream().filter(bone -> !bone.getName().equals(part) && !bone.isHidden()).toList();
         others.forEach(bone -> bone.setHidden(true));
         return others;
+    }
+
+    /**
+     * The model and texture a section is drawn with where a rig's place names a {@code look} ({@link BodyRigSpec.Mount#look}): its own name with
+     * that ending when it has such a twin ({@code made}), else its own. So a pack is clean on a clean body once its clean model is made, and
+     * no code or item says so.
+     */
+    public static String sectionModel(String name, java.util.Optional<String> look, java.util.function.Predicate<String> made) {
+        return look.map(name::concat).filter(made).orElse(name);
     }
 
     /** Name of the bone a module sits on in the body rig: {@code mount_core_1} on the core, {@code head__mount_sensor_1} elsewhere. */
@@ -128,6 +135,24 @@ public final class BodyLook {
         return idleTicks >= IDLE_VARIANT_TICKS && (idleTicks / IDLE_VARIANT_TICKS) % 2 == 1;
     }
 
+    /**
+     * Pose key of a body in a seat (an Uplink Seat's, a Helm's, Create's), played whatever the seat's ship does; a rig with no such animation
+     * goes on showing how it moves.
+     */
+    public static final String SEATED = "seated";
+
+    /** Where a rider is held, in blocks over its feet at scale 1: {@code Player.DEFAULT_VEHICLE_ATTACHMENT}. A Helm's seat holds it 0.6 over its block's floor. */
+    private static final double RIDER_HIPS = 0.6;
+
+    /**
+     * How far down a sitting body is drawn, in blocks. An Uplink Seat's sitter ({@code onSeatTop}) has its feet on the seat's block, where a body
+     * that can't sit stands; one that can sits in it, as high as it does in a Helm's chair, so one pose fits both: a rider's hips, 0.6 of a block
+     * up at scale 1, stay at one height whatever its {@code scale} (vanilla's attachment for vehicles), so a smaller body's feet hang higher.
+     */
+    public static double seatDrop(boolean onSeatTop, boolean canSit, double scale) {
+        return onSeatTop && canSit ? 1.0 - RIDER_HIPS * (1.0 - scale) : 0.0;
+    }
+
     /** Pose key of the tool animation, played while the player swings. */
     public static final String MODULE_WORK = "module_work";
 
@@ -147,6 +172,25 @@ public final class BodyLook {
         if (pose != Pose.IDLE) {
             keys.add(Pose.IDLE.animation());
         }
+        return keys;
+    }
+
+    /**
+     * The pose keys the main animation looks for, in order: the tool animation while swinging (not in low power, nor when a layer of the rig
+     * swings for it), the seat, the idle variant once its turn has come, then the pose and its fallbacks.
+     */
+    public static List<String> mainKeys(boolean swinging, boolean swingIsALayer, boolean seated, Pose pose, long idleTicks) {
+        List<String> keys = new ArrayList<>();
+        if (swinging && pose != Pose.LOW_POWER && !swingIsALayer) {
+            keys.add(MODULE_WORK);
+        }
+        if (seated) {
+            keys.add(SEATED);
+        }
+        if (pose == Pose.IDLE && idleVariant(idleTicks)) {
+            keys.add(IDLE_LONG);
+        }
+        keys.addAll(fallbacks(pose));
         return keys;
     }
 

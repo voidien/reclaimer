@@ -14,12 +14,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The Frigate, the Shuttle and the Titan are leaving the game (old-bodies-unpointed): only their own entries still name them or show their parts. */
+/** The Frigate, the Shuttle and the Titan have left the game, and nothing the player reads names them. */
 class OldBodyWordsTest {
     private static final Path RESOURCES = root().resolve("src/generated/resources");
     private static final Pattern OLD_BODY = Pattern.compile("\\b(Frigate|Shuttle|Titan)s?\\b");
-    /** The entries that go with the bodies: their pieces, kits, shells, sockets, chassis and size classes. */
-    private static final Pattern OWN = Pattern.compile("[._](ship_[a-z0-9_]+|(shuttle|titan)(_[a-z0-9_]+)?|bow|bridge)(\\.tooltip)?$|\\.(chassis|size)\\.ship$");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -34,9 +32,9 @@ class OldBodyWordsTest {
     }
 
     @Test
-    void onlyTheirOwnEntriesNameTheBodiesThatLeave() throws IOException {
+    void nothingNamesABodyThatLeft() throws IOException {
         JsonObject lang = lang();
-        List<String> named = lang.keySet().stream().filter(key -> !OWN.matcher(key).find() && OLD_BODY.matcher(lang.get(key).getAsString()).find()).toList();
+        List<String> named = lang.keySet().stream().filter(key -> OLD_BODY.matcher(lang.get(key).getAsString()).find()).toList();
         assertEquals(List.of(), named);
     }
 
@@ -64,15 +62,16 @@ class OldBodyWordsTest {
         assertTrue(items.contains("module(\"hull_plating_mk3\", ModuleStats.utility(4,"), "Hull Plating Mk III is no longer tier 4");
     }
 
-    /** The trims' words name the Mech, whose chassis takes them. */
+    /** The trims' words name the Diver and the Mech, whose chassis take them. */
     @Test
     void theTrimsNameABodyThatWearsThem() throws IOException {
         JsonObject lang = lang();
         for (String trim : List.of("brass_trim", "cogwheel_crown")) {
-            assertTrue(lang.get("item.void_reclaimer." + trim + ".tooltip").getAsString().contains("a Mech"));
-            assertTrue(lang.get("replicator.void_reclaimer.description." + trim).getAsString().contains("a Mech's"));
+            assertTrue(lang.get("item.void_reclaimer." + trim + ".tooltip").getAsString().contains("a Diver or a Mech"));
+            assertTrue(lang.get("replicator.void_reclaimer.description." + trim).getAsString().matches(".*a Diver's (suit|helmet) or a Mech's.*"));
         }
-        assertTrue(lang.get("message.void_reclaimer.body.no_trim").getAsString().contains("A Mech does."));
+        assertTrue(lang.get("message.void_reclaimer.body.no_trim").getAsString().contains("A Diver or a Mech does."));
+        assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER).trim(), "the Diver's chassis refuses trim");
         assertTrue(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).trim(), "the Mech's chassis refuses trim");
     }
 }

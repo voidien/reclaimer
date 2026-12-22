@@ -71,6 +71,10 @@ public final class DroneRows {
     /** Takes {@code drone}'s row off its owner's list: the drone has ended for good. An old copy's end leaves the row to the newer one. */
     public static void forget(HelperDrone drone) {
         ServerPlayer owner = owner(drone);
+        if (owner == null) {
+            // Written down for their next login, or the outbox would make it again then.
+            BodiesAway.gone(drone);
+        }
         if (owner != null) {
             LinkState state = Links.state(owner);
             UUID id = drone.getUUID();
@@ -106,6 +110,8 @@ public final class DroneRows {
     private static void moved(HelperDrone drone, boolean exact) {
         ServerPlayer owner = owner(drone);
         if (owner == null) {
+            // Their file is not written while they are away: written down for their next login.
+            BodiesAway.note(drone, exact);
             return;
         }
         LinkState state = Links.state(owner);
@@ -183,8 +189,13 @@ public final class DroneRows {
         return state.link().filter(link -> link.shell().equals(id)).isPresent() || state.outbox(id).isPresent();
     }
 
+    /** Whether {@code drone}'s owner is in the game, so its row and outbox can be written. */
+    static boolean owned(HelperDrone drone) {
+        return owner(drone) != null;
+    }
+
     @Nullable
-    private static ServerPlayer owner(HelperDrone drone) {
+    static ServerPlayer owner(HelperDrone drone) {
         return drone.owner() == null || drone.level().getServer() == null ? null : drone.level().getServer().getPlayerList().getPlayer(drone.owner());
     }
 

@@ -15,6 +15,7 @@ import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.replicator.DustCost;
@@ -104,34 +105,38 @@ public final class ObtainabilityGameTests {
     private static float biggestCapacity(ServerPlayer player, int rank) {
         float best = 0;
         for (ResourceKey<Chassis> key : chassisKeys()) {
-            BodyData body = Bodies.preset(key);
-            Bodies.store(player, body);
-            if (Bodies.stats(player).sizeRank() >= rank) {
-                continue;
+            float held = capacity(player, key);
+            if (Bodies.stats(player).sizeRank() < rank) {
+                best = Math.max(best, held);
             }
-            for (BodyData.Mount mount : List.copyOf(body.modules().keySet())) {
-                if (mount.kind() == ModuleKind.STORAGE) {
-                    body = body.withModule(mount, new ItemStack(ModItems.STORAGE_MK2.get()));
-                }
-            }
-            Bodies.store(player, body);
-            best = Math.max(best, DustData.capacity(player));
         }
         return best;
     }
 
-    /**
-     * The same pods hold more on a bigger body, and the Titan holds the most by a large margin: at least half as much again as the next
-     * biggest. It was twice as much until the Colossus (storage factor 2, the owner's answer {@code n1119m-colossus-*}) held 2,600 to the
-     * Titan's 5,000; the margin is a default pending the owner ({@code t1120a-colossus-titan-margin}).
-     */
+    /** The same for the body {@code key}. */
+    private static float capacity(ServerPlayer player, ResourceKey<Chassis> key) {
+        BodyData body = Bodies.preset(key);
+        for (BodyData.Mount mount : List.copyOf(body.modules().keySet())) {
+            if (mount.kind() == ModuleKind.STORAGE) {
+                body = body.withModule(mount, new ItemStack(ModItems.STORAGE_MK2.get()));
+            }
+        }
+        Bodies.store(player, body);
+        return DustData.capacity(player);
+    }
+
+    /** The same pods hold more on a bigger body: a Diver more than a Drone, a Mech more than a Diver, and the Colossus, the biggest, the most of any. */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void theTitanHoldsTheMostByALargeMargin(GameTestHelper helper) {
+    public static void aBiggerBodyHoldsMoreDust(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
-        float titan = biggestCapacity(player);
-        float others = biggestCapacity(player, 3);
+        float drone = capacity(player, BuiltinBodies.DRONE);
+        float diver = capacity(player, BuiltinBodies.DIVER);
+        float mech = capacity(player, BuiltinBodies.MECH);
+        float colossus = capacity(player, BuiltinBodies.COLOSSUS);
+        float most = biggestCapacity(player);
         TestPlayers.remove(player);
-        helper.assertTrue(titan >= others * 1.5f, "a Titan holds " + titan + " and the next biggest body " + others);
+        helper.assertTrue(drone < diver && diver < mech && mech < colossus && colossus == most,
+                "a Drone holds " + drone + ", a Diver " + diver + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
         helper.succeed();
     }
 
@@ -152,12 +157,13 @@ public final class ObtainabilityGameTests {
     }
 
     /**
-     * Dust is paid in full when a job starts, so a body can only buy what it can hold. Each size class's core has to be affordable in
-     * a smaller body, or nobody can get there, and so does a kit with the core in it. The smallest class is where a player starts, so
-     * it needs no such thing.
+     * Dust is paid in full when a job starts, so a body can only buy what it can hold, and a bigger body comes only as its Remote Shell. Each
+     * size class's shell has to be affordable in a smaller body, or nobody can get there, and so do its spare core section and the kit with it. The
+     * smallest class is where a player starts, so it needs no such thing. {@code ShellPricesInReachTest} reads the same at every setting of
+     * {@code link.shellPrices}; the server has the recipes of one.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void everyCoreCanBeBoughtInASmallerBody(GameTestHelper helper) {
+    public static void everyBodyCanBeBoughtInASmallerOne(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         List<String> faults = new ArrayList<>();
         for (ResourceKey<Chassis> key : chassisKeys()) {
@@ -169,11 +175,17 @@ public final class ObtainabilityGameTests {
             if (capacity <= 0f) {
                 continue;
             }
+            int shells = 0;
             for (RecipeHolder<ReplicatorRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
                 float price = recipe.value().cost().amounts().values().stream().max(Float::compare).orElse(0f);
-                if (recipe.value().count(core) > 0 && price > capacity) {
+                boolean shell = key.location().equals(recipe.value().result().get(ModDataComponents.SHELL_BODY.get()));
+                shells += shell ? 1 : 0;
+                if ((shell || recipe.value().count(core) > 0) && price > capacity) {
                     faults.add(recipe.id().getPath() + " costs " + price + " of one dust, and a smaller body holds " + capacity);
                 }
+            }
+            if (shells == 0) {
+                faults.add("no Replicator recipe makes a shell of the " + key.location().getPath());
             }
         }
         TestPlayers.remove(player);
@@ -269,44 +281,72 @@ public final class ObtainabilityGameTests {
                 }
                 BodyRules.Check result = Bodies.installSection(player, socket.id(), slot);
                 if (result != BodyRules.Check.OK) {
-                    // E.g. a layout switch that hands back more parts than the inventory has room for: try the next place.
+                    // E.g. a swap that hands back more parts than the inventory has room for: try the next place.
                     tried.add(key.location().getPath() + "/" + socket.id() + " install=" + result);
                     continue;
                 }
-                // A core section switches the layout, so it sits in the new chassis' core socket, not the one it went into.
-                boolean core = Parts.section(item.getDefaultInstance()).isCore();
-                ItemStack installed = core ? Bodies.data(player).core() : Bodies.data(player).section(socket.id());
+                ItemStack installed = Bodies.data(player).section(socket.id());
                 return installed.is(item) ? null : "install said OK but the section is not on the body";
             }
         }
         return "fits no socket of any chassis (" + String.join(", ", tried) + ")";
     }
 
-    /** Installs the crafted module on some mount of some chassis. Returns an error text, or null. */
+    /**
+     * Installs the crafted module on some mount of some chassis, as the body comes and then with the strongest core it takes: no body comes
+     * with the core a tier 4 module asks for. Returns an error text, or null.
+     */
     private static String installModule(ServerPlayer player, Item item) {
         List<String> tried = new ArrayList<>();
         for (ResourceKey<Chassis> key : chassisKeys()) {
             Bodies.store(player, Bodies.preset(key));
-            BodyView view = Bodies.view(player);
-            for (BodyData.Mount mount : view.mounts()) {
-                int slot = slotOf(player, item);
-                if (slot < 0) {
-                    return "the crafted item is gone from the inventory";
-                }
-                BodyRules.Check check = BodyRules.canInstallModule(view, mount, player.getInventory().items.get(slot));
-                if (check != BodyRules.Check.OK) {
-                    tried.add(key.location().getPath() + "/" + mount.socket() + ":" + mount.kind() + mount.index() + "=" + check);
-                    continue;
-                }
-                BodyRules.Check result = Bodies.installModule(player, mount, slot);
-                if (result != BodyRules.Check.OK) {
-                    tried.add(key.location().getPath() + "/" + mount.socket() + " install=" + result);
-                    continue;
-                }
-                return Bodies.data(player).module(mount).is(item) ? null : "install said OK but the module is not on the body";
+            String error = installModule(player, key, item, tried);
+            if (NO_MOUNT.equals(error)) {
+                Bodies.store(player, withStrongestCore(Bodies.view(player)));
+                error = installModule(player, key, item, tried);
+            }
+            if (!NO_MOUNT.equals(error)) {
+                return error;
             }
         }
         return "fits no mount of any chassis (" + tried.size() + " tried, e.g. " + tried.stream().limit(3).collect(Collectors.joining(", ")) + ")";
+    }
+
+    private static final String NO_MOUNT = "no mount takes it";
+
+    /** The body with a Core Mk IV on each core mount whose own rules take one. */
+    private static BodyData withStrongestCore(BodyView view) {
+        BodyData body = view.data();
+        ItemStack core = new ItemStack(ModItems.CORE_MK4.get());
+        for (BodyData.Mount mount : view.mounts()) {
+            if (mount.kind() == ModuleKind.CORE && BodyRules.canInstallModule(view, mount, core) == BodyRules.Check.OK) {
+                body = body.withModule(mount, core.copy());
+            }
+        }
+        return body;
+    }
+
+    /** Tries every mount of the body worn. Null when it went on, {@link #NO_MOUNT} when none takes it, or what went wrong. */
+    private static String installModule(ServerPlayer player, ResourceKey<Chassis> key, Item item, List<String> tried) {
+        BodyView view = Bodies.view(player);
+        for (BodyData.Mount mount : view.mounts()) {
+            int slot = slotOf(player, item);
+            if (slot < 0) {
+                return "the crafted item is gone from the inventory";
+            }
+            BodyRules.Check check = BodyRules.canInstallModule(view, mount, player.getInventory().items.get(slot));
+            if (check != BodyRules.Check.OK) {
+                tried.add(key.location().getPath() + "/" + mount.socket() + ":" + mount.kind() + mount.index() + "=" + check);
+                continue;
+            }
+            BodyRules.Check result = Bodies.installModule(player, mount, slot);
+            if (result != BodyRules.Check.OK) {
+                tried.add(key.location().getPath() + "/" + mount.socket() + " install=" + result);
+                continue;
+            }
+            return Bodies.data(player).module(mount).is(item) ? null : "install said OK but the module is not on the body";
+        }
+        return NO_MOUNT;
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)

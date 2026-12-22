@@ -22,7 +22,6 @@ import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
@@ -32,9 +31,11 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -60,8 +61,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Quaterniond;
-import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 /**
@@ -70,8 +69,12 @@ import org.joml.Vector3dc;
  * it was ({@code n1119l-jump-motion}), its drives paying {@link JumpMath#cost} for the way it went. Sable carries what it holds and what sits
  * in its seats; loose things inside the hull's box (items, mobs, players, drones) are moved with it here. A flash and a sound at both ends.
  *
+ * <p>What Simulated's own blocks join to the vessel (a swivel bearing's part, a rope, a spring, a docking connector) jumps with it, the whole
+ * chain in one move, landing where there is room for all of it ({@link JoinedHulls}; the owner's yes on {@code n1221j-q-jump-joined-hulls}).
+ * The vessel's own mass and its own drives pay.
+ *
  * <p>Refused, before it spools and again each look while it does, by {@link JumpRules}: deep space only; a drive aboard; range; a Mag Clamp
- * or a tug holding something; a black hole's pull at either end; the pooled charge. A spool is not saved: a restart ends it, and nothing is
+ * or a tug holding something; a joint tied to the world; a black hole's pull at either end; the pooled charge. A spool is not saved: a restart ends it, and nothing is
  * paid before the jump itself. Server thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -81,6 +84,8 @@ public final class Jumps {
     private static final TicketType<ChunkPos> FAR_END = TicketType.create("void_reclaimer_jump", Comparator.comparingLong(ChunkPos::toLong), TICKET_TICKS);
     /** Ticks between a spool's looks: its rules, its ticket, the far end. */
     private static final int LOOK_TICKS = 10;
+    /** The most chunks each way a jump of a long vessel or chain holds round its far end: as many as config {@code jump.farChunks} may be set to. */
+    public static final int MOST_FAR_CHUNKS = 8;
     /**
      * Blocks round a hull's box that a jump takes its loose riders from: one, so a body standing on any face of the hull, or an item
      * lying against it, goes too ({@code AABB.intersects} is strict, so the hull's own box misses what only touches it from outside).
@@ -177,7 +182,7 @@ public final class Jumps {
         Spool spool = new Spool(id, level.dimension(), from, to, place, pilot == null ? null : pilot.getUUID(), jumpsAt,
                 jumpsAt + Config.JUMP_FAR_END_TICKS.get());
         SPOOLS.put(id, spool);
-        holdFarEnd(level, to);
+        holdFarEnd(level, to, farChunks(JoinedHulls.of(level, ship)));
         level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 4.0f, 0.6f);
         long cost = cost(ship, from.distanceTo(to));
         if (pilot != null) {
@@ -245,7 +250,7 @@ public final class Jumps {
                 return JumpRefusal.NO_VESSEL;
             }
             return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.behind(),
-                    here.drives(), distance(at), here.range(), here.holding(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
+                    here.drives(), distance(at), here.range(), here.holding(), here.tied(), here.tooLong(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
         }
     }
 
@@ -301,10 +306,11 @@ public final class Jumps {
 
     /**
      * What a jump of {@code ship} to {@code target} in {@code dimension} would meet now: for {@link JumpRules#refusal}. {@code ownSpool} asks
-     * again for a vessel's own spool, so its spooling breaks no rule.
+     * again for a vessel's own spool, so its spooling breaks no rule; that of another hull joined to it does, as both would jump. What holds a vessel back holds back the whole chain joined to it.
      */
     public static JumpRules.Facts facts(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
         Vec3 from = middle(ship);
+        JoinedHulls chain = JoinedHulls.of(level, ship);
         List<JumpDriveBlockEntity> drives = JumpDrives.aboard(level, ship);
         long stored = 0L;
         for (JumpDriveBlockEntity drive : drives) {
@@ -313,9 +319,11 @@ public final class Jumps {
         double distance = from.distanceTo(target);
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
-                !ownSpool && SPOOLS.containsKey(ship.getUniqueId()), !ownSpool && resting(level, ship.getUniqueId()),
-                com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, ship.getUniqueId()), drives.size(), distance, range, joined(level, ship),
-                inPull(level, from), inPull(level, target), stored, cost(ship, distance));
+                chain.hulls().stream().anyMatch(hull -> !(ownSpool && hull == ship) && SPOOLS.containsKey(hull.getUniqueId())), !ownSpool && resting(level, ship.getUniqueId()),
+                chain.hulls().stream().anyMatch(hull -> com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, hull.getUniqueId())), drives.size(), distance, range,
+                chain.hulls().stream().anyMatch(hull -> joined(level, hull)), chain.tied(), tooLong(chain),
+                chain.hulls().stream().anyMatch(hull -> inPull(level, middle(hull))),
+                inPull(level, target), stored, cost(ship, distance));
     }
 
     /** What {@code ship} pays to jump {@code distance} blocks, at its mass now; more than any drive holds while its mass is not known. */
@@ -369,7 +377,8 @@ public final class Jumps {
         if (refusal != null) {
             return refusal;
         }
-        holdFarEnd(level, spool.target());
+        JoinedHulls chain = JoinedHulls.of(level, ship);
+        holdFarEnd(level, spool.target(), farChunks(chain));
         long now = level.getGameTime();
         if (now < spool.jumpsAt()) {
             return null;
@@ -380,8 +389,7 @@ public final class Jumps {
             return late ? JumpRefusal.FAR_END_NOT_LOADED : null;
         }
         Vec3 from = middle(ship);
-        AABB box = box(ship.boundingBox());
-        Vec3 spot = clearSpot(level, ship, box, from, spool.target());
+        Vec3 spot = clearSpot(level, chain, from, spool.target());
         if (spot == null) {
             return late ? JumpRefusal.NO_CLEAR_SPOT : null;
         }
@@ -399,8 +407,9 @@ public final class Jumps {
         for (JumpDriveBlockEntity drive : drives) {
             owed -= drive.spend(owed);
         }
-        int riders = jump(level, ship, box, from, spot);
-        ARRIVED.add(box.move(spot.subtract(from)));
+        AABB arrived = chain.box().move(spot.subtract(from));
+        int riders = jump(level, chain, from, spot);
+        ARRIVED.add(arrived);
         ServerPlayer pilot = spool.pilot() == null ? null : level.getServer().getPlayerList().getPlayer(spool.pilot());
         ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, spool.place(), cost, riders), "the jump stands");
         tell(level.getServer(), spool, Component.translatable("message.void_reclaimer.jump.jumped", Math.round(from.distanceTo(spot)), spool.place()));
@@ -408,15 +417,16 @@ public final class Jumps {
     }
 
     /**
-     * The first clear spot a jump of {@code ship} (its hull's {@code box} now, its middle {@code from}) would land at near {@code target}, or
-     * null: within the range, out of a black hole's pull, in the chunks loaded now ({@link JumpClear#find}). A spool's look and {@link #check}
-     * ask it the same way, so a dry run lands where a jump would.
+     * The first clear spot a jump of a vessel and what is joined to it ({@code chain}, the vessel's middle {@code from}) would land at near
+     * {@code target}, or null: room for all of it, the vessel within the range, every hull out of a black hole's pull, in the chunks loaded
+     * now ({@link JumpClear#find}). A spool's look and {@link #check} ask it the same way, so a dry run lands where a jump would.
      */
     @Nullable
-    private static Vec3 clearSpot(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 target) {
+    private static Vec3 clearSpot(ServerLevel level, JoinedHulls chain, Vec3 from, Vec3 target) {
         double range = JumpMath.fromConfig().range(SignalMath.fromConfig(), DysonSphereData.of(level.getServer()).tier());
-        return JumpClear.find(level, ship, box, from, target, Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get(),
-                at -> from.distanceTo(at) <= range && !inPull(level, at), ARRIVED);
+        List<Vec3> offsets = chain.hulls().stream().map(hull -> middle(hull).subtract(from)).toList();
+        return JumpClear.find(level, chain.hulls(), chain.box(), from, target, Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_CLEAR_REACH.get(),
+                at -> from.distanceTo(at) <= range && offsets.stream().noneMatch(offset -> inPull(level, at.add(offset))), ARRIVED);
     }
 
     /**
@@ -436,7 +446,8 @@ public final class Jumps {
             return new JumpCheck(who, name, null, false, target, null, null, null, List.of(), 0);
         }
         String vessel = "Vessel " + (ship.getName() == null || ship.getName().isBlank() ? ship.getUniqueId().toString().substring(0, 8) : ship.getName());
-        List<Entity> loose = level.getEntities((Entity) null, box(ship.boundingBox()), entity -> loose(entity, ship));
+        JoinedHulls chain = JoinedHulls.of(level, ship);
+        List<Entity> loose = looseRound(level, chain);
         List<String> riders = loose.stream().limit(JumpCheck.MOST_RIDERS).map(entity -> entity.getName().getString()).toList();
         if (place == null) {
             return new JumpCheck(who, name, vessel, seated != null, null, null, null, null, riders, loose.size());
@@ -446,7 +457,7 @@ public final class Jumps {
         JumpCheck.Landing landing = null;
         if (place.dimension().equals(level.dimension())) {
             ChunkPos chunk = new ChunkPos(BlockPos.containing(place.at()));
-            int radius = Config.JUMP_FAR_CHUNKS.get();
+            int radius = farChunks(chain);
             int loaded = 0;
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -455,7 +466,7 @@ public final class Jumps {
             }
             farEnd = new JumpCheck.FarEnd(chunk.x, chunk.z, radius, loaded, (2 * radius + 1) * (2 * radius + 1));
             Vec3 from = middle(ship);
-            Vec3 spot = clearSpot(level, ship, box(ship.boundingBox()), from, place.at());
+            Vec3 spot = clearSpot(level, chain, from, place.at());
             landing = new JumpCheck.Landing(spot, Config.JUMP_CLEAR_REACH.get(), spot == null ? 0.0 : spot.distanceTo(place.at()),
                     spot == null ? 0L : cost(ship, from.distanceTo(spot)));
         }
@@ -463,19 +474,30 @@ public final class Jumps {
     }
 
     /**
-     * Moves {@code ship} so its middle is at {@code to}, turned and moving as it was, and with it every loose thing inside its hull's
-     * {@code box} or within {@link #CARRY_MARGIN} of it: what Sable does not carry. A flash and a sound at both ends. How many loose things went with it.
+     * Moves a vessel so its middle, now at {@code from}, is at {@code to}, and what is joined to it by the same ({@code chain}), each hull
+     * turned and moving as it was, and with them every loose thing inside a hull's box or within {@link #CARRY_MARGIN} of it: what Sable
+     * does not carry. A flash and a sound at both ends. How many loose things went.
      */
-    private static int jump(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 from, Vec3 to) {
-        AABB riders = riders(box);
-        int carried = carryLoose(level, ship, riders, to.subtract(from), () -> {
-            GForceMeter.carried(level, riders);
-            RigidBodyHandle.of(ship).teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(ship.logicalPose().orientation()));
+    private static int jump(ServerLevel level, JoinedHulls chain, Vec3 from, Vec3 to) {
+        Vec3 by = to.subtract(from);
+        int radius = farChunks(chain);
+        int carried = carry(looseRound(level, chain), by, Vec3.ZERO, () -> {
+            chain.hulls().forEach(hull -> GForceMeter.carried(level, riders(box(hull.boundingBox()))));
+            chain.move(level, by);
         });
         flash(level, from);
         flash(level, to);
-        holdFarEnd(level, to);
+        holdFarEnd(level, to, radius);
         return carried;
+    }
+
+    /** The loose things a jump of {@code chain} takes: those inside or against any of its hulls ({@link #riders}), each once. */
+    private static List<Entity> looseRound(ServerLevel level, JoinedHulls chain) {
+        Set<Entity> out = new LinkedHashSet<>();
+        for (ServerSubLevel hull : chain.hulls()) {
+            out.addAll(looseIn(level, hull, riders(box(hull.boundingBox())), entity -> true));
+        }
+        return List.copyOf(out);
     }
 
     /** Where a jump of a vessel whose hull's box is {@code hull} takes its loose riders from: the box and {@link #CARRY_MARGIN} round it. */
@@ -634,15 +656,35 @@ public final class Jumps {
      * this way too ({@code debug/ShipJump}).
      */
     public static void holdFarEnd(ServerLevel level, Vec3 at) {
+        holdFarEnd(level, at, Config.JUMP_FAR_CHUNKS.get());
+    }
+
+    /** As {@link #holdFarEnd(ServerLevel, Vec3)}, {@code radius} chunks each way ({@link #farChunks}). */
+    public static void holdFarEnd(ServerLevel level, Vec3 at, int radius) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(at));
-        level.getChunkSource().addRegionTicket(FAR_END, chunk, Config.JUMP_FAR_CHUNKS.get(), chunk);
+        level.getChunkSource().addRegionTicket(FAR_END, chunk, radius, chunk);
+    }
+
+    /**
+     * How many chunks each way round its far end a jump of {@code chain} keeps loaded: config {@code jump.farChunks}, or more for a chain
+     * that reaches past them, up to {@link #MOST_FAR_CHUNKS}. Hulls on a long rope would else never find loaded room for them all.
+     */
+    public static int farChunks(JoinedHulls chain) {
+        return JumpClear.chunksRound(chain.box(), middle(chain.hulls().get(0)), Config.JUMP_CLEAR_MARGIN.get(), Config.JUMP_FAR_CHUNKS.get(), MOST_FAR_CHUNKS);
+    }
+
+    /** Whether {@code chain} reaches further from its vessel's middle than {@link #MOST_FAR_CHUNKS} hold: its end would land where nothing ticks. */
+    static boolean tooLong(JoinedHulls chain) {
+        return JumpClear.chunksNeeded(chain.box(), middle(chain.hulls().get(0)), Config.JUMP_CLEAR_MARGIN.get()) > MOST_FAR_CHUNKS;
     }
 
     /**
      * Whether {@code ship} is held, or holds something, by a joint a jump would stretch: a Mag Clamp aboard locked to something, a tug
      * aboard holding a rock, a Docking Clamp aboard keeping one or a Repair Bay aboard holding a vessel (bay-on-ship-hold); or a clamp or tug of another vessel (or the world) holding it, a
      * Docking Clamp keeping it, or a Repair Bay holding it still ({@code station/BayHolds}). A jump refuses a vessel so joined, so does the Atmospheric Portal ({@code earth/ShipPortalTravel}: the far
-     * end of the joint would stay in the old level), and the orbit catch-up leaves one where it woke (black holes Phase 5).
+     * end of the joint would stay in the old level), and the orbit catch-up leaves one where it woke (black holes Phase 5). Of this one hull:
+     * what Simulated's own blocks join to it is {@link JoinedHulls}, which a jump takes along and asks this of each, and which keeps the
+     * catch-up off a vessel too ({@code ship/motion/ShipCatchUp}).
      */
     public static boolean joined(ServerLevel level, ServerSubLevel ship) {
         UUID id = ship.getUniqueId();
