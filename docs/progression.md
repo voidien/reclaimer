@@ -25,7 +25,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
 | 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items, Backup Core, Dust Tank (2026-11-14, in the Replicator, placeholder price), Storage Link Cable (2026-11-16, in the Replicator, placeholder price), Storage Label (2026-12-22, in the Replicator, the cable's price: the owner's answer) |
 | 3 | Diversified | Gather two kinds of dust | Solar Core, Electrolyzer, Spinner, Cloud Siphon |
-| 4 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | The Diver and its shell (2026-12-22), Tether Anchor, Brass Trim |
+| 4 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | The Diver (its Remote Shell, set down and climbed into; `diver-shell`, 2026-12-22) and its spare pieces, Tether Anchor, Brass Trim |
 | 5 | Expansion | First Structure, and gather 200 of one kind of dust (dust gathered before the base counts; the owner, 2026-12-22) | The Mech (its Remote Shell, set down and climbed into; `shell-only-frames`, 2026-12-22), Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
 | Any time | Discoveries | Find a kind of discovery: come within 256 blocks of a comet, rogue wreck, rock shower, cloud bloom or wreck surfacing while it is under way (`found_comet` and the rest, criterion `discovered`, orders 400 to 404; `discovery-log`, 2026-12-20). Not objectives: they are found, not aimed at | That kind's Codex page under Discoveries, nothing else |
@@ -49,7 +49,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 |---|---|
 | Core tier | A section or module can't be above the core's tier. The Drone's and the Diver's parts are 1, the Mech's 2, the Colossus's 3; Hull Plating Mk III and Dust Compressor Mk III are 4 |
 | Body size | Mining Laser, Thruster Mk II, Light Ion Drive, Runaway Thruster, Deflector and Uplink Module need a Mech or bigger. Ion Drive and Gyro Stabiliser need a Colossus (`module-sizes`, 2026-12-22) |
-| Dust capacity | Dust is paid when a job starts, so a body can only buy what it can hold: 200 plus its pods and Compressors, and what Dust Tanks within 8 blocks hold. A bigger body comes only as its Remote Shell: the Mech's asks 215 Metallic, one Storage Mk I on a Drone; the Colossus's 445, two Storage Mk II on a Mech |
+| Dust capacity | Dust is paid when a job starts, so a body can only buy what it can hold: 200 plus its pods and Compressors, and what Dust Tanks within 8 blocks hold. A bigger body comes only as its Remote Shell: the Diver's asks 140 Metallic, which a new Drone holds; the Mech's 215, one Storage Mk I on a Drone; the Colossus's 445, two Storage Mk II on a Mech |
 | Another frame | A body stays the frame it was built on: a core section fits only a body of its own frame (`docs/design/body.md`, "A body stays the frame it was built on") |
 | Portal | A frame is 3 to 32 blocks across inside. A Colossus stays in orbit |
 | Spire | On Earth, in a sector not yet healed |
