@@ -89,6 +89,30 @@ git --git-dir="$dir/forge.git" show main:HANDOFF.md | grep -q "^\*\*Full CI\*\* 
 git --git-dir="$dir/forge.git" show main:src/main/A.java >/dev/null 2>&1 || fail "the recounted merge lost the first branch"
 git --git-dir="$dir/forge.git" show main:src/main/B.java >/dev/null 2>&1 || fail "the recounted merge lost its own branch"
 
+# Two branches that each fix a known issue, checked on the same main: they merge without a conflict, and the list that lands is the one
+# the merged files make (2026-12-21: main went red on a count one too high).
+cp "$here/known_issues.py" tools/known_issues.py
+git checkout -q -b issues-base origin/main; mkdir -p docs/known-issues
+printf '# Known issues\n\n<!-- count -->\n\n## Ships\n<!-- issues -->\n\nBetween.\n\n## Earth\n<!-- issues -->\n' > docs/known-issues/_layout.md
+for n in 1 2; do printf 'area: Ships\n\nShip issue %s.\n' $n > docs/known-issues/ship-$n.md; printf 'area: Earth\n\nEarth issue %s.\n' $n > docs/known-issues/earth-$n.md; done
+python3 tools/known_issues.py; g add -A; g commit -qm "four issues"; git rev-parse HEAD >> "$list"
+expect "the issues' base" 0 tools/land.sh issues-base
+for area in ship earth; do
+    git checkout -q -b "fix-$area" issues-base; rm "docs/known-issues/$area-1.md"
+    python3 tools/known_issues.py; g commit -qam "fix $area"; git rev-parse HEAD >> "$list"
+done
+expect "the first fix" 0 tools/land.sh fix-ship
+expect "the second fix" 0 tools/land.sh fix-earth
+git checkout -q -B landed origin/main
+grep -q '^\*\*2 open now' docs/known-issues.md || fail "the landed list counts $(grep -o '[0-9]* open now' docs/known-issues.md), not 2"
+python3 tools/known_issues.py --check || fail "the landed list is not what the landed files make"
+[ "$(python3 tools/known_issues.py --land "$(git rev-parse 'HEAD^{tree}')")" = "$(git rev-parse 'HEAD^{tree}')" ] || fail "a right list changed the tree"
+# An issue the build refuses stops the landing.
+git checkout -q -b bad-issue origin/main; printf 'area: Nowhere\n\nLost.\n' > docs/known-issues/lost.md; g add -A; g commit -qm bad; git rev-parse HEAD >> "$list"
+before=$(main)
+expect "an issue in no area" 1 tools/land.sh bad-issue
+[ "$(main)" = "$before" ] || fail "an issue in no area changed main"
+
 git remote set-url origin "$dir/missing.git"
 expect "no origin" 4 tools/land.sh refused
 echo "ok land.sh"
