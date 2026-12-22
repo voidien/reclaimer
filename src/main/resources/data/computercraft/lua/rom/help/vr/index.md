@@ -477,6 +477,13 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## storage-link-cable: Storage Link Cable (void_reclaimer:storage_link_cable)
 - getNetwork() -> table: The run this cable is in
 
+## storage-label: Storage Label (void_reclaimer:storage_label)
+- clearFilter() -> boolean: Blanks the label; false, changing nothing, while the slot holds a real...
+- getFilter() -> table or nil: What the label shows
+- isOverflow() -> boolean: Whether the label is marked as an overflow
+- setFilter(item: string) -> boolean: Shows a plain item by its id; false, changing nothing, while the slot...
+- setOverflow(overflow: boolean): Marks the label as an overflow, or takes the mark off, as a wrench...
+
 ## blueprint-printer: Blueprint Printer (void_reclaimer:blueprint_printer)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer

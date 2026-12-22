@@ -49,4 +49,25 @@ class FerryTest {
         assertFalse(Ferry.takesFluid(false, false, 0, false), "helper.fluidCarry 0 carries none");
         assertFalse(Ferry.takesFluid(false, false, 5_000, true), "a loaded destination that takes none of it");
     }
+
+    /** Every way through the job's phases, eight steps deep: what a client works out from the phases alone is what the drone holds. */
+    @Test
+    void aClientKnowsTheLoadFromThePhasesAlone() {
+        follow(Phase.IDLE, false, false, 0);
+    }
+
+    private static void follow(Phase phase, boolean seen, boolean carrying, int depth) {
+        assertEquals(carrying, seen, "in " + phase + " after " + depth + " steps");
+        if (depth == 8) {
+            return;
+        }
+        for (boolean arrived : new boolean[] {false, true}) {
+            for (boolean works : new boolean[] {false, true}) {
+                Action action = Ferry.actionOn(phase, arrived);
+                boolean after = action == Action.LOAD ? works : action == Action.UNLOAD ? !works : carrying;
+                Phase next = Ferry.after(phase, action, true, after, works);
+                follow(next, Ferry.carrying(next, seen), after, depth + 1);
+            }
+        }
+    }
 }
