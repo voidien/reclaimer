@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +28,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * machine's slots never count) that touch one of its six faces, by their item handlers, and when it is on a ship or station, every storage
  * block aboard it, touching or not. A chain of belts or funnels into a chest beside it reaches farther, as in any Create factory, and so does
  * a run of Storage Link Cables ({@link StorageLinkCableBlock}, {@link CableNetwork}): a container touching any cable of a run that touches
- * the Fabricator counts as touching it. A double chest touching with both halves counts once.
+ * the Fabricator counts as touching it. Each container counts once, by its place ({@link StoredContainer}): a double chest or a vault met at
+ * two of its blocks, and a shulker box that both touches the Fabricator and is aboard its ship.
  */
 public final class StorageLinks {
     private StorageLinks() {}
@@ -103,27 +105,38 @@ public final class StorageLinks {
         return new Reach(walk, List.copyOf(storage), List.copyOf(readers));
     }
 
-    /** Adds the handlers of the storage blocks touching {@code pos}, each once, to {@code found}. */
-    private static void touching(Level level, BlockPos pos, List<IItemHandler> found) {
+    /** Adds the container at {@code at}, as asked for on {@code side} (null for none), to {@code found}, unless it is there already. */
+    private static void add(Level level, BlockPos at, @Nullable Direction side, List<StoredContainer> found) {
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, side);
+        if (handler == null) {
+            return;
+        }
+        StoredContainer container = StoredContainer.of(level, at, handler);
+        for (StoredContainer known : found) {
+            if (known.same(container)) {
+                return;
+            }
+        }
+        found.add(container);
+    }
+
+    /** Adds the containers touching {@code pos}, each once, to {@code found}. */
+    private static void touching(Level level, BlockPos pos, List<StoredContainer> found) {
         for (Direction side : Direction.values()) {
             BlockPos at = pos.relative(side);
-            if (!level.isLoaded(at) || !counts(level.getBlockState(at))) {
-                continue;
-            }
-            IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, side.getOpposite());
-            if (handler != null && !found.contains(handler)) {
-                found.add(handler);
+            if (level.isLoaded(at) && counts(level.getBlockState(at))) {
+                add(level, at, side.getOpposite(), found);
             }
         }
     }
 
     /**
-     * The handlers of the storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}),
-     * and, when {@code pos} is on a ship or station, of every storage block aboard it (nearest first), none when
-     * {@code fabricator.storageLinks} is off. Reads nothing in an unloaded chunk.
+     * The storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}), and, when
+     * {@code pos} is on a ship or station, every container aboard it (nearest first), each once; none when {@code fabricator.storageLinks}
+     * is off. Reads nothing in an unloaded chunk.
      */
-    public static List<IItemHandler> around(Level level, BlockPos pos) {
-        List<IItemHandler> found = new ArrayList<>();
+    public static List<StoredContainer> containers(Level level, BlockPos pos) {
+        List<StoredContainer> found = new ArrayList<>();
         if (!Config.FABRICATOR_STORAGE.get()) {
             return found;
         }
@@ -132,34 +145,25 @@ public final class StorageLinks {
             touching(level, cable, found);
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
-            for (IItemHandler handler : aboard(server, ship, pos)) {
-                if (!found.contains(handler)) {
-                    found.add(handler);
-                }
-            }
+            aboard(server, ship, pos, found);
         }
         return found;
     }
 
-    /** The handlers of every storage block aboard {@code ship}, in no order: what a ship's own Fabricator, and a docked one's, may draw from. */
-    public static List<IItemHandler> aboard(ServerLevel level, ServerSubLevel ship) {
-        return aboard(level, ship, null);
+    /** The item handlers of {@link #containers}, in the same order. */
+    public static List<IItemHandler> around(Level level, BlockPos pos) {
+        return containers(level, pos).stream().map(StoredContainer::handler).toList();
     }
 
-    /** The same, nearest {@code from} first when it is given. */
-    private static List<IItemHandler> aboard(ServerLevel level, ServerSubLevel ship, BlockPos from) {
+    /** Adds the containers aboard {@code ship} to {@code found}, nearest {@code from} first. */
+    private static void aboard(ServerLevel level, ServerSubLevel ship, BlockPos from, List<StoredContainer> found) {
         List<BlockPos> positions = new ArrayList<>(aboardPositions(level, ship));
-        if (from != null) {
-            positions.sort(Comparator.comparingDouble(at -> at.distSqr(from)));
-        }
-        List<IItemHandler> handlers = new ArrayList<>();
+        positions.sort(Comparator.comparingDouble(at -> at.distSqr(from)));
         for (BlockPos at : positions) {
-            IItemHandler handler = level.isLoaded(at) ? level.getCapability(Capabilities.ItemHandler.BLOCK, at, null) : null;
-            if (handler != null && !handlers.contains(handler)) {
-                handlers.add(handler);
+            if (level.isLoaded(at)) {
+                add(level, at, null, found);
             }
         }
-        return handlers;
     }
 
     /** Where the storage blocks of {@code ship} are, in its plot, as of at most {@link #ABOARD_TICKS} ago. */
