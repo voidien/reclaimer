@@ -27,8 +27,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <p>A shell left wearing one with the power for it stays a node while dormant, where its owner's list says it is
  * ({@link LinkState.KnownShell#relays}, set as it is left and each time the list sees it), so a scout that hops on keeps the link it
- * carried. A dormant shell drains nothing; whether it had the power is read as it is left. Only while its owner is online: the list is
- * in the player file.
+ * carried. A dormant shell drains nothing, but it can be charged: one that leaves low power on a Charging Pad passes the signal on again
+ * within a second ({@link Links#relayed}). Only while its owner is online: the list is in the player file.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class RangeModule {

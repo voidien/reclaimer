@@ -1433,6 +1433,17 @@ public final class Links {
                 .ifPresent(outbox -> owner.setData(ModAttachments.LINK, state.withOutbox(outbox.movedTo(shell.position()))));
     }
 
+    /**
+     * Brings the entry of {@code shell} up to date once its Range Module starts or stops passing the signal on: a dormant shell charged out of
+     * low power on a Charging Pad is a node of the network again. Called once a second from the shell's tick; written only on a change.
+     */
+    static void relayed(BodyHost shell) {
+        ServerPlayer owner = owner(shell);
+        if (owner != null && state(owner).known(shell.getUUID()).filter(known -> known.relays() != RangeModule.carries(shell)).isPresent()) {
+            note(shell);
+        }
+    }
+
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);
