@@ -128,6 +128,13 @@ public final class BayHoldGameTests {
         });
     }
 
+    /** The end of {@code bay}'s use line's key with what it names, and whether its screen is told the vessel inside is too fast. */
+    private static String fastWords(RepairBayBlockEntity bay) {
+        var line = (net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents();
+        return line.getKey().substring(line.getKey().lastIndexOf('.') + 1) + " " + java.util.Arrays.toString(line.getArgs())
+                + ", screen " + com.voidreclaimer.station.RepairBayMenu.sent(bay).tooFast();
+    }
+
     /** The way out {@code bay}'s use line names, and whether its screen is told the vessel has no Helm. */
     private static String howOut(RepairBayBlockEntity bay) {
         String key = ((net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents()).getKey();
@@ -150,15 +157,18 @@ public final class BayHoldGameTests {
                 ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
                 RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
                 Object[] seen = new Object[4];
+                String[] said = new String[2];
                 helper.startSequence()
                         .thenIdle(15)
                         .thenExecute(() -> {
                             seen[0] = bay.status() + ", held " + bay.held() + ", speed " + String.format(Locale.ROOT, "%.2f", deck.speed().length());
                             seen[1] = BaysReadout.lines(space, Vec3.atCenterOf(pos));
+                            said[0] = fastWords(bay);
                             ShipSpeed.set(deck.ship(), new Vec3(3, 0, 0));
                         })
                         .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "slowed to 3 the deck is not taken: " + bay.status()))
                         .thenExecute(() -> {
+                            said[1] = fastWords(bay);
                             // Let go, then sent off at 10: a computer's start() leaves it let go (too_fast), not neither held nor let go.
                             bay.stop();
                             ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
@@ -185,6 +195,8 @@ public final class BayHoldGameTests {
                             deck.remove(space);
                             RepairBayGameTests.clear(space, min, max);
                             helper.assertTrue(seen[0].equals("FORMED, held null, speed 10.00"), "at 10 blocks a second the bay and deck read " + seen[0]);
+                            helper.assertTrue("too_fast [7], screen true".equals(said[0]), "with the deck at 10 blocks a second the bay says: " + said[0]);
+                            helper.assertTrue(said[1].endsWith("screen false") && !said[1].startsWith("too_fast"), "with the deck held the bay says: " + said[1]);
                             @SuppressWarnings("unchecked")
                             List<String> lines = (List<String>) seen[1];
                             helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Too fast to take (above 7.0 blocks a second)") && line.contains("at 10.0 blocks a second")),

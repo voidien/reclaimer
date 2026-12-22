@@ -470,6 +470,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_BATTERY.get(), "Hull Battery");
         add("message.void_reclaimer.hull_battery.energy", "Hull Battery: %s / %s FE, takes and hands on up to %s FE a tick");
         add("goggles.void_reclaimer.hull_battery.rate", "Takes and hands on up to %s FE a tick");
+        add("goggles.void_reclaimer.vessel_sensor.scan", "A scan takes %s FE");
+        add("goggles.void_reclaimer.vessel_sensor.low", "Too little power: a scan takes %s FE");
         add(ModItems.JUMP_DRIVE.get(), "Jump Drive");
         add("goggles.void_reclaimer.jump_drive.rate", "Takes up to %s FE a tick, gives none back");
         add(ModItems.MATTER_EXTRACTOR.get(), "Matter Extractor");
@@ -698,7 +700,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.slow", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM is too slow: it charges from %s RPM up");
         add("message.void_reclaimer.pylon.axis.x", "east to west");
         add("message.void_reclaimer.pylon.axis.z", "north to south");
-        add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
+        add("message.void_reclaimer.nanite.print_wants", "Needs %s in the offhand or pack to print on.");
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         add("message.void_reclaimer.ship_blueprint.saved", "Saved this vessel's %s blocks as blueprint %s");
@@ -996,12 +998,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it.");
         add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: break a frame block to free it.");
+        add("message.void_reclaimer.repair_bay.too_fast", "The vessel inside is too fast to hold: slow it to %s b/s or less.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
         add("screen.void_reclaimer.repair_bay.pane.frame", "Frame");
         add("screen.void_reclaimer.repair_bay.pane.vessel", "Vessel");
         add("screen.void_reclaimer.repair_bay.strip.formed", "Ready: none inside");
         add("screen.void_reclaimer.repair_bay.strip.holding", "Holding a vessel still");
+        add("screen.void_reclaimer.repair_bay.strip.too_fast", "Too fast to hold");
         add("screen.void_reclaimer.repair_bay.strip.crowded", "Crowded: holds none");
         add("screen.void_reclaimer.repair_bay.strip.let_go", "Let go");
         add("screen.void_reclaimer.repair_bay.strip.open", "Not formed");
@@ -1030,8 +1034,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: break a frame block");
         add("screen.void_reclaimer.repair_bay.vessel.none", "None inside");
         add("screen.void_reclaimer.repair_bay.vessel.none_how", "Fly one wholly inside to hold it");
+        add("screen.void_reclaimer.repair_bay.vessel.too_fast", "One inside, too fast to hold");
         add("screen.void_reclaimer.repair_bay.vessel.crowded", "%s inside: it holds none");
         add("screen.void_reclaimer.repair_bay.vessel.crowded_how", "It holds one vessel at a time");
+        add("screen.void_reclaimer.repair_bay.vessel.too_fast_how", "Slow it down to be held");
         add("screen.void_reclaimer.repair_bay.vessel.let_go", "Let go: free to fly out");
         add("screen.void_reclaimer.repair_bay.vessel.let_go_how", "Held again once it leaves");
         add("screen.void_reclaimer.repair_bay.vessel.not_formed", "Holds nothing until formed");
@@ -1984,6 +1990,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.charging_pad.short", "Too little power to charge every drone in reach");
         add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
@@ -2492,6 +2499,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.siphon.thin", "Idle: dust too thin, it needs %s%% or more");
         add("goggles.void_reclaimer.siphon.no_power", "Idle: no power, give it a shaft or Forge Energy");
         add("goggles.void_reclaimer.siphon.full", "Waiting: the output is full, take items out");
+        add("goggles.void_reclaimer.mag_clamp.stalled", "The pull brings it no closer: turn it off and on");
         add("goggles.void_reclaimer.legacy.inert", "Inert: the Launch Complex replaced it");
         add("goggles.void_reclaimer.legacy.fired", "Payloads fired: %s");
         add("goggles.void_reclaimer.legacy.stuck", "Nothing takes them out now: break the block");
@@ -3109,6 +3117,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
+        add("message.void_reclaimer.relic_scrap.no_room", "No room for its %s dust: spend some, or store it in a Dust Tank.");
         add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
         add("message.void_reclaimer.relic_scanner.nothing", "The ping found no wreck within %s blocks");
         add("message.void_reclaimer.relic_scanner.waiting", "Relic Scanner: ready again in %s s");
@@ -3137,6 +3146,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
+        add("message.void_reclaimer.tractor_beam.no_power", "Tractor Beam: no power.");
         add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel weighs %s; this body drags up to %s.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");

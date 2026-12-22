@@ -34,6 +34,14 @@ import org.joml.Quaterniond;
 public final class GhostPrintGameTests {
     private GhostPrintGameTests() {}
 
+    /** Whether the last system line the player was sent is the Swarm's "needs" line, naming {@code item}. */
+    private static boolean lastWants(java.util.List<net.minecraft.network.protocol.Packet<?>> said, net.minecraft.world.item.Item item) {
+        return !said.isEmpty() && said.get(said.size() - 1) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet
+                && packet.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                && line.getKey().equals("message.void_reclaimer.nanite.print_wants")
+                && line.getArgs()[0] instanceof net.minecraft.network.chat.Component name && name.equals(new ItemStack(item).getHoverName());
+    }
+
     private static int left(ServerLevel level, BlockPos pos) {
         return Monoliths.left(level, pos).size();
     }
@@ -62,7 +70,9 @@ public final class GhostPrintGameTests {
 
                 GhostPrint.use(player);
                 helper.assertTrue(left(level, pos) == cells - 3, "it printed past its stone: " + left(level, pos));
+                var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                 helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NOTHING, "it printed from nothing");
+                helper.assertTrue(lastWants(said, ModItems.MONOLITH_STONE.get()), "out of stone it did not name it: " + said);
                 helper.assertTrue(left(level, pos) == cells - 3, "it printed from nothing: " + left(level, pos));
                 helper.succeed();
             } finally {

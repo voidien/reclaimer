@@ -41,6 +41,14 @@ public record RepairBayView(RepairBayBlockEntity.Status status, int sizeX, int s
                 || status == RepairBayBlockEntity.Status.SHORT;
     }
 
+    /**
+     * Whether the one vessel inside moves too fast to be taken hold of ({@code repairBay.captureSpeed}): formed, and holding none, with a
+     * vessel inside that is no crowd and was not let go, has no other cause ({@link BayHoldRules#judge}).
+     */
+    public boolean tooFast() {
+        return status == RepairBayBlockEntity.Status.FORMED && inside > 0;
+    }
+
     public RepairBayView withWork(Work work) {
         return new RepairBayView(status, sizeX, sizeY, sizeZ, at, inside, vessel, maxSide, work, helmless);
     }

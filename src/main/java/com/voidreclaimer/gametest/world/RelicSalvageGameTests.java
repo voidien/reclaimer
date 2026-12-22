@@ -261,7 +261,14 @@ public final class RelicSalvageGameTests {
         helper.succeed();
     }
 
-    /** Used, scrap breaks down into dust, and only as much as there is room for. */
+    /** Whether the last line the player was sent is scrap's "no room" line, on the action bar, naming the dust {@code kind}. */
+    private static boolean noRoomFor(List<net.minecraft.network.protocol.Packet<?>> said, ServerPlayer player, net.minecraft.resources.ResourceLocation kind) {
+        return !said.isEmpty() && said.get(said.size() - 1) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet && packet.overlay()
+                && packet.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                && line.getKey().equals("message.void_reclaimer.relic_scrap.no_room") && DustKinds.name(player.registryAccess(), kind).equals(line.getArgs()[0]);
+    }
+
+    /** Used, scrap breaks down into dust, and only as much as there is room for; with no room for a piece it says for which dust. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void scrapBreaksDownUntilThereIsNoRoom(GameTestHelper helper) {
         BlockPos at = new BlockPos(200_000, 300, 8);
@@ -274,8 +281,14 @@ public final class RelicSalvageGameTests {
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RELIC_SCRAP.get(), 10));
                 ModItems.RELIC_SCRAP.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
                 helper.assertTrue(player.getMainHandItem().getCount() == 8, "two fit whole, and the stack is now " + player.getMainHandItem().getCount());
+                var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                 ModItems.RELIC_SCRAP.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
                 helper.assertTrue(player.getMainHandItem().getCount() == 8, "scrap went with no room for it");
+                helper.assertTrue(noRoomFor(said, player, DustKinds.METALLIC), "with Metallic dust full it said " + said);
+                // Carbon alone full: the piece is worth some of it, so it stays whole, and that is the dust named.
+                player.setData(ModAttachments.DUST, new DustData(java.util.Map.of()).add(DustKinds.CARBON, capacity, capacity));
+                ModItems.RELIC_SCRAP.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(player.getMainHandItem().getCount() == 8 && noRoomFor(said, player, DustKinds.CARBON), "with Carbon dust full it said " + said);
                 helper.succeed();
             } finally {
                 TestPlayers.remove(player);

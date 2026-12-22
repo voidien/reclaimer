@@ -27,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -127,7 +128,7 @@ public final class MagClampGameTests {
         });
     }
 
-    /** A held ship removed for good (by a command or an addon, not only unloaded) is let go as lost, and its clamp holds nothing. */
+    /** A held ship removed for good (by a command or an addon, not only unloaded) is let go as lost, and its clamp holds nothing; turned off, it says so no more. */
     @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
     public static void aMagClampLetsAShipRemovedForGoodGoAsLost(GameTestHelper helper) {
         ShipSpeedLimitGameTests.sweepSetup();
@@ -142,8 +143,38 @@ public final class MagClampGameTests {
                 List<MagClampEvent> told = told(ship);
                 helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.LetGo lost && lost.isLost()
                         && lost.getReason() == MagClampEvent.LetGo.Reason.LOST && gone.equals(lost.getHeld()), "told of the loss: " + told);
-                helper.succeed();
+                clamp.setComputerOn(false);
+                helper.runAfterDelay(12, () -> {
+                    helper.assertTrue(clamp.status() == Status.IDLE, "turned off after a loss: " + clamp.status());
+                    helper.succeed();
+                });
             });
+        });
+    }
+
+    /**
+     * A clamp set down in the world with its ship's blocks (a station's Anchor, Aeronautics' disassembly), which copies its data, lets the
+     * vessel it held go and reads not_on_ship: left holding, it said "Locked on." for good and the other vessel was refused a jump
+     * ({@code MagClamps.isHeld}). Made-up data in the world, as a set-down copies it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aMagClampSetDownInTheWorldLetsItsShipGo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        helper.setBlock(at, ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST));
+        ServerLevel level = helper.getLevel();
+        MagClampBlockEntity clamp = (MagClampBlockEntity) helper.getBlockEntity(at);
+        java.util.UUID other = java.util.UUID.randomUUID();
+        net.minecraft.nbt.CompoundTag copied = new net.minecraft.nbt.CompoundTag();
+        copied.putUUID("held_ship", other);
+        copied.putString("held_level", level.dimension().location().toString());
+        copied.putBoolean("computer_on", true);
+        clamp.loadWithComponents(copied, level.registryAccess());
+        clamp.onLoad();
+        helper.assertTrue(clamp.isLocked() && com.voidreclaimer.ship.MagClamps.isHeld(other), "the made-up data didn't load");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(!clamp.isLocked() && clamp.status() == Status.NOT_ON_SHIP, "a clamp set down in the world still holds a vessel: " + clamp.status());
+            helper.assertTrue(!com.voidreclaimer.ship.MagClamps.isHeld(other), "the vessel a set-down clamp held still counts as held");
+            helper.succeed();
         });
     }
 
@@ -291,6 +322,13 @@ public final class MagClampGameTests {
         });
     }
 
+    /** Whether the clamp's goggle lines hold the text {@code key}. */
+    private static boolean says(MagClampBlockEntity clamp, String key) {
+        java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        clamp.addMachineLines(lines);
+        return lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said && said.getKey().equals(key));
+    }
+
     /** A clamp turned on without energy pulls nothing: the other ship stays where it lay, and the clamp says why. */
     @GameTest(template = "empty", timeoutTicks = 160, batch = "mag_clamp")
     public static void aMagClampWithoutEnergyPullsNothing(GameTestHelper helper) {
@@ -305,6 +343,16 @@ public final class MagClampGameTests {
                         clamp.status(), clamp.isPulling(), moved, clamp.storedEnergy());
                 helper.assertTrue(clamp.status() == Status.NO_ENERGY && !clamp.isPulling() && !clamp.isLocked(), "without energy the clamp: " + said);
                 helper.assertTrue(moved < 0.05, "without energy the other ship was pulled: " + said);
+                // A client hears the status and says it on the goggles; a save does not hold it.
+                MagClampBlockEntity seen = new MagClampBlockEntity(clamp.getBlockPos(), clamp.getBlockState());
+                CompoundTag sent = clamp.getUpdateTag(space.registryAccess());
+                seen.loadWithComponents(sent, space.registryAccess());
+                helper.assertTrue(seen.status() == Status.NO_ENERGY && says(seen, "message.void_reclaimer.mag_clamp.no_energy"),
+                        "a client's goggles do not say why the clamp pulls nothing: " + sent);
+                sent.putString("shown_status", Status.STALLED.name());
+                seen.loadWithComponents(sent, space.registryAccess());
+                helper.assertTrue(says(seen, "goggles.void_reclaimer.mag_clamp.stalled"), "a client's goggles do not say that the pull has stalled");
+                helper.assertTrue(!clamp.saveWithoutMetadata(space.registryAccess()).contains("shown_status"), "the status a client is sent was saved");
                 helper.succeed();
             });
         });

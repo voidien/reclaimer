@@ -100,7 +100,7 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
     private List<UUID> insideIds = List.of();
     /** The vessels themselves, in the same order. */
     private List<ServerSubLevel> insideShips = List.of();
-    /** The vessels inside too fast to take at the last look, with their speeds, for {@code debug bay}. */
+    /** The vessels inside too fast to take at the last look, with their speeds, for {@code debug bay} and {@link #statusLine}. */
     private List<String> tooFast = List.of();
     /** The vessel held, as Sable has it this tick, or null. */
     @Nullable
@@ -662,12 +662,13 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
         return at;
     }
 
-    /** What the bay says on use: formed and its size, or why not. */
+    /** What the bay says on use: formed and its size, the vessel inside too fast to hold, or why not. */
     public MutableComponent statusLine() {
         Status now = status();
         String key = "message.void_reclaimer.repair_bay." + now.name().toLowerCase(Locale.ROOT);
         return switch (now) {
-            case FORMED -> Component.translatable(key, box.sizeX(), box.sizeY(), box.sizeZ());
+            case FORMED -> tooFast.isEmpty() ? Component.translatable(key, box.sizeX(), box.sizeY(), box.sizeZ())
+                    : Component.translatable("message.void_reclaimer.repair_bay.too_fast", BayHoldRules.speedWords(Config.REPAIR_BAY_CAPTURE_SPEED.get()));
             case OPEN -> at == null ? Component.translatable(key + "_nowhere")
                     : Component.translatable(key, at.getX(), at.getY(), at.getZ());
             case TOO_SMALL -> Component.translatable(key, BayShape.MIN_SIDE);

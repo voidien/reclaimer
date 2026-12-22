@@ -1,0 +1,8 @@
+{
+  "type": "void_reclaimer:notice",
+  "dimensions": ["void_reclaimer:deep_space"],
+  "every_seconds": 100000000,
+  "duration_seconds": 2,
+  "color": 65280,
+  "name": {"text": "Test timed"}
+}

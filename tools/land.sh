@@ -42,6 +42,12 @@ if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(prin
     exit 3
 fi
 
+# The known-issues list, built again from the merged files: two branches that each fix an issue merge without a conflict into a list
+# whose count is wrong, and main went red on it (2026-12-21).
+if [ -f tools/known_issues.py ]; then
+    tree=$(python3 tools/known_issues.py --land "$tree") || { echo "tools/known_issues.py --land failed, so nothing was merged" >&2; exit 1; }
+fi
+
 trailer=${CLAUDE_SESSION_URL:+$'\n\n'"Claude-Session: $CLAUDE_SESSION_URL"}
 message="Merge $branch: $title"
 [ -z "$body" ] || message+=$'\n\n'"$(cat "$body")"

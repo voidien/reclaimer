@@ -165,6 +165,19 @@ class RepairBayScreenTest {
         assertEquals(RepairBayLines.KEY + "vessel.done", key(RepairBayLines.vessel(working(Status.DONE, 0, null), HudShortFormsTest::width, 100).get(0).text()));
     }
 
+    /** Formed and holding none with one inside, that one is too fast: the screen says so, never "none inside" (bay-too-fast-line). */
+    @Test
+    void aVesselInsideTooFastToHoldIsSaid() {
+        RepairBayView fast = view(Status.FORMED, null, 1, "");
+        assertEquals(StatusStrip.WARNING, RepairBayLines.state(fast));
+        assertEquals(RepairBayLines.KEY + "strip.too_fast", key(RepairBayLines.word(fast)));
+        List<RepairBayLines.Line> lines = RepairBayLines.vessel(fast, HudShortFormsTest::width, 100);
+        assertEquals(List.of(RepairBayLines.KEY + "vessel.too_fast", RepairBayLines.KEY + "vessel.too_fast_how"), lines.stream().map(line -> key(line.text())).toList());
+        assertEquals(Kit.CAUTION, lines.get(0).colour());
+        assertEquals(RepairBayLines.KEY + "vessel.none", key(RepairBayLines.vessel(view(Status.FORMED, null, 0, ""), HudShortFormsTest::width, 100).get(0).text()));
+        assertEquals(RepairBayLines.KEY + "strip.let_go", key(RepairBayLines.word(view(Status.LET_GO, null, 1, ""))), "one let go is no fast one");
+    }
+
     @Test
     void thePanesStackUnderTheStripWithRoomForTheWorkPane() {
         assertTrue(RepairBayScreen.STRIP_Y + StatusStrip.HEIGHT <= RepairBayScreen.PANES_TOP, "the strip runs into the first pane");
