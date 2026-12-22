@@ -10,6 +10,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.HelmSeats;
+import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
@@ -448,13 +449,15 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return set(Status.NO_VISITOR);
         }
         SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(touching, front, turns, rotation, server);
-        List<BlockPos> landing = new ArrayList<>(blocks.size());
-        for (BlockPos block : blocks) {
-            BlockPos where = transform.apply(block);
-            if (!server.getBlockState(where).isAir()) {
-                return refuse(visitor, Status.BLOCKED);
-            }
-            landing.add(where);
+        List<BlockPos> landing = landing(server, blocks, transform);
+        // What a bearing or piston aboard moves becomes blocks as it docks: set down first, they are checked for room and remembered as the
+        // visitor's with the rest. Left to the docking itself they would stay with the station when the visitor is let go.
+        if (landing != null && MovingParts.setDown(server, visitor) > 0) {
+            blocks = StationAssembly.blocksOf(server, visitor);
+            landing = landing(server, blocks, transform);
+        }
+        if (landing == null) {
+            return refuse(visitor, Status.BLOCKED);
         }
         dockedName = visitor.getName() == null ? "" : visitor.getName();
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
@@ -473,6 +476,20 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         // Last, with the clamp as it will stay: a listener reads a clamp that holds the ship.
         NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, worldPosition, station.getUniqueId(), vessel, dockedName, blocks, landing));
         return Status.DOCKED;
+    }
+
+    /** Where {@code blocks} land in the station's plot, or null if one has no room there. */
+    @Nullable
+    private static List<BlockPos> landing(ServerLevel server, List<BlockPos> blocks, SubLevelAssemblyHelper.AssemblyTransform transform) {
+        List<BlockPos> landing = new ArrayList<>(blocks.size());
+        for (BlockPos block : blocks) {
+            BlockPos where = transform.apply(block);
+            if (!server.getBlockState(where).isAir()) {
+                return null;
+            }
+            landing.add(where);
+        }
+        return landing;
     }
 
     /**
@@ -619,6 +636,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
 
     /** Assembles {@code held}, the blocks of a ship a clamp at {@code clamp} docked, back into their own ship. */
     private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> held, String dockedName, CompoundTag dockedData) {
+        // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in their places, they leave with their ship.
+        MovingParts.stopAt(server, held);
         List<BlockPos> blocks = new ArrayList<>();
         BlockPos min = null, max = null;
         for (BlockPos pos : held) {

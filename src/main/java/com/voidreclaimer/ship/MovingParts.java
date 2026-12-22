@@ -6,10 +6,13 @@ import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEn
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.Collection;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Create contraptions aboard a vessel: what a bearing, piston, pulley or gantry turns or pushes is an entity that holds its blocks,
@@ -36,18 +39,43 @@ public final class MovingParts {
                 break;
             }
             down += moving.size();
-            for (BlockEntity machine : Ships.entitiesOf(level, ship)) {
-                if (machine instanceof MechanicalBearingBlockEntity bearing) {
-                    bearing.disassemble();
-                } else if (machine instanceof ClockworkBearingBlockEntity clock) {
-                    clock.disassemble();
-                } else if (machine instanceof LinearActuatorBlockEntity actuator) {
-                    actuator.disassemble();
-                }
-            }
+            Ships.entitiesOf(level, ship).forEach(MovingParts::stop);
             moving.stream().filter(AbstractContraptionEntity::isAlive).forEach(AbstractContraptionEntity::disassemble);
         }
         return down;
+    }
+
+    /**
+     * Stops every bearing, piston and pulley that stands at one of {@code places}, each setting down what it moves where it was assembled from:
+     * for a vessel whose blocks are part of another's just then (a docked one), whose contraptions can't be told from the other's by the plot.
+     */
+    public static void stopAt(ServerLevel level, Collection<BlockPos> places) {
+        for (int pass = 0; pass < PASSES; pass++) {
+            boolean any = false;
+            for (BlockPos place : places) {
+                any |= stop(level.getBlockEntity(place));
+            }
+            if (!any) {
+                return;
+            }
+        }
+    }
+
+    /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */
+    private static boolean stop(@Nullable BlockEntity machine) {
+        if (machine instanceof MechanicalBearingBlockEntity bearing && bearing.isRunning()) {
+            bearing.disassemble();
+            return true;
+        }
+        if (machine instanceof ClockworkBearingBlockEntity clock && clock.isRunning()) {
+            clock.disassemble();
+            return true;
+        }
+        if (machine instanceof LinearActuatorBlockEntity actuator && actuator.running) {
+            actuator.disassemble();
+            return true;
+        }
+        return false;
     }
 
     /** The assembled contraptions aboard {@code ship}, which stand in its plot. */

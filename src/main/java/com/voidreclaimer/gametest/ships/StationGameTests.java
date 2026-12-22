@@ -1429,6 +1429,83 @@ public final class StationGameTests {
     }
 
     /**
+     * A vessel docked with a bearing turning a block, and let go with the bearing turning it again, leaves with the block: neither the docking nor
+     * the letting go gives it to the station.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void whatADockedVesselsBearingTurnsLeavesWithIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(145_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        String stationName = "Turning dock";
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The visitor: two stones in a row, a bearing facing up on the far one with a gold block on it.
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 6) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " create:mechanical_bearing[facing=up]");
+            command(server, space, pos, "setblock " + x + " " + (y + 2) + " " + (z + 6) + " minecraft:gold_block");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    turn(space, visitor);
+                    helper.assertTrue(goldAboard(space, visitor) == 0, "the test needs the bearing turning its gold block");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
+                    body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, stationName);
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        int docked = goldAboard(space, shipNamed(space, stationName));
+                        turn(space, shipNamed(space, stationName));
+                        int turning = goldAboard(space, shipNamed(space, stationName));
+                        helper.runAfterDelay(5, () -> {
+                            var holding = clampOf(space, stationName);
+                            helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
+                                    "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
+                            helper.runAfterDelay(5, () -> {
+                                int left = goldAboard(space, shipNamed(space, stationName));
+                                int gone = goldAboard(space, shipNamed(space, visitorName));
+                                remove(server, space, pos, stationName);
+                                remove(server, space, pos, visitorName);
+                                helper.assertTrue(docked == 1 && turning == 0, "docked, the gold block should be set down and then turn again: " + docked + ", " + turning);
+                                helper.assertTrue(gone == 1 && left == 0, "let go, the vessel has " + gone + " gold blocks and the station " + left);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Sets every Mechanical Bearing aboard {@code ship} turning what is on it. */
+    private static void turn(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (var entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+            if (entity instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing) {
+                bearing.assemble();
+            }
+        }
+    }
+
+    /** How many gold blocks are among {@code ship}'s blocks, -1 for no ship. */
+    private static int goldAboard(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        return ship == null ? -1 : (int) StationAssembly.blocksOf(level, ship).stream().filter(p -> level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)).count();
+    }
+
+    /**
      * The Vessel Sensor's docked flag (the owner's answer of 2026-11-14, "a docked flag from the clamp"): a docked vessel's blocks join the
      * station, so the sensor lists the station alone, flagged {@code docked} with the vessel's name as its clamp knows it; let go, the flag goes.
      */
