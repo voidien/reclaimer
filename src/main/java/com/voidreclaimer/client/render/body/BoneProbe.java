@@ -2,13 +2,17 @@ package com.voidreclaimer.client.render.body;
 
 import com.voidreclaimer.body.BodyData;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3f;
 
 /**
  * Where a body's sockets and mounts really are in the frame being drawn, read from the render matrices so that animation and
- * scale are included. While capturing, {@link BodyPartsLayer} adds a point for each one the local player's body draws.
+ * scale are included. While capturing, {@link BodyPartsLayer} adds a point for each one the local player's body draws, and for each
+ * of another player's while its thrusters are shown firing ({@link #wantOthers}).
  * {@code at} is what the render matrix gives: camera-relative blocks in the world, GUI pixels in a screen.
  */
 public final class BoneProbe {
@@ -30,6 +34,10 @@ public final class BoneProbe {
     private static boolean recording;
     private static List<Point> building = new ArrayList<>();
     private static List<Point> latest = List.of();
+    /** Other players whose thrusters are shown firing ({@link RemoteExhaust}), by entity id: their mounts are read as their bodies are drawn. */
+    private static Set<Integer> others = Set.of();
+    /** Those bodies' points from their last drawn frame, from the place each was drawn at, so they hold from any camera. */
+    private static final Map<Integer, List<Point>> OTHERS_LATEST = new HashMap<>();
 
     private BoneProbe() {}
 
@@ -47,6 +55,35 @@ public final class BoneProbe {
         if (!on && !capturing) {
             latest = List.of();
         }
+    }
+
+    /** The other players to read, each client tick; one no longer among them is forgotten, so its next burst starts from fresh points. */
+    static void wantOthers(Set<Integer> ids) {
+        others = Set.copyOf(ids);
+        OTHERS_LATEST.keySet().retainAll(others);
+    }
+
+    /** Starts reading another player's body if its points are wanted; {@link #endOther} ends it. */
+    static boolean beginOther(int id) {
+        recording = others.contains(id);
+        if (recording) {
+            building = new ArrayList<>();
+        }
+        return recording;
+    }
+
+    /** Keeps what was read of another player's body, moved to be from {@code drawnAt}, the place it was drawn at in the same frame's terms. */
+    static void endOther(int id, Vector3f drawnAt) {
+        if (recording) {
+            OTHERS_LATEST.put(id, building.stream().map(point -> new Point(point.name(), point.kind(), point.filled(),
+                    new Vector3f(point.at()).sub(drawnAt), point.socket(), point.mount())).toList());
+        }
+        recording = false;
+    }
+
+    /** Another player's points from where it stands; empty while it is not wanted or was not drawn since. */
+    static List<Point> latestOf(int id) {
+        return OTHERS_LATEST.getOrDefault(id, List.of());
     }
 
     static void begin() {
