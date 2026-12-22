@@ -10,7 +10,6 @@ import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.GyroscopeBlockEntity;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.PilotInput;
-import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -65,7 +64,7 @@ public final class FirstVesselGameTests {
         ((PhysicsAssemblerBlockEntity) space.getBlockEntity(pos.above())).assembleOrDisassemble();
         int blocks = 0;
         for (ServerSubLevel ship : AeronauticsGameTests.madeSince(space, before)) {
-            for (BlockPos p : Ships.blocksOf(space, ship)) {
+            for (BlockPos p : StationAssembly.blocksOf(space, ship)) {
                 blocks += space.getBlockState(p).isAir() ? 0 : 1;
             }
             SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
@@ -89,7 +88,7 @@ public final class FirstVesselGameTests {
             clearArea(server, space, pos);
             int glued = assembled(space, pos.south(5), true);
             clearArea(server, space, pos);
-            helper.assertTrue(bare < 5 && left >= 3, "with no glue the assembler took " + bare + " blocks and left " + left + " of four plates");
+            helper.assertTrue(bare == 2 && left == 3, "with no glue the assembler took " + bare + " blocks, wanted the plate under it and itself, and left " + left + " of four plates");
             helper.assertTrue(glued == 5, "glued, the assembler took " + glued + " blocks, wanted the four plates and itself");
             helper.succeed();
         });
@@ -212,11 +211,16 @@ public final class FirstVesselGameTests {
             var ion = (ElectricThrusterBlockEntity) space.getBlockEntity(far.east());
             var rcs = (ElectricThrusterBlockEntity) space.getBlockEntity(far.north());
             var gyro = (GyroscopeBlockEntity) space.getBlockEntity(far.south());
-            helper.runAfterDelay(200, () -> {
-                List<Integer> got = List.of(battery.storedEnergy(), ion.energy().getEnergyStored(), rcs.energy().getEnergyStored(), gyro.energy().getEnergyStored());
-                clear.run();
-                helper.assertTrue(got.stream().allMatch(fe -> fe > 0), "after ten seconds of sun the battery, the Ion Thruster, the RCS Thruster and the gyroscope hold " + got);
-                helper.succeed();
+            // A plate fills its neighbours one after the other, so the hand-on is timed from a battery with charge in it, not from the panel's trickle.
+            helper.runAfterDelay(60, () -> {
+                int fromTheSun = battery.storedEnergy();
+                battery.changeStored(50_000);
+                helper.runAfterDelay(120, () -> {
+                    List<Integer> got = List.of(fromTheSun, battery.storedEnergy(), ion.energy().getEnergyStored(), rcs.energy().getEnergyStored(), gyro.energy().getEnergyStored());
+                    clear.run();
+                    helper.assertTrue(got.stream().allMatch(fe -> fe > 0), "the battery after three seconds of sun, then with charge in it the battery, the Ion Thruster, the RCS Thruster and the gyroscope hold " + got);
+                    helper.succeed();
+                });
             });
         });
     }
