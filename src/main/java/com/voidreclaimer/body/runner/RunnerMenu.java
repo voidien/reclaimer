@@ -6,8 +6,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -68,8 +68,28 @@ public class RunnerMenu extends AbstractContainerMenu {
     public static void open(ServerPlayer player, String socket) {
         ItemStack pack = Bodies.data(player).section(socket);
         if (pack.has(com.voidreclaimer.registry.ModDataComponents.RUNNER.get())) {
-            player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new RunnerMenu(id, inventory, socket), pack.getHoverName()), buffer -> buffer.writeUtf(socket));
+            player.openMenu(provider(socket, pack.getHoverName()));
         }
+    }
+
+    /** What opens the screen of the Runner in {@code socket}, and tells the client's menu which socket that is. */
+    public static MenuProvider provider(String socket, Component title) {
+        return new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return title;
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int id, Inventory inventory, Player who) {
+                return new RunnerMenu(id, inventory, socket);
+            }
+
+            @Override
+            public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                buffer.writeUtf(socket);
+            }
+        };
     }
 
     /** Vanilla's own ways in and out are shut: only {@link #clicked} sets a filter. */
