@@ -73,6 +73,7 @@ PREFIXES = (
 
 # Size limits per style (from RD's llms.txt, 2026-10-29). With a key, the live limits from /styles/selector win.
 STYLE_LIMITS = {
+    'rd_craft__item': (16, 32, 4), 'rd_craft__texture': (16, 32, 4),
     'rd_plus__mc_item': (16, 128, 16), 'rd_plus__mc_texture': (16, 128, 16),
     'rd_fast__mc_item': (16, 128, 16), 'rd_fast__mc_texture': (16, 128, 16),
     'rd_plus__ui_element': (64, 384, 16), 'rd_plus__default': (64, 384, 16), 'rd_plus__environment': (64, 384, 16),
@@ -140,15 +141,23 @@ def upscale(pixels, k):
     return [[px for px in row for _ in range(k)] for row in pixels for _ in range(k)]
 
 
-def frames_from_sheet(pixels, frame, count):
-    """Cuts `count` square frames of size `frame` out of a sprite sheet, row by row."""
-    sh, sw = len(pixels), len(pixels[0])
-    out = []
-    for fy in range(0, sh - frame + 1, frame):
-        for fx in range(0, sw - frame + 1, frame):
-            if len(out) < count:
-                out.append([row[fx:fx + frame] for row in pixels[fy:fy + frame]])
-    return out
+def frames_from_sheet(pixels, w, h, count):
+    """`count` frames, evenly spread over a sprite sheet whose cells are the size that was asked for. RD sends as many
+    frames as the style makes (its effects style: 16 on a 4x4 sheet, whatever was asked), and may leave cells empty."""
+    sw, sh = len(pixels[0]), len(pixels)
+    if sw % w or sh % h:
+        raise ValueError('the sheet is %dx%d, which does not divide into %dx%d frames: look at raw/' % (sw, sh, w, h))
+    cells = [[row[x:x + w] for row in pixels[y:y + h]] for y in range(0, sh, h) for x in range(0, sw, w)]
+    cells = [c for c in cells if any(px[3] for row in c for px in row)]
+    if len(cells) < count:
+        raise ValueError('the sheet has %d frames, %d are needed: look at raw/' % (len(cells), count))
+    return [cells[i * len(cells) // count] for i in range(count)]
+
+
+def solid(pixels):
+    """RD takes pictures without transparency: clear pixels turn white, the background its prompts ask for, and see-through
+    ones (glass, the portal) keep their colour."""
+    return [[px[:3] + (255,) if px[3] > 25 else (255, 255, 255, 255) for px in row] for row in pixels]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -281,7 +290,9 @@ def jobs_for(row, args, limits):
     jobs = []
     if method.startswith('RD image'):
         style, tile, remove_bg, frames = image_style(row)
-        if args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
+        if args.image_tier == 'craft' and style.startswith('rd_plus__mc_'):
+            style, tile = style.replace('rd_plus__mc_', 'rd_craft__'), False  # asked to join, it sends one flat colour
+        elif args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
             style = style.replace('rd_plus__', 'rd_%s__' % args.image_tier)
         tw, th = target_size(row)
         if frames:
@@ -300,6 +311,10 @@ def jobs_for(row, args, limits):
         if getattr(args, 'restyle', False):
             job = restyle(job, row, args, limits)
         if job:
+            most = limits.get(job['style'], (0, 0, job['variants']))[2]
+            if job['variants'] > most:  # RD would send only that many without a word
+                print('  %s: %d variants, the most %s makes at once' % (row['key'], most, job['style']))
+                job['variants'] = most
             jobs.append(job)
     if '3D blocky' in method:
         size = args.model_size or MODEL_SIZE.get(row['asset'], 'auto')
@@ -482,7 +497,7 @@ def restyle(job, row, args, limits):
             print('  skip %s: its texture is %dx%d, which does not scale to %dx%d' % (row['key'], sw, sh, job['width'], job['height']))
             return None
         pixels = upscale(pixels, k)
-    job['input'] = base64.b64encode(png_write(pixels)).decode()
+    job['input'] = base64.b64encode(png_write(solid(pixels))).decode()
     job['strength'] = None if job['style'] == 'rd_tile__tile_variation' else args.strength
     return job
 
@@ -633,7 +648,7 @@ def submit(row, job, key, state, salt):
     if job['kind'] == 'image':
         body = image_body(job, row)
         send(a, state, key, '/inferences', body, idem('image', row['key'], json.dumps(body, sort_keys=True), *tried),
-             dict(kind='image', target=list(job['target']), frames=job['frames'], style=job['style'], salt=salt))
+             dict(kind='image', target=list(job['target']), cell=[job['width'], job['height']], frames=job['frames'], style=job['style'], salt=salt))
     elif job['kind'] == 'model':
         for v in range(job['variants']):
             send(a, state, key, '/lowpoly/generate', model_body(job, row, ARGS),
@@ -740,6 +755,9 @@ def collect(akey, job, res, key, state):
             blobs = [download(u) for u in (result.get('output_urls') or [])]
         if not blobs:
             raise ValueError('no images in the result')
+        # What else RD sent (a Craft style adds the block's model and an id for follow-up jobs), beside the pictures.
+        with open(os.path.join(folder, 'raw', 'reply-%s.json' % job['task']), 'w') as f:
+            json.dump({k: v for k, v in result.items() if k != 'base64_images'}, f, indent=1)
         # Variants are numbered across jobs (v1-v4, then v5-v8 from an --again run); collecting the same job again
         # overwrites its own numbers.
         if 'first' not in job:
@@ -755,12 +773,7 @@ def collect(akey, job, res, key, state):
                 continue
             pixels = png_read(blob)
             if job['frames']:
-                side = min(len(pixels), len(pixels[0]))
-                frames = frames_from_sheet(pixels, side if len(pixels) == len(pixels[0]) else
-                                           min(len(pixels), len(pixels[0])), job['frames'])
-                if len(frames) < job['frames']:
-                    side = max(len(pixels), len(pixels[0])) // job['frames']
-                    frames = frames_from_sheet(pixels, side, job['frames'])
+                frames = frames_from_sheet(pixels, job['cell'][0], job['cell'][1], job['frames'])
                 pixels = [row for fr in frames for row in downscale(fr, tw, th)]
             else:
                 pixels = downscale(pixels, tw, th)
@@ -1091,7 +1104,8 @@ def main(argv=None):
     p.add_argument('--model-style', choices=sorted(MODEL_STYLES),
                    help='3D style: blocky ($0.25-3.00 by size) or blocky_lite ($0.10 flat, simpler; animations $0.08). '
                         'Without it, a run that makes models shows both prices and asks.')
-    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini'], default='plus', help='Minecraft image styles tier')
+    p.add_argument('--image-tier', choices=['plus', 'fast', 'mini', 'craft'], default='plus',
+                   help="Minecraft image styles tier; craft is RD's newer family for 16x16 icons and tiles, at half the price of plus")
     p.add_argument('--no-refs', action='store_true', help="don't send the item icon as a 3D reference image")
     p.add_argument('--no-style', action='store_true',
                    help="don't apply docs/art/style.json (palette, prompt template, custom styles) to this run")
