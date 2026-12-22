@@ -1,0 +1,4 @@
+## 2026-12-22: A helper drone with fluid aboard is known to the client (`ferry-tank`)
+- A client is told whether a helper drone's load is fluid (`HelperDrone.carriesFluid`, one synced yes or no), so a ferry with fluid shows its tank and not the crate (the owner's ask of 2026-12-22). It is right as soon as the drone is seen: after a restart, a chunk loaded again, and whenever the load changes. Fluid from a mod that has gone counts too.
+- The tank and the crate themselves are parts of the drone's new model (`models-entities`).
+- Tests: `HelperFluidFerryGameTests.aDroneFerriesFluidBetweenTwoTanksInTripsOfItsCarry` and `fluidAboardIsSavedAndCarriedOnItsItemAndOneThatCannotBeReadIsKept` read what a client is sent as it first sees the drone: loading, emptied, read from a save, set down, unreadable.
