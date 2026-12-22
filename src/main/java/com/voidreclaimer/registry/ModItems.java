@@ -80,6 +80,9 @@ public final class ModItems {
     /** Plain data: little push, but the best thruster sets a body's top speed, so one of these is worth fitting among stronger ones. */
     public static final DeferredItem<ModuleItem> ION_DRIVE = module("ion_drive",
             ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.COLOSSUS_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
+    /** A Mech's own: 22 is 31 blocks a second at a Mech's speed factor of 1.4, for half the Ion Drive's push (the owner's answer, row n1222y-q-small-ion). */
+    public static final DeferredItem<ModuleItem> LIGHT_ION_DRIVE = module("light_ion_drive",
+            ModuleStats.thruster(3, 0.3f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.01f, 0.01f, 22f)));
     public static final DeferredItem<ModuleItem> RCS_JETS = module("rcs_jets",
             ModuleStats.thruster(2, 0.2f, Optional.empty(), new ModuleStats.Thruster(0.01f, 0.01f, 8f, 0.06f, 0.05f)));
     public static final DeferredItem<ModuleItem> THRUSTER_MK2 = module("thruster_mk2",
@@ -270,9 +273,6 @@ public final class ModItems {
     /** A saved body design: save, rebuild from the inventory, queue what's missing. */
     public static final DeferredItem<com.voidreclaimer.body.part.BlueprintItem> BODY_BLUEPRINT = ITEMS.register("body_blueprint",
             () -> new com.voidreclaimer.body.part.BlueprintItem(new Item.Properties().stacksTo(1)));
-    /** Spawns the placeholder Test Starship entity (creative tab only, no recipe). */
-    public static final DeferredItem<com.voidreclaimer.starship.TestStarshipItem> TEST_STARSHIP = ITEMS.register("test_starship",
-            () -> new com.voidreclaimer.starship.TestStarshipItem(new Item.Properties()));
 
     /** The Helper Drone: sneak-use on two inventories to link them, then release it. */
     public static final DeferredItem<com.voidreclaimer.helper.HelperDroneItem> HELPER_DRONE = ITEMS.register("helper_drone",
@@ -305,6 +305,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HEATER = ITEMS.registerSimpleBlockItem(ModBlocks.HEATER);
     public static final DeferredItem<BlockItem> FABRICATOR = ITEMS.registerSimpleBlockItem(ModBlocks.FABRICATOR);
     public static final DeferredItem<BlockItem> STORAGE_LINK_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_LINK_CABLE);
+    public static final DeferredItem<BlockItem> STORAGE_LABEL = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_LABEL);
     public static final DeferredItem<BlockItem> BLUEPRINT_PRINTER = ITEMS.registerSimpleBlockItem(ModBlocks.BLUEPRINT_PRINTER);
     public static final DeferredItem<BlockItem> DUST_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.DUST_TANK);
     public static final DeferredItem<BlockItem> CARGO_RAILGUN = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_RAILGUN);

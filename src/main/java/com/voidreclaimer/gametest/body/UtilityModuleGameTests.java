@@ -406,6 +406,56 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /**
+     * The Light Ion Drive takes a Mech to 31 blocks a second (22 at its speed factor of 1.4) for a little of its push, once the Mech's core is a
+     * Mk III, as its Replicator line says; a Drone is too small for it, whatever its core.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLightIonDriveTakesAMechToThirtyOne(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_661_000, 300, 0);
+        TestAreas.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ItemStack drive = new ItemStack(ModItems.LIGHT_ION_DRIVE.get());
+            ItemStack core = new ItemStack(ModItems.CORE_MK3.get());
+            Bodies.store(player, withCore(Bodies.view(player), core));
+            BodyView drone = Bodies.view(player);
+            BodyRules.Check small = BodyRules.canInstallModule(drone, mountOf(drone, ModuleKind.THRUSTER), drive);
+            helper.assertTrue(small == BodyRules.Check.TOO_SMALL, "a Drone with a Mk III core answered " + small);
+
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            BodyView weak = Bodies.view(player);
+            BodyData.Mount mount = mountOf(weak, ModuleKind.THRUSTER);
+            BodyRules.Check tier = BodyRules.canInstallModule(weak, mount, drive);
+            helper.assertTrue(tier == BodyRules.Check.TIER_TOO_HIGH, "a Mech with a Mk II core answered " + tier);
+            BodyRules.Check cored = BodyRules.canInstallModule(weak, mountOf(weak, ModuleKind.CORE), core);
+            helper.assertTrue(cored == BodyRules.Check.OK, "a Mech refused a Mk III core: " + cored);
+
+            // With every mount full the Mk III core takes a Mech just over its mass budget, which costs speed: one storage pod comes off.
+            Bodies.store(player, withCore(weak, core).withModule(mountOf(weak, ModuleKind.STORAGE), ItemStack.EMPTY));
+            BodyView mech = Bodies.view(player);
+            helper.assertTrue(mech.stats().mass() <= mech.stats().massBudget(), "the Mech weighs " + mech.stats().mass() + " of " + mech.stats().massBudget());
+            FlightStats before = mech.stats().flight();
+            BodyRules.Check fits = BodyRules.canInstallModule(mech, mount, drive);
+            helper.assertTrue(fits == BodyRules.Check.OK, "a Mech with a Mk III core answered " + fits);
+            Bodies.store(player, mech.data().withModule(mount, drive));
+            FlightStats after = Bodies.view(player).stats().flight();
+            double from = before.maxSpeed() * FlightStats.TICKS_PER_SECOND;
+            double to = after.maxSpeed() * FlightStats.TICKS_PER_SECOND;
+            helper.assertTrue(Math.abs(from - 14.0) < 0.01 && Math.abs(to - 30.8) < 0.01, "the top speed went from " + from + " to " + to);
+            helper.assertTrue(after.thrust() < before.thrust(), "swapping an engine for it should cost push: " + before.thrust() + " to " + after.thrust());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static BodyData.Mount mountOf(BodyView body, ModuleKind kind) {
+        return body.mounts().stream().filter(found -> found.kind() == kind).findFirst().orElseThrow();
+    }
+
+    private static BodyData withCore(BodyView body, ItemStack core) {
+        return body.data().withModule(mountOf(body, ModuleKind.CORE), core.copy());
+    }
+
     /** Sprint and thrust burn for a higher top speed and heavy energy; a full burn locks it, and the top speed fades rather than stops. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anAfterburnerBurnsThenCools(GameTestHelper helper) {

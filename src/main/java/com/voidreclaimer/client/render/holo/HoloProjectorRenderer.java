@@ -62,6 +62,8 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
     private static final float OFFSCREEN_SIZE = 2f;
     /** Half the width of the beam at the picture, in blocks. */
     private static final float BEAM_WIDTH = 0.35f;
+    /** Where the beam starts, from the block's top: at the lens of the model, 13 pixels up. */
+    private static final float BEAM_FOOT = -3f / 16f;
     /** The most room a picture can need around the block: a full panel at the biggest scale. */
     private static final float MAX_REACH = 12f;
     /** Room between a globe and the lines over it, as a share of the globe's size: it must clear the Earth's atmosphere. */
@@ -443,8 +445,8 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
             Matrix4f matrix = pose.last().pose();
             vertex(glow, pose, matrix, -BEAM_WIDTH, height, 0, 0, 0, color);
             vertex(glow, pose, matrix, BEAM_WIDTH, height, 0, 1, 0, color);
-            vertex(glow, pose, matrix, BEAM_WIDTH / 3, 0, 0, 1, 1, color);
-            vertex(glow, pose, matrix, -BEAM_WIDTH / 3, 0, 0, 0, 1, color);
+            vertex(glow, pose, matrix, BEAM_WIDTH / 3, BEAM_FOOT, 0, 1, 1, color);
+            vertex(glow, pose, matrix, -BEAM_WIDTH / 3, BEAM_FOOT, 0, 0, 1, color);
             pose.popPose();
         }
     }
