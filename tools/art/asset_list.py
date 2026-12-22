@@ -623,7 +623,7 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
     'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
