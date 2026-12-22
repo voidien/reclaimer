@@ -291,7 +291,7 @@ def jobs_for(row, args, limits):
     if method.startswith('RD image'):
         style, tile, remove_bg, frames = image_style(row)
         if args.image_tier == 'craft' and style.startswith('rd_plus__mc_'):
-            style, tile = style.replace('rd_plus__mc_', 'rd_craft__'), False  # its textures join without being told to
+            style = style.replace('rd_plus__mc_', 'rd_craft__')
         elif args.image_tier != 'plus' and style.startswith('rd_plus__mc_'):
             style = style.replace('rd_plus__', 'rd_%s__' % args.image_tier)
         tw, th = target_size(row)
