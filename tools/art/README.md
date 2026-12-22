@@ -56,12 +56,13 @@ To change the style, edit `docs/art/style.json`, then run `python3 tools/art/sty
   - A crashed run that sends the same job again uses the same `Idempotency-Key`, so RD returns the old job without charging twice.
   - `--again` makes genuinely new variants.
 
-Rough prices (RD, 2026-10-29):
+Rough prices (RD, 2026-12-22; the whole table is `IMAGE_PRICE` in `rd_generate.py`):
 
 | Job | Price |
 |---|---|
 | RD Plus Minecraft image (`rd_plus__mc_item`, `rd_plus__mc_texture`) | $0.06 each, so 4 variants = $0.24 |
-| RD Fast or Mini image (`--image-tier fast`) | $0.03 each |
+| RD Craft image, RD's newer Minecraft styles (`--image-tier craft`) | $0.03 each, at most 4 a job |
+| RD Fast image (`--image-tier fast`) | $0.03 each |
 | Low-poly blocky model | $0.25 (16 texels) / $0.50 (32) / $0.85 (64) / $1.20 (128) / $3.00 (256) |
 | Low-poly blocky lite model (`--model-style blocky_lite`) | $0.10 flat |
 | Animation | $0.15–1.00 by model size (lite $0.08) |
@@ -108,6 +109,7 @@ python3 tools/art/rd_generate.py --balance
 **Block textures**
 - Style: `rd_plus__mc_texture` at 16x16.
 - Tiling (`tile_x`/`tile_y`) is on when the row says tileable.
+- With `--image-tier craft`, icons use `rd_craft__item` and block faces `rd_craft__texture`, at most 4 a job. In the owner's third trial (2026-12-22) its icons beat every other style; its tiles, had a visible seam in 11 of 12 cases, whatever RD's page says, and with `tile_x`/`tile_y` all 12 came back as one flat colour. So the tool never sends those two for this tier: use another tier for tiles.
 
 **HUD, GUI and sky sprites**
 - Styles: `rd_plus__ui_element` (GUI), `rd_plus__environment` and `rd_plus__default` (sky), `rd_pro__simple` (the energy bar).
@@ -115,7 +117,8 @@ python3 tools/art/rd_generate.py --balance
 
 **Animated textures (Nanite Swarm, portal, power beam)**
 - Style: `rd_animation__vfx`, returned as a sprite sheet.
-- The tool cuts the sheet into 4 frames, scales each to 16x16 and stacks them into the vertical strip Minecraft's `.mcmeta` expects.
+- RD sends as many frames as the style makes (this one 16, on a 4x4 sheet), each the size that was asked for. The tool takes 4 of them, evenly spread, and refuses a sheet that does not divide; RD's picture and the rest of its reply stay in `art/rd/<asset>/raw/`.
+- It scales each to 16x16 and stacks them into the vertical strip Minecraft's `.mcmeta` expects.
 
 **3D models**
 - Style: RD's **Blocky** (`rd_lowpoly__blocky`, $0.25–3.00 by size) or **Blocky Lite** (`rd_lowpoly__blocky_lite`, $0.10 flat, simpler builds, good for drafts). Both are box-only, so they fit GeckoLib and Minecraft. Detailed is not offered: it adds cylinders and spheres.
@@ -253,7 +256,7 @@ makes a genuinely new run. The Pixel Fixer needs at least a 16x16 image.
 Example: `python3 tools/art/rd_generate.py --fix asteroid_silicate --tool palette` (the asteroid that came out orange).
 
 ### Repainting part of an image
-The same `--fix` command with RD's generative edit tools ($0.18 a run, run as RD tasks like the others):
+The same `--fix` command with RD's generative edit tools ($0.12 a run, run as RD tasks like the others):
 
 | `--tool` | RD tool | Needs | What it does |
 |---|---|---|---|
