@@ -71,6 +71,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelfCarryingUnread(ModBlocks.HEATER.get());
         dropSelf(ModBlocks.FABRICATOR.get());
         dropSelf(ModBlocks.STORAGE_LINK_CABLE.get());
+        dropSelfCarryingUnread(ModBlocks.STORAGE_LABEL.get());
         // Not its dust: broken, the tank lets that out where it stood (dust/DustSpills). Copied here too, an explosion or a drill, which make
         // the loot before the block goes, would give it twice.
         dropSelf(ModBlocks.DUST_TANK.get());
