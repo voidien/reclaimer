@@ -1,0 +1,4 @@
+## 2026-12-21: A restart test for a station's drones (`station-drones-restart`)
+- An away farm that stopped after the world was closed and opened again would strand an endgame, and no test covered it. The client run of 2026-12-21 showed it works (`endgame-run-1221`); this keeps it so.
+- Tests: the restart pair `aStationsDroneWorksOnAfterARestart` (`StationDronesGameTests`). A Station Core's tank drone is at its collect point four chunks off, the test lets go of its own chunks and the server stops cleanly; in the next one, with nobody near, the core's chunk is loaded, the core holds the point's chunk too, and the drone ticks. In `tools/restart-batch.txt` and the CI's restart list. Fault: the saved tickets let go as the level loads; caught (1 of 1, in the ship that merged this).
+- Not seen in a client: a test only.

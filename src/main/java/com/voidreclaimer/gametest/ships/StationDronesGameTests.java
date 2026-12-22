@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -276,6 +277,67 @@ public final class StationDronesGameTests {
                 }
             }).thenSucceed();
         });
+    }
+
+    /** The restart pair's core; its drone's collect point is four chunks off, held by the core alone. */
+    private static final BlockPos RESTART_CORE = new BlockPos(1_598_000, Y, 0);
+    private static final BlockPos RESTART_POINT = RESTART_CORE.east(16 * 4 + 8).above(2);
+
+    /**
+     * A core's tank drone gets to its collect point, out of every chunk the test holds; the test then lets go of its own chunks, so only
+     * the core's tickets are saved, and the server stops as it does when a world is closed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void aStationsDroneWorksOnAfterARestartBeforeRestart(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, RESTART_CORE, 4, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            UUID id = core(space, RESTART_CORE);
+            BlockPos chest = RESTART_CORE.east(2);
+            fresh(space, chest, Blocks.CHEST.defaultBlockState());
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(RESTART_CORE.east(4)).add(0, 2, 0),
+                    HelperLinks.EMPTY.withDestination(chest).withCollect(RESTART_POINT), null);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.chunkPosition().toLong() == chunk(RESTART_POINT) && StationChunks.keptDrones(space, id)
+                            .contains(drone.getUUID()), "the drone is not at work at its point: at " + drone.position() + ", kept " + StationChunks.keptDrones(space, id)))
+                    .thenExecute(() -> {
+                        ChunkPos middle = new ChunkPos(RESTART_CORE);
+                        for (long forced : space.getForcedChunks().toLongArray()) {
+                            ChunkPos at = new ChunkPos(forced);
+                            if (at.getChessboardDistance(middle) <= 2) {
+                                space.setChunkForced(at.x, at.z, false);
+                            }
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** In the next server, with nobody near and nothing held by the test: the core is loaded, holds both chunks, and its drone ticks. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStationsDroneWorksOnAfterARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        HelperDrone[] seen = {null};
+        int[] ticks = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    // Never the level's own getBlockEntity here: it would load the chunk the core has to hold by itself.
+                    LevelChunk loaded = space.getChunkSource().getChunkNow(RESTART_CORE.getX() >> 4, RESTART_CORE.getZ() >> 4);
+                    helper.assertTrue(loaded != null, "the core's chunk is not loaded; stations held: " + StationChunks.stations(space));
+                    UUID id = loaded.getBlockEntity(RESTART_CORE) instanceof StationCoreBlockEntity core ? core.id() : null;
+                    helper.assertTrue(id != null, "no Station Core came back at " + RESTART_CORE);
+                    LongSet held = StationChunks.held(space, id);
+                    helper.assertTrue(held.contains(chunk(RESTART_CORE)) && held.contains(chunk(RESTART_POINT)), "the core holds " + held
+                            + ", not its own chunk " + chunk(RESTART_CORE) + " and the point's " + chunk(RESTART_POINT));
+                    Set<UUID> kept = StationChunks.keptDrones(space, id);
+                    helper.assertTrue(kept.size() == 1, "the core keeps " + kept + ", not its one drone");
+                    helper.assertTrue(space.getEntity(kept.iterator().next()) instanceof HelperDrone, "the drone " + kept + " is not loaded");
+                    seen[0] = (HelperDrone) space.getEntity(kept.iterator().next());
+                    ticks[0] = seen[0].tickCount;
+                })
+                .thenIdle(40)
+                .thenExecute(() -> helper.assertTrue(!seen[0].isRemoved() && seen[0].tickCount >= ticks[0] + 30, "the drone ticked "
+                        + (seen[0].tickCount - ticks[0]) + " times in 40 ticks"))
+                .thenSucceed();
     }
 
     @AfterBatch(batch = CAP_BATCH)
