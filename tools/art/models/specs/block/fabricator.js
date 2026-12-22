@@ -1,0 +1,1 @@
+module.exports = { about: "an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate. Whole, for the baked model", particle: "andesite", build: require("./_fabricator.js")(false) };

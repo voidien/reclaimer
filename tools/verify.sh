@@ -170,8 +170,8 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
 else
     echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
-if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/)'; then
-    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py'
+if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/|src/main/resources/assets/void_reclaimer/(geo|models|animations|textures)/)'; then
+    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && node tools/art/models/test_models.js'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording|closes_check|look_guard)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
