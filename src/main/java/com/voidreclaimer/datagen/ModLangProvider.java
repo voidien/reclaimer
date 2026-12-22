@@ -1550,7 +1550,7 @@ public final class ModLangProvider extends LanguageProvider {
         // The Running Lights' hand use and the Remote Shells, which had no line anywhere (ModuleItem and RemoteShellItem show them through DescribedItem).
         add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
         add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
-        add("item.void_reclaimer.diver_shell.tooltip", "A folded Diver shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.diver_shell.tooltip", "A folded Diver shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
         add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
         add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
         add("fluid_type.void_reclaimer.dust", "Dust");
@@ -3301,7 +3301,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
         add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Fits only a Colossus; needs a Core Mk III.");
         add("item.void_reclaimer.drone_hull.tooltip", "Core section of a Drone, to replace a worn one. Fits only a Drone.");
-        add("item.void_reclaimer.diver_suit.tooltip", "Core section: installing it makes the body a Diver.");
+        add("item.void_reclaimer.diver_suit.tooltip", "Core section of a Diver, to replace a worn one. Fits only a Diver.");
         add("item.void_reclaimer.mech_torso.tooltip", "Core section of a Mech, to replace a worn one. Fits only a Mech.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
@@ -3533,10 +3533,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.diver_shell_cheap", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.diver_shell_reduced", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.diver_shell_parts", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.diver_shell_premium", "A Diver body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_cheap", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_reduced", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_parts", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.diver_shell_premium", "A Diver body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
@@ -3574,7 +3574,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_arm", "A Diver's arm. It carries a tool module, and each adds a quarter of a block of reach.");
         add("replicator.void_reclaimer.description.diver_helmet", "A Diver's helmet. It carries a sensor module.");
         add("replicator.void_reclaimer.description.diver_leg", "A Diver's leg. Fit two, and it flies steadier.");
-        add("replicator.void_reclaimer.description.diver_suit", "Swap it for the Drone Hull, on any core, to become a Diver. The core of a Diver body, it holds your power core, and every other Diver piece attaches to it.");
+        add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");

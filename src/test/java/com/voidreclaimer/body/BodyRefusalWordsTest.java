@@ -89,7 +89,7 @@ class BodyRefusalWordsTest {
         assertTrue(design.contains("%1$s") && design.contains("Climb into"), "a design of another frame says what it is and the way on: " + design);
         String codex = lang.get("codex.void_reclaimer.body.text").getAsString();
         assertTrue(codex.contains("stays the frame it was built on") && codex.contains("Remote Shell"), "the Codex says the same: " + codex);
-        for (String size : List.of("drone", "mech", "colossus")) {
+        for (String size : List.of("drone", "diver", "mech", "colossus")) {
             String shell = lang.get("replicator.void_reclaimer.description." + size + "_shell_parts").getAsString();
             assertTrue(shell.contains("climb in"), "the shell's design says it can be worn: " + shell);
         }
@@ -101,11 +101,11 @@ class BodyRefusalWordsTest {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         for (String key : lang.keySet()) {
             String line = lang.get(key).getAsString();
-            for (String old : List.of("makes the body a", "to become a Mech", "to become a Colossus", "Swap it for the", "Swap its torso", "takes over the parts", "old Drone stays")) {
+            for (String old : List.of("makes the body a", "to become a Diver", "to become a Mech", "to become a Colossus", "Swap it for the", "Swap its torso", "takes over the parts", "old Drone stays")) {
                 assertTrue(!line.contains(old), key + " still tells of the swap: " + line);
             }
         }
-        for (String part : List.of("drone_hull", "mech_torso", "colossus_torso")) {
+        for (String part : List.of("drone_hull", "diver_suit", "mech_torso", "colossus_torso")) {
             String tip = lang.get("item.void_reclaimer." + part + ".tooltip").getAsString();
             assertTrue(tip.contains("Fits only a "), part + " says which body it fits: " + tip);
         }
