@@ -1,0 +1,1 @@
+module.exports = { about: "a signal mast, dark (lit=false): a squat base with power sockets, a lattice mast, two copper dishes a quarter turn apart, two whips, a beacon. Reaches y 20.5, look only", particle: "andesite", build: require("./_relay.js")(false) };

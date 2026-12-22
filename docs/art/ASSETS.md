@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 184 | 162 | 0 | 2 | 8 | 0 | 12 |
+| Blocks | 186 | 160 | 0 | 2 | 8 | 0 | 16 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (184)
+### Blocks (186)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -333,8 +333,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
 | bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | placeholder | brass plate with a shaft hole in the middle |  |
 | bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
-| relay | `block/relay.png` | 16x16 | no | placeholder | dark andesite casing with a small unlit signal dish in the center |  |
-| relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
 | charging_pad_top | `block/charging_pad_top.png` | 16x16 | no | placeholder | dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets |  |
 | charging_pad_side | `block/charging_pad_side.png` | 16x16 | no | placeholder | dark metal casing, the lower half of the block, with a thin glowing cyan band |  |
 | heater_side | `block/heater_side.png` | 16x16 | no | placeholder | steel heater casing with a dark slotted grille and corner rivets, cold |  |
@@ -483,6 +481,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mag_clamp_particle | `block/mag_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of mag_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
 | rcs_thruster | `block/rcs_thruster.png` | 32x32 | no | made in code (model kit) | a small jet cluster: a thin mount, a low iron valve block, four copper nozzles splayed round a brass cap with a cyan pip, two feed lines. Jets +Y, plate y 0; 14 x 14, 10 high | Change the spec in tools/art/models/specs/block, not the picture. |
 | rcs_thruster_particle | `block/rcs_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of rcs_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay | `block/relay.png` | 32x32 | no | made in code (model kit) | a signal mast, dark (lit=false): a squat base with power sockets, a lattice mast, two copper dishes a quarter turn apart, two whips, a beacon. Reaches y 20.5, look only | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_particle | `block/relay_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the signal mast with its beacon and dish hearts lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_lit_particle | `block/relay_lit_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay_lit | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor | `block/tether_anchor.png` | 32x32 | no | made in code (model kit) | a mooring post: an octagonal bolted foot, an iron bollard, a copper cable reel, a big brass clip ring on top with its gate standing open and a cyan light in the hinge | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor_particle | `block/tether_anchor_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tether_anchor | Change the spec in tools/art/models/specs/block, not the picture. |
 | helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |

@@ -323,8 +323,6 @@ block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass ri
 block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')
 block('bio_engine_back', 'block/bio_engine_back.png', 'brass plate with a shaft hole in the middle', tile='no')
 block('bio_engine_nozzle', 'block/bio_engine_nozzle.png', 'dark nozzle with a green glow in its throat', tile='no')
-block('relay', 'block/relay.png', 'dark andesite casing with a small unlit signal dish in the center', tile='no')
-block('relay_lit', 'block/relay_lit.png', 'the same andesite casing with the signal dish glowing cyan', tile='no')
 block('charging_pad_top', 'block/charging_pad_top.png', 'dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets', tile='no')
 block('charging_pad_side', 'block/charging_pad_side.png', 'dark metal casing, the lower half of the block, with a thin glowing cyan band', tile='no')
 block('heater_side', 'block/heater_side.png', 'steel heater casing with a dark slotted grille and corner rivets, cold', tile='no')
