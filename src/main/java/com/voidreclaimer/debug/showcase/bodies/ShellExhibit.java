@@ -1,8 +1,5 @@
 package com.voidreclaimer.debug.showcase.bodies;
 
-import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.api.VoidReclaimerRegistries;
-import com.voidreclaimer.api.body.Casing;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
@@ -15,7 +12,6 @@ import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModItems;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -25,15 +21,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A full preset body of one chassis ({@link Bodies#preset}), parked as a Remote Shell for whoever built the showcase: walk round it, or
- * link to it from the Uplink Seat. Each wears its own paint, so the casings, accents and tints are seen.
+ * link to it from the Uplink Seat. Each wears its own paint, so the accents and tints are seen.
  */
 final class ShellExhibit extends BodiesExhibit {
-    /** Facing east, along the row: the side shows from the visitors' place. */
-    static final float EAST = -90f;
     /** Facing north, towards the visitors. */
     static final float NORTH = 180f;
 
-    private final int span;
     private final Supplier<ResourceKey<Chassis>> chassis;
     private final Supplier<Item> item;
     private final Supplier<Cosmetics> paint;
@@ -46,10 +39,9 @@ final class ShellExhibit extends BodiesExhibit {
     private final TestScenes.View view;
     private final List<String> label;
 
-    private ShellExhibit(String id, int slot, int span, Supplier<ResourceKey<Chassis>> chassis, Supplier<Item> item, Supplier<Cosmetics> paint,
+    private ShellExhibit(String id, int slot, Supplier<ResourceKey<Chassis>> chassis, Supplier<Item> item, Supplier<Cosmetics> paint,
                          Footprint bounds, Vec3 at, float yaw, boolean plinth, TestScenes.View view, List<String> label) {
         super(id, slot);
-        this.span = span;
         this.chassis = chassis;
         this.item = item;
         this.paint = paint;
@@ -64,7 +56,7 @@ final class ShellExhibit extends BodiesExhibit {
     }
 
     static ShellExhibit drone() {
-        return new ShellExhibit("shell_drone", 0, 1, () -> BuiltinBodies.DRONE, () -> ModItems.DRONE_SHELL.get(),
+        return new ShellExhibit("shell_drone", 0, () -> BuiltinBodies.DRONE, () -> ModItems.DRONE_SHELL.get(),
                 () -> Cosmetics.DEFAULT.withTint(0xFFD9A0).withTrail(Cosmetics.EMBER),
                 new Footprint(-10, -2, -10, 9, 8, 9), new Vec3(0.5, 1.2, 0.5), NORTH, true,
                 view(0, 2.5, -6, 10f),
@@ -78,7 +70,7 @@ final class ShellExhibit extends BodiesExhibit {
     }
 
     static ShellExhibit mech() {
-        return new ShellExhibit("shell_mech", 1, 1, () -> BuiltinBodies.MECH, () -> ModItems.MECH_SHELL.get(),
+        return new ShellExhibit("shell_mech", 1, () -> BuiltinBodies.MECH, () -> ModItems.MECH_SHELL.get(),
                 () -> new Cosmetics(Cosmetics.COPPER, 0xFF8040, Cosmetics.PLASMA).withTint(0xB8FFD0),
                 new Footprint(-10, -2, -10, 9, 8, 9), new Vec3(0.5, 0.0, 0.5), NORTH, false,
                 view(0, 3, -8, 10f),
@@ -91,65 +83,20 @@ final class ShellExhibit extends BodiesExhibit {
                         "Become one: /void_reclaimer showcase kit mech"));
     }
 
-    static ShellExhibit ship() {
-        return new ShellExhibit("shell_ship", 2, 1, () -> BuiltinBodies.SHIP, () -> ModItems.SHIP_SHELL.get(), ShellExhibit::shipPaint,
-                new Footprint(-16, -2, -14, 15, 14, 13), new Vec3(0.5, 4.0, 0.5), EAST, false,
-                view(0, 8, -24, 12f),
-                List.of("Frigate shell: size class Frigate, scale 3.",
-                        "Built from parts, so it shows every casing,",
-                        "accent and section paint (Body tab). Fast:",
-                        "3 times a Drone, with room for big modules",
-                        "and the Uplink module. Too big for a portal:",
-                        "it stays in orbit and sends a Shuttle down.",
-                        "Link to it from the Uplink Seat (slot 6).",
-                        "Become one: /void_reclaimer showcase kit ship"));
-    }
-
-    static ShellExhibit shuttle() {
-        return new ShellExhibit("shell_shuttle", 3, 1, () -> BuiltinBodies.SHUTTLE, () -> ModItems.SHUTTLE_SHELL.get(),
+    /** About 9 blocks tall and 5 across the arms, facing the visitors. */
+    static ShellExhibit colossus() {
+        return new ShellExhibit("shell_colossus", 2, () -> BuiltinBodies.COLOSSUS, () -> ModItems.COLOSSUS_SHELL.get(),
                 () -> new Cosmetics(Cosmetics.BRASS, 0x40FFB0, Cosmetics.ACCENT).withTint(0xC0D8FF),
-                new Footprint(-14, -2, -12, 13, 10, 11), new Vec3(0.5, 1.0, 0.5), EAST, false,
-                view(0, 6, -22, 12f),
-                List.of("Shuttle shell: size class Shuttle, scale 2.",
-                        "The fastest body, 4 times a Drone, at the",
-                        "Frigate's rank: it takes the same parts.",
-                        "Small enough for the Atmospheric Portal,",
-                        "so it is the body that goes down to Earth.",
+                new Footprint(-12, -2, -12, 11, 14, 11), new Vec3(0.5, 0.0, 0.5), NORTH, false,
+                view(0, 6, -20, 6f),
+                List.of("Colossus shell: size class Colossus, scale 5.",
+                        "The Mech's shape about 9 blocks tall, with",
+                        "heavy pieces of its own. Holds twice the dust",
+                        "per pod and flies at 2 times a Drone's speed.",
+                        "Too big for a portal: it stays in orbit and",
+                        "sends a Mech down. Unlocks at Starship.",
                         "Link to it from the Uplink Seat (slot 6).",
-                        "Become one: /void_reclaimer showcase kit shuttle"));
-    }
-
-    /** The Titan is about 61 blocks long, 67 with its flames, 32 across and 22 high: two slots, side on along the row. */
-    static ShellExhibit titan() {
-        return new ShellExhibit("shell_titan", 4, 2, () -> BuiltinBodies.TITAN, () -> ModItems.TITAN_SHELL.get(),
-                () -> new Cosmetics(Cosmetics.ANDESITE, 0xFFE070, Cosmetics.PLASMA),
-                new Footprint(-44, -2, -26, 43, 26, 25), new Vec3(0.5, 1.0, 0.5), EAST, false,
-                view(0, 22, -78, 12f),
-                List.of("Titan shell: size class Titan, scale 8.",
-                        "About 61 blocks long. It holds the most by",
-                        "far (4 times the dust per pod) and comes",
-                        "apart: J flies the drive off the saucer.",
-                        "It stays in orbit; send a Shuttle to Earth.",
-                        "Link to it from the Uplink Seat (slot 6).",
-                        "Become one: /void_reclaimer showcase kit titan"));
-    }
-
-    /** The Ship's paint: brass with a warm accent, and other casings and accents on a few sections, so each pass shows. */
-    private static Cosmetics shipPaint() {
-        Cosmetics paint = new Cosmetics(Cosmetics.BRASS, 0xFF6A3D, Cosmetics.EMBER);
-        paint = paint.withPaint("bow", new Cosmetics.SectionPaint(Optional.of(Cosmetics.COPPER), Optional.empty()));
-        paint = paint.withPaint("bridge", new Cosmetics.SectionPaint(Optional.of(casing("mind_black")), Optional.of(0x7FD4FF)));
-        paint = paint.withPaint("wing_port", new Cosmetics.SectionPaint(Optional.of(casing("ark_white")), Optional.empty()));
-        paint = paint.withPaint("wing_starboard", new Cosmetics.SectionPaint(Optional.of(casing("ark_white")), Optional.empty()));
-        for (int i = 1; i <= 4; i++) {
-            paint = paint.withPaint("nacelle_" + i, new Cosmetics.SectionPaint(Optional.of(casing("hazard_stripes")), Optional.of(0xFFD040)));
-        }
-        paint = paint.withPaint("dorsal_spine", new Cosmetics.SectionPaint(Optional.of(casing("fugitive_rust")), Optional.empty()));
-        return paint;
-    }
-
-    private static ResourceKey<Casing> casing(String name) {
-        return ResourceKey.create(VoidReclaimerRegistries.CASING, VoidReclaimer.id(name));
+                        "Become one: /void_reclaimer showcase kit colossus"));
     }
 
     private static TestScenes.View view(double x, double y, double z, float pitch) {
@@ -159,11 +106,6 @@ final class ShellExhibit extends BodiesExhibit {
     /** The body this exhibit's shell wears. */
     BodyData body() {
         return Bodies.preset(chassis.get(), true).withCosmetics(paint.get());
-    }
-
-    @Override
-    public int span() {
-        return span;
     }
 
     @Override

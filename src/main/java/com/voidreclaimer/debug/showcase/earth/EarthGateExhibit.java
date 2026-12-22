@@ -56,8 +56,8 @@ final class EarthGateExhibit implements Exhibit {
         return List.of("Atmospheric Portal: the way down to Earth",
                 "Light it: use the Portal Igniter from the",
                 "chest on its frame",
-                "A Shuttle or smaller body goes through; a Frigate",
-                "or a Titan is too big and stays in orbit",
+                "A Drone or a Mech goes through; a Colossus is",
+                "too big and stays in orbit",
                 "You come out high over the far side of the",
                 "planet, above the debris belt: fly down. The",
                 "gate in its middle brings you back here");

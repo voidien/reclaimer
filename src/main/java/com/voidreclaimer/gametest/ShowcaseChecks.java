@@ -78,7 +78,7 @@ public final class ShowcaseChecks {
     public static void build(GameTestHelper helper, Site site, Consumer<String> then) {
         // The site's chunks, and the ring that lets them tick entities, are loaded here and now, on this thread. Left to the builder's
         // wait they load off-thread in wall time while the GameTest server runs its ticks back to back: on the GitHub runner two exhibits
-        // spent their whole 400 ticks (147 and 333 ms) waiting (showcase_blocks_machines, showcase_shell_titan, run 48378847356).
+        // spent their whole 400 ticks (147 and 333 ms) waiting (showcase_blocks_machines, showcase_shell_titan as it was, run 48378847356).
         net.minecraft.world.level.levelgen.structure.BoundingBox box = site.bounds();
         int ring = site.exhibit().needsEntities() ? 2 : 0;
         for (int x = (box.minX() >> 4) - ring; x <= (box.maxX() >> 4) + ring; x++) {

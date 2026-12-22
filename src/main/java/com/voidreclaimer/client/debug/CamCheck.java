@@ -184,7 +184,7 @@ public final class CamCheck {
     private static final double RING_ROOM = 2.5;
     private static final String VR = "void_reclaimer ";
     /** A sweep's bodies, perspectives and cursor rates. */
-    private static final List<String> SWEEP_BODIES = List.of("drone", "titan");
+    private static final List<String> SWEEP_BODIES = List.of("drone", "colossus");
     private static final List<Double> SWEEP_RATES = List.of(0.5, 1.0, 2.0);
 
     private static final Map<String, Case> CASES = new LinkedHashMap<>();
@@ -223,17 +223,6 @@ public final class CamCheck {
                         Phase.cursor(60, 0, 0).send(VR + "debug hold @s"), Phase.cursor(30, 0, 0)),
                 List.of(VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP, List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s"),
                 List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release")));
-        // The same let-go from a park (n1213c-idea-camcheck-parked): a Titan parked on the deck (debug hold @s park, the hold rule's
-        // own park of a big body, heading kept), let go adrift and parked again, so the parked let-go (L46) and the eye ease are checked
-        // in one run. The Titan is set by its commands and the Drone put back after; a sweep runs it on the Titan only.
-        add(Case.aboard("board-leave-parked", "a Titan parked on scene ship's deck, the deck rolled 15° and stopped, then let go adrift"
-                + " and parked again: the camera eases, never jumps", Seat.HELD,
-                List.of(Phase.cursor(30, 0, 0), Phase.cursor(30, 0, 0).send(VR + "debug shipspin 30 0 0"),
-                        Phase.cursor(30, 0, 0).send(VR + "debug shipspin 0 0 0"), Phase.cursor(50, 0, 0).send(VR + "debug hold @s release"),
-                        Phase.cursor(60, 0, 0).send(VR + "debug hold @s park"), Phase.cursor(30, 0, 0)),
-                List.of(VR + "body preset @s titan", VR + "scene ship", VR + "debug shiplevel"), COMMAND_GAP,
-                List.of(VR + "debug sit", "ride @s dismount", VR + "debug hold @s park"),
-                List.of(VR + "debug shipspin 0 0 0", VR + "debug shipspeed 0 0 0", VR + "debug hold @s release", VR + "body preset @s drone")));
         // A frame that moves without turning (camcheck-moving-deck): the camera must ride with the deck or the seat, no lag, no jitter.
         add(Case.aboard("moving-deck", "held standing on scene ship's deck while the ship moves fast without turning: south, then the"
                 + " cursor turning, then up and across, then stopped", Seat.HELD,
@@ -500,9 +489,6 @@ public final class CamCheck {
                 for (String body : bodies.get(i) == null ? SWEEP_BODIES : List.of(bodies.get(i))) {
                     for (boolean third : List.of(false, true)) {
                         if (c.name().equals("orbit") && !third) {
-                            continue;
-                        }
-                        if (c.name().equals("board-leave-parked") && !body.equals("titan")) {
                             continue;
                         }
                         for (double rate : SWEEP_RATES) {

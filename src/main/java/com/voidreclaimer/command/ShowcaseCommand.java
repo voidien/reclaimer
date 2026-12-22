@@ -4,7 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.voidreclaimer.api.body.Chassis;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.BodyNames;
 import com.voidreclaimer.debug.showcase.Exhibit;
 import com.voidreclaimer.debug.showcase.Showcase;
 import com.voidreclaimer.debug.showcase.ShowcaseBuilder;
@@ -16,9 +16,7 @@ import com.voidreclaimer.debug.showcase.Tour;
 import com.voidreclaimer.debug.showcase.Wing;
 import com.voidreclaimer.debug.showcase.factory.FactoryRuns;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -37,21 +35,11 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li>{@code showcase tour [next|prev|hub|<wing>|<exhibit>]}: goes there and reads its label</li>
  *   <li>{@code showcase run <exhibit>}: starts a built factory exhibit as its label says, motors up and fed</li>
  *   <li>{@code showcase list}: what is built, and what the builder is doing</li>
- *   <li>{@code showcase kit [drone|mech|ship|shuttle|titan]}: every milestone, full reserves, a full body (Mech unless named)</li>
+ *   <li>{@code showcase kit [<body>]}: every milestone, full reserves, a full body (Mech unless named)</li>
  *   <li>{@code showcase cancel}: drops every build waiting or under way</li>
  * </ul>
  */
 final class ShowcaseCommand {
-    private static final Map<String, ResourceKey<Chassis>> CHASSIS = new LinkedHashMap<>();
-
-    static {
-        CHASSIS.put("drone", BuiltinBodies.DRONE);
-        CHASSIS.put("mech", BuiltinBodies.MECH);
-        CHASSIS.put("ship", BuiltinBodies.SHIP);
-        CHASSIS.put("shuttle", BuiltinBodies.SHUTTLE);
-        CHASSIS.put("titan", BuiltinBodies.TITAN);
-    }
-
     private ShowcaseCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> node() {
@@ -75,7 +63,7 @@ final class ShowcaseCommand {
                 .then(Commands.literal("kit")
                         .executes(ctx -> kit(ctx.getSource(), "mech"))
                         .then(Commands.argument("chassis", StringArgumentType.word())
-                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(CHASSIS.keySet(), builder))
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(BodyNames.all().keySet(), builder))
                                 .executes(ctx -> kit(ctx.getSource(), StringArgumentType.getString(ctx, "chassis")))))
                 .then(Commands.literal("cancel").executes(ctx -> {
                     ShowcaseBuilder.queue().cancel();
@@ -213,9 +201,9 @@ final class ShowcaseCommand {
 
     private static int kit(CommandSourceStack source, String chassis) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ResourceKey<Chassis> key = CHASSIS.get(chassis);
+        ResourceKey<Chassis> key = BodyNames.all().get(chassis);
         if (key == null) {
-            source.sendFailure(Component.literal("Showcase: no body called " + chassis + "; try " + String.join(", ", CHASSIS.keySet())));
+            source.sendFailure(Component.literal("Showcase: no body called " + chassis + "; try " + String.join(", ", BodyNames.all().keySet())));
             return 0;
         }
         ShowcaseKit.apply(player, key);

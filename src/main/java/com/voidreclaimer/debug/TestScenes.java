@@ -56,7 +56,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * check starts at the thing being looked at. Each scene has its own spot and can be built again over itself.
  */
 public final class TestScenes {
-    /** Half the arena's floor, in blocks: room for a Titan with the camera at fit distance. */
+    /** Half the arena's floor, in blocks: room for the biggest body with the camera at fit distance. */
     public static final int ARENA_HALF = 64;
     public static final int ARENA_WALL = 48;
     private static final int SPACING = 512;
@@ -78,9 +78,9 @@ public final class TestScenes {
     private static final int SHIP_BLOCKS = 64;
     private static final int SHIP_FUEL = 4000;
     private static final int SHIP_CHARGE = 2000;
-    /** Far enough apart that a Shuttle at 40 m/s has over two seconds between gates. */
+    /** Far enough apart that the fastest body, at 40 m/s, has over two seconds between gates. */
     private static final int GATE_GAP = 96;
-    /** Half a gate's hole: a Ship or Shuttle fits through with room to spare. */
+    /** Half a gate's hole: every body fits through with room to spare. */
     public static final int GATE_HALF = 12;
     /** Each gate's offset from the line: a straight for top speed, a slalom for handling, a straight to stop in. */
     private static final int[][] GATE_OFFSETS = {{0, 0}, {0, 0}, {32, 0}, {32, 16}, {-32, 16}, {-32, -16}, {0, -16}, {0, 0}, {0, 0}};
@@ -88,7 +88,7 @@ public final class TestScenes {
     /** The scenes, by name in the command. The {@code PERF_} ones are {@link PerfScenes}, to measure frame and tick costs in, in an area of their own. */
     public enum Scene {
         ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK, RING, BIGRING, PORTAL, PORTAL_LOOSE, OWED, BASE, BALANCE, MK2, PORTAL_FLYER, SHIP_ROCK,
-        PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_PARKED, PERF_CLOUD, PERF_ALL, PERF_DISPLAY, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS;
+        PERF_HATCHES, PERF_HOLO, PERF_SOLAR, PERF_ITEMS, PERF_BODIES, PERF_CLOUD, PERF_ALL, PERF_DISPLAY, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
