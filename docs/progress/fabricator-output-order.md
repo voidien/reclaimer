@@ -3,6 +3,6 @@
 - A cancelled job's storage part goes back in the same order (`StorageLinks.putBack`), and into any container with room when none holds the item now, so a job that took the last of a chest still gives it back to the storage. What is left goes to whoever cancels, or to the output for a computer, as before.
 - One look at the storage serves a whole push: each container's slots are read at most once, not once for each of the nine output slots.
 - Tests: `FabricatorModesGameTests.theOutputGoesToTheChestThatHoldsIt`, `outputThatFindsNoRoomStaysInTheSlots` and `aCancelledJobsItemsGoBackThoughTheirChestIsNowEmpty`.
-- FAULTS_LINE
+- Seen to fail: five faults with `tools/fault.py` (no step for the container that holds the item, none for any other; a question that really inserts; a stack that fits only in part left out whole; a cancelled job's items not offered to the storage), each caught.
 - Not seen in a client: no words or drawing changed.
 - Left: the cost of a push aboard a very big ship was not measured. The debug push line still calls every push that moved nothing "the storage is full", which is right until labels can refuse an item.
