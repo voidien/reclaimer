@@ -31,7 +31,7 @@ class ModuleModelsListedTest {
     private static final String MODELS = "src/main/resources/assets/void_reclaimer/geo/module";
     private static final Pattern MODULE_ITEM = Pattern.compile("DeferredItem<ModuleItem>\\s+\\w+\\s*=\\s*[\\w.]+\\(\\s*\"([a-z0-9_]+)\"");
 
-    /** The module and tool items that have no body model yet, so draw nothing when fitted (36 on 2026-12-01). */
+    /** The module and tool items that have no body model yet, so draw nothing when fitted (28 on 2026-12-22). */
     static final Set<String> NO_MODEL_YET = Set.of(
             // Sensors.
             "storm_scanner", "signal_mapper", "range_module", "wreck_finder", "ore_prospector", "relic_scanner", "gravimeter", "minds_eye",
@@ -39,12 +39,12 @@ class ModuleModelsListedTest {
             // Tools.
             "repair_arm", "mining_laser", "tractor_beam", "cutting_torch", "cloud_collector", "heavy_salvage_tool",
             // Cores and engines.
-            "core_mk3", "core_mk4", "ion_drive", "rcs_jets", "runaway_thruster", "afterburner",
+            "ion_drive", "rcs_jets", "runaway_thruster", "afterburner",
             // Storage and cargo.
-            "ark_cell", "cargo_hold", "seed_vault", "dust_compressor_mk1", "dust_compressor_mk2", "dust_compressor_mk3",
+            "dust_compressor_mk3",
             // Hull and utility.
-            "hull_plating_mk1", "hull_plating_mk2", "hull_plating_mk3", "uplink_module", "mag_boots", "landing_module", "deflector",
-            "toxic_air_filter", "compact_gyro", "gyro_stabiliser", "ion_shielding");
+            "hull_plating_mk3", "uplink_module", "mag_boots", "landing_module", "deflector", "compact_gyro", "gyro_stabiliser",
+            "ion_shielding");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();

@@ -616,6 +616,10 @@ for f in sorted(os.listdir(T + 'entity/body')):
     rel = 'entity/body/' + f
     name = f[:-4]
     accent = name.endswith('_accent')
+    if in_kit('module', name[:-7] if accent else name):
+        add(G, name, rel, size_of(rel), 'no', 'model kit', 'painted by the model kit with its model', 'Change the spec in tools/art/models/specs/module, not the picture.')
+        rows[-1]['status'] = 'made in code (model kit)'
+        continue
     add(G, name, rel, size_of(rel), 'no', 'Blockbench (paint mask)' if accent else 'comes with the RD 3D model',
         ('accent mask: white where the player\'s accent color shows, transparent elsewhere' if accent else
          'the texture atlas exported with the RD 3D model of this part'),
@@ -729,9 +733,9 @@ for g in order:
     rs = [r for r in rows if r['group'] == g]
     out.append('### %s (%d)\n' % (g, len(rs)))
     if g == 'Body skins (GeckoLib)':
-        out.append('All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base '
+        out.append('The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base '
                    'texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent '
-                   'color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.\n')
+                   'color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.\n')
         continue
     if g == 'Future phases':
         out.append('| Phase | Asset | What | Method | Prompt idea | Notes |\n|---|---|---|---|---|---|')
@@ -758,12 +762,12 @@ for g in order:
     out.append('')
 header = open('tools/art/assets_header.md').read()
 counts = ['## Counts (generated)', '',
-          '| Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |', '|---|---|---|---|---|---|---|']
+          '| Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |', '|---|---|---|---|---|---|---|---|']
 for g in order:
     rs = [r['status'] for r in rows if r['group'] == g]
-    counts.append('| %s | %d | %d | %d | %d | %d | %d |' % (
+    counts.append('| %s | %d | %d | %d | %d | %d | %d | %d |' % (
         g, len(rs), rs.count('placeholder'), sum('missing' in st for st in rs), sum(st.startswith('art drop') for st in rs),
-        rs.count('RD art (promoted)'), rs.count('owner art')))
+        rs.count('RD art (promoted)'), rs.count('owner art'), rs.count('made in code (model kit)')))
 open('docs/art/ASSETS.md', 'w').write(header + '\n' + '\n'.join(counts) + '\n\n' + '\n'.join(out) + '\n')
 from collections import Counter
 print(len(rows), Counter(r['status'] for r in rows))
