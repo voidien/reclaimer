@@ -145,6 +145,10 @@ Void Reclaimer was built singleplayer first; this is the first time it is played
 - [ ] Each player has their own dust, Replicator queue, milestones and Journal: one player's crafting or unlocks don't show for another.
 - [ ] Two players aboard one ship: one at the Helm, one standing on the deck. Does the one on the deck stay put while the ship moves, on both screens?
 - [ ] Remote control: each player links only their own shells and drones.
+- [ ] **Bodies near each other (new since 2026-12-22):** each of you sets a Remote Shell down beside the other. A right-click on your own climbs in and leaves your old body parked, on both screens. On the other player's it says "This shell belongs to someone else" and nothing changes. Sneak and right-click on your own asks once before it scraps it.
+- [ ] **A Diver with a Runner beside another player:** the bot leaves the pack, flies to its Fabricator and comes back, and the other player sees it fly and sees its crate. Two Divers with the same Fabricator as home: each gets their own stacks back, and nothing goes missing. Count one kind of item before and after.
+- [ ] **A guest's parked body aboard the host's ship:** jump with it, then go through the Atmospheric Portal and back. It stands on the same spot of the deck each time, once. With its owner out of the game the portal leaves it behind and says so; a jump takes it along.
+- [ ] **Two vessels joined by a docking connector, one of each player:** a jump by one takes both, with whoever stands on them. If your friend didn't expect that, say so: it is an open question.
 - [ ] Stations and helper drones of two players near each other.
 - [ ] Station marks: each player is marked only the stations whose Station Core or Anchor they placed (one with no recorded builder, placed by a machine, shows to everyone). `/void_reclaimer debug stations` and the CC Station Core still list every station.
 - [ ] A player leaves and rejoins: their body, link and inventory are as they left them.
