@@ -40,7 +40,7 @@ public final class PortalCrewRecord {
             return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", x, y, z);
         }
 
-        /** A ship-frame offset turned back by {@code quarterTurns} quarter turns about up, as the far side turned the blocks (the inverse of {@code ShipPortalTravel.turnLocal}). */
+        /** A ship-frame offset turned back by {@code quarterTurns} quarter turns about up, as the far side turned the blocks (the inverse of {@code StationMath.rotateY}). */
         public Vec turnedBack(int quarterTurns) {
             return switch (Math.floorMod(quarterTurns, 4)) {
                 case 1 -> new Vec(-z, y, x);

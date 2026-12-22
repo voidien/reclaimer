@@ -931,7 +931,7 @@ public final class ShipPortalGameTests {
                 inShipAxes(pose.transformNormalInverse(Vec3.directionFromRotation(pilot.getXRot(), pilot.getYRot())), gold, emerald),
                 inShipAxes(pose.transformNormalInverse(Vec3.directionFromRotation(pilot.getXRot() - 90f, pilot.getYRot())), gold, emerald),
                 inShipAxes(pose.transformNormalInverse(Vec3.directionFromRotation(held.getXRot(), held.getYRot())), gold, emerald),
-                inShipAxes(pose.transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(held)).subtract(Vec3.atLowerCornerOf(gold)), gold, emerald)};
+                inShipAxes(pose.transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(held)).subtract(Vec3.atCenterOf(gold)), gold, emerald)};
         double bowOffWas = yawOff(bowWas, new Vec3(-1, 0, 0));
         String[] seen = new String[1];
         double[] off = {Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN};
@@ -961,7 +961,7 @@ public final class ShipPortalGameTests {
                     inShipAxes(now.transformNormalInverse(Vec3.directionFromRotation(pilotNow.getXRot(), pilotNow.getYRot())), goldThere, emeraldThere),
                     inShipAxes(now.transformNormalInverse(Vec3.directionFromRotation(pilotNow.getXRot() - 90f, pilotNow.getYRot())), goldThere, emeraldThere),
                     inShipAxes(now.transformNormalInverse(Vec3.directionFromRotation(heldNow.getXRot(), heldNow.getYRot())), goldThere, emeraldThere),
-                    inShipAxes(now.transformPositionInverse(heldNow.position()).subtract(Vec3.atLowerCornerOf(goldThere)), goldThere, emeraldThere)};
+                    inShipAxes(now.transformPositionInverse(heldNow.position()).subtract(Vec3.atCenterOf(goldThere)), goldThere, emeraldThere)};
             off[0] = angle(was[0], is[0]);
             off[1] = angle(was[1], is[1]);
             off[2] = angle(was[2], is[2]);

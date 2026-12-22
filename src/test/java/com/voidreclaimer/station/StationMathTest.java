@@ -49,6 +49,19 @@ class StationMathTest {
         }
     }
 
+    /** A body in the middle of a block, or beside its wall, is still there once the hull is laid a quarter turn round. */
+    @Test
+    void aPointTurnsWithTheBlocksRoundIt() {
+        BlockPos block = new BlockPos(3, 1, -2);
+        for (int turns = -1; turns <= 4; turns++) {
+            Vec3 middle = StationMath.rotatePoint(Vec3.atCenterOf(block), turns);
+            assertEquals(0.0, middle.distanceTo(Vec3.atCenterOf(StationMath.rotateY(block, turns))), 1e-9, "the middle after " + turns + " turns: " + middle);
+            Vec3 wall = StationMath.rotatePoint(Vec3.atCenterOf(block).add(0.4, 0.3, 0.0), turns);
+            Vec3 side = Vec3.atLowerCornerOf(StationMath.rotateY(new BlockPos(1, 0, 0), turns)).scale(0.4).add(0, 0.3, 0);
+            assertEquals(0.0, wall.subtract(middle).distanceTo(side), 1e-9, "beside the wall after " + turns + " turns: " + wall);
+        }
+    }
+
     @Test
     void aLeaningShipIsNotLevel() {
         assertTrue(StationMath.isLevel(new Quaterniond(), 10));
