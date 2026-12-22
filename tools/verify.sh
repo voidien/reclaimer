@@ -45,18 +45,25 @@ touches() { grep -qE "$1" <<< "$changed"; }
 
 # The tool tests share nothing with each other, so they run VERIFY_JOBS at a time (4), each line printed as its test ends: one after
 # another they held the heavy lock for ten minutes of a 25-minute "all" (2026-12-22). settle waits for those still running: before the
-# datagen check and the GameTests, which nothing runs beside, and at the end.
+# datagen check and the GameTests, which nothing runs beside, and at the end. A test counts by the pass it writes down, so one that
+# fails, or is killed and says nothing, fails the run.
 mode=${1:-}
+case "$mode" in '' | all | tools) ;; *) echo "usage: tools/verify.sh [all|tools]" >&2; exit 2 ;; esac
 jobs_at_once=${VERIFY_JOBS:-4}
+passed=build/verify-passed.txt
+sides=0
+: > "$passed"
 every_tool() { [ "$mode" = all ] || [ "$mode" = tools ]; }
-side() {
-    while [ "$(jobs -rp | wc -l)" -ge "$jobs_at_once" ]; do wait -n || failed=1; done
-    run "$@" &
+side() { # name command...
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs_at_once" ]; do wait -n; done
+    sides=$((sides + 1))
+    { run "$@" && echo "$1" >> "$passed"; } &
 }
 settle() {
-    local left
-    for left in $(jobs -p); do wait "$left" || failed=1; done
+    wait
+    [ "$(wc -l < "$passed")" -eq "$sides" ] || failed=1
 }
+# The end of the tool tests' own part (tools/test_verify_order.py runs it).
 
 # These paths cannot change server behaviour or generated data.
 server=$(grep -Ev '^(src/test/|tools/|docs/|art/|src/main/java/com/voidreclaimer/client/|src/main/resources/assets/|.*\.md$)' <<< "$changed" || true)
@@ -67,25 +74,25 @@ code=$(grep -Ev '^(docs/|art/|.*\.md$)' <<< "$changed" || true)
 if [ "${1:-}" = "all" ] || touches '^src/test/resources/(client_)?config_defaults\.txt|^tools/(config_stale_check|test_config_stale_check)'; then
     run config-stale bash -c "python3 tools/test_config_stale_check.py && python3 tools/config_stale_check.py $base"
 fi
-if [ "${1:-}" = "all" ] || [ -n "$code" ]; then
+if [ "$mode" = all ] || { [ "$mode" != tools ] && [ -n "$code" ]; }; then
     run build ./gradlew build
 fi
 # A docs-only branch skips the build, but the unit tests read these: the instructions, the skills, and the lists tests hold the code to.
-if [ "${1:-}" != "all" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.txt)"; then
+if [ -z "$mode" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.txt)"; then
     run rules ./gradlew fastTest
 fi
 run recipes python3 tools/progression.py --check
 # The list of known issues is built from a file per issue (owner, 2026-11-28): a hand edit of the list, or a file changed with the list
 # not built again, fails here.
 run known-issues python3 tools/known_issues.py --check
-if [ "${1:-}" = "all" ] || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
-    run known-issues-tool python3 tools/test_known_issues.py
+if every_tool || touches '^tools/(known_issues|test_known_issues)|^docs/known-issues'; then
+    side known-issues-tool python3 tools/test_known_issues.py
 fi
 # The index of the found CC scripts is built from the scripts and LuaProgramsTest, and CC_PERIPHERALS.md's table of them is held to it
 # (n1201c-found-scripts-index): a script added, moved or broken with the index not built again, or the table not told, fails here.
 run found-scripts python3 tools/found_scripts.py --check
-if [ "${1:-}" = "all" ] || touches '^tools/(found_scripts|test_found_scripts)'; then
-    run found-scripts-tool python3 tools/test_found_scripts.py
+if every_tool || touches '^tools/(found_scripts|test_found_scripts)'; then
+    side found-scripts-tool python3 tools/test_found_scripts.py
 fi
 # A warning, never a failure (the owner's answer n1201a-d-big-docs, 2026-12-01): a range read brings a long line in whole, so a design doc
 # line over 3,000 characters is named, in the design docs this branch changed, or in all of them for "all".
@@ -166,13 +173,13 @@ fi
 # Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
 # can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
 settle
-if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
+if [ "$mode" = all ] || { [ "$mode" != tools ] && { [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; }; }; then
     # A cache line for a file a checkout or merge has since changed would make runData skip that file, and a stale file pass.
     python3 tools/datagen_cache.py >/dev/null
     run data timeout 300 ./gradlew runData
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi
-if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
+if [ "$mode" = all ] || { [ "$mode" != tools ] && [ -n "$server" ]; }; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
         run main tools/gametest.sh main &
         main=$!
@@ -334,6 +341,10 @@ if every_tool || touches '^tools/(mission/|test_mission)'; then
 fi
 settle
 echo "done in $((SECONDS - start))s"
+if [ "$mode" = tools ]; then
+    echo "the tool tests only: tools/land.sh still asks for a whole run"
+    exit $failed
+fi
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
 python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"
 # What tools/land.sh asks about. Only a clean tree counts: a passing run of uncommitted work says nothing about a commit.
