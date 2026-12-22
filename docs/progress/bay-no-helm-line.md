@@ -3,6 +3,7 @@
 - For such a vessel the screen now says "No Helm: break a frame block", and the use line "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it." While it repairs one: "It is let go when the repairs are done."
 - The rule itself is unchanged, and nothing new is saved. The menu sends one more number.
 - `/vrphoto screen repair_bay no_helm` shows it. The known issue `bay-hold-no-helm` stays open, narrowed.
+- Client look: `/vrphoto screen repair_bay no_helm` in the test client (2026-12-21): "No Helm: break a frame block" fits its line in the VESSEL box, under "Copy kept".
 - Tests: `BayHoldGameTests.aBaySaysHowToFreeAVesselWithNoHelmAndThatFreesIt` (both lines, and that a broken frame block does let the vessel go), `RepairBayScreenTest`, `RepairBayMenuTest`.
 
 ## Decisions pending (for the owner)
