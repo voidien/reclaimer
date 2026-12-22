@@ -4,7 +4,7 @@
     python3 tools/art/rig_check.py MODEL.bbmodel [--spec src/main/resources/assets/void_reclaimer/body_rigs/mech.json]
 
 What it checks (a rig spec is `body_rigs/<rig>.json`):
-  * every bone the spec names (sockets, socket_parts, mounts) exists, and bone names are unique;
+  * every bone the spec names (sockets, socket_parts, when_empty, section_places, mounts) exists, and bone names are unique;
   * every animation the spec's `poses` names exists in the model, and animations only key bones that exist;
   * effect groups (`fx_*`, flames, tool pieces) are parented. A group at the model's top level next to `root` is not
     moved by any body bone, so a flame left there floats where the foot used to be.
@@ -52,7 +52,9 @@ def required_bones(spec):
         need.update(bones)
     for bones in (spec.get('socket_parts') or {}).values():
         need.update(bones)
-    for mount in (spec.get('mounts') or {}).values():
+    for bones in (spec.get('when_empty') or {}).values():
+        need.update(bones)
+    for mount in [*(spec.get('mounts') or {}).values(), *(spec.get('section_places') or {}).values()]:
         need.add(mount['bone'])
     return need
 

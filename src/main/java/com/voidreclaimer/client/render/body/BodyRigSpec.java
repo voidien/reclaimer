@@ -38,6 +38,11 @@ import net.minecraft.util.ExtraCodecs;
  *                        covers every direction; none by default
  * @param sockets         bones to hide, with their children, when the socket has no section ({@code socket id -> bones})
  * @param socketParts     bones to hide when the socket has no section, without their children (a neck that carries the head)
+ * @param whenEmpty       bones shown only while the socket has no section, with their children ({@code socket id -> bones}): the hatch over an
+ *                        empty pack socket
+ * @param sectionPlaces   where a section with a model of its own ({@code geo/section}) is plugged in ({@code socket id -> bone and offset}), so a
+ *                        socket can take any section of its type, an addon's too, without a bone for each in the rig. A section with no
+ *                        place here is drawn by the bones of {@code sockets} alone
  * @param mounts          where modules sit: {@code rig mount name -> bone and offset}; the name is
  *                        {@code mount_<kind>_<n>} on the core socket and {@code <socket>__mount_<kind>_<n>} elsewhere
  *                        ({@link BodyLook#rigMountBone}). A mount with no entry is not drawn.
@@ -59,7 +64,8 @@ import net.minecraft.util.ExtraCodecs;
  */
 public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix,
                           boolean grounded, float offsetY, float yaw, boolean pitches, Lean lean, Map<String, List<String>> sockets,
-                          Map<String, List<String>> socketParts, Map<String, Mount> mounts, Map<String, String> poses,
+                          Map<String, List<String>> socketParts, Map<String, List<String>> whenEmpty, Map<String, Mount> sectionPlaces,
+                          Map<String, Mount> mounts, Map<String, String> poses,
                           Map<String, Map<String, String>> layers, float scale, List<Look> looks,
                           Optional<ResourceLocation> paint) {
     public static final int MAX_LAYERS = 3;
@@ -149,22 +155,33 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
         ).apply(instance, Stand::new));
     }
 
+    /** What the model shows of the sections in its sockets. */
+    private record Sections(Map<String, List<String>> sockets, Map<String, List<String>> socketParts, Map<String, List<String>> whenEmpty,
+                            Map<String, Mount> places) {
+        private static final Codec<Map<String, List<String>>> BONES = Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf());
+        static final MapCodec<Sections> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                BONES.optionalFieldOf("sockets", Map.of()).forGetter(Sections::sockets),
+                BONES.optionalFieldOf("socket_parts", Map.of()).forGetter(Sections::socketParts),
+                BONES.optionalFieldOf("when_empty", Map.of()).forGetter(Sections::whenEmpty),
+                Codec.unboundedMap(Codec.STRING, Mount.CODEC).optionalFieldOf("section_places", Map.of()).forGetter(Sections::places)
+        ).apply(instance, Sections::new));
+    }
+
     public static final Codec<BodyRigSpec> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Files.CODEC.forGetter(spec -> new Files(spec.model, spec.texture, spec.animations, spec.animationPrefix, spec.looks, spec.paint)),
             Stand.CODEC.forGetter(spec -> new Stand(spec.grounded, spec.offsetY, spec.yaw, spec.pitches, spec.lean, spec.scale)),
-            Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("sockets", Map.of()).forGetter(BodyRigSpec::sockets),
-            Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("socket_parts", Map.of()).forGetter(BodyRigSpec::socketParts),
+            Sections.CODEC.forGetter(spec -> new Sections(spec.sockets, spec.socketParts, spec.whenEmpty, spec.sectionPlaces)),
             Codec.unboundedMap(Codec.STRING, Mount.CODEC).optionalFieldOf("mounts", Map.of()).forGetter(BodyRigSpec::mounts),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("poses", Map.of()).forGetter(BodyRigSpec::poses),
             Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers)
-    ).apply(instance, (files, stand, sockets, socketParts, mounts, poses, layers) -> new BodyRigSpec(files.model, files.texture, files.animations,
-            files.animationPrefix, stand.grounded, stand.offsetY, stand.yaw, stand.pitches, stand.lean, sockets, socketParts, mounts, poses, layers,
-            stand.scale, files.looks, files.paint)));
+    ).apply(instance, (files, stand, sections, mounts, poses, layers) -> new BodyRigSpec(files.model, files.texture, files.animations,
+            files.animationPrefix, stand.grounded, stand.offsetY, stand.yaw, stand.pitches, stand.lean, sections.sockets, sections.socketParts,
+            sections.whenEmpty, sections.places, mounts, poses, layers, stand.scale, files.looks, files.paint)));
 
     /** This rig without its paint layer. */
     private BodyRigSpec unpainted() {
-        return new BodyRigSpec(model, texture, animations, animationPrefix, grounded, offsetY, yaw, pitches, lean, sockets, socketParts, mounts, poses,
-                layers, scale, looks, Optional.empty());
+        return new BodyRigSpec(model, texture, animations, animationPrefix, grounded, offsetY, yaw, pitches, lean, sockets, socketParts, whenEmpty,
+                sectionPlaces, mounts, poses, layers, scale, looks, Optional.empty());
     }
 
     /** How far above the feet the model's origin stands, in blocks, in a body whose box is {@code boxHeight} tall at the scale {@code bodyScale}. */

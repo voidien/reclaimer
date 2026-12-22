@@ -104,7 +104,7 @@ class BodyRigSpecTest {
 
     private static void everySocketIsOneOf(String rig, Set<String> sockets) throws IOException {
         BodyRigSpec spec = spec(rig);
-        for (String socket : java.util.stream.Stream.concat(spec.sockets().keySet().stream(), spec.socketParts().keySet().stream()).toList()) {
+        for (String socket : java.util.stream.Stream.of(spec.sockets(), spec.socketParts(), spec.whenEmpty(), spec.sectionPlaces()).flatMap(map -> map.keySet().stream()).toList()) {
             assertTrue(sockets.contains(socket), rig + ": not a socket: " + socket);
         }
     }
@@ -116,6 +116,8 @@ class BodyRigSpecTest {
             Set<String> bones = boneNames(json(file(spec.model())));
             spec.sockets().forEach((socket, names) -> names.forEach(name -> assertTrue(bones.contains(name), rig + ": " + socket + " -> " + name)));
             spec.socketParts().forEach((socket, names) -> names.forEach(name -> assertTrue(bones.contains(name), rig + ": " + socket + " -> " + name)));
+            spec.whenEmpty().forEach((socket, names) -> names.forEach(name -> assertTrue(bones.contains(name), rig + ": empty " + socket + " -> " + name)));
+            spec.sectionPlaces().forEach((socket, place) -> assertTrue(bones.contains(place.bone()), rig + ": section in " + socket + " -> " + place.bone()));
             spec.mounts().forEach((mount, place) -> assertTrue(bones.contains(place.bone()), rig + ": mount " + mount + " -> " + place.bone()));
         }
     }
@@ -234,7 +236,8 @@ class BodyRigSpecTest {
         BodyRigSpec minimal = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"model\":\"void_reclaimer:a\",\"texture\":\"void_reclaimer:b\",\"animations\":\"void_reclaimer:c\"}")).getOrThrow();
         assertEquals("", minimal.animationPrefix());
-        assertTrue(minimal.sockets().isEmpty() && minimal.poses().isEmpty() && minimal.mounts().isEmpty() && minimal.socketParts().isEmpty());
+        assertTrue(minimal.sockets().isEmpty() && minimal.poses().isEmpty() && minimal.mounts().isEmpty() && minimal.socketParts().isEmpty()
+                && minimal.whenEmpty().isEmpty() && minimal.sectionPlaces().isEmpty());
         assertFalse(minimal.pitches());
         assertTrue(minimal.layers().isEmpty() && minimal.layerList().isEmpty() && !minimal.hasLayerFor(BodyLook.MODULE_WORK), "no layers unless a rig asks");
         assertTrue(minimal.lean().isNone(), "no lean unless a rig asks for it");
@@ -254,12 +257,14 @@ class BodyRigSpecTest {
         BodyRigSpec full = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
                 {"model":"a:m","texture":"a:t","animations":"a:n","animation_prefix":"p.","grounded":true,"offset_y":2,"yaw":180,"pitches":true,
                  "lean":{"pitch":1,"roll":2,"reference_speed":3},"scale":0.5,"paint":"a:p.png","looks":[{"min_core_tier":2,"rig":"clean"},{"min_core_tier":4,"rig":"a:late"}],
-                 "sockets":{"s":["b"]},"socket_parts":{"q":["c"]},"mounts":{"mount_core_1":{"bone":"b"}},"poses":{"idle":"i"},"layers":{"l":{"idle":"i"}}}""")).getOrThrow();
+                 "sockets":{"s":["b"]},"socket_parts":{"q":["c"]},"when_empty":{"s":["d"]},"section_places":{"s":{"bone":"e","yaw":90}},"mounts":{"mount_core_1":{"bone":"b"}},"poses":{"idle":"i"},"layers":{"l":{"idle":"i"}}}""")).getOrThrow();
         assertEquals("a:m a:t a:n p.", full.model() + " " + full.texture() + " " + full.animations() + " " + full.animationPrefix());
         assertTrue(full.grounded() && full.pitches() && full.yaw() == 180f && full.offsetY() == 2f && full.scale() == 0.5f && full.lean().roll() == 2f);
         assertEquals(java.util.Optional.of(ResourceLocation.parse("a:p.png")), full.paint());
         assertEquals(java.util.List.of("b"), full.sockets().get("s"));
         assertEquals(java.util.List.of("c"), full.socketParts().get("q"));
+        assertEquals(java.util.List.of("d"), full.whenEmpty().get("s"));
+        assertEquals("e 90.0 1.0", full.sectionPlaces().get("s").bone() + " " + full.sectionPlaces().get("s").yaw() + " " + full.sectionPlaces().get("s").scale());
         assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("clean")),
                 new BodyRigSpec.Look(4, ResourceLocation.fromNamespaceAndPath("a", "late"))), full.looks(), "a bare name is ours");
         assertTrue(BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(

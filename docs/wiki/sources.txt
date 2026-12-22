@@ -11,6 +11,7 @@ void_reclaimer:crystal_silicate  Grows, rarely, on asteroid rock, and glows; min
 void_reclaimer:data_core  Found in wrecks; the Salvage Tool takes it out whole.
 void_reclaimer:dense_core  Found at the heart of a big asteroid; mine down to it.
 void_reclaimer:dust  Let dust out of an open Create pipe end: ten dust stand as one still pool, and a pipe end takes it back in.
+void_reclaimer:dust_bucket  Use an empty bucket on a pool of dust, or on a Dust Tank or a Create Fluid Tank that holds some.
 void_reclaimer:engine_assembly  Found in wrecks.
 void_reclaimer:helm_top  The top half of a Helm: place the Helm and it comes with it.
 void_reclaimer:hydrogen_gas  Pour it into the world from a bucket, or let it out of an open Create pipe end; a bucket picks it up again.

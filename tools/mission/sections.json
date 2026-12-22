@@ -396,7 +396,6 @@
    "paths": [
     "@ship/",
     "@station/",
-    "@starship/",
     "@hull/",
     "@blueprint/",
     "@compat/create/",

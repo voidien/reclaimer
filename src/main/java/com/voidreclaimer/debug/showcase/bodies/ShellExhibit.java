@@ -74,7 +74,7 @@ final class ShellExhibit extends BodiesExhibit {
                 () -> new Cosmetics(Cosmetics.COPPER, 0xFF8040, Cosmetics.PLASMA).withTint(0xB8FFD0),
                 new Footprint(-10, -2, -10, 9, 8, 9), new Vec3(0.5, 0.0, 0.5), NORTH, false,
                 view(0, 3, -8, 10f),
-                List.of("Mech shell: size class Mech, scale 1.2.",
+                List.of("Mech shell: size class Mech, scale 1.0.",
                         "A walking frame: legs where there is gravity,",
                         "and 1.4 times a Drone's speed in space.",
                         "Hands for tools, more mounts, Mk II parts.",

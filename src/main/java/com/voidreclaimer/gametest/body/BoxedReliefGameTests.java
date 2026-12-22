@@ -54,10 +54,10 @@ public class BoxedReliefGameTests {
 
     /**
      * L32's probe of 2026-11-24, at every feet offset: a Mech held to the world's rock with its up 45 degrees off vertical, in a shaft of radius
-     * 0.8 cut along that up, is let go; its box and eyes are in the rock, and relief's looks, a second apart, move it. Then
+     * 0.75 cut along that up, is let go; its box and eyes are in the rock, and relief's looks, a second apart, move it. Then
      * forty quarter-block moves along the up (vanilla's move, as thrust gives) take it out, at least five blocks. Before, at 14 of the 64 offsets,
      * relief set it one block off in a pocket its upright box fits and cannot leave, and the moves took it 0.07 to 0.69 blocks.
-     * (The probe's Mech was 0.72 by 2.16 in a shaft of radius 0.9; at 0.6 by 1.8 it takes 0.8 for every offset to leave it in the rock.)
+     * (The probe's Mech was 0.72 by 2.16 in a shaft of radius 0.9; both are a sixth smaller here, as the Mech is since 2026-12-22.)
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMechLetGoInASlantedShaftIsFreedAtEveryOffset(GameTestHelper helper) {
@@ -76,7 +76,7 @@ public class BoxedReliefGameTests {
                         Vec3 feet = new Vec3(pos.getX() + i / 8.0, pos.getY() + j / 8.0, pos.getZ() + 0.5);
                         ServerPlayer player = mech(helper, feet);
                         try {
-                            Wedges.lay(level, rock.less(Wedges.shaft(feet, 45, 0.8, -1.0, Wedges.OPEN)), Blocks.STONE.defaultBlockState(), 3);
+                            Wedges.lay(level, rock.less(Wedges.shaft(feet, 45, 0.75, -1.0, Wedges.OPEN)), Blocks.STONE.defaultBlockState(), 3);
                             Holds.holdInWorld(player, Direction.UP, 0.08, up);
                             player.setPos(player.position());
                             Holds.release(player);
@@ -415,7 +415,7 @@ public class BoxedReliefGameTests {
     }
 
     /**
-     * A Mech buried in rock whose nearest clear spot, a block east, is a pocket whose only way out runs into a vessel's hull (a column of iron
+     * A Mech buried in rock whose nearest clear spot, a block east, is a pocket two blocks high whose only way out runs into a vessel's hull (a column of iron
      * assembled as a ship, against the rock's face) is not set down in that pocket: relief sweeps a spot's way out against the vessels near it
      * too, so it picks a spot the Mech can leave. Before, the sweep saw the world's blocks only, took the pocket, and the Mech was wedged between
      * the rock and the hull (known issue relief-when-boxed).
@@ -426,7 +426,7 @@ public class BoxedReliefGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck hull = HeldDecks.column(space, pos.east(2), 3);
-            Wedges.Shape rock = Wedges.rock(pos.offset(-3, -3, -3), pos.offset(1, 5, 3)).less(Wedges.slot(Vec3.atCenterOf(pos.east()), 0, 0, 0, 0, 2));
+            Wedges.Shape rock = Wedges.rock(pos.offset(-3, -3, -3), pos.offset(1, 5, 3)).less(Wedges.slot(Vec3.atCenterOf(pos.east()), 0, 0, 0, 0, 1));
             Wedges.lay(space, rock, Blocks.STONE.defaultBlockState(), 3);
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = mech(helper, Vec3.atBottomCenterOf(pos));

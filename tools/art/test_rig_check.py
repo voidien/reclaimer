@@ -46,6 +46,12 @@ class RigCheck(unittest.TestCase):
         self.assertTrue(any("missing bone 'neck'" in p for p in problems))
         self.assertIn('Add a bone named neck', fixes)
 
+    def test_a_hatch_and_a_place_need_their_bones(self):
+        spec = {**SPEC, 'when_empty': {'pack': ['wheel']}, 'section_places': {'pack': {'bone': 'back'}}}
+        problems, _ = rc.check(model(good_tree(), [animation('hover', 'chest')]), spec)
+        self.assertTrue(any("missing bone 'wheel'" in p for p in problems), problems)
+        self.assertTrue(any("missing bone 'back'" in p for p in problems), problems)
+
     def test_duplicate_names_are_reported(self):
         tree = good_tree()
         tree[0]['children'].append(group('chest', (0, 0, 0)))
