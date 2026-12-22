@@ -1,5 +1,6 @@
 package com.voidreclaimer.energy;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModAttachments;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
@@ -8,10 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Charging a body in use from a block with Forge Energy, once a second ({@link #LOOK_TICKS}): the Helm its pilot sits at
- * ({@code ship/HelmPower}). Server only.
+ * Charging a body from a block with Forge Energy, once a second ({@link #LOOK_TICKS}): the Helm its pilot sits at
+ * ({@code ship/HelmPower}), or the Charging Pad it stands on ({@code helper/ChargingPadBlockEntity}), which charges a parked body too.
+ * Server only.
  *
  * <p>The block makes up what sunlight does not give, to its own rate: it never adds to a sun as strong, and takes Forge Energy only for the
  * energy it gave. A body charges from one block at a time: the one that charged it last keeps it while it goes on giving.
@@ -90,9 +93,40 @@ public final class BodyCharge {
             return Given.NONE;
         }
         // Low power is lifted by the body's own tick, at the restart share, as sunlight's charge is.
-        Energy.update(body, new EnergyData(Math.min(energy.capacity(), energy.energy() + given.energy()), energy.capacity(), energy.lowPower()), false);
+        Energy.update(body, after(energy, given), false);
         body.setData(ModAttachments.BODY_CHARGE, new Now(given.energy(), from.immutable(), now));
         return given;
+    }
+
+    /** Whether {@code body} has room for a whole energy or more: what a block with no power says it can't give. A full body in the sun is only a little short. */
+    public static boolean wants(LivingEntity body) {
+        EnergyData energy = body.getData(ModAttachments.ENERGY);
+        return body.isAlive() && energy.capacity() - energy.energy() >= 1f && !(body instanceof ServerPlayer player && Energy.isExempt(player));
+    }
+
+    /** As {@link #give}, for a parked body with nobody in it: it takes no sunlight, and has no tick of its own to lift its low power. */
+    public static Given giveParked(LivingEntity body, BlockPos from, double perSecond, double fePerEnergy, int stored) {
+        long now = body.level().getGameTime();
+        if (!body.isAlive() || !body.getData(ModAttachments.BODY_CHARGE).open(from, now)) {
+            return Given.NONE;
+        }
+        EnergyData energy = body.getData(ModAttachments.ENERGY);
+        Given given = share(perSecond, 0.0, energy.capacity() - energy.energy(), fePerEnergy, stored);
+        if (given.energy() <= 0f) {
+            return Given.NONE;
+        }
+        body.setData(ModAttachments.ENERGY, restarted(after(energy, given), Config.ENERGY_RESTART_FRACTION.get()));
+        body.setData(ModAttachments.BODY_CHARGE, new Now(given.energy(), from.immutable(), now));
+        return given;
+    }
+
+    private static EnergyData after(EnergyData energy, Given given) {
+        return new EnergyData(Math.min(energy.capacity(), energy.energy() + given.energy()), energy.capacity(), energy.lowPower());
+    }
+
+    /** {@code energy} out of low power once it holds {@code share} of its capacity, as a body in use comes out of it. */
+    static EnergyData restarted(EnergyData energy, double share) {
+        return energy.lowPower() && energy.energy() >= energy.capacity() * share ? new EnergyData(energy.energy(), energy.capacity(), false) : energy;
     }
 
     /** Ends a charge its block no longer gives (got up, out of power, full), so the mark goes with it: each player tick. */

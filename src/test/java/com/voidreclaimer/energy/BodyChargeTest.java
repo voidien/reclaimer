@@ -55,4 +55,11 @@ class BodyChargeTest {
         assertTrue(now.over(999L), "a charge from the future was kept");
         assertFalse(Now.NONE.over(5_000L), "no charge has nothing to end");
     }
+
+    @Test
+    void aParkedBodyComesOutOfLowPowerAtTheRestartShareAndNotBefore() {
+        assertTrue(BodyCharge.restarted(new EnergyData(4.9f, 100f, true), 0.05).lowPower());
+        assertEquals(new EnergyData(5f, 100f, false), BodyCharge.restarted(new EnergyData(5f, 100f, true), 0.05));
+        assertFalse(BodyCharge.restarted(new EnergyData(1f, 100f, false), 0.05).lowPower(), "a charge put a body into low power");
+    }
 }

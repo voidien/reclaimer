@@ -149,6 +149,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_PAD_RANGE;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue PAD_BODY_CHARGE;
+    public static final ModConfigSpec.DoubleValue PAD_BODY_FE;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_BELOW;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_FULL;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_RANGE;
@@ -723,6 +725,9 @@ public final class Config {
         HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
         HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
         HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 6000, 1, 100_000_000);
+        PAD_BODY_CHARGE = BUILDER.comment("Energy per second a Charging Pad with power gives a body standing on it, a player's or a parked one. It makes up what sunlight does not give, to this rate, and never adds to a sun as strong. 0: a pad charges only drones.")
+                .defineInRange("padBodyCharge", 6.0, 0.0, 1000.0);
+        PAD_BODY_FE = BUILDER.comment("Forge Energy a Charging Pad uses for each unit of energy it gives a body. 0: it charges bodies for free.").defineInRange("padBodyFePerEnergy", 10.0, 0.0, 1_000_000.0);
         HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
         HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
         HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);

@@ -369,6 +369,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## charging-pad: Charging Pad (void_reclaimer:charging_pad)
 - clearJob(id: string): Takes the drone's job away
+- getBodiesCharging() -> number: How many bodies standing on it it charged at its last look, about a...
 - getDrones() -> list: The drones in reach of the pad, the nearest first, each a table
 - getDronesCharging() -> number: How many drones it charged at its last look, about a second ago
 - getEnergy() -> number: Forge Energy in the buffer

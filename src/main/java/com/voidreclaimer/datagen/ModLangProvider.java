@@ -2007,6 +2007,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
         add("goggles.void_reclaimer.charging_pad.short", "Too little power to charge every drone in reach");
+        add("goggles.void_reclaimer.charging_pad.body", "Charging the body on it");
+        add("goggles.void_reclaimer.charging_pad.body_short", "No power to charge the body on it");
         add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
@@ -2595,6 +2597,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.charging_pad.text_4", "It also charges a body: stand on it, or leave a parked body there");
         add("void_reclaimer.ponder.solar_tracker.header", "Turning Shafts by Sunlight");
         add("void_reclaimer.ponder.solar_tracker.text_1", "The Solar Tracker is the first rotation in space: with sunlight above it, it turns at 16 RPM");
         add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
@@ -3537,7 +3540,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
-        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
+        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it. Lit aboard, it keeps a vessel loaded.");
