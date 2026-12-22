@@ -218,6 +218,9 @@ public final class StorageRefusalGameTests {
                 label(level, pos.north(), new ItemStack(Items.IRON_INGOT), false);
                 container(level, pos.east(), Blocks.BARREL, new ItemStack(Items.IRON_INGOT), false);
                 fabricator.output().insertItem(0, new ItemStack(Items.IRON_INGOT, 3), false);
+                for (int tick = 1; tick < 8; tick++) {
+                    helper.runAfterDelay(tick, () -> helper.assertTrue(fabricator.keptOut().why() != StorageRefusal.FULL, "the iron's full barrel was said of the gold"));
+                }
                 helper.runAfterDelay(8, () -> {
                     says(helper, fabricator, "no_place", "Gold Ingot", "left Gold Ingot: no container takes it");
                     fabricator.output().setStackInSlot(2, ItemStack.EMPTY);
