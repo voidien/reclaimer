@@ -64,6 +64,19 @@ public final class MovingParts {
         return stopped;
     }
 
+    /** Whether a bearing, piston or pulley at one of {@code places} is moving blocks now, whose own cells are empty until it stops. */
+    public static boolean anyRunning(ServerLevel level, Collection<BlockPos> places) {
+        for (BlockPos place : places) {
+            BlockEntity machine = level.isLoaded(place) ? level.getBlockEntity(place) : null;
+            if (machine instanceof MechanicalBearingBlockEntity bearing && bearing.isRunning()
+                    || machine instanceof ClockworkBearingBlockEntity clock && clock.isRunning()
+                    || machine instanceof LinearActuatorBlockEntity actuator && actuator.running) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */
     private static boolean stop(@Nullable BlockEntity machine) {
         if (machine instanceof MechanicalBearingBlockEntity bearing && bearing.isRunning()) {
