@@ -124,6 +124,7 @@ public record JumpCheck(String player, String asked, @Nullable String vessel, bo
             case OTHER_DIMENSION -> "the place is in this level: " + yes(facts.sameLevel());
             case TOO_FAR -> String.format(Locale.ROOT, "%.0f blocks off, the range is %.0f", facts.distance(), facts.range());
             case HOLDING -> "holding or held by a clamp or a tug: " + yes(facts.holding());
+            case TIED -> "a joint aboard ends on the world or on a hull not loaded: " + yes(facts.tied());
             case IN_PULL -> "the vessel is in a black hole's pull: " + yes(facts.inPull());
             case TARGET_IN_PULL -> "the place is in a black hole's pull: " + yes(facts.targetInPull());
             case NOT_CHARGED -> "the drives hold " + facts.stored() + " FE, a jump costs " + cost(facts.cost());

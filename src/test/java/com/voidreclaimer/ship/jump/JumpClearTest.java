@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,17 @@ class JumpClearTest {
         Vec3 first = spots.get(1);
         assertEquals(8.0, first.length(), 1.0e-9);
         assertTrue(Math.abs(first.x) == 8.0 || Math.abs(first.y) == 8.0 || Math.abs(first.z) == 8.0, "the first try is along an axis: " + first);
+    }
+
+    @Test
+    void theFarEndIsHeldAsFarAsTheChainReachesAndNoFurtherThanTheMost() {
+        Vec3 middle = new Vec3(100, 0, -40);
+        AABB small = new AABB(95, -5, -45, 105, 5, -35);
+        assertEquals(3, JumpClear.chunksRound(small, middle, 8.0, 3, 8), "a small vessel keeps the config's own");
+        assertEquals(5, JumpClear.chunksRound(small.minmax(new AABB(150, 0, -40, 156, 1, -39)), middle, 8.0, 3, 8), "56 blocks one way and 8 of margin: 4 chunks and one");
+        assertEquals(5, JumpClear.chunksRound(small.minmax(new AABB(100, 0, -96, 101, 1, -90)), middle, 8.0, 3, 8), "and as much the other way along z");
+        assertEquals(8, JumpClear.chunksRound(small.minmax(new AABB(900, 0, -40, 901, 1, -39)), middle, 8.0, 3, 8), "never past the most");
+        assertEquals(2, JumpClear.chunksRound(small, middle, 8.0, 0, 8), "nor less than it needs, whatever the config");
     }
 
     @Test

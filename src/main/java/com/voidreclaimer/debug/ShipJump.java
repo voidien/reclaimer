@@ -1,6 +1,7 @@
 package com.voidreclaimer.debug;
 
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -39,13 +40,18 @@ public final class ShipJump {
         Vec3 from = new Vec3(at.x(), at.y(), at.z());
         Vec3 before = speed(handle);
         if (ship.getLevel() instanceof ServerLevel level) {
-            Jumps.holdFarEnd(level, to);
+            JoinedHulls chain = JoinedHulls.of(level, ship);
+            Jumps.holdFarEnd(level, to, Jumps.farChunks(chain));
             BlockPos chunk = BlockPos.containing(to);
             level.getChunk(chunk.getX() >> 4, chunk.getZ() >> 4);
-            var box = ship.boundingBox();
-            GForceMeter.carried(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            for (var hull : chain.hulls()) {
+                var box = hull.boundingBox();
+                GForceMeter.carried(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            }
+            chain.move(level, to.subtract(from));
+        } else {
+            handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         }
-        handle.teleport(new Vector3d(to.x, to.y, to.z), new Quaterniond(pose.orientation()));
         return new Result(from, to, before, speed(handle));
     }
 

@@ -528,6 +528,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
+        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring or connector ties this vessel to something that can't come along");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
         add("message.void_reclaimer.jump.not_charged", "Jump refused: the drives aboard hold too little charge");
@@ -3099,6 +3100,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.reason.other_dimension", "another dimension");
         add("screen.void_reclaimer.jump_list.reason.too_far", "out of range");
         add("screen.void_reclaimer.jump_list.reason.holding", "held or holding");
+        add("screen.void_reclaimer.jump_list.reason.tied", "tied to something fixed");
         add("screen.void_reclaimer.jump_list.reason.in_pull", "this vessel is in a pull");
         add("screen.void_reclaimer.jump_list.reason.target_in_pull", "in a black hole's pull");
         add("screen.void_reclaimer.jump_list.reason.not_charged", "too little charge");
