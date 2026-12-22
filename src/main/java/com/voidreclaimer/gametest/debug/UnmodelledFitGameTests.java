@@ -97,6 +97,10 @@ public final class UnmodelledFitGameTests {
                     List<String> again = TestCommands.run(as(player), command);
                     helper.assertTrue(again.get(again.size() - 1).startsWith("Fitted " + first + " on "),
                             "after done next did not start again from " + first + ": " + again);
+                    UnmodelledFit.Picks other = new UnmodelledFit.Picks("test picks", List.of(VoidReclaimer.id("dust_sensor")));
+                    List<String> fresh = UnmodelledFit.next(player, other);
+                    helper.assertTrue(fresh.get(fresh.size() - 1).startsWith("Fitted dust_sensor on "),
+                            "next over other picks did not start from their first: " + fresh);
                     helper.succeed();
                     return;
                 }
