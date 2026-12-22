@@ -18,7 +18,8 @@ import net.minecraft.world.entity.LivingEntity;
  * Server only.
  *
  * <p>The block makes up what sunlight does not give, to its own rate: it never adds to a sun as strong, and takes Forge Energy only for the
- * energy it gave. A body charges from one block at a time: the one that charged it last keeps it while it goes on giving.
+ * energy it gave. A body charges from one block at a time: the one that charged it last keeps it while it goes on giving. One whose power
+ * ran short of its charge gives way to a block that gives more, so an empty pad's trickle does not hold a body off the full pad beside it.
  */
 public final class BodyCharge {
     /** Ticks between a block's looks at its body: a second. A charge not given again by then is over. */
@@ -26,9 +27,13 @@ public final class BodyCharge {
 
     private BodyCharge() {}
 
-    /** What one look gave: {@code energy} to the body, for {@code fe} of the block's Forge Energy. */
-    public record Given(float energy, int fe) {
+    /** What one look gave: {@code energy} to the body, for {@code fe} of the block's Forge Energy; {@code cut} when that was all it could pay for. */
+    public record Given(float energy, int fe, boolean cut) {
         public static final Given NONE = new Given(0f, 0);
+
+        Given(float energy, int fe) {
+            this(energy, fe, false);
+        }
     }
 
     /**
@@ -38,10 +43,19 @@ public final class BodyCharge {
      * @param perSecond the energy its block gave at the last look, a second's worth; 0 for none
      * @param from      the block, in its own coordinates (a ship's plot aboard one)
      * @param at        the game time of that look
+     * @param cut       whether the block's power ran short of the charge at that look
      */
-    public record Now(float perSecond, @Nullable BlockPos from, long at) {
+    public record Now(float perSecond, @Nullable BlockPos from, long at, boolean cut) {
         public static final Now NONE = new Now(0f, null, 0L);
         public static final StreamCodec<ByteBuf, Now> STREAM_CODEC = ByteBufCodecs.FLOAT.map(rate -> new Now(rate, null, 0L), Now::perSecond);
+
+        Now(float perSecond, @Nullable BlockPos from, long at) {
+            this(perSecond, from, at, false);
+        }
+
+        static Now of(Given given, BlockPos from, long at) {
+            return new Now(given.energy(), from.immutable(), at, given.cut());
+        }
 
         public boolean charging() {
             return perSecond > 0f;
@@ -52,9 +66,9 @@ public final class BodyCharge {
             return charging() && (now < at || now - at > LOOK_TICKS);
         }
 
-        /** Whether {@code block} may charge the body at {@code now}: nothing else does. */
-        boolean open(BlockPos block, long now) {
-            return !charging() || over(now) || Objects.equals(from, block);
+        /** Whether {@code block}, which would give {@code energy}, may charge the body at {@code now}: nothing else does, or what does is short of power and gave less. */
+        boolean open(BlockPos block, long now, float energy) {
+            return !charging() || over(now) || Objects.equals(from, block) || cut && energy > perSecond;
         }
     }
 
@@ -75,7 +89,7 @@ public final class BodyCharge {
         if (fe <= stored) {
             return new Given((float) wanted, fe);
         }
-        return stored <= 0 ? Given.NONE : new Given((float) (stored / fePerEnergy), stored);
+        return stored <= 0 ? Given.NONE : new Given((float) (stored / fePerEnergy), stored, true);
     }
 
     /**
@@ -85,17 +99,17 @@ public final class BodyCharge {
      */
     public static Given give(ServerPlayer body, BlockPos from, double perSecond, double fePerEnergy, int stored) {
         long now = body.level().getGameTime();
-        if (Energy.isExempt(body) || !body.isAlive() || !body.getData(ModAttachments.BODY_CHARGE).open(from, now)) {
+        if (Energy.isExempt(body) || !body.isAlive()) {
             return Given.NONE;
         }
         EnergyData energy = body.getData(ModAttachments.ENERGY);
         Given given = share(perSecond, EnergyTicker.sunPerSecond(body), energy.capacity() - energy.energy(), fePerEnergy, stored);
-        if (given.energy() <= 0f) {
+        if (given.energy() <= 0f || !body.getData(ModAttachments.BODY_CHARGE).open(from, now, given.energy())) {
             return Given.NONE;
         }
         // Low power is lifted by the body's own tick, at the restart share, as sunlight's charge is.
         Energy.update(body, after(energy, given), false);
-        body.setData(ModAttachments.BODY_CHARGE, new Now(given.energy(), from.immutable(), now));
+        body.setData(ModAttachments.BODY_CHARGE, Now.of(given, from, now));
         return given;
     }
 
@@ -108,16 +122,16 @@ public final class BodyCharge {
     /** As {@link #give}, for a parked body with nobody in it: it takes no sunlight, and has no tick of its own to lift its low power. */
     public static Given giveParked(LivingEntity body, BlockPos from, double perSecond, double fePerEnergy, int stored) {
         long now = body.level().getGameTime();
-        if (!body.isAlive() || !body.getData(ModAttachments.BODY_CHARGE).open(from, now)) {
+        if (!body.isAlive()) {
             return Given.NONE;
         }
         EnergyData energy = parked(body);
         Given given = share(perSecond, 0.0, energy.capacity() - energy.energy(), fePerEnergy, stored);
-        if (given.energy() <= 0f) {
+        if (given.energy() <= 0f || !body.getData(ModAttachments.BODY_CHARGE).open(from, now, given.energy())) {
             return Given.NONE;
         }
         body.setData(ModAttachments.ENERGY, restarted(after(energy, given), Config.ENERGY_RESTART_FRACTION.get()));
-        body.setData(ModAttachments.BODY_CHARGE, new Now(given.energy(), from.immutable(), now));
+        body.setData(ModAttachments.BODY_CHARGE, Now.of(given, from, now));
         return given;
     }
 
