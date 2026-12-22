@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
  * world, and the up and feet `debug held` gave. Its box, leaning 39 degrees off the face that held it, rests in a slot one block wide.
  */
 class HeldJamTest {
-    private static final double WIDTH = 0.72;
-    private static final double HEIGHT = 2.16;
+    private static final double WIDTH = 0.6;
+    private static final double HEIGHT = 1.8;
     private static final Vec3 UP = new Vec3(-0.537, 0.775, 0.332).normalize();
     private static final Vec3 FEET = new Vec3(1745.748, -305.458, -3721.626);
     /** y, z, and the blocks from x 1742 to 1747: '#' rock, '.' nothing. */

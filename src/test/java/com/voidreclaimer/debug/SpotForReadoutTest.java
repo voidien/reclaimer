@@ -10,8 +10,8 @@ class SpotForReadoutTest {
 
     @Test
     void aSpotThatFitsGivesItsPlaceSideAndDistance() {
-        assertEquals("  void_reclaimer:mech (scale 1.20, 0.72 x 2.16): 10, 80, 9, north, 1.0 blocks off",
-                SpotForReadout.line("void_reclaimer:mech", 1.2, 0.72f, 2.16f, ORIGIN, ORIGIN.north(), true));
+        assertEquals("  void_reclaimer:mech (scale 1.00, 0.60 x 1.80): 10, 80, 9, north, 1.0 blocks off",
+                SpotForReadout.line("void_reclaimer:mech", 1.0, 0.6f, 1.8f, ORIGIN, ORIGIN.north(), true));
     }
 
     @Test

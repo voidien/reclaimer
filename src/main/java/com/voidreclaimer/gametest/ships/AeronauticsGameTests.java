@@ -1472,9 +1472,9 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * A Mech getting up from a Helm in a closed nook on a ship, one block wide and three tall, has no room on the base (2.16 tall from 1.25 up)
+     * A Mech getting up from a Helm in a closed nook on a ship, one block wide and three tall, has no room on the base (1.8 tall from 1.25 up)
      * nor beside the chair: it is set down a block up, its eyes clear of the roof, and relief leaves it in the cockpit on a near look and a wide
-     * one. Set down on the base's top, its eyes were in the roof, a vessel's block, and relief moved it out through the hull (the review of
+     * one. Set down on the base's top, the eyes of the Mech of then (2.16 tall) were in the roof, a vessel's block, and relief moved it out through the hull (the review of
      * relief-when-boxed's fixes, 2026-12-03).
      */
     @GameTest(template = "empty", timeoutTicks = 200)

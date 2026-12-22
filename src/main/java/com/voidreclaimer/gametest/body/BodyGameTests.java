@@ -203,6 +203,7 @@ public final class BodyGameTests {
     public static void mechTorsoSwitchesTheLayout(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
         try {
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "not a Drone's size to begin with");
             TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
             put(player, 0, new ItemStack(ModItems.MECH_TORSO.get()));
             helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.TIER_TOO_HIGH, "mech torso on a Mk I core");
@@ -226,7 +227,7 @@ public final class BodyGameTests {
             helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
             helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
             helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
-            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.2) < 1e-6, "scale not applied");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.0) < 1e-6, "scale not applied");
             helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
             helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
 

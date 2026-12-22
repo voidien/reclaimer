@@ -49,7 +49,8 @@ public final class BuiltinBodies {
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
             DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
-            MECH_SIZE, new SizeClass(1.2, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
+            // As tall as a player (the owner, 2026-12-22): a box 0.6 by 1.8, so it walks through a doorway two blocks high.
+            MECH_SIZE, new SizeClass(1.0, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             SHIP_SIZE, new SizeClass(3.0, 2, 3.0).inOrbit().parking(),
             // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
