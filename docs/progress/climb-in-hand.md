@@ -6,7 +6,7 @@
 - Words: the six shell tooltips, the separation key's name ("Dock, Separate or Rejoin Body") and the Codex's body page tell of the climb and of Y. No hint, goggles line, Ponder scene or crosshair prompt spoke of docking by click.
 - CC is as it was: no function docks by click, and none is added.
 - Tests: `DockingGameTests.aRightClickClimbsIntoAParkedBodyAndTheKeyDocks` (was the click that docked), `UsePressTest`; `ColossusDockGameTests`, `LinkLedgerGameTests` and `CargoCrateGameTests` follow the click's new meaning.
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: 7 of 7 faults caught.
 - LOOK_RESULT
 
 ## Decisions pending (for the owner)
