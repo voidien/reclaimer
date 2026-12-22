@@ -71,7 +71,7 @@ function rig(src, tier) {
     section_places: { pack: { ...at("pack", [0, 11.8, 5.8], 1, 180), ...(tier === 2 && { look: "_mk2" }) } },   // the clean pack on the clean body
     mounts,
     layers: { tool_arms: { module_work: "swing_tool_arms" } },
-    poses: { idle: "idle", idle_long: "idle_long", thrust: "thrust", brake: "brake", low_power: "low_power", back: "back", strafe_left: "strafe_left", strafe_right: "strafe_right", walk: "walk", run: "run" },
+    poses: { idle: "idle", idle_long: "idle_long", thrust: "thrust", brake: "brake", low_power: "low_power", back: "back", strafe_left: "strafe_left", strafe_right: "strafe_right", walk: "walk", run: "run", seated: "seated" },
   };
 }
 module.exports.APART = APART;

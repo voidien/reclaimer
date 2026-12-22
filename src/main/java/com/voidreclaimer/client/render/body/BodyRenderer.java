@@ -590,7 +590,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (!isReRender && frame != null) {
             // Where the rig's origin stands above the feet, in the world's blocks: the body's scale and the rig's come after.
             double drop = BodyLook.seatDrop(getCurrentEntity() instanceof LivingEntity sitter && BodyAnimatable.inUplinkSeat(sitter),
-                    frame.spec() != null && frame.spec().animation(BodyLook.SEATED) != null);
+                    frame.spec() != null && frame.spec().animation(BodyLook.SEATED) != null, getCurrentEntity().getScale());
             poseStack.translate(0.0, frame.drawn().originHeight(getCurrentEntity().getBbHeight(), getCurrentEntity().getScale()) - drop, 0.0);
         }
         super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);

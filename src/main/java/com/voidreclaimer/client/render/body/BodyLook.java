@@ -141,12 +141,16 @@ public final class BodyLook {
      */
     public static final String SEATED = "seated";
 
+    /** Where a rider is held, in blocks over its feet at scale 1: {@code Player.DEFAULT_VEHICLE_ATTACHMENT}. A Helm's seat holds it 0.6 over its block's floor. */
+    private static final double RIDER_HIPS = 0.6;
+
     /**
      * How far down a sitting body is drawn, in blocks. An Uplink Seat's sitter ({@code onSeatTop}) has its feet on the seat's block, where a body
-     * that can't sit stands; one that can sits in it, from the floor of the seat's block, as it does in a Helm's chair, whose rider is there already.
+     * that can't sit stands; one that can sits in it, as high as it does in a Helm's chair, so one pose fits both: a rider's hips, 0.6 of a block
+     * up at scale 1, stay at one height whatever its {@code scale} (vanilla's attachment for vehicles), so a smaller body's feet hang higher.
      */
-    public static double seatDrop(boolean onSeatTop, boolean canSit) {
-        return onSeatTop && canSit ? 1.0 : 0.0;
+    public static double seatDrop(boolean onSeatTop, boolean canSit, double scale) {
+        return onSeatTop && canSit ? 1.0 - RIDER_HIPS * (1.0 - scale) : 0.0;
     }
 
     /** Pose key of the tool animation, played while the player swings. */
