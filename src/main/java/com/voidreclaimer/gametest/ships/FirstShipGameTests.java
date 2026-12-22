@@ -51,12 +51,12 @@ public final class FirstShipGameTests {
     /** How many blocks the schematic holds; the Helm's top grows with its chair and is no block to print. */
     private static final int BLOCKS = 112;
     /** Its outside lights: a lamp in the nose and one over each engine, two strips a side by the nose, three along each wing tip. */
-    private static final int LIGHTS = 13;
+    private static final int LIGHTS = 14;
     /** What {@link #lights} says once all of them shine. */
     private static final String ALL_LIT = LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime";
     /** The least it flies north in 80 ticks from rest, in blocks. */
     private static final double FLOWN = 4.0;
-    /** The most ticks more a flight waits for them: the panels fill every thruster's and light's own store at once. */
+    /** The most ticks more a flight waits for them: a wired plate fills one light's store before it serves the next, so a badly wired one shines late or never. */
     private static final int LIGHT_TICKS = 400;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
