@@ -5,7 +5,7 @@
 - Chosen from four designs graded side by side near, far and as an icon: a dish mast, four phased panels, a stack of hoops, an umbrella dish (row n1222y-q-relay-design).
 - The spec is `tools/art/models/specs/block/_relay.js`. `runData` was not run: the block state and the item model only name `block/relay` and `block/relay_lit`, whose names did not change, so it should write nothing.
 - Tests: `RelayModelTest` (the mast stays in its own column; dark and lit are the same shape), each seen to fail with `tools/fault.py`; `test_models.js` seen to fail on the old files; `fastTest`.
-- Not seen in a client: drawn only by the kit's own renderer from the exported files, from the front, back and side, at game distance and as an icon.
+- Not seen in a client (nor in the hand or in an item frame, where it stands taller than before): drawn only by the kit's own renderer from the exported files, from the front, back and side, at game distance and as an icon.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
