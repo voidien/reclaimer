@@ -4,6 +4,7 @@ import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
