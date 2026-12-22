@@ -33,10 +33,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ModuleWearGameTests {
     private ModuleWearGameTests() {}
 
-    /** A survival Ship body in deep space: Mk I thrusters and storage pods on every mount that takes one. */
-    private static ServerPlayer shipBody(GameTestHelper helper, double x) {
+    /**
+     * A survival Colossus in deep space: Mk I thrusters and storage pods on every mount that takes one. Its sections are crafted ones, so
+     * their repair has a price; the test pack's big bodies have iron blocks.
+     */
+    private static ServerPlayer colossusBody(GameTestHelper helper, double x) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, 80, 0.5);
-        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+        Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
         return player;
     }
 
@@ -58,11 +61,11 @@ public final class ModuleWearGameTests {
      */
     @GameTest(template = "empty")
     public static void aModuleWornBelowHalfLosesEffect(GameTestHelper helper) {
-        ServerPlayer player = shipBody(helper, 528_000);
+        ServerPlayer player = colossusBody(helper, 528_000);
         try {
             BodyData body = Bodies.data(player);
             List<BodyData.Mount> thrusters = thrusters(body);
-            helper.assertTrue(thrusters.size() >= 2, "the Ship has " + thrusters.size() + " thrusters, too few to tell one worn from all");
+            helper.assertTrue(thrusters.size() >= 2, "the Colossus has " + thrusters.size() + " thrusters, too few to tell one worn from all");
             BodyData.Mount mount = thrusters.get(0);
             double own = Parts.module(body.module(mount)).thruster().get().thrust();
             double whole = Bodies.stats(player).flight().thrust();
@@ -97,13 +100,13 @@ public final class ModuleWearGameTests {
     /** A section's repair mends the modules on it, at their cost too, and only those: a module on another section stays worn. */
     @GameTest(template = "empty")
     public static void aRepairMendsTheModulesOnTheSection(GameTestHelper helper) {
-        ServerPlayer player = shipBody(helper, 529_000);
+        ServerPlayer player = colossusBody(helper, 529_000);
         try {
             BodyData body = Bodies.data(player);
             List<BodyData.Mount> thrusters = thrusters(body);
             BodyData.Mount mount = thrusters.get(0);
             BodyData.Mount elsewhere = thrusters.stream().filter(other -> !other.socket().equals(mount.socket())).findFirst().orElse(null);
-            helper.assertTrue(elsewhere != null, "every thruster of the Ship is on one section");
+            helper.assertTrue(elsewhere != null, "every thruster of the Colossus is on one section");
             Bodies.store(player, withModule(withModule(body, mount, 0.5f), elsewhere, 0.5f));
             helper.assertTrue(Wear.lowest(Bodies.data(player), mount.socket()) == 0.5f, "a worn module did not count in its section's condition");
 
@@ -145,7 +148,7 @@ public final class ModuleWearGameTests {
     /** A Repair Arm takes a section whose only wear is a module on it as worn, and mends the module. */
     @GameTest(template = "empty")
     public static void aRepairArmFindsAModuleWornOnASoundSection(GameTestHelper helper) {
-        ServerPlayer player = shipBody(helper, 530_000);
+        ServerPlayer player = colossusBody(helper, 530_000);
         try {
             player.setData(ModAttachments.DUST, DustData.of(5000, 5000, 5000, 5000));
             BodyData.Mount mount = thrusters(Bodies.data(player)).get(0);

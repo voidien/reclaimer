@@ -201,6 +201,8 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
 | `getRotation()` | how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }` |
 | `getSupplies()` | `{ fuel, fuelCapacity, energy, energyCapacity }` across the ship's thrusters |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the Helm's own buffer, and its size (config `ship.helmFeBuffer`, 1,000): it charges the pilot's body, and flying uses none of it |
+| `getPilotCharge()` | the energy a second the Helm gave its pilot's body at its last look, about a second ago; 0 while it charges no one (nobody sits, no power, a full body, or a sun as strong) |
 | `getVelocity()` | the ship's speed along the Helm's axes, blocks per second: `{ surge, sway, heave, speed }`; an idle Helm (no pilot, script or parking hold) reads it too, and a parked vessel at rest reads 0 |
 | `getSpeedCap()` | the Helm's top speed, blocks per second, the config `ship.helmSpeedCap` (100 by default): the keys, a script's axes and the Helm's holds stop adding speed there. 0 on no ship |
 | `getAcceleration()` | the most the thrusters can speed the vessel up one way, blocks per second squared (their strongest push over the vessel's mass, as the pilot's black hole row reads it, worked out when asked, so an idle Helm tells it too); 0 on no ship or when the mass is not known |
@@ -473,10 +475,10 @@ Whether the bay is formed, and why not; what it does with the vessel inside, and
 
 | Function | Returns |
 |---|---|
-| `getStatus()` | a table: `formed` (boolean; it stays as it was while part of the frame is not loaded), `status`: `formed`, `open` (a gap in the frame, or no box round the bay), `too_small`, `too_big`, `unloaded` (part of the frame is not loaded: a formed bay keeps holding its vessel and keeps one it let go let go, but does no work until it sees its whole frame again) or `on_ship` (in the plot of a vessel removed, which lingers a while: nothing to form on; a bay built aboard a vessel forms, its box read through the vessel's pose), and once formed `holding` (the one vessel wholly inside the box, held still until its pilot or Helm script thrusts or its repairs are done; aboard a ship, held to that ship as it flies), `working` (holding it and repairing it), `short` (holding it with work left the bay can't pay for), `crowded` (two or more vessels inside: none is held), `let_go` (the one inside was let go, and is held again only after it leaves the box and comes back) or `done` (the one inside was repaired and let go, the same way); `minSide` and `maxSide` (blocks a side, counting the frame); with a box, `size` (`x`, `y`, `z`) and its corners `min` and `max`; with a gap or a cell not loaded, `at` (`x`, `y`, `z`); holding, `vessel` (its name, `""` for an unnamed one); short, `lack`: what the work wants, `{dust = kind}` (dust in a Dust Tank beside the bay), `{item = id}` (a block in the storage beside it or on its Storage Link Cable) or `{energy = FE}` (the Forge Energy one block costs); holding a vessel the bay keeps a copy of, `copy`: `blocks` (how many it keeps), `savedAt` (the game time it was taken) and `owed` (whether blocks that broke off are still to be marked as ghosts, at the next hold or when this work is done) |
+| `getStatus()` | a table: `formed` (boolean; it stays as it was while part of the frame is not loaded), `status`: `formed`, `open` (a gap in the frame, or no box round the bay), `too_small`, `too_big`, `unloaded` (part of the frame is not loaded: a formed bay keeps holding its vessel and keeps one it let go let go, but does no work until it sees its whole frame again) or `on_ship` (in the plot of a vessel removed, which lingers a while: nothing to form on; a bay built aboard a vessel forms, its box read through the vessel's pose), and once formed `holding` (the one vessel wholly inside the box, held still until its pilot or Helm script thrusts, its repairs are done or somebody presses Let go on its screen; aboard a ship, held to that ship as it flies), `working` (holding it and repairing it), `short` (holding it with work left the bay can't pay for), `crowded` (two or more vessels inside: none is held), `let_go` (the one inside was let go, and is held again only after it leaves the box and comes back) or `done` (the one inside was repaired and let go, the same way); `minSide` and `maxSide` (blocks a side, counting the frame); with a box, `size` (`x`, `y`, `z`) and its corners `min` and `max`; with a gap or a cell not loaded, `at` (`x`, `y`, `z`); holding, `vessel` (its name, `""` for an unnamed one); short, `lack`: what the work wants, `{dust = kind}` (dust in a Dust Tank beside the bay), `{item = id}` (a block in the storage beside it or on its Storage Link Cable) or `{energy = FE}` (the Forge Energy one block costs); holding a vessel the bay keeps a copy of, `copy`: `blocks` (how many it keeps), `savedAt` (the game time it was taken) and `owed` (whether blocks that broke off are still to be marked as ghosts, at the next hold or when this work is done) |
 | `getWork()` | a table, always: `fe` (Forge Energy stored), `feMax` (the most it stores), `fePerBlock` (what one block's work costs, for its size) and `blocksPerSecond` (its pace, 8); holding a vessel, `vessel` (its name, `""` for an unnamed one), what is left (its worn blocks looked through at most a second ago), `ghosts` (to put back; not one whose block would land outside the box or in a block of the world there, nor one it can't reach from the hull through ghosts it can put back, which the bay leaves) and `cracks` (worn blocks to mend), what it did since it took hold, `putBack` and `mended` (stages: a failing block is three), and `eta` (the seconds the rest takes at its pace, once paid for); short, `lack` as in `getStatus()` |
 | `getNeeds()` | everything the rest of the work on the held vessel wants against what is to hand now, or `nil` when the bay holds none: `vessel` (its name, `""` for an unnamed one); `items` (by item id) and `dust` (by dust kind), each `{need, have, short}`; `energy` `{need, have, short}` in Forge Energy (`need` is `fePerBlock` for every step left; it is fed as the bay works, so a bay short of it still starts); the counts `ghosts` (to put back), `unloaded` (of them, in a place not loaded now: their items are in the bill), `notFromItems` (ghosts Create can't place from items, never put back), `cracks`, `stages` (a failing block is three) and `steps` (ghosts and stages, one block's work each); and `enough` (true when nothing is short). `getStatus()`'s `lack` names only the first thing short; this is the whole bill, as `/void_reclaimer debug bay bill` reads it |
-| `start()` | takes hold again of the one vessel wholly inside that was let go (by `stop()`, its pilot's thrust or its repairs done) and has not left yet, counting its work afresh; returns the status as `getStatus()` has it, or `pilot_thrusting` while its pilot (or, with nobody seated, a Helm script) thrusts: then it stays let go, for the hold would let it go again at once; or `too_fast` while it moves faster than `repairBay.captureSpeed` (7 blocks a second unless changed), when it stays let go too. Two or more inside, nothing inside, or a bay that is not formed: it does nothing and returns the status |
+| `start()` | takes hold again of the one vessel wholly inside that was let go (by `stop()`, Let go on its screen, its pilot's thrust or its repairs done) and has not left yet, counting its work afresh; returns the status as `getStatus()` has it, or `pilot_thrusting` while its pilot (or, with nobody seated, a Helm script) thrusts: then it stays let go, for the hold would let it go again at once; or `too_fast` while it moves faster than `repairBay.captureSpeed` (7 blocks a second unless changed), when it stays let go too. Two or more inside, nothing inside, or a bay that is not formed: it does nothing and returns the status |
 | `stop()` | lets the held vessel go: it is not held again until it leaves the box and comes back, or `start()`; returns the status |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the bay (see "Events" at the top) |
 
@@ -496,6 +498,7 @@ Read-only: a link needs a player to take it.
 | `getRange()` | how far the seat reaches now, in blocks |
 | `isOccupied()` | whether a player is linked from this seat |
 | `getOccupant()` | that player's name, or `""` |
+| `getFacing()` | the way it faces, as a side's name (`north`, `east`, `south`, `west`); aboard a vessel, in the vessel's own frame |
 | `isShielded()` | whether it has an Ion Shield Upgrade |
 
 ## Relay (`RelayPeripheral`)
@@ -759,14 +762,15 @@ Events, after `listen()`:
 | `vr_probe_fired` | the target's `x`, `y` and `z`; the payload as `{name, count}` | it fires. A shot that was stopped or `refused` sends nothing |
 
 ## Charging Pad (`ChargingPadPeripheral`)
-A pad does nothing but run, and it pays only for the drones it charges. A computer next to it also lists the helper drones in its reach and gives them jobs, as a player does with sneak-use on the drone's item (CC track, item 8). A drone in reach is any drone within `getRange()` blocks of the pad, charged or not; a job's links follow the same rules a player's do: a ferry's source and destination must be blocks with an item inventory, a miner's mine point must be asteroid rock, and a link in a chunk that is not loaded is refused as nothing there (a drone never loads a chunk). A pad gives jobs only to the drones of the player who placed it, and to drones with no owner (the owner's answer of 2026-11-14, "a per-owner rule"); a pad placed by a machine (a deployer), or before pads had owners, has none and directs only drones with none: break it and place it again.
+A pad does nothing but run, and it pays only for the drones it charges and the bodies standing on it. A computer next to it also lists the helper drones in its reach and gives them jobs, as a player does with sneak-use on the drone's item (CC track, item 8). A drone in reach is any drone within `getRange()` blocks of the pad, charged or not; a job's links follow the same rules a player's do: a ferry's source and destination must be blocks with an item inventory, a miner's mine point must be asteroid rock, and a link in a chunk that is not loaded is refused as nothing there (a drone never loads a chunk). A pad gives jobs only to the drones of the player who placed it, and to drones with no owner (the owner's answer of 2026-11-14, "a per-owner rule"); a pad placed by a machine (a deployer), or before pads had owners, has none and directs only drones with none: break it and place it again.
 
 | Function | Returns |
 |---|---|
 | `getDronesCharging()` | how many drones it charged at its last look, about a second ago |
-| `getRange()` | how far it reaches, in blocks |
+| `getBodiesCharging()` | how many bodies standing on it it charged at its last look, about a second ago: players' and parked ones |
+| `getRange()` | how far it reaches for drones, in blocks |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
-| `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges |
+| `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges; a body costs by the energy it takes (config `helper.padBodyFePerEnergy`, 10) |
 | `getWatchSignal()` | the redstone strength the pad gives now, on every side, 0 to 15: what a watch drone at it sees (the watch drone, PR 3, 2026-11-19): 5 while weather forms, 10 under its warning, 15 while it is here or rocks are on course (and for 10 s after the last); 0 when all is calm or no drone watches from it. It falls within 2 s of the drone stopping |
 | `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect`, `repair`, `watch` or `none`), `complete` (it has what it needs to work), `carrying`, `fluid` (the id of the fluid aboard a ferry, as saved, so one from a missing mod still names itself; nil when it carries none) and `fluidAmount` (its mB, 0 for none), `yours` (this pad may give it a job), and the links it has as `source`, `destination`, `mine`, `collect`, `repair` (its pad) and `watch` (its pad), each a table of `x`, `y`, `z`. A repair drone with no work its pad's storage can pay for also has `wants`, what the nearest work lacks: `{item = "void_reclaimer:hull_plating"}` or `{dust = "void_reclaimer:metallic"}` (the first kind short, by id) |
 | `setFerry(id, sx, sy, sz, dx, dy, dz)` | sets the drone to take from the inventory at the first position to the one at the second, or fluid from one tank to another (a Dust Tank's dust is one); it errors with the reason when it cannot |
@@ -990,6 +994,24 @@ local net = cable.getNetwork()
 print(net.cables .. " cables, " .. #net.storage .. " containers, " .. #net.readers .. " Fabricators")
 for _, box in ipairs(net.storage) do
   print(box.block, box.dx, box.dy, box.dz, box.slots .. " slots")
+end
+```
+
+## Storage Label (`StorageLabelPeripheral`)
+A plate on a container with a filter slot, plain or marked as an overflow. A computer reads any label. It sets and clears plain items only: a Create filter in the slot (a List, Attribute or Package Filter) is a real item, which a hand puts in and takes out. The label steers no sorting yet.
+
+| Function | Returns |
+|---|---|
+| `getFilter()` | `nil` for a blank label, or `{ name, displayName, filterItem }`: the item's id, its name as shown, and whether it is a real Create filter |
+| `setFilter(item)` | shows the plain item with this id, such as `"minecraft:iron_ingot"`; true when it is set, false (nothing changes) while the slot holds a real filter. An error for an unknown item and for a filter item |
+| `clearFilter()` | blanks the label; false (nothing changes) while the slot holds a real filter |
+| `isOverflow()` | whether the label is marked as an overflow |
+| `setOverflow(overflow)` | marks it (true) or takes the mark off (false), as a wrench does; the filter stays |
+
+```lua
+local label = peripheral.wrap("top")
+if not label.setFilter("minecraft:iron_ingot") then
+  print("A real filter is in the way: " .. label.getFilter().displayName)
 end
 ```
 

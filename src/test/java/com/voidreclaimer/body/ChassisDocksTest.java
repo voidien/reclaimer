@@ -21,25 +21,27 @@ import org.junit.jupiter.api.Test;
 class ChassisDocksTest {
     @Test
     void theMechTakesTheDroneAndTheBigBodiesTakeTheMech() {
-        Map<ResourceKey<Chassis>, List<ResourceKey<Chassis>>> pairs = Map.of(
-                BuiltinBodies.DRONE, List.of(),
-                BuiltinBodies.MECH, List.of(BuiltinBodies.DRONE),
-                BuiltinBodies.SHIP, List.of(BuiltinBodies.MECH),
-                BuiltinBodies.SHUTTLE, List.of(BuiltinBodies.MECH),
-                BuiltinBodies.TITAN, List.of(BuiltinBodies.MECH));
-        pairs.forEach((key, docks) -> assertEquals(docks, BuiltinBodies.CHASSIS.get(key).docks(), key.location().toString()));
-        Chassis ship = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP);
-        assertTrue(ship.takes(BuiltinBodies.MECH));
-        assertFalse(ship.takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Frigate");
+        Map<Chassis, List<ResourceKey<Chassis>>> pairs = Map.of(
+                BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE), List.of(),
+                BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH), List.of(BuiltinBodies.DRONE),
+                TestBigBodies.FREIGHTER.chassis, List.of(BuiltinBodies.MECH),
+                TestBigBodies.SKIFF.chassis, List.of(BuiltinBodies.MECH),
+                TestBigBodies.LEVIATHAN.chassis, List.of(BuiltinBodies.MECH),
+                BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS), List.of(BuiltinBodies.MECH));
+        pairs.forEach((chassis, docks) -> assertEquals(docks, chassis.docks(), chassis.sizeClass().location().toString()));
+        Chassis freighter = TestBigBodies.FREIGHTER.chassis;
+        assertTrue(freighter.takes(BuiltinBodies.MECH));
+        assertFalse(freighter.takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a freighter");
+        assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.COLOSSUS).takes(BuiltinBodies.DRONE), "a Drone docks into a Mech, not straight into a Colossus");
         assertFalse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE).takes(BuiltinBodies.DRONE), "nothing docks into a Drone");
     }
 
     @Test
     void thePairsRoundTripAndAFileWithoutThemTakesNone() {
-        Chassis ship = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP);
-        var json = Chassis.CODEC.encodeStart(JsonOps.INSTANCE, ship).getOrThrow().getAsJsonObject();
+        Chassis freighter = TestBigBodies.FREIGHTER.chassis;
+        var json = Chassis.CODEC.encodeStart(JsonOps.INSTANCE, freighter).getOrThrow().getAsJsonObject();
         assertEquals("void_reclaimer:mech", json.getAsJsonArray("docks").get(0).getAsString());
-        assertEquals(ship.docks(), parse(json.toString()).docks());
+        assertEquals(freighter.docks(), parse(json.toString()).docks());
 
         var drone = Chassis.CODEC.encodeStart(JsonOps.INSTANCE, BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE)).getOrThrow().getAsJsonObject();
         assertFalse(drone.has("docks"), "no docks key for a chassis that takes none, so existing files stay as they are");

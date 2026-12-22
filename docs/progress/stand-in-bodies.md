@@ -1,0 +1,9 @@
+## 2026-12-22: The test pack has its own big flying bodies (body overhaul, step 2: `stand-in-bodies`)
+- The Ship (the Frigate), the Shuttle and the Titan leave the mod in later steps, but about 125 tests use one as "a big body", and an addon or datapack can still make such a body. The GameTest pack now has one of each kind: `skiff` (a copy of the Shuttle), `freighter` (the Frigate) and `leviathan` (the Titan, with one core and no halves), each with the size, boxes, joints, mounts and numbers of the body it copies. Nothing is removed and no test has moved yet.
+- `tools/stand_in_bodies.py` writes the six files, from one fixed commit, so it works after the three are gone; `--check` says whether a file is what it writes.
+- `TestBodies.of(helper, key)` gives a GameTest a whole body and fails the test for one that does not exist: `Bodies.preset` quietly gives a Drone for a chassis it does not know, so a moved test could have passed on a Drone. `TestBigBodies` reads the same files for a unit test, with no game.
+- `Bodies.basic(chassis, full)` builds a pack's body with the sensors and tools too, as `preset(key, full)` does for a built-in one.
+- Each field that no built-in body may be left to use has a GameTest: `cockpit` and `mirror` in the layout a client is sent, `trim` with the tag `#void_reclaimer:modules/trim` (the pack puts a gold nugget in it), `parks_aboard` on a floor of world blocks.
+- Tests: `StandInBodyGameTests` (6), `StandInBodiesTest` (2). Seen to fail: all eight, with two unit faults and one group of six (`tools/fault.py`): no cockpit and no mirror in what a client is sent, trim on any body, any big body parks, an unknown body built as a Drone, another storage factor.
+- Not seen in a client: test data and helpers only, nothing a player sees.
+- Known issues: none.

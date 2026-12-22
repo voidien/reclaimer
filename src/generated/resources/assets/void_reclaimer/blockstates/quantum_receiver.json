@@ -1,16 +1,14 @@
 {
   "variants": {
     "axis=x": {
-      "model": "void_reclaimer:block/quantum_receiver",
-      "x": 90,
+      "model": "void_reclaimer:block/quantum_receiver_whole",
       "y": 90
     },
     "axis=y": {
-      "model": "void_reclaimer:block/quantum_receiver"
+      "model": "void_reclaimer:block/quantum_receiver_upright_whole"
     },
     "axis=z": {
-      "model": "void_reclaimer:block/quantum_receiver",
-      "x": 90
+      "model": "void_reclaimer:block/quantum_receiver_whole"
     }
   }
 }

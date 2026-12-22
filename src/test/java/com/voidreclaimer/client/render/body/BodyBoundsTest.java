@@ -55,6 +55,16 @@ class BodyBoundsTest {
         assertEquals(3f, box[3], 1e-4f);
     }
 
+    /** A model may leave out a face nobody sees: GeckoLib keeps an empty place for it. */
+    @Test
+    void aFaceLeftOutIsPassedOver() {
+        GeoCube whole = cube(Vec3.ZERO, Vec3.ZERO);
+        GeoCube bare = new GeoCube(new GeoQuad[] {null, whole.quads()[0], null}, Vec3.ZERO, Vec3.ZERO, new Vec3(2, 2, 2), 0.0, false);
+        float[] box = box(bone("bare", bare));
+        assertEquals(-1f, box[0], 1e-4f);
+        assertEquals(1f, box[4], 1e-4f);
+    }
+
     @Test
     void anEffectIsNotPartOfTheBody() {
         float[] box = box(bone("flamed", cube(Vec3.ZERO, Vec3.ZERO)), bone("fx_flame", cube(new Vec3(160, 0, 0), new Vec3(0, Math.PI, 0))));

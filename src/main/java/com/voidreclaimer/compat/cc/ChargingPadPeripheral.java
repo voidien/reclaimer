@@ -35,6 +35,12 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         return pad.dronesCharging();
     }
 
+    /** How many bodies standing on it it charged at its last look, about a second ago: players' and parked ones. */
+    @LuaFunction(mainThread = true)
+    public final int getBodiesCharging(ChargingPadBlockEntity pad) {
+        return pad.bodiesCharging();
+    }
+
     /** How far it reaches, in blocks. */
     @LuaFunction(mainThread = true)
     public final double getRange(ChargingPadBlockEntity pad) {

@@ -127,6 +127,7 @@ public final class StarshipGameTests {
             give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
             Replicator.checkMilestones(player);
             helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.STARSHIP), "Starship with all four plates and no Expansion");
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.FIRST_STRUCTURE));
             player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
             Replicator.checkMilestones(player);
             helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "Expansion with 200 of one kind gathered");
