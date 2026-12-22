@@ -5,7 +5,7 @@
 - Old-save code of other things is not touched (a Replicator job's single result, the goggles, the Mass Driver): the brief is the bodies'.
 - Tests: new `BodyGameTests.aBodyWhoseChassisIsGoneStillLoads`. `SectionCareGameTests.aBlueprintReadsARenamedPartUnderItsNewName` makes two old names of its own, since the mod has none; `AliasTargetsTest` holds its pattern with a written alias for the same reason. `BodyDockedTest.aBodySavedWithNothingDockedReadsSo` replaces the one of the older format.
 - Test deleted, about the old saves themselves: `BodyGameTests.preSectionBodiesMigrate`.
-- Run: `compileJava`, `compileTestJava` and `fastTest` on this branch; `runData` on it changed nothing. Both GameTest suites whole, once, on the top of the stack (`gone-body-starter`, with every branch below in it): main 2,768 passed, aero 371 passed. The restart tests ran there too: that branch's note has them.
+- Run: `compileJava`, `compileTestJava` and `fastTest` on this branch; `runData` on it changed nothing. Both GameTest suites whole, once, on the top of the stack (`gone-body-starter`, with every branch below in it): main 2,768 passed, aero 371 passed. Not run yet: the restart tests, on any branch of the stack (`gone-body-starter`'s note lists them).
 - Seen to fail: the login no longer fitting the body to its layout and unread sections dropped (`aBodyWhoseChassisIsGoneStillLoads`), the registry's aliases not followed (`aBlueprintReadsARenamedPartUnderItsNewName`), an alias to an item that is not there (`AliasTargetsTest`), a docked body not read (`BodyDockedTest`).
 - Not seen in a client: nothing a player sees changed.
 - Left: nothing.

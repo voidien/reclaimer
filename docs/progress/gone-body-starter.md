@@ -9,10 +9,10 @@
 - `BodySnapshot.fitted` and the login no longer fit such a body to the Drone's layout, which is what took it apart.
 - Tests: new `GoneBodyGameTests` (6); `aBodyWhoseChassisIsGoneStillLoads` moved there from `BodyGameTests` and now asks that the player can fly and that every piece and module is in the parked body and nowhere else.
 - Run: `compileJava`, `compileTestJava`, `fastTest`; `runData` (five lines of `en_us.json`). Both GameTest suites whole: main 2,768 passed, aero 371 passed.
-@RESTART@
+- Not run yet: the restart tests, for this branch and the four below it: `tools/restart-batch.sh main`, and the crash pairs `aDockAndAnUndockOutliveACrash`, `aWokenShellOutlivesACrash`, `aLandedShellOutlivesACrash`, `aShellLostWithAnUnreadableHome`, `aLinkOutlivesACrash`, `aScrappedShellStaysAWreckAfterACrash`, `aMainBodyWreckOutlivesACrash` and `aHopFromADroneOutlivesACrash`. The undock's code changed here (`Docks.beyond`, and the question after it), so the first pair matters most.
 - Seen to fail: the login fitting such a body to the Drone's layout, unread sections dropped, nothing done for the player, a snapshot fitting it, the wake not asking, a link and a hop let through, a login in a gone shell taken for one in the main body, the docked body left in its gone frame, the undock not asking, the far rows copied instead of moved, no chat line. 12 of 12 caught.
 - Not seen in a client: the four chat lines and the refusal's words, read only in the tests and the language file.
-- Not tested: the line for a body with nothing in it, a starter Drone that can't be read (it would take the game's own Drone Hull away), and a crash between the leaving and the save (the undock's own order, which `aDockAndAnUndockOutliveACrash` holds).
+- Not tested: the line for a body with nothing in it, a starter Drone that can't be read (it would take the game's own Drone Hull away), and a crash between the leaving and the save (it uses the undock's order of saving, which `aDockAndAnUndockOutliveACrash` is for).
 - Left: nothing.
 - Known issues: none closed, none new.
 
