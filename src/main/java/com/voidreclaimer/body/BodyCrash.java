@@ -138,7 +138,7 @@ public final class BodyCrash {
     }
 
     /**
-     * The weakest first, and only what this hit can break: a Ship that clips a station takes the glass, and leaves the frame. Nothing where
+     * The weakest first, and only what this hit can break: a big body that clips a station takes the glass, and leaves the frame. Nothing where
      * its player may not build ({@link MayBuild}).
      */
     private static void breakBlocks(ServerPlayer player, Vec3 lost, double speed, double safe) {

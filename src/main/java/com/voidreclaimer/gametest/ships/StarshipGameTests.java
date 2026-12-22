@@ -19,14 +19,12 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Phase 10: the Starship milestone (one item from each nebula chain) and the Ship section recipes it unlocks. */
+/** Phase 10: the Starship milestone (one item from each nebula chain) and the Colossus recipes it unlocks. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StarshipGameTests {
     private StarshipGameTests() {}
 
-    private static final ResourceLocation SHIP_KEEL = VoidReclaimer.id("replicator/ship_keel");
-    private static final ResourceLocation SHIP_CORE_KIT = VoidReclaimer.id("replicator/ship_core_kit");
     private static final ResourceLocation COLOSSUS_TORSO = VoidReclaimer.id("replicator/colossus_torso");
     private static final ResourceLocation COLOSSUS_KIT = VoidReclaimer.id("replicator/colossus_core_kit");
 
@@ -71,14 +69,12 @@ public final class StarshipGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipRecipesWaitForTheStarshipMilestone(GameTestHelper helper) {
+    public static void colossusRecipesWaitForTheStarshipMilestone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_020.5, 80, 0.5);
         try {
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
             Replicator.checkMilestones(player);
             player.setData(ModAttachments.DUST, DustData.of(1000, 1000, 1000, 1000));
-            helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.LOCKED, "keel unlocked before the milestone");
-            helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.LOCKED, "core kit unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, COLOSSUS_TORSO) == ReplicatorLogic.QueueResult.LOCKED, "colossus torso unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, COLOSSUS_KIT) == ReplicatorLogic.QueueResult.LOCKED, "colossus kit unlocked before the milestone");
 
@@ -87,14 +83,6 @@ public final class StarshipGameTests {
             give(player, ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get());
             give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
             Replicator.checkMilestones(player);
-            // The sections take components (a keel 8 plates and a power cell, the kit the sum of its three).
-            give(player, ModMaterials.PLATE.get(), 8);
-            give(player, ModMaterials.POWER_CELL.get(), 1);
-            helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.QUEUED, "keel still locked");
-            give(player, ModMaterials.PLATE.get(), 10);
-            give(player, ModMaterials.POWER_CELL.get(), 1);
-            give(player, ModMaterials.CIRCUIT.get(), 3);
-            helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.QUEUED, "core kit still locked");
             // The Colossus's torso takes 6 plates and a cell, its kit 10 plates, a cell and 2 circuits (the sum of the torso, the pelvis and the head).
             give(player, ModMaterials.PLATE.get(), 6);
             give(player, ModMaterials.POWER_CELL.get(), 1);

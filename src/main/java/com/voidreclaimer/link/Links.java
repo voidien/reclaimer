@@ -133,7 +133,7 @@ public final class Links {
         CORE_TOO_WEAK,
         /**
          * One body docks into one frame for now: the frame holds a docked body already (one that can't be read too), or this body does. The
-         * save holds chains (a Drone in a Mech in a Frigate); docking them is not built yet.
+         * save holds chains (a Drone in a Mech in a Colossus); docking them is not built yet.
          */
         ONE_DOCK,
         /** An addon said no ({@link ShellLinkEvent.Pre}, {@code BodyDockEvent}). */

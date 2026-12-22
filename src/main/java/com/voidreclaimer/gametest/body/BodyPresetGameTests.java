@@ -49,11 +49,6 @@ public final class BodyPresetGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipPresetIsComplete(GameTestHelper helper) {
-        check(helper, BuiltinBodies.SHIP, 89_040.5, false);
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 60)
     public static void colossusPresetIsComplete(GameTestHelper helper) {
         check(helper, BuiltinBodies.COLOSSUS, 89_180.5, false);
         check(helper, BuiltinBodies.COLOSSUS, 89_190.5, true);
@@ -155,12 +150,12 @@ public final class BodyPresetGameTests {
         helper.succeed();
     }
 
-    /** A section can't be above the core's tier: Ship sections (3) need a Core Mk III. */
+    /** A section can't be above the core's tier: the Colossus's pieces (3) need a Core Mk III. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipSectionsNeedTheirCores(GameTestHelper helper) {
+    public static void colossusPiecesNeedTheirCore(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_100.5, 80, 0.5);
         try {
-            check(helper, player, BuiltinBodies.SHIP, "wing_port", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SHIP_WING.get()),
+            check(helper, player, BuiltinBodies.COLOSSUS, "head", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.COLOSSUS_HEAD.get()),
                     com.voidreclaimer.registry.ModItems.CORE_MK2.get(), com.voidreclaimer.registry.ModItems.CORE_MK3.get());
             helper.succeed();
         } finally {
@@ -303,7 +298,7 @@ public final class BodyPresetGameTests {
         helper.assertTrue(listed.subList(0, 4).equals(java.util.List.of("dust_sensor", "ore_prospector", "wreck_finder", "relic_scanner")),
                 "the first sensors in turn are " + listed.subList(0, 4));
         int most = 0;
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.COLOSSUS)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
             java.util.List<String> fitted = Bodies.preset(key, true).modules().entrySet().stream()
                     .filter(entry -> entry.getKey().kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR)
                     .map(entry -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()).getPath()).toList();
@@ -322,7 +317,7 @@ public final class BodyPresetGameTests {
         java.util.Set<String> expected = java.util.Set.of("dust_sensor", "mechanical_drill", "matter_harvester", "salvage_tool",
                 "nanite_swarm", "core_mk2", "core_mk3", "storage_mk1", "storage_mk2");
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.COLOSSUS)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
             BodyData preset = Bodies.preset(key, true);
             helper.assertTrue(BodyRules.normalize(preset, BuiltinBodies.CHASSIS.get(key)).returned().isEmpty(),
                     key.location() + " full preset has parts that don't fit");

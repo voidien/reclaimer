@@ -1083,7 +1083,7 @@ def promote_model(row, args):
 
 
 def whole_model_scale(data, like):
-    """The scale that makes the whole .bbmodel as long (on its longest side) as one of our models, e.g. body/ship,
+    """The scale that makes the whole .bbmodel as long (on its longest side) as one of our models, e.g. body/mech,
     so that every part cut out of it with --from-group keeps the same proportions."""
     import bbgeo
     path = os.path.join(REPO, 'src/main/resources/assets/void_reclaimer/geo/%s.geo.json' % like)
@@ -1198,13 +1198,13 @@ def main(argv=None):
     p.add_argument('--no-fit', action='store_true', help="model promote: keep RD's size and position")
     p.add_argument('--source', help='model promote: the .bbmodel to use instead of the staged one')
     p.add_argument('--from-group', action='append', metavar='RD_GROUP',
-                   help='model promote: use only this RD group (and what is inside it), e.g. to cut a Ship section '
+                   help='model promote: use only this RD group (and what is inside it), e.g. to cut one part '
                         'out of a whole-ship model; repeatable')
     p.add_argument('--scale', type=float,
                    help='model promote: a fixed scale instead of fitting, e.g. the same for every part of one ship')
     p.add_argument('--scale-like', metavar='FOLDER/MODEL',
                    help='model promote: scale so the WHOLE source model is as long as this model of ours '
-                        '(e.g. body/ship); every part cut from it then shares one scale')
+                        '(e.g. body/mech); every part cut from it then shares one scale')
     p.add_argument('--promote-as', metavar='entity/NAME',
                    help='convert --source into a standalone GeckoLib model with its animations (entity/NAME or '
                         'block/NAME), keeping RD\'s group names as bones')

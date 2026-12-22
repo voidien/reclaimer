@@ -1,4 +1,4 @@
-// Utility, for a Frigate and up. Turns a big body faster: a heavy flywheel lying in a tipping ring between two pedestals.
+// Utility, for a Colossus. Turns a big body faster: a heavy flywheel lying in a tipping ring between two pedestals.
 module.exports = {
   about: "a wide heavy steel flywheel lying in a brass ring that tips between two squat pedestals",
   tier: 3,

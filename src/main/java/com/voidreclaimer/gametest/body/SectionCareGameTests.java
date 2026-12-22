@@ -475,22 +475,22 @@ public final class SectionCareGameTests {
     }
 
     /**
-     * A part saved under an item's old name (the Drone Frame and Ship Frame, which {@code ModItems} aliases to the Drone Hull and the Ship
-     * Keel) is read through the real item registry under its current name, in a section and in a module, and written back under it, as
+     * A part saved under an item's old name (the Drone Frame and Mech Frame, which {@code ModItems} aliases to the Drone Hull and the Mech
+     * Torso) is read through the real item registry under its current name, in a section and in a module, and written back under it, as
      * the strict item codec did; an id no mod knows stays as saved. The unit test {@code BlueprintKeptIdsTest} uses a stand-in registry.
      */
     @GameTest(template = "empty")
     public static void aBlueprintReadsARenamedPartUnderItsNewName(GameTestHelper helper) {
         String json = """
                 {"core_socket": "hull", "sections": {"hull": "void_reclaimer:drone_frame", "gone_socket": "gone_mod:hull"},
-                 "modules": [{"mount": {"socket": "hull", "kind": "core", "index": 0}, "item": "ship_frame"}]}""";
+                 "modules": [{"mount": {"socket": "hull", "kind": "core", "index": 0}, "item": "mech_frame"}]}""";
         Blueprint design = Blueprint.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json)).getOrThrow();
         helper.assertTrue(ModItems.DRONE_HULL.getId().equals(design.sections().get("hull")), "the old Drone Frame read as " + design.sections().get("hull"));
-        helper.assertTrue(ModItems.SHIP_KEEL.getId().equals(design.modules().values().iterator().next()),
-                "the old Ship Frame read as " + design.modules().values());
+        helper.assertTrue(ModItems.MECH_TORSO.getId().equals(design.modules().values().iterator().next()),
+                "the old Mech Frame read as " + design.modules().values());
         helper.assertTrue(ResourceLocation.fromNamespaceAndPath("gone_mod", "hull").equals(design.sections().get("gone_socket")), "the gone part: " + design.sections());
         String written = Blueprint.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, design).getOrThrow().toString();
-        helper.assertTrue(written.contains("void_reclaimer:drone_hull") && written.contains("void_reclaimer:ship_keel") && !written.contains("frame"),
+        helper.assertTrue(written.contains("void_reclaimer:drone_hull") && written.contains("void_reclaimer:mech_torso") && !written.contains("frame"),
                 "written back: " + written);
         helper.succeed();
     }

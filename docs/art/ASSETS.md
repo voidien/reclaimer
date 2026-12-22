@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 35 | 5 | 0 | 30 | 0 | 0 | 0 |
+| Body sections | 21 | 5 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
@@ -94,9 +94,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
-| Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
-| Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
+| Body models (GeckoLib) | 77 | 0 | 0 | 33 | 5 | 0 | 39 |
+| Body animations | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
+| Body skins (GeckoLib) | 154 | 23 | 0 | 48 | 5 | 0 | 78 |
 | Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (35)
+### Body sections (21)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -203,20 +203,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mech_shin | `item/mech_shin.png` | 16x16 | no | art drop 1 (redo optional) | robot shin segment, andesite with a piston (item icon of a body part) |  |
 | mech_shin_mk2 | `item/mech_shin_mk2.png` | 16x16 | no | art drop 1 (redo optional) | heavier robot shin, brass armor and twin pistons (item icon of a body part) |  |
 | mech_foot | `item/mech_foot.png` | 16x16 | no | art drop 1 (redo optional) | flat robot foot with small thruster vents (item icon of a body part) |  |
-| ship_keel | `item/ship_keel.png` | 16x16 | no | art drop 1 (redo optional) | starship keel spine, long andesite beam with brass ribs (item icon of a body part) |  |
-| ship_bow | `item/ship_bow.png` | 16x16 | no | art drop 1 (redo optional) | pointed starship bow section, brass nose with a cyan window strip (item icon of a body part) |  |
-| ship_bridge | `item/ship_bridge.png` | 16x16 | no | art drop 1 (redo optional) | starship bridge module with a wide cyan glass canopy (item icon of a body part) |  |
-| ship_cargo_bay | `item/ship_cargo_bay.png` | 16x16 | no | art drop 1 (redo optional) | boxy starship cargo bay with large hatch doors (item icon of a body part) |  |
-| ship_dorsal_spine | `item/ship_dorsal_spine.png` | 16x16 | no | art drop 1 (redo optional) | starship dorsal spine with antennas and pipes (item icon of a body part) |  |
-| ship_engine_nacelle | `item/ship_engine_nacelle.png` | 16x16 | no | art drop 1 (redo optional) | starship engine nacelle, copper nozzle and blue glow (item icon of a body part) |  |
-| ship_engine_nacelle_mk2 | `item/ship_engine_nacelle_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger brass starship engine nacelle with twin nozzles (item icon of a body part) |  |
-| ship_hardpoint | `item/ship_hardpoint.png` | 16x16 | no | art drop 1 (redo optional) | starship hardpoint mount, square brass socket for tools (item icon of a body part) |  |
-| ship_hull_segment | `item/ship_hull_segment.png` | 16x16 | no | art drop 1 (redo optional) | starship hull segment, andesite plating panel (item icon of a body part) |  |
-| ship_hull_segment_mk2 | `item/ship_hull_segment_mk2.png` | 16x16 | no | art drop 1 (redo optional) | reinforced starship hull segment, brass plating panel (item icon of a body part) |  |
-| ship_rcs_cluster | `item/ship_rcs_cluster.png` | 16x16 | no | art drop 1 (redo optional) | cluster of four tiny maneuvering thruster nozzles (item icon of a body part) |  |
-| ship_sensor_mast | `item/ship_sensor_mast.png` | 16x16 | no | art drop 1 (redo optional) | tall thin sensor mast with a cyan beacon on top (item icon of a body part) |  |
-| ship_ventral_fin | `item/ship_ventral_fin.png` | 16x16 | no | art drop 1 (redo optional) | downward starship fin, andesite with brass edge (item icon of a body part) |  |
-| ship_wing | `item/ship_wing.png` | 16x16 | no | art drop 1 (redo optional) | short starship wing with copper heat fins (item icon of a body part) |  |
 | colossus_torso | `item/colossus_torso.png` | 16x16 | no | placeholder | huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_pelvis | `item/colossus_pelvis.png` | 16x16 | no | placeholder | huge robot hip block, rust-red plating with heavy brass joints (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_head | `item/colossus_head.png` | 16x16 | no | placeholder | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
@@ -526,16 +512,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | distant pale star alone, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (93)
+### Body models (GeckoLib) (77)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
 | drone (body) | `geo/body/drone.geo.json` | 64x64 tex | art drop 1 (redo optional) | complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath; boxy Minecraft-style model | root_body, hull, hull_casing, hull_frame, cog_internal, cap_sensor_dome, cap_rotor_fl, cap_rotor_fr, cap_rotor_bl, cap_rotor_br, cap_tool_claw, mount_core_1, mount_storage_1, mount_cosmetic_1, sensor_dome, rotor_front_left, rotor_front_right, rotor_back_left, rotor_back_right, tool_claw |
 | mech (body) | `geo/body/mech.geo.json` | 64x64 tex | art drop 1 (redo optional) | complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style; boxy Minecraft-style model | root_body, torso, torso_casing, torso_frame, cog_internal, head, pelvis, back, left_upper_arm, left_forearm, left_hand, right_upper_arm, right_forearm, right_hand, left_thigh, left_shin, left_foot, right_thigh, right_shin, right_foot, cap_head, cap_pelvis, cap_back, cap_left_upper_arm, cap_right_upper_arm, cap_left_thigh, cap_right_thigh, mount_core_1, mount_storage_1, mount_storage_2, mount_cosmetic_1, head__mount_sensor_1, head__mount_sensor_2, pelvis__mount_cosmetic_1, left_forearm__mount_tool_1, left_hand__mount_tool_1, left_shin__mount_thruster_1, left_foot__mount_thruster_1, right_forearm__mount_tool_1, right_hand__mount_tool_1, right_shin__mount_thruster_1, right_foot__mount_thruster_1, back__mount_thruster_1 |
-| ship (body) | `geo/body/ship.geo.json` | 128x128 tex | art drop 1 (redo optional) | complete small starship: keel spine, pointed bow, bridge canopy, engine nacelles, short wings, Create mod style; boxy Minecraft-style model | root_body, keel, keel_casing, keel_frame, cog_internal, bow, bridge, hull_1, hull_2, hull_3, hull_4, hull_5, hull_6, wing_port, wing_starboard, nacelle_1, nacelle_2, nacelle_3, nacelle_4, hardpoint_1, hardpoint_2, hardpoint_3, hardpoint_4, hardpoint_5, hardpoint_6, cargo_1, cargo_2, cargo_3, cargo_4, mast_port, mast_starboard, rcs_fore, rcs_aft, dorsal_spine, ventral_fin, cap_bow, cap_bridge, cap_hull_1, cap_hull_2, cap_hull_3, cap_hull_4, cap_hull_5, cap_hull_6, cap_wing_port, cap_wing_starboard, cap_nacelle_1, cap_nacelle_2, cap_nacelle_3, cap_nacelle_4, cap_hardpoint_1, cap_hardpoint_2, cap_hardpoint_3, cap_hardpoint_4, cap_hardpoint_5, cap_hardpoint_6, cap_cargo_1, cap_cargo_2, cap_cargo_3, cap_cargo_4, cap_mast_port, cap_mast_starboard, cap_rcs_fore, cap_rcs_aft, cap_dorsal_spine, cap_ventral_fin, mount_core_1, mount_cosmetic_1, mount_storage_1, bridge__mount_sensor_1, hull_1__mount_storage_1, hardpoint_1__mount_tool_1, hull_2__mount_storage_1, hardpoint_2__mount_tool_1, hull_3__mount_storage_1, hardpoint_3__mount_tool_1, hull_4__mount_storage_1, hardpoint_4__mount_tool_1, hull_5__mount_storage_1, hardpoint_5__mount_tool_1, hull_6__mount_storage_1, hardpoint_6__mount_tool_1, wing_port__mount_cosmetic_1, wing_starboard__mount_cosmetic_1, nacelle_1__mount_thruster_1, nacelle_1__mount_thruster_2, cargo_1__mount_storage_1, nacelle_2__mount_thruster_1, nacelle_2__mount_thruster_2, cargo_2__mount_storage_1, nacelle_3__mount_thruster_1, nacelle_3__mount_thruster_2, cargo_3__mount_storage_1, nacelle_4__mount_thruster_1, nacelle_4__mount_thruster_2, cargo_4__mount_storage_1, mast_port__mount_sensor_1, mast_starboard__mount_sensor_1, dorsal_spine__mount_cosmetic_1, ventral_fin__mount_cosmetic_1 |
 | drone (first person) | `geo/first_person/drone.geo.json` | 64x64 tex | art drop 1 (redo optional) | first-person view of the drone's arms/front: complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath; boxy Minecraft-style model | fp_root, hull_rim, tool_claw, claw_left, claw_right |
 | mech (first person) | `geo/first_person/mech.geo.json` | 64x64 tex | art drop 1 (redo optional) | first-person view of the mech's arms/front: complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style; boxy Minecraft-style model | fp_root, right_arm, right_hand, right_finger_front, right_finger_back, left_arm, left_hand, left_finger_front, left_finger_back |
-| ship (first person) | `geo/first_person/ship.geo.json` | 64x64 tex | art drop 1 (redo optional) | first-person view of the ship's arms/front: complete small starship: keel spine, pointed bow, bridge canopy, engine nacelles, short wings, Create mod style; boxy Minecraft-style model | fp_root, bridge_frame, bridge_glass |
 | drone_hull (section) | `geo/section/drone_hull.geo.json` | 64x64 tex | art drop 1 (redo optional) | small round drone hull: andesite casing, cyan eye light, cog detail; single body part, boxy Minecraft-style model | drone_hull, drone_hull_casing, drone_hull_frame, cog_internal, cap_sensor_dome, cap_rotor_fl, cap_rotor_fr, cap_rotor_bl, cap_rotor_br, cap_tool_claw, mount_core_1, mount_storage_1, mount_cosmetic_1 |
 | mech_foot (section) | `geo/section/mech_foot.geo.json` | 64x64 tex | art drop 1 (redo optional) | flat robot foot with small thruster vents; single body part, boxy Minecraft-style model | mech_foot, mech_foot_body, mech_foot_casing, mech_foot_frame, mount_thruster_1 |
 | mech_forearm (section) | `geo/section/mech_forearm.geo.json` | 64x64 tex | art drop 1 (redo optional) | robot forearm segment, andesite with a cog at the elbow; single body part, boxy Minecraft-style model | mech_forearm, mech_forearm_body, mech_forearm_casing, mech_forearm_frame, cap_hand |
@@ -551,20 +535,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rotor_arm (section) | `geo/section/rotor_arm.geo.json` | 64x64 tex | art drop 1 (redo optional) | thin andesite drone arm ending in a small spinning rotor; single body part, boxy Minecraft-style model | rotor_arm, rotor_arm_casing, rotor_arm_frame, rotor_spin, nozzle_flap_top, nozzle_flap_bottom, mount_thruster_1 |
 | rotor_arm_mk2 (section) | `geo/section/rotor_arm_mk2.geo.json` | 64x64 tex | art drop 1 (redo optional) | reinforced brass drone arm with a larger ducted rotor; single body part, boxy Minecraft-style model | rotor_arm_mk2, rotor_arm_mk2_casing, rotor_arm_mk2_frame, rotor_spin, nozzle_flap_top, nozzle_flap_bottom, mount_thruster_1 |
 | sensor_dome (section) | `geo/section/sensor_dome.geo.json` | 64x64 tex | art drop 1 (redo optional) | small glass sensor dome on an andesite base, cyan glow inside; single body part, boxy Minecraft-style model | sensor_dome, sensor_dome_casing, sensor_dome_frame, sensor_lens, mount_sensor_1 |
-| ship_bow (section) | `geo/section/ship_bow.geo.json` | 128x128 tex | art drop 1 (redo optional) | pointed starship bow section, brass nose with a cyan window strip; single body part, boxy Minecraft-style model | ship_bow, ship_bow_casing, ship_bow_frame |
-| ship_bridge (section) | `geo/section/ship_bridge.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship bridge module with a wide cyan glass canopy; single body part, boxy Minecraft-style model | ship_bridge, ship_bridge_casing, ship_bridge_frame, mount_sensor_1 |
-| ship_cargo_bay (section) | `geo/section/ship_cargo_bay.geo.json` | 128x128 tex | art drop 1 (redo optional) | boxy starship cargo bay with large hatch doors; single body part, boxy Minecraft-style model | ship_cargo_bay, ship_cargo_bay_casing, ship_cargo_bay_frame, mount_storage_1 |
-| ship_dorsal_spine (section) | `geo/section/ship_dorsal_spine.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship dorsal spine with antennas and pipes; single body part, boxy Minecraft-style model | ship_dorsal_spine, ship_dorsal_spine_casing, ship_dorsal_spine_frame, mount_cosmetic_1 |
-| ship_engine_nacelle (section) | `geo/section/ship_engine_nacelle.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship engine nacelle, copper nozzle and blue glow; single body part, boxy Minecraft-style model | ship_engine_nacelle, ship_engine_nacelle_casing, ship_engine_nacelle_frame, nacelle_flap_top, nacelle_flap_bottom, cog_nacelle, mount_thruster_1, mount_thruster_2 |
-| ship_engine_nacelle_mk2 (section) | `geo/section/ship_engine_nacelle_mk2.geo.json` | 128x128 tex | art drop 1 (redo optional) | larger brass starship engine nacelle with twin nozzles; single body part, boxy Minecraft-style model | ship_engine_nacelle_mk2, ship_engine_nacelle_mk2_casing, ship_engine_nacelle_mk2_frame, nacelle_flap_top, nacelle_flap_bottom, cog_nacelle, mount_thruster_1, mount_thruster_2 |
-| ship_hardpoint (section) | `geo/section/ship_hardpoint.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship hardpoint mount, square brass socket for tools; single body part, boxy Minecraft-style model | ship_hardpoint, ship_hardpoint_casing, ship_hardpoint_frame, hardpoint_jaw_left, hardpoint_jaw_right, mount_tool_1 |
-| ship_hull_segment (section) | `geo/section/ship_hull_segment.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship hull segment, andesite plating panel; single body part, boxy Minecraft-style model | ship_hull_segment, ship_hull_segment_casing, ship_hull_segment_frame, cap_hardpoint |
-| ship_hull_segment_mk2 (section) | `geo/section/ship_hull_segment_mk2.geo.json` | 128x128 tex | art drop 1 (redo optional) | reinforced starship hull segment, brass plating panel; single body part, boxy Minecraft-style model | ship_hull_segment_mk2, ship_hull_segment_mk2_casing, ship_hull_segment_mk2_frame, cap_hardpoint, mount_storage_1 |
-| ship_keel (section) | `geo/section/ship_keel.geo.json` | 128x128 tex | art drop 1 (redo optional) | starship keel spine, long andesite beam with brass ribs; single body part, boxy Minecraft-style model | ship_keel, ship_keel_casing, ship_keel_frame, cog_internal, cap_bow, cap_bridge, cap_hull_1, cap_hull_2, cap_hull_3, cap_hull_4, cap_hull_5, cap_hull_6, cap_wing_port, cap_wing_starboard, cap_nacelle_1, cap_nacelle_2, cap_nacelle_3, cap_nacelle_4, cap_cargo_1, cap_cargo_2, cap_cargo_3, cap_cargo_4, cap_mast_port, cap_mast_starboard, cap_rcs_fore, cap_rcs_aft, cap_dorsal_spine, cap_ventral_fin, mount_core_1, mount_cosmetic_1, mount_storage_1 |
-| ship_rcs_cluster (section) | `geo/section/ship_rcs_cluster.geo.json` | 128x128 tex | art drop 1 (redo optional) | cluster of four tiny maneuvering thruster nozzles; single body part, boxy Minecraft-style model | ship_rcs_cluster, ship_rcs_cluster_casing, ship_rcs_cluster_frame |
-| ship_sensor_mast (section) | `geo/section/ship_sensor_mast.geo.json` | 128x128 tex | art drop 1 (redo optional) | tall thin sensor mast with a cyan beacon on top; single body part, boxy Minecraft-style model | ship_sensor_mast, ship_sensor_mast_casing, ship_sensor_mast_frame, mast_dish, mount_sensor_1 |
-| ship_ventral_fin (section) | `geo/section/ship_ventral_fin.geo.json` | 128x128 tex | art drop 1 (redo optional) | downward starship fin, andesite with brass edge; single body part, boxy Minecraft-style model | ship_ventral_fin, ship_ventral_fin_casing, ship_ventral_fin_frame, mount_cosmetic_1 |
-| ship_wing (section) | `geo/section/ship_wing.geo.json` | 128x128 tex | art drop 1 (redo optional) | short starship wing with copper heat fins; single body part, boxy Minecraft-style model | ship_wing, ship_wing_casing, ship_wing_frame, wing_flap, mount_cosmetic_1 |
 | tool_claw (section) | `geo/section/tool_claw.geo.json` | 64x64 tex | art drop 1 (redo optional) | small mechanical claw with three copper fingers; single body part, boxy Minecraft-style model | tool_claw, tool_claw_casing, tool_claw_frame, claw_left, claw_right, mount_tool_1, mount_tool_2 |
 | afterburner (module) | `geo/module/afterburner.geo.json` | 64x64 tex | made in code (model kit) | short flared brass nozzle with an orange glow in its throat; single body part, boxy Minecraft-style model | afterburner, afterburner_mount |
 | ark_cell (module) | `geo/module/ark_cell.geo.json` | 64x64 tex | made in code (model kit) | heavy pale cylinder battery with a small green lamp, old and scuffed; single body part, boxy Minecraft-style model | ark_cell, ark_cell_mount |
@@ -624,7 +594,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | uplink_module (module) | `geo/module/uplink_module.geo.json` | 64x64 tex | made in code (model kit) | squat andesite box with a small brass dish on top and one cyan signal lamp; single body part, boxy Minecraft-style model | uplink_module, uplink_module_mount, uplink_module_dish |
 | wreck_finder (module) | `geo/module/wreck_finder.geo.json` | 64x64 tex | made in code (model kit) | small brass compass with an amber needle in a dark casing; single body part, boxy Minecraft-style model | wreck_finder, wreck_finder_mount, wreck_finder_case, wreck_finder_needle |
 
-### Body animations (16)
+### Body animations (11)
 
 | Animation (exact name) | File | Prompt |
 |---|---|---|
@@ -639,13 +609,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.mech.brake` | `animations/body/mech.animation.json` | mech: pitching back to brake |
 | `animation.void_reclaimer.mech.low_power` | `animations/body/mech.animation.json` | mech: drooping, cogs winding down |
 | `animation.void_reclaimer.mech.module_work` | `animations/body/mech.animation.json` | mech: tool arm working, cogs spinning |
-| `animation.void_reclaimer.ship.idle` | `animations/body/ship.animation.json` | ship: gentle hover bob, cogs turning slowly |
-| `animation.void_reclaimer.ship.thrust` | `animations/body/ship.animation.json` | ship: leaning into thrust, cogs spinning fast |
-| `animation.void_reclaimer.ship.brake` | `animations/body/ship.animation.json` | ship: pitching back to brake |
-| `animation.void_reclaimer.ship.low_power` | `animations/body/ship.animation.json` | ship: drooping, cogs winding down |
-| `animation.void_reclaimer.ship.module_work` | `animations/body/ship.animation.json` | ship: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (186)
+### Body skins (GeckoLib) (154)
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 

@@ -36,26 +36,6 @@ public final class BodyMigration {
                 put(sections, side + "_shin", ModItems.MECH_SHIN.get());
                 put(sections, side + "_foot", ModItems.MECH_FOOT.get());
             }
-        } else if (chassis.equals(BuiltinBodies.SHIP)) {
-            put(sections, "keel", ModItems.SHIP_KEEL.get());
-            put(sections, "bow", ModItems.SHIP_BOW.get());
-            put(sections, "bridge", ModItems.SHIP_BRIDGE.get());
-            for (int i = 1; i <= 6; i++) {
-                put(sections, "hull_" + i, ModItems.SHIP_HULL_SEGMENT.get());
-                put(sections, "hardpoint_" + i, ModItems.SHIP_HARDPOINT.get());
-            }
-            put(sections, "wing_port", ModItems.SHIP_WING.get());
-            put(sections, "wing_starboard", ModItems.SHIP_WING.get());
-            for (int i = 1; i <= 4; i++) {
-                put(sections, "nacelle_" + i, ModItems.SHIP_ENGINE_NACELLE.get());
-                put(sections, "cargo_" + i, ModItems.SHIP_CARGO_BAY.get());
-            }
-            put(sections, "mast_port", ModItems.SHIP_SENSOR_MAST.get());
-            put(sections, "mast_starboard", ModItems.SHIP_SENSOR_MAST.get());
-            put(sections, "rcs_fore", ModItems.SHIP_RCS_CLUSTER.get());
-            put(sections, "rcs_aft", ModItems.SHIP_RCS_CLUSTER.get());
-            put(sections, "dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get());
-            put(sections, "ventral_fin", ModItems.SHIP_VENTRAL_FIN.get());
         } else if (chassis.equals(BuiltinBodies.COLOSSUS)) {
             // The heavy pieces, with the Mech's limbs for the rest, and the back frame for the jetpack.
             put(sections, "torso", ModItems.COLOSSUS_TORSO.get());

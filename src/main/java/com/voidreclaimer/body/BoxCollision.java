@@ -161,7 +161,7 @@ public final class BoxCollision {
      * where its boxes are clear of the world's blocks (touching is clear), or empty if there is none. Nearest by distance, then the higher one
      * ({@link BodyHarm#wideOffsets}). The blocks are gathered once and each spot is tried against them, so a body in the open finds its spot in a few steps
      * and a body in rock pays for gathering the rock ({@link BodyBoxes.Blocks} keeps the blocks by cell and ends each try at the first block it is too
-     * deep in: a Ship among 79,000 blocks of stone took 16 seconds without it, 2026-11-24). Ships and other bodies are not asked, as {@link #overlap} does not: this is where the server's own check of
+     * deep in: a freighter among 79,000 blocks of stone took 16 seconds without it, 2026-11-24). Ships and other bodies are not asked, as {@link #overlap} does not: this is where the server's own check of
      * a body stuck in blocks (ServerFlightHandler.checkOverlap) sends it.
      */
     public static Optional<Vec3> nearestClear(Player player) {

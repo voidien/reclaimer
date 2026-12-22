@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
  * ({@link BodyMigration}).
  *
  * <p>A smaller body docked into this frame as its core ({@link #docked()}, the Modular Body page, rows {@code n1119k-body-*}) is saved
- * whole inside it, under {@code docked}, and may hold one of its own: a Drone in a Mech in a Frigate. Whatever makes a body from another
+ * whole inside it, under {@code docked}, and may hold one of its own: a Drone in a Mech in a Colossus. Whatever makes a body from another
  * body passes it on, as it does the entries kept unread.
  */
 public final class BodyData implements BodyParts {

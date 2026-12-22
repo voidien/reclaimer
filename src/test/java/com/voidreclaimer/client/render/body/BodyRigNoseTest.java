@@ -65,11 +65,4 @@ class BodyRigNoseTest {
         JsonObject model = json("/assets/void_reclaimer/" + spec.get("model").getAsString().split(":")[1]);
         assertNoseFaces(rig, cubesZ(model, front), cubesZ(model, back), spec.get("yaw").getAsFloat());
     }
-
-    /** The Ship has no spec: it is composed from sections plugged in at its bones, so it reads their pivots, and has no rig yaw. */
-    @Test
-    void theComposedShipFacesWhereItLooks() throws Exception {
-        JsonObject model = json("/assets/void_reclaimer/geo/body/ship.geo.json");
-        assertNoseFaces("ship", pivotZ(model, "bow"), pivotZ(model, "hull_6"), 0f);
-    }
 }

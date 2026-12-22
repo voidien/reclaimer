@@ -27,7 +27,7 @@ class CrashRulesTest {
 
     @Test
     void aHeadOnHitAtTopSpeedCanDestroyABody() {
-        assertEquals(1.0, CrashRules.healthShare(30.0, 30.0, SAFE, 1.0), 1e-9, "a Ship");
+        assertEquals(1.0, CrashRules.healthShare(30.0, 30.0, SAFE, 1.0), 1e-9, "a big body");
         assertEquals(1.0, CrashRules.healthShare(10.0, 10.0, SAFE, 1.0), 1e-9, "a Drone");
         assertEquals(0.5, CrashRules.healthShare(10.0, 10.0, SAFE, 0.5), 1e-9, "the config can soften it");
     }
@@ -46,8 +46,8 @@ class CrashRulesTest {
 
     @Test
     void weakBlocksGoFirstAndAnythingGoesAtHighEnoughSpeed() {
-        assertTrue(CrashRules.hardness(10.0, 15.0, SAFE) < 0.5, "a slow Ship breaks glass at most");
-        assertTrue(CrashRules.hardness(30.0, 15.0, SAFE) > 5.0, "a Ship at top speed breaks an iron block");
+        assertTrue(CrashRules.hardness(10.0, 15.0, SAFE) < 0.5, "a slow body breaks glass at most");
+        assertTrue(CrashRules.hardness(30.0, 15.0, SAFE) > 5.0, "a body at top speed breaks an iron block");
         assertTrue(CrashRules.hardness(30.0, 15.0, SAFE) < 50.0, "and not obsidian");
         assertTrue(CrashRules.hardness(100.0, 40.0, SAFE) > 50.0, "anything goes in the end");
     }

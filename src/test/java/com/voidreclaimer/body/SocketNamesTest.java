@@ -47,7 +47,7 @@ class SocketNamesTest {
                 }
             }
         }
-        assertTrue(types.size() >= 30, "only " + types.size() + " socket types found, so the scan has stopped working");
+        assertTrue(types.size() >= 15, "only " + types.size() + " socket types found, so the scan has stopped working");
         List<String> unnamed = types.stream().filter(type -> type.startsWith("void_reclaimer:"))
                 .filter(type -> !lang.has("socket.void_reclaimer." + type.substring("void_reclaimer:".length()))).toList();
         assertEquals(List.of(), unnamed, "socket types with no socket.void_reclaimer.* name, shown raw in their sections' tooltips");
