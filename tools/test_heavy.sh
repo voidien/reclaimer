@@ -591,6 +591,38 @@ printf '%s\n' "echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'" > "$tmp/batch-
 VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-whole" 2>/dev/null
 VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-part" 2>/dev/null
 check "a batch with a whole-machine step takes both slots, one without does not" "1 none" "$(tr '\n' ' ' < "$tmp/order" | sed 's/ $//')"
+# So does one whose step runs a script that does it (heavy-reads-scripts), named whole or from the folder a step went to, and that script
+# as a command; not a script that only speaks of it in a comment, nor one in a tools/ folder, known by its name alone.
+mkdir -p "$tmp/own" "$tmp/own/tools"
+says="echo \"\${VR_HEAVY_WHOLE:-none}\" >> '$tmp/order'"
+printf '#!/bin/sh\n: . tools/client-test/look_lib.sh\n%s\n' "$says" > "$tmp/own/look3.sh"
+printf '#!/bin/sh\n  # not like tools/client-test/look_lib.sh\n%s\n' "$says" > "$tmp/own/speaks.sh"
+printf '#!/bin/sh\n: tools/restart-test.sh\n%s\n' "$says" > "$tmp/own/tools/verify.sh"
+while IFS='|' read -r want step; do
+    : > "$tmp/order"
+    printf '%s\n' "# tests" "$step" > "$tmp/batch-own"
+    VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0 bash "$heavy" --batch "$tmp/batch-own" 2>/dev/null
+    check "a batch's step is read through its script: $step" "$want" "$(cat "$tmp/order")"
+done <<EOF
+1|bash $tmp/own/look3.sh
+1|cd "$tmp/own" && bash look3.sh
+none|bash $tmp/own/speaks.sh
+none|bash $tmp/own/tools/verify.sh
+EOF
+# --queue says so of each waiting job: a batch by its steps, a script by what it runs.
+appear() { for _ in $(seq 50); do [ "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)" -ge "$1" ] && return; sleep 0.1; done; }
+rm -f "$tmp"/s-*
+printf '%s\n' "bash $tmp/own/look3.sh" > "$tmp/batch-own"
+export VR_HEAVY_SLOTS=2 VR_HEAVY_MEM_GB=0
+bash "$heavy" bash -c "touch '$tmp/s-a'; sleep 3" 2>/dev/null &
+appears "$tmp/s-a"
+bash "$heavy" --batch "$tmp/batch-own" 2>/dev/null & appear 1
+(cd "$tmp/own" && exec bash "$heavy" bash look3.sh 2>/dev/null) & appear 2
+bash "$heavy" bash "$tmp/own/speaks.sh" 2>/dev/null & appear 3
+check "--queue: a waiting batch and a script that need both slots say so, another does not" "yes yes no" \
+    "$(bash "$heavy" --queue | grep '^      guess: ' | sed -E 's/.*, in both slots.*/yes/; /^yes$/!s/.*/no/' | paste -sd' ')"
+wait
+unset VR_HEAVY_SLOTS VR_HEAVY_MEM_GB
 
 # A "go GOFILE [MINUTES]" step holds the batch, lock and all, until GOFILE exists, then removes it and goes on; "stop" in it ends the
 # batch; with no go in time the batch stops with status 4 (n1209i-hud-ship-gate).
