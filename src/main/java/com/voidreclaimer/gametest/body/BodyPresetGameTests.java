@@ -64,7 +64,8 @@ public final class BodyPresetGameTests {
                 stats.mass(), stats.massBudget(), stats.reach(), drone.reach(), stats.rows(), stats.scale(), stats.sizeRank(), stats.coreTier());
         helper.assertTrue(Math.abs(stats.maxHealth() - 16f) < 1e-3, "health " + facts);
         helper.assertTrue(Math.abs(stats.reach() - 0.5f) < 1e-3, "reach " + facts);
-        helper.assertTrue(stats.scale() == 0.68 && stats.sizeRank() == 1 && stats.rows() == 1, "size " + facts);
+        helper.assertTrue(stats.scale() == 0.68 && stats.sizeRank() == 1, "size " + facts);
+        helper.assertTrue(stats.rows() == 3, "a row of its own and one in each of two Storage Mk I: " + facts);
         helper.assertTrue(stats.coreTier() == 1, "its preset is not on a Mk I core: " + facts);
         java.util.Map<com.voidreclaimer.api.body.ModuleKind, Long> mounts = view.mounts().stream()
                 .collect(java.util.stream.Collectors.groupingBy(BodyData.Mount::kind, java.util.stream.Collectors.counting()));

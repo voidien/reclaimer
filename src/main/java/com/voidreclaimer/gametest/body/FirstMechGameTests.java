@@ -112,13 +112,13 @@ public final class FirstMechGameTests {
         });
     }
 
-    private static List<BodyHost> shells(ServerPlayer player) {
+    static List<BodyHost> shells(ServerPlayer player) {
         return player.serverLevel().getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(24.0),
                 host -> !host.isRemoved() && host.role() == HostRole.SHELL && player.getUUID().equals(host.owner()));
     }
 
     /** The one recipe the server has that makes {@code item} alone. */
-    private static RecipeHolder<ReplicatorRecipe> only(GameTestHelper helper, ServerPlayer player, Item item) {
+    static RecipeHolder<ReplicatorRecipe> only(GameTestHelper helper, ServerPlayer player, Item item) {
         List<RecipeHolder<ReplicatorRecipe>> found = player.server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()).stream()
                 .filter(holder -> holder.value().result().is(item) && holder.value().totalCount() == 1).toList();
         helper.assertTrue(found.size() == 1, found.size() + " recipes make " + item);
@@ -126,7 +126,7 @@ public final class FirstMechGameTests {
     }
 
     /** Gives {@code player} the dust of {@code cost}, no more of a kind than {@code room}. */
-    private static void fill(ServerPlayer player, DustCost cost, float room) {
+    static void fill(ServerPlayer player, DustCost cost, float room) {
         DustData dust = DustData.of(0, 0, 0, 0);
         for (var entry : cost.amounts().entrySet()) {
             dust = dust.with(entry.getKey(), Math.min(entry.getValue(), room));
@@ -135,7 +135,7 @@ public final class FirstMechGameTests {
     }
 
     /** Queues {@code recipe} for dust alone, as Replicate does with Shift held, and runs the job to its end. */
-    private static void make(GameTestHelper helper, ServerPlayer player, RecipeHolder<ReplicatorRecipe> recipe) {
+    static void make(GameTestHelper helper, ServerPlayer player, RecipeHolder<ReplicatorRecipe> recipe) {
         ReplicatorLogic.QueueResult queued = Replicator.queueDustAlone(player, recipe.id());
         helper.assertTrue(queued == ReplicatorLogic.QueueResult.QUEUED, recipe.id() + " was not queued with " + player.getData(ModAttachments.DUST) + ": " + queued);
         ReplicatorJob job = Replicator.data(player).jobs().get(0);
