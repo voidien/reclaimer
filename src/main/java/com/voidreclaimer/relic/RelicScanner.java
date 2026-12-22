@@ -92,19 +92,38 @@ public final class RelicScanner {
         return Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ());
     }
 
-    /** A ping, asked for by a key. */
+    /** A ping, asked for by a key; the player is told when none went out, and when one found nothing. */
     public static void ping(ServerPlayer player) {
-        if (!has(player) || player.getCooldowns().isOnCooldown(ModItems.RELIC_SCANNER.get())) {
-            return;
+        Component said = pinged(player);
+        if (said != null) {
+            player.displayClientMessage(said, true);
+        }
+    }
+
+    /** Sends a ping if one may go out, and returns the line for the player: null with no scanner fitted, or when the marks say it all. */
+    @javax.annotation.Nullable
+    public static Component pinged(ServerPlayer player) {
+        if (!has(player)) {
+            return null;
+        }
+        float wait = player.getCooldowns().getCooldownPercent(ModItems.RELIC_SCANNER.get(), 0f);
+        if (wait > 0f) {
+            return line("waiting", Math.max(1, (int) Math.ceil(wait * Config.RELIC_SCAN_COOLDOWN.get())));
         }
         float cost = Config.RELIC_SCAN_ENERGY.get().floatValue();
         if (!Energy.isExempt(player) && (!Energy.canPowerSystems(player) || player.getData(ModAttachments.ENERGY).energy() < cost)) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.relic_scanner.no_power").withStyle(ChatFormatting.GRAY), true);
-            return;
+            return line("no_power");
         }
         Energy.consume(player, cost);
         player.getCooldowns().addCooldown(ModItems.RELIC_SCANNER.get(), Config.RELIC_SCAN_COOLDOWN.get() * TICKS_PER_SECOND);
         player.level().playSound(null, player.blockPosition(), ModSounds.PROSPECTOR_PING.get(), SoundSource.PLAYERS, 0.8f, 0.6f);
-        PacketDistributor.sendToPlayer(player, new RelicScanPayload.Result(scan(player.serverLevel(), player.blockPosition(), Config.RELIC_SCAN_RANGE.get())));
+        int range = Config.RELIC_SCAN_RANGE.get();
+        List<Mark> marks = scan(player.serverLevel(), player.blockPosition(), range);
+        PacketDistributor.sendToPlayer(player, new RelicScanPayload.Result(marks));
+        return marks.isEmpty() ? line("nothing", range) : null;
+    }
+
+    private static Component line(String key, Object... args) {
+        return Component.translatable("message.void_reclaimer.relic_scanner." + key, args).withStyle(ChatFormatting.GRAY);
     }
 }
