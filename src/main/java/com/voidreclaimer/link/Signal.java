@@ -260,12 +260,13 @@ public final class Signal {
     /** Rows measured from {@code here}, each shell's reach read from {@code reachFrom}, by an Uplink that carries {@code reach} blocks if given. */
     private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, LinkState.Place reachFrom, Optional<Double> reach, @javax.annotation.Nullable java.util.UUID worn) {
         List<ShellRow> rows = new ArrayList<>();
-        int number = 0;
-        for (LinkState.KnownShell known : Links.state(player).shells()) {
-            // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out (the death screen's).
-            number++;
+        LinkState state = Links.state(player);
+        // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out (the death screen's).
+        List<Integer> numbers = state.numbers();
+        for (int i = 0; i < numbers.size(); i++) {
+            LinkState.KnownShell known = state.shells().get(i);
             if (!known.gone() && !known.shell().equals(worn)) {
-                rows.add(ShellRow.of(known, number, here, read(player.server, reachFrom, reach, known.at(), Shielding.NONE), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
+                rows.add(ShellRow.of(known, numbers.get(i), here, read(player.server, reachFrom, reach, known.at(), Shielding.NONE), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
             }
         }
         return rows;

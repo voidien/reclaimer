@@ -251,9 +251,16 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: its link number is the drone's own
      *                ({@code HelperDrone.linkEpoch}), it is never a wreck, it is on the seat's picker and the hop's (drone takeover 2c)
      *                but not on the death screen's list, the maps or the wreck marks; false for a save from before the field
+     * @param climbed whether it is gone because its owner climbed into it ({@link Climbs}): the body left took its place and its number on
+     *                the list ({@link #withClimb}), so this row counts for no number; false for a save from before the field
      */
     public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays,
-                             boolean drone) {
+                             boolean drone, boolean climbed) {
+        public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays,
+                          boolean drone) {
+            this(shell, epoch, at, wrecked, gone, oldCopy, missing, relays, drone, false);
+        }
+
         public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone) {
             this(shell, epoch, at, wrecked, gone, Optional.empty(), false, false, false);
         }
@@ -281,7 +288,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 Place.CODEC.lenientOptionalFieldOf("old_copy").forGetter(KnownShell::oldCopy),
                 Codec.BOOL.optionalFieldOf("missing", false).forGetter(KnownShell::missing),
                 Codec.BOOL.optionalFieldOf("relays", false).forGetter(KnownShell::relays),
-                Codec.BOOL.optionalFieldOf("drone", false).forGetter(KnownShell::drone)
+                Codec.BOOL.optionalFieldOf("drone", false).forGetter(KnownShell::drone),
+                Codec.BOOL.optionalFieldOf("climbed", false).forGetter(KnownShell::climbed)
         ).apply(instance, KnownShell::new));
 
         /** Last seen at {@code place}: it was moved with its owner away ({@link BodiesAway}). So it is not missing, nor is an old copy the one to find. */
@@ -291,17 +299,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
 
         /** With an older copy seen standing at {@code place}, or none. */
         KnownShell withOldCopy(Optional<Place> place) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays, drone);
+            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays, drone, climbed);
         }
 
         /** With a link's look for the shell, where the list said, having found {@code value}: nothing there. */
         KnownShell withMissing(boolean value) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value, relays, drone);
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value, relays, drone, climbed);
         }
 
         /** With whether it passes the signal on while dormant: {@code value} for a shell, never for a wreck or a shell that is gone. */
         KnownShell withRelays(boolean value) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, missing, value && !wrecked && !gone && !drone, drone);
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, missing, value && !wrecked && !gone && !drone, drone, climbed);
         }
 
         /** Whether the picker offers the old copy: only once a link has looked for the shell and it was not there. */
@@ -310,7 +318,7 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         }
 
         KnownShell destroyed() {
-            return new KnownShell(shell, epoch, at, wrecked, true, Optional.empty(), false, false, drone);
+            return new KnownShell(shell, epoch, at, wrecked, true, Optional.empty(), false, false, drone, climbed);
         }
     }
 
@@ -411,6 +419,47 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             all.set(found, value);
         }
         return new LinkState(link, outboxes, List.copyOf(all), docks);
+    }
+
+    /**
+     * With {@code entered} gone, as its owner climbed into it, and {@code left}, the body climbed out of, in its place on the list, with
+     * its number: swapping between the same bodies uses no new ones. The entered one's row stays, right after it: a copy of it a crash left in a
+     * chunk is told by that row.
+     */
+    public LinkState withClimb(KnownShell entered, KnownShell left) {
+        KnownShell gone = entered.destroyed();
+        gone = new KnownShell(gone.shell(), gone.epoch(), gone.at(), gone.wrecked(), true, Optional.empty(), false, false, gone.drone(), true);
+        List<KnownShell> all = new ArrayList<>(shells);
+        int found = all.stream().map(KnownShell::shell).toList().indexOf(gone.shell());
+        if (found < 0) {
+            found = all.size();
+            all.add(gone);
+        } else {
+            all.set(found, gone);
+        }
+        all.add(found, left);
+        return new LinkState(link, outboxes, List.copyOf(all), docks);
+    }
+
+    /** The body its owner left as they climbed into {@code entered}: the row before that one's. Empty when it is not one they climbed into. */
+    public Optional<UUID> leftFor(UUID entered) {
+        for (int i = 1; i < shells.size(); i++) {
+            if (shells.get(i).climbed() && shells.get(i).shell().equals(entered)) {
+                return Optional.of(shells.get(i - 1).shell());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Each row's number on the pickers, in the list's order: they count from 1, one that is gone too, so no other body takes its number. */
+    public List<Integer> numbers() {
+        List<Integer> numbers = new ArrayList<>();
+        int number = 0;
+        for (KnownShell known : shells) {
+            number += known.climbed() ? 0 : 1;
+            numbers.add(number);
+        }
+        return numbers;
     }
 
     /** Without anything known of {@code shell}. Only a drone's row is ever taken off: a shell's stays for good, gone or not. */
