@@ -27,7 +27,7 @@ class DescribedItemTextTest {
     /**
      * The items whose line this keeps: what a player holds in the first hours, then the tool, sensor, link and utility modules that show no stats
      * line saying what they do (the Seed Vault too), the Cortex, and the plain items of the late game (the Ion Shield Upgrade, the Filter Cartridge, the probe
-     * parts, the Shield Cell) and the Portal Igniter, then the Running Lights and the six Remote Shells.
+     * parts, the Shield Cell) and the Portal Igniter, then the Running Lights and the Remote Shells.
      */
     private static final List<String> DESCRIBED = List.of("relic_scrap", "plate", "motor", "circuit", "power_cell", "superconductor", "void_alloy",
             "carbon_flakes", "metallic_grains", "raw_ice_shards", "silicon_grit",

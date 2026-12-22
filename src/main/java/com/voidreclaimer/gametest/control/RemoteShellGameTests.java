@@ -333,7 +333,6 @@ public final class RemoteShellGameTests {
         for (String setting : List.of("cheap", "reduced", "premium")) {
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/ship_shell_" + setting)).isEmpty(), "a second price for the ship shell: " + setting);
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/shuttle_shell_" + setting)).isEmpty(), "a second price for the shuttle shell: " + setting);
-            helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/titan_shell_" + setting)).isEmpty(), "a second price for the titan shell: " + setting);
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/colossus_shell_" + setting)).isEmpty(), "a second price for the colossus shell: " + setting);
         }
         helper.assertTrue(new ConfigChoiceCondition("shellPrices", "parts").test(null), "the default did not pass");
