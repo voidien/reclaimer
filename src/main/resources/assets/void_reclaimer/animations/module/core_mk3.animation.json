@@ -1,0 +1,31 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.core_mk3.idle": {
+      "loop": true,
+      "animation_length": 16,
+      "bones": {
+        "core_mk3_ring": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "16.0": {
+              "vector": [0, 0, -360]
+            }
+          }
+        },
+        "core_mk3_gear": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "16.0": {
+              "vector": [0, 0, 720]
+            }
+          }
+        }
+      }
+    }
+  }
+}

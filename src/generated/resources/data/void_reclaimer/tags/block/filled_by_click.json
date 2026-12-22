@@ -1,5 +1,6 @@
 {
   "values": [
+    "void_reclaimer:dust_tank",
     {
       "id": "create:spout",
       "required": false

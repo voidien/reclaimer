@@ -15,6 +15,7 @@ import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModAttachments;
@@ -84,15 +85,15 @@ public final class BodyGameTests {
         try {
             BodyData body = null;
             List<BodyData.Mount> sensors = List.of();
-            for (var chassis : List.of(com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.SHUTTLE)) {
-                Bodies.store(player, Bodies.preset(chassis));
+            for (var chassis : List.of(com.voidreclaimer.body.BuiltinBodies.MECH, TestBodies.FREIGHTER, TestBodies.SKIFF)) {
+                TestBodies.wear(helper, player, chassis);
                 sensors = Bodies.view(player).mounts().stream().filter(mount -> mount.kind() == ModuleKind.SENSOR).toList();
                 if (sensors.size() >= 2) {
                     body = Bodies.data(player);
                     break;
                 }
             }
-            helper.assertTrue(body != null, "no preset has two sensor mounts, so this proves nothing");
+            helper.assertTrue(body != null, "no body has two sensor mounts, so this proves nothing");
             var commands = player.server.getCommands();
             var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
             commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:signal_mapper");
@@ -522,6 +523,10 @@ public final class BodyGameTests {
             Replicator.checkMilestones(player);
             helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked below 200 of one kind");
             player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
+            Replicator.checkMilestones(player);
+            // The owner's answer of 2026-12-22: the first base comes first, and the dust gathered before it counts once it stands.
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked with no first base");
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.FIRST_STRUCTURE));
             Replicator.checkMilestones(player);
             helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "not unlocked at 200 of one kind");
             helper.succeed();

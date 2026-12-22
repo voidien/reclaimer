@@ -1003,15 +1003,15 @@ public final class RestartGameTests {
     private static final BlockPos TWICE_SPOT = new BlockPos(78_600, 80, 0);
     private static final UUID TWICE_PLAYER = UUID.nameUUIDFromBytes("vr_salvage_twice".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-    /** A Titan's wreck salvaged in part before its chunk has ever been saved. */
+    /** A Colossus's wreck salvaged in part before its chunk has ever been saved. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSalvagedWreckIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
-        salvageAndCrash(helper, SALVAGE_SPOT, SALVAGE_PLAYER, BuiltinBodies.TITAN, 0);
+        salvageAndCrash(helper, SALVAGE_SPOT, SALVAGE_PLAYER, BuiltinBodies.COLOSSUS, 0);
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSalvagedWreckIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
-        onlyOnce(helper, SALVAGE_PLAYER, Bodies.preset(BuiltinBodies.TITAN).sections().size());
+        onlyOnce(helper, SALVAGE_PLAYER, Bodies.preset(BuiltinBodies.COLOSSUS).sections().size());
     }
 
     /** The same with the chunk saved once: the outbox is still there, and the chunk's copy is as new. */
@@ -1392,7 +1392,7 @@ public final class RestartGameTests {
             player.teleportTo(space, WRECK_SPOT.getX() + 0.5, WRECK_SPOT.getY(), WRECK_SPOT.getZ() + 0.5, 0f, 0f);
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             player.getInventory().clearContent();
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
             var replicator = com.voidreclaimer.replicator.ReplicatorData.EMPTY.withUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING);
             com.voidreclaimer.replicator.Replicator.store(player, replicator);
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 0, 0, 0));

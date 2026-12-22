@@ -1,0 +1,31 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.tractor_beam.idle": {
+      "loop": true,
+      "animation_length": 6,
+      "bones": {
+        "tractor_beam_coils": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "6.0": {
+              "vector": [0, 0, -360]
+            }
+          }
+        },
+        "tractor_beam_prongs": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "6.0": {
+              "vector": [0, 0, 360]
+            }
+          }
+        }
+      }
+    }
+  }
+}

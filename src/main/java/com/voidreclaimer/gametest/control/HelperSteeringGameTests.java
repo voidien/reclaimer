@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.control;
 
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
@@ -34,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class HelperSteeringGameTests {
     private HelperSteeringGameTests() {}
 
-    /** A Titan shell's saucer is as solid as a wall to a drone, far from where the shell stands, and the cell beyond it is free. */
+    /** A leviathan shell's saucer is as solid as a wall to a drone, far from where the shell stands, and the cell beyond it is free. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDroneKeepsOutOfABigBody(GameTestHelper helper) {
         net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(97_200, 300, 0);
@@ -45,7 +46,7 @@ public final class HelperSteeringGameTests {
             int x = origin.getX(), y = origin.getY() + 13, z = origin.getZ() + 25;
             helper.assertTrue(drone.canFlyThrough(x, y, z), "the empty cell is not free");
             var shell = com.voidreclaimer.link.BodyHost.spawn(space, origin.getBottomCenter(), com.voidreclaimer.link.HostRole.SHELL,
-                    com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN), owner.getUUID());
+                    TestBodies.of(helper, TestBodies.LEVIATHAN), owner.getUUID());
             shell.setYRot(0f);
             shell.setXRot(0f);
             helper.runAfterDelay(12, () -> {
