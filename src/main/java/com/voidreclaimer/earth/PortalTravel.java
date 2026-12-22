@@ -32,12 +32,18 @@ public final class PortalTravel {
 
     private PortalTravel() {}
 
-    /** Whether {@code entity} is a body too big for the way down. Nothing stops a body coming back up, so nobody is stranded on Earth. */
+    /** Whether {@code entity} is a body, a player's or one parked, too big for the way down. Nothing stops a body coming back up, so nobody is stranded on Earth. */
     public static boolean staysInOrbit(Level level, Entity entity) {
-        if (RuinedEarth.is(level) || !(entity instanceof net.minecraft.world.entity.player.Player player)) {
+        boolean body = entity instanceof net.minecraft.world.entity.player.Player
+                || entity instanceof com.voidreclaimer.link.BodyHost host && host.role() == com.voidreclaimer.link.HostRole.SHELL;
+        if (RuinedEarth.is(level) || !body) {
             return false;
         }
-        var view = com.voidreclaimer.body.Bodies.view(player);
+        return tooBig(com.voidreclaimer.body.Bodies.view((net.minecraft.world.entity.LivingEntity) entity));
+    }
+
+    /** Whether a body worn as {@code view} is of a size class that stays in orbit. */
+    static boolean tooBig(com.voidreclaimer.body.BodyView view) {
         var size = view.sizes().apply(view.stats().size());
         return size != null && size.staysInOrbit();
     }

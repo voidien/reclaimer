@@ -1539,6 +1539,23 @@ public final class Links {
         }
     }
 
+    /**
+     * Keeps a put-back shell's outbox where the shell is: one on a ship's deck goes with the ship, and the look after a crash would not
+     * find it at a place it has left, and would build a second one there ({@link DroneRows#moved}, for a drone). Called once a second from the
+     * shell's tick; written only once it is out of the outbox's chunk, and only for the copy the outbox holds.
+     */
+    static void moved(BodyHost shell) {
+        ServerPlayer owner = owner(shell);
+        if (owner == null) {
+            return;
+        }
+        LinkState state = state(owner);
+        state.outbox(shell.getUUID()).filter(outbox -> outbox.drone().isEmpty() && outbox.epoch() == shell.epoch()
+                        && outbox.at().dimension() == shell.level().dimension()
+                        && !new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(outbox.at().position())).equals(shell.chunkPosition()))
+                .ifPresent(outbox -> owner.setData(ModAttachments.LINK, state.withOutbox(outbox.movedTo(shell.position()))));
+    }
+
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);
@@ -1684,7 +1701,7 @@ public final class Links {
 
     /** The same, logging {@code failure} (one {@code {}} for the player's name) for a save that moves no one, such as a scrap. */
     @Nullable
-    private static CompoundTag saved(BodySnapshot body, ServerPlayer player, String failure) {
+    static CompoundTag saved(BodySnapshot body, ServerPlayer player, String failure) {
         try {
             return body.save(player.registryAccess());
         } catch (RuntimeException e) {

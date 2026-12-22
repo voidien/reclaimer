@@ -366,6 +366,9 @@ jobs:
       - name: A Video Screen's feed and join outlive its ship's assembly and a restart
         run: tools/restart-test.sh aero aScreenKeepsItsFeedAndJoinThroughAssemblyAndARestart
 
+      - name: Parked bodies and drones through the portal outlive a crash
+        run: tools/restart-test.sh aero ridersThroughThePortalOutliveACrash
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

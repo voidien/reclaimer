@@ -50,7 +50,7 @@ import org.joml.Vector3d;
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public final class ShipPortalGameTests {
-    private static final int WIDTH = 12, HEIGHT = 6;
+    static final int WIDTH = 12, HEIGHT = 6;
     private static final int CROSS_TICKS = 80;
     /** {@code ShipPortalTravel.COOLDOWN_TAG}: a ship turned back (or through) carries it in its user data. */
     private static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
@@ -1208,7 +1208,7 @@ public final class ShipPortalGameTests {
     }
 
     /** The first of {@code ship}'s blocks that is {@code block}, in its plot; null for none. */
-    private static BlockPos blockOf(ServerLevel level, ServerSubLevel ship, net.minecraft.world.level.block.Block block) {
+    static BlockPos blockOf(ServerLevel level, ServerSubLevel ship, net.minecraft.world.level.block.Block block) {
         for (BlockPos p : StationAssembly.blocksOf(level, ship)) {
             if (level.getBlockState(p).is(block)) {
                 return p;
@@ -1621,7 +1621,7 @@ public final class ShipPortalGameTests {
      * Takes away what a ship that came through unassembled left before Earth's gate (stone, a Helm, a chest and what is in it), and
      * says what was there: stones, Helms, diamonds, then whether a Helm was found and where.
      */
-    private static int[] clearLooseHull(ServerLevel earth) {
+    static int[] clearLooseHull(ServerLevel earth) {
         int[] found = new int[7];
         var gate = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).gate();
         if (gate.isEmpty()) {
@@ -1649,7 +1649,7 @@ public final class ShipPortalGameTests {
         return found;
     }
 
-    private static void whenLoaded(GameTestHelper helper, ServerLevel level, BlockPos pos, int budget, Runnable then) {
+    static void whenLoaded(GameTestHelper helper, ServerLevel level, BlockPos pos, int budget, Runnable then) {
         if (level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && level.isLoaded(pos)) {
             helper.runAfterDelay(2, then);
         } else if (budget <= 0) {
@@ -1659,7 +1659,7 @@ public final class ShipPortalGameTests {
         }
     }
 
-    private static void force(ServerLevel space, BlockPos origin) {
+    static void force(ServerLevel space, BlockPos origin) {
         for (int cx = -1; cx <= 1; cx++) {
             for (int cz = -1; cz <= 1; cz++) {
                 space.setChunkForced((origin.getX() >> 4) + cx, (origin.getZ() >> 4) + cz, true);
@@ -1676,7 +1676,7 @@ public final class ShipPortalGameTests {
     }
 
     /** {@link #takeDownFrame(MinecraftServer, ServerLevel, BlockPos)} for a frame {@link #buildFrame(ServerLevel, BlockPos, Direction)} put up along {@code across}. */
-    private static void takeDownFrame(MinecraftServer server, ServerLevel level, BlockPos origin, Direction across) {
+    static void takeDownFrame(MinecraftServer server, ServerLevel level, BlockPos origin, Direction across) {
         BlockPos from = origin.relative(across, -1).below();
         BlockPos to = origin.relative(across, WIDTH).above(HEIGHT);
         command(server, level, origin, "fill " + from.getX() + " " + from.getY() + " " + from.getZ() + " " + to.getX() + " " + to.getY() + " " + to.getZ() + " minecraft:air");
@@ -1688,7 +1688,7 @@ public final class ShipPortalGameTests {
     }
 
     /** {@link #buildFrame(ServerLevel, BlockPos)} with its width along {@code way}: east for a frame across X, south for one across Z. */
-    private static void buildFrame(ServerLevel level, BlockPos origin, Direction way) {
+    static void buildFrame(ServerLevel level, BlockPos origin, Direction way) {
         for (int across = -1; across <= WIDTH; across++) {
             for (int up = -1; up <= HEIGHT; up++) {
                 boolean interior = across >= 0 && across < WIDTH && up >= 0 && up < HEIGHT;

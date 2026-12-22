@@ -236,6 +236,19 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         return level.addFreshEntity(drone) ? Optional.of(drone) : Optional.empty();
     }
 
+    /**
+     * This drone's whole saved tag with {@code links}, their ships in them, for a ship's crossing into another level ({@code link/Crossings}):
+     * what {@link #restore} makes it again from there. The rock it was digging stays behind; it looks for one anew.
+     */
+    public CompoundTag tagWith(HelperLinks links) {
+        CompoundTag tag = saveWithoutId(new CompoundTag());
+        tag.put("links", (Tag) HelperLinks.CODEC.encodeStart(NbtOps.INSTANCE, links).getOrThrow());
+        tag.remove("link_ships");
+        tag.remove("rock");
+        tag.remove("dug");
+        return tag;
+    }
+
     /** The drone's link number: see {@link #linkEpoch}. */
     public long linkEpoch() {
         return linkEpoch;
@@ -640,6 +653,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** How the next stop can be reached: a chest on a ship is, while the ship is loaded and no faster than {@code helper.vesselSpeed}. */
     private ShipLink.Reach nextReach() {
+        if (!links.fitDimension(level().dimension())) {
+            return ShipLink.Reach.ELSEWHERE;
+        }
         return targetLink().map(this::reachOf).orElse(ShipLink.Reach.WORLD);
     }
 
@@ -773,6 +789,9 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         }
         if (home != null) {
             tickHome();
+        } else if (!links.fitDimension(server.dimension())) {
+            // Its ship took it through the Atmospheric Portal and left a link behind: the same numbers here are other blocks.
+            fly(Optional.empty());
         } else if (links.watching()) {
             tickWatching(server);
         } else if (links.repairing()) {
@@ -1379,6 +1398,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
                 : home != null ? (home.reachedFrom(position()) ? "charging" : "going_home")
                 : next == ShipLink.Reach.GONE ? "ship_gone"
                 : next == ShipLink.Reach.TOO_FAST ? "ship_fast"
+                : next == ShipLink.Reach.ELSEWHERE && links.complete() ? "links_away"
                 : LinkMarks.phaseWord(links, phase(), minePhase(), collectPhase(), repairPhase(), watchPhase());
         return Component.translatable("message.void_reclaimer.helper.status." + phase, load())
                 .append(" ").append(Component.translatable("message.void_reclaimer.helper.battery", Math.round(battery * 100f)));

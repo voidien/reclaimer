@@ -23,7 +23,9 @@ public final class ShipLink {
         /** A block in a ship's plot with no ship there: it is not loaded, or it has gone. */
         GONE,
         /** A block on a ship going faster than {@code helper.vesselSpeed}. */
-        TOO_FAST;
+        TOO_FAST,
+        /** The drone is not in the dimension its links were made in (its ship took it through the Atmospheric Portal): they name nothing here. */
+        ELSEWHERE;
 
         /** Whether the drone can fly to the link now. */
         public boolean flyable() {

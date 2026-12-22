@@ -183,8 +183,13 @@ public final class DroneRows {
         return state.link().filter(link -> link.shell().equals(id)).isPresent() || state.outbox(id).isPresent();
     }
 
+    /** Whether {@code drone}'s owner is in the game, so its row and outbox can be written. */
+    static boolean owned(HelperDrone drone) {
+        return owner(drone) != null;
+    }
+
     @Nullable
-    private static ServerPlayer owner(HelperDrone drone) {
+    static ServerPlayer owner(HelperDrone drone) {
         return drone.owner() == null || drone.level().getServer() == null ? null : drone.level().getServer().getPlayerList().getPlayer(drone.owner());
     }
 

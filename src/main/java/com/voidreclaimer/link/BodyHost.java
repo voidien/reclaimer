@@ -118,6 +118,31 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return level.addFreshEntity(host) ? Optional.of(host) : Optional.empty();
     }
 
+    /**
+     * This body as {@code whole}, its whole saved tag, makes it again at {@code at} in {@code level} with link number {@code epoch}: a shell a
+     * ship took into another level ({@link Crossings}), with all it had, its order, its name and what an addon keeps on it too, which
+     * {@link #restore}'s snapshot leaves out. At rest. Empty when the level will not take it.
+     */
+    static Optional<BodyHost> again(ServerLevel level, LinkState.Place at, UUID id, long epoch, CompoundTag whole, float health) {
+        if (level.getEntity(id) instanceof BodyHost stale) {
+            stale.discard();
+        }
+        BodyHost host = new BodyHost(ModEntities.BODY_HOST.get(), level);
+        host.load(whole);
+        host.setUUID(id);
+        host.moveTo(at.position().x, at.position().y, at.position().z, at.yaw(), at.pitch());
+        host.setYBodyRot(at.yaw());
+        host.setYHeadRot(at.yaw());
+        host.setDeltaMovement(Vec3.ZERO);
+        host.epoch = epoch;
+        if (!level.addFreshEntity(host)) {
+            return Optional.empty();
+        }
+        // The body's own health limit is put back as it joins (onAddedToLevel): a tag read before that is cut to the bare one.
+        host.setHealth(Math.min(health, host.getMaxHealth()));
+        return Optional.of(host);
+    }
+
     /** A new shell of {@code owner}'s in their view, far enough off for its size. Debug only: nothing in survival makes one yet. */
     public static BodyHost shellAhead(ServerPlayer owner, BodyData body) {
         Vec3 eyes = owner.getEyePosition();
@@ -206,8 +231,12 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
             ShellOrders.step(this);
         }
         if (!level().isClientSide && tickCount % STALE_CHECK_TICKS == 0 && role() != HostRole.MIRROR) {
-            if (!goIfReplaced() && Links.stale(this)) {
-                Links.noteOldCopy(this);
+            if (!goIfReplaced()) {
+                if (Links.stale(this)) {
+                    Links.noteOldCopy(this);
+                } else {
+                    Links.moved(this);
+                }
             }
         }
     }
