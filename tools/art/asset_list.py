@@ -465,8 +465,7 @@ faces = [
     ('station_core_bottom', 'bottom of the station core: plain steel with a ring of bolts'),
 ]
 for k, d in faces:
-    block(k, 'block/%s.png' % k, d, tile='no',
-          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else '')
+    block(k, 'block/%s.png' % k, d, tile='no')
 # Blocks of the model kit (tools/art/models): a sheet and its break dust a spec, listed by themselves.
 for f in sorted(os.listdir('tools/art/models/specs/block')):
     n = f[:-3]

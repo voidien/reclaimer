@@ -322,7 +322,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.ARTIFICIAL_MASS.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
         simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
-        var uplinkSeat = models().cubeBottomTop("uplink_seat", modLoc("block/station_core_side"), modLoc("block/station_core_bottom"), modLoc("block/station_core_top"));
+        var uplinkSeat = kitWhole("uplink_seat");
         simpleBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockWithItem(ModBlocks.CHARGING_PAD.get(), models().slab("charging_pad", modLoc("block/charging_pad_side"), modLoc("block/charging_pad_side"), modLoc("block/charging_pad_top")));
