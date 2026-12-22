@@ -52,7 +52,9 @@ public class RepairBayMenu extends AbstractContainerMenu {
     /** The held vessel's copy (bay-copy): its blocks, -1 for none. */
     public static final int COPY_LOW = 24;
     public static final int COPY_HIGH = 25;
-    public static final int DATA = 26;
+    /** 1 when the held vessel has none of our Helms, so it cannot thrust out. */
+    public static final int HELMLESS = 26;
+    public static final int DATA = 27;
     /** How far past their own reach a player may stand. Sable's check, so it works on a vessel too. */
     private static final double REACH = 4.0;
 
@@ -116,7 +118,9 @@ public class RepairBayMenu extends AbstractContainerMenu {
         }
         RepairBayView.Work work = new RepairBayView.Work(bay.filled(), bay.mended(), bay.energy().getEnergyStored(),
                 bay.energy().getMaxEnergyStored(), bay.fePerBlock(), bay.energyShort(), copy, null);
-        return numbers(bay.status(), bay.box(), bay.at(), bay.inside().size(), RepairBays.maxSide(), work);
+        int[] out = numbers(bay.status(), bay.box(), bay.at(), bay.inside().size(), RepairBays.maxSide(), work);
+        out[HELMLESS] = bay.held() != null && bay.getLevel() != null && BayHolds.helmless(bay.getLevel(), bay.held()) ? 1 : 0;
+        return out;
     }
 
     /** As {@link #numbers(RepairBayBlockEntity.Status, BayShape.Box, BlockPos, int, int, RepairBayView.Work)}, with no work. */
@@ -193,7 +197,8 @@ public class RepairBayMenu extends AbstractContainerMenu {
         return new RepairBayView(status >= 0 && status < all.length ? all[status] : RepairBayBlockEntity.Status.OPEN, numbers.applyAsInt(SIZE_X),
                 numbers.applyAsInt(SIZE_Y), numbers.applyAsInt(SIZE_Z), at, numbers.applyAsInt(INSIDE), vessel, numbers.applyAsInt(MAX_SIDE),
                 new RepairBayView.Work(join(numbers, FILLED_LOW), join(numbers, MENDED_LOW), join(numbers, FE_LOW), join(numbers, FE_MAX_LOW),
-                        join(numbers, FE_COST_LOW), join(numbers, FE_SHORT_LOW), join(numbers, COPY_LOW), lack));
+                        join(numbers, FE_COST_LOW), join(numbers, FE_SHORT_LOW), join(numbers, COPY_LOW), lack),
+                numbers.applyAsInt(HELMLESS) != 0);
     }
 
     @Override

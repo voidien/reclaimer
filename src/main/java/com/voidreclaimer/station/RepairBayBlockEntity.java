@@ -674,7 +674,10 @@ public class RepairBayBlockEntity extends BlockEntity implements net.minecraft.w
             case TOO_BIG -> Component.translatable(key, RepairBays.maxSide());
             case UNLOADED -> Component.translatable(key + (formed ? "_formed" : "_open"));
             case ON_SHIP, CROWDED, LET_GO, DONE -> Component.translatable(key);
-            case HOLDING -> withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed") : Component.translatable(key, heldName));
+            case HOLDING -> {
+                String how = held != null && level != null && BayHolds.helmless(level, held) ? "_no_helm" : "";
+                yield withCopy(heldName.isEmpty() ? Component.translatable(key + "_unnamed" + how) : Component.translatable(key + how, heldName));
+            }
             case WORKING -> Component.translatable(key, work.filled(), work.mended());
             case SHORT -> shortLine();
         };
