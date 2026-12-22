@@ -157,10 +157,6 @@ public final class ModCommands {
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.result", result.name()), false);
     }
 
-    private static final java.util.List<net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> SHELL_BODIES = java.util.List.of(
-            com.voidreclaimer.body.BuiltinBodies.DRONE, com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.SHIP,
-            com.voidreclaimer.body.BuiltinBodies.SHUTTLE, com.voidreclaimer.body.BuiltinBodies.TITAN);
-
     private static final java.util.Map<java.util.UUID, com.voidreclaimer.debug.ItemCensus> LAST_CENSUS = new java.util.HashMap<>();
     private static final double CENSUS_RANGE = 32.0;
 
@@ -240,12 +236,12 @@ public final class ModCommands {
 
     /** Debug: nothing in survival makes a shell yet. */
     private static int spawnShell(CommandSourceStack source, String name, boolean full) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        var chassis = SHELL_BODIES.stream().filter(key -> key.location().getPath().equals(name)).findFirst();
-        if (chassis.isEmpty()) {
+        var chassis = com.voidreclaimer.debug.BodyNames.all().get(name);
+        if (chassis == null) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.link.unknown", name));
             return 0;
         }
-        com.voidreclaimer.link.BodyHost.shellAhead(source.getPlayerOrException(), com.voidreclaimer.body.Bodies.preset(chassis.get(), full));
+        com.voidreclaimer.link.BodyHost.shellAhead(source.getPlayerOrException(), com.voidreclaimer.body.Bodies.preset(chassis, full));
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.spawned", name), true);
         return 1;
     }
@@ -2491,7 +2487,7 @@ public final class ModCommands {
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("body", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                                SHELL_BODIES.stream().map(key -> key.location().getPath()), builder))
+                                                com.voidreclaimer.debug.BodyNames.all().keySet(), builder))
                                         .executes(ctx -> spawnShell(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "body"), false))
                                         .then(Commands.literal("full")
                                                 .executes(ctx -> spawnShell(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "body"), true)))))
@@ -2697,19 +2693,7 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> resetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("preset")
-                                .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.literal("drone").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.DRONE, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.DRONE, true))))
-                                        .then(Commands.literal("mech").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.MECH, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.MECH, true))))
-                                        .then(Commands.literal("ship").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.SHIP, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.SHIP, true))))
-                                        .then(Commands.literal("shuttle").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.SHUTTLE, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.SHUTTLE, true))))
-                                        .then(Commands.literal("colossus").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.COLOSSUS, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.COLOSSUS, true))))
-                                        .then(Commands.literal("titan").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.TITAN, false))
-                                                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.TITAN, true))))))
+                                .then(presets()))
                         .then(Commands.literal("separate")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> {
@@ -3145,6 +3129,15 @@ public final class ModCommands {
         com.voidreclaimer.body.IssuedParts.issueStarter(player);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.body.reset", player.getDisplayName()), true);
         return 1;
+    }
+
+    /** {@code body preset}'s player, and after it every body a debug command can name, each with {@code full}. */
+    private static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> presets() {
+        var player = Commands.argument("player", EntityArgument.player());
+        com.voidreclaimer.debug.BodyNames.all().forEach((name, chassis) -> player.then(Commands.literal(name)
+                .executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), chassis, false))
+                .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), chassis, true)))));
+        return player;
     }
 
     private static int presetBody(CommandSourceStack source, ServerPlayer player, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis, boolean full) {

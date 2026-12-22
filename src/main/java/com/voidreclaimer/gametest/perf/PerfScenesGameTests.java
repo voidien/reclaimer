@@ -102,17 +102,17 @@ public final class PerfScenesGameTests {
         });
     }
 
-    /** The parked scene: eight decks and eight shells, once over though built twice, and the hold rule parks every shell big. */
-    @GameTest(template = "empty", timeoutTicks = 900, batch = "scene_perf_parked")
-    public static void thePerfParkedSceneParksItsEightBigBodies(GameTestHelper helper) {
+    /** The bodies scene: eight decks and eight shells, once over though built twice, and the hold rule holds every shell standing. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "scene_perf_bodies")
+    public static void thePerfBodiesSceneHoldsItsEightWalkers(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlockPos origin = TestScenes.origin(Scene.PERF_PARKED);
-        List<BlockPos> middles = PerfScenes.parkings(origin).stream().map(PerfScenes.Parking::middle).toList();
-        List<ChunkPos> held = ShipCostBench.hold(space, origin, PerfScenes.PARKED_RADIUS);
-        untilTicking(helper, space, middles, 0, () -> builtTwice(helper, space, Scene.PERF_PARKED, held, 5, (level, done) -> {
-            List<ServerSubLevel> decks = PerfScenes.ships(space, Scene.PERF_PARKED);
-            helper.assertTrue(decks.size() == PerfScenes.PARKED, "the parked scene has " + decks.size() + " decks, not " + PerfScenes.PARKED + ": " + names(decks));
-            untilParked(helper, space, 0, done);
+        BlockPos origin = TestScenes.origin(Scene.PERF_BODIES);
+        List<BlockPos> middles = PerfScenes.bodyDecks(origin).stream().map(PerfScenes.Parking::middle).toList();
+        List<ChunkPos> held = ShipCostBench.hold(space, origin, PerfScenes.BODIES_RADIUS);
+        untilTicking(helper, space, middles, 0, () -> builtTwice(helper, space, Scene.PERF_BODIES, held, 5, (level, done) -> {
+            List<ServerSubLevel> decks = PerfScenes.ships(space, Scene.PERF_BODIES);
+            helper.assertTrue(decks.size() == PerfScenes.BODIES, "the bodies scene has " + decks.size() + " decks, not " + PerfScenes.BODIES + ": " + names(decks));
+            untilHeld(helper, space, 0, done);
         }));
     }
 
@@ -389,22 +389,22 @@ public final class PerfScenesGameTests {
         });
     }
 
-    /** Waits for every shell of the parked scene to be parked big, as the hold rule parks it; fails after 300 ticks. */
-    private static void untilParked(GameTestHelper helper, ServerLevel space, int waited, Runnable done) {
-        List<BodyHost> shells = PerfScenes.tagged(space, Scene.PERF_PARKED).stream().filter(e -> e instanceof BodyHost).map(e -> (BodyHost) e).toList();
+    /** Waits for every shell of the bodies scene to be held by the hold rule and standing on its deck, none parked; fails after 300 ticks. */
+    private static void untilHeld(GameTestHelper helper, ServerLevel space, int waited, Runnable done) {
+        List<BodyHost> shells = PerfScenes.tagged(space, Scene.PERF_BODIES).stream().filter(e -> e instanceof BodyHost).map(e -> (BodyHost) e).toList();
         List<String> sizes = new ArrayList<>(shells.stream().map(shell -> Bodies.view(shell).stats().size().location().getPath()).sorted().toList());
-        helper.assertTrue(shells.size() == PerfScenes.PARKED && sizes.equals(List.of("ship", "ship", "ship", "shuttle", "shuttle", "shuttle", "titan", "titan")),
-                "the parked scene has shells of " + sizes + ", not two Titans, three Ships and three Shuttles");
-        long parked = shells.stream().filter(shell -> {
+        helper.assertTrue(shells.size() == PerfScenes.BODIES && sizes.equals(List.of("colossus", "colossus", "colossus", "colossus", "colossus", "mech", "mech", "mech")),
+                "the bodies scene has shells of " + sizes + ", not five Colossi and three Mechs");
+        long standing = shells.stream().filter(shell -> {
             Hold hold = Holds.of(shell);
-            return hold != null && hold.big();
+            return hold != null && hold.byRule && hold.grounded && !hold.big();
         }).count();
-        if (parked == PerfScenes.PARKED) {
+        if (standing == PerfScenes.BODIES) {
             done.run();
         } else if (waited > 300) {
-            helper.fail(parked + " of the " + PerfScenes.PARKED + " shells are parked after 300 ticks");
+            helper.fail(standing + " of the " + PerfScenes.BODIES + " shells are held standing after 300 ticks");
         } else {
-            helper.runAfterDelay(5, () -> untilParked(helper, space, waited + 5, done));
+            helper.runAfterDelay(5, () -> untilHeld(helper, space, waited + 5, done));
         }
     }
 
@@ -464,7 +464,7 @@ public final class PerfScenesGameTests {
         if (places.stream().allMatch(space::isPositionEntityTicking)) {
             then.run();
         } else if (waited > 300) {
-            helper.fail("the parked scene's decks did not tick entities in 300 ticks");
+            helper.fail("the bodies scene's decks did not tick entities in 300 ticks");
         } else {
             helper.runAfterDelay(1, () -> untilTicking(helper, space, places, waited + 1, then));
         }
@@ -518,9 +518,9 @@ public final class PerfScenesGameTests {
         takeDownAfter(level, Scene.PERF_ITEMS);
     }
 
-    @AfterBatch(batch = "scene_perf_parked")
-    public static void afterParked(ServerLevel level) {
-        takeDownAfter(level, Scene.PERF_PARKED);
+    @AfterBatch(batch = "scene_perf_bodies")
+    public static void afterBodies(ServerLevel level) {
+        takeDownAfter(level, Scene.PERF_BODIES);
     }
 
     @AfterBatch(batch = "scene_perf_all")

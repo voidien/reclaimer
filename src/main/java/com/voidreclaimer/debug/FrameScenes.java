@@ -23,7 +23,7 @@ import org.joml.Vector3d;
 /**
  * The test scene {@code frames}, for bodies held in a ship's frame ({@code space.hold}): a hollow cube station with a Gravity Generator on
  * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. The decks'
- * fields reach 24 blocks, so a Shuttle fits in one and parks, and the decks stand 40 and 96 blocks east of the cube, clear of each other's fields. Each generator has
+ * fields reach 24 blocks, so a big body about 4 blocks tall fits in one and parks (the test pack's skiff), and the decks stand 40 and 96 blocks east of the cube, clear of each other's fields. Each generator has
  * an endless FE source behind it, so the fields stay on. The hold rule needs config {@code gravity.holdBodies}
  * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three, and takes any old copy of them, and their pigs, wherever they drifted to.
  */
@@ -37,7 +37,7 @@ public final class FrameScenes {
     private static final int DECK = 4;
     /**
      * The cube's fields each reach their own side of it; a deck's one reaches the whole deck from its corner and far enough above it
-     * that a Shuttle hanging over the deck is inside it whole, and so parks there.
+     * that a big body about 4 blocks tall hanging over the deck is inside it whole, and so parks there.
      */
     private static final int CUBE_FIELD = 4;
     public static final int DECK_FIELD = 24;

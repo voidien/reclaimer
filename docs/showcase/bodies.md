@@ -6,9 +6,7 @@ The exhibits of this wing ([README](README.md)). `ExhibitsListedTest` fails if a
 |---|---|---|---|---|
 | 0 | `shell_drone` | 1 | A full Drone, parked as a Remote Shell for whoever built it, tinted warm | Drone Shell |
 | 1 | `shell_mech` | 1 | A full Mech shell, tinted green | Mech Shell |
-| 2 | `shell_ship` | 1 | A full Ship shell, side on: brass casing with copper, Ark White, Mind Black, Hazard Stripes and Fugitive Rust sections, two accents | Ship Shell |
-| 3 | `shell_shuttle` | 1 | A full Shuttle shell, side on, tinted blue | Shuttle Shell |
-| 4 | `shell_titan` | 2 | A full Titan shell, about 61 blocks long, side on along the row | Titan Shell |
+| 2 | `shell_colossus` | 1 | A full Colossus shell, about 9 blocks tall, tinted blue | Colossus Shell |
 | 6 | `uplink` | 1 | The Uplink Seat rig and a line of dark Relays: sit to link to any shell of this wing | Creative energy |
 | 7 | `relay_network` | 1 | The Relay rig, and a Holo Projector mapping the level's relays | Creative energy |
 | 8 | `wreck` | 1 | A dead shell (a wreck) holding a few parts and metal, ownerless, to salvage by hand | Salvage Tool |
