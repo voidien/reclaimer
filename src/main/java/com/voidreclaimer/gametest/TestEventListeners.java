@@ -534,6 +534,14 @@ public final class TestEventListeners {
                 .add("paid " + event.getCost() + " riders " + event.getRiders());
     }
 
+    /** Why each vessel's spools stopped with no jump, oldest first, by its Sable id, from {@code ShipJumpEvent.Stopped}. */
+    public static final Map<UUID, List<String>> JUMPS_STOPPED = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onJumpStopped(com.voidreclaimer.api.event.ShipJumpEvent.Stopped event) {
+        JUMPS_STOPPED.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(event.getReason());
+    }
+
     /** A vessel by this name is not caught up along its orbit: an addon cancels it, the extension test of {@code ShipCaughtUpEvent}. */
     public static final String REFUSE_CATCH_UP = "vr_test_refuse_catch_up";
     /** Each vessel's catch-ups heard, oldest first, by its Sable id: the seconds and the blocks moved, from {@code ShipCaughtUpEvent}. */

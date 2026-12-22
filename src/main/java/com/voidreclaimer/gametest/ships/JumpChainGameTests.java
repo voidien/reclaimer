@@ -166,7 +166,8 @@ public final class JumpChainGameTests {
                 JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
                 Vec3 target = middle(ship).add(0, 0, WAY);
                 Vec3 apart = middle(other).subtract(middle(ship));
-                BlockPos rock = BlockPos.containing(target.add(apart));
+                // Past the rope's own reach with its margin, so only the second hull's box and margin meet it.
+                BlockPos rock = BlockPos.containing(target.add(apart).add(9.5, 0, 0));
                 space.setBlock(rock, Blocks.STONE.defaultBlockState(), 3);
                 JumpRefusal refused = Jumps.start(space, ship, space.dimension(), target, "Rock", null);
                 helper.assertTrue(refused == null, "the jump did not spool: " + refused);
@@ -174,7 +175,7 @@ public final class JumpChainGameTests {
                     Vec3 went = middle(ship).subtract(target);
                     Vec3 apartNow = middle(other).subtract(middle(ship));
                     var box = other.boundingBox();
-                    double margin = Config.JUMP_CLEAR_MARGIN.get() - 1.0;
+                    double margin = Config.JUMP_CLEAR_MARGIN.get() - 0.25;
                     boolean onRock = new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).inflate(margin).contains(Vec3.atCenterOf(rock));
                     String seen = "the vessel landed " + went + " off the target, the joined hull " + apartNow + " from it, was " + apart;
                     VoidReclaimer.LOGGER.info("JUMPCHAIN room: {}", seen);
@@ -331,8 +332,9 @@ public final class JumpChainGameTests {
     }
 
     /**
-     * Two vessels that each spool and are roped together before they jump make one jump, not two: the first asked again stops, nothing paid,
-     * and the other takes both.
+     * Two vessels that each spool, begun three ticks apart, and are roped together before they jump make one jump, not two: the first asked
+     * again stops for the other's spool, nothing paid, and the other takes both to its own place. (Begun in one tick, the second would be
+     * asked with the hulls' boxes still where they left, and refused for that alone.)
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void twoSpoolingVesselsJoinedOnTheWayJumpOnce(GameTestHelper helper) {
@@ -356,10 +358,12 @@ public final class JumpChainGameTests {
                     drives[i] = JumpGoGameTests.driveOn(space, decks[i]);
                     JumpGoGameTests.charge(space, drives[i], Config.JUMP_BUFFER.get());
                     TestEventListeners.JUMPS.remove(hulls.get(i).getUniqueId());
-                    JumpRefusal refused = Jumps.start(space, hulls.get(i), space.dimension(), from[i].add(0, 0, WAY), "Far", null);
-                    helper.assertTrue(refused == null, "vessel " + i + " did not spool: " + refused);
+                    TestEventListeners.JUMPS_STOPPED.remove(hulls.get(i).getUniqueId());
                 }
-                helper.runAfterDelay(2, () -> {
+                JumpRefusal first = Jumps.start(space, hulls.get(0), space.dimension(), from[0].add(0, 0, WAY), "Far", null);
+                helper.runAfterDelay(3, () -> {
+                    JumpRefusal second = Jumps.start(space, hulls.get(1), space.dimension(), from[1].add(0, 0, WAY + 10), "Further", null);
+                    helper.assertTrue(first == null && second == null, "a vessel did not spool: " + first + ", " + second);
                     boolean roped = find(space, hulls.get(0), RopeStrandHolderBlockEntity.class).getBehavior()
                             .createRope(find(space, hulls.get(1), RopeStrandHolderBlockEntity.class).getBehavior(), false);
                     boolean both = hulls.stream().allMatch(hull -> Jumps.spooling(hull.getUniqueId()) != null);
@@ -370,13 +374,15 @@ public final class JumpChainGameTests {
                                 int paid = (drives[0].stored() < full ? 1 : 0) + (drives[1].stored() < full ? 1 : 0);
                                 boolean chained = hulls(hulls.get(0)).size() == 2;
                                 double[] went = {middle(hulls.get(0)).z - from[0].z, middle(hulls.get(1)).z - from[1].z};
-                                String seen = String.format(Locale.ROOT, "roped while both spooled %s, %d jumps, %d drives paid, went %.1f and %.1f, joined %s",
-                                        roped && both, jumps, paid, went[0], went[1], chained);
+                                List<String> stopped = TestEventListeners.JUMPS_STOPPED.getOrDefault(hulls.get(0).getUniqueId(), List.of());
+                                String seen = String.format(Locale.ROOT, "roped while both spooled %s, %d jumps, %d drives paid, went %.1f and %.1f, joined %s, the first stopped %s",
+                                        roped && both, jumps, paid, went[0], went[1], chained, stopped);
                                 VoidReclaimer.LOGGER.info("JUMPCHAIN late: {}", seen);
                                 remove(space, hulls);
                                 helper.assertTrue(roped && both, "the test needs two spooling vessels roped together: " + seen);
                                 helper.assertTrue(jumps == 1 && paid == 1, "the chain did not make one jump for one price: " + seen);
-                                helper.assertTrue(chained && Math.abs(went[0] - WAY) < 2.0 && Math.abs(went[1] - WAY) < 2.0, "the chain did not arrive whole: " + seen);
+                                helper.assertTrue(stopped.equals(List.of("spooling")), "the first was not stopped for the other's spool: " + seen);
+                                helper.assertTrue(chained && Math.abs(went[0] - WAY - 10) < 2.0 && Math.abs(went[1] - WAY - 10) < 2.0, "the chain did not arrive whole: " + seen);
                                 helper.succeed();
                             }));
                 });
