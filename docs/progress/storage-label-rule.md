@@ -11,7 +11,13 @@
 - The plan gathered labels aboard in the once-a-second look; they are read beside each container instead, one way for the world and a ship, with no second's delay.
 - Tests: `StorageLabelSortingGameTests` (ten), `StationGameTests.aDockedVesselsLabelDoesNotSteerTheStation`, `whatAnUndoGivesBackStaysOnItsOwnSideOfTheClamp` and `aDockedVesselsLabelDoesNotSteerAnotherVessel`, `StorageOrderTest`.
 - Left: the screen does not yet say why an item did not go in (`storage-label-feedback`, step 7). A Ponder scene. The cost of a look at a very big ship's labels was not measured. Another mod's storage of several blocks that is not a Create multiblock is labelled only on the block it was met at.
-- Seen to fail: 18 faults over the steps, blank and overflow labels, every block of a container, a throwing label, the copy a label is given, the last resort of an undo, both sides of a clamp, the switch and when a listener is told.
+- Seen to fail: 19 faults over the steps, blank and overflow labels, every block of a container, a throwing label, the copy a label is given, the last resort of an undo, both sides of a clamp, the switch and when a listener is told.
 - An addon's label that throws is logged once and counts as matching nothing.
-- Decisions pending (for the owner): the defaults taken are on the Running Decisions page (`n1222z-q-label-*`).
+- Decisions pending (for the owner), each a default taken alone:
+  - `n1222z-q-label-overflow-item`: an overflow label that shows an item takes that item alone; blank, it takes anything.
+  - `n1222z-q-label-holds-anyway`: a container that holds the item already takes more of it though its own label shows something else. So a chest labelled for packages to one address takes a package to another, as the two are one item.
+  - `n1222z-q-label-empty-last`: an empty container with no label comes after the overflow labels.
+  - `n1222z-q-label-home-strict`: a label at the station makes a docked vessel's hold strict too, for what is put away at the station.
+  - `n1222z-q-label-config`: the switch is `fabricator.sortStorage`; off, nothing is sorted at all, not even to a container that holds the item.
+  - `n1222z-q-label-api`: the names `StorageLabel`, `StorageSortedEvent` and its `Rule`.
 - Not seen in a client: only words changed (the label's item and recipe lines, a tooltip), and the sorting is the server's.
