@@ -89,7 +89,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
-| Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
+| Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
 | Blocks | 195 | 141 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -293,7 +293,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | incomplete_high_output_solar_sail | `item/incomplete_high_output_solar_sail.png` | 16x16 | no | RD art (promoted) | half-built folded gold-and-blue solar sail panel, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
 | incomplete_quantum_receiver | `item/incomplete_quantum_receiver.png` | 16x16 | no | placeholder | half-built receiver dish on a brass mount, panels missing, exposed frame | Create convention: the finished block icon with pieces missing. |
 
-### Fluid buckets (7)
+### Fluid buckets (8)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -304,6 +304,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | coolant_fluid_bucket | `item/coolant_fluid_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with cyan coolant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #78DCE6. |
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
+| dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
 ### Blocks (195)
 
