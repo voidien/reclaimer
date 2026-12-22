@@ -41,7 +41,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FirstShipGameTests {
     /** How many blocks the schematic holds; the Helm's top grows with its chair and is no block to print. */
-    private static final int BLOCKS = 105;
+    private static final int BLOCKS = 104;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 9);
