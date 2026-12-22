@@ -88,7 +88,7 @@ class BodyBoundsTest {
     void aSectionsPlaceIsItsBonesPivotThenTheOffsetTheTurnAndTheSize() {
         GeoBone bone = new GeoBone(null, "pack", false, null, false, false);
         bone.updatePivot(16f, 32f, 0f);
-        Vector3f tip = BodyBounds.at(bone, new BodyRigSpec.Mount("pack", List.of(8.0, -16.0, 4.0), 90f, 2f, java.util.Optional.empty()))
+        Vector3f tip = BodyBounds.at(bone, new BodyRigSpec.Mount("pack", List.of(8.0, -16.0, 4.0), 90f, 2f, java.util.Optional.empty(), java.util.Optional.empty()))
                 .transformPosition(new Vector3f(1f, 1f, 0f));
         assertEquals(0.5f, tip.x, 1e-4f, "one block along, half a block back, and a quarter turn takes the part's own x away");
         assertEquals(3f, tip.y, 1e-4f, "two up, one down, and one block at twice the size");

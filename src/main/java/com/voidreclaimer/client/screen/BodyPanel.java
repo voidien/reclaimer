@@ -552,6 +552,12 @@ final class BodyPanel {
             if (!wholeModel(view)) {
                 ty = renderPaint(graphics, player, view.data().cosmetics(), socketId, tx, ty, mouseX, mouseY);
             }
+            if (section.has(com.voidreclaimer.registry.ModDataComponents.RUNNER.get())) {
+                Component open = Component.translatable("body.void_reclaimer.runner.open");
+                chip(graphics, tx, ty, font.width(open) + 6, open, false, mouseX, mouseY);
+                press(graphics, tx, ty, font.width(open) + 6, 11, open, () -> PacketDistributor.sendToServer(BodyActionPayload.openRunner(socketId)));
+                ty += 13;
+            }
         }
         ty += 3;
 

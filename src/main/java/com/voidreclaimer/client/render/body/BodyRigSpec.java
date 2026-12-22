@@ -81,15 +81,17 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
     /**
      * A module position on a rig: the bone it follows, an offset from that bone's pivot in pixels (the same axes as the
      * pivots in the {@code .geo.json}), and a turn about the vertical axis in degrees. {@code part} names the one bone of the
-     * module's model to draw, for a model with a shape for each body (the Brass Trim); none draws it whole.
+     * module's model to draw, for a model with a shape for each body (the Brass Trim); none draws it whole. {@code look} is read of a section's
+     * place: the ending of the model and texture to draw it with, for a pack that is clean on a clean body ({@code _mk2}).
      */
-    public record Mount(String bone, List<Double> offset, float yaw, float scale, java.util.Optional<String> part) {
+    public record Mount(String bone, List<Double> offset, float yaw, float scale, java.util.Optional<String> part, java.util.Optional<String> look) {
         public static final Codec<Mount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("bone").forGetter(Mount::bone),
                 Codec.DOUBLE.listOf().optionalFieldOf("offset", List.of(0.0, 0.0, 0.0)).forGetter(Mount::offset),
                 Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Mount::yaw),
                 Codec.FLOAT.optionalFieldOf("scale", 1f).forGetter(Mount::scale),
-                Codec.STRING.optionalFieldOf("part").forGetter(Mount::part)
+                Codec.STRING.optionalFieldOf("part").forGetter(Mount::part),
+                Codec.STRING.optionalFieldOf("look").forGetter(Mount::look)
         ).apply(instance, Mount::new));
 
         public Mount {

@@ -128,10 +128,40 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             }
             poseStack.pushPose();
             moveToPlace(poseStack, bone, entry.getValue());
-            drawPart("section", section, socket, BodyRenderer.isGhost(socket), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
-            drawInnerModules(socket, section, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            look = entry.getValue().look().orElse("");
+            BakedGeoModel model = model("section", section);
+            // A pack with a clean model of its own takes it on a clean body; one with none keeps the model it has.
+            if (model == null) {
+                look = "";
+                model = model("section", section);
+            }
+            java.util.List<GeoBone> away = model == null ? java.util.List.of() : away(model, section);
+            away.forEach(gone -> gone.setHidden(true));
+            shape = away.isEmpty() ? "" : "without_" + away.getFirst().getName();
+            try {
+                drawPart("section", section, socket, BodyRenderer.isGhost(socket), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+                shape = "";
+                drawInnerModules(socket, section, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            } finally {
+                shape = "";
+                look = "";
+                away.forEach(gone -> gone.setHidden(false));
+            }
             poseStack.popPose();
         }
+    }
+
+    /** The ending of the model and texture the section now being drawn has on this rig ({@link BodyRigSpec.Mount#look}), else empty. */
+    private static String look = "";
+
+    /** What a Runner's pack is drawn without: its bot while that is on its way, else the crate, unless the bot still holds a stack. */
+    private static java.util.List<GeoBone> away(BakedGeoModel model, ItemStack section) {
+        if (!section.has(com.voidreclaimer.registry.ModDataComponents.RUNNER.get())) {
+            return java.util.List.of();
+        }
+        com.voidreclaimer.body.runner.RunnerTrip trip = com.voidreclaimer.body.runner.Runners.trip(section);
+        String gone = trip != null && trip.flying() ? "bot" : trip != null && trip.loaded() ? "" : "crate";
+        return BoneIndex.bone(model, gone).stream().toList();
     }
 
     /** Modules whose mount is a bone of the section's own model (the rig has no bone for them). */
@@ -221,7 +251,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
     }
 
     private static BakedGeoModel model(String folder, ItemStack stack) {
-        return GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/" + folder + "/" + path(stack) + ".geo.json"));
+        return GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/" + folder + "/" + path(stack) + (folder.equals("section") ? look : "") + ".geo.json"));
     }
 
     /**
@@ -238,7 +268,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         if (model == null) {
             return;
         }
-        String part = path(stack);
+        String part = path(stack) + (folder.equals("section") ? look : "");
         Cosmetics cosmetics = frame.cosmetics();
         var access = net.minecraft.client.Minecraft.getInstance().level.registryAccess();
         ResourceLocation texture = BodyTextures.INSTANCE.painted(VoidReclaimer.id(part), access, cosmetics.casing(paintSocket));

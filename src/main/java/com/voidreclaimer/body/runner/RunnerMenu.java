@@ -94,6 +94,10 @@ public class RunnerMenu extends AbstractContainerMenu {
         }
     }
 
+    public Player player() {
+        return player;
+    }
+
     public String socket() {
         return socket;
     }
