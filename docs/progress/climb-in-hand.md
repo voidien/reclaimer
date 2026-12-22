@@ -7,7 +7,9 @@
 - CC is as it was: no function docks by click, and none is added.
 - Tests: `DockingGameTests.aRightClickClimbsIntoAParkedBodyAndTheKeyDocks` (was the click that docked), `UsePressTest`; `ColossusDockGameTests`, `LinkLedgerGameTests` and `CargoCrateGameTests` follow the click's new meaning.
 - Seen to fail: 7 of 7 faults caught.
-- LOOK_RESULT
+- Client look: a click took a Drone into a parked Mech with the view, the hotbar slot and the hand right, in first and third person; Y docked and undocked; Jade's lines and the Codex's body page read right.
+- Not seen in a client: a picture just after the click from a Mech back into its Drone (the server's facts show that climb went through), and a button held for two seconds. An old wreck in the test world stood in the parked Drone's place and took those clicks; the look is to run again on clear floor.
+- Known issues: a dock says "Parts that no longer fit your body were returned to your inventory" when it only hands over what the docked body carried. That is older than this change (`Docks` passes those items through the body's pending list).
 
 ## Decisions pending (for the owner)
 - (n1222y-q-climb-name-tag) A name tag in the hand names a parked body, as the Repair Arm mends it, and does not climb. Default taken: the name tag joins the tag `#void_reclaimer:shell_tools`, which a datapack can change.
