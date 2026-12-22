@@ -254,7 +254,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlockItem(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlock(ModBlocks.LAUNCH_PAD.get(), models().getBuilder("launch_pad").texture("particle", modLoc("block/launch_controller_side")));
-        machine(ModBlocks.QUANTUM_RECEIVER.get(), "quantum_receiver");
+        kineticModel(ModBlocks.QUANTUM_RECEIVER.get(), kitWhole("quantum_receiver", "mount", "dish", "focus"), kitWhole("quantum_receiver_upright", "dish", "focus"));
         kineticModel(ModBlocks.SOLAR_TRACKER.get(), kitWhole("solar_tracker", "yoke"), kitWhole("solar_tracker_upright", "yoke"));
         kineticModel(ModBlocks.SOLAR_TRACKER_MK2.get(), kitWhole("solar_tracker_mk2", "yoke"), kitWhole("solar_tracker_mk2_upright", "yoke"));
         kineticModel(ModBlocks.STEAM_TURBINE.get(), kitWhole("steam_turbine", "fire"), kitWhole("steam_turbine_upright", "fire"));

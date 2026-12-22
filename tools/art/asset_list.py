@@ -456,8 +456,6 @@ faces = [
     ('launch_controller_top', 'steel top plate with vents'),
     ('magnetic_barrel_nozzle', 'end of a magnetic launch barrel: copper rings around a dark bore'),
     ('payload_chamber', 'steel chamber casing with a hatch and copper coil bands'),
-    ('quantum_receiver_side', 'brass mount casing with cable ribs'),
-    ('quantum_receiver_end', 'receiver mount face with a cyan energy focus'),
     ('solar_panel_top', 'flat solar panel face: dark blue cells in a grey grid with a light frame'),
     ('solar_panel_side', 'thin grey metal panel frame, half a block high'),
     ('solar_panel_bottom', 'underside of a solar panel: plain grey plate'),
