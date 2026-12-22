@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**178 open now** (written by the build): 172 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**177 open now** (written by the build): 171 issues, and 6 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -189,7 +189,6 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A Video Screen's texts have no per-frame cost limit: every text goes through `Font.drawInBatch` each frame (and `plainSubstrByWidth` twice when it has a background), so at the default limits one joined screen can hold 16 by 256 texts of 64 characters, about 262,000 glyphs and a million vertices a frame, again in every camera pass that sees the screen; a projector is held by `cc.arTriangles`, a screen by nothing like it. A glyph budget, or the built quads kept between scene changes, would hold it. (cam-screen-display's review, 2026-12-18) ([screen-display-text-cost](known-issues/screen-display-text-cost.md))
 
 ## Earth (`earth/`, `terraform/`)
-- A Mech that leaves the game in mid-air over Ruined Earth with its thrusters engaged comes back with them off and falls: the engaged state lives only in the client's flight input (`FLIGHT_INPUT`, not saved, not synced), so a rejoin starts it walking. Seen in the first-fall client look of 2026-12-21: a Mech left hovering at 300 rejoined at 260, still falling, and died on the ground before anything was pressed. Holding Space engages them again, as on any arrival after the first; nothing tells a rejoining body so. A fix would engage them on login for a walker in gravity off the ground, as the first arrival now does (`EngageThrustersPayload`), which is a gameplay rule for the owner to decide. (open; checked 2026-12-21) ([earth-rejoin-falls](known-issues/earth-rejoin-falls.md))
 
 ## UI and HUD
 
