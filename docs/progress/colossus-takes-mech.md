@@ -1,0 +1,12 @@
+## 2026-12-22: The Mech rides in the Colossus as its core (`colossus-takes-mech`)
+- The Colossus takes a docked Mech, as the Mech takes a Drone and the Frigate, Shuttle and Titan take a Mech: one line of data, `docks` on the `colossus` chassis (`BuiltinBodies`). The right-click and Y dock and undock it, and when the Colossus is lost the Mech gets out alive and leaves a wreck (the escape pod). The code was the modular body's already and is not changed.
+- The core rule is the one every pair has: the Mech's core must run the Colossus's parts, so it needs a Core Mk III. The Mech Core Kit's Mk II is refused with "my core can't run that frame's parts".
+- A Mech with a Drone docked in it is refused, as the Frigate, Shuttle and Titan refuse it: "a frame takes one docked body, and this one is already part of a dock". The Mech keeps its Drone. A Drone alone docks into a Mech only.
+- Tests: `ChassisDocksTest`; `ColossusDockGameTests` (the round trip by right-click with what each carries, the three refusals and their words, the escape), and the restart pair `aMechAndItsColossiOutliveACrash` (an escape and a dock on disk only in the player file).
+- Seen to fail: FAULTS_RESULT
+- Known issues: none.
+- Not seen in a client: no words or drawing changed; the Mech aboard is hidden, as a docked body always is, and the Assembly view's marker and the boot line take the names of whatever is docked.
+- Left: chains (a Drone in a Mech in a Colossus) stay refused, row n1120a-dock-chains.
+
+## Decisions pending (for the owner)
+- (n1222y-q-colossus-dock-core) A Mech needs a Core Mk III to ride in a Colossus, the rule every dock pair has. Default taken: the same rule, so the Mk II Mech is refused.
