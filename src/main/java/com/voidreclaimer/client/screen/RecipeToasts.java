@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 
 /**
  * Drops vanilla's "New Recipes Unlocked!" toast as it is added (idea n1121h-recipe-toast): the AI builds through the Replicator and the
- * Fabricator and has no recipe book, so the toast, which a part picked up on a frame swap sets off, points at nothing. The recipes are
+ * Fabricator and has no recipe book, so the toast, which a part picked up sets off, points at nothing. The recipes are
  * unlocked all the same; the client config's {@code hud.recipeToasts} shows the toast again. No other toast is touched.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)

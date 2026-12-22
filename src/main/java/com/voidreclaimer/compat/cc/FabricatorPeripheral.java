@@ -475,9 +475,14 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         return fabricator.powered();
     }
 
-    /** Whether the job in front is done and waits for room in the output. */
+    /**
+     * Whether the job in front is done and waits for room in the output; and, while the output goes into the storage and something waits
+     * there that the storage did not take, why ({@code no_storage}, {@code no_place} or {@code full}) and the item's id.
+     */
     @LuaFunction(mainThread = true)
-    public final boolean isWaitingForRoom(FabricatorBlockEntity fabricator) {
-        return fabricator.waitingForRoom();
+    public final MethodResult isWaitingForRoom(FabricatorBlockEntity fabricator) {
+        com.voidreclaimer.fabricator.StorageRefusal.Left kept = fabricator.keptOut();
+        return !kept.says() ? MethodResult.of(fabricator.waitingForRoom()) : MethodResult.of(fabricator.waitingForRoom(), kept.why().id(),
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(kept.stack().getItem()).toString());
     }
 }

@@ -145,15 +145,42 @@ public final class ClientNaniteController {
         return Modules.activeType(player).takesPlainUse(player, Bodies.activeTool(player), hit.getBlockPos(), player.level().getBlockState(hit.getBlockPos()));
     }
 
+    /** Whose the press of the use key now down is: a parked body takes one only from its start ({@link UsePress}). */
+    private static final UsePress PRESS = new UsePress();
+
+    @SubscribeEvent
+    static void onPressEnds(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        long started = FrameCost.start();
+        if (!Minecraft.getInstance().options.keyUse.isDown()) {
+            PRESS.released();
+        }
+        FrameCost.end(FrameCost.CLIENT_NANITE_CONTROLLER_TICK, started);
+    }
+
     @SubscribeEvent
     static void onUseKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND && player != null) {
+            boolean onBody = mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                    && hit.getEntity() instanceof com.voidreclaimer.link.BodyHost body && body.role() == com.voidreclaimer.link.HostRole.SHELL && body.usedByHand(player);
+            UsePress.Answer answer = PRESS.click(onBody);
+            // A press held on after a climb does nothing more; one swept over a parked body goes on as the tool's, or stops here with none.
+            if (answer == UsePress.Answer.SPENT || onBody && answer == UsePress.Answer.AS_USUAL && Modules.activeType(player) == null) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+            if (answer == UsePress.Answer.BODY) {
+                return;
+            }
+        }
         // Any tool module, not just the swarm: addon tools get the same empty-hand right-click.
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null || Modules.activeType(player) == null) {
             return;
         }
-        if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof com.voidreclaimer.api.body.HandUsable thing && thing.usedByHand(player)) {
+        if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof com.voidreclaimer.api.body.HandUsable thing && thing.usedByHand(player)
+                && !(thing instanceof com.voidreclaimer.link.BodyHost body && body.role() == com.voidreclaimer.link.HostRole.SHELL)) {
             return; // what wants a hand gets it, as a block does
         }
         boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;

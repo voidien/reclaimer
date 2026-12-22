@@ -1464,6 +1464,30 @@ public final class Holds {
     }
 
     /**
+     * The frame that would hold {@code body}, left parked right where it is with nobody in it (a climb out of it, {@code link/Climbs}): a
+     * field's or a spinning ship's, as {@link #decide} takes a parked body, a big one only where it fits whole. Its own Mag Boots don't
+     * count, which only a player wears switched on ({@link #bootsOn}), and nor does whether it flies now, as a parked body doesn't. Null
+     * where nothing would hold it. No event is posted, so an addon that refuses the hold is not seen here. Server only.
+     */
+    @Nullable
+    public static HoldRule.Frame frameIfLeft(LivingEntity body) {
+        Level level = body.level();
+        if (!com.voidreclaimer.Config.HOLD_BODIES.get() || !com.voidreclaimer.space.ModDimensions.isDeepSpace(level)) {
+            return null;
+        }
+        Hold hold = of(body);
+        HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(body));
+        boolean big = hasBoxes(body);
+        List<HoldRule.Pull> pulls = pulls(level, fields, body);
+        HoldRule.Frame frame = HoldRule.frameFor(big ? flat(pulls) : pulls, current);
+        if (big) {
+            return frame == null || Double.isNaN(parkLift(body, frame, fields)) ? null : frame;
+        }
+        return frame != null ? frame : HoldRule.frameFor(spinPulls(level, body), current);
+    }
+
+    /**
      * Whether any box {@code entity} has standing as it is, not held ({@link #uprightBoxes}), is in a block of {@code ship}: a body woken
      * on a deck that has turned since it was left ({@code link/BodyUplink}). Touching is not in. Read only; false where the ship's pose is
      * not here.

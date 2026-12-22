@@ -1,9 +1,9 @@
 ## 2026-12-22: The Diver's back takes a pack (`pack-socket`)
 - The Diver's chassis has a socket `pack` on the hatch of its back. One pack goes on at a time: a second takes its place and the first comes back to the inventory (the owner's answers of 2026-12-21 and 22). With none on, the pump wheel shuts the hatch and the cut air line hangs beside it, as `pack-rig` drew it.
-- A pack is any section of the socket type `void_reclaimer:pack`, so an addon or a datapack can make one. It has mass, wears, is mended, and comes back when a Diver becomes a Mech, as every section does. What a pack does is a component of its own on the item: no new module kind, no check for an item.
+- A pack is any section of the socket type `void_reclaimer:pack`, so an addon or a datapack can make one. It has mass, wears, is mended, comes back when it is taken off, and stays on through a new suit, as every section does. What a pack does is a component of its own on the item: no new module kind, no check for an item.
 - A socket can say `"extra": true`: a body is whole without it, so the Body tab still says "Body complete" on a Diver with an empty back. Every chassis file made before reads as it did.
 - No pack is in the game yet; the Runner is next (`runner-pack`).
-- Tests: `ExtraSocketTest`, `BodyStatsTest`, `SocketNamesTest` and `BodyRigSpecTest` (the rigs name no socket the chassis lacks any more: `SOCKETS_TO_COME` is gone); `DiverPackGameTests` with a pack from the test pack's loot table: `aDiversBackTakesOnePackAtATimeAndNothingElse`, `aDiverThatBecomesAMechGetsItsPackBack`.
+- Tests: `ExtraSocketTest`, `BodyStatsTest`, `SocketNamesTest` and `BodyRigSpecTest` (the rigs name no socket the chassis lacks any more: `SOCKETS_TO_COME` is gone); `DiverPackGameTests` with a pack from the test pack's loot table: `aDiversBackTakesOnePackAtATimeAndNothingElse`, `aPackStaysThroughANewSuitAndAMechTakesNone`.
 - Seen to fail: three unit faults (the socket not extra, the flag lost in a copy, its key misread); the GameTest faults are queued.
 - Not seen in a client: there is no pack item yet, and the empty hatch looks as it did in `pack-rig`; `runner-pack` looks at both.
 - Known issues: none.

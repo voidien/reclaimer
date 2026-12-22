@@ -114,6 +114,11 @@ public final class ShellReach {
         return WAITING.stream().anyMatch(waiting -> waiting.player().equals(player.getUUID()));
     }
 
+    /** Whether a shell is being looked for so that {@code player} can link into it; an order for a shell is no link. */
+    static boolean linking(ServerPlayer player) {
+        return WAITING.stream().anyMatch(waiting -> waiting.player().equals(player.getUUID()) && waiting.order() == null);
+    }
+
     private static void add(ServerPlayer player, UUID shell, @Nullable UUID seat, LinkState.Place at, int limitTicks, Consumer<Links.Result> then,
                             @Nullable Consumer<BodyHost> order, boolean hop) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(at.position()));

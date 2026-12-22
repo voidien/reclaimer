@@ -391,7 +391,7 @@ def player_section(name, rows, events):
             out.append(f"  - {len(tps) - 10} more")
     out.append(f"- ping: min {fmt(min(pings) if pings else None, 0)} ms, p95 {fmt(percentile(pings, 0.95), 0)} ms,"
                f" max {fmt(max(pings) if pings else None, 0)} ms")
-    for kind in ("death", "crash", "hold", "release", "dock", "undock", "dimension", "join", "leave"):
+    for kind in ("death", "crash", "hold", "release", "dock", "undock", "climb", "dimension", "join", "leave"):
         count = sum(1 for e in events if e.get("type") == kind and e.get("player") == name)
         if count and kind in ("death", "crash"):
             out.append(f"- {EVENT_COUNTS[kind]}: {count}")

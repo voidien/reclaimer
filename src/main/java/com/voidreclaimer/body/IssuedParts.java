@@ -161,6 +161,35 @@ public final class IssuedParts {
         return (now + other) + " issued (" + now + " of this issue, " + other + " of another)";
     }
 
+    /**
+     * {@code body} with the issued parts fitted in it, or waiting in it, marked as of {@code issue}: a parked body climbed into is the main
+     * body, whose issue the player is on now, and one parked since before a death has parts of an older ({@link #refusal} would keep one
+     * taken off from going back). What it carries keeps its mark, so a part stashed before a death fits no better for passing through it. A
+     * flown drone's own parts keep theirs ({@link #DRONE_BODY}). Returns {@code body} itself where there is nothing to change.
+     */
+    public static BodyData reissued(BodyData body, int issue) {
+        BodyData now = body;
+        for (var section : body.sections().entrySet()) {
+            if (ofOtherIssue(section.getValue(), issue)) {
+                now = now.withSection(section.getKey(), issue(section.getValue().copy(), issue));
+            }
+        }
+        for (var module : body.modules().entrySet()) {
+            if (ofOtherIssue(module.getValue(), issue)) {
+                now = now.withModule(module.getKey(), issue(module.getValue().copy(), issue));
+            }
+        }
+        if (body.pending().stream().anyMatch(stack -> ofOtherIssue(stack, issue))) {
+            now = now.withPending(body.pending().stream().map(stack -> ofOtherIssue(stack, issue) ? issue(stack.copy(), issue) : stack).toList());
+        }
+        return now;
+    }
+
+    private static boolean ofOtherIssue(ItemStack stack, int issue) {
+        Integer own = stack.isEmpty() ? null : stack.get(ModDataComponents.ISSUED.get());
+        return own != null && own != issue && own != DRONE_BODY;
+    }
+
     /** Gives {@code player} a new starter body, issued under the next number, so the parts of every body before it no longer fit. */
     public static void issueStarter(ServerPlayer player) {
         int next = current(player) + 1;

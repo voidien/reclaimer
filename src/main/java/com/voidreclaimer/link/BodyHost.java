@@ -118,7 +118,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return level.addFreshEntity(host) ? Optional.of(host) : Optional.empty();
     }
 
-    /** A new shell of {@code owner}'s in their view, far enough off for its size. Debug only: nothing in survival makes one yet. */
+    /** A new shell of {@code owner}'s in their view, far enough off for its size: what a Remote Shell item sets down. */
     public static BodyHost shellAhead(ServerPlayer owner, BodyData body) {
         Vec3 eyes = owner.getEyePosition();
         BodyHost shell = spawn(owner.serverLevel(), eyes, HostRole.SHELL, body, owner.getUUID());
@@ -259,13 +259,14 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
     }
 
     /**
-     * Whether a right-click is for this body: a wreck to salvage, a shell to scrap with sneak held, or a parked frame to dock into whose chassis
-     * takes the body the player flies (modular body PR 3b), unless the player's active tool works on bodies ({@code #void_reclaimer:shell_tools},
-     * the Repair Arm), which keeps the click. Whose frame it is, is the server's to say: the client does not know a shell's owner.
+     * Whether a right-click is for this body: a wreck to salvage, a shell to scrap with sneak held, or a parked shell to climb into (the
+     * owner's answer, 2026-12-22; docking is the separation key's), unless what the player clicks with works on bodies
+     * ({@code #void_reclaimer:shell_tools}: the Repair Arm as the active tool, a name tag in the hand), which keeps the click. Whose shell it
+     * is, is the server's to say: the client does not know a shell's owner.
      */
     @Override
     public boolean usedByHand(Player player) {
-        return role() == HostRole.WRECK || role() == HostRole.SHELL && (sneaking(player) || docksBy(player));
+        return role() == HostRole.WRECK || role() == HostRole.SHELL && (sneaking(player) || climbsBy(player));
     }
 
     /** A sneaking click, or a flying body's: in flight Shift is the down thruster and the client clears the sneak (known issue L22). */
@@ -273,9 +274,8 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return player.isSecondaryUseActive() || com.voidreclaimer.flight.FlightSneakUse.sneaking(player);
     }
 
-    private boolean docksBy(Player player) {
-        return !Bodies.activeTool(player).is(ModTags.SHELL_TOOLS)
-                && Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(this).chassis()::takes).isPresent();
+    private static boolean climbsBy(Player player) {
+        return !Bodies.activeTool(player).is(ModTags.SHELL_TOOLS) && !player.getMainHandItem().is(ModTags.SHELL_TOOLS);
     }
 
     @Override
@@ -288,7 +288,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
             if (scrap) {
                 Wrecks.scrap(server, this);
             } else if (role() == HostRole.SHELL) {
-                Docks.say(server, Docks.dock(server, this), this);
+                Climbs.say(server, Climbs.climb(server, this), this);
             } else {
                 Wrecks.salvage(server, this);
             }

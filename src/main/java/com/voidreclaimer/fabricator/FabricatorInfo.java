@@ -55,9 +55,14 @@ public final class FabricatorInfo {
         if (last == null) {
             return "none since it loaded" + mode;
         }
-        String what = !last.storage() ? "no storage linked, moved nothing"
-                : last.moved() > 0 ? "moved " + last.moved() + (last.moved() == 1 ? " item" : " items")
-                : "moved nothing: the storage is full, or its labels have no place for it";
+        String what = "moved " + (last.moved() == 0 ? "nothing" : last.moved() + (last.moved() == 1 ? " item" : " items"));
+        String item = last.left().stack().getHoverName().getString();
+        what += switch (last.left().why()) {
+            case NONE -> "";
+            case NO_STORAGE -> ": no storage linked";
+            case NO_PLACE -> ", left " + item + ": no container takes it (no label for it, none holds it, no empty one without a label)";
+            case FULL -> ", left " + item + ": the containers for it are full";
+        };
         return (level.getGameTime() - last.tick()) + " ticks ago, " + what + mode;
     }
 

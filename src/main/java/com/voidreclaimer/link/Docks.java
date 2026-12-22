@@ -145,6 +145,11 @@ public final class Docks {
         return Bodies.preview(Bodies.data(frame).withDocked(Bodies.data(player)), player.registryAccess());
     }
 
+    /** Whether {@code frame}'s chassis takes the body {@code player} flies as its core, whatever else the gate asks. */
+    public static boolean takes(net.minecraft.world.entity.player.Player player, BodyHost frame) {
+        return Bodies.chassisKey(Bodies.data(player)).filter(Bodies.view(frame).chassis()::takes).isPresent();
+    }
+
     /** Docks {@code player}'s main body into {@code frame}, a parked shell of theirs, as its core. Everything that can refuse is asked first. */
     public static Links.Result dock(ServerPlayer player, BodyHost frame) {
         Gate gate = gate(player, frame);
@@ -175,6 +180,9 @@ public final class Docks {
                 .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy(),
                         parked.tether(), parked.effects().stream().map(effect -> (CompoundTag) effect).toList())));
         Bodies.store(player, docked);
+        // Dust left in the frame joins as its items do: what the reserve has room for now, the rest as room opens.
+        LeftDust.set(player, LeftDust.in(player).plus(parked.leftDust()));
+        LeftDust.pour(player, player);
         player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
@@ -283,19 +291,9 @@ public final class Docks {
         BodyData frameBody = whole.withDocked(null);
         BodyStats innerStats = Bodies.preview(inner, player.registryAccess()).stats();
         BodyStats frameStats = Bodies.preview(frameBody, player.registryAccess()).stats();
-        int open = innerStats.inventorySlots();
         Inventory inventory = player.getInventory();
-        ListTag all = new ListTag();
-        inventory.save(all);
-        ListTag left = new ListTag();
         List<Integer> leaving = new java.util.ArrayList<>();
-        for (Tag entry : all) {
-            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
-            if (slot >= open && slot < MAIN) {
-                left.add(entry.copy());
-                leaving.add(slot);
-            }
-        }
+        ListTag left = beyond(player, innerStats.inventorySlots(), leaving);
         float frameEnergy = Math.min(dock.map(LinkState.Dock::frameEnergy).orElse(0f), frameStats.energyCapacity());
         // The frame's own tether and effects, set aside at the dock (L76); a dock from before they were kept has none.
         ListTag frameEffects = new ListTag();
@@ -355,7 +353,24 @@ public final class Docks {
         }
         Links.saveNow(player.server);
         Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
+        // A docked body that is gone is no better to go on in than its frame was.
+        GoneBodies.goOn(player);
         return true;
+    }
+
+    /** What {@code player} carries in the inventory rows past the first {@code open} slots, as saved, with those slots added to {@code leaving}. */
+    static ListTag beyond(ServerPlayer player, int open, List<Integer> leaving) {
+        ListTag all = new ListTag();
+        player.getInventory().save(all);
+        ListTag left = new ListTag();
+        for (Tag entry : all) {
+            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
+            if (slot >= open && slot < MAIN) {
+                left.add(entry.copy());
+                leaving.add(slot);
+            }
+        }
+        return left;
     }
 
     /**

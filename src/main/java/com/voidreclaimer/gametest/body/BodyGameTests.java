@@ -46,7 +46,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The modular body: sections and modules, install rules, chassis swap, a chassis that is gone, inventory lock, Expansion. */
+/** The modular body: sections and modules, install rules, another frame's core section, a chassis that is gone, inventory lock, Expansion. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BodyGameTests {
@@ -201,43 +201,108 @@ public final class BodyGameTests {
         }
     }
 
+    /**
+     * A body stays the frame it was built on (shell-only-frames, the owner's yes of 2026-12-22): another frame's core section is refused both
+     * ways, up and down, whatever core the body has, and the refusal changes nothing: the body, the item in its slot and the shell list are as
+     * they were. The refusal of the frame comes before that of the tier, which would send the player after a stronger core for nothing.
+     */
     @GameTest(template = "empty")
-    public static void mechTorsoSwitchesTheLayout(GameTestHelper helper) {
+    public static void anotherFramesCoreSectionIsRefusedBothWays(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
         try {
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "not a Drone's size to begin with");
-            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.DUST_SENSOR.get()));
-            put(player, 0, new ItemStack(ModItems.MECH_TORSO.get()));
-            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.TIER_TOO_HIGH, "mech torso on a Mk I core");
-
+            refused(helper, player, "hull", new ItemStack(ModItems.MECH_TORSO.get()), "a Mech torso on a Drone's Mk I core");
             put(player, 1, new ItemStack(ModItems.CORE_MK2.get()));
             helper.assertTrue(Bodies.installModule(player, HULL_CORE, 1) == BodyRules.Check.OK, "core swap failed");
             helper.assertTrue(player.getInventory().items.get(1).is(ModItems.CORE_MK1.get()), "old core not returned to the slot");
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 250f, "Mk II capacity not applied");
+            refused(helper, player, "hull", new ItemStack(ModItems.MECH_TORSO.get()), "a Mech torso on a Drone's Mk II core");
+            refused(helper, player, "hull", new ItemStack(ModItems.COLOSSUS_TORSO.get()), "a Colossus torso on a Drone");
+            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.4) < 1e-6, "a refused torso changed the size");
 
-            // The old Drone's parts stay together as a shell (OldDroneShellGameTests), so the inventory gains none of them.
-            long held = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count();
-            helper.assertTrue(Bodies.installSection(player, "hull", 0) == BodyRules.Check.OK, "torso swap failed");
-            long gained = player.getInventory().items.stream().filter(stack -> Parts.module(stack) != null).count() - held;
-            helper.assertTrue(gained == 0, "the swap handed out " + gained + " of the old Drone's modules");
-            // The shell list knows it wherever it is; an entity lookup would miss it in a chunk that does not tick entities.
-            java.util.List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
-            helper.assertTrue(shells.size() == 1, "the swap left " + shells.size() + " shells");
-            shells.forEach(known -> java.util.Optional.ofNullable(player.serverLevel().getEntity(known.shell())).ifPresent(net.minecraft.world.entity.Entity::discard));
-            player.setData(ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
-            BodyData body = Bodies.data(player);
-            helper.assertTrue(Bodies.stats(player).size().equals(BuiltinBodies.MECH_SIZE), "not a mech");
-            helper.assertTrue(body.coreSocket().equals("torso"), "core socket " + body.coreSocket());
-            helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core module lost");
-            helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 1.0) < 1e-6, "scale not applied");
-            helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
-            helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
+            BodyData mech = Bodies.preset(BuiltinBodies.MECH);
+            Bodies.store(player, mech.withModule(new BodyData.Mount("torso", ModuleKind.CORE, 0), new ItemStack(ModItems.CORE_MK4.get())));
+            refused(helper, player, "torso", new ItemStack(ModItems.DRONE_HULL.get()), "a Drone hull on a Mech");
+            refused(helper, player, "torso", new ItemStack(ModItems.COLOSSUS_TORSO.get()), "a Colossus torso on a Mech with a strong core");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Offers {@code stack} from slot 0 to {@code socket}, and fails unless it is refused as another frame's with nothing changed. */
+    private static void refused(GameTestHelper helper, ServerPlayer player, String socket, ItemStack stack, String what) {
+        put(player, 0, stack.copy());
+        BodyData before = Bodies.data(player);
+        List<com.voidreclaimer.link.LinkState.KnownShell> shells = com.voidreclaimer.link.Links.state(player).shells();
+        BodyRules.Check check = Bodies.installSection(player, socket, 0);
+        helper.assertTrue(check == BodyRules.Check.OTHER_FRAME, what + ": " + check);
+        helper.assertTrue(Bodies.data(player).equals(before), what + " was refused, but the body changed");
+        helper.assertTrue(ItemStack.matches(player.getInventory().items.get(0), stack), what + " was refused, but its slot holds " + player.getInventory().items.get(0));
+        helper.assertTrue(com.voidreclaimer.link.Links.state(player).shells().equals(shells), what + " was refused, but the shell list changed");
+    }
+
+    /**
+     * A core section of the body's own frame takes the place of a worn one, on a Drone and on a Mech: the old one comes back, and every other
+     * section and every module stays where it was.
+     */
+    @GameTest(template = "empty")
+    public static void aCoreSectionOfTheSameFrameReplacesAWornOne(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
+        try {
+            for (var spare : java.util.Map.of(BuiltinBodies.DRONE, ModItems.DRONE_HULL.get(), BuiltinBodies.MECH, ModItems.MECH_TORSO.get()).entrySet()) {
+                String frame = spare.getKey().location().getPath();
+                BodyData body = Bodies.preset(spare.getKey());
+                String socket = body.coreSocket();
+                ItemStack worn = body.core();
+                worn = com.voidreclaimer.body.Wear.withCondition(worn, 0.5f);
+                body = body.withSection(socket, worn);
+                Bodies.store(player, body);
+                player.getInventory().clearContent();
+                put(player, 0, new ItemStack(spare.getValue()));
+                BodyRules.Check check = Bodies.installSection(player, socket, 0);
+                helper.assertTrue(check == BodyRules.Check.OK, "a " + frame + " refused its own core section: " + check);
+                BodyData after = Bodies.data(player);
+                helper.assertTrue(ItemStack.matches(after.core(), new ItemStack(spare.getValue())), "the " + frame + " wears " + after.core());
+                helper.assertTrue(ItemStack.matches(player.getInventory().items.get(0), worn), "the worn one of the " + frame + " is not back: " + player.getInventory().items.get(0));
+                helper.assertTrue(after.equals(body.withSection(socket, new ItemStack(spare.getValue()))), "more than its core section changed on the " + frame);
+            }
 
             // The back socket takes a Drone rotor arm as a jetpack.
+            helper.assertTrue(Bodies.chassisKey(Bodies.data(player)).isPresent(), "no chassis");
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Bodies.removeSection(player, "back") == BodyRules.Check.OK, "the jetpack not taken off");
+            player.getInventory().clearContent();
             put(player, 2, new ItemStack(ModItems.ROTOR_ARM.get()));
             helper.assertTrue(Bodies.installSection(player, "back", 2) == BodyRules.Check.OK, "jetpack refused");
             helper.succeed();
         } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** A swap that sends a module back says so in chat by its name: a plain forearm for a Mk II one, which has a tool mount of its own. */
+    @GameTest(template = "empty")
+    public static void aSwapThatSendsAModuleBackNamesIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_000.5, 80, 0.5);
+        try {
+            BodyData.Mount tool = new BodyData.Mount("left_forearm", ModuleKind.TOOL, 0);
+            ItemStack beam = new ItemStack(ModItems.TRACTOR_BEAM.get());
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH).withModule(tool, ItemStack.EMPTY)
+                    .withSection("left_forearm", new ItemStack(ModItems.MECH_FOREARM_MK2.get())).withModule(tool, beam));
+            player.getInventory().clearContent();
+            put(player, 0, new ItemStack(ModItems.MECH_FOREARM.get()));
+            var chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            helper.assertTrue(Bodies.installSection(player, "left_forearm", 0) == BodyRules.Check.OK, "the plain forearm was refused");
+            helper.assertTrue(player.getInventory().contains(beam), "the tool did not come back");
+            // Read before it is given back: a stack the inventory has taken in is empty, and an empty stack reads as Air.
+            String told = chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())
+                    .collect(java.util.stream.Collectors.joining(" | "));
+            helper.assertTrue(told.contains(beam.getHoverName().getString()) && told.contains("returned") && !told.contains("Air"),
+                    "the chat should name the tool and not Air; it said: " + told);
+            helper.succeed();
+        } finally {
+            TestPlayers.stopRecording(player);
             TestPlayers.remove(player);
         }
     }
@@ -273,132 +338,6 @@ public final class BodyGameTests {
             }
             helper.succeed();
         });
-    }
-
-    /**
-     * A Diver (scale 0.68, a box 0.41 by 1.22) goes along a passage one block wide and two high, standing and crouching, and through no gap one
-     * block high in either pose: those are the Drone's alone (the owner, 2026-12-22).
-     */
-    @GameTest(template = "empty", timeoutTicks = 100)
-    public static void aDiverGoesThroughTwoBlocksAndNotThroughOne(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_706_000, 80, 0);
-        TestAreas.inLoadedArea(helper, pos, 3, () -> {
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            net.minecraft.server.level.ServerLevel space = player.serverLevel();
-            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-1, -1, 2), pos.offset(1, 2, 4));
-            try {
-                for (int high : new int[] {2, 1}) {
-                    rock.forEach(p -> space.setBlock(p, p.getX() == pos.getX() && p.getY() >= pos.getY() && p.getY() < pos.getY() + high
-                            ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
-                    for (var pose : List.of(net.minecraft.world.entity.Pose.STANDING, net.minecraft.world.entity.Pose.CROUCHING)) {
-                        String what = pose + " at " + high + " high: ";
-                        double tall = (pose == net.minecraft.world.entity.Pose.STANDING ? 1.8 : 1.5) * 0.68;
-                        double got = along(player, BuiltinBodies.DIVER, pose, pos);
-                        helper.assertTrue(Math.abs(player.getBbWidth() - 0.6 * 0.68) < 1e-4 && Math.abs(player.getBbHeight() - tall) < 1e-4,
-                                what + "a Diver's box is " + player.getBbWidth() + " by " + player.getBbHeight());
-                        helper.assertTrue(high == 2 ? Math.abs(got - 6.0) < 1e-6 : got < 2.0, what + "the Diver got " + got + " of 6 blocks");
-                    }
-                }
-                double drone = along(player, BuiltinBodies.DRONE, net.minecraft.world.entity.Pose.STANDING, pos);
-                helper.assertTrue(Math.abs(drone - 6.0) < 1e-6, "a Drone got " + drone + " of 6 blocks along the low passage, so it stops everyone");
-            } finally {
-                rock.forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
-                TestPlayers.remove(player);
-            }
-            helper.succeed();
-        });
-    }
-
-    /** How far a body in {@code pose} gets of six blocks from the middle of {@code pos} toward +Z. */
-    private static double along(ServerPlayer player, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> body, net.minecraft.world.entity.Pose pose, BlockPos pos) {
-        Bodies.store(player, Bodies.preset(body));
-        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        player.setPose(pose);
-        player.refreshDimensions();
-        player.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0.0, 0.0, 6.0));
-        return player.getZ() - pos.getZ() - 0.5;
-    }
-
-    /**
-     * A saved body whose chassis has left the game loads and flies as a Drone, whether its pieces are gone too or not. Pieces the game still
-     * knows are handed back, for the Drone has no such sockets; pieces it no longer knows are kept as saved, with their sockets, and written
-     * back. Here it is the Ship's (the Frigate, gone since 2026-12-22): its core named {@code void_reclaimer:ship}.
-     */
-    @GameTest(template = "empty")
-    public static void aBodyWhoseChassisIsGoneStillLoads(GameTestHelper helper) {
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_500.5, 80, 0.5);
-        try {
-            RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
-            for (boolean known : new boolean[] {true, false}) {
-                String what = known ? "the pieces known" : "the pieces gone too";
-                CompoundTag saved = goneShip(known);
-                BodyData body = BodyData.CODEC.parse(ops, saved).getOrThrow();
-                helper.assertTrue(body.sections().size() == (known ? 2 : 0) && body.unread().sections().size() == (known ? 0 : 2),
-                        what + ": read " + body.sections() + ", kept " + body.unread());
-                player.getInventory().clearContent();
-                player.setData(ModAttachments.BODY, body);
-                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                        new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-                player.doTick();
-                helper.assertTrue(Bodies.chassis(player.registryAccess(), Bodies.data(player)).coreSocket().equals("hull"), what + ": it is no Drone");
-                helper.assertTrue(Float.isFinite(player.getMaxHealth()) && player.getMaxHealth() > 0f && player.isAlive(), what + ": health " + player.getMaxHealth());
-                int keels = player.getInventory().countItem(Items.IRON_BLOCK);
-                int cores = player.getInventory().countItem(ModItems.CORE_MK3.get());
-                BodyData after = Bodies.data(player);
-                helper.assertTrue(keels == (known ? 2 : 0) && after.pending().isEmpty(), what + ": handed back " + keels + " of 2 pieces");
-                helper.assertTrue(cores == 1, what + ": its core is lost");
-                CompoundTag again = (CompoundTag) BodyData.CODEC.encodeStart(ops, after).getOrThrow();
-                helper.assertTrue(known || again.getList("sections", Tag.TAG_COMPOUND).equals(saved.getList("sections", Tag.TAG_COMPOUND)),
-                        what + ": not written back as saved: " + again);
-            }
-            helper.succeed();
-        } finally {
-            TestPlayers.remove(player);
-        }
-    }
-
-    /**
-     * A Ship as it was saved: a keel and a bow, and a Mk III core in the keel. With {@code known} the two are items the game has, the keel's
-     * naming the gone chassis; else they are the items that went with it.
-     */
-    private static CompoundTag goneShip(boolean known) {
-        ListTag sections = new ListTag();
-        for (String socket : List.of("keel", "bow")) {
-            CompoundTag piece = item(known ? "minecraft:iron_block" : "void_reclaimer:ship_" + socket);
-            if (known) {
-                CompoundTag section = new CompoundTag();
-                section.putString("socket_type", "void_reclaimer:" + socket);
-                section.putInt("tier", 3);
-                section.putFloat("mass", 2f);
-                if (socket.equals("keel")) {
-                    CompoundTag mounts = new CompoundTag();
-                    mounts.putInt("core", 1);
-                    section.put("mounts", mounts);
-                    section.putFloat("mass_budget", 11f);
-                    section.putFloat("max_health", 14f);
-                    section.putString("chassis", "void_reclaimer:ship");
-                }
-                CompoundTag components = new CompoundTag();
-                components.put("void_reclaimer:section", section);
-                piece.put("components", components);
-            }
-            CompoundTag entry = new CompoundTag();
-            entry.putString("socket", socket);
-            entry.put("item", piece);
-            sections.add(entry);
-        }
-        CompoundTag mount = new CompoundTag();
-        mount.putString("socket", "keel");
-        mount.putString("kind", "core");
-        mount.putInt("index", 0);
-        CompoundTag core = new CompoundTag();
-        core.put("mount", mount);
-        core.put("item", item("void_reclaimer:core_mk3"));
-        CompoundTag body = new CompoundTag();
-        body.putString("core_socket", "keel");
-        body.put("sections", sections);
-        body.put("modules", list(core));
-        return body;
     }
 
     /**
@@ -795,5 +734,49 @@ public final class BodyGameTests {
         helper.assertTrue(refusedHollow.isError() && hollowError.contains("basic body has no section in the core socket " + core),
                 "a basic body with nothing in the core socket gave: " + hollowError);
         helper.succeed();
+    }
+
+    /**
+     * A Diver (scale 0.68, a box 0.41 by 1.22) goes along a passage one block wide and two high, standing and crouching, and through no gap one
+     * block high in either pose: those are the Drone's alone (the owner, 2026-12-22).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDiverGoesThroughTwoBlocksAndNotThroughOne(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_706_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            net.minecraft.server.level.ServerLevel space = player.serverLevel();
+            Iterable<BlockPos> rock = BlockPos.betweenClosed(pos.offset(-1, -1, 2), pos.offset(1, 2, 4));
+            try {
+                for (int high : new int[] {2, 1}) {
+                    rock.forEach(p -> space.setBlock(p, p.getX() == pos.getX() && p.getY() >= pos.getY() && p.getY() < pos.getY() + high
+                            ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3));
+                    for (var pose : List.of(net.minecraft.world.entity.Pose.STANDING, net.minecraft.world.entity.Pose.CROUCHING)) {
+                        String what = pose + " at " + high + " high: ";
+                        double tall = (pose == net.minecraft.world.entity.Pose.STANDING ? 1.8 : 1.5) * 0.68;
+                        double got = along(player, BuiltinBodies.DIVER, pose, pos);
+                        helper.assertTrue(Math.abs(player.getBbWidth() - 0.6 * 0.68) < 1e-4 && Math.abs(player.getBbHeight() - tall) < 1e-4,
+                                what + "a Diver's box is " + player.getBbWidth() + " by " + player.getBbHeight());
+                        helper.assertTrue(high == 2 ? Math.abs(got - 6.0) < 1e-6 : got < 2.0, what + "the Diver got " + got + " of 6 blocks");
+                    }
+                }
+                double drone = along(player, BuiltinBodies.DRONE, net.minecraft.world.entity.Pose.STANDING, pos);
+                helper.assertTrue(Math.abs(drone - 6.0) < 1e-6, "a Drone got " + drone + " of 6 blocks along the low passage, so it stops everyone");
+            } finally {
+                rock.forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** How far a body in {@code pose} gets of six blocks from the middle of {@code pos} toward +Z. */
+    private static double along(ServerPlayer player, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> body, net.minecraft.world.entity.Pose pose, BlockPos pos) {
+        Bodies.store(player, Bodies.preset(body));
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setPose(pose);
+        player.refreshDimensions();
+        player.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0.0, 0.0, 6.0));
+        return player.getZ() - pos.getZ() - 0.5;
     }
 }

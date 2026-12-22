@@ -12,7 +12,7 @@ const n = +opt("n", 8), cell = +opt("cell", 190), views = opt("views", "0,90,-32
 if (!id || !dir) { console.error("node frames.js ID OUTDIR [ANIMATION ...]"); process.exit(2); }
 const R = V.reader(game ? C.GAME : C.OUT), M = V.reader(C.GAME), home = (game ? C.GAME : C.OUT) + "/body_rigs", rig = fs.existsSync(home) && fs.readdirSync(home).map(f => R.json("body_rigs/" + f)).find(r => r.model.endsWith(`/${id}.geo.json`)), geo = R.json(`geo/entity/${id}.geo.json`)["minecraft:geometry"][0], A = R.json(`animations/entity/${id}.animation.json`).animations;
 /** What stands on a mount when nothing says otherwise. */
-const STAND = { thruster: "thruster_mk2", storage: "storage_mk2", sensor: "dust_sensor", tool: "mechanical_drill", cosmetic: "running_lights", core: "core_mk2" };
+const STAND = { thruster: "thruster_mk2", storage: "storage_mk2", sensor: "dust_sensor", tool: "mechanical_drill", cosmetic: "running_lights", core: "core_mk2", utility: "uplink_module" };
 const H = m => { const s = [-1, 1, -1]; return m.map((v, i) => i % 4 === 3 ? v * s[i >> 2] : v * s[i >> 2] * s[i % 4]); };
 function painted(tex) { if (!paint) return tex; const p = R.tex(`textures/entity/${id}_paint.png`), col = [0, 2, 4].map(i => parseInt(paint.substr(i, 2), 16)), px = Buffer.from(tex.px); for (let i = 0; i < px.length; i += 4) if (p.px[i + 3]) for (let k = 0; k < 3; k++) px[i + k] = p.px[i + k] * col[k] / 255; return { ...tex, px }; }
 const skin = painted(R.tex(`textures/entity/${id}.png`));

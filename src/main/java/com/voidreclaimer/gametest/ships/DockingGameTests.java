@@ -30,6 +30,7 @@ import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -456,19 +457,26 @@ public final class DockingGameTests {
     private static final BlockPos CLICK = new BlockPos(399_800, 300, 0);
 
     /**
-     * A right-click on a parked Mech of the player's docks a Drone into it (modular body PR 3b); a Drone frame does not take the click, a
-     * sneaking one still scraps, and a Repair Arm made active keeps the click for itself ({@code #void_reclaimer:shell_tools}).
+     * A right-click on a parked body of the player's climbs into it, a Mech whose chassis would take the Drone flown and a Drone alike, and
+     * says so; from beside it the separation key docks still. The Repair Arm made active and a name tag in the hand keep the click for
+     * themselves ({@code #void_reclaimer:shell_tools}), and what Jade is sent for the owner names both ways in.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aRightClickOnAParkedFrameDocksIntoIt(GameTestHelper helper) {
+    public static void aRightClickClimbsIntoAParkedBodyAndTheKeyDocks(GameTestHelper helper) {
         TestAreas.inEntityTickingArea(helper, CLICK, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLICK.getX() + 0.5, CLICK.getY(), CLICK.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
             BodyData drone = droneMk3();
             Bodies.store(player, drone);
             BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
             BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
-            helper.assertTrue(!small.usedByHand(player), "a Drone frame takes a right-click from a Drone");
-            helper.assertTrue(mech.usedByHand(player), "a Mech does not take a right-click from a Drone");
+            helper.assertTrue(small.usedByHand(player) && mech.usedByHand(player), "a parked body does not take a right-click");
+            CompoundTag told = new CompoundTag();
+            com.voidreclaimer.link.ParkedBodyLines.write(told, player, mech);
+            CompoundTag smallTold = new CompoundTag();
+            com.voidreclaimer.link.ParkedBodyLines.write(smallTold, player, small);
+            helper.assertTrue(com.voidreclaimer.link.ParkedBodyLines.lines(told).size() == 2 && com.voidreclaimer.link.ParkedBodyLines.lines(smallTold).size() == 1,
+                    "Jade is not told of the climb at both and of the dock at the Mech alone: " + told + ", " + smallTold);
 
             var view = Bodies.view(player);
             String socket = drone.sections().keySet().stream().filter(each -> view.section(each) != null && view.section(each).mounts(ModuleKind.TOOL) > 0)
@@ -477,15 +485,33 @@ public final class DockingGameTests {
             Bodies.store(player, drone.withModule(arm, new ItemStack(ModItems.REPAIR_ARM.get())));
             Bodies.store(player, Bodies.data(player).withActiveTool(Bodies.view(player).toolMounts().indexOf(arm)));
             helper.assertTrue(Bodies.activeTool(player).is(ModItems.REPAIR_ARM.get()), "the Repair Arm is not the active tool");
-            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active docks instead of mending");
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with the Repair Arm active climbs instead of mending");
             Bodies.store(player, drone);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.NAME_TAG));
+            helper.assertTrue(!mech.usedByHand(player), "a right-click with a name tag climbs instead of naming");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
             UUID id = mech.getUUID();
+            List<net.minecraft.network.protocol.Packet<?>> sent = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             mech.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1
-                    && Links.state(player).docks().get(0).frame().equals(id), "the right-click did not dock into the Mech");
-            helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED, "it did not undock");
-            if (player.serverLevel().getEntity(id) instanceof BodyHost back) {
+            TestPlayers.stopRecording(player);
+            helper.assertTrue(mech.isRemoved() && Bodies.data(player).docked() == null && Bodies.chassisKey(Bodies.data(player)).filter(BuiltinBodies.MECH::equals).isPresent()
+                    && !Links.state(player).linked() && Links.state(player).docks().isEmpty(), "the right-click did not climb into the Mech");
+            helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said && said.overlay()
+                    && said.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                    && words.getKey().equals("message.void_reclaimer.climb.done"), "the climb said " + sent);
+            BodyHost left = level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8.0), host -> host != small && !host.isRemoved()).get(0);
+            left.setOldPosAndRot();
+            left.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(left.isRemoved() && Bodies.data(player).equals(drone), "the right-click did not climb back into the Drone");
+
+            BodyHost parked = level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8.0), host -> host != small && !host.isRemoved()).get(0);
+            parked.setOldPosAndRot();
+            UUID frame = parked.getUUID();
+            helper.assertTrue(!frame.equals(id) && SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.DOCKED)) && Links.state(player).docks().get(0).frame().equals(frame),
+                    "the key from beside the Mech did not dock the Drone into it");
+            helper.assertTrue(SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.UNDOCKED)), "the key did not undock");
+            if (level.getEntity(frame) instanceof BodyHost back) {
                 back.discard();
             }
             small.discard();

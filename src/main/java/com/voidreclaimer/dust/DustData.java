@@ -67,6 +67,27 @@ public record DustData(Map<ResourceLocation, Float> amounts) implements DustView
         return with(kind, Math.max(Math.min(capacity, held + amount), Math.min(held, held + amount)));
     }
 
+    /** This and {@code other} together, each kind added up, whatever any reserve holds. */
+    public DustData plus(DustData other) {
+        Map<ResourceLocation, Float> sum = new HashMap<>(amounts);
+        other.amounts.forEach((kind, amount) -> sum.merge(kind, amount, Float::sum));
+        return new DustData(sum);
+    }
+
+    /** The part of each kind up to {@code capacity}: with {@link #over}, all of it. */
+    public DustData upTo(float capacity) {
+        Map<ResourceLocation, Float> kept = new HashMap<>();
+        amounts.forEach((kind, amount) -> kept.put(kind, Math.min(amount, capacity)));
+        return new DustData(kept);
+    }
+
+    /** The part of each kind over {@code capacity}. */
+    public DustData over(float capacity) {
+        Map<ResourceLocation, Float> rest = new HashMap<>();
+        amounts.forEach((kind, amount) -> rest.put(kind, amount - capacity));
+        return new DustData(rest);
+    }
+
     /** How many kinds the reserve holds any of. */
     @Override
     public int kindsHeld() {

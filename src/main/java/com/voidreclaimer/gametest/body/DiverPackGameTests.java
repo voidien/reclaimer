@@ -1,9 +1,7 @@
 package com.voidreclaimer.gametest.body;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.GameTestPack;
@@ -91,21 +89,19 @@ public final class DiverPackGameTests {
         }
     }
 
-    /** No other body has the socket: a Mech refuses a pack, and a Diver that becomes one gets its pack back. */
+    /** A Diver's pack stays on through a change of its suit, and no other body has the socket. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aDiverThatBecomesAMechGetsItsPackBack(GameTestHelper helper) {
+    public static void aPackStaysThroughANewSuitAndAMechTakesNone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_716_020.5, 80, 0.5);
         try {
-            BodyData diver = Bodies.preset(BuiltinBodies.DIVER).withModule(new BodyData.Mount("suit", ModuleKind.CORE, 0), new ItemStack(ModItems.CORE_MK2.get()));
-            Bodies.store(player, diver.withSection(BACK, satchel(player)));
-            // Room for all that comes off.
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER).withSection(BACK, satchel(player)));
             player.getInventory().clearContent();
-            BodyRules.Change change = BodyRules.installSection(Bodies.view(player), "suit", new ItemStack(ModItems.MECH_TORSO.get()));
-            long packs = change.returned().stream().filter(stack -> stack.is(Items.LEATHER)).count();
-            helper.assertTrue(packs == 1 && change.body().section(BACK).isEmpty(), "the Mech step gave back " + packs + " packs");
+            BodyRules.Check suit = install(player, "suit", new ItemStack(ModItems.DIVER_SUIT.get()));
+            helper.assertTrue(suit == BodyRules.Check.OK && Bodies.data(player).section(BACK).is(Items.LEATHER) && held(player, Items.LEATHER) == 0,
+                    "a new suit: " + suit + ", on its back " + Bodies.data(player).section(BACK) + ", in the inventory " + held(player, Items.LEATHER));
             Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
             BodyRules.Check refused = install(player, BACK, satchel(player));
-            helper.assertTrue(refused == BodyRules.Check.NO_SUCH_SOCKET, "a Mech said " + refused);
+            helper.assertTrue(refused == BodyRules.Check.NO_SUCH_SOCKET && held(player, Items.LEATHER) == 1, "a Mech said " + refused);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
