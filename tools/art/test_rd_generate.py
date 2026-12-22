@@ -3,8 +3,10 @@
 Run: python3 tools/art/test_rd_generate.py
 """
 import base64
+import contextlib
 import csv
 import http.server
+import io
 import json
 import os
 import re
@@ -21,14 +23,18 @@ for var in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
 os.environ['RD_POLL_SECONDS'] = '0'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rd_generate as rd  # noqa: E402
+import rd_looks  # noqa: E402
 
 REAL_REPO = rd.REPO
 
 
+def checker_pixels(w, h, transparent_corner=True):
+    return [[((x // 2 + y // 2) % 2 * 200, 100, 50, 0 if transparent_corner and x < w // 4 and y < h // 4 else 255)
+             for x in range(w)] for y in range(h)]
+
+
 def checker(w, h, transparent_corner=True):
-    px = [[((x // 2 + y // 2) % 2 * 200, 100, 50, 0 if transparent_corner and x < w // 4 and y < h // 4 else 255)
-           for x in range(w)] for y in range(h)]
-    return rd.png_write(px)
+    return rd.png_write(checker_pixels(w, h, transparent_corner))
 
 
 def bbmodel(groups_v5=False, extra_elements=(), textures=1):
@@ -61,6 +67,26 @@ def numbered_sheet(w, h, cells=16):
     """RD's effects sheet: 4x4 frames of the size asked for, each one flat colour, the red its number; the rest empty."""
     return rd.png_write([[(n * 10, 0, 0, 255) if (n := y // h * 4 + x // w) < cells else (0, 0, 0, 0) for x in range(w * 4)]
                          for y in range(h * 4)])
+
+
+SIDES = {'up': (16, 8), 'down': (16, 40), 'east': (0, 24), 'north': (16, 24), 'west': (32, 24), 'south': (48, 24)}
+
+
+def block_net(first_row=8):
+    """RD's 64x64 net of a block: each face its own grey, with a copper pixel in its first corner."""
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
+    for n, (x0, y0) in enumerate(SIDES.values()):
+        for y in range(16):
+            for x in range(16):
+                px[y0 + first_row - 8 + y][x0 + x] = (40 + n * 20, 40 + n * 20, 40 + n * 20 + x % 3, 255)
+        px[y0 + first_row - 8][x0] = (200, 120, 70, 255)
+    return px
+
+
+def block_file(first_row=8):
+    return {'elements': [{'faces': {side: dict(uv=[x / 4, (y + first_row - 8) / 4, x / 4 + 4, (y + first_row - 8) / 4 + 4],
+                                               **({'rotation': 180} if side in ('up', 'down') else {}))
+                                    for side, (x, y) in SIDES.items()}}]}
 
 
 class Fake(http.server.BaseHTTPRequestHandler):
@@ -104,9 +130,14 @@ class Fake(http.server.BaseHTTPRequestHandler):
                 imgs = [s.get('sheet') or numbered_sheet(b['width'], b['height'])]
             else:
                 imgs = [checker(b['width'], b['height']) for _ in range(b['num_images'])]
+            more = {}
+            if b.get('include_downloadable_data') and not s.get('no_files'):
+                net = base64.b64encode(rd.png_write(block_net())).decode()
+                more['downloadable_data'] = {'downloadable_json': {'data': block_file()}, 'downloadable_images': [
+                    {'role': 'texture', 'base64': net} for _ in imgs]}
             return self.reply({'status': 'succeeded', 'result': {
                 'base64_images': [base64.b64encode(i).decode() for i in imgs], 'balance_cost': 0.06 * b['num_images'],
-                'inference_id': 'inf_1'}})
+                'inference_id': 'inf_1', **more}})
         if self.path.startswith('/v2/edit/tasks/'):
             t = s['tasks'][self.path.rsplit('/', 1)[1]]
             t['polls'] += 1
@@ -221,7 +252,8 @@ class RdGenerateTest(unittest.TestCase):
         shutil.copy(os.path.join(rd.REPO, 'docs', 'art', 'assets.csv'), os.path.join(self.tmp, 'docs', 'art'))
         icon = os.path.join(self.tmp, rd.TEXTURES, 'item')
         os.makedirs(icon)
-        shutil.copy(os.path.join(rd.REPO, rd.TEXTURES, 'item', 'drone_hull.png'), icon)
+        for name in ('drone_hull', 'mech_torso', 'sensor_dome', 'storage_mk2', 'core_mk2'):
+            shutil.copy(os.path.join(rd.REPO, rd.TEXTURES, 'item', name + '.png'), icon)
         self.patch = mock.patch.multiple(rd, REPO=self.tmp, CSV_PATH=os.path.join(self.tmp, 'docs', 'art', 'assets.csv'),
                                          STAGING=os.path.join(self.tmp, 'art', 'rd'),
                                          STATE_PATH=os.path.join(self.tmp, 'art', 'rd', 'state.json'))
@@ -266,7 +298,7 @@ class RdGenerateTest(unittest.TestCase):
         real = [c[2] for c in posts if not c[2].get('check_cost')]
         ice = next(b for b in real if b['prompt_style'] == 'rd_plus__mc_texture')
         self.assertTrue(ice['tile_x'] and ice['tile_y'], 'asteroid rock tiles')
-        wafer = next(b for b in real if b['prompt_style'] == 'rd_plus__mc_item')
+        wafer = next(b for b in real if b['prompt_style'] == 'rd_craft__item')
         self.assertTrue(wafer['remove_bg'])
         self.assertEqual((wafer['width'], wafer['num_images']), (16, 4))
         self.assertNotIn('Minecraft item icon', wafer['prompt'])
@@ -609,11 +641,137 @@ class RdGenerateTest(unittest.TestCase):
     def test_craft_tier(self):
         rd.main(['--asset', 'quartz_wafer', '--asset', 'ashen_slag', '--image-tier', 'craft', '--variants', '6', '--yes'])
         item, tile = sorted((c[2] for c in self.real_inference()), key=lambda b: b['prompt_style'])
-        self.assertEqual((item['prompt_style'], tile['prompt_style']), ('rd_craft__item', 'rd_craft__texture'))
-        self.assertEqual((item['num_images'], tile['num_images']), (4, 4), 'four is the most RD makes at once')
-        self.assertNotIn('tile_x', tile, 'asked to join its edges, the style sent 12 flat pictures of 12')
+        self.assertEqual((item['prompt_style'], tile['prompt_style']), ('rd_craft__item', 'rd_plus__mc_texture'),
+                         'the Craft tile style is never picked')
+        self.assertEqual((item['num_images'], tile['num_images']), (4, 6), 'four is the most the Craft style makes at once')
         with open(self.staged('quartz_wafer', 'raw', 'reply-t0.json')) as f:
             self.assertEqual(json.load(f)['inference_id'], 'inf_1', 'the rest of the reply is kept')
+
+    def said(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rd.main(list(argv))
+        return out.getvalue()
+
+    def looks(self, **rows):
+        changed = dict(rd_looks.looks(), rows=rows)
+        patch = mock.patch.object(rd_looks, 'looks', lambda: changed)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_an_icon_is_shown_our_icons_and_held_to_their_colours(self):
+        folder = os.path.join(self.tmp, rd.TEXTURES, 'item')
+        with open(os.path.join(folder, 'violet.png'), 'wb') as f:
+            f.write(rd.png_write([[(120, 60, 200, 255)] * 16] * 16))
+        said = self.said('--asset', 'mag_boots', '--asset', 'storage_mk2', '--method', 'image', '--yes')
+        boots, storage = sorted((c[2] for c in self.real_inference()), key=lambda b: 'violet' not in b['prompt'])
+        self.assertEqual((boots['prompt_style'], boots['width'], boots['num_images'], boots['remove_bg']), ('rd_craft__item', 16, 4, True))
+        self.assertTrue(boots['prompt'].endswith('one object centred with an empty margin on every side, on a plain white background'))
+        self.assertNotIn('andesite grey and dark iron', boots['prompt'], 'no shared style words')
+
+        def sent(names):
+            return [base64.b64encode(rd.png_write(rd.solid(rd_looks.icon(folder, n)))).decode() for n in names]
+        self.assertEqual(boots['reference_images'], sent(['mech_torso', 'sensor_dome', 'storage_mk2']))
+        self.assertEqual(storage['reference_images'], sent(['mech_torso', 'sensor_dome', 'core_mk2']), 'never the asset itself')
+        colours = {c[:3] for c in rd.png_read(base64.b64decode(boots['input_palette']))[0]}
+        ours = {c for n in ('mech_torso', 'sensor_dome', 'storage_mk2', 'core_mk2')
+                for c in rd_looks.solid_colours(rd_looks.icon(folder, n))}
+        self.assertEqual(colours, ours | {(120, 60, 200)}, 'its prompt says violet, so our violet comes along')
+        self.assertNotIn((120, 60, 200), {c[:3] for c in rd.png_read(base64.b64decode(storage['input_palette']))[0]})
+        self.assertIn('mag_boots v1: 2 colours, no margin', said, 'each take is reported')
+        self.assertIn('no margin', self.read(self.staged('index.html')).decode())
+        self.assertTrue(os.path.exists(self.staged('mag_boots', 'v4.png')), 'and kept')
+
+    def test_a_block_is_one_job_cut_into_faces_in_our_colours(self):
+        said = self.said('--asset', 'chemical_thruster_side', '--asset', 'heater_top', '--variants', '2', '--yes')
+        body = self.real_inference()[0][2]
+        self.assertEqual((body['prompt_style'], body['width'], body['include_downloadable_data']), ('rd_craft__block', 16, True))
+        self.assertFalse({'input_palette', 'reference_images', 'remove_bg'} & set(body))
+        ours = set(rd_looks.block_colours())
+        for side in SIDES:
+            px = rd.png_read(self.read(self.staged('chemical_thruster_side', 'v2-%s.png' % side)))
+            self.assertEqual((len(px[0]), len(px)), (16, 16))
+            self.assertLessEqual({p[:3] for row in px for p in row}, ours)
+        for key, side in (('chemical_thruster_side', 'north'), ('heater_top', 'up')):
+            self.assertEqual(self.read(self.staged(key, 'v1.png')), self.read(self.staged(key, 'v1-%s.png' % side)))
+            self.assertIn('%s v1 is the %s face' % (key, side), said)
+        self.assertEqual(rd.png_read(self.read(self.staged('heater_top', 'raw', 'net-v1.png'))), block_net(), 'the net as RD sent it')
+        self.assertIn('all faces of 2', self.read(self.staged('index.html')).decode())
+        rd.main(['--promote', 'chemical_thruster_side=2-down'])
+        self.assertEqual(self.read(os.path.join(self.tmp, rd.TEXTURES, 'block', 'chemical_thruster_side.png')),
+                         self.read(self.staged('chemical_thruster_side', 'v2-down.png')))
+
+    def test_a_block_without_its_faces_is_kept_and_not_cut(self):
+        Fake.state['no_files'] = True
+        self.said('--asset', 'heater_top', '--yes')
+        self.assertIn('no flat faces', rd.load_state()['assets']['heater_top']['jobs'][0]['error'])
+        self.assertTrue(os.path.exists(self.staged('heater_top', 'raw', 'v1.png')))
+        self.assertFalse(os.path.exists(self.staged('heater_top', 'v1.png')))
+
+    def test_the_net_is_cut_where_the_block_file_says(self):
+        for faces in (rd_looks.cut_net(block_net()), rd_looks.cut_net(block_net(16), block_file(16))):
+            for n, side in enumerate(SIDES):
+                grey = 40 + n * 20
+                self.assertEqual(faces[side][8][8][:2], (grey, grey), side)
+                corner = (15, 15) if side in ('up', 'down') else (0, 0)
+                self.assertEqual(faces[side][corner[0]][corner[1]], (200, 120, 70, 255), side + ' is turned as the file says')
+        with self.assertRaisesRegex(ValueError, 'not 64x64'):
+            rd_looks.cut_net(checker_pixels(32, 32))
+
+    def test_recolour_keeps_to_a_few_of_our_colours(self):
+        ours = [(n * 8, n * 8, n * 8) for n in range(32)] + [(255, 140, 20)]
+        face = [[(x * 16 + y, x * 16 + y, x * 16, 255) for x in range(16)] for y in range(16)]
+        face[7][7] = face[7][8] = (250, 150, 30, 255)
+        got = rd_looks.recolour({'up': face, 'down': [[(3, 3, 3, 255)] * 16] * 16}, ours, 12)
+        used = {p[:3] for f in got.values() for row in f for p in row}
+        self.assertLessEqual(used, set(ours))
+        self.assertTrue(8 <= len(used) <= 12, len(used))
+        self.assertEqual(got['up'][7][7], (255, 140, 20, 255), 'a small glow keeps its colour')
+
+    def test_a_rows_own_style_wins_and_a_craft_tile_is_warned_about(self):
+        self.looks(quartz_wafer={'style': 'rd_fast__mc_item'}, ashen_slag={'style': 'rd_craft__texture'},
+                   mag_boots={'references': ['drone_hull']})
+        said = self.said('--asset', 'quartz_wafer', '--asset', 'ashen_slag', '--asset', 'mag_boots', '--image-tier', 'craft',
+                         '--method', 'image', '--yes')
+        bodies = {b['prompt_style']: b for b in (c[2] for c in self.real_inference())}
+        self.assertEqual(set(bodies), {'rd_fast__mc_item', 'rd_craft__texture', 'rd_craft__item'})
+        self.assertNotIn('reference_images', bodies['rd_fast__mc_item'])
+        self.assertNotIn('tile_x', bodies['rd_craft__texture'], 'asked to join its edges, the style sent 12 flat pictures of 12')
+        self.assertEqual(len(bodies['rd_craft__item']['reference_images']), 1)
+        self.assertRegex(said, 'ashen_slag: rd_craft__texture is a poor choice for tiles: 11 of 12 trials had a visible seam')
+
+    def test_the_rows_in_looks_json_exist(self):
+        keys = {r['key'] for r in rd.load_rows()}
+        self.assertLessEqual(set(rd_looks.looks()['rows']), keys)
+
+    def test_a_prompt_with_a_banned_word_is_named_and_not_sent(self):
+        bad = {'a TRANSPARENT dome': ['transparent'], 'pixel art, pixel-art veins': ['pixel art', 'pixel-art', 'veins'],
+               'gold flecks': ['flecks'], 'the Void Reclaimer logo': ['void reclaimer'], 'an ore vein': ['vein']}
+        for prompt, words in bad.items():
+            self.assertEqual(rd_looks.banned_words(prompt), words)
+        self.assertEqual(rd_looks.banned_words('a translucent pixel by an archway, speckled ravine'), [])
+        for kind in ('icon', 'block'):
+            self.assertEqual(rd_looks.banned_words(rd_looks.words('a boot', kind)), [], 'our own endings pass')
+        self.assertIn('not sent: asteroid_gold_ore says "flecks"', self.said('--asset', 'asteroid_gold_ore', '--yes'))
+        with self.assertRaisesRegex(SystemExit, '"vein"'):
+            rd.main(['--fix', 'asteroid_gold_ore', '--tool', 'edit', '--prompt', 'one gold vein', '--yes'])
+        self.assertFalse([c for c in Fake.state['calls'] if c[0] == 'POST'])
+        self.said('--asset', 'asteroid_gold_ore', '--any-words', '--yes')
+        self.assertEqual(len(self.real_inference()), 1)
+
+    def test_the_report_on_a_take(self):
+        def box(x0, y0, x1, y1, edge):
+            return [[(0, 0, 0, 0) if not (x0 <= x <= x1 and y0 <= y <= y1) else edge if x in (x0, x1) or y in (y0, y1)
+                     else (180, 140, 60, 255) for x in range(16)] for y in range(16)]
+        dark, light = (20, 20, 25, 255), (200, 200, 200, 255)
+        self.assertEqual(rd_looks.report(box(2, 2, 13, 13, dark), 'icon'), '2 colours, margin ok, outline ok')
+        self.assertEqual(rd_looks.report(box(0, 2, 13, 15, light), 'icon'),
+                         '2 colours, no margin: bottom and left, outline broken (0% dark)')
+        self.assertEqual(rd_looks.report(box(0, 0, 15, 15, dark), 'icon'), '2 colours, background not cut away')
+        self.assertEqual(rd_looks.report(box(1, 0, 15, 15, dark), 'face'), '2 colours, has holes')
+        for name in rd_looks.looks()['icon']['references']:
+            px = rd_looks.icon(os.path.join(REAL_REPO, rd.TEXTURES, 'item'), name)
+            self.assertGreaterEqual(rd_looks.outline(px), rd_looks.OUTLINED, name + ' is shown to RD for its dark outline')
 
     def test_a_restyle_sends_no_transparency(self):
         self.put_texture('item/drone_hull.png')
@@ -621,6 +779,13 @@ class RdGenerateTest(unittest.TestCase):
         sent = rd.png_read(base64.b64decode(self.real_inference()[0][2]['input_image']))
         self.assertEqual({px[3] for row in sent for px in row}, {255})
         self.assertEqual(sent[0][0], (255, 255, 255, 255), 'clear turns white')
+        self.put_texture('block/heater_top.png')
+        rd.main(['--asset', 'heater_top', '--restyle', '--yes'])
+        rd.main(['--asset', 'drone_hull', '--restyle', '--image-tier', 'craft', '--yes'])
+        icon, face, craft = (c[2] for c in self.real_inference())
+        self.assertEqual((icon['prompt_style'], face['prompt_style']), ('rd_plus__mc_item', 'rd_plus__mc_texture'),
+                         'a restyle keeps to the styles it was tried with')
+        self.assertNotIn('reference_images', craft)
         self.assertEqual(rd.solid([[(9, 8, 7, 110)]]), [[(9, 8, 7, 255)]], 'glass keeps its colour')
 
     def test_models_and_animations(self):
@@ -933,7 +1098,7 @@ class RdGenerateTest(unittest.TestCase):
         import style_guide
         style = style_guide.load_style()
         with mock.patch('builtins.input', return_value='y'):
-            rd.main(['--asset', 'quartz_wafer', '--asset', 'asteroid_ice', '--variants', '1'])
+            rd.main(['--asset', 'quartz_wafer', '--asset', 'asteroid_ice', '--variants', '1', '--image-tier', 'plus'])
         bodies = {b['prompt_style']: b for b in self.posted()}
         for style_id, cat in (('rd_plus__mc_item', 'items'), ('rd_plus__mc_texture', 'blocks')):
             b = bodies[style_id]
