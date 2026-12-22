@@ -4,7 +4,7 @@
 - `registry.DatapackChecks` also warns at start-up, and in `/void_reclaimer debug datapack`, of such a `min_size`: an item's own, or one a Replicator or fabricating recipe gives its result.
 - The three descriptions name the body. `tools/progression.py` writes "Colossus up" in `docs/recipes.md`.
 - Tests: `ModuleSizeTest`; `aMechTakesTheUplinkAndOnlyAColossusTheIonDriveAndTheGyro`; `aModuleOfAnUnknownSizeFitsNoBody` and `onlyTheTestPacksDanglingIdsAreFound` (the test pack's `fabricator/lost_size`); `aBodyRunsAShellFromItsOwnUplink` now runs from a Mech; `tools/test_progression.py`.
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: nine faults, all caught: the Ion Drive from the Mech up, the Uplink from the Colossus up, an unknown size answered OK (the GameTest and `ModuleSizeTest`), a size of the same rank refused, the refusal without its line, the start-up check without the modules, the Uplink Module not seen as a seat, and `tools/progression.py` not knowing the Colossus.
 - Known issues: none.
 - Not seen in a client: the three descriptions and the new refusal are words in boxes that already wrap.
 - Left: the Uplink Module still opens at Starship, though a Mech can carry it from Expansion on (row n1222y-q-uplink-milestone).

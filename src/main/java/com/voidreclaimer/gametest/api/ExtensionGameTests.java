@@ -504,7 +504,7 @@ public final class ExtensionGameTests {
         problems.forEach(problem -> meant.add("  " + problem));
         helper.assertTrue(problems.size() == 6, "the check found " + problems.size() + " ids, not the test pack's six");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
-        helper.assertTrue(count == 5, "debug datapack returned " + count + ", not 5");
+        helper.assertTrue(count == 6, "debug datapack returned " + count + ", not 6");
         helper.succeed();
     }
 
