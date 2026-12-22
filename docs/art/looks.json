@@ -1,0 +1,24 @@
+{
+  "icon": {
+    "style": "rd_craft__item",
+    "ending": "bold dark outline, one object centred with an empty margin on every side, on a plain white background",
+    "references": ["mech_torso", "sensor_dome", "storage_mk2", "core_mk2"]
+  },
+  "block": {
+    "style": "rd_craft__block",
+    "ending": "every face filled edge to edge",
+    "colours": 12
+  },
+  "rows": {
+    "atmospheric_portal": {"style": "rd_plus__mc_texture"},
+    "crystal_carbon": {"style": "rd_plus__mc_texture"},
+    "crystal_ice": {"style": "rd_plus__mc_texture"},
+    "crystal_metallic": {"style": "rd_plus__mc_texture"},
+    "crystal_silicate": {"style": "rd_plus__mc_texture"},
+    "helm_particle": {"style": "rd_plus__mc_texture"},
+    "iris_blade": {"style": "rd_plus__mc_texture"},
+    "wear_crack_1": {"style": "rd_plus__mc_texture"},
+    "wear_crack_2": {"style": "rd_plus__mc_texture"},
+    "wear_crack_3": {"style": "rd_plus__mc_texture"}
+  }
+}
