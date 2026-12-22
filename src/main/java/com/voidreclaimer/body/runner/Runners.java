@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -176,8 +177,14 @@ public final class Runners {
         boolean there = reach(player, links(fitted.pack()), false) == RunnerStatus.READY;
         if (there && trip.loaded()) {
             HandOver over = HandOver.of(StorageLinks.containers(level, home), trip.carried());
-            StorageLinks.put(level, home, trip.carried(), left -> setTrip(player, fitted.socket(), trip.carrying(left)));
-            over.put(level, player);
+            int[] left = {trip.carried().getCount()};
+            StorageLinks.put(level, home, trip.carried(), rest -> {
+                left[0] = rest.getCount();
+                setTrip(player, fitted.socket(), trip.carrying(rest));
+            });
+            if (left[0] < trip.carried().getCount()) {
+                over.put(level, player);
+            }
         }
         // Read again: whoever heard of the put may have changed the body.
         Fitted now = fitted(Bodies.data(player));
@@ -353,7 +360,8 @@ public final class Runners {
         if (!links.fitDimension(level.dimension())) {
             return RunnerStatus.OTHER_DIMENSION;
         }
-        if (Ships.inPlots(level, home)) {
+        boolean aboard = Ships.inPlots(level, home);
+        if (aboard) {
             ServerSubLevel ship = Ships.shipAt(level, home);
             if (ship == null) {
                 return RunnerStatus.HOME_NOT_LOADED;
@@ -373,7 +381,8 @@ public final class Runners {
         if (near && player.distanceToSqr(spot) > range() * range()) {
             return RunnerStatus.HOME_FAR;
         }
-        if (!level.hasChunksAt(home.offset(-LOADED_ROUND, 0, -LOADED_ROUND), home.offset(LOADED_ROUND, 0, LOADED_ROUND))) {
+        // A ship that is here has its whole plot here; the plot chunks beside it that it never used do not exist.
+        if (!aboard && !level.hasChunksAt(home.offset(-LOADED_ROUND, 0, -LOADED_ROUND), home.offset(LOADED_ROUND, 0, LOADED_ROUND))) {
             return RunnerStatus.HOME_NOT_LOADED;
         }
         return level.getBlockEntity(home) instanceof FabricatorBlockEntity ? RunnerStatus.READY : RunnerStatus.HOME_GONE;
@@ -381,7 +390,7 @@ public final class Runners {
 
     /** Where in the world the bot works at its home: over the block, where its ship has it now. Null while that ship is not here. */
     @Nullable
-    public static Vec3 spot(net.minecraft.world.level.Level level, BlockPos home) {
+    public static Vec3 spot(Level level, BlockPos home) {
         return Ships.inWorld(level, home, Vec3.atCenterOf(home).add(0.0, 1.0, 0.0));
     }
 
