@@ -15,6 +15,7 @@ import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.replicator.DustCost;
@@ -155,12 +156,13 @@ public final class ObtainabilityGameTests {
     }
 
     /**
-     * Dust is paid in full when a job starts, so a body can only buy what it can hold. Each size class's core has to be affordable in
-     * a smaller body, or nobody can get there, and so does a kit with the core in it. The smallest class is where a player starts, so
-     * it needs no such thing.
+     * Dust is paid in full when a job starts, so a body can only buy what it can hold, and a bigger body comes only as its Remote Shell. Each
+     * size class's shell has to be affordable in a smaller body, or nobody can get there, and so do its spare core section and the kit with it. The
+     * smallest class is where a player starts, so it needs no such thing. {@code ShellPricesInReachTest} reads the same at every setting of
+     * {@code link.shellPrices}; the server has the recipes of one.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void everyCoreCanBeBoughtInASmallerBody(GameTestHelper helper) {
+    public static void everyBodyCanBeBoughtInASmallerOne(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         List<String> faults = new ArrayList<>();
         for (ResourceKey<Chassis> key : chassisKeys()) {
@@ -172,11 +174,17 @@ public final class ObtainabilityGameTests {
             if (capacity <= 0f) {
                 continue;
             }
+            int shells = 0;
             for (RecipeHolder<ReplicatorRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
                 float price = recipe.value().cost().amounts().values().stream().max(Float::compare).orElse(0f);
-                if (recipe.value().count(core) > 0 && price > capacity) {
+                boolean shell = key.location().equals(recipe.value().result().get(ModDataComponents.SHELL_BODY.get()));
+                shells += shell ? 1 : 0;
+                if ((shell || recipe.value().count(core) > 0) && price > capacity) {
                     faults.add(recipe.id().getPath() + " costs " + price + " of one dust, and a smaller body holds " + capacity);
                 }
+            }
+            if (shells == 0) {
+                faults.add("no Replicator recipe makes a shell of the " + key.location().getPath());
             }
         }
         TestPlayers.remove(player);
@@ -272,13 +280,11 @@ public final class ObtainabilityGameTests {
                 }
                 BodyRules.Check result = Bodies.installSection(player, socket.id(), slot);
                 if (result != BodyRules.Check.OK) {
-                    // E.g. a layout switch that hands back more parts than the inventory has room for: try the next place.
+                    // E.g. a swap that hands back more parts than the inventory has room for: try the next place.
                     tried.add(key.location().getPath() + "/" + socket.id() + " install=" + result);
                     continue;
                 }
-                // A core section switches the layout, so it sits in the new chassis' core socket, not the one it went into.
-                boolean core = Parts.section(item.getDefaultInstance()).isCore();
-                ItemStack installed = core ? Bodies.data(player).core() : Bodies.data(player).section(socket.id());
+                ItemStack installed = Bodies.data(player).section(socket.id());
                 return installed.is(item) ? null : "install said OK but the section is not on the body";
             }
         }
