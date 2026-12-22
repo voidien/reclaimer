@@ -1820,6 +1820,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.took_back", "Heater: took back %s fuel waiting; %s s left on the piece burning");
         add("goggles.void_reclaimer.heater.heat", "Heat: %s");
         add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
+        add("goggles.void_reclaimer.heater.waits", "Unlit: waits for a filled Basin on top or a fan");
+        add("message.void_reclaimer.heater.waits", "Heater: cold, %s fuel waiting for a filled Basin on top or a fan, %s / %s FE");
         add("goggles.void_reclaimer.heater.needs", "Needs %s FE a tick, gets %s");
         add("message.void_reclaimer.fabricator.queued", "Fabricating: %s");
         add("message.void_reclaimer.fabricator.queued_many", "Fabricating: %s, %s jobs");
