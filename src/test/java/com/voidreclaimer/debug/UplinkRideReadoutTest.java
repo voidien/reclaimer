@@ -74,7 +74,7 @@ class UplinkRideReadoutTest {
 
     @Test
     void theWakeLineSaysWhenTheBodyIsLeftAsItWakes() {
-        assertEquals("A wake now: the vessel isn't loaded, so the body is left as it wakes.",
+        assertEquals("A wake now: the vessel isn't loaded, so the body waits as it wakes and is stood on the deck once the vessel is, if it has not moved.",
                 UplinkRideReadout.wake(Double.NaN, false, 0.0, false, null, true, 0.0, null));
         assertEquals("A wake now (vessel tilted 3.0 degrees): its spot is 1.50 blocks from where its link was, past a tick's travel, so the body"
                 + " is left as it wakes.", UplinkRideReadout.wake(3.0, false, 1.5, false, null, true, 0.0, null));

@@ -2337,6 +2337,105 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * The same edge with a block of the world beside it: level with the deck past its edge, 0.2 from the player's side and under nothing on
+     * its way. A sneaking player held on the deck still stops at the edge, and walks off it once it stops sneaking. The stop was off
+     * wherever the world's blocks were near (known issue {@code ship-meets-walker}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingHeldPlayerStopsAtTheDecksEdgeWithAWorldBlockBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_619_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // Five blocks square, not turned: its top runs from -2.5 to 2.5 across.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            // After the deck is assembled, so it is the world's.
+            BlockPos beside = pos.offset(3, 0, 1);
+            space.setBlock(beside, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                sneakToAnEdge(helper, player, deck.top(), () -> {
+                    TestPlayers.remove(player);
+                    space.setBlock(beside, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    deck.remove(space);
+                });
+            });
+        });
+    }
+
+    /**
+     * Where the world's floor lies flush against the deck's edge there is no edge: a player held on the deck sneaks over onto it, and is not
+     * held still once the deck is behind it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingHeldPlayerWalksOffTheDeckOntoTheWorldsFloor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_622_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            Iterable<BlockPos> floor = BlockPos.betweenClosed(pos.offset(3, 0, -1), pos.offset(6, 0, 1));
+            floor.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.setYRot(-90f);
+                player.setYHeadRot(-90f);
+                player.setXRot(0f);
+                tick(helper, 0, 70, at -> {
+                    player.setShiftKeyDown(true);
+                    player.zza = 0.98f * 0.3f;
+                    Holds.travel(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    Vec3 now = hold == null ? null : hold.feet.subtract(deck.top());
+                    String facts = "sneaking it came to " + now + " from the deck's middle, standing " + (hold != null && hold.grounded);
+                    VoidReclaimer.LOGGER.info("HOLD sneak onto the world's floor: {}", facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    floor.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                    deck.remove(space);
+                    // Past 2.8 nothing of its 0.6 wide box is over the deck.
+                    helper.assertTrue(now != null && now.x > 3.2 && Math.abs(now.y) <= 0.01, "it did not walk over onto the world's floor: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Walks {@code player}, held with up its frame's {@code UP} on the middle of a floor five blocks square whose top's middle is {@code top}
+     * there, along +x: 80 ticks sneaking, by when it must have stopped at the edge and still be on the floor, then 40 not, by when it must
+     * have walked off. {@code tidy} runs before the checks, once the hold has been read and let go.
+     */
+    static void sneakToAnEdge(GameTestHelper helper, ServerPlayer player, Vec3 top, Runnable tidy) {
+        player.setYRot(-90f);
+        player.setYHeadRot(-90f);
+        player.setXRot(0f);
+        Vec3[] stopped = {null};
+        tick(helper, 0, 120, at -> {
+            // A sneak's walk is vanilla's 0.3 of a walk.
+            player.setShiftKeyDown(at < 80);
+            player.zza = at < 80 ? 0.98f * 0.3f : 0.98f;
+            if (at == 79 && Holds.of(player) != null) {
+                stopped[0] = Holds.of(player).feet.subtract(top);
+            }
+            Holds.travel(player);
+        }, () -> {
+            Hold hold = Holds.of(player);
+            Vec3 after = hold == null ? null : hold.feet.subtract(top);
+            String facts = "sneaking it came to " + stopped[0] + " from the floor's middle, and walking on to " + after;
+            VoidReclaimer.LOGGER.info("HOLD edge beside the other frame's block: {}", facts);
+            Holds.release(player);
+            tidy.run();
+            // The box is 0.6 wide: its back edge stays short of the floor's edge, within one sneaking step of it.
+            helper.assertTrue(stopped[0] != null && stopped[0].x - 0.3 < 2.5 && stopped[0].x > 2.6, "it did not stop at the edge: " + facts);
+            helper.assertTrue(Math.abs(stopped[0].y) <= 0.01 && Math.abs(stopped[0].z) <= 0.05, "it did not stay on the floor, on its lane: " + facts);
+            helper.assertTrue(after != null && after.y < -0.5, "it did not walk off once it stopped sneaking: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A held player on a wall climbs a ladder standing on it at vanilla's pace while it pushes into it, holds on sneaking, and slides down
      * no faster than vanilla's cap (plan step 2.8). Vanilla's own check looks for the ladder at the world block where the body is drawn,
      * which on a turned ship never has one.
