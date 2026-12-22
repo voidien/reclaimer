@@ -33,6 +33,14 @@ class PortalWordsTest {
         BuiltinBodies.SIZE_CLASSES.forEach((key, size) -> assertTrue(size.rank() >= colossus || !size.staysInOrbit(), key.location() + " is smaller and stays too"));
     }
 
+    /** A vessel does not carry a body too big for the portal down, so the line it gets as the vessel goes must not offer a way down aboard one. */
+    @Test
+    void aBodyItsVesselLeftIsNotSentDownAboardOne() throws IOException {
+        String text = lang().get("message.void_reclaimer.ship_portal.left_behind").getAsString();
+        assertTrue(text.contains("without you") && text.contains("too big"), text);
+        assertFalse(text.contains("Go down") || text.contains(" in a "), text);
+    }
+
     @Test
     void theFramesTextGivesTheLeastRingAndNamesNoBody() throws IOException {
         for (String key : List.of("replicator.void_reclaimer.description.portal_frame", "block.void_reclaimer.portal_frame.tooltip")) {

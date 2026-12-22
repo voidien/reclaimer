@@ -442,6 +442,19 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /** Each message in {@code told} (system chat packets) as "chat KEY", or "bar KEY" for one on the action bar. */
+    private static java.util.List<String> saidKeys(java.util.List<net.minecraft.network.protocol.Packet<?>> told) {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (var packet : told) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said) {
+                String key = said.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words ? words.getKey()
+                        : said.content().getString();
+                keys.add((said.overlay() ? "bar " : "chat ") + key);
+            }
+        }
+        return keys;
+    }
+
     private static void crewAtThePane(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos origin, BlockPos ship, String name,
             ServerSubLevel body) {
         net.minecraft.core.Direction up = net.minecraft.core.Direction.UP;
@@ -468,7 +481,14 @@ public final class ShipPortalGameTests {
         AeronauticsGameTests.assertUntracked(helper, frigate, "the Frigate-sized body held on the deck");
         var crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body);
         var across = new java.util.ArrayList<>(crew);
+        // What the crossing tells each: the one it leaves is told the vessel went without it, never the pane's words, which send it down aboard one.
+        var toldFrigate = TestPlayers.recordPackets(frigate, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        var toldAboard = TestPlayers.recordPackets(aboard, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
         com.voidreclaimer.earth.ShipPortalTravel.leaveTheTooBig(space, across);
+        java.util.List<String> leftWords = saidKeys(toldFrigate);
+        java.util.List<String> crewWords = saidKeys(toldAboard);
+        TestPlayers.stopRecording(frigate);
+        TestPlayers.stopRecording(aboard);
         // The pane's own test of whether it sets each on its way: with the ship still beside it, then moving through it.
         java.util.function.Supplier<String> sent = () -> {
             StringBuilder out = new StringBuilder();
@@ -498,6 +518,8 @@ public final class ShipPortalGameTests {
         helper.assertTrue(!crew.contains(afield), "a body a field holds ten blocks off the hull is counted as crew, and would be set down off the arrived hull: " + facts);
         helper.assertTrue(!crew.contains(grounded) && !crew.contains(free), "a body not aboard is counted as crew: " + facts);
         helper.assertTrue(across.contains(aboard) && !across.contains(frigate), "the crossing should take the held body and leave the Frigate, too big for the portal: " + facts);
+        helper.assertTrue(leftWords.equals(java.util.List.of("chat message.void_reclaimer.ship_portal.left_behind")) && crewWords.isEmpty(),
+                "the body left behind should be told in the chat that the vessel went without it, and the crew nothing: " + leftWords + ", crew " + crewWords);
         helper.assertTrue(still.startsWith("aboard sent"), "the pane keeps a body on a ship that is not passing through: " + facts);
         helper.assertTrue(passing.startsWith("aboard kept"), "the pane sent a body held aboard its ship passing through on alone: " + facts);
         helper.assertTrue(passing.contains("afield sent") && passing.contains("grounded sent") && passing.contains("free sent"),
