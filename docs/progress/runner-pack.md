@@ -31,3 +31,23 @@ The bot's hooks are the component `runner_trip` of the pack, in the body's data,
 | Crash on the way back, saved | Hooks in the save; inventory at login | `aSavedTripBackOutlivesACrash` |
 
 What no test can show: a crash between the two writes of one hand-over, a few milliseconds, leaves the stack in both places rather than in none. Aboard a ship the container is Sable's to save, so a crash there within its save interval can double or lose a stack, as one moved by hand.
+
+- Tests: `RunnerGameTests` (16), `RunnerShipGameTests` (1, the Aeronautics suite), `RunnerRestartGameTests` (5 pairs, all crashes), and the unit tests `RunnerRulesTest`, `RunnerScreenTest`, `SectionLookTest` and `ComponentPricesTest`.
+- Seen to fail: RUNNER_FAULTS
+- RUNNER_LOOK
+- Left: several of the storage's reasons for different stacks show one at a time, for the biggest stack, without the item's name.
+- Left: the item's icon is a placeholder drawn from its model (`textures/item/runner_pack.png`).
+- Known issues: none.
+
+## Decisions pending (for the owner)
+- (n1222z-q-runner-pack-numbers) **The Runner's numbers.** A trip costs 2 body energy, whatever its length. The pack weighs 0.15 and is tier 1. It flies at a Helper Drone's speed (7 blocks a second) and as far as one goes from its owner (96 blocks), and follows those settings. Options: (1, recommended) keep them; (2) energy by the distance.
+- (n1222z-q-runner-pack-price) **Its price: 27 metallic, 14 silicate, 1 carbon, 1 ice and 1 circuit, 45 seconds, at First Structure.** The sum: the cradle as a Diver's tank (8, 3, 1, 1), two Rotor Arms (10, 4), a Tool Claw (5, 3) and a Sensor Dome (4, 4); the circuit is for steering. Options: (1, recommended) keep it; (2) no circuit; (3) twice the dust.
+- (n1222z-q-runner-pack-one-stack) **What "Bring" and "Send home" count.** "Bring" counts an item whatever its data, with the hotbar, the offhand and the cursor. An item both filters let through stays at one stack and only full stacks over it go home. An item only sent home goes however few there are. Options: (1, recommended) keep it; (2) send home full stacks only.
+- (n1222z-q-runner-pack-both-ways) **One trip does both.** The bot takes a stack home and brings another back on the same trip when both filters have work. Options: (1, recommended) keep it; (2) one errand a trip.
+- (n1222z-q-runner-pack-home) **The home is set with the pack in the hand,** by a sneak-use on a Fabricator, so a fitted pack is taken off to change it. Options: (1, recommended) keep it; (2) also with an empty hand while the pack is on.
+- (n1222z-q-runner-pack-walls) **The bot flies through blocks.** It is a drawing with no body, so it cannot get stuck or be hit. Options: (1, recommended) keep it; (2) it goes only where it sees its home.
+- (n1222z-q-runner-pack-ids) **Saved names and the API:** components `runner` (`trip_energy`), `runner_filters` and `runner_trip`; `RunnerTripEvent.Start` and `.End`; a rig's `look`. The pack joins the artifact bases, as every tier 1 section does. Options: (1, recommended) keep them; (2) other names, before a save holds them.
+- (n1222z-q-runner-pack-ship-crash) **A crash with the home aboard a ship** can double or lose the stack of a hand-over since that ship's last save, as one moved by hand. Options: (1, recommended) leave it as every container aboard is; (2) ask Sable to save the ship at each hand-over, a pause each time.
+- (n1222z-q-runner-pack-icon) **Its icon** is drawn from the model for now. Options: (1, recommended) one from Retro Diffusion with the next batch; (2) keep this one.
+- (n1222z-da-runner-pack-words) **Its words:** the screen, the reasons it stands still, the tooltip and the Replicator's line. Yours to undo.
+- (n1222z-da-runner-pack-screen) **Its screen** opens from "Set filters" beside the fitted pack in the Body tab. Yours to undo.
