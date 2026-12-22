@@ -3453,7 +3453,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.other_frame", "Another body's frame. Build that body's Remote Shell, set it down and climb in.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
-        add("message.void_reclaimer.body.returned", "Parts that no longer fit your body were returned to your inventory.");
+        add("message.void_reclaimer.body.returned", "What had no place on this body is in your inventory now.");
         add("body.void_reclaimer.condition", "Condition %s%%");
         add("body.void_reclaimer.repair", "[Repair: %s]");
         add("body.void_reclaimer.paint", "Casing: %s");
