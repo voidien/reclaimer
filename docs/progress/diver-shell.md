@@ -5,6 +5,12 @@
 - Words: the pieces' and the shell's lines in the Replicator (the suit's says it is a spare and that a Diver comes as its Remote Shell; the shell's says to climb in), the Tractor Beam's tooltip (100 on a Diver), the trims and the line of a body that has no place for them, the Compact Gyro, and the Codex's Body page ("a Diver holds more than a Drone and opens with my first base").
 - Docs: `docs/progression.md`, `docs/recipes.md`, `docs/reachability.md`, `docs/wiki/body.md`, `docs/PLAYTEST.md`.
 - A Diver's pods hold 0.75 of their dust (`storage_factor`), so a Mech holds more than it does.
+- Tests: new `DiverMadeGameTests` (`aFirstStructurePlayersDiverIsAShellClimbedInto`: a starter Drone makes the shell, sets it down and climbs in; `everyPieceOfADiverIsMadeAtFirstStructureAndReplacesAWornOne`); `BodyRefusalWordsTest`, `RecipeDescriptionTest` and `ShellPricesInReachTest` with the Diver; `BodyPresetGameTests` with its storage. The touched GameTest classes pass (62 tests) and `runData` changes nothing. The full suites were not run on this branch: they run once on the joined stack.
+- Seen to fail: 2 unit faults and 19 more, 18 of them caught. The other gave the suit a second inventory row and was hidden, as a body opens three rows at most; `diver-walk` has the check that sees it.
+- Client look: the shell's row, price and words in the Replicator, and the shell set down in front of a Drone. The climb-in click missed the shell, so that is not seen; `DiverMadeGameTests` does it.
+- Not seen in a client: the refusal of a Diver Suit on a Drone (its words have a test).
+- Known issues: none new.
+- Left: nothing of its own.
 
 ## Decisions pending (for the owner)
 - (n1222z-q-diver-piece-prices) **What each piece costs (metallic / silicate / ice / carbon): suit 30/20/8/11 (or 22/12/8/11 with a circuit and two plates), helmet 11/12/4/4, arm 8/4/1/2, leg 8/4/2/2, tank 8/3/1/1.** Before: you gave the shell's price only. Taken: the shell's price less a Core Mk I, two pods and two thrusters, split by size. The pieces are spares for a worn one; the body itself comes whole, as its shell. Options: (1, recommended) keep them; (2) half as much, as they only mend a Diver you have.
