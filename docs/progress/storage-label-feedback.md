@@ -11,7 +11,8 @@
 - Left: only the first waiting output slot is named when several wait for different reasons.
 - Left: a Fabricator's display readouts (`ReadoutKinds`) do not show the reason.
 
-### Decisions pending (for the owner)
-- `n1222z-q-label-cc-reason`: the two CC functions answer with more values, under the names they had.
-- `n1222z-q-label-codex`: the Codex "Machines" page tells the sorting rule in a last paragraph.
-- `n1222z-da-label-reason-strip`: the reason shows in the Fabricator's status strip for five seconds, not over the Storage tab's cells.
+## Decisions pending (for the owner)
+- (n1222z-q-label-cc-reason) the two CC functions answer with more values, under the names they had.
+- (n1222z-q-label-codex) the Codex "Machines" page tells the sorting rule in a last paragraph.
+- (n1222z-da-label-reason-strip) the reason shows in the Fabricator's status strip for five seconds, not over the Storage tab's cells.
+- (n1222z-da-label-slot-middle) the plate's slot is its middle, so the goggles read from the rest of it; a click anywhere on it still sets the filter.
