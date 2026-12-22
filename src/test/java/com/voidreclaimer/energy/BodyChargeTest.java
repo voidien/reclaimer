@@ -31,7 +31,7 @@ class BodyChargeTest {
 
     @Test
     void aBlockShortOfPowerGivesWhatItCanPayFor() {
-        assertEquals(new Given(0.5f, 5), BodyCharge.share(1.5, 0.0, 50.0, 10.0, 5));
+        assertEquals(new Given(0.5f, 5, true), BodyCharge.share(1.5, 0.0, 50.0, 10.0, 5));
         assertEquals(Given.NONE, BodyCharge.share(1.5, 0.0, 50.0, 10.0, 0), "charged on nothing");
         assertEquals(new Given(1.5f, 0), BodyCharge.share(1.5, 0.0, 50.0, 0.0, 0), "a free charge wants no power");
     }
@@ -41,10 +41,23 @@ class BodyChargeTest {
         BlockPos helm = new BlockPos(1, 2, 3);
         BlockPos other = new BlockPos(4, 5, 6);
         Now now = new Now(1.5f, helm, 1_000L);
-        assertTrue(now.open(helm, 1_020L), "its own block could not charge it again");
-        assertFalse(now.open(other, 1_020L), "two blocks charged it in one second");
-        assertTrue(now.open(other, 1_021L), "a block that stopped still holds the body");
-        assertTrue(Now.NONE.open(other, 0L));
+        assertTrue(now.open(helm, 1_020L, 1.5f), "its own block could not charge it again");
+        assertFalse(now.open(other, 1_020L, 9f), "two blocks charged it in one second");
+        assertTrue(now.open(other, 1_021L, 1.5f), "a block that stopped still holds the body");
+        assertTrue(Now.NONE.open(other, 0L, 1.5f));
+    }
+
+    @Test
+    void aBlockShortOfPowerGivesWayOnlyToOneThatGivesMore() {
+        BlockPos empty = new BlockPos(1, 2, 3);
+        BlockPos other = new BlockPos(4, 5, 6);
+        Now trickle = Now.of(BodyCharge.share(6.0, 0.0, 50.0, 10.0, 20), empty, 1_000L);
+        assertEquals(2f, trickle.perSecond());
+        assertTrue(trickle.open(other, 1_010L, 6f), "a trickle holds the body off a full pad");
+        assertFalse(trickle.open(other, 1_010L, 2f), "two trickles take turns at one body");
+        assertTrue(trickle.open(empty, 1_010L, 1f), "a trickle lost its body to nothing");
+        Now last = Now.of(BodyCharge.share(6.0, 0.0, 0.5, 10.0, 1_000), empty, 1_000L);
+        assertFalse(last.open(other, 1_010L, 6f), "a small charge that filled the body counted as short of power");
     }
 
     @Test
