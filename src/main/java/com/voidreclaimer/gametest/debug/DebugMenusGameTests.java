@@ -5,6 +5,7 @@ import com.voidreclaimer.debug.DebugMenus;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.LinkState;
@@ -283,7 +284,7 @@ public final class DebugMenusGameTests {
     private static final BlockPos TALL_PICKER_SPOT = new BlockPos(140_192, 230, 0);
 
     /**
-     * {@code debug screen shell_picker} for a Titan's tall body (the owner's idea n1119o-picker-big-body; a Shuttle's eyes, about 3.2 blocks up, keep the usual spot in reach): three blocks along the gaze from
+     * {@code debug screen shell_picker} for a leviathan's tall body (the owner's idea n1119o-picker-big-body; a skiff's eyes, about 3.2 blocks up, keep the usual spot in reach): three blocks along the gaze from
      * its eyes is past the picker's reach of its feet, so the seat goes just past its side, level with its feet, where its picker stays open
      * and a pick is taken; a body of the usual height still gets the seat three blocks along its gaze.
      */
@@ -294,7 +295,7 @@ public final class DebugMenusGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, TALL_PICKER_SPOT.getX() + 0.5, TALL_PICKER_SPOT.getY() + 1, TALL_PICKER_SPOT.getZ() + 0.5);
             var entry = DebugMenus.find("shell_picker").orElseThrow();
             boolean usual = DebugMenus.defaultPos(player, entry).equals(DebugMenus.defaultPos(player));
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
             // A player's eyes and box follow a new scale in its own tick, which a test player does not run: refreshed here, as a real one is.
             player.refreshDimensions();
             helper.runAfterDelay(5, () -> {
@@ -309,7 +310,7 @@ public final class DebugMenusGameTests {
                 boolean outside = seat != null && !player.getBoundingBox().intersects(new AABB(seat));
                 pickerCleanUp(space, player, TALL_PICKER_SPOT);
                 helper.assertTrue(usual, "a body of the usual height did not get the seat three blocks along its gaze");
-                helper.assertTrue(gazeOut, "the Titan's eyes are not so high that the usual spot is out of the picker's reach: the test proves nothing");
+                helper.assertTrue(gazeOut, "the leviathan's eyes are not so high that the usual spot is out of the picker's reach: the test proves nothing");
                 helper.assertTrue(result == 1 && placed, "no seat was placed and its list sent (result " + result + ", lists " + sent.count(ShellListPayload.class) + ")");
                 helper.assertTrue(away <= reach && outside, "the seat is " + away + " blocks from the feet, " + (outside ? "outside" : "inside") + " the body");
                 helper.succeed();
