@@ -1,10 +1,8 @@
 package com.voidreclaimer.client.render.body;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
-import com.voidreclaimer.body.Parts;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -49,15 +47,13 @@ public final class BodyBounds {
 
     /** The box round a body as it is drawn: a whole model, or a composed rig with each fitted section's own model at its bone. */
     public static float[] box(BodyView view) {
-        SectionStats core = Parts.section(view.data().core());
-        String rig = BodyLook.rig(view.chassis(), core);
-        BodyRigSpec spec = BodyRigSpec.Loader.get(rig);
-        BakedGeoModel model = GeckoLibCache.getBakedModels().get(spec != null ? spec.model() : VoidReclaimer.id("geo/body/" + rig + ".geo.json"));
+        BodyRigs.Rig rig = BodyRigs.of(view);
+        BakedGeoModel model = GeckoLibCache.getBakedModels().get(rig.model());
         if (model == null) {
             return empty();
         }
-        if (spec != null) {
-            return box(model);
+        if (rig.spec() != null) {
+            return scaled(box(model), rig.scale());
         }
         return COMPOSED.computeIfAbsent(model, baked -> new java.util.WeakHashMap<>()).computeIfAbsent(view.data(), body -> composed(model, view));
     }
@@ -71,6 +67,18 @@ public final class BodyBounds {
             }
             return box;
         });
+    }
+
+    /** {@code box} about the model's origin at {@code scale}, as a rig with a {@code scale} is drawn. An empty box stays one. */
+    static float[] scaled(float[] box, float scale) {
+        if (scale == 1f || box[3] < box[0]) {
+            return box;
+        }
+        float[] out = new float[box.length];
+        for (int i = 0; i < box.length; i++) {
+            out[i] = box[i] * scale;
+        }
+        return out;
     }
 
     private static float[] empty() {

@@ -32,8 +32,8 @@ class BodyLookFacingTest {
 
     @Test
     void theColossusAndTheMechAreUprightAndTheFlyersPitch() {
-        assertEquals(false, BodyLook.pitches("colossus"));
-        assertEquals(false, BodyLook.pitches("mech"));
-        assertEquals(true, BodyLook.pitches("shuttle"));
+        assertEquals(false, BodyLook.pitches(com.voidreclaimer.VoidReclaimer.id("colossus")));
+        assertEquals(false, BodyLook.pitches(com.voidreclaimer.VoidReclaimer.id("mech")));
+        assertEquals(true, BodyLook.pitches(com.voidreclaimer.VoidReclaimer.id("shuttle")));
     }
 }

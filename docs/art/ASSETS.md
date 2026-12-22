@@ -98,7 +98,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
 | Missing module models | 38 | 0 | 38 | 0 | 0 | 0 |
-| Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
+| Entity and block models (GeckoLib) | 11 | 5 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
 ### Tools & modules (77)
@@ -660,7 +660,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | gyro_stabiliser | `geo/module/gyro_stabiliser.geo.json` | 64x64 tex | missing | squat brass gimbal ring with a spinning steel flywheel in its middle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ion_shielding | `geo/module/ion_shielding.geo.json` | 64x64 tex | missing | thin brass cage around a glowing cyan coil, with a copper earth strap; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 
-### Entity and block models (GeckoLib) (9)
+### Entity and block models (GeckoLib) (11)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -670,6 +670,8 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
+| drone_gyroscope_mk1 (entity) | `entity/drone_gyroscope_mk1.png` | 64x64 tex | no | placeholder | the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm; boxy Minecraft-style model | The owner's page model (drone-gyroscope-rig), not used yet. Promote with --promote-as entity/drone_gyroscope_mk1. Animations: idle, thrust. |
+| drone_gyroscope_mk2 (entity) | `entity/drone_gyroscope_mk2.png` | 64x64 tex | no | placeholder | the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper; boxy Minecraft-style model | The owner's page model (drone-gyroscope-rig), not used yet. Promote with --promote-as entity/drone_gyroscope_mk2. Animations: idle, thrust. |
 | starship (entity) | `entity/starship.png` | 256x472 tex | no | placeholder | Test Starship: a placeholder for checking RD models in game; boxy Minecraft-style model | Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship"). Promote with --promote-as entity/starship. Animations: ignite_prep, gear_cycle. |
 | spire_tower (entity) | `entity/spire_tower.png` | 64x64 tex | no | placeholder | tall terraforming spire: heavy base, ribbed column, glowing green emitter top; boxy Minecraft-style model | Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall. Promote with --promote-as entity/spire_tower. Animations: idle. |
 | helm (block) | `block/helm.png` | 128x92 tex | no | placeholder | ship helm console: brass control panel with levers and a small cyan screen; boxy Minecraft-style model | Programmer placeholder: the Helm block, which turns to face the pilot. Promote with --promote-as block/helm. Animations: turn_180. |

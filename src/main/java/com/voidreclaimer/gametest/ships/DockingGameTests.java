@@ -74,6 +74,11 @@ public final class DockingGameTests {
 
         helper.assertTrue(mechStats.coreTier() == 2 && droneStats.coreTier() == 3, "the presets' cores are not Mk II and Mk III");
         helper.assertTrue(docked.coreTier() == 3, "the docked Drone's Mk III core does not set the tier: " + docked.coreTier());
+        int own = com.voidreclaimer.body.Docking.ownCoreTier(mech.withDocked(drone));
+        helper.assertTrue(own == 2 && com.voidreclaimer.body.Docking.ownCoreTier(drone) == 3,
+                "the frame's look goes by its own Mk II core, not the docked Drone's Mk III: " + own);
+        helper.assertTrue(com.voidreclaimer.body.Docking.ownCoreTier(mech.withModule(mech.modules().keySet().stream()
+                .filter(mount -> mount.kind() == ModuleKind.CORE).findFirst().orElseThrow(), ItemStack.EMPTY)) == 0, "a body with no core has a core tier");
         helper.assertTrue(docked.energyCapacity() == droneStats.energyCapacity(),
                 "the energy store is not the Drone's core's alone: " + docked.energyCapacity() + " for " + droneStats.energyCapacity());
         helper.assertTrue(Math.abs(docked.mass() - (mechStats.mass() + droneStats.mass())) < 1.0E-4,
