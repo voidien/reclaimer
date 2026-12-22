@@ -752,12 +752,22 @@ class RdGenerateTest(unittest.TestCase):
         self.assertEqual(rd_looks.banned_words('a translucent pixel by an archway, speckled ravine'), [])
         for kind in ('icon', 'block'):
             self.assertEqual(rd_looks.banned_words(rd_looks.words('a boot', kind)), [], 'our own endings pass')
+        with open(rd.CSV_PATH) as rows:
+            text = rows.read()
+        self.assertEqual(text.count('bright gold nuggets'), 1)
+        with open(rd.CSV_PATH, 'w') as rows:
+            rows.write(text.replace('bright gold nuggets', 'bright gold flecks'))
         self.assertIn('not sent: asteroid_gold_ore says "flecks"', self.said('--asset', 'asteroid_gold_ore', '--yes'))
         with self.assertRaisesRegex(SystemExit, '"vein"'):
             rd.main(['--fix', 'asteroid_gold_ore', '--tool', 'edit', '--prompt', 'one gold vein', '--yes'])
         self.assertFalse([c for c in Fake.state['calls'] if c[0] == 'POST'])
         self.said('--asset', 'asteroid_gold_ore', '--any-words', '--yes')
         self.assertEqual(len(self.real_inference()), 1)
+
+    def test_no_row_of_ours_has_a_banned_word(self):
+        # The logo's prompt has to name the mod; it is the owner's art and no job draws it.
+        bad = {r['asset']: rd_looks.banned_words(rd.subject(r['prompt'] or '')) for r in rd.load_rows() if r['asset'] != 'mod_logo'}
+        self.assertEqual({k: v for k, v in bad.items() if v}, {})
 
     def test_the_report_on_a_take(self):
         def box(x0, y0, x1, y1, edge):
