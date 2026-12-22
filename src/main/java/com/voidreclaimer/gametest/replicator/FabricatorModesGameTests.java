@@ -329,10 +329,12 @@ public class FabricatorModesGameTests {
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
             fabricator.setPay(PayFrom.STORAGE);
+            // A job with no body to pay its energy takes Forge Energy.
+            fabricator.energy().receiveEnergy(500, false);
             Container barrel = barrelNorth(level, pos);
             for (int planks : new int[] {3, 2}) {
                 ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, planks));
-                Result queued = com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, STICK, false);
+                Result queued = com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, STICK, true);
                 int paid = planks - held(chest, Items.OAK_PLANKS);
                 boolean cancelled = fabricator.cancelIntoOutput(0);
                 int inChest = held(chest, Items.OAK_PLANKS), inBarrel = held(barrel, Items.OAK_PLANKS);
