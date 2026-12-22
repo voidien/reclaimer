@@ -1,0 +1,16 @@
+{
+  "parent": "void_reclaimer:block/steam_turbine",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/steam_turbine"
+    },
+    "fire": {
+      "parent": "void_reclaimer:block/steam_turbine_fire"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "fire"
+  ],
+  "loader": "neoforge:composite"
+}

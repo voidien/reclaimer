@@ -2,15 +2,14 @@
   "variants": {
     "axis=x": {
       "model": "void_reclaimer:block/electrolyzer",
-      "x": 90,
       "y": 90
     },
     "axis=y": {
-      "model": "void_reclaimer:block/electrolyzer"
-    },
-    "axis=z": {
       "model": "void_reclaimer:block/electrolyzer",
       "x": 90
+    },
+    "axis=z": {
+      "model": "void_reclaimer:block/electrolyzer"
     }
   }
 }
