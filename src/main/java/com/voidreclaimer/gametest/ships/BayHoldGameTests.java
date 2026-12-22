@@ -154,6 +154,9 @@ public final class BayHoldGameTests {
                             player.teleportTo(space, at.x - 40, at.y, at.z, 0f, 0f);
                             press(player, open);
                             look.accept("far off");
+                            // The packet asks for the reach first, so the menu's own check is seen only past it.
+                            player.containerMenu.clickMenuButton(player, com.voidreclaimer.station.RepairBayMenu.LET_GO);
+                            look.accept("far off, past the packet");
                             player.teleportTo(space, at.x, at.y, at.z, 0f, 0f);
                             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
                             press(player, open);
@@ -178,7 +181,8 @@ public final class BayHoldGameTests {
                             TestPlayers.remove(player);
                             deck.remove(space);
                             RepairBayGameTests.clear(space, min(pos), max(pos));
-                            List<String> expected = List.of("far off: holding, held", "a spectator: holding, held", "a spectator, past the packet: holding, held",
+                            List<String> expected = List.of("far off: holding, held", "far off, past the packet: holding, held", "a spectator: holding, held",
+                                    "a spectator, past the packet: holding, held",
                                     "another screen: holding, held", "at the bay: let_go, free", "later: let_go, free", "pressed again: let_go, free",
                                     "started: holding, held");
                             helper.assertTrue(seen.equals(expected), "the Let go button: " + seen + ", not " + expected);
