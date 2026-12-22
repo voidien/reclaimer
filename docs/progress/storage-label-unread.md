@@ -4,5 +4,6 @@
 - A filter set or cleared since lets go of such a ghost. A filter item it can't read stays, and `clearFilter()` answers false while there is one, as the label would not be blank after.
 - Picked up with a sneaking wrench, or broken, the plate leaves a real filter at rest where it was. Create's own drop is tossed, and in zero-G it drifted off.
 - Tests: `CCStorageLabelGameTests.aComputerClearsAGhostItCantReadAndNotAFilter`, `StorageLabelSortingGameTests.aLabelThatCantReadItsFilterTakesNothing`, `StorageLabelGameTests.aSneakingWrenchPicksTheLabelUpAndLeavesItsFilterAtRest`, `aContraptionCarriesALabelAndItsFilter` (a real bearing takes a labelled chest up and sets it down turned) and one more step in `aLabelKeepsItsFilterAndOverflowThroughAReload`.
+- Seen to fail: 8 faults (an unread label read as blank or as matching, a ghost on the plate's item or kept after a clear, a clear that leaves a kept filter, the filter tossed or dropped twice, a turn).
 - Not seen in a client: no words or drawing changed.
 - Left: nothing on the plate tells a player that its filter can't be read; it looks blank and takes nothing (`storage-label-feedback` can say it).

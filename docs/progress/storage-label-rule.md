@@ -11,6 +11,7 @@
 - The plan gathered labels aboard in the once-a-second look; they are read beside each container instead, one way for the world and a ship, with no second's delay.
 - Tests: `StorageLabelSortingGameTests` (ten), `StationGameTests.aDockedVesselsLabelDoesNotSteerTheStation`, `whatAnUndoGivesBackStaysOnItsOwnSideOfTheClamp` and `aDockedVesselsLabelDoesNotSteerAnotherVessel`, `StorageOrderTest`.
 - Left: the screen does not yet say why an item did not go in (`storage-label-feedback`, step 7). A Ponder scene. The cost of a look at a very big ship's labels was not measured. Another mod's storage of several blocks that is not a Create multiblock is labelled only on the block it was met at.
+- Seen to fail: 18 faults over the steps, blank and overflow labels, every block of a container, a throwing label, the copy a label is given, the last resort of an undo, both sides of a clamp, the switch and when a listener is told.
 - An addon's label that throws is logged once and counts as matching nothing.
 - Decisions pending (for the owner): the defaults taken are on the Running Decisions page (`n1222z-q-label-*`).
 - Not seen in a client: only words changed (the label's item and recipe lines, a tooltip), and the sorting is the server's.
