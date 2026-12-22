@@ -2,6 +2,8 @@ package com.voidreclaimer.gametest.body;
 
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.RunnerTripEvent;
 import com.voidreclaimer.body.Bodies;
@@ -12,6 +14,7 @@ import com.voidreclaimer.body.runner.RunnerMenu;
 import com.voidreclaimer.body.runner.RunnerStatus;
 import com.voidreclaimer.body.runner.RunnerTrip;
 import com.voidreclaimer.body.runner.Runners;
+import com.voidreclaimer.fabricator.StorageLabelBlock;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -22,6 +25,7 @@ import com.voidreclaimer.link.Climbs;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import java.util.ArrayList;
@@ -43,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -88,7 +93,8 @@ public final class RunnerGameTests {
             steps.thenExecute(() -> {
                 helper.assertTrue(rig.carried(Items.COBBLESTONE) == 50 && inventory.items.get(12).isEmpty(), "it left with " + rig.trip().carried());
                 float paid = energy - rig.player.getData(ModAttachments.ENERGY).energy();
-                helper.assertTrue(paid >= 2f, "the trip cost " + paid);
+                // Two, less what the body took in over the same ticks.
+                helper.assertTrue(paid > 1.5f, "the trip cost " + paid);
             });
             rig.until(steps, () -> rig.on(RunnerTrip.Leg.BACK), () -> "it never got home");
             steps.thenExecute(() -> {
@@ -171,6 +177,11 @@ public final class RunnerGameTests {
         RunnerRig.at(helper, new BlockPos(1_717_200, 80, 8), rig -> {
             RunnerRig.fill(rig.west(), 0);
             RunnerRig.fill(rig.east(), 0);
+            // A label anywhere, here one for iron, keeps the other containers to what they hold: without one, any barrel is for any item.
+            BlockPos label = rig.home.west().above();
+            rig.level.setBlock(label, Blocks.AIR.defaultBlockState(), 3);
+            rig.level.setBlock(label, ModBlocks.STORAGE_LABEL.get().defaultBlockState().setValue(StorageLabelBlock.FACING, Direction.UP), 3);
+            BlockEntityBehaviour.get(rig.level.getBlockEntity(label), FilteringBehaviour.TYPE).setFilter(new ItemStack(Items.IRON_INGOT));
             rig.player.getInventory().items.set(10, new ItemStack(Items.COBBLESTONE, 64));
             rig.filters(NOTHING, of(Items.COBBLESTONE));
             rig.watch(Items.COBBLESTONE);
@@ -301,9 +312,12 @@ public final class RunnerGameTests {
             steps.thenExecute(() -> {
                 rig.watch(Items.AIR);
                 Vec3 at = player.position();
+                // The lock keeps a survival player out of the Overworld.
+                player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
                 player.teleportTo(player.server.getLevel(Level.OVERWORLD), at.x, 200, at.z, 0f, 0f);
                 player.hasChangedDimension();
                 player.doTick();
+                helper.assertTrue(player.level().dimension() == Level.OVERWORLD, "it never left " + player.level().dimension());
                 helper.assertTrue(rig.trip() == null && rig.inventory(Items.COBBLESTONE) == 64, "in another dimension: " + rig.trip() + ", " + rig.inventory(Items.COBBLESTONE));
                 NeoForge.EVENT_BUS.unregister(hears);
             });
@@ -404,7 +418,8 @@ public final class RunnerGameTests {
     @GameTest(template = "empty", timeoutTicks = 300, batch = "runner_far")
     public static void aHomeThatIsNotLoadedStaysThatWay(GameTestHelper helper) {
         RunnerRig.at(helper, new BlockPos(1_718_008, 80, 8), rig -> {
-            BlockPos far = rig.home.offset(64, 0, 0);
+            // In range (96), and past what a player there loads round it.
+            BlockPos far = rig.home.offset(88, 0, 0);
             WaitSpots.waitsOn(helper, rig.level, far, "a Runner's home that is not loaded");
             helper.assertTrue(!rig.level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far chunk is loaded already");
             var body = Bodies.data(rig.player);
