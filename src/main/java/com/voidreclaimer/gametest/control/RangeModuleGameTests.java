@@ -7,6 +7,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.HostRole;
@@ -16,6 +17,7 @@ import com.voidreclaimer.link.RelayGraph;
 import com.voidreclaimer.link.ShellOrder;
 import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -157,6 +161,44 @@ public final class RangeModuleGameTests {
                 helper.assertTrue(!still, "a dormant shell gone to low power is still listed as passing the signal on");
                 helper.succeed();
             });
+        });
+    }
+
+    /**
+     * A shell parked in low power on a Charging Pad, wearing a Range Module: once the pad has charged it out of low power, its owner's list
+     * has it passing the signal on again within a second ({@code Links.relayed}), with no save, link or order in between.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDarkShellChargedOnAPadPassesTheSignalOnAgain(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(1_722_000, 200, 0);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            space.getEntitiesOfClass(BodyHost.class, new AABB(pos).inflate(16)).forEach(BodyHost::discard);
+            space.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) space.getBlockEntity(pos);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 20.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.installModule(owner, ModuleKind.SENSOR, 0, new ItemStack(ModItems.RANGE_MODULE.get()));
+            BodyHost shell = BodyHost.spawn(space, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), HostRole.SHELL, Bodies.data(owner), owner.getUUID());
+            helper.assertTrue(listed(owner, shell), "a shell left wearing a powered Range Module is not listed as passing the signal on, so this test shows nothing");
+            shell.setData(ModAttachments.ENERGY, new EnergyData(0f, shell.getData(ModAttachments.ENERGY).capacity(), true));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!listed(owner, shell), "a shell in low power is still listed as passing the signal on"))
+                    .thenIdle(25)
+                    .thenExecute(() -> {
+                        helper.assertTrue(!listed(owner, shell), "a shell in low power on a pad with no power is listed as passing the signal on");
+                        pad.energy().receiveEnergy(1_000, false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(!shell.getData(ModAttachments.ENERGY).lowPower(), "the pad did not charge the shell, it holds "
+                            + pad.storedEnergy() + " FE"))
+                    .thenIdle(21)
+                    .thenExecute(() -> {
+                        boolean again = listed(owner, shell);
+                        shell.discard();
+                        space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        TestPlayers.remove(owner);
+                        helper.assertTrue(again, "a shell charged out of low power is not listed as passing the signal on again");
+                    })
+                    .thenSucceed();
         });
     }
 
