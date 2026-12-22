@@ -1,0 +1,27 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.landing_module.land": {
+      "loop": false,
+      "animation_length": 2,
+      "bones": {
+        "landing_module_leg": {
+          "position": {
+            "0.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            },
+            "0.4": {
+              "vector": [0, 0.35, 0],
+              "easing": "easeInOutSine"
+            },
+            "2.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -62,10 +62,10 @@ class ColossusChassisTest {
     }
 
     @Test
-    void itWalksLikeTheMechButHasNoDockCockpitOrTrim() {
+    void itWalksLikeTheMechAndTakesItAsItsCoreButHasNoCockpitOrTrim() {
         assertTrue(COLOSSUS.walks());
         assertTrue(COLOSSUS.cockpit().isEmpty());
-        assertTrue(COLOSSUS.docks().isEmpty(), "docking is the modular body's, not this PR's");
+        assertEquals(List.of(BuiltinBodies.MECH), COLOSSUS.docks(), "a Mech rides in it, and nothing else does");
         assertTrue(COLOSSUS.basicBody().isEmpty());
         assertEquals(BuiltinBodies.COLOSSUS_SIZE, COLOSSUS.sizeClass());
     }

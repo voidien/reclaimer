@@ -629,6 +629,10 @@ final class MachineScenes {
         scene.overlay().showText(70).text("Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(pad, Direction.NORTH));
         scene.idle(80);
+
+        scene.overlay().showText(80).text("It also charges a body: stand on it, or leave a parked body there").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(pad));
+        scene.idle(90);
     }
 
     /**

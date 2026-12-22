@@ -34,4 +34,3 @@ void_reclaimer:relic_locker  Found in wrecks.
 void_reclaimer:relic_pod_cradle  Found in wrecks.
 void_reclaimer:relic_seat  Found in wrecks.
 void_reclaimer:relic_smashed_instruments  Found in wrecks.
-void_reclaimer:test_starship  A test item for checking models; not part of survival play.

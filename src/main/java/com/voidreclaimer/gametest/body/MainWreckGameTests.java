@@ -61,7 +61,7 @@ public final class MainWreckGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
             int sections = Bodies.data(player).sections().size();
             player.getInventory().setItem(3, new ItemStack(Items.IRON_INGOT, 5));
             player.getInventory().armor.set(0, new ItemStack(Items.IRON_BOOTS));
@@ -314,7 +314,7 @@ public final class MainWreckGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 1, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            Bodies.store(player, Bodies.preset(BuiltinBodies.COLOSSUS));
             var body = Bodies.data(player);
             GameRules.BooleanValue rule = space.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
             rule.set(true, space.getServer());
