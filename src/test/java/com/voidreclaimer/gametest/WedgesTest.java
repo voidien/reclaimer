@@ -55,14 +55,14 @@ class WedgesTest {
                 .less(Wedges.slot(Vec3.atCenterOf(pos), 0, 1, 1, -Wedges.OPEN, Wedges.OPEN)).solidCells());
     }
 
-    /** aPocketWhoseWayOutIsAHullIsNotWhereReliefPutsABody's pocket: a column of three cells a block east, from the feet up. */
+    /** aPocketWhoseWayOutIsAHullIsNotWhereReliefPutsABody's pocket: a column of two cells a block east, from the feet up. */
     @Test
     void thePocketIsTheOneTheLoopCut() {
         BlockPos pos = new BlockPos(269_100, 120, 6_000);
         List<BlockPos> before = byHand(pos.offset(-3, -3, -3), pos.offset(1, 5, 3),
-                p -> p.getX() == pos.getX() + 1 && p.getZ() == pos.getZ() && p.getY() >= pos.getY() && p.getY() <= pos.getY() + 2);
+                p -> p.getX() == pos.getX() + 1 && p.getZ() == pos.getZ() && p.getY() >= pos.getY() && p.getY() <= pos.getY() + 1);
         assertEquals(before, Wedges.rock(pos.offset(-3, -3, -3), pos.offset(1, 5, 3))
-                .less(Wedges.slot(Vec3.atCenterOf(pos.east()), 0, 0, 0, 0, 2)).solidCells());
+                .less(Wedges.slot(Vec3.atCenterOf(pos.east()), 0, 0, 0, 0, 1)).solidCells());
     }
 
     /** How many cells of each column x (from {@code x0}) are rock, in a box one cell deep from y 0 up. */
