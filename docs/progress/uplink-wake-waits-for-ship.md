@@ -6,6 +6,8 @@
 - Tests: `WakeOnSpotTest` (the decision, two tests), `UplinkModuleGameTests.aBodyWokenBeforeItsShipIsLoadedStandsOnItsDeckOnceItIs` (a real unload and reload of a ship turned over, `VesselReloads`, the wake between the two). Five faults, all caught: three in `WakeOnSpotTest`, two in the GameTest, where the body is not held once its ship is back without the wait.
 - Not tested in the game: the reasons to give up other than in the unit test, and the listener that throws while the body waits.
 - Not seen in a client: the wake runs on the server; a real client's own move before the ship comes in ends the wait.
+- Left: a player who links again before the ship is loaded loses the ship from the new link, as before this change; the waiting entry still knows the ship and `connect` could pass it on while the body has not moved (L126).
+- Left: a GameTest with a `BodyHoldEvent` listener that throws as the body is stood, so the catch in `standOnceLoaded` cannot be removed unnoticed.
 - Known issues: L126 narrowed. A body that moves, or whose player logs out, before its ship is loaded stays upright as it woke.
 
 ## Decisions pending (for the owner)
