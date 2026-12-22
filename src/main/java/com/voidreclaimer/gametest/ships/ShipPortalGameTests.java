@@ -1362,6 +1362,8 @@ public final class ShipPortalGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        // Nobody crosses with it, so the gate's chunks are held: the ship unloaded there before it was looked at.
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
         force(space, origin);
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, origin);
