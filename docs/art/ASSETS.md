@@ -98,8 +98,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 168 | 23 | 0 | 80 | 5 | 0 | 60 |
 | Missing module models | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
-| Entity and block models (GeckoLib) | 9 | 1 | 0 | 0 | 0 | 6 | 2 |
-| Future phases | 13 | 0 | 13 | 0 | 0 | 0 | 0 |
+| Entity and block models (GeckoLib) | 10 | 1 | 0 | 0 | 0 | 6 | 3 |
+| Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (77)
 
@@ -660,13 +660,14 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ion_shielding | `geo/module/ion_shielding.geo.json` | 64x64 tex | missing | thin brass cage around a glowing cyan coil, with a copper earth strap; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 
-### Entity and block models (GeckoLib) (9)
+### Entity and block models (GeckoLib) (10)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
 | titan (entity) | `entity/titan.png` | 256x307 tex | no | owner art | Titan frame: the whole capital ship as one model; boxy Minecraft-style model | In use (the Titan body); its sections show or hide parts of it. Promote with --promote-as entity/titan. Animations: warp_cruise, bay_open. |
 | shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
-| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: the helper drone draws it at half size; holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
+| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: the Drone body wears it; holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
+| helper_drone (entity) | `entity/helper_drone.png` | 64x64 tex | no | made in code (model kit) | the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank | In use (the Helper Drone). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust, claw_open, claw_close, carry. |
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
@@ -674,7 +675,7 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |
 
-### Future phases (13)
+### Future phases (12)
 
 | Phase | Asset | What | Method | Prompt idea | Notes |
 |---|---|---|---|---|---|
@@ -690,5 +691,4 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | 11 | planetary_grid_hud | GUI | RD image | pixel art 4x4 planetary sector map, dark screen with cyan grid lines | 256x256 GUI sprite. |
 | 13 | data_monolith | block model | RD 3D blocky | tall black monolith with faint cyan circuit lines and an output drawer | Design not settled in the doc yet. |
 | 14 | restoration_hud | GUI | RD image | pixel art planet restoration progress panel, green and blue | 256x256 GUI sprite. |
-| later | helper_drone | animated entity | RD 3D blocky + animate (GeckoLib) | small cargo drone with a claw and rotors, Create style | Drawn now with the Mining Probe model at half size; its own model is optional. Animations: fly, pick up, drop off. |
 

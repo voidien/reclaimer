@@ -646,7 +646,8 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the helper drone draws it at half size; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/helper_drone': ('the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank', 'In use (the Helper Drone).'),
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
@@ -708,9 +709,6 @@ fut = [
      'tall black monolith with faint cyan circuit lines and an output drawer', 'Design not settled in the doc yet.'),
     ('14', 'restoration_hud', 'GUI', 'gui/restoration.png', 'RD image',
      'pixel art planet restoration progress panel, green and blue', '256x256 GUI sprite.'),
-    ('later', 'helper_drone', 'animated entity', 'entity/helper_drone.png', 'RD 3D blocky + animate (GeckoLib)',
-     'small cargo drone with a claw and rotors, Create style',
-     'Drawn now with the Mining Probe model at half size; its own model is optional. Animations: fly, pick up, drop off.'),
 ]
 for phase, asset, kind, rel, method, prompt, notes in fut:
     rows.append(dict(group=G, asset=asset, file=T + rel, size='16x16' if kind.startswith('block') else '-',
