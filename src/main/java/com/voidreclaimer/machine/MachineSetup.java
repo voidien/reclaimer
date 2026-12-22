@@ -42,6 +42,10 @@ public final class MachineSetup {
             BlockStressValues.CAPACITIES.register(ModBlocks.STEAM_TURBINE.get(), () -> Config.STEAM_TURBINE_STRESS.get() / Config.STEAM_TURBINE_RPM.get());
             BlockStressValues.CAPACITIES.register(ModBlocks.SOLAR_TRACKER_MK2.get(), () -> Config.SOLAR_TRACKER_MK2_STRESS.get() / Config.SOLAR_TRACKER_MK2_RPM.get());
             BlockSpoutingBehaviour.BY_BLOCK.register(AllBlocks.DEPOT.get(), new SpoutCasting());
+            // A Storage Label goes with the block its back is on, and holds nothing else to it, on a contraption that takes either along.
+            com.simibubi.create.api.contraption.BlockMovementChecks.registerAttachedCheck((state, level, pos, side) ->
+                    !state.is(ModBlocks.STORAGE_LABEL.get()) ? com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.PASS
+                            : com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.of(side == state.getValue(com.voidreclaimer.fabricator.StorageLabelBlock.FACING).getOpposite()));
         });
     }
 
@@ -111,6 +115,8 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GYROSCOPE.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HELM.get(),
+                (entity, side) -> entity.power());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.RELAY.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GRAVITY_GENERATOR.get(),

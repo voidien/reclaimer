@@ -58,7 +58,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // A fan's air passes through it, as through a Blaze Burner: a full block would stop the air short of what it is to blast.
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "fan_transparent")))
                 .add(ModBlocks.HEATER.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get(), ModBlocks.DUST_TANK.get(), ModBlocks.STORAGE_LINK_CABLE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get(), ModBlocks.DUST_TANK.get(), ModBlocks.STORAGE_LINK_CABLE.get(), ModBlocks.STORAGE_LABEL.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SWARM_DISH.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
@@ -229,6 +229,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get())
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "barrels"))
+                // Vanilla's own tag: NeoForge has no c:shulker_boxes for blocks, only for items, so that one alone named no box at all.
+                .addTag(net.minecraft.tags.BlockTags.SHULKER_BOXES)
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "shulker_boxes"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "toolboxes"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));

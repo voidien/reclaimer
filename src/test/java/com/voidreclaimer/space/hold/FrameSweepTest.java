@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.body.BodyBoxes;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 class FrameSweepTest {
@@ -164,6 +167,55 @@ class FrameSweepTest {
             Direction.Axis[] across = acrossOf(up.getAxis());
             assertEquals(0.35, FrameSweep.component(backed, across[0]), EPS, "up " + up);
             assertEquals(0.35, FrameSweep.component(backed, across[1]), EPS, "up " + up);
+        }
+    }
+
+    /** Half a body wide of the edge at 1, 0.02 past it, asked half a block on: 0.25 is the last place with the floor's 0.05 steps under it. */
+    private static double backedAcross(Direction up, List<AABB> floor, List<BodyBoxes.Box> more) {
+        AABB body = FrameSweep.bodyBox(up, place(up, 0, 1.02, 0), 0.6, 1.8);
+        Vec3 backed = FrameSweep.backOff(body, floor, more, place(up, -0.08, 0.5, 0), up, 0.6, true);
+        assertEquals(-0.08, along(up, backed), EPS, "the move along up is left alone, up " + up);
+        return FrameSweep.component(backed, acrossOf(up.getAxis())[0]);
+    }
+
+    @Test
+    void aSneakingBodyStopsAtAnEdgeWithTheOtherFramesBlockBesideItsLane() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            // Level with the floor past its edge and beside the lane, touching the body's side: near, and under nothing it does.
+            BodyBoxes.Box beside = BodyBoxes.Box.of(box(up, -1, 0, 1, 3, 0.3, 1.3));
+            assertEquals(0.25, backedAcross(up, List.of(floor), List.of(beside)), EPS, "it still backs off, up " + up);
+        }
+    }
+
+    @Test
+    void aSneakingBodyWalksOntoTheOtherFramesFloor() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            BodyBoxes.Box flush = BodyBoxes.Box.of(box(up, -1, 0, 1, 4, -4, 4));
+            assertEquals(0.5, backedAcross(up, List.of(floor), List.of(flush)), EPS, "the other frame's floor is floor, up " + up);
+            assertEquals(0.5, backedAcross(up, List.of(), List.of(BodyBoxes.Box.of(floor), flush)), EPS, "and so where it is all there is, up " + up);
+        }
+    }
+
+    @Test
+    void theOtherFramesTurnedBlockIsFloorByItsRealShape() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            // A block turned an eighth about up, its corner toward the edge and level with the floor: 0.707 from its middle to that corner.
+            double reach = Math.sqrt(0.5);
+            Vec3 axis = unit(up);
+            Quaterniond turn = new Quaterniond().rotateAxis(Math.PI / 4, axis.x, axis.y, axis.z);
+            Vector3d half = new Vector3d(0.5, 0.5, 0.5);
+            Vec3 under = place(up, -0.5, 1.2 + reach, 0);
+            assertEquals(0.5, backedAcross(up, List.of(floor), List.of(new BodyBoxes.Box("", new Vector3d(under.x, under.y, under.z), half, turn))), EPS,
+                    "its corner under the body is floor, up " + up);
+            // Off to the side: the square round it reaches under the body, its slanted face does not.
+            Vec3 aside = place(up, -0.5, 1.2 + reach, 0.25 + reach);
+            BodyBoxes.Box off = new BodyBoxes.Box("", new Vector3d(aside.x, aside.y, aside.z), half, turn);
+            AABB body = FrameSweep.bodyBox(up, place(up, -0.1, 1.52, 0), 0.6, 1.8);
+            assertTrue(off.bounds().intersects(body), "its bounds reach under the body, up " + up);
+            assertEquals(0.25, backedAcross(up, List.of(floor), List.of(off)), EPS, "its bounds are no floor, up " + up);
         }
     }
 

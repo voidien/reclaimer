@@ -272,4 +272,55 @@ class CodexEntryTest {
         assertTrue(hint.indexOf("Fabricator") > 0 && hint.indexOf("Fabricator") < hint.indexOf("Coolant Frame Plate"),
                 "the Fabricator comes before the plates (playthrough 12-20, item 57): " + hint);
     }
+
+    /**
+     * How blocks become a flying vessel, step by step (first-vessel-words): the page opens at Starship beside the Helm's, just before it, names
+     * the parts in the order they are set, and its scene and recipe are the Station Anchor's, which joins a hull with no glue. What each step
+     * says is tested where it happens ({@code FirstVesselGameTests}).
+     */
+    @Test
+    void theFirstVesselPageGivesTheSteps() throws Exception {
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        CodexEntry page = builtIn("first_vessel");
+        CodexEntry helm = builtIn("helm");
+        assertEquals("void_reclaimer:starship", page.after().orElseThrow().location().toString());
+        assertEquals(helm.category(), page.category());
+        assertTrue(page.order() < helm.order() && page.order() > builtIn("rock").order(), "it comes just before the Helm's page: " + page.order());
+        assertEquals("void_reclaimer:station_anchor", page.ponder().orElseThrow().toString());
+        assertEquals("void_reclaimer:station_anchor", page.recipes().orElseThrow().toString());
+        String text = lang.get("codex.void_reclaimer.first_vessel.text").getAsString();
+        int at = 0;
+        for (String step : List.of("\n1. The hull", "\n2. A Helm", "\n3. Thrusters", "\n4. A Reaction Wheel Gyroscope", "\n5. Power", "Solar Panel",
+                "Hull Battery", "Wired Hull Plates", "\n6. The joining", "Station Anchor", "hold off", "Physics Assembler", "Super Glue", "\nThen I sit at the Helm")) {
+            int next = text.indexOf(step, at);
+            assertTrue(next >= 0, "the page has no \"" + step + "\" after character " + at + ": " + text);
+            at = next;
+        }
+    }
+
+    /** Every part the "First vessel" page names can be made by the time it opens: none of their recipes waits for a milestone after Starship. */
+    @Test
+    void whatTheFirstVesselPageNamesOpensByStarship() throws Exception {
+        List<String> by = List.of("void_reclaimer:first_dust", "void_reclaimer:awakening", "void_reclaimer:first_structure", "void_reclaimer:diversified",
+                "void_reclaimer:expansion", "void_reclaimer:starship");
+        for (String part : List.of("replicator/helm", "replicator/ion_thruster", "replicator/hull_battery", "replicator/wired_hull_plate",
+                "replicator/station_anchor", "replicator/hull_plating", "fabricator/solar_panel", "create/frame/rcs_thruster", "create/frame/reaction_wheel_gyroscope")) {
+            try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/data/void_reclaimer/recipe/" + part + ".json"),
+                    StandardCharsets.UTF_8)) {
+                JsonObject recipe = JsonParser.parseReader(in).getAsJsonObject();
+                assertTrue(!recipe.has("milestone") || by.contains(recipe.get("milestone").getAsString()), part + " opens at " + recipe.get("milestone"));
+            }
+        }
+    }
+
+    private static CodexEntry builtIn(String name) throws Exception {
+        try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/data/void_reclaimer/void_reclaimer/codex/" + name + ".json"),
+                StandardCharsets.UTF_8)) {
+            return CodexEntry.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(in)).getOrThrow();
+        }
+    }
 }
