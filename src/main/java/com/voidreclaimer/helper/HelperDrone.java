@@ -1359,6 +1359,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             dropCarried();
             DroneIndex.forget(this);
             discard();
+            HelperDroneItem.takenBack(player);
             player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.picked_up"), true);
             return InteractionResult.CONSUME;
         }
