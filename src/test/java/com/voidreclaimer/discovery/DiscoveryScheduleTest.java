@@ -47,6 +47,17 @@ class DiscoveryScheduleTest {
     }
 
     @Test
+    void anEntryIsPlannedAnewAsTheScaleGoesToZeroAndBack() {
+        assertTrue(DiscoverySchedule.replan(null, 0, 1.0), "one never planned");
+        assertFalse(DiscoverySchedule.replan(500L, 1000, 1.0), "a plan that stands");
+        assertTrue(DiscoverySchedule.replan(500L, 1000, 0.0), "planned, and the scale is now 0");
+        assertFalse(DiscoverySchedule.replan(DiscoverySchedule.NEVER, 1000, 0.0), "never, and the scale is still 0");
+        assertTrue(DiscoverySchedule.replan(DiscoverySchedule.NEVER, 1000, 1.0), "never, and the scale is back");
+        assertFalse(DiscoverySchedule.replan(DiscoverySchedule.NEVER, 0, 1.0), "an entry of 0 seconds never comes by itself");
+        assertFalse(DiscoverySchedule.replan(500L, 0, 1.0), "an entry of 0 seconds planned by a command");
+    }
+
+    @Test
     void aGapIsAtLeastASecondAndDueFromItsTick() {
         assertEquals(20L, DiscoverySchedule.gapTicks(1, 0.0, 0.01, 0.5));
         assertFalse(DiscoverySchedule.due(100, 99));

@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.world;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.discovery.DiscoveryRun;
 import com.voidreclaimer.discovery.DiscoveryClock;
@@ -81,6 +82,29 @@ public final class DiscoveryGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** With {@code discovery.rateScale} at 0 no discovery is planned, one already planned included; with it back above 0 each is planned again. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "discovery_rate")
+    public static void discoveriesComeAgainOnceTheRateIsBackAboveZero(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ResourceLocation comet = VoidReclaimer.id("comet");
+        double before = Config.DISCOVERY_RATE_SCALE.get();
+        try {
+            Config.DISCOVERY_RATE_SCALE.set(1.0);
+            DiscoveryClock.of(space).plan(comet, space.getGameTime() + 1_000L);
+            Config.DISCOVERY_RATE_SCALE.set(0.0);
+            DiscoveryTicker.second(space);
+            Long off = DiscoveryClock.of(space).next().get(comet);
+            helper.assertTrue(off != null && off == DiscoverySchedule.NEVER, "at a rate of 0 the comet is still planned for " + off);
+            Config.DISCOVERY_RATE_SCALE.set(1.0);
+            DiscoveryTicker.second(space);
+            Long back = DiscoveryClock.of(space).next().get(comet);
+            helper.assertTrue(back != null && back > space.getGameTime(), "with the rate back the comet is planned for " + back);
+        } finally {
+            Config.DISCOVERY_RATE_SCALE.set(before);
+        }
+        helper.succeed();
     }
 
     /** A listener moves a start or cancels it, the end command ends a run, and a saved row no pack has is kept and never started. */

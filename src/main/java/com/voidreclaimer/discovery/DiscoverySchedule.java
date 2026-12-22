@@ -1,5 +1,7 @@
 package com.voidreclaimer.discovery;
 
+import org.jetbrains.annotations.Nullable;
+
 /** When a discovery comes next. Pure, so it can be unit tested. */
 public final class DiscoverySchedule {
     /** Ticks in a second of game time. */
@@ -20,6 +22,17 @@ public final class DiscoverySchedule {
         double stray = Math.clamp(jitter, 0.0, 1.0) * (2.0 * Math.clamp(roll, 0.0, 1.0) - 1.0);
         long ticks = Math.round(everySeconds * (1.0 + stray) * rateScale * TICKS_A_SECOND);
         return Math.max(ticks, TICKS_A_SECOND);
+    }
+
+    /**
+     * Whether an entry is to be planned anew: one never planned, one planned while {@code rateScale} is now 0, and one left at {@link #NEVER}
+     * that would come by itself again, its scale or its {@code everySeconds} being back above 0. An entry of 0 seconds keeps a plan it was given.
+     */
+    public static boolean replan(@Nullable Long next, int everySeconds, double rateScale) {
+        if (next == null) {
+            return true;
+        }
+        return rateScale <= 0.0 ? next != NEVER : next == NEVER && everySeconds > 0;
     }
 
     /** Whether an entry planned for {@code next} is due at {@code now}. */
