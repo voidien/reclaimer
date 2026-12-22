@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 191 | 172 | 0 | 3 | 8 | 0 | 8 |
+| Blocks | 190 | 169 | 0 | 3 | 8 | 0 | 10 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (191)
+### Blocks (190)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -447,9 +447,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rcs_thruster_nozzle | `block/rcs_thruster_nozzle.png` | 16x16 | no | placeholder | small dark square jet nozzle seen end on, set in a grey steel plate with brass corners |  |
 | cloud_siphon_side | `block/cloud_siphon_side.png` | 16x16 | no | placeholder | brass casing with a small dust gauge window |  |
 | cloud_siphon_end | `block/cloud_siphon_end.png` | 16x16 | no | placeholder | wide intake grille with a faint cyan glow behind it |  |
-| docking_clamp_face | `block/docking_clamp_face.png` | 16x16 | no | placeholder | docking clamp face: square steel collar with four yellow and black clamp jaws |  |
-| docking_clamp_side | `block/docking_clamp_side.png` | 16x16 | no | placeholder | steel casing with a yellow and black hazard band |  |
-| docking_clamp_back | `block/docking_clamp_back.png` | 16x16 | no | placeholder | plain steel back plate with four bolts |  |
 | repair_bay | `block/repair_bay.png` | 16x16 | no | placeholder | repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted) |  |
 | repair_bay_frame | `block/repair_bay_frame.png` | 16x16 | no | placeholder | repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted) |  |
 | asteroid_tug_face | `block/asteroid_tug_face.png` | 16x16 | no | placeholder | asteroid tug face: rust-tinted steel collar with heavy grapple jaws |  |
@@ -484,6 +481,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
+| docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2 | `block/solar_tracker_mk2.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_particle | `block/solar_tracker_mk2_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_upright | `block/solar_tracker_mk2_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

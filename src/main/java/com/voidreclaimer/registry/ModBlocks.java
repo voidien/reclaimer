@@ -165,7 +165,7 @@ public final class ModBlocks {
     /** Holds a visiting ship against a station: docks what touches its face while powered. */
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",
             com.voidreclaimer.station.DockingClampBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The Repair Bay's controller: forms a bay when Repair Bay Frame closes the 12 edges of a box it stands on. */
     public static final DeferredBlock<com.voidreclaimer.station.RepairBayBlock> REPAIR_BAY = BLOCKS.registerBlock("repair_bay",

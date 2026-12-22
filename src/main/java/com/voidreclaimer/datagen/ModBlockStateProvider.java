@@ -303,7 +303,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var stationAnchor = models().cubeBottomTop("station_anchor", modLoc("block/station_anchor_side"), modLoc("block/station_anchor_bottom"), modLoc("block/station_anchor_top"));
         horizontalBlock(ModBlocks.STATION_ANCHOR.get(), stationAnchor);
         simpleBlockItem(ModBlocks.STATION_ANCHOR.get(), stationAnchor);
-        var clamp = models().cubeBottomTop("docking_clamp", modLoc("block/docking_clamp_side"), modLoc("block/docking_clamp_back"), modLoc("block/docking_clamp_face"));
+        var clamp = kitWhole("docking_clamp", "jaw_n", "jaw_e", "jaw_s", "jaw_w");
         directionalBlock(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockItem(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockWithItem(ModBlocks.REPAIR_BAY.get(), cubeAll(ModBlocks.REPAIR_BAY.get()));
