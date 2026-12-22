@@ -67,6 +67,10 @@ final class RunnerRig {
     }
 
     RunnerRig build() {
+        // Air first: a barrel set over an earlier run's keeps what that one held.
+        for (BlockPos pos : BlockPos.betweenClosed(home.west(), home.east())) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
         level.setBlock(home, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
         level.setBlock(home.west(), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(home.east(), Blocks.BARREL.defaultBlockState(), 3);
