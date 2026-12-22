@@ -94,8 +94,8 @@ public final class BuiltinCodex {
                 "key.void_reclaimer.terminal", "key.void_reclaimer.codex_tab", "key.void_reclaimer.control_tab"), null,
                 null, "key.void_reclaimer.replicator"), AI_CORE));
         // The assembly key is unbound by default (the Body tab has a button), so the text names the tab and the list shows the key.
-        map.put(BODY, entry(BODY, SELF, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.body_tab", "key.void_reclaimer.assembly"),
-                null, null));
+        map.put(BODY, entry(BODY, SELF, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.body_tab", "key.void_reclaimer.assembly",
+                "key.void_reclaimer.separate"), null, null, "key.use", "key.void_reclaimer.separate"));
         map.put(TOOLS, entry(TOOLS, MAKING, Milestones.FIRST_DUST, 60, "mechanical_drill", List.of("key.void_reclaimer.module_wheel"), null,
                 "mechanical_drill", "key.void_reclaimer.module_wheel"));
         map.put(BACKUP_CORE, entry(BACKUP_CORE, SELF, Milestones.FIRST_DUST, 70, "backup_core", List.of(), "backup_core", "backup_core"));

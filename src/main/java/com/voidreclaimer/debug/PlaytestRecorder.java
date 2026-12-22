@@ -45,7 +45,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The play-test recorder, {@code /void_reclaimer debug record start|stop|status|mark <text>} (and {@code bundle}, {@link PlaytestServerBundle}) (the owner's multiplayer play test of
  * 2026-12-12/13): while it runs, the server writes {@code <server dir>/void_reclaimer/playtest/<YYYYMMDD-HHMMSS>/samples.csv}, one row per
  * online player per second ({@link PlaytestFormat#HEADER}), and {@code events.jsonl}, one line per moment worth a look (start, stop, join,
- * leave with why, hold, release, pullback, grace, teleport, death, respawn, dimension, mark, crash, dock, undock, ship_docked,
+ * leave with why, hold, release, pullback, grace, teleport, death, respawn, dimension, mark, crash, dock, undock, climb, ship_docked,
  * ship_undocked). Both are flushed every second, so a crash keeps all but the last second. {@code tools/playtest_report.py} sums a recording up.
  *
  * <p>No disk on the server thread (the owner, 2026-12-11): a tick only builds the second's rows and any event lines and hands them to
@@ -488,6 +488,16 @@ public final class PlaytestRecorder {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("frame", frame(event.getFrame()));
             write(name(event.getPlayer()), "dock", data);
+        }
+    }
+
+    @SubscribeEvent
+    static void onSwapped(com.voidreclaimer.api.event.BodySwapEvent.Swapped event) {
+        if (running != null) {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("entered", frame(event.getEntered()));
+            data.put("left", frame(event.getLeft()));
+            write(name(event.getPlayer()), "climb", data);
         }
     }
 
