@@ -1581,6 +1581,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tether.lost", "Tether anchor lost.");
         add("message.void_reclaimer.tether.no_anchor", "No tether anchor registered.");
         add("message.void_reclaimer.tether.other_dimension", "Tether anchor is out of reach in another dimension.");
+        add("message.void_reclaimer.tether.ship_away", "Tether anchor is out of reach: its vessel is too far away, or gone.");
         add("message.void_reclaimer.tether.no_power", "Recall offline: not enough power.");
         add("message.void_reclaimer.tether.cooldown", "Recall teleport recharging: %s s.");
         add("message.void_reclaimer.tether.blocked", "No room to arrive at the anchor.");
