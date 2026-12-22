@@ -90,9 +90,27 @@ public final class FirstVesselGameTests {
             int glued = assembled(space, pos.south(5), true);
             clearArea(server, space, pos);
             helper.assertTrue(bare < 5 && left >= 3, "with no glue the assembler took " + bare + " blocks and left " + left + " of four plates");
-            helper.assertTrue(glued == 5, "glued, the assembler took " + glued + " blocks, wanted its four plates and itself");
+            helper.assertTrue(glued == 5, "glued, the assembler took " + glued + " blocks, wanted the four plates and itself");
             helper.succeed();
         });
+    }
+
+    /** "Super Glue, which is made with slime, or Honey Glue, which is made with honey": the recipes as the packs load them. */
+    @GameTest(template = "empty")
+    public static void superGlueTakesSlimeAndHoneyGlueHoney(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        var slime = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SLIME_BALL);
+        var glue = recipes.getRecipes().stream().map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .filter(recipe -> recipe.getResultItem(helper.getLevel().registryAccess()).is(com.simibubi.create.AllItems.SUPER_GLUE.get())).toList();
+        helper.assertTrue(!glue.isEmpty() && glue.stream().allMatch(recipe -> recipe.getIngredients().stream().anyMatch(i -> i.test(slime))),
+                "a Super Glue recipe takes no slime: " + glue);
+        var honey = recipes.getRecipes().stream().map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .filter(recipe -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.getResultItem(helper.getLevel().registryAccess()).getItem())
+                        .toString().equals("simulated:honey_glue")).toList();
+        var drop = new net.neoforged.neoforge.fluids.FluidStack(com.simibubi.create.AllFluids.HONEY.get().getSource(), 1000);
+        helper.assertTrue(!honey.isEmpty() && honey.stream().allMatch(recipe -> recipe instanceof com.simibubi.create.content.processing.recipe.ProcessingRecipe<?, ?> made
+                && made.getFluidIngredients().stream().anyMatch(i -> i.ingredient().test(drop))), "a Honey Glue recipe takes no honey: " + honey);
+        helper.succeed();
     }
 
     /** "Each block has to touch the next by a face or an edge. A corner is not enough": and an Anchor needs no glue for it. */

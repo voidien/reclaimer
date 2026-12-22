@@ -302,6 +302,21 @@ class CodexEntryTest {
         }
     }
 
+    /** Every part the "First vessel" page names can be made by the time it opens: none of their recipes waits for a milestone after Starship. */
+    @Test
+    void whatTheFirstVesselPageNamesOpensByStarship() throws Exception {
+        List<String> by = List.of("void_reclaimer:first_dust", "void_reclaimer:awakening", "void_reclaimer:first_structure", "void_reclaimer:diversified",
+                "void_reclaimer:expansion", "void_reclaimer:starship");
+        for (String part : List.of("replicator/helm", "replicator/ion_thruster", "replicator/hull_battery", "replicator/wired_hull_plate",
+                "replicator/station_anchor", "replicator/hull_plating", "fabricator/solar_panel", "create/frame/rcs_thruster", "create/frame/reaction_wheel_gyroscope")) {
+            try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/data/void_reclaimer/recipe/" + part + ".json"),
+                    StandardCharsets.UTF_8)) {
+                JsonObject recipe = JsonParser.parseReader(in).getAsJsonObject();
+                assertTrue(!recipe.has("milestone") || by.contains(recipe.get("milestone").getAsString()), part + " opens at " + recipe.get("milestone"));
+            }
+        }
+    }
+
     private static CodexEntry builtIn(String name) throws Exception {
         try (Reader in = new InputStreamReader(CodexEntryTest.class.getResourceAsStream("/data/void_reclaimer/void_reclaimer/codex/" + name + ".json"),
                 StandardCharsets.UTF_8)) {
