@@ -147,6 +147,32 @@ public final class MagClampGameTests {
         });
     }
 
+    /**
+     * A clamp set down in the world with its ship's blocks (a station's Anchor, Aeronautics' disassembly), which copies its data, lets the
+     * vessel it held go and reads not_on_ship: left holding, it said "Locked on." for good and the other vessel was refused a jump
+     * ({@code MagClamps.isHeld}). Made-up data in the world, as a set-down copies it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aMagClampSetDownInTheWorldLetsItsShipGo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        helper.setBlock(at, ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST));
+        ServerLevel level = helper.getLevel();
+        MagClampBlockEntity clamp = (MagClampBlockEntity) helper.getBlockEntity(at);
+        java.util.UUID other = java.util.UUID.randomUUID();
+        net.minecraft.nbt.CompoundTag copied = new net.minecraft.nbt.CompoundTag();
+        copied.putUUID("held_ship", other);
+        copied.putString("held_level", level.dimension().location().toString());
+        copied.putBoolean("computer_on", true);
+        clamp.loadWithComponents(copied, level.registryAccess());
+        clamp.onLoad();
+        helper.assertTrue(clamp.isLocked() && com.voidreclaimer.ship.MagClamps.isHeld(other), "the made-up data didn't load");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(!clamp.isLocked() && clamp.status() == Status.NOT_ON_SHIP, "a clamp set down in the world still holds a vessel: " + clamp.status());
+            helper.assertTrue(!com.voidreclaimer.ship.MagClamps.isHeld(other), "the vessel a set-down clamp held still counts as held");
+            helper.succeed();
+        });
+    }
+
     /** A clamp broken while it holds a ship lets it go: no joint is left behind to hold two ships with nothing between them. */
     @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
     public static void aBrokenMagClampLetsItsShipGo(GameTestHelper helper) {
