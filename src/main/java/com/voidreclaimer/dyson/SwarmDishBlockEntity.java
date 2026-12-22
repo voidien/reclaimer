@@ -113,7 +113,8 @@ public class SwarmDishBlockEntity extends BlockEntity {
         if (!seesSun) {
             return Component.translatable("message.void_reclaimer.swarm_dish.dark", stored, energyCapacity()).withStyle(ChatFormatting.GRAY);
         }
-        return Component.translatable("message.void_reclaimer.swarm_dish.state", made, Math.max(1, SwarmDishes.sharing()), stored, energyCapacity())
+        int sharing = Math.max(1, SwarmDishes.sharing());
+        return Component.translatable(sharing == 1 ? "message.void_reclaimer.swarm_dish.state_one" : "message.void_reclaimer.swarm_dish.state", made, sharing, stored, energyCapacity())
                 .withStyle(made > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
     }
 

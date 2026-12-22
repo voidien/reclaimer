@@ -388,7 +388,7 @@ final class BodyPanel {
         }
         int missing = view.missing().size();
         Component summary = missing == 0 ? Component.translatable("body.void_reclaimer.complete")
-                : Component.translatable("body.void_reclaimer.missing", missing);
+                : Component.translatable(missing == 1 ? "body.void_reclaimer.missing_one" : "body.void_reclaimer.missing", missing);
         if (rows.size() > visible) {
             String counter = (scroll + 1) + "-" + Math.min(rows.size(), scroll + visible) + "/" + rows.size();
             // Under the summary line when the two don't fit side by side; else at the tree's right edge.

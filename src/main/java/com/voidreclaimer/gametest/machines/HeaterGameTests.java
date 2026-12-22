@@ -121,6 +121,10 @@ public class HeaterGameTests {
         });
     }
 
+    private static String goggles(HeaterBlockEntity heater) {
+        return heater.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+    }
+
     /**
      * The next piece of fuel is lit only when heat is asked for, a Basin with something in it standing on the Heater (the owner's answer of
      * 2026-11-25, n1125b-heater-idle-burn): five flakes went in for one ten-second melt and all burnt. An empty Basin takes none; a piece
@@ -141,9 +145,18 @@ public class HeaterGameTests {
                         helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 3 && heater.burningTicks() == 0,
                                 "an empty Basin above and it lit a piece: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " ticks burning");
                         helper.assertTrue(basinSees(level, pos) == HeatLevel.NONE, "idle, but a Basin sees " + basinSees(level, pos));
+                        // Its goggles and a right-click say what the fuel waits for.
+                        String idle = goggles(heater);
+                        String said = heater.readout().getString();
+                        helper.assertTrue(idle.contains("Unlit: waits for a filled Basin") && said.contains("3 fuel waiting for a filled Basin"),
+                                "unlit, its goggles say " + idle + " and a right-click " + said);
                         basin.getInputInventory().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
+                        // In the same tick, before it lights, a right-click must not say that it waits for what is there.
+                        helper.assertTrue(!heater.readout().getString().contains("filled Basin"), "with a filled Basin on it a right-click says " + heater.readout().getString());
                     })
                     .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(!goggles(heater).contains("Unlit") && !heater.readout().getString().contains("filled Basin"),
+                                "lit, its goggles say " + goggles(heater) + " and a right-click " + heater.readout().getString());
                         helper.assertTrue(heater.fuel().getStackInSlot(0).getCount() == 2 && heater.burningTicks() > 0,
                                 "a Basin with something in it asked for heat and no piece was lit: " + heater.fuel().getStackInSlot(0).getCount() + " left, " + heater.burningTicks() + " ticks burning");
                         basin.getInputInventory().extractItem(0, 64, false);

@@ -1,0 +1,63 @@
+package com.voidreclaimer.ship;
+
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.contraptions.bearing.ClockworkBearingBlockEntity;
+import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The Create contraptions aboard a vessel: what a bearing, piston, pulley or gantry turns or pushes is an entity that holds its blocks,
+ * not blocks of the vessel. Sable deletes such an entity with its vessel, so whoever takes a vessel apart sets them down first.
+ */
+public final class MovingParts {
+    private MovingParts() {}
+
+    /** How far (blocks) past the vessel's blocks a contraption's entity is looked for: a long piston's stands at the end of its reach. */
+    private static final double REACH = 64.0;
+    /** A contraption set down can carry the machine that drives another, which is found in the next pass. */
+    private static final int PASSES = 8;
+
+    /**
+     * Sets every assembled contraption aboard {@code ship} down as blocks of the ship, as its machine does when it stops, and answers how
+     * many there were. The machine is told where it is one of Create's own kinds (Aeronautics' propeller bearings are bearings), so it is
+     * at rest too; any other contraption is set down by its entity.
+     */
+    public static int setDown(ServerLevel level, ServerSubLevel ship) {
+        int down = 0;
+        for (int pass = 0; pass < PASSES; pass++) {
+            List<AbstractContraptionEntity> moving = aboard(level, ship);
+            if (moving.isEmpty()) {
+                break;
+            }
+            down += moving.size();
+            for (BlockEntity machine : Ships.entitiesOf(level, ship)) {
+                if (machine instanceof MechanicalBearingBlockEntity bearing) {
+                    bearing.disassemble();
+                } else if (machine instanceof ClockworkBearingBlockEntity clock) {
+                    clock.disassemble();
+                } else if (machine instanceof LinearActuatorBlockEntity actuator) {
+                    actuator.disassemble();
+                }
+            }
+            moving.stream().filter(AbstractContraptionEntity::isAlive).forEach(AbstractContraptionEntity::disassemble);
+        }
+        return down;
+    }
+
+    /** The assembled contraptions aboard {@code ship}, which stand in its plot. */
+    public static List<AbstractContraptionEntity> aboard(ServerLevel level, ServerSubLevel ship) {
+        var blocks = ship.getPlot().getBoundingBox();
+        if (blocks == null) {
+            return List.of();
+        }
+        AABB box = new AABB(blocks.minX(), blocks.minY(), blocks.minZ(), blocks.maxX() + 1.0, blocks.maxY() + 1.0, blocks.maxZ() + 1.0).inflate(REACH);
+        return level.getEntitiesOfClass(AbstractContraptionEntity.class, box,
+                entity -> entity.isAlive() && Sable.HELPER.getContaining(entity) == ship);
+    }
+}

@@ -143,7 +143,8 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
         int trust = menu.value(MonolithMenu.TRUST);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.trust", trust, Trust.MOST,
                 Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), TEXT_X, FIRST_LINE_Y, Kit.TEXT, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
+        graphics.drawString(font, Component.translatable(menu.value(MonolithMenu.VILLAGERS) == 1 ? "screen.void_reclaimer.monolith.houses_one"
+                : "screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
                 menu.value(MonolithMenu.VILLAGERS)), TEXT_X, FIRST_LINE_Y + LINE, Kit.TEXT, false);
         graphics.drawString(font, StationAnchorScreen.fit(font, archive().getString(), ARCHIVE_ROOM), TEXT_X, ARCHIVE_Y, Kit.TEXT, false);
         if (!raise.visible) {

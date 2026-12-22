@@ -327,10 +327,14 @@ public final class CCDroneJobGameTests {
             net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
             item.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
             HelperLinks withScanner = com.voidreclaimer.helper.HelperDroneItem.links(item);
-            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            item.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            // The same item in another player's hand: a second use by the first one in this tick would be its first press, still held.
+            ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5);
+            other.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+            other.setShiftKeyDown(true);
+            item.useOn(new net.minecraft.world.item.context.UseOnContext(other, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
             HelperLinks without = com.voidreclaimer.helper.HelperDroneItem.links(item);
             TestPlayers.remove(player);
+            TestPlayers.remove(other);
             helper.assertTrue(withScanner.watch().equals(Optional.of(pos)) && withScanner.repair().isEmpty(), "a sneak-use on a pad with a Storm Scanner set " + withScanner);
             helper.assertTrue(without.repair().equals(Optional.of(pos)) && without.watch().isEmpty(), "a sneak-use on a pad with no scanner set " + without);
 

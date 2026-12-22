@@ -372,6 +372,10 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
      * n1123n-sector-edge-shown): a pulse leaves no Ashen Slag in its sector, and the next one needs some.
      */
     public Component line(Start start) {
+        if (start == Start.BUSY && charging) {
+            // Nothing sweeps out yet: say how far the charge is, and what holds it when it stands still.
+            return Component.translatable("message.void_reclaimer.spire." + chargeState(), Math.round(chargeProgress() * 100f));
+        }
         if (start != Start.SECTOR_RESTORED || level == null) {
             return Component.translatable("message.void_reclaimer.spire." + start.key());
         }
@@ -436,16 +440,21 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
     private int shown;
 
+    /** What the charge under way does, as the end of a lang key: held full by another tower's pulse, stopped by a slow shaft, or going on. */
+    private String chargeState() {
+        if (waiting()) {
+            return "waiting";
+        }
+        return MachineMath.runs(getSpeed(), Config.SPIRE_MIN_RPM.get()) ? "charging" : "charge_stalled";
+    }
+
     /** The goggles' first line as a lang key, server side: the pulse or the charge under way, ready, or why not. */
     private String goggleState() {
         if (running()) {
             return "goggles.void_reclaimer.spire.pulse";
         }
-        if (waiting()) {
-            return "goggles.void_reclaimer.spire.waiting";
-        }
         if (charging) {
-            return "goggles.void_reclaimer.spire.charging";
+            return "goggles.void_reclaimer.spire." + chargeState();
         }
         Start blocked = blocked();
         return "goggles.void_reclaimer.spire." + (blocked == null ? "ready" : blocked.key());
@@ -479,6 +488,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             lines.add(Component.translatable(state, Math.round(progress() * 100f)).withStyle(ChatFormatting.AQUA));
         } else if (state.endsWith(".charging")) {
             lines.add(Component.translatable(state, Math.round(chargeProgress() * 100f)).withStyle(ChatFormatting.AQUA));
+        } else if (state.endsWith(".charge_stalled")) {
+            lines.add(Component.translatable(state, Math.round(chargeProgress() * 100f)).withStyle(ChatFormatting.GOLD));
         } else if (!state.isEmpty()) {
             lines.add(Component.translatable(state).withStyle(state.endsWith(".ready") ? ChatFormatting.AQUA : ChatFormatting.GOLD));
         }

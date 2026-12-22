@@ -16,9 +16,14 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -63,6 +68,50 @@ public final class MiningLaserGameTests {
             TestPlayers.remove(player);
             helper.succeed();
         });
+    }
+
+    /**
+     * Starting on rock with no digging tool chosen says what it needs (drill-needed-line): before, nothing broke and nothing was said. With
+     * the laser nothing is said, nor with the laser and a busy hand (the HUD's "EMPTY HAND NEEDED"), nor on a block any hand breaks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void startingOnRockWithNoDrillSaysWhatItNeeds(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_599_000, 300, 0);
+        TestAreas.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos rock = origin.offset(0, 0, 2);
+            space.setBlock(rock, ModBlocks.ASTEROID_METALLIC.get().defaultBlockState(), 3);
+            ServerPlayer bare = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            helper.assertTrue(!Drilling.digs(Parts.toolType(Bodies.activeTool(bare))), "a new Drone has a digging tool");
+            List<String> said = startOn(bare, space, rock);
+            helper.assertTrue(said.equals(List.of("message.void_reclaimer.drill.needed")), "starting on rock with no drill said " + said);
+            space.setBlock(rock, Blocks.DIRT.defaultBlockState(), 3);
+            said = startOn(bare, space, rock);
+            helper.assertTrue(said.isEmpty(), "starting on dirt said " + said);
+            space.setBlock(rock, ModBlocks.ASTEROID_METALLIC.get().defaultBlockState(), 3);
+            TestPlayers.remove(bare);
+            ServerPlayer digger = withLaser(helper, origin);
+            said = startOn(digger, space, rock);
+            helper.assertTrue(said.isEmpty(), "starting on rock with the laser said " + said);
+            digger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));
+            said = startOn(digger, space, rock);
+            helper.assertTrue(said.isEmpty(), "starting on rock with the laser and a busy hand said " + said);
+            space.setBlock(rock, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(digger);
+            helper.succeed();
+        });
+    }
+
+    /** The action-bar lines' keys sent as {@code player} starts breaking {@code at}, as a client's first left click does, and lets go. */
+    private static List<String> startOn(ServerPlayer player, ServerLevel level, BlockPos at) {
+        var sent = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
+        for (var action : List.of(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK)) {
+            player.gameMode.handleBlockBreakAction(at, action, Direction.UP, level.getMaxBuildHeight(), 0);
+        }
+        List<String> keys = sent.stream().map(ClientboundSystemChatPacket.class::cast).filter(ClientboundSystemChatPacket::overlay)
+                .map(packet -> packet.content().getContents() instanceof TranslatableContents words ? words.getKey() : packet.content().getString()).toList();
+        TestPlayers.stopRecording(player);
+        return keys;
     }
 
     /** The owner's answer of 2026-11-10: a Dense Core needs a drill, as rock does; it comes out whole. */

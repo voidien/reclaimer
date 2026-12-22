@@ -70,9 +70,10 @@ public final class RepairBayLines {
                 Line held = view.vessel().isEmpty() ? new Line(Component.translatable(KEY + "vessel.held_unnamed"), Kit.OK)
                         : held(view.vessel(), width, nameRoom);
                 int copy = view.work().copy();
-                yield copy < 0 ? List.of(held, dim("vessel.held_how"))
+                Line how = dim(view.helmless() ? "vessel.held_no_helm" : "vessel.held_how");
+                yield copy < 0 ? List.of(held, how)
                         : List.of(held, new Line(copy == 1 ? Component.translatable(KEY + "vessel.copy_one")
-                                : Component.translatable(KEY + "vessel.copy", copy), Kit.TEXT), dim("vessel.held_how"));
+                                : Component.translatable(KEY + "vessel.copy", copy), Kit.TEXT), how);
             }
             case DONE -> List.of(new Line(Component.translatable(KEY + "vessel.done"), Kit.OK), dim("vessel.let_go_how"));
             case FORMED -> List.of(new Line(Component.translatable(KEY + "vessel.none"), Kit.TEXT), dim("vessel.none_how"));

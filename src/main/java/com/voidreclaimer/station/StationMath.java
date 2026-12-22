@@ -2,6 +2,7 @@ package com.voidreclaimer.station;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
@@ -98,6 +99,20 @@ public final class StationMath {
             case 1 -> new BlockPos(z, offset.getY(), -x);
             case 2 -> new BlockPos(-x, offset.getY(), -z);
             case 3 -> new BlockPos(-z, offset.getY(), x);
+            default -> offset;
+        };
+    }
+
+    /**
+     * A point's offset from the lower corner of the block the turn is about, turned with the blocks: {@link #rotateY} turns a block's place about that
+     * block, so its middle, not its corner, is what stays. Turned about the corner, a point would end up to 1.4 blocks off the blocks round it.
+     */
+    public static Vec3 rotatePoint(Vec3 offset, int quarterTurns) {
+        double x = offset.x - 0.5, z = offset.z - 0.5;
+        return switch (Math.floorMod(quarterTurns, 4)) {
+            case 1 -> new Vec3(z + 0.5, offset.y, -x + 0.5);
+            case 2 -> new Vec3(-x + 0.5, offset.y, -z + 0.5);
+            case 3 -> new Vec3(-z + 0.5, offset.y, x + 0.5);
             default -> offset;
         };
     }

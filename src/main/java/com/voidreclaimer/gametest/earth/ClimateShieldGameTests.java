@@ -304,6 +304,16 @@ public final class ClimateShieldGameTests {
                     .thenExecute(() -> {
                         helper.assertFalse(goggles(pylon::addMachineLines).contains("No Quantum Receiver"), "the goggles say no Receiver drives it: " + goggles(pylon::addMachineLines));
                         helper.assertTrue(pylon.getUpdateTag(earth.registryAccess()).getBoolean("driven"), "the client is not told the Receiver drives it");
+                        // A Receiver geared down below the slowest speed that charges: both lines say so. The bar is raised instead of gearing down.
+                        helper.assertFalse(goggles(pylon::addMachineLines).contains("too slow") || pylon.readout().getString().contains("too slow"),
+                                "at " + pylon.getSpeed() + " RPM it is said to be too slow: " + goggles(pylon::addMachineLines) + ", " + pylon.readout().getString());
+                        int least = com.voidreclaimer.Config.PYLON_MIN_RPM.get();
+                        com.voidreclaimer.Config.PYLON_MIN_RPM.set(200);
+                        String slow = goggles(pylon::addMachineLines);
+                        String slowSaid = pylon.readout().getString();
+                        com.voidreclaimer.Config.PYLON_MIN_RPM.set(least);
+                        helper.assertTrue(slow.contains("too slow: it charges from 200 RPM up") && slowSaid.contains("too slow: it charges from 200 RPM up"),
+                                "turned too slowly, its goggles say " + slow + " and a right-click " + slowSaid);
                         var receiver = (com.voidreclaimer.machine.QuantumReceiverBlockEntity) earth.getBlockEntity(driver);
                         long shell = com.voidreclaimer.dyson.DysonSphereData.of(earth.getServer()).shellTotal();
                         helper.assertTrue(goggles(receiver::addMachineLines).contains("Dyson shell: " + shell + " of " + shell), "the Receiver's goggles: " + goggles(receiver::addMachineLines));
