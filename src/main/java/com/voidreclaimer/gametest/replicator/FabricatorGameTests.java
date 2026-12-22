@@ -965,6 +965,47 @@ public class FabricatorGameTests {
     }
 
     /**
+     * Shield Cells come from a Fabricator at the Replicator's price and milestone (the owner, 2026-12-22): locked and taking nothing before
+     * Restoration, then two cells for its dust, a Void Alloy and energy. The Shield Pylon has no recipe there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFabricatorMakesShieldCellsAtTheReplicatorsPrice(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_665_000, 80, 0);
+        var alloy = com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get();
+        var cell = com.voidreclaimer.registry.ModItems.SHIELD_CELL.get();
+        withFabricator(helper, pos, List.of(new ItemStack(alloy, 2)), (level, fabricator, player) -> {
+            ResourceLocation id = VoidReclaimer.id("fabricator/shield_cell");
+            var holder = Fabricator.fabricating(level, id);
+            helper.assertTrue(holder != null, "no Fabricator recipe for Shield Cells");
+            var here = holder.value();
+            var there = (com.voidreclaimer.replicator.ReplicatorRecipe) level.getRecipeManager().byKey(VoidReclaimer.id("replicator/shield_cell")).orElseThrow().value();
+            helper.assertTrue(here.cost().equals(there.cost()) && here.inputs().equals(there.inputs()) && here.milestone().equals(java.util.Optional.of(there.milestone()))
+                            && here.ticks() == there.ticks() && ItemStack.listMatches(here.results(), there.results()),
+                    "the Fabricator's recipe is not the Replicator's: " + here + ", " + there);
+            helper.assertTrue(level.getRecipeManager().getAllRecipesFor(com.voidreclaimer.registry.ModRecipeTypes.FABRICATING.get()).stream()
+                    .noneMatch(each -> each.value().results().stream().anyMatch(stack -> stack.is(com.voidreclaimer.registry.ModItems.SHIELD_PYLON.get()))),
+                    "a Fabricator makes Shield Pylons");
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(200, 200, 200, 200));
+            player.setData(ModAttachments.ENERGY, new EnergyData(500f, 500f, false));
+            Result early = queue(helper, player, fabricator, id);
+            helper.assertTrue(early == Result.LOCKED && carried(player, alloy) == 2, "before Restoration: " + early + ", alloy " + carried(player, alloy));
+            com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(com.voidreclaimer.replicator.Milestones.RESTORATION));
+            Result made = queue(helper, player, fabricator, id);
+            var dust = player.getData(ModAttachments.DUST);
+            helper.assertTrue(made == Result.QUEUED && carried(player, alloy) == 1, "at Restoration: " + made + ", alloy " + carried(player, alloy));
+            helper.assertTrue(dust.get(com.voidreclaimer.dust.DustKinds.METALLIC) == 80f, "the dust left is " + dust);
+            // Its own ticker, called as often as the job is long: a minute of waiting tells no more.
+            var state = level.getBlockState(pos);
+            var ticker = state.getTicker(level, com.voidreclaimer.registry.ModBlockEntities.FABRICATOR.get());
+            for (int tick = 0; tick < here.ticks() + 5; tick++) {
+                ticker.tick(level, pos, state, fabricator);
+            }
+            helper.assertTrue(inOutput(fabricator, cell) == 2, "out: " + inOutput(fabricator, cell) + " Shield Cells");
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
      * The Grid's pattern (the owner's answers of 2026-11-04): three ghost ingots laid in a V pick the bucket recipe; making it is
      * paid from the body, and the ghosts stay. The pattern is saved, is no item (a broken Fabricator drops only what jobs took), takes a
      * ghost of one whatever the cursor holds, and is set only from that Fabricator's open screen. Lua reads it and its recipe.

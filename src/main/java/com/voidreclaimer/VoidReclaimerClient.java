@@ -238,7 +238,6 @@ public final class VoidReclaimerClient {
 
     private static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), com.voidreclaimer.client.render.CargoCrateRenderer::new);
-        event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), com.voidreclaimer.client.render.TestStarshipRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), com.voidreclaimer.client.render.HelperDroneRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.DEBRIS_ROCK.get(), com.voidreclaimer.client.render.DebrisRockRenderer::new);
@@ -258,6 +257,7 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.STORAGE_LABEL.get(), com.voidreclaimer.client.render.StorageLabelRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.GRAVITY_GENERATOR.get(), com.voidreclaimer.client.render.GravityPreviewRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SLIDING_HATCH.get(), com.voidreclaimer.client.render.SlidingHatchRenderer::new);
@@ -268,9 +268,15 @@ public final class VoidReclaimerClient {
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SPIRE.get(), com.voidreclaimer.client.render.SpireTowerRenderer::new);
     }
 
-    /** The Test Starship item uses vanilla's spawn egg model: brass shell, cyan spots. */
+    /** The items drawn with a colour that is not in their texture. */
     private static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? 0xFFBF8B3A : 0xFF2FC0E0, com.voidreclaimer.registry.ModItems.TEST_STARSHIP.get());
+        // A Dust Bucket's dust, the model's second layer, in its kind's colour, solid (the fluid's own tint is see-through).
+        event.register((stack, layer) -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var kind = stack.get(com.voidreclaimer.registry.ModDataComponents.DUST_KIND.get());
+            return layer != 1 || level == null || kind == null ? 0xFFFFFFFF
+                    : 0xFF000000 | com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), kind);
+        }, com.voidreclaimer.registry.ModItems.DUST_BUCKET.get());
     }
 
     /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */

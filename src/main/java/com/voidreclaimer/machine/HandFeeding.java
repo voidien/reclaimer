@@ -132,14 +132,25 @@ public final class HandFeeding {
             return null;
         }
         FluidStack held = container.getFluidInTank(0);
-        FluidStack inTank = tank.getFluidInTank(0);
+        int slot = tankFor(tank, held);
+        FluidStack inTank = tank.getFluidInTank(slot);
         String key = why(held.getAmount(), container.getTankCapacity(0), inTank.isEmpty() || FluidStack.isSameFluidSameComponents(held, inTank),
-                inTank.getAmount(), tank.getTankCapacity(0));
+                inTank.getAmount(), tank.getTankCapacity(slot));
         if (key == null) {
             return null;
         }
         return OTHER_FLUID.equals(key) ? Component.translatable(key, inTank.getHoverName())
-                : Component.translatable(key, millibuckets(inTank.getAmount()), millibuckets(tank.getTankCapacity(0)));
+                : Component.translatable(key, millibuckets(inTank.getAmount()), millibuckets(tank.getTankCapacity(slot)));
+    }
+
+    /** Of a block with several tanks (a Dust Tank has one a kind), the one that holds {@code held} already; else its first. */
+    private static int tankFor(IFluidHandler tank, FluidStack held) {
+        for (int slot = 0; slot < tank.getTanks(); slot++) {
+            if (!held.isEmpty() && FluidStack.isSameFluidSameComponents(held, tank.getFluidInTank(slot))) {
+                return slot;
+            }
+        }
+        return 0;
     }
 
     /** An amount with its thousands set apart, "1,000", as the lines read. */

@@ -6,6 +6,7 @@ import com.voidreclaimer.station.RepairBayView;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,8 @@ import net.minecraft.world.entity.player.Inventory;
  * A Repair Bay's screen (crash plan PR 11, bay-look), on the machine standard: Kit 3's thin panel, the status strip under the title with
  * its Forge Energy bar (stored of its buffer), then a FRAME pane (its size, or why it is not formed and where the gap is), a VESSEL pane
  * (the one held, by name, its copy's blocks and how to leave; or why none is) and a WORK pane (repairing, or what it waits for and how to
- * give it that, or done; and what it put back and mended). It carries all the bay's use line said before it had a screen. The lines are
+ * give it that, or done; and what it put back and mended). A Let go button at the title's right frees the held vessel (bay-let-go), off
+ * while none is held. It carries all the bay's use line said before it had a screen. The lines are
  * chosen in {@link RepairBayLines}.
  */
 public class RepairBayScreen extends AbstractContainerScreen<RepairBayMenu> implements Kit.Framed {
@@ -27,6 +29,11 @@ public class RepairBayScreen extends AbstractContainerScreen<RepairBayMenu> impl
     static final int PANE_RIGHT = WIDTH - 4;
     static final int LEFT = 8;
     static final int LINE = 11;
+    /** The Let go button, at the title row's right, as the Station Anchor's hold switch is. */
+    static final int LET_GO_WIDTH = 54;
+    static final int LET_GO_HEIGHT = 12;
+    static final int LET_GO_X = WIDTH - 6 - LET_GO_WIDTH;
+    static final int LET_GO_Y = 2;
     /** Between one pane and the next. */
     static final int PANE_GAP = 3;
     /** The lines of each pane, top to bottom: FRAME, VESSEL and WORK. */
@@ -42,6 +49,7 @@ public class RepairBayScreen extends AbstractContainerScreen<RepairBayMenu> impl
     private final RepairBayView picture;
     /** Whether the strip's word was cut at the last drawing, so it is read whole under the mouse. */
     private boolean stripCut;
+    private Button letGo;
 
     public RepairBayScreen(RepairBayMenu menu, Inventory inventory, Component title) {
         this(menu, inventory, title, null);
@@ -98,6 +106,19 @@ public class RepairBayScreen extends AbstractContainerScreen<RepairBayMenu> impl
         return paneBottom(lines, lines.length - 1) + 4;
     }
 
+    @Override
+    protected void init() {
+        super.init();
+        letGo = addRenderableWidget(KitButton.of(Component.translatable(RepairBayLines.KEY + "let_go"),
+                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RepairBayMenu.LET_GO), leftPos + LET_GO_X, topPos + LET_GO_Y,
+                LET_GO_WIDTH, LET_GO_HEIGHT));
+    }
+
+    /** Whether the Let go button can be pressed: a vessel is held, and the player is no spectator, whose presses the server drops. */
+    static boolean canLetGo(RepairBayView view, boolean spectator) {
+        return view.holding() && !spectator;
+    }
+
     private RepairBayView view() {
         return picture != null ? picture : menu.view(minecraft == null ? null : minecraft.level);
     }
@@ -110,6 +131,7 @@ public class RepairBayScreen extends AbstractContainerScreen<RepairBayMenu> impl
     }
 
     private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        letGo.active = canLetGo(view(), minecraft.player != null && minecraft.player.isSpectator());
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
         // A word or line cut to its room is read whole under the mouse.

@@ -38,7 +38,6 @@ public final class ModItemModelProvider extends ItemModelProvider {
         }
         basicItem(ModItems.PORTAL_IGNITER.get());
         basicItem(ModItems.PLANETARY_GRID.get());
-        withExistingParent("test_starship", mcLoc("item/template_spawn_egg"));
         basicItem(ModItems.HELPER_DRONE.get());
         basicItem(ModItems.FILTER_CARTRIDGE.get());
         basicItem(ModItems.ION_SHIELD_UPGRADE.get());
@@ -52,6 +51,10 @@ public final class ModItemModelProvider extends ItemModelProvider {
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             basicItem(fluid.bucket().get());
         }
+        // NeoForge's own bucket model: vanilla's bucket, the fluid's texture in it, tinted in the kind's colour (placeholder art).
+        getBuilder("dust_bucket").parent(new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile("neoforge:item/bucket"))
+                .customLoader(net.neoforged.neoforge.client.model.generators.loaders.DynamicFluidContainerModelBuilder::begin)
+                .fluid(com.voidreclaimer.dust.DustFluid.SOURCE.get()).end();
         for (var item : ModItems.ITEMS.getEntries()) {
             if (item.get() instanceof SectionItem || item.get() instanceof ModuleItem && item != ModItems.DUST_SENSOR
                     && item != ModItems.SALVAGE_TOOL && item != ModItems.NANITE_SWARM) {

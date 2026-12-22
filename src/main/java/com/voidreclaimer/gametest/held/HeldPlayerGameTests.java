@@ -11,6 +11,7 @@ import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.HeldMovePayload;
@@ -880,7 +881,7 @@ public final class HeldPlayerGameTests {
 
     /**
      * {@link #aHeldPlayerDeeperInAWorldBlockThanOnePushIsPushedOneTicksPushByItsClaim} for a parked big body, whose boxes have a sweep
-     * of their own ({@code Holds.bigSweep}): a Shuttle parked with its nacelles 0.4 past the deck's front edge, where two world blocks
+     * of their own ({@code Holds.bigSweep}): a skiff parked with its nacelles 0.4 past the deck's front edge, where two world blocks
      * then stand, deeper than one tick's push, claims what its client does, one push back out. The server pushes it once before it
      * measures the claim and not again in the sweep, so the claim is taken as it came and nothing is sent back.
      */
@@ -893,10 +894,10 @@ public final class HeldPlayerGameTests {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, half, new Quaterniond(), (level, top) -> {});
             helper.runAfterDelay(5, () -> {
                 double deep = 0.4;
-                // A parked Shuttle's nacelles end 2.1 ahead of its feet (aParkedShuttleRestsAndStopsOnItsOwnBoxes); the deck's front edge is half + 0.5 from its middle.
+                // A parked skiff's nacelles end 2.1 ahead of its feet (aParkedSkiffRestsAndStopsOnItsOwnBoxes); the deck's front edge is half + 0.5 from its middle.
                 double ahead = half + 0.5 + deep - 2.1;
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, ahead));
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 player.setXRot(0f);
@@ -2336,6 +2337,105 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * The same edge with a block of the world beside it: level with the deck past its edge, 0.2 from the player's side and under nothing on
+     * its way. A sneaking player held on the deck still stops at the edge, and walks off it once it stops sneaking. The stop was off
+     * wherever the world's blocks were near (known issue {@code ship-meets-walker}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingHeldPlayerStopsAtTheDecksEdgeWithAWorldBlockBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_619_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // Five blocks square, not turned: its top runs from -2.5 to 2.5 across.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            // After the deck is assembled, so it is the world's.
+            BlockPos beside = pos.offset(3, 0, 1);
+            space.setBlock(beside, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                sneakToAnEdge(helper, player, deck.top(), () -> {
+                    TestPlayers.remove(player);
+                    space.setBlock(beside, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    deck.remove(space);
+                });
+            });
+        });
+    }
+
+    /**
+     * Where the world's floor lies flush against the deck's edge there is no edge: a player held on the deck sneaks over onto it, and is not
+     * held still once the deck is behind it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingHeldPlayerWalksOffTheDeckOntoTheWorldsFloor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_622_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            Iterable<BlockPos> floor = BlockPos.betweenClosed(pos.offset(3, 0, -1), pos.offset(6, 0, 1));
+            floor.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.setYRot(-90f);
+                player.setYHeadRot(-90f);
+                player.setXRot(0f);
+                tick(helper, 0, 70, at -> {
+                    player.setShiftKeyDown(true);
+                    player.zza = 0.98f * 0.3f;
+                    Holds.travel(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    Vec3 now = hold == null ? null : hold.feet.subtract(deck.top());
+                    String facts = "sneaking it came to " + now + " from the deck's middle, standing " + (hold != null && hold.grounded);
+                    VoidReclaimer.LOGGER.info("HOLD sneak onto the world's floor: {}", facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    floor.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                    deck.remove(space);
+                    // Past 2.8 nothing of its 0.6 wide box is over the deck.
+                    helper.assertTrue(now != null && now.x > 3.2 && Math.abs(now.y) <= 0.01, "it did not walk over onto the world's floor: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Walks {@code player}, held with up its frame's {@code UP} on the middle of a floor five blocks square whose top's middle is {@code top}
+     * there, along +x: 80 ticks sneaking, by when it must have stopped at the edge and still be on the floor, then 40 not, by when it must
+     * have walked off. {@code tidy} runs before the checks, once the hold has been read and let go.
+     */
+    static void sneakToAnEdge(GameTestHelper helper, ServerPlayer player, Vec3 top, Runnable tidy) {
+        player.setYRot(-90f);
+        player.setYHeadRot(-90f);
+        player.setXRot(0f);
+        Vec3[] stopped = {null};
+        tick(helper, 0, 120, at -> {
+            // A sneak's walk is vanilla's 0.3 of a walk.
+            player.setShiftKeyDown(at < 80);
+            player.zza = at < 80 ? 0.98f * 0.3f : 0.98f;
+            if (at == 79 && Holds.of(player) != null) {
+                stopped[0] = Holds.of(player).feet.subtract(top);
+            }
+            Holds.travel(player);
+        }, () -> {
+            Hold hold = Holds.of(player);
+            Vec3 after = hold == null ? null : hold.feet.subtract(top);
+            String facts = "sneaking it came to " + stopped[0] + " from the floor's middle, and walking on to " + after;
+            VoidReclaimer.LOGGER.info("HOLD edge beside the other frame's block: {}", facts);
+            Holds.release(player);
+            tidy.run();
+            // The box is 0.6 wide: its back edge stays short of the floor's edge, within one sneaking step of it.
+            helper.assertTrue(stopped[0] != null && stopped[0].x - 0.3 < 2.5 && stopped[0].x > 2.6, "it did not stop at the edge: " + facts);
+            helper.assertTrue(Math.abs(stopped[0].y) <= 0.01 && Math.abs(stopped[0].z) <= 0.05, "it did not stay on the floor, on its lane: " + facts);
+            helper.assertTrue(after != null && after.y < -0.5, "it did not walk off once it stopped sneaking: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A held player on a wall climbs a ladder standing on it at vanilla's pace while it pushes into it, holds on sneaking, and slides down
      * no faster than vanilla's cap (plan step 2.8). Vanilla's own check looks for the ladder at the world block where the body is drawn,
      * which on a turned ship never has one.
@@ -2529,7 +2629,7 @@ public final class HeldPlayerGameTests {
     /**
      * A parked big body climbs no ladder in its frame, a shell's as a player's: it falls to its deck and rides. Since a held mob's move runs
      * the climb (held-mob-climbs), a parked shell with its feet in a ladder's block would have had its fall capped there and been sent up
-     * the ladder pressed against anything. A Shuttle shell parked at a ladder reads "no climb" in {@code debug held}; the same shell held as
+     * the ladder pressed against anything. A skiff shell parked at a ladder reads "no climb" in {@code debug held}; the same shell held as
      * a body of one box reads that it climbs it.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "held_park_ladder")
@@ -2544,7 +2644,7 @@ public final class HeldPlayerGameTests {
             });
             helper.runAfterDelay(5, () -> {
                 Vec3 at = deck.world(deck.local(0.0, 0.0, 0.0));
-                var shell = com.voidreclaimer.link.BodyHost.spawn(space, at, com.voidreclaimer.link.HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                var shell = com.voidreclaimer.link.BodyHost.spawn(space, at, com.voidreclaimer.link.HostRole.SHELL, TestBodies.of(helper, TestBodies.SKIFF), null);
                 Hold parked = Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
                 boolean big = parked.big();
                 String whileParked = ladderLine(shell);
@@ -2559,8 +2659,8 @@ public final class HeldPlayerGameTests {
                 shell.discard();
                 deck.remove(space);
                 helper.assertTrue(big && whileParked != null && whileParked.endsWith(": no climb: a parked big body climbs nothing"),
-                        "a parked Shuttle at a ladder: " + whileParked);
-                helper.assertTrue(small && asOneBox != null && asOneBox.endsWith(": it climbs it"), "the Shuttle held as one box: " + asOneBox);
+                        "a parked skiff at a ladder: " + whileParked);
+                helper.assertTrue(small && asOneBox != null && asOneBox.endsWith(": it climbs it"), "the skiff held as one box: " + asOneBox);
                 helper.succeed();
             });
         });
@@ -2711,12 +2811,12 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * A big body aboard (plan step 6.1b): a Shuttle parked on a tilted deck falls onto its own hit boxes, its hull, and not its one
+     * A big body aboard (plan step 6.1b): a skiff parked on a tilted deck falls onto its own hit boxes, its hull, and not its one
      * small entity box; and pushed along the deck it is stopped by two posts its nacelles meet, which its entity box, its hull and its
      * nose all pass between. It never walks: keys held the whole time move it nowhere.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_boxes")
-    public static void aParkedShuttleRestsAndStopsOnItsOwnBoxes(GameTestHelper helper) {
+    public static void aParkedSkiffRestsAndStopsOnItsOwnBoxes(GameTestHelper helper) {
         BlockPos pos = new BlockPos(337_400, 230, 3_000);
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
@@ -2729,7 +2829,7 @@ public final class HeldPlayerGameTests {
             });
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, 0.0));
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 player.setXRot(0f);
@@ -2752,12 +2852,12 @@ public final class HeldPlayerGameTests {
                     Holds.travel(player);
                 }, () -> {
                     Hold hold = Holds.of(player);
-                    // The posts' near faces are 5.5 ahead of the deck's middle; a nacelle's front is 2.1 ahead of the Shuttle's feet.
+                    // The posts' near faces are 5.5 ahead of the deck's middle; a nacelle's front is 2.1 ahead of the skiff's feet.
                     double ahead = hold.feet.z - deck.top().z;
                     String facts = String.format(Locale.ROOT,
                             "yaw %.2f, big %s; at rest its lowest box %.4f over the deck, its feet %.4f, %.4f from where it fell; then %.4f along, %.4f across, standing %s",
                             taken.yaw, taken.big(), rest[0], rest[1], walked[0], ahead, hold.feet.x - deck.top().x, hold.grounded);
-                    VoidReclaimer.LOGGER.info("HOLD parked Shuttle: {}", facts);
+                    VoidReclaimer.LOGGER.info("HOLD parked skiff: {}", facts);
                     // A real player's moves reach the server as claims, which it measures with the same boxes: four back from the posts
                     // are taken as they come, four toward them end against them, and a fifth, through them, is cut short and sent back.
                     TestPlayers.Recorder told = TestPlayers.record(player, HeldStatePayload.TYPE);
@@ -2777,7 +2877,7 @@ public final class HeldPlayerGameTests {
                     String claims = String.format(Locale.ROOT, "four claims back took it %.4f, %d sent back, standing %s; five toward the posts left it %.4f from "
                             + "them, %d sent back, standing %s, the word's yaw %s", back, backTold, backStood, again, againTold, hold.grounded,
                             word == null ? "none" : word.yaw());
-                    VoidReclaimer.LOGGER.info("HOLD parked Shuttle claims: {}", claims);
+                    VoidReclaimer.LOGGER.info("HOLD parked skiff claims: {}", claims);
                     Holds.release(player);
                     TestPlayers.remove(player);
                     deck.remove(space);
@@ -2798,13 +2898,13 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * The rule for a big body aboard (plan step 6.1b): a Shuttle flies in a deck's plane field while its thrusters are on; switched off
+     * The rule for a big body aboard (plan step 6.1b): a skiff flies in a deck's plane field while its thrusters are on; switched off
      * (X) where two posts stand in its nacelles it is not taken, as it doesn't fit; switched off where it fits whole it is parked, falls
      * onto the deck on its own boxes and rides; switched on again it is let go and flies. A body of the test pack's {@code barge}, a size
-     * class with a hit box but no {@code parks_aboard}, is never taken: every built-in big body parks since the Titan's PR.
+     * class with a hit box but no {@code parks_aboard}, is never taken: the pack's {@code skiff}, {@code freighter} and {@code leviathan} all park.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule")
-    public static void aSwitchedOffShuttleParksWhereItFits(GameTestHelper helper) {
+    public static void aSwitchedOffSkiffParksWhereItFits(GameTestHelper helper) {
         BlockPos pos = new BlockPos(337_600, 230, 3_000);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -2821,7 +2921,7 @@ public final class HeldPlayerGameTests {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
                 var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
                 boolean[] seen = new boolean[5];
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 Holds.decide(player);
@@ -2866,9 +2966,9 @@ public final class HeldPlayerGameTests {
                         String facts = String.format(Locale.ROOT, "held flying %s, among the posts %s, parked where it fits %s, resting %s with its feet %.4f "
                                 + "over the deck, held switched on again %s (flying %s), a barge held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
                         VoidReclaimer.LOGGER.info("HOLD park rule: {}", facts);
-                        helper.assertTrue(!seen[0], "a Shuttle with its thrusters on was held: " + facts);
-                        helper.assertTrue(!seen[1], "a Shuttle that doesn't fit was held: " + facts);
-                        helper.assertTrue(seen[2], "a switched-off Shuttle that fits was not parked: " + facts);
+                        helper.assertTrue(!seen[0], "a skiff with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a skiff that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off skiff that fits was not parked: " + facts);
                         helper.assertTrue(rests && Math.abs(feet - 0.4625) <= 0.01, "it did not come to rest on its hull: " + facts);
                         helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
                         helper.assertTrue(!seen[4], "a barge, whose size class doesn't park aboard, was held: " + facts);
@@ -2885,12 +2985,12 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * Held bodies 6.2, the Frigate (the Ship size class): it parks aboard by the Shuttle's rule. In a deck's plane field with its
+     * Held bodies 6.2, the test pack's {@code freighter}: it parks aboard by the skiff's rule. In a deck's plane field with its
      * thrusters off it is not taken where a post stands in its keel; where it fits whole it is parked and comes to rest on its own boxes,
      * its lowest one on the deck; switched on again it is let go and flies.
      */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_frigate")
-    public static void aSwitchedOffFrigateParksWhereItFits(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_freighter")
+    public static void aSwitchedOffFreighterParksWhereItFits(GameTestHelper helper) {
         BlockPos pos = new BlockPos(338_000, 230, 3_400);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -2907,7 +3007,7 @@ public final class HeldPlayerGameTests {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
                 var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
                 boolean[] seen = new boolean[4];
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.FREIGHTER, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 Holds.decide(player);
@@ -2942,10 +3042,10 @@ public final class HeldPlayerGameTests {
                         String facts = String.format(Locale.ROOT, "held flying %s, over the post %s, parked where it fits %s, resting %s with its feet "
                                 + "%.4f over the deck and its lowest box %.4f under them, held switched on again %s (flying %s)", seen[0], seen[1], seen[2],
                                 rests, feet, under, seen[3], flies);
-                        VoidReclaimer.LOGGER.info("HOLD Frigate park rule: {}", facts);
-                        helper.assertTrue(!seen[0], "a Frigate with its thrusters on was held: " + facts);
-                        helper.assertTrue(!seen[1], "a Frigate that doesn't fit was held: " + facts);
-                        helper.assertTrue(seen[2], "a switched-off Frigate that fits was not parked: " + facts);
+                        VoidReclaimer.LOGGER.info("HOLD freighter park rule: {}", facts);
+                        helper.assertTrue(!seen[0], "a freighter with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a freighter that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off freighter that fits was not parked: " + facts);
                         helper.assertTrue(rests && under > 0.1 && Math.abs(feet - under) <= 0.01, "it did not come to rest on its lowest box: " + facts);
                         helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
                         helper.succeed();
@@ -2961,14 +3061,14 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * Held bodies 6.2, the Titan: it parks aboard by the Shuttle's rule. It is 32 blocks wide, 61 long and 22 tall at scale 8, and only
+     * Held bodies 6.2, the test pack's {@code leviathan}: it parks aboard by the skiff's rule. It is 32 blocks wide, 61 long and 22 tall at scale 8, and only
      * its neck reaches down to its feet, so a deck 61 blocks square holds it, with a field of radius 56 round it. With its thrusters on
      * it is not held; switched off where a post stands in its neck it is not taken; switched off where it fits whole it is parked and
      * comes to rest on its own boxes, its lowest one on the deck; switched on again it is let go and flies. The deck is not turned: a
-     * turned one would swing the Titan's far corners out of the cube {@code HeldDecks.build} clears.
+     * turned one would swing the leviathan's far corners out of the cube {@code HeldDecks.build} clears.
      */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_titan")
-    public static void aSwitchedOffTitanParksWhereItFits(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_leviathan")
+    public static void aSwitchedOffLeviathanParksWhereItFits(GameTestHelper helper) {
         BlockPos pos = new BlockPos(338_000, 230, 3_800);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -2983,7 +3083,7 @@ public final class HeldPlayerGameTests {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
                 var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
                 boolean[] seen = new boolean[4];
-                Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.LEVIATHAN, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 Holds.decide(player);
@@ -3022,10 +3122,10 @@ public final class HeldPlayerGameTests {
                         String facts = String.format(Locale.ROOT, "held flying %s, over the post %s, parked where it fits %s, resting %s with its feet "
                                 + "%.4f and its lowest box %.4f over the deck, held switched on again %s (flying %s), a generator aboard %s", seen[0],
                                 seen[1], seen[2], rests, feet, lowest, seen[3], flies, generator != null);
-                        VoidReclaimer.LOGGER.info("HOLD Titan park rule: {}", facts);
-                        helper.assertTrue(!seen[0], "a Titan with its thrusters on was held: " + facts);
-                        helper.assertTrue(!seen[1], "a Titan that doesn't fit was held: " + facts);
-                        helper.assertTrue(seen[2], "a switched-off Titan that fits was not parked: " + facts);
+                        VoidReclaimer.LOGGER.info("HOLD leviathan park rule: {}", facts);
+                        helper.assertTrue(!seen[0], "a leviathan with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a leviathan that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off leviathan that fits was not parked: " + facts);
                         // Its neck is its lowest box, level with its feet.
                         helper.assertTrue(rests && Math.abs(lowest) <= 0.01 && Math.abs(feet) <= 0.01, "it did not come to rest on its neck: " + facts);
                         helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
@@ -3134,12 +3234,12 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * Held bodies 6.1b, part three: a parked Shuttle points where its frame carries it. On a tilted deck, with its view turned away
+     * Held bodies 6.1b, part three: a parked skiff points where its frame carries it. On a tilted deck, with its view turned away
      * since it was taken, the boxes everything else meets ({@code BodyTurning.of}) are the ones it stands by in its frame, carried out
      * by the ship's pose; and let go, the server takes that heading as the last word heard, so it turns to its view from there.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_heading")
-    public static void aParkedShuttlePointsWhereItsDeckCarriesIt(GameTestHelper helper) {
+    public static void aParkedSkiffPointsWhereItsDeckCarriesIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(337_800, 230, 3_000);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -3150,13 +3250,13 @@ public final class HeldPlayerGameTests {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
                 var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
                 try {
-                    Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                    Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                     player.setYRot(40f);
                     player.setYHeadRot(40f);
                     com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
                     Holds.decide(player);
                     Hold hold = Holds.of(player);
-                    helper.assertTrue(hold != null && hold.big(), "the Shuttle was not parked");
+                    helper.assertTrue(hold != null && hold.big(), "the skiff was not parked");
                     // Its view turns away: a parked body stays as it stands.
                     player.setYRot(130f);
                     player.setXRot(-25f);
@@ -3182,8 +3282,8 @@ public final class HeldPlayerGameTests {
                             + "lagging %s, %.4f degrees from where it stood", framed.size(), heading.yaw(), heading.pitch(), heading.roll(), worst,
                             Holds.isHeld(player), heard.lagging(), off);
                     VoidReclaimer.LOGGER.info("HOLD parked heading: {}", facts);
-                    helper.assertTrue(framed.size() > 1 && framed.size() == met.size(), "the Shuttle has no boxes to compare: " + facts);
-                    helper.assertTrue(worst < 1.0E-3, "what meets a parked Shuttle is not where it stands: " + facts);
+                    helper.assertTrue(framed.size() > 1 && framed.size() == met.size(), "the skiff has no boxes to compare: " + facts);
+                    helper.assertTrue(worst < 1.0E-3, "what meets a parked skiff is not where it stands: " + facts);
                     helper.assertTrue(Math.abs(heading.roll()) > 1f, "the deck's tilt is not in its heading, so this proves nothing: " + facts);
                     helper.assertTrue(!Holds.isHeld(player) && heard.lagging() && off < 0.01, "let go, it did not keep pointing where it stood: " + facts);
                     helper.succeed();
@@ -3199,12 +3299,12 @@ public final class HeldPlayerGameTests {
 
     /**
      * The park rule at a field's edge (the known issue of the park rule, 2026-11-11): a big body is parked only where every corner of
-     * its boxes is inside the plane field ({@code Holds.parkLift}). A switched-off Shuttle whose middle stands half a block inside a
+     * its boxes is inside the plane field ({@code Holds.parkLift}). A switched-off skiff whose middle stands half a block inside a
      * deck's field, its nose pointing out past the field's edge, is pulled by the field and not parked; set down where all of it is
      * inside, on the same clear deck, it is.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_big_rule")
-    public static void aSwitchedOffShuttleReachingPastItsFieldsEdgeIsNotParked(GameTestHelper helper) {
+    public static void aSwitchedOffSkiffReachingPastItsFieldsEdgeIsNotParked(GameTestHelper helper) {
         BlockPos pos = new BlockPos(338_600, 230, 3_000);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
@@ -3215,13 +3315,13 @@ public final class HeldPlayerGameTests {
                 Vec3 inside = deck.local(0.0, 1.0, -4.0);
                 ServerPlayer player = playerAt(helper, deck, inside);
                 try {
-                    Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                    Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                     player.setYRot(0f);
                     player.setYHeadRot(0f);
                     com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
                             new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
                     List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(space, Holds.centre(player));
-                    helper.assertTrue(fields.size() == 1, "the deck's one field was not found at the Shuttle: " + fields.size() + " fields");
+                    helper.assertTrue(fields.size() == 1, "the deck's one field was not found at the skiff: " + fields.size() + " fields");
                     com.voidreclaimer.space.GravityFields.Field field = fields.get(0);
                     com.voidreclaimer.body.BodyView view = Bodies.view(player);
                     double reach = com.voidreclaimer.body.BodyBoxes.reach(view.chassis()) * view.stats().scale();
@@ -3243,14 +3343,14 @@ public final class HeldPlayerGameTests {
                     Holds.decide(player);
                     Hold taken = Holds.of(player);
                     boolean parkedInside = taken != null && taken.big() && taken.byRule;
-                    String facts = String.format(Locale.ROOT, "field radius %.1f; the Shuttle reaches %.3f from its feet; at the edge (z %.3f on the "
+                    String facts = String.format(Locale.ROOT, "field radius %.1f; the skiff reaches %.3f from its feet; at the edge (z %.3f on the "
                             + "deck) its middle %.3f from the field's centre, pulled %s, parked %s; inside, its furthest corner at most %.3f off, parked %s",
                             field.radius(), reach, out, edgeDistance, pulled, parkedAtEdge, insideFurthest, parkedInside);
                     VoidReclaimer.LOGGER.info("HOLD park edge: {}", facts);
                     helper.assertTrue(pulled && edgeDistance < field.radius(), "the edge spot is not in the field, so it tests nothing: " + facts);
                     helper.assertTrue(insideFurthest <= field.radius(), "the inside spot reaches past the field: " + facts);
-                    helper.assertTrue(!parkedAtEdge, "a Shuttle reaching past its field's edge was parked: " + facts);
-                    helper.assertTrue(parkedInside, "a Shuttle all inside the field was not parked: " + facts);
+                    helper.assertTrue(!parkedAtEdge, "a skiff reaching past its field's edge was parked: " + facts);
+                    helper.assertTrue(parkedInside, "a skiff all inside the field was not parked: " + facts);
                     helper.succeed();
                 } finally {
                     Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
@@ -3298,7 +3398,7 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * {@code debug hold <targets> park} (the owner's answer of 2026-11-11): a Shuttle over a deck is held parked, as a big body, in that
+     * {@code debug hold <targets> park} (the owner's answer of 2026-11-11): a skiff over a deck is held parked, as a big body, in that
      * deck's frame, with its thrusters still on; plain {@code debug hold} then holds it as a small body is held, and {@code release}
      * lets it go.
      */
@@ -3310,7 +3410,7 @@ public final class HeldPlayerGameTests {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> { });
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, 0.0));
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
                 var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
                 String name = player.getGameProfile().getName();
                 player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug hold " + name + " park");
@@ -3324,7 +3424,7 @@ public final class HeldPlayerGameTests {
                 TestPlayers.remove(player);
                 deck.remove(space);
                 helper.assertTrue(parked != null && parked.big() && parked.ship.equals(deck.ship().getUniqueId()) && parked.up == Direction.UP,
-                        "debug hold park did not park the Shuttle on the deck: " + first);
+                        "debug hold park did not park the skiff on the deck: " + first);
                 helper.assertTrue(plain != null && !plain.big(), "plain debug hold after park did not hold it as a small body: " + second);
                 helper.assertTrue(let, "debug hold release left it held");
                 helper.succeed();
