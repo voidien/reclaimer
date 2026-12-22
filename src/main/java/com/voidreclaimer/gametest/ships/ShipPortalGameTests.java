@@ -1268,6 +1268,63 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A ship with another hull joined on by one of Simulated's blocks, here what a swivel bearing turns, is turned back whole: only its own
+     * blocks would cross, and the turned part would stay in deep space for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aShipWithASwivelBearingsPartOnItIsTurnedBackWhole(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(143_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "setblock " + x + " " + y + " " + z + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " simulated:swivel_bearing[facing=up]");
+            command(server, space, ship, "setblock " + x + " " + (y + 2) + " " + z + " minecraft:gold_block");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + x;
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                for (net.minecraft.world.level.block.entity.BlockEntity entity : Ships.entitiesOf(space, body)) {
+                    if (entity instanceof dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity bearing) {
+                        bearing.assemble();
+                    }
+                }
+                helper.runAfterDelay(5, () -> {
+                    List<ServerSubLevel> hulls = dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(body).stream().map(ServerSubLevel.class::cast).toList();
+                    helper.assertTrue(hulls.size() == 2, "the test needs the bearing's part as a hull of its own, but the chain holds " + hulls.size());
+                    hulls.forEach(hull -> RigidBodyHandle.of(hull).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d()));
+                    helper.runAfterDelay(CROSS_TICKS, () -> {
+                        ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                        boolean turnedBack = body.getUserDataTag() != null && body.getUserDataTag().contains(COOLDOWN_TAG);
+                        String facts = "hulls left=" + hulls.stream().filter(hull -> !hull.isRemoved()).count() + " arrived=" + (arrived != null) + " turnedBack=" + turnedBack;
+                        boolean whole = hulls.stream().noneMatch(ServerSubLevel::isRemoved);
+                        for (ServerSubLevel hull : hulls) {
+                            if (!hull.isRemoved()) {
+                                SubLevelContainer.getContainer(space).removeSubLevel(hull, SubLevelRemovalReason.REMOVED);
+                            }
+                        }
+                        if (arrived != null) {
+                            SubLevelContainer.getContainer(earth).removeSubLevel(arrived, SubLevelRemovalReason.REMOVED);
+                        }
+                        takeDownFrame(server, space, origin);
+                        helper.assertTrue(whole && arrived == null && turnedBack, "a ship with a swivel bearing's part on it was not turned back whole: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A ship whose Docking Clamp keeps a rock stays behind, as a jump would refuse it, and so does the rock: the joint's far end would stay in
      * deep space and the far clamp would let the rock go as lost (known issue L115). Nothing is lost: the clamp still keeps the rock, joined,
      * and tells no let-go.
