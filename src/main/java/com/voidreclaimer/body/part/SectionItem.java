@@ -50,7 +50,7 @@ public class SectionItem extends Item {
         }
     }
 
-    /** A pack lost to fire or a black hole's edge spills what its bot carries, as a shulker box does. */
+    /** A pack lost to fire, lava or an explosion spills what its bot carries, as a shulker box does. A black hole's edge takes it with all it holds. */
     @Override
     public void onDestroyed(ItemEntity entity) {
         RunnerPacks.spill(entity);

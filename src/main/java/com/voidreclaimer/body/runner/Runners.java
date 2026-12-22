@@ -163,7 +163,8 @@ public final class Runners {
         report(player, left.isEmpty() ? RunnerStatus.READY : RunnerStatus.NO_ROOM_BODY);
         if (trip.flying()) {
             ItemStack brought = carried.copyWithCount(carried.getCount() - left.getCount());
-            NeoForge.EVENT_BUS.post(new RunnerTripEvent.End(player, fitted.pack(), trip.home(), brought, left, cutShort));
+            // The pack as it is now: the one from before still has the stack that has just been handed over.
+            NeoForge.EVENT_BUS.post(new RunnerTripEvent.End(player, Bodies.data(player).section(fitted.socket()), trip.home(), brought, left, cutShort));
         }
     }
 
@@ -175,6 +176,8 @@ public final class Runners {
         ServerLevel level = player.serverLevel();
         BlockPos home = trip.home();
         boolean there = reach(player, links(fitted.pack()), false) == RunnerStatus.READY;
+        HandOver put = null;
+        boolean written = false;
         if (there && trip.loaded()) {
             HandOver over = HandOver.of(StorageLinks.containers(level, home), trip.carried());
             int[] left = {trip.carried().getCount()};
@@ -183,15 +186,25 @@ public final class Runners {
                 setTrip(player, fitted.socket(), trip.carrying(rest));
             });
             if (left[0] < trip.carried().getCount()) {
-                over.put(level, player);
+                put = over;
+                // Before anything is taken: until the player is written, what was put is in both files, and never in none.
+                written = over.write(level);
             }
         }
+        HandOver taken = turnBack(player, home, there);
+        HandOver.finish(level, player, put, written, taken);
+    }
+
+    /** Sends the bot back from {@code home}, with what the body is short of if its hooks are empty. What it took, or null for nothing. */
+    @Nullable
+    private static HandOver turnBack(ServerPlayer player, BlockPos home, boolean there) {
         // Read again: whoever heard of the put may have changed the body.
         Fitted now = fitted(Bodies.data(player));
         RunnerTrip at = now == null ? null : trip(now.pack());
         if (at == null) {
-            return;
+            return null;
         }
+        ServerLevel level = player.serverLevel();
         Vec3 spot = spot(level, home);
         Vec3 from = spot != null ? spot : at.from();
         long time = level.getGameTime();
@@ -199,17 +212,14 @@ public final class Runners {
         if (there && !at.loaded() && player.distanceToSqr(from) <= range() * range()) {
             ItemStack wish = wish(player, home, filters(now.pack())).stack();
             if (!wish.isEmpty()) {
-                List<StoredContainer> containers = StorageLinks.containers(level, home);
-                HandOver over = HandOver.of(containers, wish);
+                HandOver over = HandOver.of(StorageLinks.containers(level, home), wish);
                 ItemStack taken = StorageLinks.take(level, home, wish, wish.getCount());
                 setTrip(player, now.socket(), back.carrying(taken));
-                if (!taken.isEmpty()) {
-                    over.taken(level, player);
-                }
-                return;
+                return taken.isEmpty() ? null : over;
             }
         }
         setTrip(player, now.socket(), back);
+        return null;
     }
 
     private static int legTicks(Vec3 place, ServerPlayer player) {

@@ -263,20 +263,29 @@ public final class RunnerGameTests {
             rig.filters(NOTHING, of(Items.COBBLESTONE));
             rig.watch(Items.COBBLESTONE);
             List<RunnerTripEvent.End> ends = new ArrayList<>();
+            List<RunnerTrip> stale = new ArrayList<>();
             Consumer<RunnerTripEvent.End> hears = event -> {
                 if (event.getEntity() == player) {
                     ends.add(event);
+                    // An addon may put the pack it is given back on the body: that must not bring the stack with it.
+                    RunnerTrip told = Runners.trip(event.getPack());
+                    if (told != null) {
+                        stale.add(told);
+                    }
                 }
             };
             NeoForge.EVENT_BUS.addListener(RunnerTripEvent.End.class, hears);
             GameTestSequence steps = helper.startSequence();
             rig.until(steps, () -> rig.on(RunnerTrip.Leg.OUT), () -> "the bot never left");
             steps.thenExecute(() -> {
+                BodyRules.Check arm = Bodies.removeSection(player, "left_arm");
+                helper.assertTrue(arm == BodyRules.Check.OK && rig.on(RunnerTrip.Leg.OUT), "an arm taken off (" + arm + ") called the bot back: " + rig.trip());
                 BodyRules.Check off = Bodies.removeSection(player, RunnerRig.BACK);
                 int slot = TestPlayers.slotOf(player.getInventory(), ModItems.RUNNER_PACK.get());
                 helper.assertTrue(off == BodyRules.Check.OK && slot >= 0 && rig.inventory(Items.COBBLESTONE) == 64, "taken off: " + off + ", " + rig.inventory(Items.COBBLESTONE));
                 helper.assertTrue(Runners.trip(player.getInventory().items.get(slot)) == null, "the pack in the inventory still has a trip");
                 helper.assertTrue(ends.size() == 1 && ends.getFirst().isCutShort() && ends.getFirst().getBrought().getCount() == 64, "the end was told " + ends.size() + " times");
+                helper.assertTrue(stale.isEmpty(), "the pack told of still carries " + stale);
                 helper.assertTrue(Bodies.installSection(player, RunnerRig.BACK, slot) == BodyRules.Check.OK, "it did not go on again");
             });
             rig.until(steps, () -> rig.on(RunnerTrip.Leg.OUT), () -> "the bot never left again");

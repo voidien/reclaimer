@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,11 +27,13 @@ import org.slf4j.Logger;
  * change and a player's file only every five minutes, so a crash between the two would double what was put in the storage and lose what was
  * taken out of it. With both written in the tick of the hand-over, no crash after it can do either.
  *
- * <p>A container aboard a ship is saved by Sable with the ship, which is not asked to here: that hand-over stands as one made by hand does.
+ * <p>A container aboard a ship is saved by Sable with the ship, which is not asked to here. The player is not written either, then, nor where
+ * a chunk would not write: a player's file newer than the container's would lose what was put in. Both wait for the world's next save, and a
+ * crash before it puts both back to the last one, as it does for a stack moved by hand.
  */
 final class HandOver {
     private static final Logger LOGGER = LogUtils.getLogger();
-    /** The longest the server waits for the chunk thread, in milliseconds: past it, the write still comes, only not before the player's file. */
+    /** The longest the server waits for the chunk thread, in milliseconds: past it, the write still comes, and the player's waits for the next save. */
     private static final long WAIT_MS = 250;
 
     private final List<StoredContainer> containers;
@@ -58,44 +61,66 @@ final class HandOver {
         return count;
     }
 
-    /** Items went from the body to the storage: the storage is written first. */
-    void put(ServerLevel level, ServerPlayer player) {
-        saveChanged(level);
-        Links.saveNow(player.server);
+    /**
+     * Writes a trip's work at its home, the new holder of each stack first: what was {@code put} there is on the disk already ({@code written},
+     * from {@link #write}), so the player follows, once for both ways, and last the containers something was {@code taken} from.
+     */
+    static void finish(ServerLevel level, ServerPlayer player, @Nullable HandOver put, boolean written, @Nullable HandOver taken) {
+        if (put == null && taken == null || put != null && !written || taken != null && taken.aboard(level)) {
+            return;
+        }
+        Links.saveNow(player);
+        if (taken != null) {
+            taken.write(level);
+        }
     }
 
-    /** Items went from the storage to the body: the body is written first. */
-    void taken(ServerLevel level, ServerPlayer player) {
-        Links.saveNow(player.server);
-        saveChanged(level);
+    /** Whether a container that has changed is aboard a ship, whose save is Sable's. */
+    private boolean aboard(ServerLevel level) {
+        for (int i = 0; i < before.length; i++) {
+            if (Ships.inPlots(level, containers.get(i).at()) && count(containers.get(i)) != before[i]) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private void saveChanged(ServerLevel level) {
+    /** Writes the chunks of the containers that have changed. Whether all of them are on the disk now; never for one aboard a ship. */
+    boolean write(ServerLevel level) {
+        if (aboard(level)) {
+            return false;
+        }
         Set<ChunkPos> chunks = new HashSet<>();
         for (int i = 0; i < before.length; i++) {
             StoredContainer container = containers.get(i);
-            if (!Ships.inPlots(level, container.at()) && count(container) != before[i]) {
+            if (count(container) != before[i]) {
                 container.cells().forEach(cell -> chunks.add(new ChunkPos(cell)));
             }
         }
         ServerChunkCache source = level.getChunkSource();
-        boolean written = false;
         for (ChunkPos pos : chunks) {
             LevelChunk chunk = source.getChunkNow(pos.x, pos.z);
-            written |= chunk != null && ((ChunkMapSaveInvoker) source.chunkMap).void_reclaimer$save(chunk);
+            if (chunk == null) {
+                return false;
+            }
+            // It has changed, whether or not its container said so: a save that then does nothing has failed.
+            chunk.setUnsaved(true);
+            if (!((ChunkMapSaveInvoker) source.chunkMap).void_reclaimer$save(chunk)) {
+                return false;
+            }
         }
-        if (written) {
-            waitForWrites(source);
-        }
+        return chunks.isEmpty() || waitForWrites(source);
     }
 
-    private static void waitForWrites(ServerChunkCache source) {
+    private static boolean waitForWrites(ServerChunkCache source) {
         try {
             ((ChunkStorageAccessor) source.chunkMap).void_reclaimer$worker().synchronize(false).get(WAIT_MS, TimeUnit.MILLISECONDS);
+            return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | TimeoutException e) {
             LOGGER.warn("A Runner's hand-over was not on the disk after {} ms: {}", WAIT_MS, e.toString());
         }
+        return false;
     }
 }

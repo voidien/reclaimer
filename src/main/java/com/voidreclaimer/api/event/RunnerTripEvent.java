@@ -27,7 +27,7 @@ public abstract class RunnerTripEvent extends PlayerEvent {
         return player;
     }
 
-    /** The section whose bot flies. */
+    /** The section whose bot flies, a copy, as the body has it now: at the end, without what was handed over. */
     public ItemStack getPack() {
         return pack.copy();
     }

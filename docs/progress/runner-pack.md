@@ -22,32 +22,39 @@ The bot's hooks are the component `runner_trip` of the pack, in the body's data,
 | Logged out | Saved on the hooks; inventory at login | `aLogoutOnTheWayGivesTheStackBack` |
 | Body died, or climbed out of | Inventory before the body's items are read (`BodySnapshot.tidy`), so it stays with that body | `aWreckHoldsWhatTheBotCarried`, `aBodyClimbedOutOfKeepsWhatTheBotCarried` |
 | Body docked in a bigger one, or left by remote control | The same call; no test of its own | none |
-| Pack item burnt or lost in a black hole | Spilled where it was, with real filter items | `aPackOffTheBodyGivesUpWhatItHolds` |
+| Pack item burnt or blown up | Spilled where it was, with real filter items | `aPackOffTheBodyGivesUpWhatItHolds` |
+| Pack item over a black hole's edge | Gone with the pack: the edge removes a thing with all it holds (`BlackHoleLoose.take`) | the hole's own rule |
 | Start cancelled by an addon | Never leaves the inventory | `rangePowerAndAnAddonKeepItHome` |
 | Crash on the way home, saved since it left | Hooks in the save; inventory at login | `aSavedTripHomeOutlivesACrash` |
 | Crash on the way home, not saved since | Inventory in the save | `anUnsavedTripHomeOutlivesACrash` |
 | Crash right after it was put away | Storage: its chunk is written first, then the player | `aRunnersPutOutlivesACrash` |
 | Crash right after it was taken | Hooks: the player is written first, then the chunk | `aRunnersTakeOutlivesACrash` |
+| Crash after it was put away aboard a ship | Neither side is written at the hand-over: a crash puts both back to the last save, so the stack is in the inventory again | `aRunnersPutAboardOutlivesACrash` |
 | Crash on the way back, saved | Hooks in the save; inventory at login | `aSavedTripBackOutlivesACrash` |
 
-What no test can show: a crash between the two writes of one hand-over, a few milliseconds, leaves the stack in both places rather than in none. Aboard a ship the container is Sable's to save, so a crash there within its save interval can double or lose a stack, as one moved by hand.
+What no test can show: a crash between the two writes of one hand-over, a few milliseconds, leaves the stack in both places rather than in none. No test tells the two write orders apart. When a chunk would not write within 250 ms the player is not written either, so a crash then can double the stack and not lose it.
 
-- Tests: `RunnerGameTests` (16), `RunnerShipGameTests` (1, the Aeronautics suite), `RunnerRestartGameTests` (5 pairs, all crashes), and the unit tests `RunnerRulesTest`, `RunnerScreenTest`, `SectionLookTest` and `ComponentPricesTest`.
+- Tests: `RunnerGameTests` (16), `RunnerShipGameTests` (1, the Aeronautics suite), `RunnerRestartGameTests` (5 pairs, all crashes), `RunnerShipGameTests.aRunnersPutAboardOutlivesACrash` (a pair, the Aeronautics suite), and the unit tests `RunnerRulesTest`, `RunnerScreenTest`, `SectionLookTest` and `ComponentPricesTest`.
 - Seen to fail: RUNNER_FAULTS
 - RUNNER_LOOK
 - Left: several of the storage's reasons for different stacks show one at a time, for the biggest stack, without the item's name.
 - Left: the item's icon is a placeholder drawn from its model (`textures/item/runner_pack.png`).
-- Known issues: none.
+- After the review: a hand-over aboard a ship no longer saves the player ahead of the ship; a hand-over saves this player only, once for both ways; `RunnerTripEvent.End.getPack()` is the pack as it is afterwards; taking another section off no longer calls the bot back.
+- No test yet: a chunk that will not write, a Runner while its body is docked or flown by remote control, and a gone mod's stack on the hooks or in a filter.
+- Known issues: `runner-item-census`, `runner-status-repeats`, `runner-one-per-body`, `runner-cable-far-half`.
 
 ## Decisions pending (for the owner)
 - (n1222z-q-runner-pack-numbers) **The Runner's numbers.** A trip costs 2 body energy, whatever its length. The pack weighs 0.15 and is tier 1. It flies at a Helper Drone's speed (7 blocks a second) and as far as one goes from its owner (96 blocks), and follows those settings. Options: (1, recommended) keep them; (2) energy by the distance.
 - (n1222z-q-runner-pack-price) **Its price: 27 metallic, 14 silicate, 1 carbon and 1 ice in dust alone, or 23, 6, 1, 1 and a circuit; 45 seconds, at First Structure.** The sum: the cradle as a Diver's tank (8, 3, 1, 1), two Rotor Arms (10, 4), a Tool Claw (5, 3) and a Sensor Dome (4, 4); a circuit stands for 4 metallic and 8 silicate of it. Options: (1, recommended) keep it; (2) twice the dust.
-- (n1222z-q-runner-pack-one-stack) **What "Bring" and "Send home" count.** "Bring" counts an item whatever its data, with the hotbar, the offhand and the cursor. An item both filters let through stays at one stack and only full stacks over it go home. An item only sent home goes however few there are. Options: (1, recommended) keep it; (2) send home full stacks only.
+- (n1222z-q-runner-pack-one-stack) **What "Bring" and "Send home" count.** "Bring" counts an item whatever its data, with the hotbar, the offhand and the cursor. An item both filters let through stays at one stack and only full stacks over it go home. An item only sent home goes however few there are. Options: (1, recommended) keep it; (2) send home full stacks only; (3) send home waits for half a stack or about 10 seconds since the last trip (`n1222z-idea-runner-send-wait`).
 - (n1222z-q-runner-pack-both-ways) **One trip does both.** The bot takes a stack home and brings another back on the same trip when both filters have work. Options: (1, recommended) keep it; (2) one errand a trip.
 - (n1222z-q-runner-pack-home) **The home is set with the pack in the hand,** by a sneak-use on a Fabricator, so a fitted pack is taken off to change it. Options: (1, recommended) keep it; (2) also with an empty hand while the pack is on.
 - (n1222z-q-runner-pack-walls) **The bot flies through blocks.** It is a drawing with no body, so it cannot get stuck or be hit. Options: (1, recommended) keep it; (2) it goes only where it sees its home.
 - (n1222z-q-runner-pack-ids) **Saved names and the API:** components `runner` (`trip_energy`), `runner_filters` and `runner_trip`; `RunnerTripEvent.Start` and `.End`; a rig's `look`. The pack joins the artifact bases, as every tier 1 section does. Options: (1, recommended) keep them; (2) other names, before a save holds them.
-- (n1222z-q-runner-pack-ship-crash) **A crash with the home aboard a ship** can double or lose the stack of a hand-over since that ship's last save, as one moved by hand. Options: (1, recommended) leave it as every container aboard is; (2) ask Sable to save the ship at each hand-over, a pause each time.
+- (n1222z-q-runner-pack-ship-crash) **A crash with the home aboard a ship** takes the trips since the last save back: neither the ship nor the player is saved at a hand-over there, so the stack is where it was, once. The world saves both every five minutes. Options: (1, recommended) keep it; (2) ask Sable to save the ship at each hand-over, a pause each time.
 - (n1222z-q-runner-pack-icon) **Its icon** is drawn from the model for now. Options: (1, recommended) one from Retro Diffusion with the next batch; (2) keep this one.
 - (n1222z-da-runner-pack-words) **Its words:** the screen, the reasons it stands still, the tooltip and the Replicator's line. Yours to undo.
 - (n1222z-da-runner-pack-screen) **Its screen** opens from "Set filters" beside the fitted pack in the Body tab. Yours to undo.
+
+## Ideas for the owner
+- (n1222z-idea-runner-send-wait) **"Send home" waits a little.** The bot leaves when it has half a stack to take, or when about 10 seconds have passed since its last trip. Now it leaves for a single block, so while you mine near home it flies and pays for a trip every few seconds.

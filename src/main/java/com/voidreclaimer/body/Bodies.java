@@ -474,11 +474,16 @@ public final class Bodies {
 
     /** Takes a section (and the modules on it) off the body into the inventory. */
     public static BodyRules.Check removeSection(ServerPlayer player, String socket) {
-        com.voidreclaimer.body.runner.Runners.settle(player);
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canRemoveSection(view, socket);
         if (check != BodyRules.Check.OK) {
             return reply(player, check);
+        }
+        com.voidreclaimer.body.runner.Runners.Fitted runner = com.voidreclaimer.body.runner.Runners.fitted(view.data());
+        if (runner != null && runner.socket().equals(socket)) {
+            // Its bot comes back first, with what it carries; the body is read again, or the pack would come off with the stack as well.
+            com.voidreclaimer.body.runner.Runners.settle(player);
+            view = view(player);
         }
         return commit(player, BodyRules.removeSection(view, socket), null, -1);
     }

@@ -7,13 +7,18 @@ import com.voidreclaimer.body.runner.RunnerStatus;
 import com.voidreclaimer.body.runner.RunnerTrip;
 import com.voidreclaimer.body.runner.Runners;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.StationAssembly;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -91,6 +97,69 @@ public final class RunnerShipGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    private static final BlockPos CRASHED = new BlockPos(1_719_000, 200, 3_000);
+    private static final String CRASHED_NAME = "Runner " + CRASHED.getX();
+    private static final UUID PLAYER = UUID.fromString("7a1c6c0e-52f1-4b0e-9d0b-3f8a7be11223");
+
+    /**
+     * A stack put away aboard a station that has not been saved since: Sable saves the barrel with the ship, so the player is not saved ahead
+     * of it, and a crash puts the stack back in the inventory. Saved alone, the player's file would have it nowhere.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void aRunnersPutAboardOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, CRASHED, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var server = level.getServer();
+            var result = StationRigs.anchorStation(server, level, CRASHED, CRASHED_NAME, StationRigs.DECK, (space, deck) -> {
+                space.setBlock(deck.above(), ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                space.setBlock(deck.above().south(), Blocks.BARREL.defaultBlockState(), 3);
+            });
+            helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly said " + result);
+            ServerPlayer player = TestPlayers.joinAs(helper, PLAYER);
+            player.teleportTo(level, CRASHED.getX() + 0.5, CRASHED.getY() + 1, CRASHED.getZ() + 9.0, 0f, 0f);
+            player.hasChangedDimension();
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.getInventory().clearContent();
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StationRigs.anchorOf(level, CRASHED_NAME) != null, "no station")).thenExecuteAfter(5, () -> {
+                BlockPos fabricator = StationRigs.anchorOf(level, CRASHED_NAME).getBlockPos().south().above();
+                UUID ship = ((dev.ryanhcode.sable.sublevel.ServerSubLevel) Ships.shipAt(level, fabricator)).getUniqueId();
+                ItemStack pack = new ItemStack(ModItems.RUNNER_PACK.get());
+                pack.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withDestination(fabricator).madeIn(level.dimension()).withShips(Map.of(fabricator, ship)));
+                pack.set(ModDataComponents.RUNNER_FILTERS.get(), new RunnerFilters(ItemStack.EMPTY, new ItemStack(Items.COBBLESTONE)));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER).withSection("pack", pack));
+                player.getInventory().items.set(10, new ItemStack(Items.COBBLESTONE, 64));
+                EnergyData energy = player.getData(ModAttachments.ENERGY);
+                player.setData(ModAttachments.ENERGY, new EnergyData(energy.capacity(), energy.capacity(), false));
+                server.saveEverything(true, true, true);
+            }).thenWaitUntil(() -> {
+                player.doTick();
+                helper.assertTrue(barrel(level) == 64 && player.getInventory().countItem(Items.COBBLESTONE) == 0, "aboard there are " + barrel(level) + "; status "
+                        + Runners.status(player) + ", trip " + trip(player));
+            }).thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aRunnersPutAboardOutlivesACrashAfterRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, CRASHED, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StationRigs.anchorOf(level, CRASHED_NAME) != null, "the station did not come back")).thenExecute(() -> {
+                ServerPlayer player = TestPlayers.joinAs(helper, PLAYER);
+                int has = player.getInventory().countItem(Items.COBBLESTONE);
+                int stored = barrel(level);
+                RunnerTrip trip = trip(player);
+                TestPlayers.remove(player);
+                StationRigs.remove(level.getServer(), level, CRASHED, CRASHED_NAME);
+                helper.assertTrue(has == 64 && stored == 0 && trip == null, "of 64, the player has " + has + " and the ship " + stored + "; the trip: " + trip);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static int barrel(ServerLevel level) {
+        return ((Container) level.getBlockEntity(StationRigs.anchorOf(level, CRASHED_NAME).getBlockPos().south(2).above())).countItem(Items.COBBLESTONE);
     }
 
     private static RunnerTrip trip(ServerPlayer player) {
