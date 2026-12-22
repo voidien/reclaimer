@@ -98,7 +98,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 168 | 23 | 0 | 80 | 5 | 0 | 60 |
 | Missing module models | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
-| Entity and block models (GeckoLib) | 11 | 1 | 0 | 0 | 0 | 6 | 4 |
+| Entity and block models (GeckoLib) | 13 | 1 | 0 | 0 | 0 | 6 | 6 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (77)
@@ -660,7 +660,7 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ion_shielding | `geo/module/ion_shielding.geo.json` | 64x64 tex | missing | thin brass cage around a glowing cyan coil, with a copper earth strap; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 
-### Entity and block models (GeckoLib) (11)
+### Entity and block models (GeckoLib) (13)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -668,6 +668,8 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
 | mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: the Drone body wears it; holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
 | cargo_crate (entity) | `entity/cargo_crate.png` | 128x64 tex | no | made in code (model kit) | the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp | In use (a crate out in the world). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, open. |
+| debris_rock (entity) | `entity/debris_rock.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
+| debris_rock_long (entity) | `entity/debris_rock_long.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
 | helper_drone (entity) | `entity/helper_drone.png` | 64x64 tex | no | made in code (model kit) | the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank | In use (the Helper Drone). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust, claw_open, claw_close, carry. |
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |

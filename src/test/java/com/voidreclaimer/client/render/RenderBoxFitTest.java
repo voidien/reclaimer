@@ -47,6 +47,15 @@ class RenderBoxFitTest {
      * file: {lowX, lowY, lowZ, highX, highY, highZ}.
      */
     private static double[] drawnBounds(String model) throws Exception {
+        return bounds(model, true);
+    }
+
+    /** The same at rest alone. */
+    static double[] restBounds(String model) throws Exception {
+        return bounds(model, false);
+    }
+
+    private static double[] bounds(String model, boolean moving) throws Exception {
         String animationPath = "/assets/void_reclaimer/animations/entity/" + model + ".animation.json";
         JsonObject animations = RenderBoxFitTest.class.getResource(animationPath) == null ? new JsonObject() : json(animationPath).getAsJsonObject("animations");
         JsonArray bones = json("/assets/void_reclaimer/geo/entity/" + model + ".geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject()
@@ -54,7 +63,7 @@ class RenderBoxFitTest {
         double[] bounds = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
         reach(bones, new JsonObject(), 0, bounds);
         assertTrue(bounds[0] < bounds[3], model + " has no cubes");
-        for (var entry : animations.entrySet()) {
+        for (var entry : moving ? animations.entrySet() : java.util.Set.<Map.Entry<String, JsonElement>>of()) {
             JsonObject animation = entry.getValue().getAsJsonObject();
             JsonObject moved = animation.getAsJsonObject("bones");
             if (moved != null && !moved.isEmpty()) {

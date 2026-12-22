@@ -18,9 +18,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ItemSupplier;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -32,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * A rock in a debris storm. It flies straight and ends at the first thing it meets, a body by its hit boxes, or a block, which it breaks if
  * it is weak enough by the crash rule. It is never saved and never a real block, so a storm leaves nothing behind but what it broke.
  */
-public class DebrisRock extends Entity implements ItemSupplier {
+public class DebrisRock extends Entity {
     /** Most of a storm's rocks in the air around one body. */
     private static final int MOST_AROUND_A_BODY = 24;
     private static final double SPAWN_NEAR = 32.0;
@@ -46,7 +43,6 @@ public class DebrisRock extends Entity implements ItemSupplier {
     /** A rock's mass to the crash rules. */
     public static final double MASS = 0.5;
     private static final int LIFE_TICKS = 200;
-    private static final ItemStack LOOK = new ItemStack(Items.COBBLESTONE);
 
     /** How far around where it lands a falling rock can break blocks. */
     private static final int FALL_REACH = 1;
@@ -178,11 +174,6 @@ public class DebrisRock extends Entity implements ItemSupplier {
     /** In blocks a second. */
     private double speed() {
         return getDeltaMovement().length() * FlightStats.TICKS_PER_SECOND;
-    }
-
-    @Override
-    public ItemStack getItem() {
-        return LOOK;
     }
 
     @Override
