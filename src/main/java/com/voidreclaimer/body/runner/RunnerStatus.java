@@ -39,6 +39,15 @@ public enum RunnerStatus {
         return blocked;
     }
 
+    /**
+     * The reason the player has been told, after a look or a trip found this one, {@code told} the one before. A trip between keeps it: the
+     * bot may do one half of its work for good while the other half can't be done, and would else say why after each trip. Once it has
+     * nothing left to do, the reason is over, and is said again if it comes back.
+     */
+    RunnerStatus told(RunnerStatus told) {
+        return this == READY ? told : blocked ? this : IDLE;
+    }
+
     /** What keeps the bot from taking a stack to a storage that refuses it for {@code why}. */
     static RunnerStatus of(StorageRefusal why) {
         return switch (why) {
