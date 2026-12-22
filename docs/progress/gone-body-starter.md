@@ -7,11 +7,12 @@
 - **A frame that has gone with a body docked in it** is undocked from: the player goes on in the docked body, and the frame stays parked whole.
 - **A shell that has gone** takes no link and no hop (`Links.Result.BODY_UNREADABLE`), so nobody ends up in one. A player who was flying one as it went wakes at their next login, and it stays where it was.
 - `BodySnapshot.fitted` and the login no longer fit such a body to the Drone's layout, which is what took it apart.
-- Tests: new `GoneBodyGameTests` (5); `aBodyWhoseChassisIsGoneStillLoads` moved there from `BodyGameTests` and now asks that the player can fly and that every piece and module is in the parked body and nowhere else.
-@TESTS@
-- Seen to fail: @FAULTS@
+- Tests: new `GoneBodyGameTests` (6); `aBodyWhoseChassisIsGoneStillLoads` moved there from `BodyGameTests` and now asks that the player can fly and that every piece and module is in the parked body and nowhere else.
+- Run: `compileJava`, `compileTestJava`, `fastTest`; `runData` (five lines of `en_us.json`). Both GameTest suites whole: main 2,768 passed, aero 371 passed.
+@RESTART@
+- Seen to fail: the login fitting such a body to the Drone's layout, unread sections dropped, nothing done for the player, a snapshot fitting it, the wake not asking, a link and a hop let through, a login in a gone shell taken for one in the main body, the docked body left in its gone frame, the undock not asking, the far rows copied instead of moved, no chat line. 12 of 12 caught.
 - Not seen in a client: the four chat lines and the refusal's words, read only in the tests and the language file.
-- Not tested: a starter Drone that can't be read (it would take the game's own Drone Hull away), and a crash between the leaving and the save (the undock's own order, which `aDockAndAnUndockOutliveACrash` holds).
+- Not tested: the line for a body with nothing in it, a starter Drone that can't be read (it would take the game's own Drone Hull away), and a crash between the leaving and the save (the undock's own order, which `aDockAndAnUndockOutliveACrash` holds).
 - Left: nothing.
 - Known issues: none closed, none new.
 
