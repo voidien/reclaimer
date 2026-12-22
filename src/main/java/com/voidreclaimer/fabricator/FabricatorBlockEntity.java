@@ -524,16 +524,17 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /**
      * What a cancel of {@code job} leaves for whoever cancels. What the storage paid goes back into the storage touching the Fabricator
      * or aboard its ship, as far as it has room now ({@link JobReturn}: each item back to where it came from, the owner's answer of
-     * 2026-11-14), a container that holds the item first and then any with room ({@link StorageLinks#putBack}). What is returned is the
-     * body's own items and what the storage could not take.
+     * 2026-11-14), a container that holds the item first and then any with room ({@link StorageLinks#putBack}). The body's own
+     * items and what the storage could not take go to {@code rest}, all of them before anyone is told what went into the storage.
      */
-    List<ItemStack> giveBack(FabricatorJob job) {
+    void giveBack(FabricatorJob job, java.util.function.Consumer<ItemStack> rest) {
         JobReturn.Split split = JobReturn.split(job.paid(), job.fromStorage());
-        List<ItemStack> left = new ArrayList<>(split.body());
-        if (!split.storage().isEmpty()) {
-            left.addAll(level == null ? split.storage() : StorageLinks.putBack(level, worldPosition, split.storage()));
+        split.body().forEach(rest);
+        if (level == null) {
+            split.storage().forEach(rest);
+        } else if (!split.storage().isEmpty()) {
+            StorageLinks.putBack(level, worldPosition, split.storage(), rest);
         }
-        return left;
     }
 
     /**
@@ -559,13 +560,13 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (job.owner().isEmpty() && level instanceof ServerLevel server) {
             JobDust.owePlayers(server.getServer(), job);
         }
-        for (ItemStack rest : giveBack(job)) {
+        giveBack(job, rest -> {
             ItemStack over = ItemHandlerHelper.insertItemStacked(output, rest, false);
             if (!over.isEmpty() && level != null) {
                 // The output could hold everything the job took, so this is only a handler that changed under us: never lost.
                 Fabricator.spillAt(level, this).accept(over);
             }
-        }
+        });
         keepUnread(job.unreadPaid());
         return true;
     }

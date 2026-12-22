@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * <p>Implement it on a block entity that sits against a container, on any face of any of its blocks: no registration is needed. It is read
  * on the server each time something is put away, so what it answers counts at once, and it must be quick and change nothing. A container may
  * have several labels, and takes what any of them matches. Hoppers, funnels and helper drones do not read labels.
+ * One that throws is logged once and matches nothing.
  */
 public interface StorageLabel {
     /** The side of this block its container is on. */
@@ -23,7 +24,7 @@ public interface StorageLabel {
         return false;
     }
 
-    /** Whether the container is for {@code stack}, or, for an {@link #overflow} label, takes it when no other place does. The stack must not be changed. */
+    /** Whether the container is for {@code stack}, or, for an {@link #overflow} label, takes it when no other place does. The stack is a copy. */
     boolean matches(ItemStack stack);
 
     /** Whether this is an overflow label: what it matches comes here only after the labels that are not, and the containers holding the item. */
