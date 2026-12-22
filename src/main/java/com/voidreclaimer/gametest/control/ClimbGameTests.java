@@ -144,8 +144,8 @@ public final class ClimbGameTests {
             UUID mechId = mech.getUUID();
             mech.setHealth(mech.getMaxHealth() * 0.75f);
             float mechHealth = mech.getHealth();
-            EnergyData own = mech.getData(ModAttachments.ENERGY);
-            EnergyData mechCharge = new EnergyData(own.capacity() * 0.25f, own.capacity(), false);
+            float mechStores = Bodies.view(mech).stats().energyCapacity();
+            EnergyData mechCharge = new EnergyData(mechStores * 0.25f, mechStores, false);
             mech.setData(ModAttachments.ENERGY, mechCharge);
             mech.setItems(carrying(player, new ItemStack(Items.GOLD_INGOT, 3), 1));
             TetherData mechTether = TetherData.NONE.withClip(GlobalPos.of(level.dimension(), ROUND_TRIP.offset(-5, 0, 0))).withTeleportReadyAt(5_000L);
@@ -445,7 +445,7 @@ public final class ClimbGameTests {
             String[] before = {""};
             ShellTakeoverOnDeckGameTests.rig(space, player, DECK.offset(-8, 0, 0), DRIFT, rig, helper.startSequence())
                     .thenExecute(() -> {
-                        Vec3 at = rig.deck.world(rig.deck.local(-1.0, 0.0, -1.0));
+                        Vec3 at = rig.deck.world(rig.deck.local(-0.5, 0.0, -0.5));
                         player.teleportTo(at.x, at.y, at.z);
                         player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(space, rig.deck.ship(), at));
                         Holds.standOn(player, rig.deck.ship(), Direction.UP);
