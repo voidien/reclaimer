@@ -158,6 +158,8 @@ public final class Links {
         BODY_TOO_FAR,
         /** The two bodies move too fast against each other to climb ({@code link.dockMostSpeed}). */
         BODY_MOVING,
+        /** Aboard a moving ship with nothing to hold the body left behind ({@link Climbs}): the ship would fly on without it. */
+        WOULD_DRIFT_OFF,
         /** An addon said no ({@link ShellLinkEvent.Pre}, {@code BodyDockEvent}, {@code BodySwapEvent.Pre}). */
         CANCELLED,
         /** Something threw part way, and the move was undone. */
@@ -195,6 +197,11 @@ public final class Links {
 
     public static LinkState state(ServerPlayer player) {
         return player.getData(ModAttachments.LINK);
+    }
+
+    /** Whether a link of {@code player}'s is on its way: its shell is being looked for, or it runs at the end of this tick. */
+    static boolean linkOnItsWay(ServerPlayer player) {
+        return ShellReach.linking(player) || MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() != null);
     }
 
     /** Asks for {@link #link} at the end of this tick; {@code then} hears how it went. */
@@ -1760,7 +1767,7 @@ public final class Links {
      * link goes on (as {@link #parkInPlaceOf}).
      */
     /**
-     * A shell put back where the player left it (a hop or a wake), where a ship held them, is given the ship's speed at its spot
+     * A shell put back where the player left it (a hop, a wake or an undock), where a ship held them, is given the ship's speed at its spot
      * ({@code ShipMotion.speedAt}, what a hold reads as the ship's): the rule's next pass takes it at rest on the deck, not at the deck's
      * speed backwards so that it slid along the deck and off (known issue {@code shell-takeover-on-deck}). A ship not loaded here leaves it
      * at rest, as before.

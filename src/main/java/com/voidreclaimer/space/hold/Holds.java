@@ -1464,6 +1464,30 @@ public final class Holds {
     }
 
     /**
+     * The frame that would hold {@code body}, left parked right where it is with nobody in it (a climb out of it, {@code link/Climbs}): a
+     * field's or a spinning ship's, as {@link #decide} takes a parked body, a big one only where it fits whole. Its own Mag Boots don't
+     * count, which only a player wears switched on ({@link #bootsOn}), and nor does whether it flies now, as a parked body doesn't. Null
+     * where nothing would hold it. No event is posted, so an addon that refuses the hold is not seen here. Server only.
+     */
+    @Nullable
+    public static HoldRule.Frame frameIfLeft(LivingEntity body) {
+        Level level = body.level();
+        if (!com.voidreclaimer.Config.HOLD_BODIES.get() || !com.voidreclaimer.space.ModDimensions.isDeepSpace(level)) {
+            return null;
+        }
+        Hold hold = of(body);
+        HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(body));
+        boolean big = hasBoxes(body);
+        List<HoldRule.Pull> pulls = pulls(level, fields, body);
+        HoldRule.Frame frame = HoldRule.frameFor(big ? flat(pulls) : pulls, current);
+        if (big) {
+            return frame == null || Double.isNaN(parkLift(body, frame, fields)) ? null : frame;
+        }
+        return frame != null ? frame : HoldRule.frameFor(spinPulls(level, body), current);
+    }
+
+    /**
      * Whether any box {@code entity} has standing as it is, not held ({@link #uprightBoxes}), is in a block of {@code ship}: a body woken
      * on a deck that has turned since it was left ({@code link/BodyUplink}). Touching is not in. Read only; false where the ship's pose is
      * not here.
@@ -2228,26 +2252,26 @@ public final class Holds {
     }
 
     /**
-     * A walking player's own move among the ship's blocks. A sneaking one stops at an edge as vanilla's does (plan step 2.8,
-     * {@link FrameSweep#backOff}), and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
+     * A walking player's own move among its frame's blocks and the others near it. A sneaking one stops at an edge as vanilla's does (plan
+     * step 2.8, {@link FrameSweep#backOff}), either's blocks being floor under it, and as vanilla's the back-off cuts the move, not the
+     * speed: only a block's stop takes the speed.
      */
     private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
         double step = player.maxUpStep();
-        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c). It
-        // sees its ship's blocks only, so where the world's are near it would hold a player on the world's floor still: none there either.
-        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
-        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)
-                || !worldNear(player, hold, box.expandTowards(velocity).inflate(step + 0.1)).isEmpty()) {
+        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c).
+        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             return sweep(player, hold, velocity, step, true);
+        }
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
+        List<BodyBoxes.Box> world = worldNear(player, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            // Their floor can lean, where a cut move still slides: the stop and the sweep go together (EdgeStop).
+            return worldSweep(player, hold, hold.upVector(), velocity, step, true, false, true, world);
         }
         Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
         Vec3 kept = sweep(player, hold, move, step, true);
-        return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
-    }
-
-    /** The speed on an axis after a back-off: what was wanted where the move went as far as it was let, what the sweep kept where a block stopped it. */
-    private static double heldBack(double wanted, double moved, double kept) {
-        return Math.abs(kept - moved) > 1.0E-7 ? kept : wanted;
+        return new Vec3(EdgeStop.heldBack(velocity.x, move.x, kept.x), EdgeStop.heldBack(velocity.y, move.y, kept.y),
+                EdgeStop.heldBack(velocity.z, move.z, kept.z));
     }
 
     /**
@@ -2840,10 +2864,10 @@ public final class Holds {
      * world's in one sweep ({@link TurnedSweep}), so neither can slide it into the other, and notes the face it stands on, which it is then
      * pressed onto ({@link #moveUp}): a world floor that leans in the ship's frame holds it still. First it is pushed out of any world block
      * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. It climbs a step as
-     * {@link TurnedSweep} does.
+     * {@link TurnedSweep} does. {@code edgeStop} is for a sneaking player's own move, stopped at an edge ({@link EdgeStop}).
      */
     private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, double step, boolean ownMove, boolean claim,
-            List<BodyBoxes.Box> world) {
+            boolean edgeStop, List<BodyBoxes.Box> world) {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
         hold.sweptUp = up;
@@ -2853,8 +2877,9 @@ public final class Holds {
             pushFromWorld(entity, hold, up, world);
         }
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
-        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
-                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), world, velocity, step, stoodOn(hold, up), claim);
+        List<AABB> parts = parts(entity.level(), TurnedSweep.reach(box, velocity, step));
+        TurnedSweep.Swept swept = edgeStop ? EdgeStop.sweep(hold.up, hold.feet, width, height, parts, world, velocity, step, stoodOn(hold, up))
+                : TurnedSweep.sweep(up, hold.feet, width, height, parts, world, velocity, step, stoodOn(hold, up), claim);
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {
             hold.grounded = swept.grounded();
@@ -3066,7 +3091,7 @@ public final class Holds {
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, world);
+            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, false, world);
         }
         hold.ground = null;
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
@@ -3156,7 +3181,7 @@ public final class Holds {
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, world);
+            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, false, world);
         }
         TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
                 parts(entity.level(), TurnedSweep.reach(box, velocity, step)), List.of(), velocity, step, stoodOn(hold, up), claim);

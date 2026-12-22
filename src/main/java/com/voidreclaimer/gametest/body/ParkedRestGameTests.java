@@ -2,9 +2,9 @@ package com.voidreclaimer.gametest.body;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -32,7 +32,7 @@ import org.joml.Vector3d;
 
 /**
  * A parked big body at rest is answered from its last sweep ({@code RestSweep}; known issue {@code measure-tick-costs}, the owner's
- * answer of 2026-12-01, "skip the sweep while at rest"). Each test parks two Shuttles on one deck, each over a trench of its own with its
+ * answer of 2026-12-01, "skip the sweep while at rest"). Each test parks two skiffs on one deck, each over a trench of its own with its
  * nacelles on the trench's raised sides, one of them a twin that sweeps anew every time ({@link Hold#neverRests}) as every parked body
  * did before. Both go through the same things on the same ticks, and the test fails at the first tick their holds part; it also checks
  * that the one that may rest does, and is swept anew where it must be.
@@ -41,7 +41,7 @@ import org.joml.Vector3d;
 @PrefixGameTestTemplate(false)
 public final class ParkedRestGameTests {
     private static final String BATCH = "held_parked_rest";
-    /** The deck's half-width: the two Shuttles stand {@link #APART} each side of its middle. */
+    /** The deck's half-width: the two skiffs stand {@link #APART} each side of its middle. */
     private static final int HALF = 24;
     /** 32 blocks between the two: no section of blocks one of them reaches is the other's, so what is done to one never wakes the other. */
     private static final int APART = 16;
@@ -73,14 +73,14 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * On a still deck, then one moved and turned through empty space: the Shuttle that may rest does (it is answered at rest, never more
+     * On a still deck, then one moved and turned through empty space: the skiff that may rest does (it is answered at rest, never more
      * than {@code RestSweep.RECHECK} times in a row) and moves exactly as its twin. A block set beside it, in its reach, has it swept anew,
      * and set again to the state it has, does not; pushed, it slides to its trench's wall, its aft now over the trench's side; its nacelles taken off, it drops onto its aft there; the
      * side under its aft taken away while only its claims come in (as a real player's server takes them), the server's look for its ground
      * finds none; walked again, it drops onto its hull on the trench's floor; let go, both are lifted to the same place.
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = BATCH)
-    public static void aParkedShuttleAtRestMovesAsOneThatNeverRests(GameTestHelper helper) {
+    public static void aParkedSkiffAtRestMovesAsOneThatNeverRests(GameTestHelper helper) {
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, STILL, 2, () -> {
             HeldDecks.Deck deck = trenches(space, STILL);
@@ -176,11 +176,11 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * A deck that drifts: through empty space the Shuttle that may rest rests on, though its frame moves every tick; then into a world
+     * A deck that drifts: through empty space the skiff that may rest rests on, though its frame moves every tick; then into a world
      * block standing in its nacelle's way, which pushes it back along the deck tick by tick exactly as it pushes its twin.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
-    public static void aParkedShuttleOnADeckDriftingIntoAWorldBlockIsPushedAsOneThatNeverRests(GameTestHelper helper) {
+    public static void aParkedSkiffOnADeckDriftingIntoAWorldBlockIsPushedAsOneThatNeverRests(GameTestHelper helper) {
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, DRIFT, 2, () -> {
             HeldDecks.Deck deck = trenches(space, DRIFT);
@@ -225,7 +225,7 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * A push the world's blocks give and its deck refuses: a world block stands a little into a parked Shuttle's left nacelle, and pushing
+     * A push the world's blocks give and its deck refuses: a world block stands a little into a parked skiff's left nacelle, and pushing
      * it out of that would drive its right nacelle into a closed fence gate on its deck, across its way, so it stays where it is, at rest.
      * That gate stands just past a 16-block section's edge, as far from the body as the push looks for its ship's blocks but further than
      * its sweep does. Turned to stand along its way, still closed, the push goes through on that tick, as it does for its twin, and both
@@ -236,7 +236,7 @@ public final class ParkedRestGameTests {
      * Sable drops its weight and the deck's centre moves by 5E-5, as for a block mined: that is a real move, not a rounding.)
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
-    public static void aParkedShuttleWhosePushItsDeckRefusedIsPushedOnceTheGateTurns(GameTestHelper helper) {
+    public static void aParkedSkiffWhosePushItsDeckRefusedIsPushedOnceTheGateTurns(GameTestHelper helper) {
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, WALL, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, WALL, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
@@ -324,13 +324,13 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * {@code debug held}'s rest line (the idea row n1201d-held-readout-rest, {@code HoldReadout.rest}) says what the Shuttle that may
+     * {@code debug held}'s rest line (the idea row n1201d-held-readout-rest, {@code HoldReadout.rest}) says what the skiff that may
      * rest does: no sweep yet as it is taken, moving as it falls (its first sweep, with no speed yet, rests), at rest with the answers {@code Holds.restAnswers} counts and the safety
      * sweep that many short of {@code RestSweep.RECHECK}, a rest begun anew after that safety sweep and after a block set in its reach, each
      * saying why the last one ended, and moving again after a push, the speed it asks having ended its rest. Its twin never rests, and says so.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
-    public static void debugHeldSaysWhetherAParkedShuttleRestsAndWhy(GameTestHelper helper) {
+    public static void debugHeldSaysWhetherAParkedSkiffRestsAndWhy(GameTestHelper helper) {
         ServerLevel space = space(helper);
         TestAreas.inEntityTickingArea(helper, space, READOUT, 2, () -> {
             HeldDecks.Deck deck = trenches(space, READOUT);
@@ -424,7 +424,7 @@ public final class ParkedRestGameTests {
                     helper.assertTrue(!rests.isEmpty() && rests.get(0).matches("\\d+ parked big bodies held in void_reclaimer:deep_space: \\d+ at rest, \\d+ not"),
                             "debug held rests did not start with its count: " + restsSaid);
                     helper.assertTrue(rests.stream().anyMatch(said -> said.startsWith(name + " at ") && said.contains(": at rest: ")),
-                            "debug held rests did not say the Shuttle rests: " + restsSaid);
+                            "debug held rests did not say the skiff rests: " + restsSaid);
                     helper.assertTrue(rests.stream().anyMatch(said -> said.startsWith(twin + " at ") && said.endsWith(": not at rest, swept anew each move: a test's twin that never rests")),
                             "debug held rests did not say why its twin never rests: " + restsSaid);
                     // The rest's sections (n1201g-held-rest-sections): the section the block was set in is read and marked as the one that woke it.
@@ -447,7 +447,7 @@ public final class ParkedRestGameTests {
 
     /** {@code debug held}'s rest line for {@code player}, the one that starts as a rest line does. */
     /**
-     * A parked Shuttle shell (a held mob, as the perf scene's and the hold rule's) at rest, knocked 0.3 blocks a tick across its deck,
+     * A parked skiff shell (a held mob, as the perf scene's and the hold rule's) at rest, knocked 0.3 blocks a tick across its deck,
      * slides, stops dead once its speed across is under {@code HeldWalk.STOP} as vanilla's mobs do, and rests again within a few ticks:
      * without the stop its speed only ever shrank by the ground's friction, and each tick's new speed ended its rest for a minute or more
      * (the idea row n1210p-idea-held-snap-drift).
@@ -458,7 +458,7 @@ public final class ParkedRestGameTests {
         TestAreas.inEntityTickingArea(helper, space, SNAP, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, SNAP, HALF, CLEAR, new Quaterniond(), (level, top) -> {});
             helper.runAfterDelay(5, () -> {
-                BodyHost shell = BodyHost.spawn(space, deck.world(deck.local(0.0, 1.6, 0.0)), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                BodyHost shell = BodyHost.spawn(space, deck.world(deck.local(0.0, 1.6, 0.0)), HostRole.SHELL, TestBodies.of(helper, TestBodies.SKIFF), null);
                 Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
                 // [the tick it rested before the knock, the tick of the knock, the tick it rested again]
                 int[] ticks = {-1, -1, -1};
@@ -503,7 +503,7 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * Three parked Shuttle shells (held mobs, as the perf scene's) set on one deck on one tick come to rest together, and each rest's
+     * Three parked skiff shells (held mobs, as the perf scene's) set on one deck on one tick come to rest together, and each rest's
      * safety sweep falls on a tick of its own: a rest not begun after a safety sweep ends on a game tick of the body's slot (its id
      * modulo {@code RECHECK}), and the rest after its safety sweep gives {@code RECHECK}, so they stay apart (the idea row
      * n1210p-idea-held-stagger-safety). Before, all three were swept anew on one tick once in {@code RECHECK}.
@@ -517,7 +517,7 @@ public final class ParkedRestGameTests {
                 java.util.List<com.voidreclaimer.link.BodyHost> shells = new java.util.ArrayList<>();
                 for (double x : new double[] {-16.0, 0.0, 16.0}) {
                     var shell = com.voidreclaimer.link.BodyHost.spawn(space, deck.world(deck.local(x, 1.6, 0.0)), com.voidreclaimer.link.HostRole.SHELL,
-                            Bodies.preset(BuiltinBodies.SHUTTLE), null);
+                            TestBodies.of(helper, TestBodies.SKIFF), null);
                     Holds.holdParked(shell, deck.ship(), Direction.UP, HeldDecks.PULL);
                     shells.add(shell);
                 }
@@ -582,7 +582,7 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * A deck {@link #HALF} blocks each way from {@code pos}, with a trench three blocks wide under each Shuttle's hull between raised
+     * A deck {@link #HALF} blocks each way from {@code pos}, with a trench three blocks wide under each skiff's hull between raised
      * sides three blocks wide that its nacelles rest on, the deck's floor a block under them.
      */
     private static HeldDecks.Deck trenches(ServerLevel space, BlockPos pos) {
@@ -607,7 +607,7 @@ public final class ParkedRestGameTests {
     }
 
     /**
-     * The two Shuttles: {@code rests}, which may rest, {@code restsX} along the deck from its middle; {@code never}, its twin, at
+     * The two skiffs: {@code rests}, which may rest, {@code restsX} along the deck from its middle; {@code never}, its twin, at
      * {@code neverX}. Each one's feet are read from that place on the deck's top.
      */
     private record Twins(GameTestHelper helper, HeldDecks.Deck deck, ServerPlayer rests, ServerPlayer never, double restsX, double neverX) {
@@ -629,7 +629,7 @@ public final class ParkedRestGameTests {
         private static ServerPlayer parked(GameTestHelper helper, HeldDecks.Deck deck, double x, double above) {
             Vec3 at = deck.world(deck.local(x, above, 0.0));
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+            Bodies.store(player, TestBodies.of(helper, TestBodies.SKIFF, true));
             player.setYRot(0f);
             player.setYHeadRot(0f);
             player.setXRot(0f);
@@ -652,7 +652,7 @@ public final class ParkedRestGameTests {
             change.accept(never);
         }
 
-        /** Runs {@code change} for each Shuttle's trench: the block at the middle of its trench, between its raised sides, in the ship's plot. */
+        /** Runs {@code change} for each skiff's trench: the block at the middle of its trench, between its raised sides, in the ship's plot. */
         void both(java.util.function.Consumer<BlockPos> change) {
             for (double x : new double[] {restsX, neverX}) {
                 change.accept(BlockPos.containing(deck.local(x, 0.5, 0.0)));
@@ -687,7 +687,7 @@ public final class ParkedRestGameTests {
             if (parted != null) {
                 Gone gone = release();
                 gone.tidy(helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE), deck);
-                helper.fail(String.format(Locale.ROOT, "tick %d: the Shuttle at rest and its twin parted: %s", at, parted));
+                helper.fail(String.format(Locale.ROOT, "tick %d: the skiff at rest and its twin parted: %s", at, parted));
                 return;
             }
             after.accept(at);

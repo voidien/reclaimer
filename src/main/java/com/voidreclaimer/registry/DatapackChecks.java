@@ -2,12 +2,15 @@ package com.voidreclaimer.registry;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.weather.SpaceWeather;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -57,7 +61,22 @@ public final class DatapackChecks {
         return access.registry(registry).map(Registry::keySet).orElse(Set.of());
     }
 
-    /** One line for each dangling id in the recipes and datapack registries {@code server} loaded. */
+    /** The {@code min_size} of the module {@code result} is, where a recipe gives it another module component than its item's own (which is said once, of the item). */
+    private static void minSize(Found found, String owner, ItemStack result, Set<ResourceLocation> sizeClasses) {
+        ModuleStats module = result.get(ModDataComponents.MODULE.get());
+        if (!Objects.equals(module, result.getPrototype().get(ModDataComponents.MODULE.get()))) {
+            minSize(found, owner, module, sizeClasses);
+        }
+    }
+
+    /** A module that asks for a size class nothing loaded has fits no body ({@code BodyRules.Check.UNKNOWN_SIZE}). */
+    private static void minSize(Found found, String owner, @Nullable ModuleStats module, Set<ResourceLocation> sizeClasses) {
+        if (module != null) {
+            found.need(owner, "min_size", module.minSize().map(ResourceKey::location), "size class", sizeClasses);
+        }
+    }
+
+    /** One line for each dangling id in the recipes, the modules and datapack registries {@code server} loaded. */
     public static List<String> problems(MinecraftServer server) {
         RegistryAccess access = server.registryAccess();
         Set<ResourceLocation> milestones = ids(access, VoidReclaimerRegistries.MILESTONE);
@@ -74,10 +93,15 @@ public final class DatapackChecks {
             String owner = "Replicator recipe " + holder.id();
             found.need(owner, "category", holder.value().category().location(), "replicator category", categories);
             found.need(owner, "milestone", holder.value().milestone().location(), "milestone", milestones);
+            holder.value().results().forEach(result -> minSize(found, owner, result, sizeClasses));
         });
-        server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FABRICATING.get()).forEach(holder ->
-                found.need("Fabricating recipe " + holder.id(), "milestone", holder.value().milestone().map(ResourceKey::location),
-                        "milestone", milestones));
+        server.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FABRICATING.get()).forEach(holder -> {
+            String owner = "Fabricating recipe " + holder.id();
+            found.need(owner, "milestone", holder.value().milestone().map(ResourceKey::location), "milestone", milestones);
+            holder.value().results().forEach(result -> minSize(found, owner, result, sizeClasses));
+        });
+        BuiltInRegistries.ITEM.forEach(item -> minSize(found, "Module " + BuiltInRegistries.ITEM.getKey(item),
+                item.components().get(ModDataComponents.MODULE.get()), sizeClasses));
         access.registry(VoidReclaimerRegistries.CHASSIS).ifPresent(registry -> registry.entrySet().forEach(entry ->
                 found.need("Chassis " + entry.getKey().location(), "size_class", entry.getValue().sizeClass().location(), "size class",
                         sizeClasses)));

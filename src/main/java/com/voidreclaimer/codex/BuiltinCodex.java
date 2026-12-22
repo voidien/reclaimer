@@ -37,6 +37,8 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> MACHINES = key("machines");
     /** Rock and ore: what a rock holds and what takes it, opened by the Mech (the owner's answer of 2026-11-24, n1124c-no-word-of-rocks). */
     public static final ResourceKey<CodexEntry> ROCK = key("rock");
+    /** How blocks become a flying vessel, step by step, over the Helm's own page (first-vessel-words, 2026-12-22). */
+    public static final ResourceKey<CodexEntry> FIRST_VESSEL = key("first_vessel");
     public static final ResourceKey<CodexEntry> HELM = key("helm");
     public static final ResourceKey<CodexEntry> EARTH = key("earth");
     /** The Discoveries pages (discovery-log), each shown once the player has found that kind of discovery. */
@@ -102,6 +104,8 @@ public final class BuiltinCodex {
         map.put(MACHINES, entry(MACHINES, MAKING, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
         // After the Mech nothing said that the way on is a rock: the Starship items are pressed, the press is andesite and iron, both are in rock.
         map.put(ROCK, entry(ROCK, MAKING, Milestones.EXPANSION, 100, "asteroid_metallic", List.of(), null, "matter_harvester"));
+        // Its scene and recipe are the Station Anchor's: the one way to join a hull with nothing a player in deep space can't make.
+        map.put(FIRST_VESSEL, entry(FIRST_VESSEL, VESSELS, Milestones.STARSHIP, 105, "ion_thruster", List.of(), "station_anchor", "station_anchor"));
         map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock", "key.void_reclaimer.toggle_parking_hold", "key.void_reclaimer.toggle_match_speed",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",

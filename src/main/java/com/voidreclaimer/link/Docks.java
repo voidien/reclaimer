@@ -314,6 +314,8 @@ public final class Docks {
         if (tag == null) {
             return false;
         }
+        // While the player still wears the two, whose hold this is.
+        Links.HeldOn heldOn = Links.HeldOn.of(player);
         // Read again: a listener of the event, or the snapshot tidying the cursor, may have changed the list since.
         state = Links.state(player);
         // The newer of the dock's and the row's: a row that could not be read is dropped from the list, and a copy on disk must still give way.
@@ -337,6 +339,10 @@ public final class Docks {
                 Links.salvaged(host);
             } else {
                 parkInTheirPlace(player, host);
+                // One not parked there (held as one box, as a Mech is, or with no room to park) goes on with the deck, for the rule to take at rest.
+                if (Holds.of(host) == null) {
+                    Links.movesWithItsShip(host, heldOn);
+                }
             }
         }, () -> Outboxes.lookAgain(id));
         for (int slot : leaving) {
@@ -364,8 +370,9 @@ public final class Docks {
      * A frame put back where the two stood parked on a deck is parked there in their place, as a dock parks the two in the frame's (known
      * issue L76): the same frame and face, pointing the same way in it, going on over the deck as the two went. Before, it was put back free:
      * it stood still in the world while a moving deck went on, and the hold rule took it a tick later at the deck's own speed backwards, so
-     * it slid. Before the player wears the docked body, whose hold this is. Where the frame would not fit there, or an addon's hold listener
-     * refuses it or throws, it is put back free still.
+     * it slid. Before the player wears the docked body, whose hold this is. A frame held as one box (a Mech) is never parked; and where the
+     * frame would not fit there, or an addon's hold listener refuses it or throws, it is put back free still, at the ship's speed there
+     * ({@code Links.movesWithItsShip}).
      */
     private static void parkInTheirPlace(ServerPlayer player, BodyHost frame) {
         Vec3 spot = Holds.parkSpotFor(player, Bodies.view(frame));

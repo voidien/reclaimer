@@ -11,6 +11,7 @@ import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor;
 import com.voidreclaimer.registry.ModAttachments;
@@ -140,8 +141,8 @@ public final class HoverGameTests {
             helper.assertFalse(ThrusterFlight.isActive(player), "a disengaged Mech is on thrusters");
 
             // Everything else flies all the time, engaged or not.
-            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.SHIP)) {
-                Bodies.store(player, Bodies.preset(chassis, true));
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, TestBodies.FREIGHTER)) {
+                Bodies.store(player, TestBodies.of(helper, chassis, true));
                 helper.assertFalse(Bodies.walks(player), chassis.location() + " walks");
                 helper.assertTrue(ThrusterFlight.isActive(player), chassis.location() + " is not on thrusters on Earth");
             }
@@ -165,17 +166,17 @@ public final class HoverGameTests {
     }
 
     /**
-     * Ties the real presets to the config default: at the default weight factor every player body can hold itself up
-     * and has thrust left to steer. (The Titan, with a tenth of the others' thrust per mass, is deliberately not asked.)
+     * Ties whole bodies to the config default: at the default weight factor each of these can hold itself up
+     * and has thrust left to steer. (The leviathan, with a tenth of the others' thrust per mass, is deliberately not asked.)
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void everyPlayerBodyCanHoverAtTheDefaultWeight(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 27_000.5, 80, 0.5);
         try {
             double weight = Attributes.GRAVITY.value().getDefaultValue() * Config.HOVER_WEIGHT_FACTOR.getDefault();
-            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE)) {
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, TestBodies.FREIGHTER, TestBodies.SKIFF)) {
                 for (boolean full : new boolean[] {false, true}) {
-                    Bodies.store(player, Bodies.preset(chassis, full));
+                    Bodies.store(player, TestBodies.of(helper, chassis, full));
                     double acceleration = Handling.of(player).acceleration();
                     helper.assertTrue(acceleration > weight, chassis.location().getPath() + " (full=" + full + ") cannot hover at the default weight: "
                             + acceleration + " <= " + weight);

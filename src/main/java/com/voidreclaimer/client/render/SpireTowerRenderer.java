@@ -17,12 +17,12 @@ import software.bernie.geckolib.renderer.GeoBlockRenderer;
  * GeoBlockRenderer's turn to the Spire's facing it is moved {@link SpireTower#HALF} blocks forward onto the base's centre.
  * Taller than its block, so it is a global block entity seen up to 256 blocks away, and its render box covers the whole
  * model: without one NeoForge culls it by the Spire's own block, and the tower vanishes whenever that block is off screen
- * (Sodium skips that check, so a dev run never shows it). The model is a placeholder
- * ({@code geo/entity/spire_tower.geo.json}); art can replace it under the same name, and a taller one raises
- * {@code MODEL_HEIGHT}.
+ * (Sodium skips that check, so a dev run never shows it). The model
+ * ({@code geo/entity/spire_tower.geo.json}) is made by the model kit; a taller one raises {@code MODEL_HEIGHT}
+ * ({@code RenderBoxFitTest}).
  */
 public class SpireTowerRenderer extends GeoBlockRenderer<SpireBlockEntity> {
-    /** How tall the model stands above the base, in whole blocks: the placeholder's spike ends 24 blocks up. */
+    /** How tall the model stands above the base, in whole blocks: its mast ends 24 blocks up. */
     static final int MODEL_HEIGHT = 24;
 
     public SpireTowerRenderer(BlockEntityRendererProvider.Context context) {

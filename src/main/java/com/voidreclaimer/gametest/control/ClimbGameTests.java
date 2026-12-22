@@ -410,6 +410,11 @@ public final class ClimbGameTests {
         BodySnapshot holding = plain.withLeftDust(DustData.of(12.5f, 0f, 0f, 0f));
         BodySnapshot again = BodySnapshot.load(holding.save(access), access).orElse(null);
         helper.assertTrue(again != null && again.leftDust().equals(holding.leftDust()), "the dust left did not come through a save: " + again);
+        CompoundTag named = new BodySnapshot(plain.body(), plain.energy(), plain.tether(), plain.items(), 0, 20f, plain.effects(), DustData.EMPTY,
+                java.util.Optional.of(Component.literal("Big Red"))).save(access);
+        helper.assertTrue(named.contains("name"), "a body's name is saved under another key than \"name\", which old saves have: " + named.getAllKeys());
+        BodySnapshot readName = BodySnapshot.load(named, access).orElse(null);
+        helper.assertTrue(readName != null && readName.name().filter(Component.literal("Big Red")::equals).isPresent(), "the name did not come through a save: " + readName);
         helper.succeed();
     }
 
@@ -420,13 +425,43 @@ public final class ClimbGameTests {
     /** Both bodies stand held on a deck that drifts: after the climb each stands, held, where the other stood, and rides it on without sliding. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aClimbOnAMovingDeckLeavesBothStandingOnIt(GameTestHelper helper) {
+        climbOnADeck(helper, DECK, false);
+    }
+
+    private static final BlockPos FLOWN_DECK = new BlockPos(1_696_000, 230, 8);
+
+    /**
+     * The same climb by a Drone that flies over the deck, its thrusters on, so that no hold has it: the Drone left is held where it flew, by
+     * the deck's field, and rides the deck on, not left at rest in space behind the ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aClimbByAFlyerOverAMovingDeckLeavesItsBodyRidingIt(GameTestHelper helper) {
+        climbOnADeck(helper, FLOWN_DECK, true);
+    }
+
+    /** Where a flyer flies on the deck, before its climb: a little over it. */
+    private static final Vec3 FLOWN = new Vec3(-0.5, 0.8, -0.5);
+
+    /** Keeps a flyer over the deck at {@code local}, as one keeping pace with the ship is, and runs its tick. */
+    private static void keepsPace(ServerLevel space, ServerPlayer player, HeldDecks.Deck deck, Vec3 local) {
+        Vec3 at = deck.world(deck.local(local.x, local.y, local.z));
+        player.setPos(at.x, at.y, at.z);
+        player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(space, deck.ship(), at));
+        Holds.decide(player);
+        player.doTick();
+        player.setPos(at.x, at.y, at.z);
+    }
+
+    private static void climbOnADeck(GameTestHelper helper, BlockPos spot, boolean flies) {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
-        TestAreas.inEntityTickingArea(helper, space, DECK, 2, () -> {
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, DECK.getX() + 0.5, DECK.getY() + 20, DECK.getZ() + 0.5);
+        TestAreas.inEntityTickingArea(helper, space, spot, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, spot.getX() + 0.5, spot.getY() + 20, spot.getZ() + 0.5);
             Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
             // Thrusters off, as one standing on a deck has them: on, the rule lets the body go to fly.
-            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
-                    new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+            if (!flies) {
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                        new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+            }
             ShellTakeoverOnDeckGameTests.Rig rig = new ShellTakeoverOnDeckGameTests.Rig();
             Runnable each = () -> {
                 var generator = HeldDecks.generatorAboard(space, rig.deck);
@@ -443,19 +478,29 @@ public final class ClimbGameTests {
             double[] worst = {0.0, 0.0};
             int[] off = {0, 0};
             String[] before = {""};
-            ShellTakeoverOnDeckGameTests.rig(space, player, DECK.offset(-8, 0, 0), DRIFT, rig, helper.startSequence())
+            ShellTakeoverOnDeckGameTests.rig(space, player, spot.offset(-8, 0, 0), DRIFT, rig, helper.startSequence())
                     .thenExecute(() -> {
+                        if (flies) {
+                            return;
+                        }
                         Vec3 at = rig.deck.world(rig.deck.local(-0.5, 0.0, -0.5));
                         player.teleportTo(at.x, at.y, at.z);
                         player.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(space, rig.deck.ship(), at));
                         Holds.standOn(player, rig.deck.ship(), Direction.UP);
                     })
-                    .thenExecuteFor(10, each)
+                    .thenExecuteFor(10, () -> {
+                        if (flies) {
+                            keepsPace(space, player, rig.deck, FLOWN);
+                        } else {
+                            each.run();
+                        }
+                    })
                     .thenExecute(() -> {
                         Hold own = Holds.of(player);
                         Hold its = Holds.of(rig.shell);
                         before[0] = "held before: the player " + (own != null) + ", the shell " + (its != null) + "; the gate " + Climbs.gate(player, rig.shell);
-                        stood[0] = own == null ? null : own.feet;
+                        stood[0] = flies ? own == null ? rig.deck.ship().logicalPose().transformPositionInverse(player.position()) : null
+                                : own == null ? null : own.feet;
                         stood[1] = its == null ? null : its.feet;
                         var now = rig.deck.ship().logicalPose().position();
                         stood[2] = new Vec3(now.x(), now.y(), now.z());
@@ -473,7 +518,9 @@ public final class ClimbGameTests {
                             if (hold == null || !hold.ship.equals(rig.deck.ship().getUniqueId())) {
                                 off[body]++;
                             } else {
-                                worst[body] = Math.max(worst[body], hold.feet.distanceTo(stood[1 - body]));
+                                // A body left where it flew falls onto the deck under it.
+                                Vec3 strayed = hold.feet.subtract(stood[1 - body]);
+                                worst[body] = Math.max(worst[body], flies && body == 1 ? strayed.horizontalDistance() : strayed.length());
                             }
                         }
                     })
@@ -495,6 +542,168 @@ public final class ClimbGameTests {
                         helper.assertTrue(off[0] == 0 && off[1] == 0 && worst[0] < 0.3 && worst[1] < 0.3, "the two do not stand where the other stood on the deck: " + facts);
                     })
                     .thenSucceed();
+        });
+    }
+
+    private static final BlockPos NO_FIELD_DECK = new BlockPos(1_697_000, 230, 8);
+    private static final BlockPos STILL_DECK = new BlockPos(1_698_000, 230, 8);
+
+    /**
+     * Out of a Drone that flies over a parked Mech, above where the deck's field ends: nothing would hold the Drone there, so on a deck that
+     * moves the climb is refused with nothing changed and the player told why.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aClimbThatWouldLeaveABodyBehindAMovingShipIsRefused(GameTestHelper helper) {
+        climbOverTheField(helper, NO_FIELD_DECK, DRIFT, Links.Result.WOULD_DRIFT_OFF);
+    }
+
+    /** The same over a deck at rest: the Drone stays beside it, so the climb goes through. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aClimbOutOfAFieldsReachOverAStillDeckGoesThrough(GameTestHelper helper) {
+        climbOverTheField(helper, STILL_DECK, Vec3.ZERO, Links.Result.CLIMBED);
+    }
+
+    private static void climbOverTheField(GameTestHelper helper, BlockPos spot, Vec3 drift, Links.Result expected) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        TestAreas.inEntityTickingArea(helper, space, spot, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, spot.getX() + 0.5, spot.getY() + 20, spot.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            ShellTakeoverOnDeckGameTests.Rig rig = new ShellTakeoverOnDeckGameTests.Rig();
+            ShellTakeoverOnDeckGameTests.rig(space, player, drift.lengthSqr() > 0.0 ? spot.offset(-8, 0, 0) : spot, drift, rig, helper.startSequence())
+                    .thenExecute(() -> HeldDecks.generatorAboard(space, rig.deck).setRadius(3))
+                    .thenExecuteFor(10, () -> {
+                        var generator = HeldDecks.generatorAboard(space, rig.deck);
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                        keepsPace(space, player, rig.deck, new Vec3(1.0, rig.shell.getBbHeight() + 1.5, 1.0));
+                    })
+                    .thenExecute(() -> {
+                        LinkState list = Links.state(player);
+                        BodyData body = Bodies.data(player);
+                        String facts = "the Mech held " + Holds.isHeld(rig.shell) + ", the player held " + Holds.isHeld(player) + ", the frame for its body "
+                                + Holds.frameIfLeft(player) + ", the gate " + Climbs.gate(player, rig.shell);
+                        boolean apart = Holds.isHeld(rig.shell) && !Holds.isHeld(player);
+                        var sent = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+                        Links.Result result = Climbs.climb(player, rig.shell);
+                        Climbs.say(player, result, rig.shell);
+                        TestPlayers.stopRecording(player);
+                        boolean kept = Links.state(player).equals(list) && Bodies.data(player).equals(body) && player.getInventory().countItem(Items.DIAMOND) == 7;
+                        boolean said = sent.stream().anyMatch(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line
+                                && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                                && java.util.Arrays.asList(words.getArgs()).contains(Links.Result.WOULD_DRIFT_OFF.text()));
+                        Holds.release(player);
+                        for (BodyHost host : space.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(24.0))) {
+                            host.discard();
+                        }
+                        rig.deck.remove(space);
+                        player.setData(ModAttachments.LINK, LinkState.NONE);
+                        TestPlayers.remove(player);
+                        helper.assertTrue(apart, "not a flyer over a held Mech: " + facts);
+                        helper.assertTrue(result == expected, "the climb ended " + result + ", not " + expected + ": " + facts);
+                        boolean refused = expected != Links.Result.CLIMBED;
+                        helper.assertTrue(kept == refused && said == refused, "refused " + refused + ", but kept as it was " + kept + " and told why " + said);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static final BlockPos LINK_COMING = new BlockPos(1_699_000, 300, 0);
+
+    /** A link asked for from this body and still looking for its far shell: no climb until it has ended, or it would start from the other body. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aClimbWaitsForALinkOnItsWay(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, LINK_COMING, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, LINK_COMING.getX() + 0.5, LINK_COMING.getY(), LINK_COMING.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
+            BodyHost mech = shell(player, new Vec3(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            UUID gone = new UUID(LINK_COMING.getX(), 1L);
+            Vec3 far = new Vec3(LINK_COMING.getX() + 200.5, 300, 200.5);
+            com.voidreclaimer.gametest.WaitSpots.waitsOn(helper, player.serverLevel(), far, "far shell");
+            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(gone, 1L,
+                    new LinkState.Place(player.level().dimension(), far, 0f, 0f), false, false)));
+            List<Links.Result> heard = new java.util.ArrayList<>();
+            Links.requestLink(player, gone, heard::add);
+            refused(helper, player, mech, Links.Result.WAITING, "with a link on its way");
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertFalse(heard.isEmpty(), "nothing came of the link"))
+                    .thenExecute(() -> {
+                        mech.setOldPosAndRot();
+                        // One found and to be made at the end of this tick is on its way too.
+                        Links.requestLink(player, mech, heard::add);
+                        refused(helper, player, mech, Links.Result.WAITING, "with a link to be made this tick");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(heard.size() == 2, "nothing came of the second link"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(heard.get(1) == Links.Result.LINKED && Links.wake(player) == Links.Result.WOKEN, "the second link: " + heard);
+                        BodyHost parked = (BodyHost) player.serverLevel().getEntity(mech.getUUID());
+                        parked.setOldPosAndRot();
+                        Links.Result result = Climbs.climb(player, parked);
+                        helper.assertTrue(result == Links.Result.CLIMBED, "once the links had ended it did not climb: " + result);
+                        tidy(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static final BlockPos REISSUED = new BlockPos(1_699_000, 300, 3_000);
+
+    /**
+     * A starter Drone climbed out of, a death in the body worn since (a new starter body, the next issue), and a climb back into the first
+     * Drone: a part taken off it goes back on, and one it carried from before the death still fits nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anIssuedDroneClimbedBackIntoAfterADeathTakesItsOwnParts(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, REISSUED, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, REISSUED.getX() + 0.5, REISSUED.getY(), REISSUED.getZ() + 0.5);
+            IssuedParts.issueStarter(player);
+            int first = IssuedParts.current(player);
+            player.getInventory().setItem(4, IssuedParts.issue(new ItemStack(ModItems.CORE_MK3.get()), first));
+            BodyHost mech = shell(player, new Vec3(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            helper.assertTrue(Climbs.climb(player, mech) == Links.Result.CLIMBED, "it did not climb into the Mech");
+            BodyHost drone = onlyShell(helper, player);
+            IssuedParts.issueStarter(player);
+            drone.setOldPosAndRot();
+            helper.assertTrue(Climbs.climb(player, drone) == Links.Result.CLIMBED, "it did not climb back into the Drone");
+            BodyData body = Bodies.data(player);
+            List<ItemStack> fitted = new java.util.ArrayList<>(body.modules().values());
+            fitted.addAll(body.sections().values());
+            fitted.removeIf(stack -> !IssuedParts.issued(stack));
+            helper.assertTrue(!fitted.isEmpty() && fitted.stream().allMatch(stack -> IssuedParts.fits(player, stack)), "a part of the Drone's own fits it no more: " + fitted);
+            ItemStack stashed = player.getInventory().getItem(4);
+            helper.assertTrue(stashed.is(ModItems.CORE_MK3.get()) && !IssuedParts.fits(player, stashed), "a part stashed before the death fits after it: " + stashed);
+            tidy(player);
+            helper.succeed();
+        });
+    }
+
+    private static final BlockPos DEPLOYER = new BlockPos(1_699_000, 300, 6_000);
+
+    /** A wreck used by a machine's fake player, as Create's Deployer does: it takes the items, and the dust waits in the wreck for a player. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMachineSalvagingAWreckLeavesItsDust(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, DEPLOYER, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, DEPLOYER.getX() + 0.5, DEPLOYER.getY(), DEPLOYER.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            player.setData(ModAttachments.DUST, DustData.EMPTY);
+            BodyHost wreck = shell(player, new Vec3(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            wreck.setRole(HostRole.WRECK);
+            wreck.setItems(carrying(player, new ItemStack(Items.GOLD_INGOT, 3), 0));
+            DustData waits = DustData.of(40f, 5f, 0f, 0f);
+            LeftDust.set(wreck, waits);
+            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(player.serverLevel(),
+                    new com.mojang.authlib.GameProfile(new UUID(0x7E57L, 0xDE91L), "vr_deployer"));
+            fake.setData(ModAttachments.DUST, DustData.EMPTY);
+            wreck.interact(fake, InteractionHand.MAIN_HAND);
+            wreck.interact(fake, InteractionHand.MAIN_HAND);
+            int gold = fake.getInventory().countItem(Items.GOLD_INGOT);
+            fake.getInventory().clearContent();
+            helper.assertTrue(gold == 3 && !wreck.isRemoved() && LeftDust.in(wreck).equals(waits) && fake.getData(ModAttachments.DUST).total() == 0f,
+                    "the machine took " + gold + " gold and " + fake.getData(ModAttachments.DUST) + ", the wreck is gone " + wreck.isRemoved() + " and holds " + LeftDust.in(wreck));
+            wreck.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(wreck.isRemoved() && player.getData(ModAttachments.DUST).equals(waits), "the player's salvage left the dust: " + player.getData(ModAttachments.DUST));
+            tidy(player);
+            helper.succeed();
         });
     }
 

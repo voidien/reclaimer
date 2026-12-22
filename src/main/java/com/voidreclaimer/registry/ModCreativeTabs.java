@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HUD_LINK_MK2.get());
                 output.accept(ModItems.THRUSTER_MK1.get());
                 output.accept(ModItems.ION_DRIVE.get());
+                output.accept(ModItems.LIGHT_ION_DRIVE.get());
                 output.accept(ModItems.RCS_JETS.get());
                 output.accept(ModItems.THRUSTER_MK2.get());
                 output.accept(ModItems.STORAGE_MK1.get());
@@ -131,6 +132,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HEATER.get());
                 output.accept(ModItems.FABRICATOR.get());
                 output.accept(ModItems.STORAGE_LINK_CABLE.get());
+                output.accept(ModItems.STORAGE_LABEL.get());
                 output.accept(ModItems.DUST_TANK.get());
                 output.accept(ModItems.BLUEPRINT_PRINTER.get());
                 output.accept(ModItems.CARGO_RAILGUN.get());
@@ -219,7 +221,6 @@ public final class ModCreativeTabs {
                 for (var fluid : ModFluids.ALL) {
                     output.accept(fluid.bucket().get());
                 }
-                output.accept(ModItems.TEST_STARSHIP.get());
             })
             .build());
 

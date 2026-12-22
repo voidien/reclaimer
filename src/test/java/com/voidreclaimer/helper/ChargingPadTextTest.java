@@ -34,4 +34,16 @@ class ChargingPadTextTest {
         assertArrayEquals(new Object[] {1, 16L}, drones(1).getArgs());
         assertArrayEquals(new Object[] {2, 16L}, drones(2).getArgs());
     }
+
+    private static String body(int bodies, boolean bodyShort) {
+        return ChargingPadBlockEntity.bodyLine(bodies, bodyShort).map(line -> ((TranslatableContents) line.getContents()).getKey()).orElse("");
+    }
+
+    @Test
+    void aBodyOnThePadIsChargedOrShortOfPowerAndAnEmptyPadSaysNeither() {
+        assertEquals("", body(0, false));
+        assertEquals("goggles.void_reclaimer.charging_pad.body", body(1, false));
+        assertEquals("goggles.void_reclaimer.charging_pad.body_short", body(0, true));
+        assertEquals("goggles.void_reclaimer.charging_pad.body", body(1, true), "the last of the power went to the first of two bodies");
+    }
 }

@@ -3,10 +3,10 @@ package com.voidreclaimer.gametest.held;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.HeldStatePayload;
 import com.voidreclaimer.space.hold.FrameLook;
@@ -173,7 +173,7 @@ public final class ReheldCrewLookGameTests {
     }
 
     /**
-     * A big body parked by its boxes (a switched-off Frigate on a deck's field), held again before the turn: its mouse turns its look as
+     * A big body parked by its boxes (a switched-off freighter on a deck's field), held again before the turn: its mouse turns its look as
      * any held player's ({@code Holds.turnLook}), so the crossing's word gives it its look too, and it ends looking where it looked in the
      * ship's frame (the reviewer of reheld-crew-look: refused before, it ended off by the hull's turn).
      */
@@ -188,7 +188,7 @@ public final class ReheldCrewLookGameTests {
             helper.runAfterDelay(5, () -> {
                 Vec3 at = deck.world(deck.local(-6.0, 1.0, -6.0));
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
-                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
+                Bodies.store(player, TestBodies.of(helper, TestBodies.FREIGHTER, true));
                 com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
                         new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
                 Holds.decide(player);
@@ -221,7 +221,7 @@ public final class ReheldCrewLookGameTests {
                         Hold held = Holds.of(player);
                         boolean big = held != null && held.big();
                         wrong = hull < 30.0 || off > 0.5 || told.size() != 1 || !big;
-                        report = String.format(Locale.ROOT, "the hull turned %.1f°; the parked Frigate (still parked %b) looks %.2f° off where it"
+                        report = String.format(Locale.ROOT, "the hull turned %.1f°; the parked freighter (still parked %b) looks %.2f° off where it"
                                 + " looked in the ship's frame, told %d words with the turn's start", hull, big, off, told.size());
                     } finally {
                         Holds.release(player);
