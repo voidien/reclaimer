@@ -306,7 +306,9 @@ public final class JumpChainGameTests {
         Config.JUMP_SPOOL_TICKS.set(SPOOL);
         ServerLevel space = JumpGoGameTests.space(helper);
         BlockPos far = SPEEDY.offset(0, 0, WAY);
-        TestAreas.inEntityTickingArea(helper, space, SPEEDY, 4, () -> TestAreas.inEntityTickingArea(helper, space, far, 4, () -> {
+        // Three blocks a tick: the chunks along its way are kept too.
+        BlockPos on = SPEEDY.offset(0, 0, 48);
+        TestAreas.inEntityTickingArea(helper, space, SPEEDY, 3, () -> TestAreas.inEntityTickingArea(helper, space, on, 3, () -> TestAreas.inEntityTickingArea(helper, space, far, 3, () -> {
             JumpGoGameTests.clear(space, far, 24);
             HeldDecks.Deck deck = roped(helper, space, SPEEDY);
             helper.runAfterDelay(10, () -> {
@@ -351,7 +353,7 @@ public final class JumpChainGameTests {
                     });
                 });
             });
-        }));
+        })));
     }
 
     private static boolean tied(ServerLevel space, ServerSubLevel ship) {
