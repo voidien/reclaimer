@@ -3,4 +3,5 @@
 - The points are kept from the place the body was drawn at, so they hold from any camera. A body out of view, or one that has just started to thrust, still puffs from its middle for want of points.
 - Client only: nothing new is sent or saved.
 - Removes the known issue `remote-thrust`.
+- Client look: two test clients, one watching the other fly up and forward (2026-12-21). A Drone's puffs leave in two columns under its rotors, a Mech's from its legs and its back.
 - Test: `BoneProbeTest.anotherPlayersPointsAreFromWhereItIsDrawnAndGoWithItsThrust`.
