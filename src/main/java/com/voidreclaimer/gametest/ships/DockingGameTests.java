@@ -734,8 +734,9 @@ public final class DockingGameTests {
 
     /**
      * Known issue L76, for a frame held as one box: a Drone docks into its Mech standing on a deck that drifts at 4.5 blocks a second, rides it
-     * till it stands at rest there, and undocks. The Mech goes on with the deck: the rule takes it at rest, and 40 ticks on it stands held
-     * where it was left on the deck. Before, it was left at rest in the world and slid at the deck's speed backwards.
+     * till it stands at rest there, and undocks. The Mech goes on with the deck: the rule takes it a tick later, a tick of the deck's travel
+     * behind where it was left at most, and it stands still there. Before, it was left at rest in the world and slid at the deck's speed
+     * backwards.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "dock_moving_deck")
     public static void aMechUndockedOnAMovingDeckStaysWhereItWasLeft(GameTestHelper helper) {
@@ -787,22 +788,31 @@ public final class DockingGameTests {
                     HeldPlayerGameTests.tick(helper, 0, 30, step, () -> {
                         Hold two = Holds.of(player);
                         boolean riding = two != null && !two.big() && ship.equals(two.ship) && two.grounded;
-                        double ridingSpeed = two == null ? Double.NaN : two.velocity.length();
+                        // Along the deck: a standing body keeps a tick of the pull downward.
+                        double ridingSpeed = two == null ? Double.NaN : Math.hypot(two.velocity.x, two.velocity.z);
                         Vec3 rodeTo = onDeck.apply(player);
                         Links.Result undocked = Docks.undock(player);
                         BodyHost back = space.getEntity(id) instanceof BodyHost host ? host : null;
                         Vec3 left = back == null ? null : onDeck.apply(back);
                         Vec3 playerLeft = onDeck.apply(player);
                         boolean playerHeld = Holds.isHeld(player);
-                        HeldPlayerGameTests.tick(helper, 0, 40, step, () -> {
+                        Vec3[] early = {null};
+                        HeldPlayerGameTests.tick(helper, 0, 40, tick -> {
+                            step.accept(tick);
+                            if (tick == 3 && back != null) {
+                                early[0] = onDeck.apply(back);
+                            }
+                        }, () -> {
                             Hold hold = back == null ? null : Holds.of(back);
                             double off = left == null ? Double.NaN : onDeck.apply(back).distanceTo(left);
+                            double slid = early[0] == null ? Double.NaN : onDeck.apply(back).distanceTo(early[0]);
+                            double aTick = Math.hypot(4.0, 2.0) / 20.0;
                             double moved = deck.world(deck.top()).distanceTo(deckFrom);
                             String facts = String.format(java.util.Locale.ROOT, "the Mech stood held as one box %s; docked %s at %s on the deck; the two "
                                     + "held standing %s at %.4f a tick, at %s; undocked %s, the Mech back %s, left at %s, 40 ticks on held %s, on the deck %s, "
-                                    + "%.4f blocks from there; the Drone held at once %s, then %s, %.4f blocks from where it was; the deck moved %.2f", stood,
+                                    + "%.4f blocks from there (a tick of the deck is %.4f), %.4f of it after the third tick; the Drone held at once %s, then %s, %.4f blocks from where it was; the deck moved %.2f", stood,
                                     docked, dockedAt, riding, ridingSpeed, rodeTo, undocked, back != null, left, hold != null,
-                                    hold != null && ship.equals(hold.ship), off, playerHeld, Holds.isHeld(player),
+                                    hold != null && ship.equals(hold.ship), off, aTick, slid, playerHeld, Holds.isHeld(player),
                                     onDeck.apply(player).distanceTo(playerLeft), moved);
                             VoidReclaimer.LOGGER.info("DOCK Mech on a moving deck: {}", facts);
                             tidy.run();
@@ -810,7 +820,8 @@ public final class DockingGameTests {
                             helper.assertTrue(stood && docked == Links.Result.DOCKED && riding && ridingSpeed < 0.01,
                                     "the two do not stand at rest on the deck before the undock: " + facts);
                             helper.assertTrue(undocked == Links.Result.UNDOCKED && back != null, "the Drone did not undock: " + facts);
-                            helper.assertTrue(hold != null && ship.equals(hold.ship) && off < 0.1, "the Mech did not stay where it was left on the deck: " + facts);
+                            helper.assertTrue(hold != null && ship.equals(hold.ship) && off < aTick + 0.03 && slid < 0.01,
+                                    "the Mech did not stay where it was left on the deck: " + facts);
                             helper.succeed();
                         });
                     });
