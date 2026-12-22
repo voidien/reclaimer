@@ -266,8 +266,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
         simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
         simpleBlockItem(ModBlocks.SWARM_DISH.get(), dish);
-        // A glass dome over a planted bed (placeholder faces, docs/art/ASSETS.md).
-        var greenhouse = models().cubeBottomTop("greenhouse", modLoc("block/greenhouse_side"), modLoc("block/greenhouse_bottom"), modLoc("block/greenhouse_top"));
+        // A glass dome over a planted bed; the model names its own translucent render type.
+        var greenhouse = models().getExistingFile(modLoc("block/greenhouse"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);
         simpleBlockItem(ModBlocks.GREENHOUSE.get(), greenhouse);
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));

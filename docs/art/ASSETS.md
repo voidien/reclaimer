@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 185 | 157 | 0 | 2 | 8 | 0 | 18 |
+| Blocks | 184 | 154 | 0 | 2 | 8 | 0 | 20 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (185)
+### Blocks (184)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -459,9 +459,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | swarm_dish_top | `block/swarm_dish_top.png` | 16x16 | no | placeholder | top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light |  |
 | swarm_dish_side | `block/swarm_dish_side.png` | 16x16 | no | placeholder | thin steel dish mount, half a block high, with a faint gold seam |  |
 | swarm_dish_bottom | `block/swarm_dish_bottom.png` | 16x16 | no | placeholder | underside of a swarm dish: plain steel plate with a ring of bolts |  |
-| greenhouse_top | `block/greenhouse_top.png` | 16x16 | no | placeholder | top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it |  |
-| greenhouse_side | `block/greenhouse_side.png` | 16x16 | no | placeholder | side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil |  |
-| greenhouse_bottom | `block/greenhouse_bottom.png` | 16x16 | no | placeholder | underside of a greenhouse: plain grey steel plate with a round blue water inlet |  |
 | steam_turbine_side | `block/steam_turbine_side.png` | 16x16 | no | placeholder | copper boiler casing with rivets and a small pressure gauge |  |
 | steam_turbine_end | `block/steam_turbine_end.png` | 16x16 | no | placeholder | turbine face: a copper vent ring round the shaft, a faint orange glow |  |
 | solar_tracker_mk2_end | `block/solar_tracker_mk2_end.png` | 16x16 | no | placeholder | top of a stronger solar tracker: a gold-framed high-output sail of fine cells | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
@@ -472,6 +469,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate. Whole, for the baked model | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| greenhouse | `block/greenhouse.png` | 64x64 | no | made in code (model kit) | a greenhouse: an andesite tray on brass feet with a copper water pipe round it, rows of plain green plants in dark soil, a faceted glass dome on brass ribs, a vent cap. Static, translucent | Change the spec in tools/art/models/specs/block, not the picture. |
+| greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front. Static | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector_particle | `block/holo_projector_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of holo_projector | Change the spec in tools/art/models/specs/block, not the picture. |
 | ion_thruster | `block/ion_thruster.png` | 64x64 | no | made in code (model kit) | an ion thruster: an iron drum in three copper coils, four brass clamps down the sides, a flat grid over a cyan disc, a cathode arm beside the mouth. Static | Change the spec in tools/art/models/specs/block, not the picture. |
