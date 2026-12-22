@@ -349,24 +349,17 @@ public final class StorageLinks {
      * Puts back what was just taken out of the storage touching {@code pos} and could not be used. In the order {@link #put} goes by, and
      * then any container with room, whatever the labels say: only a storage with no room at all gives some of it back. What is left of an
      * undone take is dropped, so an undo always comes here and never to {@link #put}, which refuses an item the labels have no place for.
+     * What is left of each stack, if anything, goes to {@code rest}, and as in {@link #put} before anyone is told.
      */
-    public static ItemStack putBack(Level level, BlockPos pos, ItemStack stack) {
-        List<ItemStack> left = putBack(level, pos, List.of(stack));
-        return left.isEmpty() ? ItemStack.EMPTY : left.get(0);
-    }
-
-    /** {@link #putBack(Level, BlockPos, ItemStack)} of several stacks, with one look at the storage. What is left of them, no empty stack among it. */
-    static List<ItemStack> putBack(Level level, BlockPos pos, List<ItemStack> stacks) {
-        List<ItemStack> left = new ArrayList<>();
+    public static void putBack(Level level, BlockPos pos, List<ItemStack> stacks, Consumer<ItemStack> rest) {
         StoragePut storage = new StoragePut(level, pos);
         for (ItemStack stack : stacks) {
-            ItemStack rest = storage.insertBack(stack);
-            if (!rest.isEmpty()) {
-                left.add(rest);
+            ItemStack left = storage.insertBack(stack);
+            if (!left.isEmpty()) {
+                rest.accept(left);
             }
         }
         storage.tell();
-        return left;
     }
 
     /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */

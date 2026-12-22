@@ -6,6 +6,7 @@ import com.voidreclaimer.api.event.StorageSortedEvent.Rule;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,14 +28,14 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * container holds is read at most once a look, and what the look puts in is counted with it, so make one for a job done now and let it go.
  *
  * <p>At a station with a vessel docked, the containers on the asking block's own side of the clamp are gone through first, in every step,
- * and the others only for what is left: a visitor does not fly off with the station's goods because its hold had some already. Only a label
- * on the own side steers the own side: a visitor's changes where the station's goods go in the visitor's hold, and nothing at home.
+ * and the others only for what is left: a visitor does not fly off with the station's goods because its hold had some already. A label on
+ * the own side steers every side; a visitor's steers that visitor's hold alone, not the own side and not another visitor's.
  *
  * <p>Call {@link #tell} once what was put in, and what is left over, is where it belongs.
  */
 final class StoragePut {
-    /** A container and what its labels say. */
-    private record Shelf(StoredContainer container, StorageLabels labels) {}
+    /** A container, what its labels say, and whether a label steers its side: the order for a side with labels, or for one without. */
+    private record Shelf(StoredContainer container, StorageLabels labels, boolean steered) {}
 
     /** One step of the order: the rule it is told by, and which containers it goes to. */
     private record Step(Rule rule, Predicate<Shelf> takes) {}
@@ -46,9 +47,6 @@ final class StoragePut {
     private final boolean sorts = Config.FABRICATOR_SORT_STORAGE.get();
     private final List<Shelf> own = new ArrayList<>();
     private final List<Shelf> acrossClamp = new ArrayList<>();
-    /** Whether a label steers the own side, and the other side: a label at home steers both. */
-    private final boolean ownSteered;
-    private final boolean acrossSteered;
     /** The items each container looked into holds, by its place. */
     private final Map<BlockPos, Set<Item>> held = new HashMap<>();
     private final List<StorageSortedEvent> sorted = new ArrayList<>();
@@ -57,13 +55,25 @@ final class StoragePut {
         this.level = level;
         this.pos = pos;
         List<Set<BlockPos>> docked = StorageLinks.dockedAt(level, pos);
+        List<Boolean> home = side(docked, pos);
+        Map<StoredContainer, StorageLabels> found = new LinkedHashMap<>();
+        Set<List<Boolean>> labelled = new HashSet<>();
         for (StoredContainer container : StorageLinks.containers(level, pos)) {
             StorageLabels labels = sorts ? StorageLabels.of(level, container) : StorageLabels.NONE;
-            boolean across = docked.stream().anyMatch(vessel -> vessel.contains(container.at()) != vessel.contains(pos));
-            (across ? acrossClamp : own).add(new Shelf(container, labels));
+            found.put(container, labels);
+            if (labels.any()) {
+                labelled.add(side(docked, container.at()));
+            }
         }
-        ownSteered = own.stream().anyMatch(shelf -> shelf.labels().any());
-        acrossSteered = ownSteered || acrossClamp.stream().anyMatch(shelf -> shelf.labels().any());
+        found.forEach((container, labels) -> {
+            List<Boolean> side = side(docked, container.at());
+            (side.equals(home) ? own : acrossClamp).add(new Shelf(container, labels, labelled.contains(home) || labelled.contains(side)));
+        });
+    }
+
+    /** Which of the docked vessels {@code at} is aboard: two places with the same answer are on one side of every clamp. */
+    private static List<Boolean> side(List<Set<BlockPos>> docked, BlockPos at) {
+        return docked.stream().map(vessel -> vessel.contains(at)).toList();
     }
 
     /** Whether the block reaches no container at all. */
@@ -76,26 +86,27 @@ final class StoragePut {
      * empty when it all went in. The stack given is not changed.
      */
     ItemStack insert(ItemStack stack, boolean simulate) {
-        ItemStack left = place(own, steps(ownSteered, stack), stack.copy(), simulate);
-        return place(acrossClamp, steps(acrossSteered, stack), left, simulate);
+        List<Step> steps = steps(stack);
+        return place(acrossClamp, steps, place(own, steps, stack.copy(), simulate), simulate);
     }
 
-    /** {@link #insert}, and then into any container with room: for items that came out of the storage, which must not be refused by it. */
+    /**
+     * {@link #insert}, but any container with room takes what the order has no place for: for items that came out of the storage, which must
+     * not be refused by it. The own side is gone through to its last free slot before the other side is asked for anything.
+     */
     ItemStack insertBack(ItemStack stack) {
-        ItemStack left = insert(stack, false);
-        return place(acrossClamp, ANY, place(own, ANY, left, false), false);
+        List<Step> steps = steps(stack);
+        ItemStack left = place(own, ANY, place(own, steps, stack.copy(), false), false);
+        return place(acrossClamp, ANY, place(acrossClamp, steps, left, false), false);
     }
 
-    private List<Step> steps(boolean steered, ItemStack stack) {
+    private List<Step> steps(ItemStack stack) {
         if (!sorts) {
             return ANY;
         }
-        Step holds = new Step(Rule.HOLDS, shelf -> held(shelf).contains(stack.getItem()));
-        if (!steered) {
-            return List.of(holds, ANY.get(0));
-        }
-        return List.of(new Step(Rule.LABEL, shelf -> shelf.labels().match(stack)), holds, new Step(Rule.OVERFLOW, shelf -> shelf.labels().takeOver(stack)),
-                new Step(Rule.EMPTY, shelf -> !shelf.labels().any() && held(shelf).isEmpty()));
+        return List.of(new Step(Rule.LABEL, shelf -> shelf.labels().match(stack)), new Step(Rule.HOLDS, shelf -> held(shelf).contains(stack.getItem())),
+                new Step(Rule.OVERFLOW, shelf -> shelf.labels().takeOver(stack)),
+                new Step(Rule.EMPTY, shelf -> shelf.steered() && !shelf.labels().any() && held(shelf).isEmpty()), new Step(Rule.ANY, shelf -> !shelf.steered()));
     }
 
     private ItemStack place(List<Shelf> shelves, List<Step> steps, ItemStack stack, boolean simulate) {

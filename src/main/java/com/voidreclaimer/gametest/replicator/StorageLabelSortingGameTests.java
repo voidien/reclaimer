@@ -116,6 +116,12 @@ public final class StorageLabelSortingGameTests {
         return StorageLinks.put(level, pos, new ItemStack(item, count)).getCount();
     }
 
+    private static int leftBack(ServerLevel level, BlockPos pos, ItemStack stack) {
+        int[] left = {0};
+        StorageLinks.putBack(level, pos, List.of(stack), rest -> left[0] += rest.getCount());
+        return left[0];
+    }
+
     private static void clear(ServerLevel level, BlockPos pos) {
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) {
             if (level.getBlockEntity(at) instanceof net.minecraft.world.Clearable holder) {
@@ -212,7 +218,7 @@ public final class StorageLabelSortingGameTests {
                     "OVERFLOW 61 0, 1, 0", "OVERFLOW 3 0, 1, 0", "EMPTY 7 0, -1, 0")), "iron went " + told);
             helper.assertTrue(held(empty, Items.IRON_INGOT) == 7, "the barrel holds " + held(empty, Items.IRON_INGOT) + " iron, want 7");
             helper.assertTrue(left(level, pos, Items.DIAMOND, 5) == 5 && told(pos).isEmpty(), "a diamond had a place");
-            helper.assertTrue(StorageLinks.putBack(level, pos, new ItemStack(Items.DIAMOND, 5)).isEmpty() && held(empty, Items.DIAMOND) == 5, "diamonds given back were refused");
+            helper.assertTrue(leftBack(level, pos, new ItemStack(Items.DIAMOND, 5)) == 0 && held(empty, Items.DIAMOND) == 5, "diamonds given back were refused");
             told = told(pos);
             helper.assertTrue(told.equals(List.of("ANY 5 0, -1, 0")), "diamonds given back went " + told);
             clear(level, pos);
@@ -400,6 +406,8 @@ public final class StorageLabelSortingGameTests {
         private Item item = Items.IRON_INGOT;
         private boolean overflow;
         private boolean blank;
+        /** What it throws in, by its method's name. */
+        private String broken = "";
 
         private BellLabel(BlockPos pos, BlockState state) {
             super(pos, state);
@@ -407,21 +415,33 @@ public final class StorageLabelSortingGameTests {
 
         @Override
         public Direction labelledSide() {
+            fail("labelledSide");
             return Direction.UP;
+        }
+
+        private void fail(String method) {
+            if (broken.equals(method)) {
+                throw new IllegalStateException("a broken label");
+            }
         }
 
         @Override
         public boolean isBlank() {
+            fail("isBlank");
             return blank;
         }
 
         @Override
         public boolean matches(ItemStack stack) {
-            return stack.is(item);
+            fail("matches");
+            boolean matches = stack.is(item);
+            stack.setCount(1); // it is given a copy
+            return matches;
         }
 
         @Override
         public boolean overflow() {
+            fail("overflow");
             return overflow;
         }
     }
@@ -447,9 +467,70 @@ public final class StorageLabelSortingGameTests {
             bell.blank = true;
             int blank = left(level, pos, Items.DIAMOND, 1);
             List<String> told = told(pos);
+            ItemStack offered = new ItemStack(Items.DIAMOND, 3);
+            StorageLinks.put(level, pos, offered);
+            helper.assertTrue(offered.getCount() == 3, "a label changed the stack that was put away: " + offered);
             clear(level, pos);
             helper.assertTrue(iron == 0 && gold == 3 && over == 0 && blank == 0 && told.equals(List.of("LABEL 3 1, 0, 0", "OVERFLOW 2 1, 0, 0", "ANY 1 0, 0, -1")),
                     "a bell for iron left " + iron + " iron and " + gold + " gold (want 0 and 3), as an overflow for gold " + over + ", blank " + blank + " diamonds; told " + told);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An addon's label that throws matches nothing and stops no put: every item is in one place after, whichever method failed, and one it
+     * holds already still goes in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsLabelThatThrowsMatchesNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_701_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            fabricator(level, pos);
+            Container barrel = put(level, pos.north(), Blocks.BARREL, new ItemStack(Items.STICK));
+            Container chest = put(level, pos.east(), Blocks.CHEST, new ItemStack(Items.STONE));
+            label(level, pos.north().above(), Direction.UP, new ItemStack(Items.DIAMOND), false);
+            BlockPos at = pos.east().below();
+            level.setBlock(at, Blocks.BELL.defaultBlockState(), 2);
+            BellLabel bell = new BellLabel(at, level.getBlockState(at));
+            level.setBlockEntity(bell);
+            for (String method : List.of("labelledSide", "matches", "overflow")) {
+                bell.broken = method;
+                int iron = left(level, pos, Items.IRON_INGOT, 3), diamonds = left(level, pos, Items.DIAMOND, 3), stones = left(level, pos, Items.STONE, 3);
+                helper.assertTrue(iron == 3 && held(chest, Items.IRON_INGOT) + held(barrel, Items.IRON_INGOT) == 0 && diamonds == 0 && held(barrel, Items.DIAMOND) == 3 && stones == 0
+                        && held(chest, Items.STONE) == 4, "with " + method + " throwing: left " + iron + " of 3 iron, " + diamonds + " diamonds and " + stones + " stones, the chest holds "
+                        + held(chest, Items.IRON_INGOT) + " iron and " + held(chest, Items.STONE) + " stones (want 0 and 4)");
+                barrel.clearContent();
+                barrel.setItem(0, new ItemStack(Items.STICK));
+                chest.clearContent();
+                chest.setItem(0, new ItemStack(Items.STONE));
+            }
+            bell.broken = "isBlank"; // what it is for can still be asked
+            int iron = left(level, pos, Items.IRON_INGOT, 3);
+            helper.assertTrue(iron == 0 && held(chest, Items.IRON_INGOT) == 3, "with isBlank throwing: left " + iron + " of 3 iron, the chest holds " + held(chest, Items.IRON_INGOT));
+            clear(level, pos);
+            helper.succeed();
+        });
+    }
+
+    /** What is left of a put, and of an undo, is where it belongs before a listener hears of what went in. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListenerIsToldOnceTheRestIsPlaced(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_702_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            fabricator(level, pos);
+            oneSlot(level, pos.north(), new ItemStack(Items.IRON_INGOT, 60));
+            TestEventListeners.WATCH_SORTED.add(pos);
+            List<String> order = new java.util.ArrayList<>();
+            StorageLinks.put(level, pos, new ItemStack(Items.IRON_INGOT, 5), rest -> order.add("rest " + rest.getCount() + ", told " + told(pos).size()));
+            order.add("told " + told(pos).size());
+            oneSlot(level, pos.north(), new ItemStack(Items.IRON_INGOT, 60));
+            StorageLinks.putBack(level, pos, List.of(new ItemStack(Items.IRON_INGOT, 6), new ItemStack(Items.IRON_INGOT, 7)),
+                    rest -> order.add("rest " + rest.getCount() + ", told " + told(pos).size()));
+            order.add("told " + told(pos).size());
+            clear(level, pos);
+            helper.assertTrue(order.equals(List.of("rest 1, told 0", "told 1", "rest 2, told 0", "rest 7, told 0", "told 1")), "the order was " + order);
             helper.succeed();
         });
     }
