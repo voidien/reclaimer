@@ -2,6 +2,7 @@ package com.voidreclaimer.datagen;
 
 import com.simibubi.create.AllItems;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.PackSchematics;
 import com.voidreclaimer.blueprint.SetPackSchematic;
 import com.voidreclaimer.replicator.Milestones;
 import java.util.List;
@@ -27,11 +28,11 @@ public record ModRewardLootProvider(HolderLookup.Provider registries) implements
         // The first ship (first-ship-gift): a Create schematic, so the player still makes every block of it.
         output.accept(Milestones.STARSHIP_REWARD, LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(AllItems.SCHEMATIC.get())
                 .apply(SetNameFunction.setName(Component.translatable("schematic.void_reclaimer.first_ship"), SetNameFunction.Target.ITEM_NAME))
-                .apply(SetLoreFunction.setLore().setMode(ListOperation.ReplaceAll.INSTANCE).addLine(line("what")).addLine(line("place")).addLine(line("print")))
+                .apply(SetLoreFunction.setLore().setMode(ListOperation.ReplaceAll.INSTANCE).addLine(line("what")).addLine(line("place", Component.translatable(PackSchematics.AIM_KEY))).addLine(line("print")))
                 .apply(SetPackSchematic.of(VoidReclaimer.id("first_ship"))))));
     }
 
-    private static MutableComponent line(String key) {
-        return Component.translatable("schematic.void_reclaimer.first_ship." + key).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false));
+    private static MutableComponent line(String key, Object... args) {
+        return Component.translatable("schematic.void_reclaimer.first_ship." + key, args).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false));
     }
 }

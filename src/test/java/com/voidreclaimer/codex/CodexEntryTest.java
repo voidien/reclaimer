@@ -296,7 +296,7 @@ class CodexEntryTest {
         int at = 0;
         for (String step : List.of("\n1. The hull", "\n2. A Helm", "\n3. Thrusters", "\n4. A Reaction Wheel Gyroscope", "\n5. Power", "Solar Panel",
                 "Hull Battery", "Wired Hull Plates", "\n6. The joining", "Station Anchor", "hold off", "Physics Assembler", "Super Glue", "\nThen I sit at the Helm",
-                "\nStarship also gives me", "First Ship", "still make every block", "Ctrl", "Blueprint Printer", "chest of the blocks touching it", "Nanite Swarm", "Station Anchor")) {
+                "\nStarship also gives me", "First Vessel", "still make every block", "with %s held", "Blueprint Printer", "chest of the blocks touching it", "Nanite Swarm", "Station Anchor")) {
             int next = text.indexOf(step, at);
             assertTrue(next >= 0, "the page has no \"" + step + "\" after character " + at + ": " + text);
             at = next;

@@ -28,6 +28,9 @@ public final class PackSchematics {
 
     private PackSchematics() {}
 
+    /** The key Create aims a schematic in open space with, by the game's own name for it. No mapping holds it, so a player can't change it. */
+    public static final String AIM_KEY = "key.keyboard.left.control";
+
     /** The owner a schematic of the structure {@code id} names. */
     public static String owner(ResourceLocation id) {
         return OWNER + id.getNamespace();

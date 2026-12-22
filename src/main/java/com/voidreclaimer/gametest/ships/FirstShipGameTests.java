@@ -158,6 +158,7 @@ public final class FirstShipGameTests {
             helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && check.blocks() == BLOCKS + 1,
                     "assembly said " + result + " with " + check.blocks() + " blocks, wanted " + (BLOCKS + 1) + " with the Helm's top");
             AeronauticsGameTests.whenAboardTicks(helper, space, pos, 200, () -> whenLit(helper, space, pos, 0, dark -> {
+                String before = lights(space, pos);
                 HelmBlockEntity helm = AeronauticsGameTests.helmOf(helper, space, pos);
                 ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos,
                         PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
@@ -165,7 +166,7 @@ public final class FirstShipGameTests {
                 helper.runAfterDelay(80, () -> {
                     Vec flown = Vec.of(space, pos);
                     HelmBlockEntity.Readout seen = helm.readout();
-                    String lights = lights(space, pos) + " after " + (200 + dark) + " ticks in the sun";
+                    String lights = lights(space, pos) + ", and " + before + " after " + (200 + dark) + " ticks in the sun";
                     boolean shaded = Ships.hullOverhead(space, player.getEyePosition(), player);
                     player.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
                     helper.runAfterDelay(160, () -> {
@@ -321,18 +322,23 @@ public final class FirstShipGameTests {
         int lit = 0;
         int red = 0;
         int green = 0;
+        var dark = new java.util.ArrayList<String>();
         List<BlockPos> blocks = StationAssembly.blocksOf(level, AeronauticsGameTests.shipNamed(level, pos));
         int helm = blocks.stream().filter(at -> level.getBlockState(at).is(ModBlocks.HELM.get())).findFirst().orElseThrow().getX();
+        BlockPos anchor = blocks.stream().filter(at -> level.getBlockState(at).is(ModBlocks.STATION_ANCHOR.get())).findFirst().orElseThrow().subtract(ANCHOR);
         for (BlockPos at : blocks) {
             var state = level.getBlockState(at);
             if (state.getBlock() instanceof ShipLightBlock) {
                 all++;
                 lit += state.getValue(ShipLightBlock.LIT) ? 1 : 0;
+                if (!state.getValue(ShipLightBlock.LIT) && level.getBlockEntity(at) instanceof com.voidreclaimer.hull.ShipLightBlockEntity light) {
+                    dark.add(at.subtract(anchor).toShortString() + " holding " + light.storedEnergy());
+                }
                 red += state.getValue(ShipLightBlock.COLOR) == DyeColor.RED && at.getX() < helm ? 1 : 0;
                 green += state.getValue(ShipLightBlock.COLOR) == DyeColor.LIME && at.getX() > helm ? 1 : 0;
             }
         }
-        return lit + " of " + all + " lit, " + red + " red, " + green + " lime";
+        return lit + " of " + all + " lit, " + red + " red, " + green + " lime" + (dark.isEmpty() ? "" : ", dark: " + dark);
     }
 
     /** Where this test's ship is. */

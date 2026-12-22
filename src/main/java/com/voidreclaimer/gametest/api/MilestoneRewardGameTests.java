@@ -5,8 +5,10 @@ import com.simibubi.create.AllItems;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.blueprint.BlueprintFiles;
 import com.voidreclaimer.blueprint.PackSchematics;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.network.BlueprintFilePayload;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorData;
@@ -138,7 +140,32 @@ public final class MilestoneRewardGameTests {
             helper.assertTrue(VoidReclaimer.id("first_ship").equals(PackSchematics.structure(ship)), "it is of " + PackSchematics.structure(ship));
             helper.assertTrue(Boolean.FALSE.equals(ship.get(AllDataComponents.SCHEMATIC_DEPLOYED)), "it is placed already");
             helper.assertTrue(new Vec3i(11, 4, 10).equals(ship.get(AllDataComponents.SCHEMATIC_BOUNDS)), "its size is " + ship.get(AllDataComponents.SCHEMATIC_BOUNDS));
-            helper.assertTrue(ship.getHoverName().getString().equals("First Ship"), "it is named " + ship.getHoverName().getString());
+            helper.assertTrue(ship.getHoverName().getString().equals("First Vessel"), "it is named " + ship.getHoverName().getString());
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The outline a client shows comes from the server: a player who carries the schematic is sent the whole structure, one who doesn't is not. */
+    @GameTest(template = "empty")
+    public static void theFirstShipsPlanIsSentToWhoCarriesIt(GameTestHelper helper) throws java.io.IOException {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 400.5);
+        try {
+            player.getInventory().clearContent();
+            ResourceLocation ship = VoidReclaimer.id("first_ship");
+            TestPlayers.Recorder sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+            BlueprintFiles.answer(player, PackSchematics.owner(ship), PackSchematics.file(ship));
+            int without = sent.lastSent(BlueprintFilePayload.Data.class).bytes().length;
+            Replicator.grant(player, Milestones.STARSHIP);
+            BlueprintFiles.answer(player, PackSchematics.owner(ship), PackSchematics.file(ship));
+            byte[] bytes = sent.lastSent(BlueprintFilePayload.Data.class).bytes();
+            helper.assertTrue(without == 0, "a player without the schematic was sent " + without + " bytes");
+            helper.assertTrue(bytes.length > 0, "the plan was refused to a player who carries it");
+            var plan = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+            plan.load(helper.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK),
+                    net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(bytes), net.minecraft.nbt.NbtAccounter.unlimitedHeap()));
+            helper.assertTrue(new Vec3i(11, 4, 10).equals(plan.getSize()), "the plan sent is " + plan.getSize());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

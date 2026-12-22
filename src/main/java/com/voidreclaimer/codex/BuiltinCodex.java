@@ -105,7 +105,8 @@ public final class BuiltinCodex {
         // After the Mech nothing said that the way on is a rock: the Starship items are pressed, the press is andesite and iron, both are in rock.
         map.put(ROCK, entry(ROCK, MAKING, Milestones.EXPANSION, 100, "asteroid_metallic", List.of(), null, "matter_harvester"));
         // Its scene and recipe are the Station Anchor's: the one way to join a hull with nothing a player in deep space can't make.
-        map.put(FIRST_VESSEL, entry(FIRST_VESSEL, VESSELS, Milestones.STARSHIP, 105, "ion_thruster", List.of(), "station_anchor", "station_anchor"));
+        map.put(FIRST_VESSEL, entry(FIRST_VESSEL, VESSELS, Milestones.STARSHIP, 105, "ion_thruster", List.of(), "station_anchor", "station_anchor",
+                com.voidreclaimer.blueprint.PackSchematics.AIM_KEY));
         map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock", "key.void_reclaimer.toggle_parking_hold", "key.void_reclaimer.toggle_match_speed",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
@@ -138,12 +139,13 @@ public final class BuiltinCodex {
 
     /**
      * A page opening at {@code after}, its text the lang line with {@code textKeys}, in order, as the placeholders' keybind arguments
-     * (none: the default text). Item names are ours.
+     * (none: the default text); a {@code key.keyboard.} name is a key no mapping holds and stays that key. Item names are ours.
      */
     private static CodexEntry entry(ResourceKey<CodexEntry> entry, ResourceKey<CodexCategory> category, ResourceKey<Milestone> after, int order,
                                     String icon, List<String> keys, String ponder, String recipes, String... textKeys) {
         Optional<Component> text = textKeys.length == 0 ? Optional.empty() : Optional.of(Component.translatable(
-                CodexEntry.key(entry.location(), ".text"), Arrays.stream(textKeys).map(Component::keybind).toArray()));
+                CodexEntry.key(entry.location(), ".text"), Arrays.stream(textKeys)
+                        .map(name -> name.startsWith("key.keyboard.") ? Component.translatable(name) : Component.keybind(name)).toArray()));
         return new CodexEntry(Optional.of(after), order, id(icon), keys, id(ponder), id(recipes), Optional.empty(), text, Optional.of(category));
     }
 
