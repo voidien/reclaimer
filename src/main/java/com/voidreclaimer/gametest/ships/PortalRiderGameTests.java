@@ -354,7 +354,8 @@ public final class PortalRiderGameTests {
         });
     }
 
-    /** A ship that lies askew is turned to its true lie two ticks after it lands, at once: its riders go with it and feel nothing of that. */
+    /** A ship that lies askew is turned to its true lie two ticks after it lands, at once: its riders go with it and feel nothing of that.
+     * The rider here is a drone at its chest, the hull's highest block, as far above it as it works from. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "portal_riders_turned")
     public static void ridersOfAShipThatLiesAskewFeelNoCrashAsItIsTurned(GameTestHelper helper) {
         rig(helper, 1_650_000, rig -> {
@@ -367,7 +368,7 @@ public final class PortalRiderGameTests {
             helper.startSequence()
                     .thenIdle(2)
                     .thenExecute(() -> {
-                        Vec3 at = rig.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(rig.irons().above(2)));
+                        Vec3 at = rig.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(rig.irons().above()).add(0.0, 2.2, 0.0));
                         HelperDrone drone = HelperDrone.spawn(space, at, new HelperLinks(Optional.of(rig.irons()), Optional.of(rig.origin().offset(6, 1, -5))), player.getUUID());
                         ids[0] = drone.getUUID();
                         rig.push();

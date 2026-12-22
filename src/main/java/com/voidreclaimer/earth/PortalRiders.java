@@ -1,5 +1,6 @@
 package com.voidreclaimer.earth;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.GForceMeter;
@@ -88,7 +89,7 @@ final class PortalRiders {
     /**
      * Whether {@code entity} is a parked body or a Helper Drone aboard {@code ship}: held in its frame near its blocks
      * ({@link ShipPortalTravel#heldOn}, a crew member's rule), or loose, on no other ship, and within {@link Jumps#CARRY_MARGIN} of the box
-     * of its blocks in its own frame, as a jump takes it, {@link ShipPortalTravel#HELD_NEAR} for one Sable tracks to it.
+     * of its blocks in its own frame, as a jump takes it, {@link ShipPortalTravel#HELD_NEAR} for one Sable tracks to it, {@link #droneNear} for a drone.
      */
     static boolean on(Entity entity, ServerSubLevel ship) {
         if (!(entity instanceof HelperDrone) && !(entity instanceof BodyHost shell && shell.role() == HostRole.SHELL)) {
@@ -99,7 +100,13 @@ final class PortalRiders {
         }
         SubLevel tracked = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
         return Jumps.movable(entity) && (tracked == null || tracked == ship)
-                && ShipPortalTravel.offBlocks(entity, ship) <= (tracked == null ? Jumps.CARRY_MARGIN : ShipPortalTravel.HELD_NEAR);
+                && ShipPortalTravel.offBlocks(entity, ship) <= (entity instanceof HelperDrone ? droneNear()
+                        : tracked == null ? Jumps.CARRY_MARGIN : ShipPortalTravel.HELD_NEAR);
+    }
+
+    /** How far off a ship's blocks a drone is still aboard: as far as it hovers from the chest it works on, however high on the hull that stands. */
+    private static double droneNear() {
+        return Math.min(LOOK, HelperDrone.HOVER + Config.HELPER_REACH.get());
     }
 
     /** Whether {@code entity}, aboard, does not go: too big for the way down, or its record can't be moved now ({@link Crossings#may}). */
