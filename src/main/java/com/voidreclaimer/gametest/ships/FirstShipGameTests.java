@@ -4,6 +4,7 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.fabricator.FabricatingRecipe;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.Milestones;
@@ -25,6 +26,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -33,15 +35,17 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The first ship (first-ship-draft): {@code data/void_reclaimer/structure/first_ship.nbt}, a small open vessel a player at Starship could
+ * The first ship (first-ship): {@code data/void_reclaimer/structure/first_ship.nbt}, a small open vessel a player at Starship could
  * print or build. Its blocks can all be made by then, its Station Anchor joins every one of them, and it flies under its Helm on what its
- * own Solar Panels gather, with its pilot in the sun.
+ * own Solar Panels gather, with its pilot in the sun and its outside lights lit.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public final class FirstShipGameTests {
     /** How many blocks the schematic holds; the Helm's top grows with its chair and is no block to print. */
-    private static final int BLOCKS = 104;
+    private static final int BLOCKS = 112;
+    /** Its outside lights: a lamp in the nose and one over each engine, two strips a side by the nose, three along each wing tip. */
+    private static final int LIGHTS = 13;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 9);
@@ -118,7 +122,8 @@ public final class FirstShipGameTests {
 
     /**
      * Joined by its own Anchor with every store empty, it gathers charge in the sun, then flies: W takes it the way its Helm faces, it can push
-     * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Its pilot sits under open sky, so sunlight charges the body.
+     * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Every light
+     * on its hull shines, red on its left wing tip and green on its right. Its pilot sits under open sky, so sunlight charges the body.
      */
     @GameTest(template = "empty", timeoutTicks = 700)
     public static void theFirstShipFliesOnItsOwnSunlight(GameTestHelper helper) {
@@ -148,6 +153,7 @@ public final class FirstShipGameTests {
                 helper.runAfterDelay(80, () -> {
                     Vec flown = Vec.of(space, pos);
                     HelmBlockEntity.Readout seen = helm.readout();
+                    String lights = lights(space, pos);
                     boolean shaded = Ships.hullOverhead(space, player.getEyePosition(), player);
                     player.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
                     helper.runAfterDelay(160, () -> {
@@ -156,19 +162,40 @@ public final class FirstShipGameTests {
                         TestPlayers.remove(player);
                         String said = "from " + start + " to " + flown + ", " + seen.thrusters() + " thrusters, speed " + seen.speed() + ", move " + Arrays.toString(seen.move())
                                 + ", turn " + Arrays.toString(seen.turn()) + ", spin " + Arrays.toString(seen.spin()) + ", " + seen.energy() + " of " + seen.energyCapacity()
-                                + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded;
+                                + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded + ", lights " + lights;
                         com.mojang.logging.LogUtils.getLogger().info("[first ship] {}", said);
                         helper.assertTrue(start.z - flown.z > 5.0 && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
                         helper.assertTrue(Arrays.stream(seen.move()).allMatch(way -> way > 0.0), "it cannot push all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.turn()).allMatch(way -> way > 0.0), "it cannot turn all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.spin()).allMatch(way -> Math.abs(way) < 3.0), "it spins as it flies: " + said);
                         helper.assertTrue(left < 0.3, "it did not stop with the keys let go: " + said);
+                        helper.assertTrue(lights.equals(LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime"), "its lights are not all lit, red left and green right: " + said);
                         helper.assertTrue(!shaded, "its pilot sits in its hull's shade: " + said);
                         helper.succeed();
                     });
                 });
             });
         });
+    }
+
+    /** How many of its lights shine, and how many are the red of its left wing tip and the green of its right. */
+    private static String lights(ServerLevel level, BlockPos pos) {
+        int all = 0;
+        int lit = 0;
+        int red = 0;
+        int green = 0;
+        List<BlockPos> blocks = StationAssembly.blocksOf(level, AeronauticsGameTests.shipNamed(level, pos));
+        int helm = blocks.stream().filter(at -> level.getBlockState(at).is(ModBlocks.HELM.get())).findFirst().orElseThrow().getX();
+        for (BlockPos at : blocks) {
+            var state = level.getBlockState(at);
+            if (state.getBlock() instanceof ShipLightBlock) {
+                all++;
+                lit += state.getValue(ShipLightBlock.LIT) ? 1 : 0;
+                red += state.getValue(ShipLightBlock.COLOR) == DyeColor.RED && at.getX() < helm ? 1 : 0;
+                green += state.getValue(ShipLightBlock.COLOR) == DyeColor.LIME && at.getX() > helm ? 1 : 0;
+            }
+        }
+        return lit + " of " + all + " lit, " + red + " red, " + green + " lime";
     }
 
     /** Where this test's ship is. */
