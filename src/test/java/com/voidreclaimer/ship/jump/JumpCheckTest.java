@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class JumpCheckTest {
     private static final ResourceKey<Level> SPACE = ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("deep_space"));
     private static final JumpCheck.Target FAR = new JumpCheck.Target("Far", "mark", SPACE, new Vec3(0.0, 5.0, 900.0));
-    private static final JumpRules.Facts READY = new JumpRules.Facts(true, true, false, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, 40_000L);
+    private static final JumpRules.Facts READY = new JumpRules.Facts(true, true, false, false, false, 1, 900.0, 1_000.0, false, false, false, false, false, 50_000L, 40_000L);
 
     private static JumpCheck check(boolean seated, JumpCheck.Target target, JumpRules.Facts facts, JumpCheck.FarEnd farEnd, JumpCheck.Landing landing) {
         return new JumpCheck("Steve", "far", "Vessel Ark", seated, target, facts, farEnd, landing, List.of("Pig", "Diamond"), 2);
@@ -39,7 +39,7 @@ class JumpCheckTest {
 
     @Test
     void everyRuleBrokenIsMarkedAndTheFirstIsTheOneAPilotHears() {
-        JumpRules.Facts facts = new JumpRules.Facts(true, true, false, false, false, 1, 1_200.0, 1_000.0, true, false, false, 10L, 40_000L);
+        JumpRules.Facts facts = new JumpRules.Facts(true, true, false, false, false, 1, 1_200.0, 1_000.0, true, false, false, false, false, 10L, 40_000L);
         JumpCheck check = check(true, FAR, facts, null, null);
         assertEquals(List.of(JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.NOT_CHARGED), check.refusals());
         List<String> lines = check.lines();
@@ -98,7 +98,7 @@ class JumpCheckTest {
 
     @Test
     void aJumpWhoseMassIsNotKnownYetSaysSoAndEveryRuleHasAFact() {
-        JumpRules.Facts unknownMass = new JumpRules.Facts(true, true, false, false, false, 1, 900.0, 1_000.0, false, false, false, 50_000L, Long.MAX_VALUE);
+        JumpRules.Facts unknownMass = new JumpRules.Facts(true, true, false, false, false, 1, 900.0, 1_000.0, false, false, false, false, false, 50_000L, Long.MAX_VALUE);
         assertTrue(check(true, FAR, unknownMass, null, null).lines().contains("  not_charged: the drives hold 50000 FE, a jump costs more than any drive holds (its mass is not known yet) -> BROKEN"));
         for (JumpRefusal rule : JumpRules.RULES) {
             assertFalse(JumpCheck.fact(rule, READY).isBlank(), rule + " has a fact");

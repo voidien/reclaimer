@@ -1529,7 +1529,7 @@ public final class Config {
                 .defineInRange("spoolTicks", 200, 0, 72_000);
         JUMP_FAR_END_TICKS = BUILDER.comment("Ticks past the spool a jump waits for the far end to load and show a clear spot, before it is refused.")
                 .defineInRange("farEndTicks", 200, 0, 72_000);
-        JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for.")
+        JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for. A vessel that reaches further, with what is joined to it, keeps more, up to 8.")
                 .defineInRange("farChunks", 3, 0, 8);
         JUMP_CLEAR_REACH = BUILDER.comment("Blocks round a jump's target a clear spot is looked for, in the chunks kept loaded there; none, and the jump is refused.")
                 .defineInRange("clearReach", 256.0, 0.0, 4_096.0);
