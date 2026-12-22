@@ -1283,6 +1283,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_oxygen", "The Spire's tank needs more oxygen: an Electrolyzer makes it.");
         add("message.void_reclaimer.spire.no_rotation", "The Spire's shaft is not turning fast enough to charge.");
         add("message.void_reclaimer.spire.busy", "A Genesis Pulse is already sweeping out from this Spire.");
+        add("message.void_reclaimer.spire.charging", "The tower is already charging for a Genesis Pulse: %s%%.");
+        add("message.void_reclaimer.spire.charge_stalled", "The Spire's shaft is not turning fast enough: its charge stands at %s%%.");
+        add("message.void_reclaimer.spire.waiting", "The tower is charged. It waits while another Spire restores this sector.");
         add("message.void_reclaimer.spire.wrong_world", "The Spire needs ruined ground to work on. Take it through the Atmospheric Portal.");
         add("message.void_reclaimer.spire.no_profile", "No terraform profile is loaded; is the datapack disabled?");
         add("message.void_reclaimer.spire.off_planet", "The tower stands outside the planet's sectors: there is no ground here to restore.");
@@ -2093,6 +2096,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.no_rotation", "The shaft is too slow to charge it");
         add("goggles.void_reclaimer.spire.busy", "A pulse is under way");
         add("goggles.void_reclaimer.spire.charging", "Charging for a Genesis Pulse: %s%%");
+        add("goggles.void_reclaimer.spire.charge_stalled", "Charge stopped at %s%%: the shaft is too slow");
         add("goggles.void_reclaimer.spire.pulse", "A Genesis Pulse is sweeping out: %s%%");
         add("goggles.void_reclaimer.spire.catalysts", "Catalysts: %s of %s");
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
