@@ -2129,7 +2129,7 @@
   "message.void_reclaimer.portal.frame.too_big": "The frame is too big. It can hold at most %s by %s blocks inside.",
   "message.void_reclaimer.portal.frame.too_small": "The frame is too small. It needs at least %s wide and %s high inside.",
   "message.void_reclaimer.portal.no_lander": "No Landing Module: the way down is open, but a landing at speed is a crash",
-  "message.void_reclaimer.portal.stays_in_orbit": "This body is too big for the portal. Go down in a smaller one, or in a ship.",
+  "message.void_reclaimer.portal.stays_in_orbit": "This body is too big for the portal. Go down in a smaller one.",
   "message.void_reclaimer.pour.no_room": "No room for a whole bucket: %s of %s mB",
   "message.void_reclaimer.pour.other_fluid": "It holds %s: another fluid cannot go in",
   "message.void_reclaimer.pour.too_little": "Less than a whole bucket to take: %s of %s mB",
