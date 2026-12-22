@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.ships;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.earth.AtmosphericPortals;
@@ -15,6 +16,7 @@ import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.WarmRuns;
 import com.voidreclaimer.helper.ChargingPads;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
@@ -36,12 +38,14 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -111,6 +115,7 @@ public final class PortalRiderGameTests {
 
         /** Takes away the ships, the frame, and every drone, shell and item near either end. */
         void clean() {
+            open = null;
             for (ServerLevel level : List.of(space, earth)) {
                 ServerSubLevel left = arrived(level);
                 if (left != null) {
@@ -126,6 +131,51 @@ public final class PortalRiderGameTests {
             return earth.getData(ModAttachments.PORTAL_LINKS).gate().map(gate -> BlockPos.containing(gate.rect().centerBottom()))
                     .orElse(new BlockPos(0, 80, PortalTravel.GATE_Z));
         }
+    }
+
+    /** The rig of the test that runs now, until it is cleaned: a failed one's ship would stand before the gate and stop the next test's. */
+    @javax.annotation.Nullable
+    private static Rig open;
+
+    static {
+        WarmRuns.onBegin(() -> open = null);
+    }
+
+    private static void cleanUp() {
+        SettleHold.setExtra(0);
+        if (open != null) {
+            open.clean();
+        }
+    }
+
+    @AfterBatch(batch = "portal_riders_both")
+    public static void cleanBoth(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_stay")
+    public static void cleanStay(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_loose")
+    public static void cleanLoose(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_pane")
+    public static void cleanPane(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_uplink")
+    public static void cleanUplink(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_turned")
+    public static void cleanTurned(ServerLevel level) {
+        cleanUp();
     }
 
     private static Vec3 stood(ServerLevel level, ServerSubLevel ship, Block marker) {
@@ -171,7 +221,8 @@ public final class PortalRiderGameTests {
                 String name = "vr_test_" + built.getX();
                 ServerSubLevel ship = StationGameTests.shipNamed(space, name);
                 helper.assertTrue(ship != null, "no ship");
-                then.accept(new Rig(server, space, earth, origin, built, name, ship));
+                open = new Rig(server, space, earth, origin, built, name, ship);
+                then.accept(open);
             });
         }))));
     }
@@ -357,13 +408,11 @@ public final class PortalRiderGameTests {
         });
     }
 
+    /** One tick of the test below: what the drone felt, how high its ship is and whether that has its true lie yet. */
+    private record Felt(long time, double g, double height, boolean turned) {}
+
     /** Ticks a busy server turns an arrived ship late in the test below: by then its riders' speed is read. */
     private static final int LATE_TURN = 3;
-
-    @net.minecraft.gametest.framework.AfterBatch(batch = "portal_riders_turned")
-    public static void turnedInTimeAgain(ServerLevel level) {
-        SettleHold.setExtra(0);
-    }
 
     /** A ship that lies askew is turned to its true lie some ticks after it lands, at once: its riders go with it and feel nothing of that.
      * The rider here is a drone waiting at its empty barrel, the hull's highest block, as far above it as it works from. */
@@ -376,6 +425,8 @@ public final class PortalRiderGameTests {
             RigidBodyHandle.of(rig.ship()).teleport(middle.add(3.0, 0.0, 0.0), new Quaterniond().rotateY(Math.toRadians(35)));
             UUID[] ids = new UUID[1];
             Vec3[] spot = new Vec3[1];
+            List<Felt> felt = new ArrayList<>();
+            Quaterniond landed = new Quaterniond();
             SettleHold.setExtra(LATE_TURN);
             helper.startSequence()
                     .thenIdle(2)
@@ -390,14 +441,29 @@ public final class PortalRiderGameTests {
                         helper.assertTrue(earth.getEntity(ids[0]) instanceof HelperDrone, "the drone did not cross");
                         spot[0] = earth.getEntity(ids[0]).position();
                     })
-                    .thenIdle(12)
+                    // Each tick by itself: some ticks after the turn the hull falls on the ground, and its riders do feel that.
+                    .thenExecuteFor(12, () -> {
+                        Entity drone = earth.getEntity(ids[0]);
+                        helper.assertTrue(drone != null, "the drone broke as its ship was turned, after " + felt);
+                        Quaterniond lie = new Quaterniond(rig.arrived(earth).logicalPose().orientation());
+                        if (felt.isEmpty()) {
+                            landed.set(lie);
+                        }
+                        if (felt.isEmpty() || felt.getLast().time() != earth.getGameTime()) {
+                            felt.add(new Felt(earth.getGameTime(), GForceMeter.track(drone).reading(), rig.arrived(earth).logicalPose().position().y(),
+                                    Math.abs(lie.dot(landed)) < 0.99));
+                        }
+                    })
                     .thenExecute(() -> {
                         Entity drone = earth.getEntity(ids[0]);
                         helper.assertTrue(drone != null, "the drone broke as its ship was turned");
                         helper.assertTrue(drone.position().distanceTo(spot[0]) > 0.8, "the ship was not turned: the drone went only from " + spot[0] + " to " + drone.position());
                         helper.assertTrue(drone.tickCount >= LATE_TURN + 6, "the drone ticked only " + drone.tickCount + " times, so it felt nothing at all");
-                        double peak = GForceMeter.track(drone).peak();
-                        helper.assertTrue(peak < 5.0, "the drone felt " + peak + " g as its ship was turned");
+                        VoidReclaimer.LOGGER.info("[portal riders] what the drone felt tick by tick: {}", felt);
+                        int turn = felt.indexOf(felt.stream().filter(Felt::turned).findFirst().orElse(null));
+                        helper.assertTrue(turn > 0 && turn + 2 < felt.size(), "the hull was not seen turned late: " + felt);
+                        double most = felt.subList(turn, turn + 3).stream().mapToDouble(Felt::g).max().orElseThrow();
+                        helper.assertTrue(most < 5.0, "the drone felt " + most + " g as its ship was turned: " + felt);
                         rig.clean();
                         TestPlayers.remove(player);
                     })

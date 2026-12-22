@@ -9,11 +9,11 @@
 - Not seen in a client: the crossing itself; no screen changed, only a mark's words and a chat line.
 - Known issues: `portal-leaves-shells-drones` fixed; new `portal-leaves-wrecks-items`, `portal-crossing-crash-ship-back`, `portal-drone-away-loses-ship` and `guest-outbox-two-copies` (LAN only).
 
-### Decisions pending (for the owner)
-- **n1221r-q-portal-rest-aboard:** wrecks, crates, loose items and mobs on the deck still stay behind; a jump takes them. Taken: leave them, as your answer named parked bodies and drones.
-- **n1221r-q-portal-owner-away:** a parked body or drone whose owner is not in the game stays behind, as its record can't be moved safely. Taken: it stays, and the crew is told.
-- **n1221r-q-portal-links-away:** a drone with a link left in the other dimension crosses with the ship and stays at its spot over the deck, doing no work, until the ship has brought it back. Taken over leaving it behind, because everything aboard goes along.
-- **n1221r-q-portal-cc-word:** the CC `getDrones` status has a new word, `links_away`, for that drone.
-- **n1222z-q-drone-ride-saved:** that drone's save has a new optional tag, `ride` (the ship and the spot over its deck), so it is still aboard after a reload. An older version ignores it.
-- **n1222z-q-drone-aboard-reach:** a drone is aboard for the portal within 2.5 blocks of the hull (its hover height plus `helper.reach`); a jump still takes one within 1 block only.
-- **n1222z-q-drone-ride-no-charge:** while its links are away it does not fly off to charge, or its ship could leave without it. Sunlight and a Charging Pad or Station Core in reach still charge it.
+## Decisions pending (for the owner)
+- (n1221r-q-portal-rest-aboard) wrecks, crates, loose items and mobs on the deck still stay behind; a jump takes them. Taken: leave them, as your answer named parked bodies and drones.
+- (n1221r-q-portal-owner-away) a parked body or drone whose owner is not in the game stays behind, as its record can't be moved safely. Taken: it stays, and the crew is told.
+- (n1221r-q-portal-links-away) a drone with a link left in the other dimension crosses with the ship and stays at its spot over the deck, doing no work, until the ship has brought it back. Taken over leaving it behind, because everything aboard goes along.
+- (n1221r-q-portal-cc-word) the CC `getDrones` status has a new word, `links_away`, for that drone.
+- (n1222z-q-drone-ride-saved) that drone's save has a new optional tag, `ride` (the ship and the spot over its deck), so it is still aboard after a reload. An older version ignores it.
+- (n1222z-q-drone-aboard-reach) a drone is aboard for the portal within 2.5 blocks of the hull (its hover height plus `helper.reach`); a jump still takes one within 1 block only.
+- (n1222z-q-drone-ride-no-charge) while its links are away it does not fly off to charge, or its ship could leave without it. Sunlight and a Charging Pad or Station Core in reach still charge it.
