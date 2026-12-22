@@ -64,6 +64,12 @@ public final class BackupCoreGameTests {
                 BackupCoreBlockEntity first = core(space, origin.offset(2, 0, 0));
                 helper.assertTrue(first.isOwnedBy(player.getUUID()), "owner not set");
                 helper.assertTrue(first.name().equals("Core 1"), "default name: " + first.name());
+                // The goggles' name line and Jade's say the given name themselves, so the core's own lines leave it out.
+                List<net.minecraft.network.chat.Component> jade = new java.util.ArrayList<>();
+                first.addMachineLines(jade);
+                helper.assertTrue(first.goggleLines().get(0).getString().equals("Backup Core")
+                        && java.util.stream.Stream.concat(first.goggleLines().stream(), jade.stream()).noneMatch(line -> line.getString().contains("Core 1")),
+                        "a named core's lines say its name again: " + first.goggleLines() + ", in Jade " + jade);
                 helper.assertTrue(place(player, origin.offset(0, 0, 3)) == Nanites.Result.BLOCKED, "placed past the limit");
                 helper.assertTrue(space.getBlockState(origin.offset(0, 0, 3)).isAir(), "fourth core exists");
 
