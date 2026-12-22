@@ -4093,6 +4093,12 @@
           "name": "mount_tool",
           "parent": "arm",
           "pivot": [0, -0.4463, 2.805]
+        },
+        {
+          "name": "mount_tool_2",
+          "parent": "arm",
+          "pivot": [2.3588, 3.9525, 0],
+          "rotation": [0, 0, 90]
         }
       ]
     }
