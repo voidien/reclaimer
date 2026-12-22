@@ -7,3 +7,6 @@
 - (n1221i-idea-bucket-open-space) **A bucket poured into open space** (from fluid-blocks): in zero-G a bucket needs a block to pour against; it could pour at a fixed reach into empty air, as the poured block then stays still there anyway.
 - (n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.
 - (n1221k-idea-drone-links-follow) **A drone's links follow their block when a station is assembled or set down** (from station-keeps-glue): a Helper Drone knows its chest, pad and tank by where they stand, so lifting a base into a station, or setting it down, stops every drone of that base until each is linked again. The Far Screens list already follows its machines (`control/BlockFinder`).
+
+## Decisions pending (for the owner)
+- (n1221k-q-portal-shells-drones) A parked shell or a Helper Drone aboard a ship stays behind when the ship crosses the Atmospheric Portal, and nobody is told. Left as it is (known issue `portal-leaves-shells-drones`) until the owner picks: take them along, or turn the ship back with a line.
