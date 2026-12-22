@@ -6,6 +6,9 @@
 - The pad's goggles, Jade and right-click say "Charging the body on it", or "No power to charge the body on it". Its tooltip, its Replicator text and its Ponder scene say it charges a body.
 - Computers: `getBodiesCharging` on the Charging Pad.
 - Tests: `BodyChargeTest`, `ChargingPadTextTest`, `PadBodyGameTests` (in a sealed box, and aboard a vessel hung upside down), `CCPeripheralGameTests.theChargingPadIsAPeripheral`.
+- Seen to fail: two unit faults and four GameTest faults with `tools/fault.py`, all caught.
+- Client look: a Drone on a powered pad under a roof went from 63 to 86 energy in four seconds, with the "+" on the cell that fills next; a right-click read "Charging the body on it", and on a pad with no power "No power to charge the body on it".
+- Not seen in a client: the pad's goggles lines, its new Ponder line and a parked body on it.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
