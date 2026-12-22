@@ -28,10 +28,10 @@ TOOLS = {
     'downscale': ('k_centroid_downscale', 0.001),
     'unbg': ('background_remover', 0.01),
     'correct': ('pixel_correction', 0.001),
-    'edit': ('image_edit', 0.18),
-    'inpaint': ('inpainting', 0.18),
-    'outpaint': ('outpainting', 0.18),
-    'seam': ('seam_tiling', 0.18),
+    'edit': ('image_edit', 0.12),
+    'inpaint': ('inpainting', 0.12),
+    'outpaint': ('outpainting', 0.12),
+    'seam': ('seam_tiling', 0.12),
     'pixel': ('/pixel-fixer/standard', 0.002),
     'pixel-neural': ('/pixel-fixer/neural', 0.005),
 }
@@ -146,6 +146,8 @@ def run(rd, args, rows, key):
         digest = hashlib.sha256(png).hexdigest()
         custom_id = rd.idem('fix', row['key'], tool, sorted((k, v) for k, v in body.items() if k != 'input_image'),
                             digest, args.again and time.time())
+        while fixes.get(custom_id, {}).get('refunded'):  # RD answers a known id with the job it failed: ask under a new one
+            custom_id = rd.idem(custom_id, 'retry')
         old = fixes.get(custom_id)
         if old and old.get('status') == 'done':
             print('%s: already fixed with %s as v%s (--again for a new one)' % (row['key'], tool, old['variant']))
@@ -209,10 +211,11 @@ def run_edit_tool(rd, tool_id, job, rec, state, key):
         rd.save_state(state)
     while True:
         task = rd.request('GET', '/edit/tasks/%s' % rec['task_id'], key)
-        if task.get('status') not in ('pending', 'running', 'accepted'):
+        if task.get('status') in ('succeeded', 'failed'):
             break
         time.sleep(POLL_SECONDS)
-    if task.get('status') != 'succeeded':
+    if task['status'] == 'failed':
+        rec['refunded'] = True
         raise rd.ApiError(0, str(task.get('error') or task))
     result = task.get('result') or {}
     if result.get('base64_images'):

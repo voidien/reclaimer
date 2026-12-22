@@ -61,12 +61,11 @@ def revise(rd, args, key):
     body = {'prompt': args.prompt}
     if args.version:
         body['version'] = args.version
-    k = rd.idem('revise', akey, model['asset_id'], args.prompt, args.version)
-    res = rd.request('POST', '/lowpoly/assets/%s/revise' % model['asset_id'], key, body, idempotency=k)
-    rec = dict(kind='model', task=res['task_id'], asset_id=model['asset_id'], status='submitted', style=model.get('style'),
-               size=model.get('size'), revision=args.prompt)
-    rd.add_job(state['assets'][akey], rec)
-    rd.save_state(state)
+    asset = state['assets'][akey]
+    failed = sum(j['status'] == 'failed' and j.get('revision') == args.prompt for j in asset['jobs'])  # RD refunded these
+    k = rd.idem('revise', akey, model['asset_id'], args.prompt, args.version, *([failed] if failed else []))
+    rd.send(asset, state, key, '/lowpoly/assets/%s/revise' % model['asset_id'], body, k,
+            dict(kind='model', asset_id=model['asset_id'], style=model.get('style'), size=model.get('size'), revision=args.prompt))
     print('  submitted revision of %s' % akey)
     rd.poll(key, state)
     rd.write_index(state)
