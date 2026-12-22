@@ -497,6 +497,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.matter_extractor.stopped", "Not extracting: %s");
         add("goggles.void_reclaimer.matter_extractor.unread", "Formed: it reads where it stands within a second");
         add("goggles.void_reclaimer.matter_extractor.waiting", "%s items wait for room in its output");
+        add("goggles.void_reclaimer.matter_extractor.waiting_one", "%s item waits for room in its output");
         add("message.void_reclaimer.jump.spool_started", "Jump drive spooling for %s: %s blocks, %s FE. Jumping in %s s");
         add("message.void_reclaimer.jump.jumped", "Jumped %s blocks to %s");
         add("message.void_reclaimer.jump.not_deep_space", "Jump refused: jumps are made in deep space only");
@@ -621,6 +622,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");
+        add("message.void_reclaimer.railgun.relay_failing_one", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minute.");
         add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate. Left in it: %s.");
         add("message.void_reclaimer.crate.taken_one", "You took 1 stack from the crate. Left in it: %2$s.");
@@ -910,6 +912,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.monolith.trust.2", "warming");
         add("screen.void_reclaimer.monolith.trust.3", "grateful");
         add("screen.void_reclaimer.monolith.houses", "Houses: %s of %s, %s villagers");
+        add("screen.void_reclaimer.monolith.houses_one", "Houses: %s of %s, %s villager");
         add("screen.void_reclaimer.monolith.tributes", "Tributes");
         add("message.void_reclaimer.survivor.no_trade", "They have nothing to trade with a machine");
         add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
@@ -1104,7 +1107,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
         // UI 6.1: a station's preview, the first sneak-use on its heart. Keys are passed as key names; colours are never named.
-        add("message.void_reclaimer.station.preview.block", "%s block");
+        add("message.void_reclaimer.station.preview.blocks_one", "%s block");
         add("message.void_reclaimer.station.preview.blocks", "%s blocks");
         add("message.void_reclaimer.station.preview.assemble", "Gathers %s, up to %s. %s + %s again to assemble.");
         add("message.void_reclaimer.station.preview.set_down", "Sets down here: the landing is outlined. %s + %s again to set it down.");
@@ -1457,6 +1460,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
         add(ModItems.SWARM_DISH.get(), "Swarm Dish");
         add("message.void_reclaimer.swarm_dish.state", "Swarm Dish: taking %s FE a tick, shared among %s dishes, holding %s of %s FE");
+        add("message.void_reclaimer.swarm_dish.state_one", "Swarm Dish: taking %1$s FE a tick, holding %3$s of %4$s FE");
         add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
@@ -1838,6 +1842,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.no_room_for_dust", "No Dust Tank touching the Fabricator has room for the dust this job took.");
         add("message.void_reclaimer.fabricator.far_cancel_refused", "Can't cancel from afar: the output has no room for what the job took, a body's dust paid for it, or no Dust Tank has room for its dust.");
         add("message.void_reclaimer.fabricator.tree.queued", "Fabricating %s x %s in %s runs");
+        add("message.void_reclaimer.fabricator.tree.queued_one", "Fabricating %s x %s in %s run");
         add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s (%s short). A recipe row's star saves its pattern.");
         add("message.void_reclaimer.fabricator.tree.not_made", "This Fabricator has no recipe for %s (%s short): bring it, or make it another way.");
         add("message.void_reclaimer.fabricator.tree.made_by", "No recipe here for %s (%s short): it is made by %s.");
@@ -1903,6 +1908,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
         add("screen.void_reclaimer.fabricator.storage.far", "From afar the storage is shown only: take and put at the Fabricator");
         add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
+        add("screen.void_reclaimer.fabricator.storage.more_one", "%s more kind is not shown");
         add("screen.void_reclaimer.fabricator.patterns", "Patterns");
         add("screen.void_reclaimer.fabricator.patterns.empty", "No patterns saved: click a star by a recipe");
         add("screen.void_reclaimer.fabricator.pattern.save", "Save as a pattern");
@@ -2041,6 +2047,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
         add("goggles.void_reclaimer.station.not_its_station", "Not its station: %s blocks");
+        add("goggles.void_reclaimer.station.not_its_station_one", "Not its station: %s block");
         add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
@@ -2272,6 +2279,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.recipe.new", "New design");
         add("narrator.void_reclaimer.recipe.cost", "%s %s");
         add("narrator.void_reclaimer.recipe.time", "%s seconds");
+        add("narrator.void_reclaimer.recipe.time_one", "%s second");
         add("narrator.void_reclaimer.recipe.position", "Design %s of %s");
         add("narrator.void_reclaimer.journal.position", "Entry %s of %s");
         add("narrator.void_reclaimer.queue.job", "%s: %s%% made. Job %s of %s");
@@ -3228,6 +3236,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.section.reach", "reach +%s");
         add("tooltip.void_reclaimer.section.intake", "intake +%s");
         add("tooltip.void_reclaimer.section.rows", "+%s rows");
+        add("tooltip.void_reclaimer.section.rows_one", "+%s row");
         add("tooltip.void_reclaimer.section.stability", "stability +%s");
         add("tooltip.void_reclaimer.section.turn", "turn +%s");
         add("tooltip.void_reclaimer.section.wear", "wear resistance %s");
@@ -3343,6 +3352,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.mount_click", "Click to list the modules that fit");
         add("body.void_reclaimer.mount_listed", "The modules that fit are listed below");
         add("body.void_reclaimer.missing", "%s sections missing");
+        add("body.void_reclaimer.missing_one", "%s section missing");
         add("body.void_reclaimer.complete", "All sections installed");
         add("message.void_reclaimer.body.not_a_section", "That isn't a body section.");
         add("message.void_reclaimer.body.not_a_module", "That isn't a module.");
