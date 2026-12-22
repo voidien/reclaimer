@@ -4,6 +4,7 @@
 #
 #   tools/verify.sh          what this branch needs
 #   tools/verify.sh all      everything, whatever changed
+#   tools/verify.sh tools    every tool test and no build, datagen or GameTests: for a fix of a tool; it never counts as a pass
 set -u
 cd "$(dirname "$0")/.."
 # Two runs in one checkout overwrite each other's logs and builds.
@@ -42,6 +43,21 @@ run() { # name command...
 
 touches() { grep -qE "$1" <<< "$changed"; }
 
+# The tool tests share nothing with each other, so they run VERIFY_JOBS at a time (4), each line printed as its test ends: one after
+# another they held the heavy lock for ten minutes of a 25-minute "all" (2026-12-22). settle waits for those still running: before the
+# datagen check and the GameTests, which nothing runs beside, and at the end.
+mode=${1:-}
+jobs_at_once=${VERIFY_JOBS:-4}
+every_tool() { [ "$mode" = all ] || [ "$mode" = tools ]; }
+side() {
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs_at_once" ]; do wait -n || failed=1; done
+    run "$@" &
+}
+settle() {
+    local left
+    for left in $(jobs -p); do wait "$left" || failed=1; done
+}
+
 # These paths cannot change server behaviour or generated data.
 server=$(grep -Ev '^(src/test/|tools/|docs/|art/|src/main/java/com/voidreclaimer/client/|src/main/resources/assets/|.*\.md$)' <<< "$changed" || true)
 code=$(grep -Ev '^(docs/|art/|.*\.md$)' <<< "$changed" || true)
@@ -79,76 +95,77 @@ if [ "${1:-}" = "all" ]; then
 elif [ -n "$design" ]; then
     python3 tools/long_lines.py $design
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(long_lines|test_long_lines)'; then
-    run long-lines python3 tools/test_long_lines.py
+if every_tool || touches '^tools/(long_lines|test_long_lines)'; then
+    side long-lines python3 tools/test_long_lines.py
 fi
 # The lookup reads the list's task index as tags, so a renamed command in the list can leave an index row naming nothing.
-if [ "${1:-}" = "all" ] || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
-    run debug-lookup python3 tools/test_debug_lookup.py
+if every_tool || touches '^tools/(debug_lookup|test_debug_lookup)|^docs/debug-commands\.md'; then
+    side debug-lookup python3 tools/test_debug_lookup.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(gametest_spot|test_gametest_spot)\.py'; then
-    run gametest-spot python3 tools/test_gametest_spot.py
+if every_tool || touches '^tools/(gametest_spot|test_gametest_spot)\.py'; then
+    side gametest-spot python3 tools/test_gametest_spot.py
 fi
 # The CC wiki reads the peripherals, the events, the ROM's Lua and the page, so a change to any of them runs its tests (and the guide's check).
-if [ "${1:-}" = "all" ] || touches '^tools/(cc_wiki|test_cc_wiki)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/|^docs/wiki/hidden\.txt|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json'; then
-    run cc-wiki python3 tools/test_cc_wiki.py
+if every_tool || touches '^tools/(cc_wiki|test_cc_wiki)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/|^docs/wiki/hidden\.txt|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json'; then
+    side cc-wiki python3 tools/test_cc_wiki.py
 fi
 # Reclaimer's Handbook reads the lang, the recipes, the order of play, its intros and the models, so a change to any of them runs its tests (and --check).
-if [ "${1:-}" = "all" ] || touches '^tools/(mod_wiki|test_mod_wiki|progression|cc_wiki)\.py|^docs/wiki/|^src/main/templates/META-INF/neoforge\.mods\.toml|^docs/progression\.md|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json|^src/(main|generated)/resources/assets/void_reclaimer/models/|^src/generated/resources/data/void_reclaimer/(recipe|loot_table)/'; then
-    run mod-wiki python3 tools/test_mod_wiki.py
+if every_tool || touches '^tools/(mod_wiki|test_mod_wiki|progression|cc_wiki)\.py|^docs/wiki/|^src/main/templates/META-INF/neoforge\.mods\.toml|^docs/progression\.md|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json|^src/(main|generated)/resources/assets/void_reclaimer/models/|^src/generated/resources/data/void_reclaimer/(recipe|loot_table)/'; then
+    side mod-wiki python3 tools/test_mod_wiki.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
-    run integration-report python3 tools/test_integration_report.py
+if every_tool || touches '^tools/(integration_report|test_integration_report)|^docs/design/ships-and-stations\.md'; then
+    side integration-report python3 tools/test_integration_report.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(merge_lines|test_merge_lines)|^\.gitattributes'; then
-    run merge-lines python3 tools/test_merge_lines.py
+if every_tool || touches '^tools/(merge_lines|test_merge_lines)|^\.gitattributes'; then
+    side merge-lines python3 tools/test_merge_lines.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(squash\.sh|test_squash)'; then
-    run squash-tool python3 tools/test_squash.py
+if every_tool || touches '^tools/(squash\.sh|test_squash)'; then
+    side squash-tool python3 tools/test_squash.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(old_wording|test_old_wording)'; then
-    run old-wording python3 tools/test_old_wording.py
+if every_tool || touches '^tools/(old_wording|test_old_wording)'; then
+    side old-wording python3 tools/test_old_wording.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(progression|test_progression)'; then
-    run recipes-tool python3 tools/test_progression.py
+if every_tool || touches '^tools/(progression|test_progression)'; then
+    side recipes-tool python3 tools/test_progression.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/lagproxy|client-test/mp\.sh|test_lagproxy)'; then
-    run lag-proxy python3 tools/test_lagproxy.py
+if every_tool || touches '^tools/(client-test/lagproxy|client-test/mp\.sh|test_lagproxy)'; then
+    side lag-proxy python3 tools/test_lagproxy.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held|client-test/mp\.sh|test_check_held)'; then
-    run check-held python3 tools/test_check_held.py
+if every_tool || touches '^tools/(client-test/check_held|client-test/mp\.sh|test_check_held)'; then
+    side check-held python3 tools/test_check_held.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_pick|client-test/check_held\.py|client-test/mp\.sh|test_check_pick)'; then
-    run check-pick python3 tools/test_check_pick.py
+if every_tool || touches '^tools/(client-test/check_pick|client-test/check_held\.py|client-test/mp\.sh|test_check_pick)'; then
+    side check-pick python3 tools/test_check_pick.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(owed_looks|test_owed_looks)'; then
-    run owed-looks python3 tools/test_owed_looks.py
+if every_tool || touches '^tools/(owed_looks|test_owed_looks)'; then
+    side owed-looks python3 tools/test_owed_looks.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(pack/|test_cf_pack)|^gradle\.properties|^src/main/templates/META-INF/neoforge\.mods\.toml'; then
-    run cf-pack python3 tools/test_cf_pack.py
+if every_tool || touches '^tools/(pack/|test_cf_pack)|^gradle\.properties|^src/main/templates/META-INF/neoforge\.mods\.toml'; then
+    side cf-pack python3 tools/test_cf_pack.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/check_held_loop|test_check_held_loop)'; then
-    run check-held-loop python3 tools/test_check_held_loop.py
+if every_tool || touches '^tools/(client-test/check_held_loop|test_check_held_loop)'; then
+    side check-held-loop python3 tools/test_check_held_loop.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(region_stats|test_region_stats)'; then
-    run region-stats python3 tools/test_region_stats.py
+if every_tool || touches '^tools/(region_stats|test_region_stats)'; then
+    side region-stats python3 tools/test_region_stats.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
-    run reachability python3 tools/test_reachability.py
+if every_tool || touches '^tools/(reachability|test_reachability)|^docs/reachability'; then
+    side reachability python3 tools/test_reachability.py
 fi
 # The pace estimator reads reachability's readers and the rates file debug pace writes (its sample is shared with PaceTallyTest).
-if [ "${1:-}" = "all" ] || touches '^tools/(pace|test_pace|reachability|progression)\.py|^src/test/resources/pace-rates-sample\.json'; then
-    run pace-tool python3 tools/test_pace.py
+if every_tool || touches '^tools/(pace|test_pace|reachability|progression)\.py|^src/test/resources/pace-rates-sample\.json'; then
+    side pace-tool python3 tools/test_pace.py
 fi
 # A count on the page that fell from main's (n1217q-idea-reach-count-verify): a false hole sat there 8 days once. REACH_DROP_OK=1 for a meant drop.
 if [ "${1:-}" != "all" ] && touches '^docs/reachability\.md'; then
-    run reachability-drop python3 tools/reachability.py --check-drop origin/main
+    side reachability-drop python3 tools/reachability.py --check-drop origin/main
 fi
 # Before the GameTests, not after (the owner's answer of 2026-11-26, t1126b-datagen-first): a stale generated file stopped a ship ten minutes in,
 # after the build and both GameTest suites, for one line a hand edit of the lang file had missed. The check is quick and needs only the compiled
 # code, so a stale file now fails here and the slot is not spent on the suites first.
 # Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
 # can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
+settle
 if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
     # A cache line for a file a checkout or merge has since changed would make runData skip that file, and a stale file pass.
     python3 tools/datagen_cache.py >/dev/null
@@ -170,124 +187,124 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
 else
     echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
-if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/|src/main/resources/assets/void_reclaimer/(geo|models|animations|textures)/)'; then
-    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && node tools/art/models/test_models.js'
+if every_tool || touches '^(tools/art/|docs/art/|src/main/resources/assets/void_reclaimer/(geo|models|animations|textures)/)'; then
+    side art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && node tools/art/models/test_models.js'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording|closes_check|look_guard)'; then
-    run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
+if every_tool || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording|closes_check|look_guard)'; then
+    side verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
-    run ci-reset python3 tools/test_ci_reset.py
+if every_tool || touches '^tools/(ci_reset|test_ci_reset|ci_due)'; then
+    side ci-reset python3 tools/test_ci_reset.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(ci_gh|test_ci_gh|ci_reset)'; then
-    run ci-gh python3 tools/test_ci_gh.py
+if every_tool || touches '^tools/(ci_gh|test_ci_gh|ci_reset)'; then
+    side ci-gh python3 tools/test_ci_gh.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/decision-page/'; then
-    run decision-page python3 tools/decision-page/test_build.py
+if every_tool || touches '^tools/decision-page/'; then
+    side decision-page python3 tools/decision-page/test_build.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
-    run relics python3 tools/relic_templates.py --check
+if every_tool || touches '^tools/relic_templates|/structure/relic/'; then
+    side relics python3 tools/relic_templates.py --check
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/probe|test_client_probe)'; then
-    run client-probe bash tools/test_client_probe.sh
+if every_tool || touches '^tools/(client-test/probe|test_client_probe)'; then
+    side client-probe bash tools/test_client_probe.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(datagen_cache|test_datagen_cache)'; then
-    run datagen-cache python3 tools/test_datagen_cache.py
+if every_tool || touches '^tools/(datagen_cache|test_datagen_cache)'; then
+    side datagen-cache python3 tools/test_datagen_cache.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verify|test_verify_order)'; then
-    run verify-order python3 tools/test_verify_order.py
+if every_tool || touches '^tools/(verify|test_verify_order)'; then
+    side verify-order python3 tools/test_verify_order.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(light|test_light)'; then
-    run light bash tools/test_light.sh
+if every_tool || touches '^tools/(light|test_light)'; then
+    side light bash tools/test_light.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_heavy|test_warm_weight)'; then
-    run warm-weight bash -c 'bash tools/test_warm_weight.sh && bash tools/test_heavy.sh'
+if every_tool || touches '^tools/(gametest-warm|heavy|test_heavy|test_warm_weight)'; then
+    side warm-weight bash -c 'bash tools/test_warm_weight.sh && bash tools/test_heavy.sh'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(spots-first|test_spots_first|heavy)'; then
-    run spots-first bash tools/test_spots_first.sh
+if every_tool || touches '^tools/(spots-first|test_spots_first|heavy)'; then
+    side spots-first bash tools/test_spots_first.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(install-mods|test_install_mods|mods_refusals|test_mods_refusals|claude-mods/)'; then
-    run install-mods bash tools/test_install_mods.sh
+if every_tool || touches '^tools/(install-mods|test_install_mods|mods_refusals|test_mods_refusals|claude-mods/)'; then
+    side install-mods bash tools/test_install_mods.sh
     # No refusal a mod makes is taken out or loosened without the owner's approved row (tools/mods_refusals.py), and the mods' own
     # tests pass, the one that holds every listed refusal among them.
-    run mods-refusals bash -c 'python3 tools/test_mods_refusals.py && python3 tools/mods_refusals.py origin/main'
-    run mods-tests bash -c 'command -v claude >/dev/null || { echo "claude is not on the PATH: the mods tests cannot run"; exit 1; }
+    side mods-refusals bash -c 'python3 tools/test_mods_refusals.py && python3 tools/mods_refusals.py origin/main'
+    side mods-tests bash -c 'command -v claude >/dev/null || { echo "claude is not on the PATH: the mods tests cannot run"; exit 1; }
         for mod in tools/claude-mods/*/; do claude plugin test "$mod" || exit 1; done'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
-    run ci-lanes bash tools/test_ci_lanes.sh
+if every_tool || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
+    side ci-lanes bash tools/test_ci_lanes.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(restart-batch|test_restart_batch|restart-test)'; then
-    run restart-batch bash tools/test_restart_batch.sh
+if every_tool || touches '^tools/(restart-batch|test_restart_batch|restart-test)'; then
+    side restart-batch bash tools/test_restart_batch.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(gametest\.sh|test_gametest\.sh|test-slots|fault\.py)'; then
-    run gametest-tool bash tools/test_gametest.sh
+if every_tool || touches '^tools/(gametest\.sh|test_gametest\.sh|test-slots|fault\.py)'; then
+    side gametest-tool bash tools/test_gametest.sh
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
-    run fault python3 tools/test_fault.py
+if every_tool || touches '^tools/(fault|test_fault)'; then
+    side fault python3 tools/test_fault.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/pseudo_locale|test_pseudo_locale|client-test/quick)'; then
-    run pseudo-locale python3 tools/test_pseudo_locale.py
+if every_tool || touches '^tools/(client-test/pseudo_locale|test_pseudo_locale|client-test/quick)'; then
+    side pseudo-locale python3 tools/test_pseudo_locale.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_ccput)'; then
-    run quick-ccput python3 tools/test_quick_ccput.py
+if every_tool || touches '^tools/(client-test/quick|test_quick_ccput)'; then
+    side quick-ccput python3 tools/test_quick_ccput.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/xt|test_xt_keys)'; then
-    run xt-keys python3 tools/test_xt_keys.py
+if every_tool || touches '^tools/(client-test/xt|test_xt_keys)'; then
+    side xt-keys python3 tools/test_xt_keys.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_regress|test_look_regress)'; then
-    run look-regress python3 tools/test_look_regress.py
+if every_tool || touches '^tools/(client-test/look_regress|test_look_regress)'; then
+    side look-regress python3 tools/test_look_regress.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
-    run perf-ab python3 tools/test_perf_ab.py
+if every_tool || touches '^tools/(perf_ab|perf-ab|bench_report|client-test/perf_diff|test_perf_ab)'; then
+    side perf-ab python3 tools/test_perf_ab.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(parked_report|test_parked_report)'; then
-    run parked-report python3 tools/test_parked_report.py
+if every_tool || touches '^tools/(parked_report|test_parked_report)'; then
+    side parked-report python3 tools/test_parked_report.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_gui)'; then
-    run quick-gui python3 tools/test_quick_gui.py
+if every_tool || touches '^tools/(client-test/quick|test_quick_gui)'; then
+    side quick-gui python3 tools/test_quick_gui.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_measure)'; then
-    run quick-measure python3 tools/test_quick_measure.py
+if every_tool || touches '^tools/(client-test/quick|test_quick_measure)'; then
+    side quick-measure python3 tools/test_quick_measure.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_wait)'; then
-    run quick-wait python3 tools/test_quick_wait.py
+if every_tool || touches '^tools/(client-test/quick|test_quick_wait)'; then
+    side quick-wait python3 tools/test_quick_wait.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|client-test/vrrun|client-test/cc_text|test_quick_ccrun)'; then
-    run quick-ccrun python3 tools/test_quick_ccrun.py
+if every_tool || touches '^tools/(client-test/quick|client-test/vrrun|client-test/cc_text|test_quick_ccrun)'; then
+    side quick-ccrun python3 tools/test_quick_ccrun.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/look_lib|test_look_goggles)'; then
-    run look-goggles python3 tools/test_look_goggles.py
+if every_tool || touches '^tools/(client-test/look_lib|test_look_goggles)'; then
+    side look-goggles python3 tools/test_look_goggles.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/jfr|test_jfr_top)'; then
-    run jfr-top python3 tools/test_jfr_top.py
+if every_tool || touches '^tools/(client-test/jfr|test_jfr_top)'; then
+    side jfr-top python3 tools/test_jfr_top.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|test_quick_seed)'; then
-    run quick-seed python3 tools/test_quick_seed.py
+if every_tool || touches '^tools/(client-test/quick|test_quick_seed)'; then
+    side quick-seed python3 tools/test_quick_seed.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/quick|client-test/hud_setup|test_quick_hud)'; then
-    run quick-hud python3 tools/test_quick_hud.py
+if every_tool || touches '^tools/(client-test/quick|client-test/hud_setup|test_quick_hud)'; then
+    side quick-hud python3 tools/test_quick_hud.py
 fi
-if [ "${1:-}" = "all" ] || touches '^(tools/(client-test/perf|test_perf_diff)|src/main/java/com/voidreclaimer/debug/TestScenes\.java)'; then
-    run perf-sweep python3 tools/test_perf_diff.py
+if every_tool || touches '^(tools/(client-test/perf|test_perf_diff)|src/main/java/com/voidreclaimer/debug/TestScenes\.java)'; then
+    side perf-sweep python3 tools/test_perf_diff.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(client-test/ab_swap|client-test/ab\.sh|test_ab_swap)'; then
-    run ab-swap python3 tools/test_ab_swap.py
+if every_tool || touches '^tools/(client-test/ab_swap|client-test/ab\.sh|test_ab_swap)'; then
+    side ab-swap python3 tools/test_ab_swap.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(ci_post|test_ci_post|ci-local)'; then
-    run ci-post python3 tools/test_ci_post.py
+if every_tool || touches '^tools/(ci_post|test_ci_post|ci-local)'; then
+    side ci-post python3 tools/test_ci_post.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(run_log|test_run_log)'; then
-    run run-log python3 tools/test_run_log.py
+if every_tool || touches '^tools/(run_log|test_run_log)'; then
+    side run-log python3 tools/test_run_log.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(bench|test_bench_report)'; then
-    run bench-report python3 tools/test_bench_report.py
+if every_tool || touches '^tools/(bench|test_bench_report)'; then
+    side bench-report python3 tools/test_bench_report.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(stretch-status|test_stretch_status)'; then
-    run stretch-status python3 tools/test_stretch_status.py
+if every_tool || touches '^tools/(stretch-status|test_stretch_status)'; then
+    side stretch-status python3 tools/test_stretch_status.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(test_)?progress_fold|^docs/progress/|^tools/verify\.sh$'; then
-    run progress python3 tools/test_progress_fold.py
+if every_tool || touches '^tools/(test_)?progress_fold|^docs/progress/|^tools/verify\.sh$'; then
+    side progress python3 tools/test_progress_fold.py
 fi
 # The branch's own notes, read as tools/ship.sh reads them (progress_fold.py --check), now, while the branch can still be edited, not
 # first while ship.sh lands it (n1203s-i-ki-file-check-in-verify): a known issue with no file in docs/known-issues/ (rule 6), and a
@@ -300,21 +317,22 @@ tools/ship.sh will stop on the note named above until it is fixed"
     [ -z "$said" ] || sed 's/^/warn  notes: /' <<< "$said"
 fi
 # ideas_built.py reads the answers and the ideas' ids through progress_fold.py (n1201a-n-ideas-prune).
-if [ "${1:-}" = "all" ] || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
-    run ideas-built python3 tools/test_ideas_built.py
+if every_tool || touches '^tools/(test_)?(ideas_built|progress_fold)'; then
+    side ideas-built python3 tools/test_ideas_built.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(test_)?plan_progress'; then
-    run plan-progress python3 tools/test_plan_progress.py
+if every_tool || touches '^tools/(test_)?plan_progress'; then
+    side plan-progress python3 tools/test_plan_progress.py
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(mission/|test_mission)'; then
-    run mission-collect python3 tools/test_mission_collect.py
-    run mission-server python3 tools/test_mission_server.py
-    run mission-timeline python3 tools/test_mission_timeline.py
-    run mission-look python3 tools/test_mission_look.py
-    run mission-phone-width python3 tools/test_mission_phone_width.py
-    run mission-sections python3 tools/test_mission_sections.py
-    run mission-summaries python3 tools/test_mission_summaries.py
+if every_tool || touches '^tools/(mission/|test_mission)'; then
+    side mission-collect python3 tools/test_mission_collect.py
+    side mission-server python3 tools/test_mission_server.py
+    side mission-timeline python3 tools/test_mission_timeline.py
+    side mission-look python3 tools/test_mission_look.py
+    side mission-phone-width python3 tools/test_mission_phone_width.py
+    side mission-sections python3 tools/test_mission_sections.py
+    side mission-summaries python3 tools/test_mission_summaries.py
 fi
+settle
 echo "done in $((SECONDS - start))s"
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).
 python3 tools/run_log.py append verify all "$([ "$failed" = 0 ] && echo ok || echo fail)" "$((SECONDS - start))"
