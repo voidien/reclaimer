@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-197 rows, with the 16 envelope colours as one and shells at the default price. 110 open in survival today.
+197 rows, with the 16 envelope colours as one and shells at the default price. 111 open in survival today.
 
 ## Replicator
 
@@ -141,6 +141,7 @@ Build the first base (First Structure), and gather 200 dust of one kind
 | `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 60 / 45 / 20 / 30 | 2 |  |
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 20 / 20 / 10 / 0 | 2 |  |
 | `thruster_mk2` | Thruster Mk II | parts | 22 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 30 / 10 / 0 / 10 | 2 | Mech up |
+| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit | 15 / 10 / 5 / 15 |  |  |
 | `heavy_salvage_tool` | Heavy Salvage Tool | tools | 34 / 22 / 0 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate | 60 / 30 / 0 / 30 | 2 | Mech up |
 | `helper_drone` | Helper Drone | tools | 48 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 60 / 40 / 10 / 40 |  |  |
@@ -244,7 +245,6 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 120 / 60 / 30 / 20 | 3 |  |
 | `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 20 / 20 | 1 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
-| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
 
 ### Dyson Tier 1 (locked in survival)
