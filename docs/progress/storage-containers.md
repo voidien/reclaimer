@@ -7,6 +7,7 @@
 - Seen to fail: five faults with `tools/fault.py` (the pair not looked for, containers told apart by handler alone, the upper half as the place, a vault's length along the wrong axis, shulker boxes out of the tag), each caught.
 - Not seen in a client: no words or drawing changed.
 - Left: a block of another mod that gives different items on different sides counts by the first side it is met at.
+- Left: `StoredContainer.of` lists every block of a container before `StorageLinks.add` asks whether it was met already. Aboard a ship each block of a Create vault is met on its own, so a full 3 x 3 x 9 vault makes 81 lists of 81 blocks for each look and keeps one. Nothing outside the tests reads the blocks yet: ask by the place first and list the blocks only for a container that is kept. Not measured.
 
 ## Decisions pending (for the owner)
 - `n1221r-q-shulker-storage`: shulker boxes count as linked storage now (`#void_reclaimer:linked_storage` names `#minecraft:shulker_boxes`). The design doc has said so since the links were built, but the tag named a block tag that does not exist, so no box ever counted. Taken as a bug fix; the other way is to leave them out and correct the doc. A pack can leave them out with `#void_reclaimer:not_linked`.
