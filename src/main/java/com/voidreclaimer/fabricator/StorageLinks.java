@@ -346,6 +346,15 @@ public final class StorageLinks {
     }
 
     /**
+     * How many of each of {@code stacks} {@link #put} would find a place for in the storage touching {@code pos}, each asked for on its own
+     * and nothing moved: for a carrier that brings only what will be taken.
+     */
+    public static int[] fits(Level level, BlockPos pos, List<ItemStack> stacks) {
+        StoragePut storage = new StoragePut(level, pos);
+        return stacks.stream().mapToInt(stack -> stack.getCount() - storage.insert(stack, true).getCount()).toArray();
+    }
+
+    /**
      * Puts back what was just taken out of the storage touching {@code pos} and could not be used. In the order {@link #put} goes by, and
      * then any container with room, whatever the labels say: only a storage with no room at all gives some of it back. What is left of an
      * undone take is dropped, so an undo always comes here and never to {@link #put}, which refuses an item the labels have no place for.

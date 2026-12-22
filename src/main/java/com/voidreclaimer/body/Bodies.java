@@ -428,6 +428,9 @@ public final class Bodies {
         if (check != BodyRules.Check.OK) {
             return reply(player, check);
         }
+        // The old section may be a Runner whose bot is out: it comes back first.
+        com.voidreclaimer.body.runner.Runners.settle(player);
+        view = view(player);
         BodyRules.Change change = BodyRules.installSection(view, socket, source.copyWithCount(1));
         // The Mech step: the old Drone stays beside the player as a shell of its own parts, issued ones and all, not loose parts.
         BodyData oldDrone = null;
@@ -478,6 +481,7 @@ public final class Bodies {
 
     /** Takes a section (and the modules on it) off the body into the inventory. */
     public static BodyRules.Check removeSection(ServerPlayer player, String socket) {
+        com.voidreclaimer.body.runner.Runners.settle(player);
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canRemoveSection(view, socket);
         if (check != BodyRules.Check.OK) {

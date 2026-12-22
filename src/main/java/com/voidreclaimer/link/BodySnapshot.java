@@ -99,6 +99,8 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         if (!carried.isEmpty()) {
             Bodies.store(player, Bodies.data(player).plusPending(List.of(carried)));
         }
+        // A Runner's stack on its way is in the pack: it goes in this body's inventory, or stays in the pack where that has no room.
+        com.voidreclaimer.body.runner.Runners.settle(player);
     }
 
     /**

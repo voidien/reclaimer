@@ -33,6 +33,8 @@
     "GameTestPlotDelayMixin",
     "GameTestTicketRecordMixin",
     "ChunkMapAccessor",
+    "ChunkMapSaveInvoker",
+    "ChunkStorageAccessor",
     "DimensionDataStorageAccessor",
     "DistanceManagerAccessor",
     "TickingTrackerAccessor",
