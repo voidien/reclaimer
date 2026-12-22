@@ -3572,7 +3572,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -3778,7 +3778,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
-        blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces.");
+        blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");

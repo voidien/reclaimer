@@ -2816,7 +2816,11 @@ public final class CCPeripheralGameTests {
             requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
                     "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel",
                     "setInput", "setDampener", "setRcsLock", "clearInput", "getInput", "hasControl", "faceDirection", "faceVelocity", "holdPosition", "getPosition", "getBlackHoles", "getOrbit", "matchVelocity", "approachDock", "getAutopilot", "clearAutopilot",
-                    "setOnScriptLoss", "getOnScriptLoss", "isHoldingAfterScriptLoss", "getScriptTimeout");
+                    "setOnScriptLoss", "getOnScriptLoss", "isHoldingAfterScriptLoss", "getScriptTimeout", "getEnergy", "getEnergyCapacity", "getPilotCharge");
+            helper.assertTrue(lua.getEnergy(helm) == 0 && lua.getPilotCharge(helm) == 0.0, "a new Helm holds " + lua.getEnergy(helm) + " FE");
+            helper.assertTrue(lua.getEnergyCapacity(helm) == com.voidreclaimer.Config.HELM_FE_BUFFER.get(), "the Helm's buffer reads " + lua.getEnergyCapacity(helm));
+            helm.power().receiveEnergy(400, false);
+            helper.assertTrue(lua.getEnergy(helm) == 400, "the Helm's energy reads " + lua.getEnergy(helm));
             helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");
