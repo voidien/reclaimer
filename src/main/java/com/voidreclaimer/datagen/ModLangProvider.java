@@ -3163,6 +3163,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
+        add(ModItems.LIGHT_ION_DRIVE.get(), "Light Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.no_power", "Tractor Beam: no power.");
@@ -3699,6 +3700,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small vessel, it tugs the vessel toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Frigate, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.light_ion_drive", "A small thruster with very little push and a high top speed, for a Mech or bigger. A body goes as fast as its best thruster, so one Light Ion Drive among stronger engines lifts them all. It needs a Mk III core or better.");
         add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");

@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 77 | 63 | 0 | 12 | 2 | 0 | 0 |
+| Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
@@ -94,13 +94,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| Body models (GeckoLib) | 92 | 0 | 0 | 49 | 5 | 0 | 38 |
+| Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
-| Body skins (GeckoLib) | 184 | 23 | 0 | 80 | 5 | 0 | 76 |
+| Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
 | Entity and block models (GeckoLib) | 13 | 1 | 0 | 0 | 0 | 6 | 6 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (77)
+### Tools & modules (78)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -154,6 +154,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
 | rcs_jets | `item/rcs_jets.png` | 16x16 | no | placeholder | small square brass block with four tiny nozzles pointing out of its corners |  |
 | ion_drive | `item/ion_drive.png` | 16x16 | no | placeholder | slim andesite drive with a violet glow at a narrow nozzle |  |
+| light_ion_drive | `item/light_ion_drive.png` | 16x16 | no | placeholder | small round brass drive seen at a slant, a dark grid with cyan points in its open front | Drawn from the model kit still of its own model. |
 | mining_laser | `item/mining_laser.png` | 16x16 | no | placeholder | long andesite barrel on a brass mount with a red glow at the muzzle |  |
 | repair_arm | `item/repair_arm.png` | 16x16 | no | placeholder | jointed brass arm ending in a small welding tip with a cyan spark |  |
 | ion_shield_upgrade | `item/ion_shield_upgrade.png` | 16x16 | no | placeholder | small brass ring with a cyan coil set in it and four copper contact pins |  |
@@ -540,7 +541,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | pixel art distant pale star on transparent background, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (92)
+### Body models (GeckoLib) (93)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -606,6 +607,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ion_drive (module) | `geo/module/ion_drive.geo.json` | 64x64 tex | made in code (model kit) | slim andesite drive with a violet glow at a narrow nozzle; single body part, boxy Minecraft-style model | ion_drive, ion_drive_mount |
 | ion_shielding (module) | `geo/module/ion_shielding.geo.json` | 64x64 tex | made in code (model kit) | thin brass cage around a glowing cyan coil, with a copper earth strap; single body part, boxy Minecraft-style model | ion_shielding, ion_shielding_mount |
 | landing_module (module) | `geo/module/landing_module.geo.json` | 64x64 tex | made in code (model kit) | stubby andesite landing strut with a brass foot and a small downward vent; single body part, boxy Minecraft-style model | landing_module, landing_module_mount, landing_module_leg |
+| light_ion_drive (module) | `geo/module/light_ion_drive.geo.json` | 64x64 tex | made in code (model kit) | small round brass drive seen at a slant, a dark grid with cyan points in its open front; single body part, boxy Minecraft-style model | light_ion_drive, light_ion_drive_mount |
 | mag_boots (module) | `geo/module/mag_boots.geo.json` | 64x64 tex | made in code (model kit) | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band; single body part, boxy Minecraft-style model | mag_boots, mag_boots_mount |
 | matter_harvester (module) | `geo/module/matter_harvester.geo.json` | 128x128 tex | art drop 1 (redo optional) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill; single body part, boxy Minecraft-style model | matter_harvester, matter_harvester_mount, matter_harvester_cog |
 | mechanical_drill (module) | `geo/module/mechanical_drill.geo.json` | 64x64 tex | art drop 1 (redo optional) | industrial drill module: andesite casing, brass collar, spiral steel drill bit; single body part, boxy Minecraft-style model | mechanical_drill, mechanical_drill_mount |
@@ -658,7 +660,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.ship.low_power` | `animations/body/ship.animation.json` | ship: drooping, cogs winding down |
 | `animation.void_reclaimer.ship.module_work` | `animations/body/ship.animation.json` | ship: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (184)
+### Body skins (GeckoLib) (186)
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 

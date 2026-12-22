@@ -80,6 +80,9 @@ public final class ModItems {
     /** Plain data: little push, but the best thruster sets a body's top speed, so one of these is worth fitting among stronger ones. */
     public static final DeferredItem<ModuleItem> ION_DRIVE = module("ion_drive",
             ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
+    /** A Mech's own: 22 is 31 blocks a second at a Mech's speed factor of 1.4, for half the Ion Drive's push (the owner's answer, row n1222y-q-small-ion). */
+    public static final DeferredItem<ModuleItem> LIGHT_ION_DRIVE = module("light_ion_drive",
+            ModuleStats.thruster(3, 0.3f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.01f, 0.01f, 22f)));
     public static final DeferredItem<ModuleItem> RCS_JETS = module("rcs_jets",
             ModuleStats.thruster(2, 0.2f, Optional.empty(), new ModuleStats.Thruster(0.01f, 0.01f, 8f, 0.06f, 0.05f)));
     public static final DeferredItem<ModuleItem> THRUSTER_MK2 = module("thruster_mk2",
