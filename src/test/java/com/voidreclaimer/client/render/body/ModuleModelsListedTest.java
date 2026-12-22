@@ -31,16 +31,8 @@ class ModuleModelsListedTest {
     private static final String MODELS = "src/main/resources/assets/void_reclaimer/geo/module";
     private static final Pattern MODULE_ITEM = Pattern.compile("DeferredItem<ModuleItem>\\s+\\w+\\s*=\\s*[\\w.]+\\(\\s*\"([a-z0-9_]+)\"");
 
-    /** The module and tool items that have no body model yet, so draw nothing when fitted (8 on 2026-12-22). */
-    static final Set<String> NO_MODEL_YET = Set.of(
-            // Sensors.
-            "relic_scanner", "swarm_uplink",
-            // Cores and engines.
-            "ion_drive", "runaway_thruster",
-            // Storage and cargo.
-            "dust_compressor_mk3",
-            // Hull and utility.
-            "hull_plating_mk3", "landing_module", "ion_shielding");
+    /** The module and tool items that have no body model yet, so draw nothing when fitted (0 on 2026-12-22). */
+    static final Set<String> NO_MODEL_YET = Set.of();
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
