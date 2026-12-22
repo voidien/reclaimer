@@ -695,6 +695,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.state", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM");
         add("message.void_reclaimer.pylon.no_shaft", "Pylon: %s/%s cells, %s/%s mB, %s%%, no shaft: it runs %s");
         add("message.void_reclaimer.pylon.no_receiver", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM, but no Quantum Receiver drives it: only the Sphere's power charges it");
+        add("message.void_reclaimer.pylon.slow", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM is too slow: it charges from %s RPM up");
         add("message.void_reclaimer.pylon.axis.x", "east to west");
         add("message.void_reclaimer.pylon.axis.z", "north to south");
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
@@ -2007,6 +2008,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.charged", "Charged");
         add("goggles.void_reclaimer.pylon.swarm", "Swarm carries %s%% of its stress (%s FE a tick)");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
+        add("goggles.void_reclaimer.pylon.slow", "Its shaft is too slow: it charges from %s RPM up");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it, so it won't charge");
         add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
         add("goggles.void_reclaimer.thruster.idle", "Idle: a redstone signal or a Helm fires it");
