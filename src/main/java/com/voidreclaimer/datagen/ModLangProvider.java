@@ -721,7 +721,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_blueprint.saved_one", "Saved this vessel's 1 block as blueprint %2$s");
         add("message.void_reclaimer.milestone_reward", "Reached %s. For you: %s");
         add("message.void_reclaimer.milestone_reward.waits", "Reached %s. For you: %s. Your inventory is full, so it waits in the Replicator: press Collect output there");
-        add("schematic.void_reclaimer.first_ship", "First Vessel");
+        add("schematic.void_reclaimer.first_ship", "First Ship");
         add("schematic.void_reclaimer.first_ship.what", "The plan of a small vessel. You make its blocks.");
         add("schematic.void_reclaimer.first_ship.place", "Right-click to place its outline. Hold %s to aim in open space.");
         add("schematic.void_reclaimer.first_ship.print", "Then use it on a Blueprint Printer with the blocks in a chest beside it.");
@@ -2518,7 +2518,7 @@ public final class ModLangProvider extends LanguageProvider {
                 + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
                 + "blocks held by Super Glue, which is made with slime, or Honey Glue, which is made with honey.\n"
                 + "Then I sit at the Helm.\n"
-                + "Starship also gives me a plan to start from: the First Vessel, a Create schematic. It is only the plan, and I still make every block of it. "
+                + "Starship also gives me a plan to start from: the First Ship, a Create schematic. It is only the plan, and I still make every block of it. "
                 + "I hold it and right-click where it should stand, with %s held to aim in open space. Then I use it on a Blueprint Printer that has "
                 + "power and a chest of the blocks touching it, or I use the Nanite Swarm beside it with the blocks in my pack. "
                 + "It has a Station Anchor of its own at the back, to join it as in step 6.");

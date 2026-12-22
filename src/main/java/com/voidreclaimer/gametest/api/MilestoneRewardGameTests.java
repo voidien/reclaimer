@@ -140,7 +140,7 @@ public final class MilestoneRewardGameTests {
             helper.assertTrue(VoidReclaimer.id("first_ship").equals(PackSchematics.structure(ship)), "it is of " + PackSchematics.structure(ship));
             helper.assertTrue(Boolean.FALSE.equals(ship.get(AllDataComponents.SCHEMATIC_DEPLOYED)), "it is placed already");
             helper.assertTrue(new Vec3i(11, 4, 10).equals(ship.get(AllDataComponents.SCHEMATIC_BOUNDS)), "its size is " + ship.get(AllDataComponents.SCHEMATIC_BOUNDS));
-            helper.assertTrue(ship.getHoverName().getString().equals("First Vessel"), "it is named " + ship.getHoverName().getString());
+            helper.assertTrue(ship.getHoverName().getString().equals("First Ship"), "it is named " + ship.getHoverName().getString());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
