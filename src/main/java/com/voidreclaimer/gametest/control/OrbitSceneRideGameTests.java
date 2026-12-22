@@ -6,6 +6,7 @@ import com.voidreclaimer.debug.DebugAttractor;
 import com.voidreclaimer.debug.OrbitScene;
 import com.voidreclaimer.debug.OrbitWake;
 import com.voidreclaimer.debug.TestScenes;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.ships.AeronauticsGameTests;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
@@ -346,7 +347,7 @@ public final class OrbitSceneRideGameTests {
     }
 
     /**
-     * {@code scene orbit aboard wake} (backlog n1201f-orbit-aboard-wake): built twice over, one setup. A Frigate with no Uplink is stood on
+     * {@code scene orbit aboard wake} (backlog n1201f-orbit-aboard-wake): built twice over, one setup. A freighter with no Uplink is stood on
      * the 30 deck while it is at rest, gets an Uplink fitted, leaves the body there through it for a Mech shell at the view (the link keeps
      * the deck), and after the decks have gone round {@link OrbitWake#WAKE_AFTER_TICKS} ticks is woken back onto the 30 deck, far round from
      * where it was left, held standing on it; the shell stands at the view again, the scene's one shell.
@@ -359,7 +360,7 @@ public final class OrbitSceneRideGameTests {
         double drag = Config.SHIP_CLOUD_DRAG.get();
         Vec3 above = Vec3.atCenterOf(centre).add(0, 90, -40);
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
-        com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+        TestBodies.wear(helper, player, TestBodies.FREIGHTER);
         // What the scene says, for a failure's message.
         List<net.minecraft.network.protocol.Packet<?>> chat = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
         java.util.function.Supplier<String> said = () -> chat.stream().map(packet -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content().getString())

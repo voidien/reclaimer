@@ -9,6 +9,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.held.HeldPlayerGameTests;
@@ -586,6 +587,7 @@ public final class DockingGameTests {
 
     private static final BlockPos MOVING_DECK = new BlockPos(396_600, 230, 6_000);
     private static final BlockPos THROWING_DECK = new BlockPos(396_600, 230, 6_400);
+    private static final BlockPos MECH_DECK = new BlockPos(1_621_000, 230, 6_000);
 
     /** The decks of {@link #aFrameUndockedOnAMovingDeckStaysParkedWhereTheTwoStood} and its neighbour, taken down even after a failure. */
     @AfterBatch(batch = "dock_moving_deck")
@@ -593,12 +595,13 @@ public final class DockingGameTests {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         HeldDecks.removeShipsNear(space, MOVING_DECK, 64.0);
         HeldDecks.removeShipsNear(space, THROWING_DECK, 64.0);
+        HeldDecks.removeShipsNear(space, MECH_DECK, 64.0);
     }
 
     /**
-     * Known issue L76: a Mech docks into its Shuttle parked on a tilted deck that drifts and spins, rides it parked, and undocks there. The
-     * two take the Shuttle's place at its speed over the deck, which is none: they ride where it stood, not sliding at the deck's speed
-     * backwards. The Shuttle is put back parked in the deck's frame where the two stood, pointing the same way in it, and stays there as the
+     * Known issue L76: a Mech docks into its skiff parked on a tilted deck that drifts and spins, rides it parked, and undocks there. The
+     * two take the skiff's place at its speed over the deck, which is none: they ride where it stood, not sliding at the deck's speed
+     * backwards. The skiff is put back parked in the deck's frame where the two stood, pointing the same way in it, and stays there as the
      * deck goes on. It takes the two's speed over the deck no faster than a dock's speeds may differ, and brings in what they brought into
      * their hold, not a claim's speed into the deck (the reviewer of {@code undock-moving-deck}).
      */
@@ -615,17 +618,17 @@ public final class DockingGameTests {
                 // Thrusters off, as a parked body has them: on, the rule lets the two go to fly.
                 com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
                         new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
-                BodyHost shuttle = frame(player, at, Bodies.preset(BuiltinBodies.SHUTTLE, true));
-                UUID id = shuttle.getUUID();
-                Holds.decide(shuttle);
-                Hold parked = Holds.of(shuttle);
+                BodyHost skiff = frame(player, at, TestBodies.of(helper, TestBodies.SKIFF, true));
+                UUID id = skiff.getUUID();
+                Holds.decide(skiff);
+                Hold parked = Holds.of(skiff);
                 BodyHost[] back = {null};
                 Runnable tidy = () -> {
                     if (back[0] != null) {
                         back[0].discard();
                     }
-                    if (!shuttle.isRemoved()) {
-                        shuttle.discard();
+                    if (!skiff.isRemoved()) {
+                        skiff.discard();
                     }
                     Holds.release(player);
                     player.setData(ModAttachments.LINK, LinkState.NONE);
@@ -634,7 +637,7 @@ public final class DockingGameTests {
                 };
                 if (parked == null || !parked.big() || !parked.ship.equals(deck.ship().getUniqueId())) {
                     tidy.run();
-                    helper.fail("the Shuttle is not parked on the deck");
+                    helper.fail("the skiff is not parked on the deck");
                     return;
                 }
                 var generator = HeldDecks.generatorAboard(space, deck);
@@ -655,19 +658,19 @@ public final class DockingGameTests {
                         worst[1] = Math.max(worst[1], deck.ship().logicalPose().transformPositionInverse(back[0].position()).distanceTo(stood[1]));
                     }
                 };
-                // The deck moves before the dock: the Shuttle rides it parked, and the two take its place on a moving deck.
+                // The deck moves before the dock: the skiff rides it parked, and the two take its place on a moving deck.
                 HeldDecks.setMoving(deck, 0.3, new Vec3(4.0, 0.0, 2.0));
                 Vec3 deckFrom = deck.world(deck.top());
                 Quaterniond turnFrom = new Quaterniond(deck.ship().logicalPose().orientation());
                 HeldPlayerGameTests.tick(helper, 0, 10, step, () -> {
                     // Beside it, and no speed between them: a real player's would be the deck's too (the speed check is not this test's).
-                    player.teleportTo(shuttle.getX(), shuttle.getY(), shuttle.getZ());
-                    shuttle.setOldPosAndRot();
-                    Links.Result docked = Docks.dock(player, shuttle);
+                    player.teleportTo(skiff.getX(), skiff.getY(), skiff.getZ());
+                    skiff.setOldPosAndRot();
+                    Links.Result docked = Docks.dock(player, skiff);
                     Hold two = Holds.of(player);
                     if (docked != Links.Result.DOCKED || two == null || !two.big()) {
                         tidy.run();
-                        helper.fail("the Mech did not dock into the Shuttle parked on the moving deck: " + docked + ", the two parked " + (two != null && two.big()));
+                        helper.fail("the Mech did not dock into the skiff parked on the moving deck: " + docked + ", the two parked " + (two != null && two.big()));
                         return;
                     }
                     stood[0] = two.feet;
@@ -696,8 +699,8 @@ public final class DockingGameTests {
                                 Hold frameHold = back[0] == null ? null : Holds.of(back[0]);
                                 double moved = deck.world(deck.top()).distanceTo(deckFrom);
                                 double turned = HeldDecks.turnedSince(deck, turnFrom);
-                                String facts = String.format(java.util.Locale.ROOT, "docked at %.4f a tick over the deck, %.4f blocks off the Shuttle's place at "
-                                        + "worst; undocked %s, riding parked %s; the Shuttle back %s, held %s, on the deck %s, parked %s, yaw %.2f in the frame for the "
+                                String facts = String.format(java.util.Locale.ROOT, "docked at %.4f a tick over the deck, %.4f blocks off the skiff's place at "
+                                        + "worst; undocked %s, riding parked %s; the skiff back %s, held %s, on the deck %s, parked %s, yaw %.2f in the frame for the "
                                         + "two's %.2f, %.4f blocks off where the two stood at worst and %.4f now, its speed over the deck %.4f; taken at %.4f a tick "
                                         + "(most %.4f), bringing in %s and %.4f down (the two's %.4f); the deck moved %.2f blocks and turned %.1f degrees", dockSpeed,
                                         worst[0], undocked, ridingParked, back[0] != null, frameHold != null,
@@ -708,17 +711,17 @@ public final class DockingGameTests {
                                         moved, turned);
                                 VoidReclaimer.LOGGER.info("DOCK moving deck: {}", facts);
                                 helper.assertTrue(moved > 5.0 && turned > 20.0, "the deck hardly moved, so this proves nothing: " + facts);
-                                helper.assertTrue(dockSpeed < 0.01 && worst[0] < 0.05, "the two did not ride where the Shuttle stood on the moving deck: " + facts);
+                                helper.assertTrue(dockSpeed < 0.01 && worst[0] < 0.05, "the two did not ride where the skiff stood on the moving deck: " + facts);
                                 helper.assertTrue(undocked == Links.Result.UNDOCKED && back[0] != null && stood[1] != null && ridingParked,
-                                        "the Mech did not undock from the Shuttle parked on the deck: " + facts);
+                                        "the Mech did not undock from the skiff parked on the deck: " + facts);
                                 helper.assertTrue(frameHold != null && frameHold.ship.equals(deck.ship().getUniqueId()) && frameHold.big(),
-                                        "the Shuttle was not put back parked on the deck: " + facts);
-                                helper.assertTrue(Math.abs(frameHold.yaw - yaw) < 0.5f, "the Shuttle does not point where the two pointed on the deck: " + facts);
+                                        "the skiff was not put back parked on the deck: " + facts);
+                                helper.assertTrue(Math.abs(frameHold.yaw - yaw) < 0.5f, "the skiff does not point where the two pointed on the deck: " + facts);
                                 helper.assertTrue(worst[1] < 0.05 && frameHold.velocity.length() < 0.01,
-                                        "the Shuttle did not stay where the two stood as the deck went on: " + facts);
-                                helper.assertTrue(takenSpeed <= most + 1.0E-9, "the Shuttle took the claim's speed, faster than a dock allows: " + facts);
+                                        "the skiff did not stay where the two stood as the deck went on: " + facts);
+                                helper.assertTrue(takenSpeed <= most + 1.0E-9, "the skiff took the claim's speed, faster than a dock allows: " + facts);
                                 helper.assertTrue(Vec3.ZERO.equals(takenBrought) && takenEntered == Math.max(0.0, twoEntered),
-                                        "the Shuttle brings in more than the two brought into their hold: " + facts);
+                                        "the skiff brings in more than the two brought into their hold: " + facts);
                                 helper.succeed();
                             } finally {
                                 tidy.run();
@@ -731,9 +734,107 @@ public final class DockingGameTests {
     }
 
     /**
+     * Known issue L76, for a frame held as one box: a Drone docks into its Mech standing on a deck that drifts at 4.5 blocks a second, rides it
+     * till it stands at rest there, and undocks. The Mech goes on with the deck: the rule takes it a tick later, a tick of the deck's travel
+     * behind where it was left at most, and it stands still there. Before, it was left at rest in the world and slid at the deck's speed
+     * backwards.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "dock_moving_deck")
+    public static void aMechUndockedOnAMovingDeckStaysWhereItWasLeft(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        TestAreas.inEntityTickingArea(helper, space, MECH_DECK, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, MECH_DECK, 14, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(2.0, 0.0, 2.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                Bodies.store(player, droneMk3());
+                // Thrusters off: on, the rule lets the two, and the Drone after them, go to fly.
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                        new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                BodyHost mech = frame(player, at, Bodies.preset(BuiltinBodies.MECH));
+                UUID id = mech.getUUID();
+                Holds.decide(mech);
+                UUID ship = deck.ship().getUniqueId();
+                var generator = HeldDecks.generatorAboard(space, deck);
+                Runnable tidy = () -> {
+                    if (space.getEntity(id) != null) {
+                        space.getEntity(id).discard();
+                    }
+                    Holds.release(player);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                java.util.function.IntConsumer step = tick -> {
+                    if (generator != null) {
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                    }
+                    // The rule and the move a client would run: a test player's own tick posts neither.
+                    Holds.decide(player);
+                    if (Holds.isHeld(player)) {
+                        Holds.travel(player);
+                    }
+                };
+                java.util.function.Function<net.minecraft.world.entity.Entity, Vec3> onDeck =
+                        body -> deck.ship().logicalPose().transformPositionInverse(body.position()).subtract(deck.top());
+                HeldDecks.setMoving(deck, 0.0, new Vec3(4.0, 0.0, 2.0));
+                Vec3 deckFrom = deck.world(deck.top());
+                HeldPlayerGameTests.tick(helper, 0, 10, step, () -> {
+                    boolean stood = Holds.of(mech) != null && !Holds.of(mech).big() && ship.equals(Holds.of(mech).ship);
+                    player.teleportTo(mech.getX(), mech.getY(), mech.getZ());
+                    mech.setOldPosAndRot();
+                    Links.Result docked = Docks.dock(player, mech);
+                    Vec3 dockedAt = onDeck.apply(player);
+                    HeldPlayerGameTests.tick(helper, 0, 30, step, () -> {
+                        Hold two = Holds.of(player);
+                        boolean riding = two != null && !two.big() && ship.equals(two.ship) && two.grounded;
+                        // Along the deck: a standing body keeps a tick of the pull downward.
+                        double ridingSpeed = two == null ? Double.NaN : Math.hypot(two.velocity.x, two.velocity.z);
+                        Vec3 rodeTo = onDeck.apply(player);
+                        Links.Result undocked = Docks.undock(player);
+                        BodyHost back = space.getEntity(id) instanceof BodyHost host ? host : null;
+                        Vec3 left = back == null ? null : onDeck.apply(back);
+                        Vec3 playerLeft = onDeck.apply(player);
+                        boolean playerHeld = Holds.isHeld(player);
+                        Vec3[] early = {null};
+                        HeldPlayerGameTests.tick(helper, 0, 40, tick -> {
+                            step.accept(tick);
+                            if (tick == 3 && back != null) {
+                                early[0] = onDeck.apply(back);
+                            }
+                        }, () -> {
+                            Hold hold = back == null ? null : Holds.of(back);
+                            double off = left == null ? Double.NaN : onDeck.apply(back).distanceTo(left);
+                            double slid = early[0] == null ? Double.NaN : onDeck.apply(back).distanceTo(early[0]);
+                            double aTick = Math.hypot(4.0, 2.0) / 20.0;
+                            double moved = deck.world(deck.top()).distanceTo(deckFrom);
+                            String facts = String.format(java.util.Locale.ROOT, "the Mech stood held as one box %s; docked %s at %s on the deck; the two "
+                                    + "held standing %s at %.4f a tick, at %s; undocked %s, the Mech back %s, left at %s, 40 ticks on held %s, on the deck %s, "
+                                    + "%.4f blocks from there (a tick of the deck is %.4f), %.4f of it after the third tick; the Drone held at once %s, then %s, %.4f blocks from where it was; the deck moved %.2f", stood,
+                                    docked, dockedAt, riding, ridingSpeed, rodeTo, undocked, back != null, left, hold != null,
+                                    hold != null && ship.equals(hold.ship), off, aTick, slid, playerHeld, Holds.isHeld(player),
+                                    onDeck.apply(player).distanceTo(playerLeft), moved);
+                            VoidReclaimer.LOGGER.info("DOCK Mech on a moving deck: {}", facts);
+                            tidy.run();
+                            helper.assertTrue(moved > 10.0, "the deck hardly moved, so this proves nothing: " + facts);
+                            helper.assertTrue(stood && docked == Links.Result.DOCKED && riding && ridingSpeed < 0.01,
+                                    "the two do not stand at rest on the deck before the undock: " + facts);
+                            helper.assertTrue(undocked == Links.Result.UNDOCKED && back != null, "the Drone did not undock: " + facts);
+                            helper.assertTrue(hold != null && ship.equals(hold.ship) && off < aTick + 0.03 && slid < 0.01,
+                                    "the Mech did not stay where it was left on the deck: " + facts);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * The reviewer of {@code undock-moving-deck}: a hold listener that throws, told in the middle of a dock or an undock on a deck, doubles
-     * nothing. Docked with the player's own {@code Enter} throwing, the two are one body, free, and the Shuttle gone; undocked with the
-     * Shuttle's {@code Enter} throwing, there is one Shuttle, free and bare, in the outbox and the world, the player is the Mech alone with
+     * nothing. Docked with the player's own {@code Enter} throwing, the two are one body, free, and the skiff gone; undocked with the
+     * skiff's {@code Enter} throwing, there is one skiff, free and bare, in the outbox and the world, the player is the Mech alone with
      * no dock left, and a second undock finds nothing docked.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "dock_moving_deck")
@@ -749,44 +850,44 @@ public final class DockingGameTests {
                 Bodies.store(player, mech);
                 com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
                         new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
-                BodyHost shuttle = frame(player, at, Bodies.preset(BuiltinBodies.SHUTTLE, true));
-                UUID id = shuttle.getUUID();
+                BodyHost skiff = frame(player, at, TestBodies.of(helper, TestBodies.SKIFF, true));
+                UUID id = skiff.getUUID();
                 java.util.function.Supplier<List<BodyHost>> frames = () -> space.getEntitiesOfClass(BodyHost.class,
                         new net.minecraft.world.phys.AABB(THROWING_DECK).inflate(40.0), host -> !host.isRemoved() && player.getUUID().equals(host.owner()));
                 try {
-                    Holds.decide(shuttle);
-                    shuttle.setOldPosAndRot();
-                    helper.assertTrue(Holds.of(shuttle) != null && Holds.of(shuttle).big(), "the Shuttle is not parked on the deck");
+                    Holds.decide(skiff);
+                    skiff.setOldPosAndRot();
+                    helper.assertTrue(Holds.of(skiff) != null && Holds.of(skiff).big(), "the skiff is not parked on the deck");
 
                     player.addTag(TestEventListeners.THROW_HOLD);
-                    Links.Result docked = Docks.dock(player, shuttle);
+                    Links.Result docked = Docks.dock(player, skiff);
                     player.removeTag(TestEventListeners.THROW_HOLD);
-                    helper.assertTrue(docked == Links.Result.DOCKED && shuttle.isRemoved() && frames.get().isEmpty() && !Holds.isHeld(player)
+                    helper.assertTrue(docked == Links.Result.DOCKED && skiff.isRemoved() && frames.get().isEmpty() && !Holds.isHeld(player)
                                     && Bodies.data(player).docked() != null && Links.state(player).docks().size() == 1,
                             "with the player's hold listener throwing, the dock was not one body, free: " + docked + ", frames " + frames.get().size()
                                     + ", held " + Holds.isHeld(player));
-                    helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED && frames.get().size() == 1, "the free two did not undock into one Shuttle");
+                    helper.assertTrue(Docks.undock(player) == Links.Result.UNDOCKED && frames.get().size() == 1, "the free two did not undock into one skiff");
 
-                    // Parked again, and docked again, parked: then the Shuttle's own Enter throws as the undock parks it.
+                    // Parked again, and docked again, parked: then the skiff's own Enter throws as the undock parks it.
                     BodyHost again = (BodyHost) space.getEntity(id);
                     Holds.decide(again);
                     again.setOldPosAndRot();
                     player.teleportTo(again.getX(), again.getY(), again.getZ());
                     helper.assertTrue(Docks.dock(player, again) == Links.Result.DOCKED && Holds.of(player) != null && Holds.of(player).big(),
-                            "the Mech did not dock into the Shuttle parked again");
+                            "the Mech did not dock into the skiff parked again");
                     player.addTag(TestEventListeners.THROW_SHELL_HOLD);
                     Links.Result undocked = Docks.undock(player);
                     player.removeTag(TestEventListeners.THROW_SHELL_HOLD);
                     List<BodyHost> after = frames.get();
                     BodyHost back = after.isEmpty() ? null : after.get(0);
                     helper.assertTrue(undocked == Links.Result.UNDOCKED && after.size() == 1 && back.getUUID().equals(id) && !Holds.isHeld(back),
-                            "with the Shuttle's hold listener throwing, the undock did not leave one Shuttle, free: " + undocked + ", frames " + after.size());
+                            "with the skiff's hold listener throwing, the undock did not leave one skiff, free: " + undocked + ", frames " + after.size());
                     helper.assertTrue(Bodies.data(player).equals(mech) && Bodies.data(back).docked() == null
-                                    && Bodies.chassisKey(Bodies.data(back)).filter(BuiltinBodies.SHUTTLE::equals).isPresent()
+                                    && Bodies.chassisKey(Bodies.data(back)).filter(TestBodies.SKIFF::equals).isPresent()
                                     && Links.state(player).docks().isEmpty() && Links.state(player).outbox(id).isPresent(),
-                            "the undock was left half done: the player wears a Mech alone " + Bodies.data(player).equals(mech) + ", the Shuttle holds a body "
+                            "the undock was left half done: the player wears a Mech alone " + Bodies.data(player).equals(mech) + ", the skiff holds a body "
                                     + (Bodies.data(back).docked() != null) + ", docks " + Links.state(player).docks());
-                    helper.assertTrue(Docks.undock(player) == Links.Result.NOT_DOCKED && frames.get().size() == 1, "a second undock made a second Shuttle");
+                    helper.assertTrue(Docks.undock(player) == Links.Result.NOT_DOCKED && frames.get().size() == 1, "a second undock made a second skiff");
                     helper.succeed();
                 } finally {
                     player.removeTag(TestEventListeners.THROW_HOLD);
@@ -801,7 +902,7 @@ public final class DockingGameTests {
         });
     }
 
-    /** A Mech with a Mk III core: its core runs a Shuttle's parts. */
+    /** A Mech with a Mk III core: its core runs a skiff's parts. */
     private static BodyData mechMk3() {
         BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
         BodyData.Mount core = mech.modules().keySet().stream().filter(mount -> mount.kind() == ModuleKind.CORE).findFirst().orElseThrow();

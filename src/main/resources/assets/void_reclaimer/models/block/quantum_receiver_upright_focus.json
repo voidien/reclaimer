@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, -2.6, 0],
+      "scale": [0.36, 0.36, 0.36]
+    }
+  },
+  "textures": {
+    "all": "void_reclaimer:block/quantum_receiver_upright",
+    "particle": "void_reclaimer:block/quantum_receiver_upright_particle"
+  },
+  "elements": [
+    {
+      "name": "focus",
+      "from": [6.3, 27.3, 6.3],
+      "to": [9.7, 30.5, 9.7],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9.25, 6.5, 10, 7.25],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}
