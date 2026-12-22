@@ -1,0 +1,326 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, -1, 0],
+      "scale": [0.55, 0.55, 0.55]
+    }
+  },
+  "textures": {
+    "all": "void_reclaimer:block/solar_tracker",
+    "particle": "void_reclaimer:block/solar_tracker_particle"
+  },
+  "elements": [
+    {
+      "name": "yoke arm",
+      "from": [1, 15.8, 7.25],
+      "to": [15, 17, 8.75],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [0, 9.25, 3.5, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 9.25, 3.5, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [3.25, 9.5, 3.75, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [3.25, 9.5, 3.75, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 8.5, 14.5, 9],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0, 8.75, 3.5, 9.25],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "petal",
+      "from": [0.3, 16.25, 0.3],
+      "to": [15.7, 17.15, 6.9],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [11.75, 9, 15.5, 9.25],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.75, 9, 15.5, 9.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 9.5, 1.75, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 9.5, 1.75, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 3.5, 3.75, 5.25],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0, 5.25, 3.75, 7],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "cells",
+      "from": [1.1, 16.85, 1.1],
+      "to": [14.9, 17.35, 6.1],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [3.5, 9.25, 7, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.5, 9.25, 7, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.75, 9.25, 16, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.75, 9.25, 16, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.75, 6.5, 7.25, 7.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "petal rib",
+      "from": [1.8, 15.8, 2.9],
+      "to": [14.2, 16.4, 4.3],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [7, 9.25, 10, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 9.25, 10, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.75, 9.25, 11, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.75, 9.25, 11, 9.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.75, 9.25, 14.75, 9.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "petal",
+      "from": [0.3, 16.25, 9.1],
+      "to": [15.7, 17.15, 15.7],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [11.75, 9, 15.5, 9.25],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.75, 9, 15.5, 9.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 9.5, 1.75, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 9.5, 1.75, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 3.5, 3.75, 5.25],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0, 5.25, 3.75, 7],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "cells",
+      "from": [1.1, 16.85, 9.9],
+      "to": [14.9, 17.35, 14.9],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [3.5, 9.25, 7, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.5, 9.25, 7, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.75, 9.25, 16, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.75, 9.25, 16, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.75, 6.5, 7.25, 7.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "petal rib",
+      "from": [1.8, 15.8, 11.7],
+      "to": [14.2, 16.4, 13.1],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [7, 9.25, 10, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 9.25, 10, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.75, 9.25, 11, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.75, 9.25, 11, 9.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.75, 9.25, 14.75, 9.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "eye seat",
+      "from": [6.7, 16.7, 7.05],
+      "to": [9.3, 17.9, 8.95],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [10, 9.25, 10.75, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10, 9.25, 10.75, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [3.75, 9.5, 4.25, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [3.75, 9.5, 4.25, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 9, 11.75, 9.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11, 9, 11.75, 9.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "eye",
+      "from": [7.2, 17.65, 7.4],
+      "to": [8.8, 18.55, 8.6],
+      "rotation": {
+        "origin": [8, 16, 8],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [4.25, 9.5, 4.75, 9.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.25, 9.5, 4.75, 9.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [4.75, 9.5, 5, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4.75, 9.5, 5, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [4.25, 9.5, 4.75, 9.75],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

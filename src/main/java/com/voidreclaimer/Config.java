@@ -21,6 +21,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SPAWN_SPREAD;
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
+    public static final ModConfigSpec.DoubleValue HELM_CHARGE;
+    public static final ModConfigSpec.DoubleValue HELM_CHARGE_FE;
+    public static final ModConfigSpec.IntValue HELM_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
     public static final ModConfigSpec.DoubleValue MAG_CLAMP_RANGE;
     public static final ModConfigSpec.IntValue CAMERA_DEFAULT_RANGE;
@@ -146,6 +149,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_PAD_RANGE;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue PAD_BODY_CHARGE;
+    public static final ModConfigSpec.DoubleValue PAD_BODY_FE;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_BELOW;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_FULL;
     public static final ModConfigSpec.DoubleValue HELPER_HOME_RANGE;
@@ -720,6 +725,9 @@ public final class Config {
         HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
         HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
         HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 6000, 1, 100_000_000);
+        PAD_BODY_CHARGE = BUILDER.comment("Energy per second a Charging Pad with power gives a body standing on it, a player's or a parked one. It makes up what sunlight does not give, to this rate, and never adds to a sun as strong. 0: a pad charges only drones.")
+                .defineInRange("padBodyCharge", 6.0, 0.0, 1000.0);
+        PAD_BODY_FE = BUILDER.comment("Forge Energy a Charging Pad uses for each unit of energy it gives a body. 0: it charges bodies for free.").defineInRange("padBodyFePerEnergy", 10.0, 0.0, 1_000_000.0);
         HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
         HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
         HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);
@@ -830,6 +838,10 @@ public final class Config {
                 .defineInRange("pullFePerTick", 10, 0, 1_000_000);
         BUILDER.pop();
         BUILDER.comment("The Helm.").push("ship");
+        HELM_CHARGE = BUILDER.comment("Energy per second a Helm with power gives the body of whoever sits in it. It makes up what sunlight does not give, to this rate, and never adds to a sun as strong. 0: a Helm charges no one.")
+                .defineInRange("helmCharge", 3.0, 0.0, 1000.0);
+        HELM_CHARGE_FE = BUILDER.comment("Forge Energy a Helm uses for each unit of energy it gives its pilot. 0: it charges for free.").defineInRange("helmChargeFePerEnergy", 10.0, 0.0, 1_000_000.0);
+        HELM_FE_BUFFER = BUILDER.comment("Forge Energy a Helm holds to charge its pilot. Flying uses none of it.").defineInRange("helmFeBuffer", 1000, 1, 100_000_000);
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
         HELM_SCRIPT_TIMEOUT = BUILDER.comment("The dead man's switch of a computer flying a Helm, in ticks (20 a second): a script that sets nothing (setInput, setDampener, setRcsLock, or an autopilot command given or ended) for this long has lost the Helm, which then holds the vessel or lets it coast as setOnScriptLoss says. 0 turns the switch off: the last input stands for as long as the computer is on.")

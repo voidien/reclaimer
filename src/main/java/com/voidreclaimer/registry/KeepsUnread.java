@@ -42,6 +42,20 @@ public interface KeepsUnread {
     }
 
     /**
+     * How many stacks {@code blockEntity} keeps in its lists that it can't read now, for its goggles ("N kept for a missing mod"); a kept
+     * stack that can be read again does not count, as in {@link #keepsAny}. 0 for any other block and for one in no level (nothing to read
+     * by). What its item carried under a key it has no list for is not in it.
+     */
+    static int count(@javax.annotation.Nullable Object blockEntity) {
+        if (!(blockEntity instanceof KeepsUnread keeps) || !(blockEntity instanceof net.minecraft.world.level.block.entity.BlockEntity block)
+                || block.getLevel() == null) {
+            return 0;
+        }
+        net.minecraft.core.HolderLookup.Provider registries = block.getLevel().registryAccess();
+        return keeps.keptLists().stream().mapToInt(list -> SavedStacks.unreadable(list.kept().get(), list.stackOf(), registries).size()).sum();
+    }
+
+    /**
      * One list it keeps: the key it is saved and carried under, where the stack is in an entry (the entry itself, or a part of it), and
      * the block's own field, read and set. {@code keep} is called only as {@link SavedStacks#keepCarried} sets the block down, and only
      * where the block's own call allows it: the Blueprint Printer calls it only while it holds and keeps no schematic, so its {@code keep}
