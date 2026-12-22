@@ -6,8 +6,9 @@
 - Machines: a Deployer never sneaks, so its click neither scraps its owner's body nor climbs into it, as before. A machine whose fake player does sneak has nobody to ask, so it scraps at once, as before.
 - No tooltip, Jade line or Codex page spoke of the sneak-click, so none changed. `docs/design/body.md` and `plans.md` follow.
 - Tests: `ScrapAskTest`; `ScrapTwiceGameTests` (one click asks and two scrap, with the parts and cargo in the wreck as the text says; two bodies; too late; machines). The older tests that scrap a body click twice now.
-- Seen to fail: `tools/fault.py`, four unit faults (another body, a tick early, a tick late, an ask from a later clock), all caught. Four GameTest faults: queued.
-- GameTests: queued. Restart tests: queued.
+- Seen to fail: `tools/fault.py`, four unit faults (another body, a tick early, a tick late, an ask from a later clock), all caught. Four GameTest faults, all caught: no question asked, any body confirms, no time limit, a machine asked too.
+- GameTests, run together with `fabricator-sort`: 71 of 71 main tests passed (`ScrapTwice`, `LinkLedger`, `RemoteShell`, `Climb`, `LostUnreadableHome` and the storage classes). `runData` from an empty cache changed nothing.
+- Left: the five restart tests whose first half scraps a body were changed to click twice and have not been run since: `aScrappedShellStaysAWreckAfterACrash`, `aShellScrappedBeforeAnySaveKeepsItsIssuedPartsAfterACrash`, `aSalvagedWreckIsNotDoubledByACrash`, `aSalvagedSavedWreckIsNotDoubled`, `aSalvagedOldWreckIsNotDoubled`.
 - Not seen in a client: the line on the action bar, and a held button at a body in play.
 
 ## Decisions pending (for the owner)
