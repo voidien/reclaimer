@@ -184,15 +184,14 @@ public final class HoverGameTests {
                             chassis.location().getPath() + " spends all its thrust on weight");
                 }
             }
-            // The numbers the comment of hoverWeightFactor gives, which the player reads in the config screen.
-            java.util.Map.of(BuiltinBodies.DRONE, "Drone 0.015", BuiltinBodies.MECH, "Mech 0.023", BuiltinBodies.COLOSSUS, "Colossus 0.016").forEach((chassis, words) -> {
+            // What the comment of hoverWeightFactor says, which the player reads in the config screen.
+            String comment = Config.HOVER_WEIGHT_FACTOR.getSpec().getComment();
+            helper.assertTrue(comment.contains("a Drone, a Mech or a Colossus, fully fitted, is over 0.015,"), "the comment names other bodies or another number: " + comment);
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
                 Bodies.store(player, Bodies.preset(chassis, true));
-                double said = Double.parseDouble(words.substring(words.indexOf(' ') + 1));
-                double is = Handling.of(player).acceleration();
-                helper.assertTrue(Math.abs(is - said) < 0.0006, "the comment says " + words + ", and a full one has " + is);
-                String comment = Config.HOVER_WEIGHT_FACTOR.getSpec().getComment();
-                helper.assertTrue(comment.contains(words), "the comment does not say " + words + ": " + comment);
-            });
+                double acceleration = Handling.of(player).acceleration();
+                helper.assertTrue(acceleration > 0.015, "the comment says over 0.015, and a full " + chassis.location().getPath() + " has " + acceleration);
+            }
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

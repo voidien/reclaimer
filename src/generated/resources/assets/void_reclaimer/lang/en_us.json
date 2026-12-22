@@ -4038,7 +4038,7 @@
   "void_reclaimer.configuration.homeRange": "Home range",
   "void_reclaimer.configuration.homeRange.tooltip": "How far a low drone looks for somewhere to charge, in blocks.\nDefault: 128.0",
   "void_reclaimer.configuration.hoverWeightFactor": "Hover weight factor",
-  "void_reclaimer.configuration.hoverWeightFactor.tooltip": "Ruined Earth: weight the thrusters must cancel = the body's gravity times this (vanilla gravity is 0.08 blocks/tick²). Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Colossus 0.016, so 0.12 (weight 0.0096) lets every one of them hover.\nDefault: 0.12",
+  "void_reclaimer.configuration.hoverWeightFactor.tooltip": "Ruined Earth: weight the thrusters must cancel = the body's gravity times this (vanilla gravity is 0.08 blocks/tick²). Thrust over mass of a Drone, a Mech or a Colossus, fully fitted, is over 0.015, so 0.12 (weight 0.0096) lets each of them hover.\nDefault: 0.12",
   "void_reclaimer.configuration.hud": "HUD",
   "void_reclaimer.configuration.hudGauges": "HUD gauges from programs",
   "void_reclaimer.configuration.hudGauges.tooltip": "Gauges all of one player's computers may show on the HUD together.\nDefault: 8",
