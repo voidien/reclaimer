@@ -758,6 +758,7 @@
   "goggles.void_reclaimer.legacy.fired": "Payloads fired: %s",
   "goggles.void_reclaimer.legacy.inert": "Inert: the Launch Complex replaced it",
   "goggles.void_reclaimer.legacy.stuck": "Nothing takes them out now: break the block",
+  "goggles.void_reclaimer.mag_clamp.stalled": "The pull brings it no closer: turn it off and on",
   "goggles.void_reclaimer.matter_extractor.stopped": "Not extracting: %s",
   "goggles.void_reclaimer.matter_extractor.unread": "Formed: it reads where it stands within a second",
   "goggles.void_reclaimer.matter_extractor.waiting": "%s items wait for room in its output",
