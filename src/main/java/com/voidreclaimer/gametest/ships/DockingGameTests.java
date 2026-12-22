@@ -586,6 +586,7 @@ public final class DockingGameTests {
 
     private static final BlockPos MOVING_DECK = new BlockPos(396_600, 230, 6_000);
     private static final BlockPos THROWING_DECK = new BlockPos(396_600, 230, 6_400);
+    private static final BlockPos MECH_DECK = new BlockPos(1_621_000, 230, 6_000);
 
     /** The decks of {@link #aFrameUndockedOnAMovingDeckStaysParkedWhereTheTwoStood} and its neighbour, taken down even after a failure. */
     @AfterBatch(batch = "dock_moving_deck")
@@ -593,6 +594,7 @@ public final class DockingGameTests {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         HeldDecks.removeShipsNear(space, MOVING_DECK, 64.0);
         HeldDecks.removeShipsNear(space, THROWING_DECK, 64.0);
+        HeldDecks.removeShipsNear(space, MECH_DECK, 64.0);
     }
 
     /**
@@ -723,6 +725,93 @@ public final class DockingGameTests {
                             } finally {
                                 tidy.run();
                             }
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Known issue L76, for a frame held as one box: a Drone docks into its Mech standing on a deck that drifts at 4.5 blocks a second, rides it
+     * till it stands at rest there, and undocks. The Mech goes on with the deck: the rule takes it at rest, and 40 ticks on it stands held
+     * where it was left on the deck. Before, it was left at rest in the world and slid at the deck's speed backwards.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "dock_moving_deck")
+    public static void aMechUndockedOnAMovingDeckStaysWhereItWasLeft(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        TestAreas.inEntityTickingArea(helper, space, MECH_DECK, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, MECH_DECK, 14, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(2.0, 0.0, 2.0));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                Bodies.store(player, droneMk3());
+                // Thrusters off: on, the rule lets the two, and the Drone after them, go to fly.
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                        new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                BodyHost mech = frame(player, at, Bodies.preset(BuiltinBodies.MECH));
+                UUID id = mech.getUUID();
+                Holds.decide(mech);
+                UUID ship = deck.ship().getUniqueId();
+                var generator = HeldDecks.generatorAboard(space, deck);
+                Runnable tidy = () -> {
+                    if (space.getEntity(id) != null) {
+                        space.getEntity(id).discard();
+                    }
+                    Holds.release(player);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                java.util.function.IntConsumer step = tick -> {
+                    if (generator != null) {
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                    }
+                    // The rule and the move a client would run: a test player's own tick posts neither.
+                    Holds.decide(player);
+                    if (Holds.isHeld(player)) {
+                        Holds.travel(player);
+                    }
+                };
+                java.util.function.Function<net.minecraft.world.entity.Entity, Vec3> onDeck =
+                        body -> deck.ship().logicalPose().transformPositionInverse(body.position()).subtract(deck.top());
+                HeldDecks.setMoving(deck, 0.0, new Vec3(4.0, 0.0, 2.0));
+                Vec3 deckFrom = deck.world(deck.top());
+                HeldPlayerGameTests.tick(helper, 0, 10, step, () -> {
+                    boolean stood = Holds.of(mech) != null && !Holds.of(mech).big() && ship.equals(Holds.of(mech).ship);
+                    player.teleportTo(mech.getX(), mech.getY(), mech.getZ());
+                    mech.setOldPosAndRot();
+                    Links.Result docked = Docks.dock(player, mech);
+                    Vec3 dockedAt = onDeck.apply(player);
+                    HeldPlayerGameTests.tick(helper, 0, 30, step, () -> {
+                        Hold two = Holds.of(player);
+                        boolean riding = two != null && !two.big() && ship.equals(two.ship) && two.grounded;
+                        double ridingSpeed = two == null ? Double.NaN : two.velocity.length();
+                        Vec3 rodeTo = onDeck.apply(player);
+                        Links.Result undocked = Docks.undock(player);
+                        BodyHost back = space.getEntity(id) instanceof BodyHost host ? host : null;
+                        Vec3 left = back == null ? null : onDeck.apply(back);
+                        Vec3 playerLeft = onDeck.apply(player);
+                        boolean playerHeld = Holds.isHeld(player);
+                        HeldPlayerGameTests.tick(helper, 0, 40, step, () -> {
+                            Hold hold = back == null ? null : Holds.of(back);
+                            double off = left == null ? Double.NaN : onDeck.apply(back).distanceTo(left);
+                            double moved = deck.world(deck.top()).distanceTo(deckFrom);
+                            String facts = String.format(java.util.Locale.ROOT, "the Mech stood held as one box %s; docked %s at %s on the deck; the two "
+                                    + "held standing %s at %.4f a tick, at %s; undocked %s, the Mech back %s, left at %s, 40 ticks on held %s, on the deck %s, "
+                                    + "%.4f blocks from there; the Drone held at once %s, then %s, %.4f blocks from where it was; the deck moved %.2f", stood,
+                                    docked, dockedAt, riding, ridingSpeed, rodeTo, undocked, back != null, left, hold != null,
+                                    hold != null && ship.equals(hold.ship), off, playerHeld, Holds.isHeld(player),
+                                    onDeck.apply(player).distanceTo(playerLeft), moved);
+                            VoidReclaimer.LOGGER.info("DOCK Mech on a moving deck: {}", facts);
+                            tidy.run();
+                            helper.assertTrue(moved > 10.0, "the deck hardly moved, so this proves nothing: " + facts);
+                            helper.assertTrue(stood && docked == Links.Result.DOCKED && riding && ridingSpeed < 0.01,
+                                    "the two do not stand at rest on the deck before the undock: " + facts);
+                            helper.assertTrue(undocked == Links.Result.UNDOCKED && back != null, "the Drone did not undock: " + facts);
+                            helper.assertTrue(hold != null && ship.equals(hold.ship) && off < 0.1, "the Mech did not stay where it was left on the deck: " + facts);
+                            helper.succeed();
                         });
                     });
                 });
