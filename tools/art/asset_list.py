@@ -451,9 +451,10 @@ for spec in sorted(os.listdir('tools/art/models/specs/block')):
         continue
     about = re.search(r'about: "([^"]*)"', open('tools/art/models/specs/block/' + spec).read())
     about = about.group(1) if about else 'painted by the model kit with its model'  # a spec shared by two ways up says it in its _ file
+    about, _, moves = about.partition('. ')  # what it looks like, which is a prompt's 250 characters at most; then how its parts move
     for name, d in ((k, about), (k + '_particle', 'the metal of the break dust of ' + k)):
         rel = 'block/%s.png' % name
-        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.',
+        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.' + (' ' + moves if moves and name == k else ''),
             model=A + '/models/block/%s.json' % k)
         rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',

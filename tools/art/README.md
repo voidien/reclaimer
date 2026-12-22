@@ -5,6 +5,7 @@
 - `rd_edit.py` (used through `rd_generate.py --fix`) fixes art we already have with RD's edit tools and Pixel Fixer; see "Fixing existing art" below.
 - `test_rd_generate.py` tests it offline against a fake RD server (CI runs it): `python3 tools/art/test_rd_generate.py`.
 
+- `rd_looks.py` holds what real trials showed works for icons and machine blocks, the prompt check and the check of each take; its settings are in `docs/art/looks.json`. See "What the trials showed" below.
 - `style_guide.py` builds `docs/art/STYLE_GUIDE.md` and the palettes in `docs/art/palettes/` from `docs/art/style.json`.
 
 ## The model kit
@@ -23,7 +24,7 @@ Every job follows the art style guide (`docs/art/STYLE_GUIDE.md`, defined in `do
 
 To make a style by hand in RD's app instead, `docs/art/STYLE_GUIDE.md` has the form values for each category (name, guidelines, template, palette, checkboxes).
 
-Then, on every job:
+Then, on every job except icons and machine blocks, which have their own way (see "What the trials showed"):
 - **Palette:** the category's palette goes in as `input_palette`, so every pixel uses its colours. This applies to 3D models too.
 - **Prompt:** the subject is wrapped in the category's prompt template.
 - **Custom styles:**
@@ -37,6 +38,29 @@ Then, on every job:
 - `--no-style` sends plain prompts with no palette, for one run.
 
 To change the style, edit `docs/art/style.json`, then run `python3 tools/art/style_guide.py`. A test fails while the guide or the palettes are out of date.
+
+## What the trials showed
+The owner's three paid trials (2026-12-21 and 22) settled how to ask for an icon and for a machine block. The tool does it by itself when a row names no style.
+
+**Icons:** RD's Craft item style at 16x16, 4 takes. RD is shown three of our own icons that have a dark outline (`mech_torso`, `sensor_dome`, `storage_mk2`; `core_mk2` steps in for an asset that is one of them) and may only use our icons' colours: 9 to 15 colours came back, against 57 to 130 without the palette. When a prompt names a colour (red, violet, green and so on), our icons' shades of it are added to the palette.
+
+**Machine blocks (a 16x16 block texture that does not tile):** RD's Craft block style, which draws all six faces in one job ($0.20 for 4 takes). RD sends a drawing of the block and, beside it, a flat 64x64 net of the faces. The tool cuts the net into six 16x16 faces and brings them to at most 12 colours of our block palette, the same 12 for the whole block. In `art/rd/<asset>/`:
+- `v2.png` is the face the row is for, by its name: `_top` and `_end` the top, `_bottom` the bottom, anything else the north side.
+- `v2-up.png`, `v2-down.png`, `v2-north.png` and so on are all six; `v2-faces.png` shows them together. `--promote chemical_thruster_nozzle=2-up` takes another face than the row's own.
+- `raw/net-v2.png` is the net as RD sent it, in its own 110 to 240 colours a face.
+
+One block job makes every face of the block, so run one row of a block, with a prompt that describes the whole block, not one row a face.
+
+**Tiles:** never RD's Craft tile style: 11 of 12 trials had a visible seam, and asked to join its edges it sent 12 flat colours of 12. Tiles stay with RD Plus. The tool says why if the style is asked for.
+
+**Which style wins:** a row's own style in `docs/art/looks.json`, then an RD custom style, then `--image-tier`, then the above. `--restyle` keeps to RD Plus. A row's own setting looks like this, and `references` picks other icons to show:
+```
+"rows": { "iris_blade": {"style": "rd_plus__mc_texture"}, "mag_boots": {"references": ["mech_torso", "core_mk2"]} }
+```
+
+**The prompt check:** a prompt that says "transparent", "pixel art", "vein", "flecks" or the mod's name is not sent. The tool names the row and the word and goes on with the other rows; `--any-words` sends it anyway. Good prompts describe one subject and its materials. The ending (for icons "one object centred with an empty margin on every side, on a plain white background") is added for you. Prompts live in `asset_list.py`; 36 of its 394 image rows still have such a word (2026-12-22).
+
+**The check of each take:** the tool says how many colours a take has, on which sides an icon touches the border, and whether its outline is dark all round. It is printed and shown on the page. It only reports: no take is deleted or changed for it.
 
 ## Setup
 - Python 3.9 or newer. Standard library only; nothing to install.
@@ -63,14 +87,15 @@ Rough prices (RD, 2026-12-22; the whole table is `IMAGE_PRICE` in `rd_generate.p
 
 | Job | Price |
 |---|---|
-| RD Plus Minecraft image (`rd_plus__mc_item`, `rd_plus__mc_texture`) | $0.06 each, so 4 variants = $0.24 |
-| RD Craft image, RD's newer Minecraft styles (`--image-tier craft`) | $0.03 each, at most 4 a job |
+| RD Plus Minecraft image (tiles; everything with `--image-tier plus`) | $0.06 each, so 4 variants = $0.24 |
+| Icon (RD Craft item, the default) | $0.03 each, at most 4 a job, so 4 variants = $0.12 |
+| Machine block, all six faces (RD Craft block, the default) | $0.05 each, at most 4 a job, so 4 variants = $0.20 |
 | RD Fast image (`--image-tier fast`) | $0.03 each |
 | Low-poly blocky model | $0.25 (16 texels) / $0.50 (32) / $0.85 (64) / $1.20 (128) / $3.00 (256) |
 | Low-poly blocky lite model (`--model-style blocky_lite`) | $0.10 flat |
 | Animation | $0.15–1.00 by model size (lite $0.08) |
 
-The 51 placeholders at 4 variants each come to about $12.
+The 262 placeholder images the prompt check lets through come to about $47 at 4 variants each (2026-12-22); far less with one row a block.
 
 ## Choosing rows
 Filters combine. Each can be given more than once:
@@ -106,13 +131,12 @@ python3 tools/art/rd_generate.py --balance
 ## What it does with each row
 
 **Item icons**
-- Style: `rd_plus__mc_item` at 16x16, with background removal.
+- Style: `rd_craft__item` at 16x16, with background removal, three of our icons to look at and our icons' colours.
 - Variants: 4 per asset.
 
 **Block textures**
-- Style: `rd_plus__mc_texture` at 16x16.
-- Tiling (`tile_x`/`tile_y`) is on when the row says tileable.
-- With `--image-tier craft`, icons use `rd_craft__item` and block faces `rd_craft__texture`, at most 4 a job. In the owner's third trial (2026-12-22) its icons beat every other style; its tiles, had a visible seam in 11 of 12 cases, whatever RD's page says, and with `tile_x`/`tile_y` all 12 came back as one flat colour. So the tool never sends those two for this tier: use another tier for tiles.
+- Tiles: `rd_plus__mc_texture` at 16x16, with `tile_x`/`tile_y` on.
+- Other faces: `rd_craft__block`, cut and recoloured as above. The few that are no whole block (cracks, crystals, the iris blade) are named in `docs/art/looks.json` and use `rd_plus__mc_texture`.
 
 **HUD, GUI and sky sprites**
 - Styles: `rd_plus__ui_element` (GUI), `rd_plus__environment` and `rd_plus__default` (sky), `rd_pro__simple` (the energy bar).
