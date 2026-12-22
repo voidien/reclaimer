@@ -31,4 +31,14 @@ t("a block with clear glass, holes, light, a cog, rings and drums each way", "bl
 t("every way of turning, bones in bones, mirrored", "entity", null, (m, P) => { m.bone("a", "root", [1, 4, 2], [10, 20, 30]); m.bone("b", "a", [3, 5, 1], [-40, 15, 5]); m.c("a", "iron", [0, 4, 0], [6, 5, 4], { rot: [12, -33, 50], paint: { front: P.dial(3, 3, 2), top: P.hazard(0, 3), left: P.lamps(1, 1, 2) } }); m.c("b", "brass", [1, 5, 1], [7, 2, 3], { mirror: true, rot: [5, 25, -15], paint: { right: P.fill("copper:4"), bottom: P.bolt(2, 2) } }); }, { anim: { idle: { length: 1, bones: { b: { rot: t => [0, 5 * Math.sin(t * 2 * Math.PI), 0] } } } } });
 t("an entity whose files live with the blocks", "entity", null, m => m.c(null, "iron", [0, 4, 0], [6, 5, 4]), { home: "block" });
 t("a module that would live elsewhere", "module", "only an entity can live elsewhere", foot, { home: "block" });
+const plate = opt => m => m.c(null, "iron", [0, 4, 0], [6, 5, 4], opt), files = (build, more = {}) => X.build(K.run({ build, ...more }, "t", "entity")).files, is = (name, ok) => { if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} ${name}`); };
+t("a coat on an entity's plate", "entity", null, plate({ coat: true }));
+t("a coat on a module", "module", "only an entity has a paint layer", m => m.c(null, "iron", [0, 0.5, 0], [3, 1, 3], { coat: true }));
+t("a coat on a light", "entity", "a light takes no coat", m => { plate({})(m); m.c(null, "cyan", [0, 7, 0], [2, 2, 2], { coat: true }); });
+t("a body with a socket on no bone", "entity", "rig: no bone zz", plate({}), { rig: { sockets: { arm: ["zz"] } } });
+t("a body with a pose of no animation", "entity", "rig: no animation walk", plate({}), { rig: { poses: { walk: "walk" } } });
+{ const F = files(plate({ coat: ["front"] }), { rig: { grounded: true } }), R = V.reader(F), skin = R.tex("textures/entity/t.png"), coat = R.tex("textures/entity/t_paint.png"); let on = 0, grey = true; for (let i = 0; i < coat.px.length; i += 4) if (coat.px[i + 3]) { on++; if (coat.px[i] !== coat.px[i + 1] || coat.px[i] !== coat.px[i + 2]) grey = false; }
+  is("a coat on one face paints that face, in greys, on a sheet as big as the texture's", grey && on > 0 && on <= 12 * 10 && skin.w === coat.w && skin.h === coat.h);
+  is("a body's file names its paint", R.json("body_rigs/t.json").paint === "void_reclaimer:textures/entity/t_paint.png" && R.json("body_rigs/t.json").grounded === true);
+  is("no coat, no paint layer", !files(plate({}))["textures/entity/t_paint.png"]); }
 process.exitCode = bad ? 1 : 0; console.log(bad ? bad + " BAD" : "all well");

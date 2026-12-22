@@ -59,7 +59,7 @@ class BodyRigNoseTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"drone, elbow_r, probe", "mech, toe_l, backpack", "shuttle, nose, exhaust_l", "titan, saucer, bay_door"})
+    @CsvSource({"drone, elbow_r, probe", "knight_mk1, fauld_l, pack", "knight_mk2, foot_r, cape_m_0", "mech, toe_l, backpack", "shuttle, nose, exhaust_l", "titan, saucer, bay_door"})
     void aWholeModelRigFacesWhereItLooks(String rig, String front, String back) throws Exception {
         JsonObject spec = json("/assets/void_reclaimer/body_rigs/" + rig + ".json");
         JsonObject model = json("/assets/void_reclaimer/" + spec.get("model").getAsString().split(":")[1]);
