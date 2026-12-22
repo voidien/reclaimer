@@ -3102,6 +3102,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
+        add("message.void_reclaimer.tractor_beam.no_power", "Tractor Beam: no power.");
         add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel weighs %s; this body drags up to %s.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");

@@ -82,12 +82,14 @@ public final class TractorBeam {
 
     /** One use: a tug on the ship ahead, if there is one and it is small enough. */
     public static boolean drag(ServerPlayer player) {
-        if (!Energy.canPowerSystems(player)) {
-            return false;
-        }
         HitResult hit = player.pick(Config.TRACTOR_REACH.get(), 1f, false);
         ServerSubLevel ship = hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? Ships.shipAt(player.serverLevel(), block.getBlockPos()) : null;
         if (ship == null || ship.getMassTracker() == null) {
+            return false;
+        }
+        if (!Energy.canPowerSystems(player)) {
+            // Said only with a vessel ahead: any other use of the beam does nothing with power either.
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.tractor_beam.no_power"), true);
             return false;
         }
         double mass = ship.getMassTracker().getMass();
