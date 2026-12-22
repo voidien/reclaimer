@@ -89,6 +89,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_STATUS = ATTACHMENT_TYPES.register("runner_status",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
 
+    /** The reason to stand still a Runner last told its player, or idle for none ({@link com.voidreclaimer.body.runner.RunnerStatus#told}). Transient, and the server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_TOLD = ATTACHMENT_TYPES.register("runner_told",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
+
     /** The parked body a player was just asked about scrapping ({@link com.voidreclaimer.link.ScrapAsk}). Transient, and the server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.ScrapAsk>> SCRAP_ASK = ATTACHMENT_TYPES.register("scrap_ask",
             () -> AttachmentType.builder(() -> com.voidreclaimer.link.ScrapAsk.NONE).build());

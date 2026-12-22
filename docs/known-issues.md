@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**185 open now** (written by the build): 180 issues, and 5 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**184 open now** (written by the build): 179 issues, and 5 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -77,7 +77,6 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A Runner checks that the blocks within 2 of its home are loaded (`Runners.LOADED_ROUND`), but the storage of a Fabricator can reach further along a cable run, so a double chest whose other half lies over the edge of the loaded chunks may load that chunk or be seen as a single one while the bot is there. Found by reading the code, not seen in the game. (`runner-cable-far-half`, 2026-12-22) (checked 2026-12-22; reachable in play: unchecked) ([runner-cable-far-half](known-issues/runner-cable-far-half.md))
 - `debug.ItemCensus` does not look inside a Runner pack: the stack its bot carries (`void_reclaimer:runner_trip`) and the real filter items in its two slots (`void_reclaimer:runner_filters`) are counted as part of the pack and not on their own, so a census taken while the bot is out reads its stack as gone and one after it is back reads it as new. Only the readout is wrong. (`runner-item-census`, 2026-12-22) (checked 2026-12-22; reachable in play: unchecked) ([runner-item-census](known-issues/runner-item-census.md))
 - Only the first Runner on a body works (`Runners.fitted`). No frame of ours has two sockets that take one; a datapack rig with two could fit a second, which stays in its cradle and says nothing. (`runner-one-per-body`, 2026-12-22) (checked 2026-12-22; reachable in play: unchecked) ([runner-one-per-body](known-issues/runner-one-per-body.md))
-- A Runner that has a lasting reason to stand still says so again after each trip: `Runners.unload` reports `READY` as the bot comes back, which clears the reason last told, so the same line (such as no place for an item at home) can come after every trip that does one half of its work. (`runner-status-repeats`, 2026-12-22) (checked 2026-12-22; reachable in play: unchecked) ([runner-status-repeats](known-issues/runner-status-repeats.md))
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
