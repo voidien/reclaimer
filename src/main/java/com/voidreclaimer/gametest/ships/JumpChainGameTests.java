@@ -3,11 +3,13 @@ package com.voidreclaimer.gametest.ships;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.TowedRocks;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.SubLevelHelper;
@@ -63,6 +65,8 @@ public final class JumpChainGameTests {
     private static final BlockPos DOCK = new BlockPos(1_686_000, 230, 0);
     private static final BlockPos ROOM = new BlockPos(1_687_000, 230, 0);
     private static final BlockPos TIED = new BlockPos(1_688_000, 230, 0);
+    private static final double FAST = 60.0;
+    private static final BlockPos SPEEDY = new BlockPos(1_700_000, 230, 0);
     private static final BlockPos HELD = new BlockPos(1_692_000, 230, 0);
 
     private JumpChainGameTests() {}
@@ -70,6 +74,7 @@ public final class JumpChainGameTests {
     @AfterBatch(batch = BATCH)
     public static void afterJumps(ServerLevel level) {
         Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
+        Config.JUMP_FAR_CHUNKS.set(Config.JUMP_FAR_CHUNKS.getDefault());
     }
 
     /** What a swivel bearing turns goes with the jump. */
@@ -241,7 +246,10 @@ public final class JumpChainGameTests {
         });
     }
 
-    /** What refuses a vessel its jump refuses it for any hull joined to it: one held by a Docking Clamp, and one spooling for a jump of its own. */
+    /**
+     * What refuses a vessel its jump refuses it for any hull joined to it: one held by a Docking Clamp, one spooling for a jump of its own,
+     * and one inside a black hole's pull. The far end is held as far as the chain reaches.
+     */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void whatHoldsAJoinedHullHoldsTheWholeChain(GameTestHelper helper) {
         Config.JUMP_SPOOL_TICKS.set(SPOOL);
@@ -263,13 +271,87 @@ public final class JumpChainGameTests {
                 JumpRefusal free = Jumps.start(space, ship, space.dimension(), target, "Far", null);
                 boolean spooling = Jumps.facts(space, other, space.dimension(), target, false).spooling();
                 Jumps.cancel(space.getServer(), ship.getUniqueId());
+
+                JoinedHulls chain = JoinedHulls.of(space, ship);
+                BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get(), Config.SPAWN_Y.get(), Config.SPAWN_Z.get()), 3);
+                boolean freeHere = !Jumps.facts(space, ship, space.dimension(), target, false).inPull();
+                // The vessel five blocks outside the pull, so the hull 14 further on is inside it; moved back within the tick.
+                Vec3 by = hole.centre().subtract(hole.reach() + 5.0, 0, 0).subtract(middle(ship));
+                chain.move(space, by);
+                boolean otherInPull = Jumps.facts(space, ship, space.dimension(), target, false).inPull();
+                boolean itselfOut = middle(ship).distanceTo(hole.centre()) > hole.reach();
+                chain.move(space, by.scale(-1.0));
+                int configured = Config.JUMP_FAR_CHUNKS.get();
+                Config.JUMP_FAR_CHUNKS.set(0);
+                int farChunks = Jumps.farChunks(chain);
+                Config.JUMP_FAR_CHUNKS.set(configured);
                 remove(space, hulls);
+                helper.assertTrue(freeHere && itselfOut && otherInPull, "a joined hull in a black hole's pull reads " + otherInPull + ", the vessel out of it "
+                        + itselfOut + ", and far from any hole free " + freeHere);
+                helper.assertTrue(farChunks == 3, "a chain that reaches about 17 blocks, with 8 of margin, holds the far end 3 chunks each way at the least, not " + farChunks);
                 helper.assertTrue(held == JumpRefusal.HOLDING, "a vessel whose joined hull a Docking Clamp keeps was not refused: " + held);
                 helper.assertTrue(free == null, "let go, it was refused still: " + free);
                 helper.assertTrue(!before && spooling, "a hull joined to one that spools reads spooling " + spooling + ", and before it " + before);
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * A rope starts at rest where it lands while its vessels keep their speed, so a fast pair is the hard case: jumped at
+     * {@link #FAST} blocks a second across the rope, the two stay joined, as far apart as they were and nearly as fast.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
+    public static void aRopeHoldsThroughAFastVesselsJump(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = JumpGoGameTests.space(helper);
+        BlockPos far = SPEEDY.offset(0, 0, WAY);
+        TestAreas.inEntityTickingArea(helper, space, SPEEDY, 4, () -> TestAreas.inEntityTickingArea(helper, space, far, 4, () -> {
+            JumpGoGameTests.clear(space, far, 24);
+            HeldDecks.Deck deck = roped(helper, space, SPEEDY);
+            helper.runAfterDelay(10, () -> {
+                ServerSubLevel ship = deck.ship();
+                List<ServerSubLevel> hulls = hulls(ship);
+                helper.assertTrue(hulls.size() == 2, "the test needs two joined hulls, but the chain holds " + hulls.size());
+                ServerSubLevel other = hulls.get(0) == ship ? hulls.get(1) : hulls.get(0);
+                UUID id = ship.getUniqueId();
+                JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
+                hulls.forEach(hull -> RigidBodyHandle.of(hull).addLinearAndAngularVelocity(new Vector3d(0, 0, FAST), new Vector3d()));
+                JumpRefusal refused = Jumps.start(space, ship, space.dimension(), middle(ship).add(0, 0, WAY - 20), "Far", null);
+                helper.assertTrue(refused == null, "the jump did not spool: " + refused);
+                StringBuilder seen = new StringBuilder();
+                Runnable look = () -> seen.append(String.format(Locale.ROOT, "[%.2f %.2f z %.0f speeds %.2f %.2f] ", middle(other).x - middle(ship).x,
+                        middle(other).distanceTo(middle(ship)), middle(ship).z - SPEEDY.getZ(), HeldDecks.speedOf(ship).z, HeldDecks.speedOf(other).z));
+                Vec3[] before = new Vec3[2];
+                JumpGoGameTests.waitUntil(helper, 200, () -> {
+                    if (Jumps.spooling(id) == null) {
+                        return true;
+                    }
+                    look.run();
+                    before[0] = middle(other).subtract(middle(ship));
+                    before[1] = HeldDecks.speedOf(ship);
+                    return false;
+                }, () -> {
+                    seen.append("| jumped | ");
+                    int[] ticks = {0};
+                    JumpGoGameTests.waitUntil(helper, 60, () -> {
+                        look.run();
+                        return ++ticks[0] > 10;
+                    }, () -> {
+                        VoidReclaimer.LOGGER.info("JUMPCHAIN fast: {}", seen);
+                        boolean chained = hulls(ship).size() == 2;
+                        boolean attached = find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().getAttachedStrand() != null;
+                        double off = middle(other).subtract(middle(ship)).distanceTo(before[0]);
+                        double lost = before[1].z - HeldDecks.speedOf(ship).z;
+                        remove(space, hulls);
+                        helper.assertTrue(chained && attached, "the rope let go: chained " + chained + ", attached " + attached + ", " + seen);
+                        helper.assertTrue(off < 1.0, "the hulls moved to each other by " + off + ": " + seen);
+                        helper.assertTrue(lost < FAST * 0.1, "the vessel lost " + lost + " of its speed: " + seen);
+                        helper.succeed();
+                    });
+                });
+            });
+        }));
     }
 
     private static boolean tied(ServerLevel space, ServerSubLevel ship) {
