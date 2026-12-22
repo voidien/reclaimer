@@ -1,110 +1,68 @@
 {
   "model": "void_reclaimer:geo/entity/drone_gyroscope_mk2.geo.json",
   "texture": "void_reclaimer:textures/entity/drone_gyroscope_mk2.png",
+  "paint": "void_reclaimer:textures/entity/drone_gyroscope_mk2_paint.png",
   "animations": "void_reclaimer:animations/entity/drone_gyroscope_mk2.animation.json",
   "animation_prefix": "animation.void_reclaimer.drone_gyroscope_mk2.",
   "grounded": false,
+  "scale": 0.75,
   "offset_y": -19.4,
   "yaw": 180,
   "pitches": true,
   "sockets": {
-    "sensor_dome": [
-      "sensor"
-    ],
-    "rotor_front_left": [
-      "pod_fl"
-    ],
-    "rotor_front_right": [
-      "pod_fr"
-    ],
-    "rotor_back_left": [
-      "pod_bl"
-    ],
-    "rotor_back_right": [
-      "pod_br"
-    ],
-    "tool_claw": [
-      "arm"
-    ]
+    "sensor_dome": ["sensor"],
+    "rotor_front_left": ["pod_fl"],
+    "rotor_front_right": ["pod_fr"],
+    "rotor_back_left": ["pod_bl"],
+    "rotor_back_right": ["pod_br"],
+    "tool_claw": ["arm"]
   },
   "mounts": {
     "mount_cosmetic_1": {
       "bone": "mount_lamps",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.084
     },
     "mount_storage_1": {
       "bone": "mount_storage",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.147
     },
     "sensor_dome__mount_sensor_1": {
       "bone": "sensor",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 0.994
     },
     "rotor_front_left__mount_thruster_1": {
       "bone": "mount_pod_fl",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.211
     },
     "rotor_front_right__mount_thruster_1": {
       "bone": "mount_pod_fr",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.211
     },
     "rotor_back_left__mount_thruster_1": {
       "bone": "mount_pod_bl",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.211
     },
     "rotor_back_right__mount_thruster_1": {
       "bone": "mount_pod_br",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.211
     },
     "tool_claw__mount_tool_1": {
       "bone": "mount_tool",
-      "offset": [
-        0,
-        0,
-        0
-      ],
+      "offset": [0, 0, 0],
       "yaw": 0,
       "scale": 1.721
     }

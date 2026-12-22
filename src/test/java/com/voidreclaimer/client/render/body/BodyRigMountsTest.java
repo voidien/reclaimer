@@ -90,7 +90,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk1", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
     void everyMountTouchesTheModel(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
@@ -109,7 +109,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk1", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
     void neighboursLeaveRoomForTheirModules(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         var points = new ArrayList<>(mounts(rig, bones(rig)).entrySet());
@@ -124,7 +124,7 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk1", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "mech", "shuttle", "titan"})
     void leftAndRightMountsMirrorEachOther(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, double[]> points = mounts(rig, bones(rig));

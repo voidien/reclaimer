@@ -37,7 +37,7 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
+            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
             "colossus", BuiltinBodies.COLOSSUS);
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9]$");
@@ -229,7 +229,7 @@ class BodyRigSpecTest {
         BodyRigSpec standing = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"grounded\":true,\"offset_y\":8}")).getOrThrow();
         assertEquals(0.6, standing.originHeight(2.16, 1.2), 1e-6, "from the feet");
-        assertEquals(0.36 - 8.5 / 16 * 0.4, spec("drone").originHeight(0.72, 0.4), 1e-6, "the Drone where it was");
+        assertEquals(0.36 - 19.4 * 0.75 / 16 * 0.4, spec("drone").originHeight(0.72, 0.4), 1e-6, "the Drone's middle at its box's, at three quarters");
     }
 
     @Test

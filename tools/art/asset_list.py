@@ -20,6 +20,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
              'entity/titan.png', 'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
 def full(rel):
@@ -640,9 +641,9 @@ whole_models = {
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
     'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
-                                   "The owner's page model (drone-gyroscope-rig), not used yet."),
+                                   "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/drone_gyroscope_mk2': ("the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper",
-                                   "The owner's page model (drone-gyroscope-rig), not used yet."),
+                                   "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/starship': ('Test Starship: a placeholder for checking RD models in game',
                         'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
     'entity/spire_tower': ('tall terraforming spire: heavy base, ribbed column, glowing green emitter top',
@@ -664,6 +665,10 @@ for key, (prompt, note) in whole_models.items():
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,
                      prompt=prompt + '; boxy Minecraft-style model',
                      notes=note + ' Promote with --promote-as %s. Animations: %s.' % (key, ', '.join(names) or 'none')))
+    if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+        rows.append(dict(rows[-1], asset='%s (%s), paint layer' % (name, sub), file=full('%s/%s_paint.png' % (sub, name)), method='model kit',
+                         prompt='the painted plates of %s in light greys, to be multiplied by a colour' % name,
+                         notes='Written with the model: `coat` in its spec says which plates.'))
 
 # ---------- future phases ----------
 G = 'Future phases'
