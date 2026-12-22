@@ -15,6 +15,7 @@ import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
+import com.voidreclaimer.client.screen.RunnerScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.RepairBayScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
@@ -910,7 +911,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
     private static Screen runner(Minecraft mc) {
         var fitted = com.voidreclaimer.body.runner.Runners.fitted(com.voidreclaimer.body.Bodies.data(mc.player));
         var menu = new com.voidreclaimer.body.runner.RunnerMenu(FAKE_ID, mc.player.getInventory(), fitted == null ? "" : fitted.socket());
-        return new com.voidreclaimer.client.screen.RunnerScreen(menu, mc.player.getInventory(), com.voidreclaimer.registry.ModItems.RUNNER_PACK.get().getDescription());
+        return new RunnerScreen(menu, mc.player.getInventory(), com.voidreclaimer.registry.ModItems.RUNNER_PACK.get().getDescription());
     }
 
     /**

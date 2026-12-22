@@ -3778,7 +3778,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.runner.home_far", "Its home is more than %s blocks away.");
         add("message.void_reclaimer.runner.home_not_loaded", "Its home is not loaded.");
         add("message.void_reclaimer.runner.home_gone", "The Fabricator at its home is gone.");
-        add("message.void_reclaimer.runner.home_too_fast", "The ship its home is on moves too fast.");
+        add("message.void_reclaimer.runner.home_too_fast", "The vessel its home is on moves too fast.");
         add("message.void_reclaimer.runner.no_room_home", "The storage at home has no place for this.");
         add("message.void_reclaimer.runner.no_room_body", "No room in your inventory.");
         add("message.void_reclaimer.runner.no_power", "Not enough energy for a trip.");

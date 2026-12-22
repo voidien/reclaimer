@@ -2177,7 +2177,7 @@
   "message.void_reclaimer.runner.home_gone": "The Fabricator at its home is gone.",
   "message.void_reclaimer.runner.home_not_loaded": "Its home is not loaded.",
   "message.void_reclaimer.runner.home_set": "Runner home set: %s %s %s. Fit the pack to a Diver's back.",
-  "message.void_reclaimer.runner.home_too_fast": "The ship its home is on moves too fast.",
+  "message.void_reclaimer.runner.home_too_fast": "The vessel its home is on moves too fast.",
   "message.void_reclaimer.runner.idle": "Nothing to bring or send home.",
   "message.void_reclaimer.runner.no_filters": "Set what it brings or sends home.",
   "message.void_reclaimer.runner.no_home": "No home. Take the pack off and sneak-use a Fabricator with it.",

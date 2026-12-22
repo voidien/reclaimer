@@ -68,18 +68,23 @@ public final class RunnerPacks {
         }
     }
 
-    /** Spills what a destroyed pack held: the stack on its bot's hooks, and the filter items in its slots. */
+    /** Spills what a destroyed pack held. */
     public static void spill(ItemEntity entity) {
-        ItemStack pack = entity.getItem();
+        List<ItemStack> held = empty(entity.getItem());
+        if (!held.isEmpty()) {
+            ItemUtils.onContainerDestroyed(entity, held);
+        }
+    }
+
+    /** Takes what is in a pack out of it, for one that is about to go: the stack on its bot's hooks, and the filter items in its slots. */
+    public static List<ItemStack> empty(ItemStack pack) {
         RunnerTrip trip = Runners.trip(pack);
         RunnerFilters filters = Runners.filters(pack);
         List<ItemStack> held = Stream.of(trip == null ? ItemStack.EMPTY : trip.carried(), realFilter(filters.bring()), realFilter(filters.sendHome()))
                 .filter(stack -> !stack.isEmpty()).toList();
-        if (!held.isEmpty()) {
-            pack.remove(ModDataComponents.RUNNER_TRIP.get());
-            pack.remove(ModDataComponents.RUNNER_FILTERS.get());
-            ItemUtils.onContainerDestroyed(entity, held);
-        }
+        pack.remove(ModDataComponents.RUNNER_TRIP.get());
+        pack.remove(ModDataComponents.RUNNER_FILTERS.get());
+        return held;
     }
 
     private static ItemStack realFilter(ItemStack filter) {
