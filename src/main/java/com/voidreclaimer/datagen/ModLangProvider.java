@@ -1989,6 +1989,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.relay.count", "Relays in this dimension: %s");
         add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
         add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
+        add("goggles.void_reclaimer.backup_core.full", "Full: sunlight adds no more charges");
         add("goggles.void_reclaimer.backup_core.waiting", "Not on your list: place %s in line for a slot");
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
@@ -2123,6 +2124,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
         add("goggles.void_reclaimer.greenhouse.sunlight", "Sunlight: %s%% of full, %s mB of oxygen a second");
         add("goggles.void_reclaimer.greenhouse.dark", "No sunlight reaches its top: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.oxygen_full", "Stopped: its oxygen is full, pipe some out");
         add("goggles.void_reclaimer.greenhouse.no_water", "Out of water: it makes nothing");
         add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
         add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
