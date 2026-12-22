@@ -318,8 +318,6 @@ block('station_anchor_top', 'block/station_anchor_top.png', 'top of the small br
       notes='Placeholder: the Station Core top with its colours swapped toward brass.')
 block('station_anchor_bottom', 'block/station_anchor_bottom.png', 'bottom of the small brass station core', tile='no',
       notes='Placeholder: the Station Core bottom with its colours swapped toward brass.')
-block('reaction_wheel_gyroscope_side', 'block/reaction_wheel_gyroscope_side.png', 'andesite casing with a brass band round its middle', tile='no')
-block('reaction_wheel_gyroscope_end', 'block/reaction_wheel_gyroscope_end.png', 'andesite casing with a brass wheel and a cyan hub', tile='no')
 block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
 block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass rivets at the corners')
 block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')

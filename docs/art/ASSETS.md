@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 190 | 169 | 0 | 3 | 8 | 0 | 10 |
+| Blocks | 190 | 167 | 0 | 3 | 8 | 0 | 12 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -327,8 +327,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_anchor_side | `block/station_anchor_side.png` | 16x16 | no | placeholder | small brass station core casing, a warmer cousin of the Station Core | Placeholder: the Station Core side with its colours swapped toward brass. |
 | station_anchor_top | `block/station_anchor_top.png` | 16x16 | no | placeholder | top of the small brass station core | Placeholder: the Station Core top with its colours swapped toward brass. |
 | station_anchor_bottom | `block/station_anchor_bottom.png` | 16x16 | no | placeholder | bottom of the small brass station core | Placeholder: the Station Core bottom with its colours swapped toward brass. |
-| reaction_wheel_gyroscope_side | `block/reaction_wheel_gyroscope_side.png` | 16x16 | no | placeholder | andesite casing with a brass band round its middle |  |
-| reaction_wheel_gyroscope_end | `block/reaction_wheel_gyroscope_end.png` | 16x16 | no | placeholder | andesite casing with a brass wheel and a cyan hub |  |
 | airship_envelope | `block/airship_envelope.png` | 16x16 | yes | placeholder | pale patched canvas with a stitched seam |  |
 | gondola_hull | `block/gondola_hull.png` | 16x16 | yes | placeholder | dark oiled planks with brass rivets at the corners |  |
 | bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
@@ -483,6 +481,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
 | docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2 | `block/solar_tracker_mk2.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_particle | `block/solar_tracker_mk2_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_upright | `block/solar_tracker_mk2_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

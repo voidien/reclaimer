@@ -287,8 +287,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         directionalBlock(ModBlocks.ION_THRUSTER.get(), ion);
         simpleBlockItem(ModBlocks.ION_THRUSTER.get(), ion);
         // Like the RCS Thruster, the Gyroscope's item keeps its flat icon: only the placed block needs a model.
-        simpleBlock(ModBlocks.GYROSCOPE.get(), models().cubeBottomTop("reaction_wheel_gyroscope", modLoc("block/reaction_wheel_gyroscope_side"),
-                modLoc("block/reaction_wheel_gyroscope_end"), modLoc("block/reaction_wheel_gyroscope_end")));
+        simpleBlock(ModBlocks.GYROSCOPE.get(), kitWhole("reaction_wheel_gyroscope", "wheel", "ring"));
         // The RCS Thruster's item keeps its flat icon (a material): only the placed block needs a model here.
         directionalBlock(ModBlocks.RCS_THRUSTER.get(), models().cubeBottomTop("rcs_thruster", modLoc("block/rcs_thruster_side"),
                 modLoc("block/rcs_thruster_back"), modLoc("block/rcs_thruster_nozzle")));

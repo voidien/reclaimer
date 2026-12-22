@@ -134,7 +134,7 @@ public final class ModBlocks {
     /** The Reaction Wheel Gyroscope placed: it turns a ship for Forge Energy, with no thrust. Its item is a material, {@code ModMaterials.REACTION_WHEEL_GYROSCOPE}. */
     public static final DeferredBlock<com.voidreclaimer.ship.GyroscopeBlock> GYROSCOPE = BLOCKS.registerBlock("reaction_wheel_gyroscope",
             com.voidreclaimer.ship.GyroscopeBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The RCS Thruster placed: a small Forge Energy jet for fine rotation. Its item is a material, {@code ModMaterials.RCS_THRUSTER}. */
     public static final DeferredBlock<com.voidreclaimer.ship.RcsThrusterBlock> RCS_THRUSTER = BLOCKS.registerBlock("rcs_thruster",
