@@ -14,7 +14,7 @@ Last updated 2026-12-22.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
-- **New bodies (the owner, 12-21/22):** the Drone a nested gyroscope, a Diver of about 1.2 blocks, the Mech an armoured knight of 1.8; Ship, Shuttle and Titan go, the Colossus stays. GO given 12-22, maps: `~/Projects/reclaimer-audit/overhaul-1222/`. Built on branches, the merge waits on the owner. **START HERE: `~/Projects/reclaimer-audit/solo-1222b/STATE.md`.**
+- **New bodies (the owner, 12-21/22):** the Drone a nested gyroscope, a Diver of about 1.2 blocks, the Mech an armoured knight of 1.8; Ship, Shuttle and Titan go, the Colossus stays. GO given 12-22. Built in two stacks: the owner's own job merges the first (43 branches); the second waits for the owner's yes. **START HERE: `~/Projects/reclaimer-audit/solo-1222b/STATE.md`.**
 - **New models (12-22):** made with the model kit (`tools/art/models`), "all the good ones in"; the owner ticks any to take out or change: https://claude.ai/artifact/PmRz9nULfmnyZFqjwAK5j1.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
@@ -36,7 +36,7 @@ What is built in an area: its design doc; older states: `docs/history.md`, `git 
 ## Waiting on the owner (do not decide alone)
 - **Swap the agents to their own Forgejo user** (row `n1128c-forge-agent-user` on the Running Decisions page; the five steps: `docs/machine.md`). Open until the owner has done it: name it in every close.
 - **The open rows on the owner's pages** are the questions (owner, 2026-11-13): the Running Decisions page above, and the 11-30 audit page while it has open rows (https://claude.ai/artifact/Mrz4mZH6uvA3py87zA8MiC). `PROGRESS.md`'s "Decisions pending" keeps the bullets of rows not yet answered; the old unattended defaults it once listed (hover flight, the RCS block, Earth's wind and the rest) were accepted and moved to `docs/history/decisions-accepted.md` on 2026-11-08.
-- **A report is owed:** the away-work terms end on 2026-12-05 (`CLAUDE.md`, the owner's standing rules). The decide-and-log trial was reported on 2026-12-04 and the rule stays, widened.
+- **A report is owed:** the away-work terms end on 2026-12-05 (`CLAUDE.md`, the owner's standing rules).
 - Hazards: the level of danger is settled (`docs/design/plans.md`, "Danger"), but each hazard needs its own interview before it is built.
 - The owner has no time to playtest: do not wait for feedback, but list what to look at.
 
