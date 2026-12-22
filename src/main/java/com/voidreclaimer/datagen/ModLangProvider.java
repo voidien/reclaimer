@@ -476,6 +476,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.matter_extractor.formed", "Matter Extractor casing formed.");
         add("message.void_reclaimer.matter_extractor.set_down", "Matter Extractor casing set down.");
         add("message.void_reclaimer.matter_extractor.casing_incomplete", "The casing is incomplete: a 3 x 3 x 3 cube of frame blocks in front of the extractor, with the extractor in the middle of its near face.");
+        add("message.void_reclaimer.matter_extractor.casing_missing", "The casing is missing %s frame blocks. With the extractor toward you, the first is in the %s, %s, %s.");
+        add("message.void_reclaimer.matter_extractor.casing_missing_one", "The casing is missing one frame block. With the extractor toward you, it is in the %s, %s, %s.");
+        add("message.void_reclaimer.matter_extractor.casing_missing_middle", "The casing is missing one frame block: the one hidden in the middle of the cube.");
+        add("message.void_reclaimer.matter_extractor.casing_bottom", "bottom layer");
+        add("message.void_reclaimer.matter_extractor.casing_level", "middle layer");
+        add("message.void_reclaimer.matter_extractor.casing_top", "top layer");
+        add("message.void_reclaimer.matter_extractor.casing_near", "near row");
+        add("message.void_reclaimer.matter_extractor.casing_between", "middle row");
+        add("message.void_reclaimer.matter_extractor.casing_far", "far row");
+        add("message.void_reclaimer.matter_extractor.casing_left", "left");
+        add("message.void_reclaimer.matter_extractor.casing_centre", "centre");
+        add("message.void_reclaimer.matter_extractor.casing_right", "right");
         add("message.void_reclaimer.matter_extractor.failed", "The Matter Extractor can't do that here.");
         add("message.void_reclaimer.matter_extractor.reads_formed", "Matter Extractor: formed, %s / %s FE.");
         add("message.void_reclaimer.matter_extractor.reads_not_formed", "Matter Extractor: not formed, %s / %s FE. Sneak-use with an empty hand to form its casing.");
