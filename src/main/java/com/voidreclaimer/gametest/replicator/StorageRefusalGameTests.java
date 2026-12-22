@@ -158,8 +158,8 @@ public final class StorageRefusalGameTests {
             put.accept(Items.EMERALD, 3); // an empty one with no label
             container(level, north, Blocks.BARREL, new ItemStack(Items.IRON_INGOT, 64), true);
             put.accept(Items.IRON_INGOT, 2); // its container is full, and the emeralds' has room but is not for it
-            container(level, south, Blocks.BARREL, ItemStack.EMPTY, false);
-            put.accept(Items.IRON_INGOT, 2);
+            ((Container) level.getBlockEntity(north)).setItem(5, ItemStack.EMPTY);
+            put.accept(Items.IRON_INGOT, 2); // room made in it
             for (BlockPos at : List.of(north.above(), east.above(), north, east, south)) {
                 if (level.getBlockEntity(at) instanceof Clearable old) {
                     old.clearContent();
