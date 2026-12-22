@@ -1,0 +1,34 @@
+{
+  "size_class": "void_reclaimer_test:leviathan",
+  "core_socket": "saucer",
+  "cockpit": {"forward": 1.7, "up": 0.5},
+  "trim": false,
+  "docks": ["void_reclaimer:mech"],
+  "sockets": [
+    {"id": "saucer", "accepts": ["void_reclaimer_test:leviathan_saucer"], "required": true, "area": "core", "boxes": [{"at": [0.0, 1.6875, 1.75], "size": [2.0, 1.0, 4.0]}, {"at": [-1.5, 1.6875, 1.75], "size": [1.0, 1.0, 2.75]}, {"at": [1.5, 1.6875, 1.75], "size": [1.0, 1.0, 2.75]}]},
+    {"id": "neck", "accepts": ["void_reclaimer_test:leviathan_neck"], "parent": "saucer", "pivot": [0.0, 17.6, -6.4], "area": "hull", "boxes": [{"at": [0.0, 1.375, 0.1], "size": [0.375, 0.375, 1.25]}, {"at": [0.0, 0.65625, -2.125], "size": [1.25, 1.3125, 1.25]}, {"at": [0.0, 0.65625, -0.875], "size": [1.25, 1.3125, 1.25]}, {"at": [0.0, 0.65625, 0.125], "size": [1.25, 1.3125, 1.25]}]},
+    {"id": "bridge", "accepts": ["void_reclaimer_test:leviathan_bridge"], "parent": "saucer", "pivot": [0.0, 35.04, 28.0], "area": "control", "boxes": [{"at": [0.0, 2.25, 1.75], "size": [0.5, 0.15, 0.5]}]},
+    {"id": "sensor", "accepts": ["void_reclaimer_test:leviathan_sensor_array"], "parent": "saucer", "pivot": [0.0, 18.5, 28.0], "area": "sensors"},
+    {"id": "deflector", "accepts": ["void_reclaimer_test:leviathan_deflector"], "parent": "neck", "pivot": [0.0, 10.0, 9.6], "area": "hull"},
+    {"id": "bay_door", "accepts": ["void_reclaimer_test:leviathan_bay_door"], "parent": "neck", "pivot": [0.0, 6.0, -48.0], "area": "cargo", "boxes": [{"at": [0.0, 0.6875, -2.9375], "size": [0.75, 0.625, 0.375]}]},
+    {"id": "pylon_l", "accepts": ["void_reclaimer_test:leviathan_pylon"], "parent": "neck", "pivot": [6.4, 17.6, -32.0], "area": "propulsion", "boxes": [{"at": [-0.59375, 1.3625, -2.0], "size": [0.5625, 0.7125, 0.5]}, {"at": [-1.15625, 2.075, -2.0], "size": [0.5625, 0.7125, 0.5]}]},
+    {"id": "pylon_r", "accepts": ["void_reclaimer_test:leviathan_pylon"], "parent": "neck", "pivot": [-6.4, 17.6, -32.0], "area": "propulsion", "boxes": [{"at": [0.59375, 1.3625, -2.0], "size": [0.5625, 0.7125, 0.5]}, {"at": [1.15625, 2.075, -2.0], "size": [0.5625, 0.7125, 0.5]}]},
+    {"id": "nacelle_l", "accepts": ["void_reclaimer_test:leviathan_nacelle"], "parent": "pylon_l", "pivot": [22.0, 38.0, -34.0], "area": "propulsion", "boxes": [{"at": [-1.375, 2.375, -3.3125], "size": [0.625, 0.625, 1.25]}, {"at": [-1.375, 2.375, -2.125], "size": [0.625, 0.625, 1.25]}, {"at": [-1.375, 2.375, -0.9375], "size": [0.625, 0.625, 1.25]}]},
+    {"id": "nacelle_r", "accepts": ["void_reclaimer_test:leviathan_nacelle"], "parent": "pylon_r", "pivot": [-22.0, 38.0, -34.0], "area": "propulsion", "boxes": [{"at": [1.375, 2.375, -3.3125], "size": [0.625, 0.625, 1.25]}, {"at": [1.375, 2.375, -2.125], "size": [0.625, 0.625, 1.25]}, {"at": [1.375, 2.375, -0.9375], "size": [0.625, 0.625, 1.25]}]}
+  ],
+  "basic_body": {
+    "core": {"id": "void_reclaimer:core_mk4"},
+    "sections": {
+      "saucer": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_saucer", "tier": 4, "mass": 9, "mass_budget": 40, "max_health": 70, "dust_intake": 8, "base_rows": 3, "mounts": {"core": 1, "utility": 3, "storage": 2, "cosmetic": 1, "tool": 2, "thruster": 2}, "chassis": "void_reclaimer_test:leviathan"}}},
+      "neck": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_neck", "tier": 4, "mass": 3, "mass_budget": 23, "max_health": 20, "mounts": {"tool": 2}}}},
+      "bridge": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_bridge", "tier": 4, "mass": 2.5, "max_health": 10, "reach": 3, "mounts": {"sensor": 1}}}},
+      "sensor": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_sensor_array", "tier": 4, "mass": 1.5, "reach": 2, "mounts": {"sensor": 2}}}},
+      "deflector": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_deflector", "tier": 4, "mass": 3, "max_health": 20, "stability": 0.3}}},
+      "bay_door": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_bay_door", "tier": 4, "mass": 3, "mass_budget": 5, "mounts": {"storage": 2}}}},
+      "pylon_l": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_pylon", "tier": 4, "mass": 2.5, "max_health": 10, "turn_rate": 0.0625}}},
+      "pylon_r": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_pylon", "tier": 4, "mass": 2.5, "max_health": 10, "turn_rate": 0.0625}}},
+      "nacelle_l": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_nacelle", "tier": 4, "mass": 4, "turn_rate": 0.0625, "mounts": {"thruster": 3}}}},
+      "nacelle_r": {"id": "minecraft:iron_block", "components": {"minecraft:max_stack_size": 1, "void_reclaimer:section": {"socket_type": "void_reclaimer_test:leviathan_nacelle", "tier": 4, "mass": 4, "turn_rate": 0.0625, "mounts": {"thruster": 3}}}}
+    }
+  }
+}

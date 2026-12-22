@@ -40,15 +40,25 @@ public final class EnergyTicker {
             return;
         }
         pinHunger(player.getFoodData());
+        BodyCharge.fade(player);
         if (Energy.isExempt(player)) {
             return;
         }
 
-        com.voidreclaimer.dyson.DysonSphereData sphere = com.voidreclaimer.dyson.DysonSphereData.of(player.level());
-        EnergyRules rules = EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), sphere.tier(),
-                sphere.lightBonus() * com.voidreclaimer.Config.DYSON_SWARM_SOLAR_BONUS.get().floatValue());
-        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), bodySun(player), rules);
+        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), bodySun(player), rules(player));
         Energy.update(player, updated, player.tickCount % PERIODIC_SYNC_TICKS == 0);
+    }
+
+    /** The rates {@code player}'s body charges and drains by, in this level's Dyson light. */
+    private static EnergyRules rules(ServerPlayer player) {
+        com.voidreclaimer.dyson.DysonSphereData sphere = com.voidreclaimer.dyson.DysonSphereData.of(player.level());
+        return EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), sphere.tier(),
+                sphere.lightBonus() * com.voidreclaimer.Config.DYSON_SWARM_SOLAR_BONUS.get().floatValue());
+    }
+
+    /** The energy a second {@code player}'s body takes from the sun where it is now: what a block that charges it makes up from ({@link BodyCharge}). */
+    static float sunPerSecond(ServerPlayer player) {
+        return bodySun(player) * rules(player).sunChargePerTick() * 20f;
     }
 
     /**

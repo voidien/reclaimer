@@ -299,9 +299,9 @@ class BodyBoxesResolveTest {
     }
 
     @Test
-    void aTitanStopsWithItsNoseAtAWall() {
-        // At the Titan's own scale, facing south (+Z): the saucer's front is the nose, and a wall stands a block past it.
-        List<Box> body = BodyBoxes.place(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN), id -> true, Vec3.ZERO, 0f, 0f, 8.0);
+    void aLeviathanStopsWithItsNoseAtAWall() {
+        // At the leviathan's own scale, facing south (+Z): the saucer's front is the nose, and a wall stands a block past it.
+        List<Box> body = BodyBoxes.place(TestBigBodies.LEVIATHAN.chassis, id -> true, Vec3.ZERO, 0f, 0f, TestBigBodies.LEVIATHAN.size.scale());
         double nose = body.stream().mapToDouble(box -> box.middle().z() + box.half().z()).max().orElseThrow();
         assertEquals(30.0, nose, 0.01);
         List<Box> wall = blocks(-30, 0, 31, 30, 30, 31);

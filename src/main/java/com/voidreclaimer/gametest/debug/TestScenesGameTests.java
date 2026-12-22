@@ -7,6 +7,7 @@ import com.voidreclaimer.debug.SceneArrival;
 import com.voidreclaimer.debug.Speedway;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.HelperDrone;
@@ -38,7 +39,7 @@ public final class TestScenesGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHUTTLE));
+            TestBodies.wear(helper, player, TestBodies.SKIFF);
             player.setYRot(0f);
             player.setXRot(0f);
             var ahead = new net.minecraft.world.phys.Vec3(0.0, 0.0, 2.0);
@@ -48,7 +49,7 @@ public final class TestScenesGameTests {
                     com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), player.getUUID());
             TestEventListeners.COLLISIONS.remove(player.getUUID());
             double allowed = com.voidreclaimer.body.BoxCollision.resolve(player, ahead).z;
-            helper.assertTrue(allowed < 2.0, "the Shuttle went through a shell");
+            helper.assertTrue(allowed < 2.0, "the skiff went through a shell");
             Double hit = TestEventListeners.COLLISIONS.get(player.getUUID());
             helper.assertTrue(hit != null && Math.abs(hit - 2.0) < 1e-6, "a head-on hit at 2.0 a tick lost " + hit);
             shell.discard();
@@ -57,17 +58,17 @@ public final class TestScenesGameTests {
         });
     }
 
-    /** A Titan shell, and a body ahead of its nose looking back at it, further from the shell's feet than its vanilla box reaches. */
-    private static void flyAtATitansNose(GameTestHelper helper, BlockPos origin, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> flyer) {
+    /** A leviathan shell, and a body ahead of its nose looking back at it, further from the shell's feet than its vanilla box reaches. */
+    private static void flyAtALeviathansNose(GameTestHelper helper, BlockPos origin, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> flyer) {
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() + 13.0, origin.getZ() + 44.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(flyer));
+            TestBodies.wear(helper, player, flyer);
             player.setYRot(180f);
             player.setXRot(0f);
             var ahead = new net.minecraft.world.phys.Vec3(0.0, 0.0, -2.0);
             var shell = com.voidreclaimer.link.BodyHost.spawn(space, origin.getBottomCenter(), com.voidreclaimer.link.HostRole.SHELL,
-                    com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN), player.getUUID());
+                    TestBodies.of(helper, TestBodies.LEVIATHAN), player.getUUID());
             shell.setYRot(0f);
             shell.setXRot(0f);
             double start = player.getZ();
@@ -77,7 +78,7 @@ public final class TestScenesGameTests {
             double stopped = player.getZ();
             helper.assertTrue(start - stopped < 22.0, "it flew " + (start - stopped) + " blocks, into the saucer");
             helper.assertTrue(com.voidreclaimer.body.BoxCollision.resolve(player, ahead).z > -1.9, "nothing stopped it");
-            helper.assertTrue(stopped - origin.getZ() > 20.0, "it stopped at " + (stopped - origin.getZ()) + " blocks from the Titan's feet, not at its nose");
+            helper.assertTrue(stopped - origin.getZ() > 20.0, "it stopped at " + (stopped - origin.getZ()) + " blocks from the leviathan's feet, not at its nose");
             shell.discard();
             TestPlayers.remove(player);
             helper.succeed();
@@ -85,22 +86,22 @@ public final class TestScenesGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aShuttleStopsAtATitansNoseFarFromItsVanillaBox(GameTestHelper helper) {
-        flyAtATitansNose(helper, new BlockPos(95_600, 300, 0), com.voidreclaimer.body.BuiltinBodies.SHUTTLE);
+    public static void aSkiffStopsAtALeviathansNoseFarFromItsVanillaBox(GameTestHelper helper) {
+        flyAtALeviathansNose(helper, new BlockPos(95_600, 300, 0), TestBodies.SKIFF);
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aDroneStopsAtATitansNose(GameTestHelper helper) {
-        flyAtATitansNose(helper, new BlockPos(96_000, 300, 0), com.voidreclaimer.body.BuiltinBodies.DRONE);
+    public static void aDroneStopsAtALeviathansNose(GameTestHelper helper) {
+        flyAtALeviathansNose(helper, new BlockPos(96_000, 300, 0), com.voidreclaimer.body.BuiltinBodies.DRONE);
     }
 
-    /** The view jumps a quarter turn: a Titan's nose follows slowly and thrust goes with it, and a Mech is there at once. */
+    /** The view jumps a quarter turn: a leviathan's nose follows slowly and thrust goes with it, and a Mech is there at once. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBigBodyTurnsWithWeightAndThrustFollowsTheNose(GameTestHelper helper) {
         BlockPos origin = new BlockPos(94_800, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
             player.setYRot(0f);
             player.setXRot(0f);
             com.voidreclaimer.body.BodyTurning.turn(player);
@@ -110,7 +111,7 @@ public final class TestScenesGameTests {
                 com.voidreclaimer.body.BodyTurning.turn(player);
             }
             float turned = com.voidreclaimer.body.BodyTurning.of(player).yaw();
-            helper.assertTrue(turned > 1f && turned < 30f, "half a second after a quarter turn the Titan has turned " + turned);
+            helper.assertTrue(turned > 1f && turned < 30f, "half a second after a quarter turn the leviathan has turned " + turned);
             var input = com.voidreclaimer.flight.FlightInput.of(true, false, false, false, false, false);
             var thrust = com.voidreclaimer.flight.ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, input);
             helper.assertTrue(thrust.z > Math.abs(thrust.x), "thrust went along the view, not the nose: " + thrust);
@@ -125,14 +126,14 @@ public final class TestScenesGameTests {
     }
 
     private static double halfTurn(GameTestHelper helper, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis) {
-        var body = com.voidreclaimer.body.Bodies.preview(com.voidreclaimer.body.Bodies.preset(chassis), helper.getLevel().registryAccess());
+        var body = com.voidreclaimer.body.Bodies.preview(TestBodies.of(helper, chassis), helper.getLevel().registryAccess());
         double rate = com.voidreclaimer.body.BodyHeading.degreesPerTick(body.stats(),
                 com.voidreclaimer.body.BodyHeading.TURN_FACTOR, com.voidreclaimer.body.BodyHeading.SLOWEST_TURN, com.voidreclaimer.body.BodyHeading.FASTEST_TURN);
         return 180.0 / (rate * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND);
     }
 
     private static double fullHalfTurn(GameTestHelper helper, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> chassis) {
-        var body = com.voidreclaimer.body.Bodies.preview(com.voidreclaimer.body.Bodies.preset(chassis, true), helper.getLevel().registryAccess());
+        var body = com.voidreclaimer.body.Bodies.preview(TestBodies.of(helper, chassis, true), helper.getLevel().registryAccess());
         double rate = com.voidreclaimer.body.BodyHeading.degreesPerTick(body.stats(),
                 com.voidreclaimer.body.BodyHeading.TURN_FACTOR, com.voidreclaimer.body.BodyHeading.SLOWEST_TURN, com.voidreclaimer.body.BodyHeading.FASTEST_TURN);
         return 180.0 / (rate * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND);
@@ -140,15 +141,15 @@ public final class TestScenesGameTests {
 
     /** The owner's numbers for a half turn, from the bodies as built, so a change to a section or a mass can't drift from them unseen. */
     @GameTest(template = "empty")
-    public static void theBuiltInBodiesTakeTheOwnersTimeToTurn(GameTestHelper helper) {
-        double shuttle = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.SHUTTLE);
-        double ship = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.SHIP);
-        double titan = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.TITAN);
+    public static void theBigBodiesTakeTheOwnersTimeToTurn(GameTestHelper helper) {
+        double skiff = halfTurn(helper, TestBodies.SKIFF);
+        double freighter = halfTurn(helper, TestBodies.FREIGHTER);
+        double leviathan = halfTurn(helper, TestBodies.LEVIATHAN);
         double colossus = halfTurn(helper, com.voidreclaimer.body.BuiltinBodies.COLOSSUS);
         helper.assertTrue(Math.abs(colossus - 3.0) < 0.1, "Colossus " + colossus + ", full body " + fullHalfTurn(helper, com.voidreclaimer.body.BuiltinBodies.COLOSSUS));
-        helper.assertTrue(Math.abs(shuttle - 1.5) < 0.1, "Shuttle " + shuttle);
-        helper.assertTrue(Math.abs(ship - 4.0) < 0.1, "Ship " + ship);
-        helper.assertTrue(Math.abs(titan - 12.0) < 0.2, "Titan " + titan);
+        helper.assertTrue(Math.abs(skiff - 1.5) < 0.1, "skiff " + skiff);
+        helper.assertTrue(Math.abs(freighter - 4.0) < 0.1, "freighter " + freighter);
+        helper.assertTrue(Math.abs(leviathan - 12.0) < 0.2, "leviathan " + leviathan);
         helper.succeed();
     }
 
@@ -157,27 +158,27 @@ public final class TestScenesGameTests {
     public static void theServerHoldsAHeardHeadingToTheBodysRate(GameTestHelper helper) {
         BlockPos origin = new BlockPos(96_400, 300, 0);
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
-            var titan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-            titan.setYRot(0f);
-            titan.setXRot(0f);
-            titan.doTick();
+            var leviathan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            TestBodies.wear(helper, leviathan, TestBodies.LEVIATHAN);
+            leviathan.setYRot(0f);
+            leviathan.setXRot(0f);
+            leviathan.doTick();
             // In the order they arrive: the packet that moved the view, then the heading, which has only just left where the view was.
-            titan.setYRot(120f);
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, 0.5f, 0f, 0f);
-            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == 0.5f, "the first word was dragged to " + com.voidreclaimer.body.BodyTurning.of(titan).yaw());
-            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f, 0f);
-            titan.setYRot(0f);
-            titan.doTick();
-            titan.setYRot(90f);
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, 90f, 0f, 0f);
-            float believed = com.voidreclaimer.body.BodyTurning.of(titan).yaw();
-            helper.assertTrue(believed > 0f && believed < 2f, "a Titan was believed to have turned " + believed + " degrees in a tick");
-            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of((net.minecraft.world.entity.LivingEntity) titan).yaw() == believed, "the two lookups differ");
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, Float.NaN, 0f, 0f);
-            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == believed, "a heading of NaN got through");
-            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f, 0f);
-            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == titan.getYRot(), "a body that caught up still lags");
+            leviathan.setYRot(120f);
+            com.voidreclaimer.body.BodyTurning.heard(leviathan, true, 0.5f, 0f, 0f);
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(leviathan).yaw() == 0.5f, "the first word was dragged to " + com.voidreclaimer.body.BodyTurning.of(leviathan).yaw());
+            com.voidreclaimer.body.BodyTurning.heard(leviathan, false, 0f, 0f, 0f);
+            leviathan.setYRot(0f);
+            leviathan.doTick();
+            leviathan.setYRot(90f);
+            com.voidreclaimer.body.BodyTurning.heard(leviathan, true, 90f, 0f, 0f);
+            float believed = com.voidreclaimer.body.BodyTurning.of(leviathan).yaw();
+            helper.assertTrue(believed > 0f && believed < 2f, "a leviathan was believed to have turned " + believed + " degrees in a tick");
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of((net.minecraft.world.entity.LivingEntity) leviathan).yaw() == believed, "the two lookups differ");
+            com.voidreclaimer.body.BodyTurning.heard(leviathan, true, Float.NaN, 0f, 0f);
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(leviathan).yaw() == believed, "a heading of NaN got through");
+            com.voidreclaimer.body.BodyTurning.heard(leviathan, false, 0f, 0f, 0f);
+            helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(leviathan).yaw() == leviathan.getYRot(), "a body that caught up still lags");
             var drone = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             com.voidreclaimer.body.Bodies.store(drone, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE));
             com.voidreclaimer.body.BodyTurning.heard(drone, true, 90f, 0f, 0f);
@@ -189,7 +190,7 @@ public final class TestScenesGameTests {
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(drone).yaw() == drone.getYRot(), "a rolled Drone has a heading of its own");
             com.voidreclaimer.body.BodyTurning.heard(drone, false, 0f, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.heardRoll(drone) == 0f, "a Drone's last word of no roll left " + com.voidreclaimer.body.BodyTurning.heardRoll(drone));
-            TestPlayers.remove(titan);
+            TestPlayers.remove(leviathan);
             TestPlayers.remove(drone);
             helper.succeed();
         });
@@ -197,30 +198,30 @@ public final class TestScenesGameTests {
 
     /**
      * A big body's hit boxes roll with its flight roll (the owner's answer of 2026-11-09): the roll its client tells the server turns the
-     * server's boxes, so a Ship rolled a quarter turn stands as tall as it was wide; and a big body's own turn follows its view's roll at
+     * server's boxes, so a freighter rolled a quarter turn stands as tall as it was wide; and a big body's own turn follows its view's roll at
      * its turn rate, as it does the view's yaw and pitch.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRolledBigBodysBoxesRollWithIt(GameTestHelper helper) {
         BlockPos origin = new BlockPos(96_600, 300, 0);
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
-            var ship = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(ship, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
-            ship.setYRot(0f);
-            ship.setXRot(0f);
-            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 0f);
-            net.minecraft.world.phys.AABB level = extent(com.voidreclaimer.body.BoxCollision.footprint(ship));
-            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 90f);
-            net.minecraft.world.phys.AABB rolled = extent(com.voidreclaimer.body.BoxCollision.footprint(ship));
+            var freighter = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            TestBodies.wear(helper, freighter, TestBodies.FREIGHTER);
+            freighter.setYRot(0f);
+            freighter.setXRot(0f);
+            com.voidreclaimer.body.BodyTurning.heard(freighter, false, 0f, 0f, 0f);
+            net.minecraft.world.phys.AABB level = extent(com.voidreclaimer.body.BoxCollision.footprint(freighter));
+            com.voidreclaimer.body.BodyTurning.heard(freighter, false, 0f, 0f, 90f);
+            net.minecraft.world.phys.AABB rolled = extent(com.voidreclaimer.body.BoxCollision.footprint(freighter));
             String facts = String.format(java.util.Locale.ROOT, "level %.3f wide and %.3f tall, rolled %.3f wide and %.3f tall, heard roll %.1f",
-                    level.getXsize(), level.getYsize(), rolled.getXsize(), rolled.getYsize(), com.voidreclaimer.body.BodyTurning.of(ship).roll());
+                    level.getXsize(), level.getYsize(), rolled.getXsize(), rolled.getYsize(), com.voidreclaimer.body.BodyTurning.of(freighter).roll());
             com.voidreclaimer.VoidReclaimer.LOGGER.info("Rolled boxes: {}", facts);
-            helper.assertTrue(Math.abs(level.getXsize() - level.getYsize()) > 0.5, "a Ship as wide as it is tall proves nothing: " + facts);
+            helper.assertTrue(Math.abs(level.getXsize() - level.getYsize()) > 0.5, "a freighter as wide as it is tall proves nothing: " + facts);
             helper.assertTrue(Math.abs(rolled.getXsize() - level.getYsize()) < 0.05 && Math.abs(rolled.getYsize() - level.getXsize()) < 0.05,
                     "the server's boxes did not roll a quarter turn: " + facts);
-            // The overlap check (BodyTurning.place) too: a slab of blocks above the level Ship, across its rolled width and its length, that
+            // The overlap check (BodyTurning.place) too: a slab of blocks above the level freighter, across its rolled width and its length, that
             // only its rolled boxes reach.
-            var space = ship.serverLevel();
+            var space = freighter.serverLevel();
             int rowY = (int) Math.floor((level.maxY + rolled.maxY) / 2.0);
             java.util.List<BlockPos> row = new java.util.ArrayList<>();
             for (int x = (int) Math.floor(rolled.minX); x <= (int) Math.floor(rolled.maxX); x++) {
@@ -229,26 +230,26 @@ public final class TestScenesGameTests {
                 }
             }
             row.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
-            double rolledIn = com.voidreclaimer.body.BoxCollision.overlap(ship);
-            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 0f);
-            double levelIn = com.voidreclaimer.body.BoxCollision.overlap(ship);
+            double rolledIn = com.voidreclaimer.body.BoxCollision.overlap(freighter);
+            com.voidreclaimer.body.BodyTurning.heard(freighter, false, 0f, 0f, 0f);
+            double levelIn = com.voidreclaimer.body.BoxCollision.overlap(freighter);
             row.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
             helper.assertTrue(levelIn == 0.0 && rolledIn > 0.1, "the overlap check's boxes did not roll: level " + levelIn + " deep, rolled " + rolledIn
                     + " deep, slab at y " + rowY + " (level top " + level.maxY + ", rolled top " + rolled.maxY + "); " + facts);
-            // A Titan's own turn: its view rolls a quarter turn, and it follows at its rate, under a degree a tick.
-            var titan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 40.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-            titan.setYRot(0f);
-            titan.setXRot(0f);
-            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
-            com.voidreclaimer.body.BodyTurning.turn(titan);
-            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 90f);
-            com.voidreclaimer.body.BodyTurning.turn(titan);
-            com.voidreclaimer.body.BodyHeading turned = com.voidreclaimer.body.BodyTurning.of(titan);
+            // A leviathan's own turn: its view rolls a quarter turn, and it follows at its rate, under a degree a tick.
+            var leviathan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 40.5, origin.getY(), origin.getZ() + 0.5);
+            TestBodies.wear(helper, leviathan, TestBodies.LEVIATHAN);
+            leviathan.setYRot(0f);
+            leviathan.setXRot(0f);
+            leviathan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
+            com.voidreclaimer.body.BodyTurning.turn(leviathan);
+            leviathan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 90f);
+            com.voidreclaimer.body.BodyTurning.turn(leviathan);
+            com.voidreclaimer.body.BodyHeading turned = com.voidreclaimer.body.BodyTurning.of(leviathan);
             helper.assertTrue(turned.roll() > 0f && turned.roll() < 1f && Math.abs(turned.yaw()) < 1e-3f && Math.abs(turned.pitch()) < 1e-3f,
-                    "a Titan's heading did not follow its view's roll at its rate: " + turned);
-            TestPlayers.remove(ship);
-            TestPlayers.remove(titan);
+                    "a leviathan's heading did not follow its view's roll at its rate: " + turned);
+            TestPlayers.remove(freighter);
+            TestPlayers.remove(leviathan);
             helper.succeed();
         });
     }
@@ -265,14 +266,14 @@ public final class TestScenesGameTests {
         return out;
     }
 
-    /** The server sees a Ship parked deep in a wall it was clear of, and after two seconds sends it back. */
+    /** The server sees a freighter parked deep in a wall it was clear of, and after two seconds sends it back. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBodyHeldDeepInAWallGoesBack(GameTestHelper helper) {
         BlockPos origin = new BlockPos(96_800, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             player.setYRot(0f);
             player.setXRot(0f);
             var start = player.position();
@@ -313,7 +314,7 @@ public final class TestScenesGameTests {
         BlockPos origin = new BlockPos(94_600, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
             player.setYRot(0f);
             player.setXRot(0f);
             com.voidreclaimer.body.BodyTurning.turn(player);
@@ -334,15 +335,15 @@ public final class TestScenesGameTests {
         });
     }
 
-    /** A Titan's nose stops at a wall its vanilla box is nowhere near; the same flight is free for a Drone, and past a section that has gone. */
+    /** A leviathan's nose stops at a wall its vanilla box is nowhere near; the same flight is free for a Drone, and past a section that has gone. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBigBodyStopsAtAWallItsVanillaBoxWouldMiss(GameTestHelper helper) {
         BlockPos origin = new BlockPos(94_400, 300, 0);
         TestAreas.inLoadedArea(helper, origin, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-            // Yaw 0 looks along +Z, and a Titan's saucer reaches about 30 blocks that way.
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
+            // Yaw 0 looks along +Z, and a leviathan's saucer reaches about 30 blocks that way.
             player.setYRot(0f);
             player.setXRot(0f);
             BlockPos wall = origin.offset(0, 13, 31);
@@ -353,7 +354,7 @@ public final class TestScenesGameTests {
             }
             net.minecraft.world.phys.Vec3 ahead = new net.minecraft.world.phys.Vec3(0.0, 0.0, 2.0);
             double allowed = com.voidreclaimer.body.BoxCollision.resolve(player, ahead).z;
-            helper.assertTrue(allowed >= 0.0 && allowed < 2.0, "the Titan's saucer moved " + allowed + " of 2 into a wall in front of it");
+            helper.assertTrue(allowed >= 0.0 && allowed < 2.0, "the leviathan's saucer moved " + allowed + " of 2 into a wall in front of it");
             var sideways = new net.minecraft.world.phys.Vec3(2.0, 0.0, 0.0);
             helper.assertTrue(com.voidreclaimer.body.BoxCollision.resolve(player, sideways) == sideways, "a wall ahead stopped a move along it");
             com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE));
@@ -370,7 +371,7 @@ public final class TestScenesGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
             space.getChunkSource().move(player);
             var shapes = new com.voidreclaimer.debug.DebugShapes();
             var facts = new java.util.ArrayList<String>();
@@ -538,7 +539,7 @@ public final class TestScenesGameTests {
                 // 100 ticks on a full buffer alone would spend 660 FE or more.
                 helper.assertTrue(buffers.size() == 8 && buffers.stream().allMatch(b -> Integer.parseInt(b.split("/")[1]) - Integer.parseInt(b.split("/")[0]) <= 50),
                         "the scene's generators are not kept full: " + buffers);
-                // Each deck's one field is wide enough for a Shuttle to fit in whole, and so to park on the deck.
+                // Each deck's one field is wide enough for a skiff to fit in whole, and so to park on the deck.
                 helper.assertTrue(radii.stream().filter(r -> r == 24).count() == 2, "the two decks' fields don't reach 24 blocks: " + radii);
                 com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                 takeDownFrames(helper, space, origin);
@@ -882,35 +883,35 @@ public final class TestScenesGameTests {
 
     /**
      * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
-     * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
+     * leviathan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
      * trails that view by several degrees.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "craft_mouse_turn")
     public static void aBigBodyTheMouseTurnsKeepsToItsView(GameTestHelper helper) {
-        var titan = TestPlayers.survivalInDeepSpace(helper, 330_400.5, 300, 0.5);
-        com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-        double rate = com.voidreclaimer.body.BodyTurning.degreesPerTick(titan);
+        var leviathan = TestPlayers.survivalInDeepSpace(helper, 330_400.5, 300, 0.5);
+        TestBodies.wear(helper, leviathan, TestBodies.LEVIATHAN);
+        double rate = com.voidreclaimer.body.BodyTurning.degreesPerTick(leviathan);
         double[] worst = new double[2];
         for (int mode = 0; mode < 2; mode++) {
-            titan.setData(com.voidreclaimer.registry.ModAttachments.DIRECT_TURN, mode == 0);
-            titan.setData(com.voidreclaimer.registry.ModAttachments.BODY_TURN, com.voidreclaimer.body.BodyTurning.State.NONE);
-            titan.setYRot(0f);
-            titan.setXRot(0f);
-            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
-            com.voidreclaimer.body.BodyTurning.turn(titan);
+            leviathan.setData(com.voidreclaimer.registry.ModAttachments.DIRECT_TURN, mode == 0);
+            leviathan.setData(com.voidreclaimer.registry.ModAttachments.BODY_TURN, com.voidreclaimer.body.BodyTurning.State.NONE);
+            leviathan.setYRot(0f);
+            leviathan.setXRot(0f);
+            leviathan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
+            com.voidreclaimer.body.BodyTurning.turn(leviathan);
             for (int tick = 1; tick <= 40; tick++) {
-                titan.tickCount++;
-                titan.setYRot((float) (tick * rate * 0.9));
-                com.voidreclaimer.body.BodyTurning.turn(titan);
-                com.voidreclaimer.body.BodyHeading view = new com.voidreclaimer.body.BodyHeading(titan.getYRot(), 0f);
-                worst[mode] = Math.max(worst[mode], com.voidreclaimer.body.BodyTurning.of(titan).degreesTo(view));
+                leviathan.tickCount++;
+                leviathan.setYRot((float) (tick * rate * 0.9));
+                com.voidreclaimer.body.BodyTurning.turn(leviathan);
+                com.voidreclaimer.body.BodyHeading view = new com.voidreclaimer.body.BodyHeading(leviathan.getYRot(), 0f);
+                worst[mode] = Math.max(worst[mode], com.voidreclaimer.body.BodyTurning.of(leviathan).degreesTo(view));
             }
         }
         String facts = String.format(java.util.Locale.ROOT, "rate %.3f degrees a tick; furthest behind its view: direct %.4f, eased %.4f", rate, worst[0], worst[1]);
         com.voidreclaimer.VoidReclaimer.LOGGER.info("CRAFT turn: {}", facts);
-        TestPlayers.remove(titan);
-        helper.assertTrue(Double.isFinite(rate) && worst[0] < 0.01, "a Titan the mouse turns fell behind its view: " + facts);
-        helper.assertTrue(worst[1] > 3 * rate, "an eased Titan kept to its view, so the test shows nothing: " + facts);
+        TestPlayers.remove(leviathan);
+        helper.assertTrue(Double.isFinite(rate) && worst[0] < 0.01, "a leviathan the mouse turns fell behind its view: " + facts);
+        helper.assertTrue(worst[1] > 3 * rate, "an eased leviathan kept to its view, so the test shows nothing: " + facts);
         helper.succeed();
     }
     /**

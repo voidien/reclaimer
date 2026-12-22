@@ -433,6 +433,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
         add(ModItems.STORAGE_LINK_CABLE.get(), "Storage Link Cable");
+        add(ModItems.STORAGE_LABEL.get(), "Storage Label");
+        add("message.void_reclaimer.storage_label.overflow_on", "Overflow: on");
+        add("message.void_reclaimer.storage_label.overflow_off", "Overflow: off");
         add(ModItems.BLUEPRINT_PRINTER.get(), "Blueprint Printer");
         add(ModItems.DUST_TANK.get(), "Dust Tank");
         add("goggles.void_reclaimer.dust_tank.empty", "Empty");
@@ -946,12 +949,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
+        add("message.void_reclaimer.ship_portal.left_behind", "The vessel went through the portal without you. This body is too big for it.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.blocked", "Something is inside the frame. Clear it to light the portal.");
         add("message.void_reclaimer.portal.frame.blocked_by", "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.");
-        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
+        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Go down in a smaller one, or in a ship.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
         add("message.void_reclaimer.ship_portal.holding", "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.");
@@ -1752,7 +1756,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
+                + "The drafts for a hull are complete: a helm, engines, room to stand inside. A thing that size does not drift; it goes where it is pointed.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -2007,6 +2011,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
         add("goggles.void_reclaimer.charging_pad.short", "Too little power to charge every drone in reach");
+        add("goggles.void_reclaimer.charging_pad.body", "Charging the body on it");
+        add("goggles.void_reclaimer.charging_pad.body_short", "No power to charge the body on it");
         add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
@@ -2047,6 +2053,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.no_pilot", "No pilot: sit in it to fly");
         add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel yet: join the hull round it");
         add("goggles.void_reclaimer.helm.next_step", "By a Station Anchor, or glue and a Physics Assembler");
+        add("goggles.void_reclaimer.helm.charging", "Charging its pilot");
+        add("goggles.void_reclaimer.helm.no_power", "No power to charge a pilot");
         add("goggles.void_reclaimer.helm.vessel", "Vessel: %s");
         add("goggles.void_reclaimer.helm.vessel_unnamed", "Vessel: unnamed");
         add("goggles.void_reclaimer.helm.docked", "Docked: %s");
@@ -2607,6 +2615,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.charging_pad.text_4", "It also charges a body: stand on it, or leave a parked body there");
         add("void_reclaimer.ponder.solar_tracker.header", "Turning Shafts by Sunlight");
         add("void_reclaimer.ponder.solar_tracker.text_1", "The Solar Tracker is the first rotation in space: with sunlight above it, it turns at 16 RPM");
         add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
@@ -2936,7 +2945,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
-        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. A frame that size can carry a body to match it: the Titan is drafted, and a core strong enough to drive it.");
+        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. There is power here to fold the distance between two places. The Jump Drive is drafted, and a core strong enough to stand beside it.");
         add("milestone.void_reclaimer.dyson_tier_4", "Complete Shell");
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
@@ -3174,6 +3183,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
+        add(ModItems.LIGHT_ION_DRIVE.get(), "Light Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.no_power", "Tractor Beam: no power.");
@@ -3435,6 +3445,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
+        add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
@@ -3468,9 +3479,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.not_worn", "That section isn't worn.");
         add("message.void_reclaimer.body.repair_dust", "Not enough dust to repair it.");
         add(ModItems.BODY_BLUEPRINT.get(), "Body Blueprint");
-        add(ModItems.TEST_STARSHIP.get(), "Test Starship");
-        add(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), "Test Starship");
-        add("commands.void_reclaimer.starship.spawned", "Spawned a Test Starship at %s");
         add("item.void_reclaimer.body_blueprint.empty", "Empty. Use it to save your current body.");
         add("item.void_reclaimer.body_blueprint.saved", "%s design · %s · %s");
         add("item.void_reclaimer.body_blueprint.sections", "%s sections");
@@ -3545,11 +3553,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
+        add("replicator.void_reclaimer.description.storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow. Four to a batch.");
         add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
-        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
+        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it. Lit aboard, it keeps a vessel loaded.");
@@ -3577,14 +3586,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_premium", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside (the Frigate needs about 12 by 6), then light it with a Portal Igniter.");
+        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside, bigger for a vessel, then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout. The readouts are built in; the Display Link is Create's.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         add("replicator.void_reclaimer.description.planetary_grid", "Hold it to see ruined Earth's 16 sectors and which ones are restored, from anywhere.");
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -3687,8 +3696,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 4 health and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 12 health and more mass in a utility mount. Needs a Core Mk III.");
-        add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Frigate, Shuttle or Titan.");
-        add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount, on a Frigate or larger, and needs a Core Mk III.");
+        add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount, on a Mech or larger.");
+        add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount on a Colossus, and needs a Core Mk III.");
         add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
@@ -3708,7 +3717,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small vessel, it tugs the vessel toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Frigate, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Colossus. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.light_ion_drive", "A small thruster with very little push and a high top speed, for a Mech or bigger. A body goes as fast as its best thruster, so one Light Ion Drive among stronger engines lifts them all. It needs a Mk III core or better.");
         add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
@@ -3790,7 +3800,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
-        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The vessel's nose is the way the chair faces.");
+        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
@@ -3821,6 +3831,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
+        blockLine("storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow.");
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");

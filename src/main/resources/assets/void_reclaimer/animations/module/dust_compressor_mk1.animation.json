@@ -1,0 +1,31 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.dust_compressor_mk1.idle": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "dust_compressor_mk1_press": {
+          "position": {
+            "0.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            },
+            "1.5": {
+              "vector": [0, -0.3, 0],
+              "easing": "easeInOutSine"
+            },
+            "2.0": {
+              "vector": [0, -0.3, 0],
+              "easing": "easeInOutSine"
+            },
+            "4.0": {
+              "vector": [0, 0, 0],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    }
+  }
+}
