@@ -15,6 +15,10 @@ edit the same lines (the owner, 2026-11-28: every sweep branch edited the one li
                                              with an age in days; status blocked or answered is skipped (n1130y-ki-waits-line);
                                              --fixable also skips one with a "waits:" field or naming an owner's row that is not
                                              in docs/history/running-decisions-answered.md yet (n1217q-idea-sweep-fixable)
+    python3 tools/known_issues.py --land TREE
+                                             for tools/land.sh: prints the git tree TREE with its list built from its own files (the
+                                             same id when it was right already), touching no checkout. Two branches that each fix an
+                                             issue merge without a conflict into a list whose count is one too high (2026-12-21)
 
 An issue's file may carry four optional fields, each a line right under the area line, in any order: "status: " and one of open,
 narrowing, blocked, answered (open when left out); "waits: " and what it waits on (an owner's row id, a mod update, another issue);
@@ -58,10 +62,13 @@ follow (with their counts) and those with no date are summed up in a line each. 
 git log.
 """
 import datetime
+import io
 import os
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, 'docs', 'known-issues')
@@ -223,6 +230,30 @@ def build():
                          f"{counted['look']} things still to look at in a running game; {counted['fixed']} fixed ones are kept as a "
                          "record at the end.")
     return '\n'.join(out)
+
+
+def landed(tree):
+    """The id of git tree `tree` with docs/known-issues.md built from the tree's own files: `tree` itself when that is what it holds."""
+    global FOLDER, LAYOUT
+    def run(*args, env=None, data=None):
+        return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, check=True, env=env, input=data).stdout
+    if not run('ls-tree', tree, 'docs/known-issues/_layout.md'):
+        return tree
+    kept = FOLDER, LAYOUT
+    with tempfile.TemporaryDirectory() as spare:
+        with tarfile.open(fileobj=io.BytesIO(run('archive', tree, 'docs/known-issues'))) as files:
+            files.extractall(spare, filter='data')
+        FOLDER = os.path.join(spare, 'docs', 'known-issues')
+        LAYOUT = os.path.join(FOLDER, '_layout.md')
+        try:
+            text = build().encode('utf-8')
+        finally:
+            FOLDER, LAYOUT = kept
+        blob = run('hash-object', '-w', '--stdin', data=text).decode().strip()
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(spare, 'index'))
+        run('read-tree', tree, env=env)
+        run('update-index', '--add', '--cacheinfo', f'100644,{blob},docs/known-issues.md', env=env)
+        return run('write-tree', env=env).decode().strip()
 
 
 def open_areas():
@@ -679,8 +710,18 @@ def main(argv):
         except Bad as bad:
             print(f'known_issues: {bad}', file=sys.stderr)
             return 1
+    if len(argv) == 3 and argv[1] == '--land':
+        try:
+            print(landed(argv[2]))
+        except Bad as bad:
+            print(f'known_issues: {bad}', file=sys.stderr)
+            return 1
+        except subprocess.CalledProcessError as failed:
+            print(f'known_issues: git {failed.cmd[1]} failed: {failed.stderr.decode(errors="replace").strip()}', file=sys.stderr)
+            return 1
+        return 0
     if len(argv) > 2 or (len(argv) == 2 and argv[1] != '--check'):
-        print('known_issues: takes no argument but --check, --new, --stale or --sweep (-h says how it works)', file=sys.stderr)
+        print('known_issues: takes no argument but --check, --land TREE, --new, --stale or --sweep (-h says how it works)', file=sys.stderr)
         return 2
     try:
         text = build()
