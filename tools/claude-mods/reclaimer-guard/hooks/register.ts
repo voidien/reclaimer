@@ -1174,7 +1174,7 @@ async function status($: Engine): Promise<string> {
   return [
     `reclaimer-guard is ${state}. In Void Reclaimer's folders it refuses:`,
     '- git checkout, switch, stash, rebase, reset --hard, merge, pull, restore or clean in a worktree while a Gradle run or test script runs there',
-    '- a heavy job (gradlew, verify, ci-local, gametest, land, ship, client start) outside tools/heavy.sh while another heavy job runs, and one inside it while a heavy job runs outside the lock; `tools/ship.sh --precheck` and its fastTest are light, and pass',
+    '- a heavy job (gradlew, verify, ci-local, gametest, land, ship, client start) outside tools/heavy.sh while another heavy job runs, and one inside it while a heavy job runs outside the lock; a syntax check (`bash -n FILE`), `tools/ship.sh --precheck` and its fastTest are light, and pass',
     '- tools/showcase.sh inside tools/heavy.sh, where it waits on its own lock',
     '- a build in the primary checkout',
     '- an Edit or Write of a file in the primary checkout, a shell redirect, tee or sed -i into it, and a git command that changes it (checkout, switch, reset, commit, stash, rebase, a worktree added inside it, ...); a handoff, solo-questions.md and a fast-forward to origin/main pass',

@@ -683,23 +683,23 @@ class RdGenerateTest(unittest.TestCase):
         self.assertTrue(os.path.exists(self.staged('mag_boots', 'v4.png')), 'and kept')
 
     def test_a_block_is_one_job_cut_into_faces_in_our_colours(self):
-        said = self.said('--asset', 'chemical_thruster_side', '--asset', 'heater_top', '--variants', '2', '--yes')
+        said = self.said('--asset', 'station_core_side', '--asset', 'heater_top', '--variants', '2', '--yes')
         body = self.real_inference()[0][2]
         self.assertEqual((body['prompt_style'], body['width'], body['include_downloadable_data']), ('rd_craft__block', 16, True))
         self.assertFalse({'input_palette', 'reference_images', 'remove_bg'} & set(body))
         ours = set(rd_looks.block_colours())
         for side in SIDES:
-            px = rd.png_read(self.read(self.staged('chemical_thruster_side', 'v2-%s.png' % side)))
+            px = rd.png_read(self.read(self.staged('station_core_side', 'v2-%s.png' % side)))
             self.assertEqual((len(px[0]), len(px)), (16, 16))
             self.assertLessEqual({p[:3] for row in px for p in row}, ours)
-        for key, side in (('chemical_thruster_side', 'north'), ('heater_top', 'up')):
+        for key, side in (('station_core_side', 'north'), ('heater_top', 'up')):
             self.assertEqual(self.read(self.staged(key, 'v1.png')), self.read(self.staged(key, 'v1-%s.png' % side)))
             self.assertIn('%s v1 is the %s face' % (key, side), said)
         self.assertEqual(rd.png_read(self.read(self.staged('heater_top', 'raw', 'net-v1.png'))), block_net(), 'the net as RD sent it')
         self.assertIn('all faces of 2', self.read(self.staged('index.html')).decode())
-        rd.main(['--promote', 'chemical_thruster_side=2-down'])
-        self.assertEqual(self.read(os.path.join(self.tmp, rd.TEXTURES, 'block', 'chemical_thruster_side.png')),
-                         self.read(self.staged('chemical_thruster_side', 'v2-down.png')))
+        rd.main(['--promote', 'station_core_side=2-down'])
+        self.assertEqual(self.read(os.path.join(self.tmp, rd.TEXTURES, 'block', 'station_core_side.png')),
+                         self.read(self.staged('station_core_side', 'v2-down.png')))
 
     def test_a_block_without_its_faces_is_kept_and_not_cut(self):
         Fake.state['no_files'] = True
@@ -752,12 +752,22 @@ class RdGenerateTest(unittest.TestCase):
         self.assertEqual(rd_looks.banned_words('a translucent pixel by an archway, speckled ravine'), [])
         for kind in ('icon', 'block'):
             self.assertEqual(rd_looks.banned_words(rd_looks.words('a boot', kind)), [], 'our own endings pass')
+        with open(rd.CSV_PATH) as rows:
+            text = rows.read()
+        self.assertEqual(text.count('bright gold nuggets'), 1)
+        with open(rd.CSV_PATH, 'w') as rows:
+            rows.write(text.replace('bright gold nuggets', 'bright gold flecks'))
         self.assertIn('not sent: asteroid_gold_ore says "flecks"', self.said('--asset', 'asteroid_gold_ore', '--yes'))
         with self.assertRaisesRegex(SystemExit, '"vein"'):
             rd.main(['--fix', 'asteroid_gold_ore', '--tool', 'edit', '--prompt', 'one gold vein', '--yes'])
         self.assertFalse([c for c in Fake.state['calls'] if c[0] == 'POST'])
         self.said('--asset', 'asteroid_gold_ore', '--any-words', '--yes')
         self.assertEqual(len(self.real_inference()), 1)
+
+    def test_no_row_of_ours_has_a_banned_word(self):
+        # The logo's prompt has to name the mod; it is the owner's art and no job draws it.
+        bad = {r['asset']: rd_looks.banned_words(rd.subject(r['prompt'] or '')) for r in rd.load_rows() if r['asset'] != 'mod_logo'}
+        self.assertEqual({k: v for k, v in bad.items() if v}, {})
 
     def test_the_report_on_a_take(self):
         def box(x0, y0, x1, y1, edge):

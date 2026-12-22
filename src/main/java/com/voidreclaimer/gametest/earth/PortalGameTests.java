@@ -8,6 +8,7 @@ import com.voidreclaimer.earth.PortalShape;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.ShipPortalTravel;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
@@ -467,27 +468,32 @@ public final class PortalGameTests {
         player.doTick();
     }
 
-    /** A Ship, Titan or Colossus stays in orbit; a Shuttle fits. On Earth nothing is held back, so a body can't be stranded there. */
+    /** A freighter, a leviathan or a Colossus stays in orbit; a skiff fits. On Earth nothing is held back, so a body can't be stranded there. */
     @GameTest(template = "empty")
-    public static void bigBodiesStayInOrbitAndAShuttleGoesDown(GameTestHelper helper) {
+    public static void bigBodiesStayInOrbitAndASkiffGoesDown(GameTestHelper helper) {
         var player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         var pane = com.voidreclaimer.registry.ModBlocks.ATMOSPHERIC_PORTAL.get().defaultBlockState();
         var pos = player.blockPosition();
         var space = player.serverLevel();
-        for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.TITAN,
+        for (var key : java.util.List.of(TestBodies.FREIGHTER, TestBodies.LEVIATHAN,
                 com.voidreclaimer.body.BuiltinBodies.COLOSSUS)) {
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(key));
+            TestBodies.wear(helper, player, key);
+            var told = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             pane.entityInside(space, pos, player);
             helper.assertTrue(player.portalProcess == null, key.location().getPath() + " started through the portal");
+            helper.assertTrue(told.stream().anyMatch(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said
+                    && said.overlay() && said.content().equals(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.stays_in_orbit"))),
+                    key.location().getPath() + " was not told why it stays: " + told);
         }
-        helper.assertFalse(com.voidreclaimer.earth.PortalTravel.staysInOrbit(helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION), player), "a Titan is stuck on Earth");
-        for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHUTTLE, com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.DRONE)) {
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(key));
+        helper.assertFalse(com.voidreclaimer.earth.PortalTravel.staysInOrbit(helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION), player), "a Colossus is stuck on Earth");
+        for (var key : java.util.List.of(TestBodies.SKIFF, com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.DRONE)) {
+            TestBodies.wear(helper, player, key);
             player.portalProcess = null;
             pane.entityInside(space, pos, player);
             helper.assertTrue(player.portalProcess != null, key.location().getPath() + " was held back");
         }
         player.portalProcess = null;
+        TestPlayers.stopRecording(player);
         TestPlayers.remove(player);
         helper.succeed();
     }
@@ -535,7 +541,7 @@ public final class PortalGameTests {
     }
 
     /**
-     * A body that crosses the pane between two ticks still travels (portal-fast-cross, 2026-11-23): a Shuttle or a Ship with an
+     * A body that crosses the pane between two ticks still travels (portal-fast-cross, 2026-11-23): a big body with an
      * Afterburner reaches 60 blocks a second, three a tick, and the pane block alone finds a body only where a move ends. Here the
      * body is a block and a half short of the pane at one tick and two and a half past it at the next, never in it
      * ({@code earth/PortalSweep}). A batch of its own: the trip sets the level's one way back, which
@@ -602,7 +608,7 @@ public final class PortalGameTests {
                     try {
                         PortalLinks.Gate gate = earth.getData(ModAttachments.PORTAL_LINKS).gate().orElseThrow();
                         helper.assertTrue(gate.width() >= PortalTravel.MIN_GATE_WIDTH && gate.height() >= PortalTravel.MIN_GATE_HEIGHT,
-                                "return gate too small for the Ship: " + gate);
+                                "return gate too small for a big body: " + gate);
                         BlockPos gatePane = gate.rect().at(gate.width() / 2, 1);
                         helper.assertTrue(earth.getBlockState(gatePane).is(ModBlocks.ATMOSPHERIC_PORTAL.get()), "the return gate is not lit");
                         // A body comes out over the far side of the planet, above the debris belt, not at the gate.
