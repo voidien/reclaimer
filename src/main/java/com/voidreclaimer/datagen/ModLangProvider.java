@@ -3119,6 +3119,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
         add("message.void_reclaimer.relic_scrap.no_room", "No room for its %s dust: spend some, or store it in a Dust Tank.");
         add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
+        add("message.void_reclaimer.relic_scanner.nothing", "The ping found no wreck within %s blocks");
+        add("message.void_reclaimer.relic_scanner.waiting", "Relic Scanner: ready again in %s s");
         add("hud.void_reclaimer.ore_prospector", "%s %s b");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");
