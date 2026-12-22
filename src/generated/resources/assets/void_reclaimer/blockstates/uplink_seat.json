@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "void_reclaimer:block/uplink_seat",
+      "y": 90
+    },
+    "facing=north": {
       "model": "void_reclaimer:block/uplink_seat"
+    },
+    "facing=south": {
+      "model": "void_reclaimer:block/uplink_seat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "void_reclaimer:block/uplink_seat",
+      "y": 270
     }
   }
 }

@@ -1,0 +1,12 @@
+## 2026-12-22: Which model a body is drawn with is data now, with looks by its core's tier and a size of its own (`rig-looks`)
+- The new bodies' step 1 (the bodies overhaul, the owner's go of 2026-12-22). Nothing looks different yet: no rig has a look or a size.
+- **A rig by the chassis's own id.** `assets/<namespace>/body_rigs/<path>.json` draws the chassis `<namespace>:<path>`, so a datapack's or an addon's chassis can bring its own model. The closed set of six names is gone. A chassis with no file falls back as before: ours of the same path, else the Drone's.
+- **`looks`: `[{"min_core_tier": 2, "rig": "..."}]`** in that file draws the body with another rig from that tier of its core on. The tier is that of the core fitted in the body itself (`Docking.ownCoreTier`), not `BodyStats.coreTier`: with a Drone docked that is the Drone's, and docking would have changed what a Mech looks like.
+- **`scale`** draws a rig bigger or smaller than its body. The bounds the cameras and previews fit by, the mounts and the modules on them, the exhaust, photo mode's points and its "Body drawn at" line all go along; the hit box does not.
+- `client/render/body/BodyRigs` is the one place that answers which rig; the renderer, `BodyBounds`, the facing and the Body tab each looked it up for themselves.
+- The rig file's codec is in three groups, as one group holds 16 fields at most, so later fields have room.
+- The new Drone's two models come with this branch (`drone-gyroscope-rig`), not used yet, and the art list has their rows.
+- Extension point: `docs/design/extension-points.md`, the row under `void_reclaimer:chassis`.
+- Tests: `BodyRigsTest` (looks, passed-over looks, loading by namespace), `BodyLookTest`, `BodyRigSpecTest` (every field back as written, the origin's height), `BodyBoundsTest`, and the frame's own core tier in `DockingGameTests.aDockedDronesCoreRunsTheMech`. Each seen to fail: ten faults in `BodyRigs`, `BodyLook`, `BodyRigSpec` and `BodyBounds`, all caught.
+- Not seen in a client: no rig uses a look or a size yet; `drone-swap`, on top of this, is looked at.
+- Left: the hit box's audit (`BodyBoxFitTest`) refuses a rig with a `scale`, as no body with boxes has one.

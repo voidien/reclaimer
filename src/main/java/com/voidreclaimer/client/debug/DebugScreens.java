@@ -165,7 +165,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             new State("short_block", "repairs wait for a block with a long name in storage, cut to the pane",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.SHORT, null, 1,
                                             bayWork(37, 112, 0, new RepairWork.Lack(false, VoidReclaimer.id("quantum_receiver"))))),
-                            new State("no_helm", "holding a vessel with no Helm: it cannot thrust out, so it says to break a frame block",
+                            new State("no_helm", "holding a vessel with no Helm: it cannot thrust out, so it says to press Let go",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.HOLDING, null, 1, bayWork(0, 0, 0, null), true)),
                             new State("done", "repairs done: the vessel let go, free to fly out",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.DONE, null, 1, bayWork(412, 1093, 0, null))),

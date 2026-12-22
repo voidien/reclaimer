@@ -1,1 +1,1 @@
-module.exports = { about: "the signal mast with its beacon and dish hearts lit (lit=true)", particle: "andesite", build: require("./_relay.js")(true) };
+module.exports = { about: "the antenna mast with its head lamp and both dish feeds lit (lit=true)", particle: "andesite", json: { display: { gui: { rotation: [30, 225, 0], translation: [0, -3.4, 0], scale: [0.48, 0.48, 0.48] } } }, build: require("./_relay.js")(true) };

@@ -24,11 +24,14 @@ import net.minecraft.resources.ResourceLocation;
  *                    many blocks tall would otherwise walk at a player's pace, which {@code generic.scale} does not change either
  * @param tractorMostMass the heaviest vessel a Tractor Beam on a body of this class drags; empty takes the nearest smaller class's that
  *                    sets one, then the config {@code tractorMostMass} ({@code ship/TractorBeam.mostMass})
+ * @param turnsWithWeight whether a body of this class swings round slowly, the slower the heavier it is, rather than facing where its
+ *                    pilot looks at once; empty goes by the rank, true from {@value #WEIGHTY_RANK} up ({@link #heavy()})
  */
 public record SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
-        boolean parksAboard, Optional<Double> stepHeight, double walkPace, Optional<Double> tractorMostMass) {
+        boolean parksAboard, Optional<Double> stepHeight, double walkPace, Optional<Double> tractorMostMass, Optional<Boolean> turnsWithWeight) {
     public static final double DEFAULT_MAX_SPEED = 40.0;
-
+    /** The rank a class turns with its weight from when it does not say ({@code turns_with_weight}). */
+    public static final int WEIGHTY_RANK = 2;
 
     public static final Codec<SizeClass> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.doubleRange(0.0625, 16.0).fieldOf("scale").forGetter(SizeClass::scale),
@@ -41,12 +44,18 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
             Codec.BOOL.optionalFieldOf("parks_aboard", false).forGetter(SizeClass::parksAboard),
             Codec.doubleRange(0.0, 10.0).optionalFieldOf("step_height").forGetter(SizeClass::stepHeight),
             Codec.doubleRange(0.1, 10.0).optionalFieldOf("walk_pace", 1.0).forGetter(SizeClass::walkPace),
-            Codec.doubleRange(0.0, 100_000_000.0).optionalFieldOf("tractor_most_mass").forGetter(SizeClass::tractorMostMass)
+            Codec.doubleRange(0.0, 100_000_000.0).optionalFieldOf("tractor_most_mass").forGetter(SizeClass::tractorMostMass),
+            Codec.BOOL.optionalFieldOf("turns_with_weight").forGetter(SizeClass::turnsWithWeight)
     ).apply(instance, SizeClass::new));
 
     public SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
             boolean parksAboard) {
         this(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.empty(), 1.0, Optional.empty());
+    }
+
+    public SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
+            boolean parksAboard, Optional<Double> stepHeight, double walkPace, Optional<Double> tractorMostMass) {
+        this(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, walkPace, tractorMostMass, Optional.empty());
     }
 
     public SizeClass(double scale, int rank) {
@@ -65,24 +74,35 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
         this(scale, rank, name, speedFactor, maxSpeed, 1.0, false, false);
     }
 
-    /** The same size, too big for a portal: bodies of this size stay in orbit and send a Shuttle down. */
+    /** The same size, too big for a portal: a body of this size stays in orbit, and goes down only as a smaller one. */
     public SizeClass inOrbit() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace, tractorMostMass);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace, tractorMostMass, turnsWithWeight);
     }
 
     /** The same size, parked aboard a ship when its thrusters are switched off in a field it fits in ({@code parksAboard}). */
     public SizeClass parking() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true, stepHeight, walkPace, tractorMostMass);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true, stepHeight, walkPace, tractorMostMass, turnsWithWeight);
     }
 
     /** The same size, walking with a step of {@code step} blocks at {@code pace} times the walking speed. */
     public SizeClass walking(double step, double pace) {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace, tractorMostMass);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, Optional.of(step), pace, tractorMostMass, turnsWithWeight);
     }
 
     /** The same size, whose Tractor Beam drags vessels up to {@code mass}. */
     public SizeClass tractorPulling(double mass) {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, walkPace, Optional.of(mass));
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, walkPace, Optional.of(mass), turnsWithWeight);
+    }
+
+    /** The same size, turning with its weight or facing where its pilot looks at once, whatever its rank. */
+    public SizeClass turningWithWeight(boolean heavy) {
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, parksAboard, stepHeight, walkPace, tractorMostMass,
+                Optional.of(heavy));
+    }
+
+    /** Whether a body of this size turns with its weight: what the class says, else by its rank. */
+    public boolean heavy() {
+        return turnsWithWeight.orElse(rank >= WEIGHTY_RANK);
     }
 
     public Component displayName(ResourceLocation id) {

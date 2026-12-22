@@ -1,93 +1,76 @@
 {
-  "model": "void_reclaimer:geo/entity/mining_probe.geo.json",
-  "texture": "void_reclaimer:textures/entity/mining_probe.png",
-  "animations": "void_reclaimer:animations/entity/mining_probe.animation.json",
-  "animation_prefix": "animation.void_reclaimer.mining_probe.",
+  "model": "void_reclaimer:geo/entity/drone_gyroscope_mk1.geo.json",
+  "texture": "void_reclaimer:textures/entity/drone_gyroscope_mk1.png",
+  "paint": "void_reclaimer:textures/entity/drone_gyroscope_mk1_paint.png",
+  "animations": "void_reclaimer:animations/entity/drone_gyroscope_mk1.animation.json",
+  "animation_prefix": "animation.void_reclaimer.drone_gyroscope_mk1.",
+  "looks": [
+    {
+      "min_core_tier": 2,
+      "rig": "void_reclaimer:drone_gyroscope_mk2"
+    }
+  ],
   "grounded": false,
-  "offset_y": -8.5,
+  "scale": 0.75,
+  "offset_y": -19.4,
   "yaw": 180,
   "pitches": true,
   "sockets": {
-    "sensor_dome": ["dome"],
-    "rotor_front_left": ["rotor_fl"],
-    "rotor_front_right": ["rotor_fr"],
-    "rotor_back_left": ["rotor_bl"],
-    "rotor_back_right": ["rotor_br"],
-    "tool_claw": ["arm_r", "arm_r_x"]
+    "sensor_dome": ["sensor"],
+    "rotor_front_left": ["pod_fl"],
+    "rotor_front_right": ["pod_fr"],
+    "rotor_back_left": ["pod_bl"],
+    "rotor_back_right": ["pod_br"],
+    "tool_claw": ["arm"]
   },
   "mounts": {
-    "mount_cosmetic_1": {"bone": "probe", "offset": [0, 16, 6], "yaw": 0},
-    "mount_core_1": {
-      "bone": "probe",
-      "offset": [
-        0,
-        16,
-        -2
-      ],
-      "yaw": 0
+    "mount_cosmetic_1": {
+      "bone": "mount_lamps",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.084
     },
     "mount_storage_1": {
-      "bone": "probe",
-      "offset": [
-        0,
-        9,
-        -10.4
-      ],
-      "yaw": 180
+      "bone": "mount_storage",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.147
     },
     "sensor_dome__mount_sensor_1": {
-      "bone": "probe",
-      "offset": [
-        0,
-        12,
-        9.5
-      ],
-      "yaw": 180
+      "bone": "sensor",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.994
     },
     "rotor_front_left__mount_thruster_1": {
-      "bone": "probe",
-      "offset": [
-        -9.5,
-        9,
-        2
-      ],
-      "yaw": 180
+      "bone": "mount_pod_fl",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.466
     },
     "rotor_front_right__mount_thruster_1": {
-      "bone": "probe",
-      "offset": [
-        9.5,
-        9,
-        2
-      ],
-      "yaw": 180
+      "bone": "mount_pod_fr",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.466
     },
     "rotor_back_left__mount_thruster_1": {
-      "bone": "probe",
-      "offset": [
-        -4,
-        9,
-        -15
-      ],
-      "yaw": 180
+      "bone": "mount_pod_bl",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.466
     },
     "rotor_back_right__mount_thruster_1": {
-      "bone": "probe",
-      "offset": [
-        4,
-        9,
-        -15
-      ],
-      "yaw": 180
+      "bone": "mount_pod_br",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.466
     },
     "tool_claw__mount_tool_1": {
-      "bone": "probe",
-      "offset": [
-        0,
-        5.5,
-        9.5
-      ],
-      "yaw": 0
+      "bone": "mount_tool",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1.721
     }
   },
   "poses": {

@@ -37,7 +37,7 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
+            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
             "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9]$");
@@ -172,7 +172,6 @@ class BodyRigSpecTest {
         assertEquals(java.util.Set.of("nose", "windshield", "dome", "ridge", "aft", "strut_l", "strut_l2", "strut_r", "strut_r2", "nacelle_l", "nacelle_r"),
                 spec("shuttle").sockets().keySet());
         assertTrue(spec("drone").pitches() && spec("shuttle").pitches());
-        assertEquals("shuttle", BodyLook.rig(BuiltinBodies.SHUTTLE));
     }
 
     @Test
@@ -183,7 +182,6 @@ class BodyRigSpecTest {
         assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
         assertEquals(180f, spec("titan").yaw());
-        assertEquals("titan", BodyLook.rig(BuiltinBodies.TITAN));
     }
 
     @Test
@@ -198,6 +196,41 @@ class BodyRigSpecTest {
         assertTrue(minimal.lean().isNone(), "no lean unless a rig asks for it");
         assertEquals(0f, minimal.yaw());
         assertNull(minimal.animation("idle"));
+        assertEquals(1f, minimal.scale(), "drawn at the body's scale");
+        assertTrue(minimal.looks().isEmpty(), "one look unless a rig says otherwise");
+        assertTrue(minimal.paint().isEmpty(), "no paint layer unless a rig names one");
+    }
+
+    @Test
+    void everyFieldComesBackAsItWasWritten() throws IOException {
+        for (String rig : RIGS.keySet()) {
+            BodyRigSpec spec = spec(rig);
+            assertEquals(spec, BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, BodyRigSpec.CODEC.encodeStart(JsonOps.INSTANCE, spec).getOrThrow()).getOrThrow(), rig);
+        }
+        BodyRigSpec full = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"model":"a:m","texture":"a:t","animations":"a:n","animation_prefix":"p.","grounded":true,"offset_y":2,"yaw":180,"pitches":true,
+                 "lean":{"pitch":1,"roll":2,"reference_speed":3},"scale":0.5,"paint":"a:p.png","looks":[{"min_core_tier":2,"rig":"clean"},{"min_core_tier":4,"rig":"a:late"}],
+                 "sockets":{"s":["b"]},"socket_parts":{"q":["c"]},"mounts":{"mount_core_1":{"bone":"b"}},"poses":{"idle":"i"},"layers":{"l":{"idle":"i"}}}""")).getOrThrow();
+        assertEquals("a:m a:t a:n p.", full.model() + " " + full.texture() + " " + full.animations() + " " + full.animationPrefix());
+        assertTrue(full.grounded() && full.pitches() && full.yaw() == 180f && full.offsetY() == 2f && full.scale() == 0.5f && full.lean().roll() == 2f);
+        assertEquals(java.util.Optional.of(ResourceLocation.parse("a:p.png")), full.paint());
+        assertEquals(java.util.List.of("b"), full.sockets().get("s"));
+        assertEquals(java.util.List.of("c"), full.socketParts().get("q"));
+        assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("clean")),
+                new BodyRigSpec.Look(4, ResourceLocation.fromNamespaceAndPath("a", "late"))), full.looks(), "a bare name is ours");
+        assertTrue(BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"scale\":0}")).error().isPresent(), "a rig of no size");
+    }
+
+    @Test
+    void theOriginGoesUpByTheOffsetAtTheBodysScaleAndTheRigs() throws IOException {
+        BodyRigSpec centred = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"offset_y\":-16,\"scale\":0.5}")).getOrThrow();
+        assertEquals(0.36 - 0.5 * 0.4, centred.originHeight(0.72, 0.4), 1e-6, "a model with its middle 16 px up has it at the box's middle at any scale");
+        BodyRigSpec standing = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"grounded\":true,\"offset_y\":8}")).getOrThrow();
+        assertEquals(0.6, standing.originHeight(2.16, 1.2), 1e-6, "from the feet");
+        assertEquals(0.36 - 19.4 * 0.75 / 16 * 0.4, spec("drone").originHeight(0.72, 0.4), 1e-6, "the Drone's middle at its box's, at three quarters");
     }
 
     @Test

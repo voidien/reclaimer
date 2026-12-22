@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.body;
 
 import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
@@ -53,13 +54,13 @@ public final class UtilityModuleGameTests {
         return stack;
     }
 
-    /** A body drawn as one whole model has nowhere to show trim, and says so. A Ship does, and trim comes off a body that changes to one that can't show it. */
+    /** A body drawn as one whole model has nowhere to show trim, and says so. A freighter does, and trim comes off a body that changes to one that can't show it. */
     @GameTest(template = "empty")
-    public static void onlyAShipWearsTrim(GameTestHelper helper) {
+    public static void onlyABodyThatShowsTrimWearsIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 8.5);
         ItemStack[] trims = {new ItemStack(ModItems.BRASS_TRIM.get()), new ItemStack(ModItems.COGWHEEL_CROWN.get())};
-        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
-            Bodies.store(player, Bodies.preset(key));
+        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, TestBodies.SKIFF, TestBodies.LEVIATHAN)) {
+            TestBodies.wear(helper, player, key);
             BodyView view = Bodies.view(player);
             BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
             helper.assertTrue(mount != null, key.location() + " has no cosmetic mount to refuse at");
@@ -68,15 +69,15 @@ public final class UtilityModuleGameTests {
                 helper.assertTrue(check == BodyRules.Check.NO_TRIM, key.location() + " answered " + check + " to " + trim);
             }
         }
-        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
-        BodyView ship = Bodies.view(player);
-        BodyData.Mount mount = ship.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
-        helper.assertTrue(mount != null, "a Ship has no cosmetic mount");
+        TestBodies.wear(helper, player, TestBodies.FREIGHTER);
+        BodyView freighter = Bodies.view(player);
+        BodyData.Mount mount = freighter.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
+        helper.assertTrue(mount != null, "a freighter has no cosmetic mount");
         for (ItemStack trim : trims) {
-            var check = BodyRules.canInstallModule(ship, mount, trim);
-            helper.assertTrue(check == BodyRules.Check.OK, "a Ship answered " + check + " to " + trim);
+            var check = BodyRules.canInstallModule(freighter, mount, trim);
+            helper.assertTrue(check == BodyRules.Check.OK, "a freighter answered " + check + " to " + trim);
         }
-        var change = BodyRules.normalize(ship.data().withModule(mount, trims[0]), ship.chassis().withoutTrim());
+        var change = BodyRules.normalize(freighter.data().withModule(mount, trims[0]), freighter.chassis().withoutTrim());
         helper.assertTrue(change.returned().stream().anyMatch(stack -> stack.is(ModItems.BRASS_TRIM.get())), "trim stayed on a body that can't show it");
         TestPlayers.remove(player);
         helper.succeed();
@@ -133,7 +134,7 @@ public final class UtilityModuleGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ItemStack gyro = new ItemStack(ModItems.COMPACT_GYRO.get());
             for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH)) {
-                Bodies.store(player, Bodies.preset(chassis));
+                TestBodies.wear(helper, player, chassis);
                 BodyView bare = Bodies.view(player);
                 BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
                 BodyData empty = bare.data().withModule(mount, ItemStack.EMPTY);
@@ -169,8 +170,8 @@ public final class UtilityModuleGameTests {
             BodyView mech = Bodies.view(player);
             BodyData.Mount small = mech.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
             helper.assertTrue(BodyRules.canInstallModule(mech, small, gyro) != BodyRules.Check.OK, "a Mech took it");
-            for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
-                Bodies.store(player, Bodies.preset(chassis));
+            for (ResourceKey<Chassis> chassis : java.util.List.of(TestBodies.FREIGHTER, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.COLOSSUS)) {
+                TestBodies.wear(helper, player, chassis);
                 BodyView bare = Bodies.view(player);
                 BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
                 helper.assertTrue(BodyRules.canInstallModule(bare, mount, gyro) == BodyRules.Check.OK, chassis + " won't take it: " + BodyRules.canInstallModule(bare, mount, gyro));
@@ -226,9 +227,9 @@ public final class UtilityModuleGameTests {
         BlockPos origin = new BlockPos(185_008, 300, 8);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Map<ResourceKey<Chassis>, Integer> mounts = Map.of(BuiltinBodies.DRONE, 1, BuiltinBodies.MECH, 1, BuiltinBodies.SHIP, 2, BuiltinBodies.SHUTTLE, 2, BuiltinBodies.TITAN, 3);
+            Map<ResourceKey<Chassis>, Integer> mounts = Map.of(BuiltinBodies.DRONE, 1, BuiltinBodies.MECH, 1, TestBodies.FREIGHTER, 2, TestBodies.SKIFF, 2, TestBodies.LEVIATHAN, 3);
             mounts.forEach((chassis, expected) -> {
-                Bodies.store(player, Bodies.preset(chassis));
+                TestBodies.wear(helper, player, chassis);
                 BodyView view = Bodies.view(player);
                 List<BodyData.Mount> utility = view.mounts().stream().filter(mount -> mount.kind() == ModuleKind.UTILITY).toList();
                 helper.assertTrue(utility.size() == expected, chassis.location() + " has " + utility.size() + " utility mounts");
@@ -246,34 +247,35 @@ public final class UtilityModuleGameTests {
         });
     }
 
-    /** It adds to what a body holds of every kind and adds no rows, its tier is the core's business, and a full Ship can now pay for a Titan's kit. */
+    /** It adds to what a body holds of every kind and adds no rows, its tier is the core's business, also on a body whose storage mounts are full. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDustCompressorStoresDustAndAddsNoRows(GameTestHelper helper) {
         BlockPos origin = new BlockPos(185_408, 300, 8);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             BodyView bare = Bodies.view(player);
             float holds = DustData.capacity(player);
             BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
             ItemStack mk1 = new ItemStack(ModItems.DUST_COMPRESSOR_MK1.get());
-            helper.assertTrue(BodyRules.canInstallModule(bare, mount, mk1) == BodyRules.Check.OK, "a Compressor did not fit a Ship");
+            helper.assertTrue(BodyRules.canInstallModule(bare, mount, mk1) == BodyRules.Check.OK, "a Compressor did not fit a freighter");
             Bodies.store(player, bare.data().withModule(mount, mk1));
-            helper.assertTrue(DustData.capacity(player) == holds + 600f, "a Ship with a Mk I holds " + DustData.capacity(player) + ", not " + (holds + 600f));
+            helper.assertTrue(DustData.capacity(player) == holds + 600f, "a freighter with a Mk I holds " + DustData.capacity(player) + ", not " + (holds + 600f));
             Bodies.store(player, bare.data().withModule(mount, new ItemStack(ModItems.DUST_COMPRESSOR_MK3.get())));
-            helper.assertTrue(DustData.capacity(player) == holds + 2400f, "a Ship with a Mk III holds " + DustData.capacity(player));
+            helper.assertTrue(DustData.capacity(player) == holds + 2400f, "a freighter with a Mk III holds " + DustData.capacity(player));
 
-            // A Ship with its storage mounts full holds 1400: short of a Titan Core Kit's 1650 metallic until it has a Compressor.
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
-            helper.assertTrue(DustData.capacity(player) < 1650f, "a full Ship could already pay for the kit: " + DustData.capacity(player));
+            // A freighter with a pod on every storage mount: a Compressor adds as much there.
+            Bodies.store(player, TestBodies.of(helper, TestBodies.FREIGHTER, true));
+            float full = DustData.capacity(player);
+            helper.assertTrue(full >= holds, "a full freighter holds " + full + ", less than a basic one's " + holds);
             Bodies.store(player, Bodies.data(player).withModule(mount, mk1));
-            helper.assertTrue(DustData.capacity(player) >= 1650f, "a full Ship with a Mk I can't hold a Titan Core Kit's price: " + DustData.capacity(player));
+            helper.assertTrue(DustData.capacity(player) == full + 600f, "a full freighter with a Mk I holds " + DustData.capacity(player) + ", not " + (full + 600f));
 
             Bodies.store(player, Bodies.starter());
             BodyView drone = Bodies.view(player);
             BodyData.Mount small = drone.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
             helper.assertTrue(BodyRules.canInstallModule(drone, small, mk1) == BodyRules.Check.TIER_TOO_HIGH, "a Core Mk I took a Mk II part");
-            // A Drone, because a Ship is at the row limit already and more rows couldn't show.
+            // A Drone, because a freighter is at the row limit already and more rows couldn't show.
             Bodies.store(player, drone.data().withModule(small, mk1));
             helper.assertTrue(Bodies.stats(player).rows() == drone.stats().rows(), "a Compressor added inventory rows");
             TestPlayers.remove(player);
@@ -352,7 +354,34 @@ public final class UtilityModuleGameTests {
         });
     }
 
-    /** One Ion Drive among stronger engines sets the top speed and hardly changes the push, and it needs a Ship or bigger. */
+    /** The three big-body modules by size (module-sizes): the Uplink Module goes on a Mech, the Ion Drive and the Gyro Stabiliser on a Colossus only. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMechTakesTheUplinkAndOnlyAColossusTheIonDriveAndTheGyro(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_625_600.5, 300, 0.5);
+        // A Core Mk III on every body, so that a refusal is the size's and not the tier's.
+        for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
+            BodyData body = Bodies.preset(chassis);
+            BodyData.Mount core = body.modules().keySet().stream().filter(found -> found.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+            Bodies.store(player, body.withModule(core, new ItemStack(ModItems.CORE_MK3.get())));
+            boolean mech = !chassis.equals(BuiltinBodies.DRONE);
+            boolean colossus = chassis.equals(BuiltinBodies.COLOSSUS);
+            size(helper, player, ModuleKind.UTILITY, ModItems.UPLINK_MODULE.get(), mech);
+            size(helper, player, ModuleKind.UTILITY, ModItems.GYRO_STABILISER.get(), colossus);
+            size(helper, player, ModuleKind.THRUSTER, ModItems.ION_DRIVE.get(), colossus);
+        }
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    private static void size(GameTestHelper helper, ServerPlayer player, ModuleKind kind, net.minecraft.world.item.Item module, boolean fits) {
+        BodyView view = Bodies.view(player);
+        BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == kind).findFirst().orElseThrow();
+        BodyRules.Check want = fits ? BodyRules.Check.OK : BodyRules.Check.TOO_SMALL;
+        BodyRules.Check check = BodyRules.canInstallModule(view, mount, new ItemStack(module));
+        helper.assertTrue(check == want, view.stats().size().location() + " answered " + check + ", not " + want + ", to " + module);
+    }
+
+    /** One Ion Drive among stronger engines sets the top speed and hardly changes the push, and it needs a body of rank 2 or bigger. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void oneIonDriveSetsTheTopSpeed(GameTestHelper helper) {
         BlockPos origin = new BlockPos(188_000, 300, 0);
@@ -363,20 +392,70 @@ public final class UtilityModuleGameTests {
             BodyData.Mount small = drone.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
             helper.assertTrue(BodyRules.canInstallModule(drone, small, drive) != BodyRules.Check.OK, "a Drone took an Ion Drive");
 
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
-            BodyView ship = Bodies.view(player);
-            double top = ship.stats().flight().maxSpeed();
-            double push = ship.stats().flight().thrust();
-            BodyData.Mount mount = ship.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
-            helper.assertTrue(BodyRules.canInstallModule(ship, mount, drive) == BodyRules.Check.OK, "a Ship refused an Ion Drive: " + BodyRules.canInstallModule(ship, mount, drive));
-            Bodies.store(player, ship.data().withModule(mount, drive));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
+            BodyView freighter = Bodies.view(player);
+            double top = freighter.stats().flight().maxSpeed();
+            double push = freighter.stats().flight().thrust();
+            BodyData.Mount mount = freighter.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(freighter, mount, drive) == BodyRules.Check.OK, "a freighter refused an Ion Drive: " + BodyRules.canInstallModule(freighter, mount, drive));
+            Bodies.store(player, freighter.data().withModule(mount, drive));
             var flight = Bodies.view(player).stats().flight();
-            // Up to what its size class allows, a Ship's 40 blocks a second from its Mk I engines' 30.
+            // Up to what its size class allows, a freighter's 40 blocks a second from its Mk I engines' 30.
             helper.assertTrue(flight.maxSpeed() > top * 1.25, "the top speed went from " + top + " to " + flight.maxSpeed());
             helper.assertTrue(flight.thrust() < push, "swapping an engine for it should cost push: " + push + " to " + flight.thrust());
             TestPlayers.remove(player);
             helper.succeed();
         });
+    }
+
+    /**
+     * The Light Ion Drive takes a Mech to 31 blocks a second (22 at its speed factor of 1.4) for a little of its push, once the Mech's core is a
+     * Mk III, as its Replicator line says; a Drone is too small for it, whatever its core.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLightIonDriveTakesAMechToThirtyOne(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_661_000, 300, 0);
+        TestAreas.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ItemStack drive = new ItemStack(ModItems.LIGHT_ION_DRIVE.get());
+            ItemStack core = new ItemStack(ModItems.CORE_MK3.get());
+            Bodies.store(player, withCore(Bodies.view(player), core));
+            BodyView drone = Bodies.view(player);
+            BodyRules.Check small = BodyRules.canInstallModule(drone, mountOf(drone, ModuleKind.THRUSTER), drive);
+            helper.assertTrue(small == BodyRules.Check.TOO_SMALL, "a Drone with a Mk III core answered " + small);
+
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            BodyView weak = Bodies.view(player);
+            BodyData.Mount mount = mountOf(weak, ModuleKind.THRUSTER);
+            BodyRules.Check tier = BodyRules.canInstallModule(weak, mount, drive);
+            helper.assertTrue(tier == BodyRules.Check.TIER_TOO_HIGH, "a Mech with a Mk II core answered " + tier);
+            BodyRules.Check cored = BodyRules.canInstallModule(weak, mountOf(weak, ModuleKind.CORE), core);
+            helper.assertTrue(cored == BodyRules.Check.OK, "a Mech refused a Mk III core: " + cored);
+
+            // With every mount full the Mk III core takes a Mech just over its mass budget, which costs speed: one storage pod comes off.
+            Bodies.store(player, withCore(weak, core).withModule(mountOf(weak, ModuleKind.STORAGE), ItemStack.EMPTY));
+            BodyView mech = Bodies.view(player);
+            helper.assertTrue(mech.stats().mass() <= mech.stats().massBudget(), "the Mech weighs " + mech.stats().mass() + " of " + mech.stats().massBudget());
+            FlightStats before = mech.stats().flight();
+            BodyRules.Check fits = BodyRules.canInstallModule(mech, mount, drive);
+            helper.assertTrue(fits == BodyRules.Check.OK, "a Mech with a Mk III core answered " + fits);
+            Bodies.store(player, mech.data().withModule(mount, drive));
+            FlightStats after = Bodies.view(player).stats().flight();
+            double from = before.maxSpeed() * FlightStats.TICKS_PER_SECOND;
+            double to = after.maxSpeed() * FlightStats.TICKS_PER_SECOND;
+            helper.assertTrue(Math.abs(from - 14.0) < 0.01 && Math.abs(to - 30.8) < 0.01, "the top speed went from " + from + " to " + to);
+            helper.assertTrue(after.thrust() < before.thrust(), "swapping an engine for it should cost push: " + before.thrust() + " to " + after.thrust());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static BodyData.Mount mountOf(BodyView body, ModuleKind kind) {
+        return body.mounts().stream().filter(found -> found.kind() == kind).findFirst().orElseThrow();
+    }
+
+    private static BodyData withCore(BodyView body, ItemStack core) {
+        return body.data().withModule(mountOf(body, ModuleKind.CORE), core.copy());
     }
 
     /** Sprint and thrust burn for a higher top speed and heavy energy; a full burn locks it, and the top speed fades rather than stops. */
@@ -385,7 +464,7 @@ public final class UtilityModuleGameTests {
         BlockPos origin = new BlockPos(186_240, 300, 8);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             double top = Handling.of(player).maxSpeed();
             FlightInput thrust = FlightInput.of(true, false, false, false, false, false);
             EnergyData full = player.getData(ModAttachments.ENERGY);
@@ -434,7 +513,7 @@ public final class UtilityModuleGameTests {
         BlockPos origin = new BlockPos(186_656, 300, 8);
         TestAreas.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            TestBodies.wear(helper, player, TestBodies.FREIGHTER);
             double top = Handling.of(player).maxSpeed();
             BodyView bare = Bodies.view(player);
             BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();

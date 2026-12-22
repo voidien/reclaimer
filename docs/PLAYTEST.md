@@ -29,7 +29,7 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 - [ ] A new world puts you in deep space: black sky, stars, a small distant sun, no gravity, no hunger bar (an energy bar sits in its place).
 - [ ] WASD thrust along where you look, Space and Shift go up and down. Top speed is about 10 m/s for the starter drone. With the dampener on (Z) you stop when you let go; off, you drift.
 - [ ] Drifting through space shows specks streaking past; speed and dampener state show in the bottom-left cluster once the HUD Link is installed (before it, only warnings show).
-- [ ] You look like a small probe-like drone in third person (F5), brighter than pure black.
+- [ ] You look like a small rusty gyroscope in third person (F5), brighter than pure black; clean brass and iron once a Core Mk II is fitted.
 - [ ] Energy slowly charges in sunlight and drops with thrust. At 0 you are in low power: thrusters offline, no damage.
 - **Skip:** `/void_reclaimer energy set @s 100`.
 
@@ -93,7 +93,7 @@ The Launch Complex replaced the Mass Driver on 2026-12-09 (`docs/design/plans.md
 ## 9. Starship and bigger bodies
 - [ ] **Starship** milestone: hold the four chain items. Unlocks Core Mk III, 14 Ship sections, the Ship Core Kit, and the Shuttle sections.
 - [ ] Ship and Shuttle need a Core Mk III. The Titan (Dyson tier 3) needs Core Mk IV. Note: very expensive parts exceed the base dust cap, so build storage pods first (`dust set` is clamped to your capacity).
-- [ ] Look at each body in third person (use a lit room; the `full` presets show every module): Drone (mining probe), Mech, Ship, Shuttle, Titan. Camera distance grows with the body.
+- [ ] Look at each body in third person (use a lit room; the `full` presets show every module): Drone (gyroscope), Mech, Ship, Shuttle, Titan. Camera distance grows with the body.
 - **Skip:** `milestone grant @s void_reclaimer:starship`, then `body preset @s ship|shuttle|titan full`.
 
 ## 9b. Round 2: screens, cameras and the start of the game

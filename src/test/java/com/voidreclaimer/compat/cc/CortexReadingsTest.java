@@ -9,7 +9,7 @@ import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.TestBigBodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.EnergyData;
@@ -26,7 +26,7 @@ class CortexReadingsTest {
             List.of(DustKinds.METALLIC, DustKinds.SILICATE, DustKinds.ICE, DustKinds.CARBON);
 
     private static BodyStats stats(float mass, float massBudget, FlightStats flight) {
-        return new BodyStats(BuiltinBodies.SHIP_SIZE, 2.0, 3, mass, massBudget, 2, flight, 1f, 500f, 0f, 24f, 0f, 1f, 2, 40f, 0f, 0f, 0f, 0f);
+        return new BodyStats(TestBigBodies.FREIGHTER.chassis.sizeClass(), 2.0, 3, mass, massBudget, 2, flight, 1f, 500f, 0f, 24f, 0f, 1f, 2, 40f, 0f, 0f, 0f, 0f);
     }
 
     @Test
@@ -73,7 +73,7 @@ class CortexReadingsTest {
     void theBodyReadsItsSizeMassAndHandlingInBlocksAndSeconds() {
         // 0.1 blocks/tick top speed is 2 blocks/s; a thrust of 0.01 on mass 5 is 0.002 blocks/tick^2, 0.8 blocks/s^2.
         Map<String, Object> out = CortexReadings.body(stats(5f, 8f, new FlightStats(5.0, 0.01, 0.01, 0.1)));
-        assertEquals("void_reclaimer:ship", out.get("size"));
+        assertEquals("void_reclaimer_test:freighter", out.get("size"));
         assertEquals(2.0, (Double) out.get("scale"), 1e-9);
         assertEquals(5.0, (Double) out.get("mass"), 1e-9);
         assertEquals(8.0, (Double) out.get("massBudget"), 1e-9);

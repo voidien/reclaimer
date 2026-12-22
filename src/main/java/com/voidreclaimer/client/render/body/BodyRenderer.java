@@ -3,13 +3,11 @@ package com.voidreclaimer.client.render.body;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.voidreclaimer.api.body.Chassis;
-import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Cosmetics;
-import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.client.render.holo.HoloStyle;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.HashMap;
@@ -77,22 +75,32 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      * What is being drawn this frame.
      *
      * @param view         the body with its layout
-     * @param rig          the art rig ({@code drone}, {@code mech} or {@code ship})
-     * @param rigTexture   the rig's texture with the body casing painted in
+     * @param drawn        the art rig, with its whole-model spec when it has one ({@link BodyRigs})
+     * @param rigTexture   the rig's texture, with the body casing or the paint layer's colour painted in
      * @param rigMountBones module mounts that have a bone in the rig, by bone name
      * @param inRigMounts  the mounts that are drawn on rig bones (the others sit inside their section's model)
-     * @param spec         the rig's whole-model spec, or null for a composed rig
      * @param specMounts   for a whole-model rig: the installed modules to draw, by the bone they follow
      */
-    public record Frame(BodyView view, String rig, ResourceLocation rigTexture, Map<String, BodyData.Mount> rigMountBones,
-                        Set<BodyData.Mount> inRigMounts, @Nullable BodyRigSpec spec, Map<String, List<PlacedMount>> specMounts,
+    public record Frame(BodyView view, BodyRigs.Rig drawn, ResourceLocation rigTexture, Map<String, BodyData.Mount> rigMountBones,
+                        Set<BodyData.Mount> inRigMounts, Map<String, List<PlacedMount>> specMounts,
                         java.util.Optional<com.voidreclaimer.api.body.LightPattern> lights) {
+        /** The rig's id. */
+        public ResourceLocation rig() {
+            return drawn.id();
+        }
+
+        /** The rig's whole-model spec, or null for a composed rig. */
+        @Nullable
+        public BodyRigSpec spec() {
+            return drawn.spec();
+        }
+
         public ResourceLocation modelResource() {
-            return spec != null ? spec.model() : com.voidreclaimer.VoidReclaimer.id("geo/body/" + rig + ".geo.json");
+            return drawn.model();
         }
 
         public ResourceLocation animationResource() {
-            return spec != null ? spec.animations() : com.voidreclaimer.VoidReclaimer.id("animations/body/" + rig + ".animation.json");
+            return drawn.animations();
         }
 
         public Cosmetics cosmetics() {
@@ -205,9 +213,10 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
             return new Color(hologramColor);
         }
         Frame current = frame;
-        // Only a whole-model body: a composed one paints its casing and accent section by section.
-        if (current != null && current.spec() != null && current.cosmetics().tint() != Cosmetics.NO_TINT) {
-            return new Color(0xFF000000 | current.cosmetics().tint());
+        // Only a whole model with no paint layer: a layer has the colour in the texture, a composed body its casing and accent by section.
+        int wash = current == null ? Cosmetics.NO_TINT : current.drawn().wash(current.cosmetics().tint());
+        if (wash != Cosmetics.NO_TINT) {
+            return new Color(0xFF000000 | wash);
         }
         return super.getRenderColor(animatable, partialTick, packedLight);
     }
@@ -303,7 +312,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         poseStack.popPose();
     }
 
-    /** The scale the last body was really drawn at, from its render matrix: photo mode's debug layer shows it beside the body's own scale. */
+    /** The scale the last body was really drawn at, from its render matrix: the body's own times its rig's. Photo mode's debug layer shows it. */
     public static float drawnBodyScale() {
         return drawnBodyScale;
     }
@@ -311,11 +320,6 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     /** The same for the last part drawn into a body. */
     public static float drawnPartScale() {
         return drawnPartScale;
-    }
-
-    /** Rig of the body being drawn. */
-    public static String currentRig() {
-        return frame == null ? BodyLook.DEFAULT_RIG : frame.rig();
     }
 
     @Override
@@ -327,11 +331,9 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
 
     private void renderTimed(LivingEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         BodyView view = previewView != null && entity == Minecraft.getInstance().player ? previewView : Bodies.view(entity);
-        SectionStats core = Parts.section(view.data().core());
-        String rig = BodyLook.rig(view.chassis(), core);
-        BodyRigSpec spec = BodyRigSpec.Loader.get(rig);
-        ResourceLocation modelId = spec != null ? spec.model() : com.voidreclaimer.VoidReclaimer.id("geo/body/" + rig + ".geo.json");
-        BakedGeoModel rigModel = GeckoLibCache.getBakedModels().get(modelId);
+        BodyRigs.Rig drawn = BodyRigs.of(view);
+        BodyRigSpec spec = drawn.spec();
+        BakedGeoModel rigModel = GeckoLibCache.getBakedModels().get(drawn.model());
         if (rigModel == null) {
             return;
         }
@@ -350,15 +352,15 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
             for (BodyData.Mount mount : view.mounts()) {
                 BodyRigSpec.Mount place = spec.mounts().get(BodyLook.rigMountBone(view.data().coreSocket(), mount));
                 // Other cosmetics are modelled for the composed body, a variant per chassis, and on a whole-model rig they would all show at once.
-                boolean drawn = mount.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || view.data().module(mount).has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
-                if (drawn && place != null && !view.data().module(mount).isEmpty() && BoneIndex.bone(rigModel, place.bone()).isPresent()) {
+                boolean shown = mount.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || view.data().module(mount).has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
+                if (shown && place != null && !view.data().module(mount).isEmpty() && BoneIndex.bone(rigModel, place.bone()).isPresent()) {
                     specMounts.computeIfAbsent(place.bone(), bone -> new java.util.ArrayList<>()).add(new PlacedMount(mount, place));
                 }
             }
         }
-        ResourceLocation texture = spec != null ? spec.texture()
-                : BodyTextures.INSTANCE.painted(rig, entity.registryAccess(), cosmetics.casing(view.data().coreSocket()));
-        frame = new Frame(view, rig, texture, rigMountBones, inRig, spec, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()));
+        ResourceLocation texture = spec != null ? BodyTextures.INSTANCE.coloured(spec, cosmetics.tint())
+                : BodyTextures.INSTANCE.painted(drawn.id(), entity.registryAccess(), cosmetics.casing(view.data().coreSocket()));
+        frame = new Frame(view, drawn, texture, rigMountBones, inRig, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()));
         if (explode > 0f) {
             measureSpread(rigModel, view, spec);
         }
@@ -442,13 +444,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         LivingEntity entity = getCurrentEntity();
         if (hologram) {
             poseStack.mulPose(Axis.YP.rotationDegrees(180f + (frame == null || frame.spec() == null ? 0f : frame.spec().yaw())));
+            scaleRig(poseStack);
             return;
         }
-        drawnBodyScale = matrixScale(poseStack);
         Frame current = frame;
-        String rig = current == null ? BodyLook.DEFAULT_RIG : current.rig();
         BodyRigSpec spec = current == null ? null : current.spec();
-        boolean pitches = spec != null ? spec.pitches() : BodyLook.pitches(rig);
+        boolean pitches = current == null || current.drawn().pitches();
         // A heavy body in flight points at its heading, which follows the view as its weight lets it: a flyer, and an upright Colossus
         // too, which turns its yaw only and stays upright (Colossus PR 4).
         com.voidreclaimer.body.BodyHeading heading = !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
@@ -470,6 +471,14 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (!lean.isNone() && held == null) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
         }
+        scaleRig(poseStack);
+        drawnBodyScale = matrixScale(poseStack);
+    }
+
+    /** The rig's own scale, last: the lean's pivot is the body's, and all that is drawn on the rig after this goes along. */
+    private static void scaleRig(PoseStack poseStack) {
+        float scale = frame == null ? 1f : frame.drawn().scale();
+        poseStack.scale(scale, scale, scale);
     }
 
     /**
@@ -556,24 +565,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      * while it turns with its weight in flight (a Colossus), else the body's own turn.
      */
     public static float facing(LivingEntity entity) {
-        BodyView view = Bodies.view(entity);
-        SectionStats core = Parts.section(view.data().core());
-        String rig = BodyLook.rig(view.chassis(), core);
-        BodyRigSpec spec = BodyRigSpec.Loader.get(rig);
-        if (spec != null ? spec.pitches() : BodyLook.pitches(rig)) {
+        if (BodyRigs.of(Bodies.view(entity)).pitches()) {
             return entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.of(player).yaw() : entity.getYRot();
         }
         com.voidreclaimer.body.BodyHeading heading = entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, 1f) : null;
         return BodyLook.facingYaw(false, heading != null, heading == null ? 0f : heading.yaw(), entity.getYRot(), entity.yBodyRot);
-    }
-
-    /** Where the rig's origin sits above the player's feet: its middle for flyers, the pelvis height for the upright Mech. */
-    public static double originHeight(String rig, LivingEntity entity) {
-        BodyRigSpec spec = BodyRigSpec.Loader.get(rig);
-        if (spec != null) {
-            return (spec.grounded() ? 0.0 : entity.getBbHeight() / 2.0) + spec.offsetY() / 16.0 * entity.getScale();
-        }
-        return BodyLook.upright(rig) ? 15.0 / 16.0 * entity.getScale() : entity.getBbHeight() / 2.0;
     }
 
     @Override
@@ -581,8 +577,9 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                           com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight,
                           int packedOverlay, int colour) {
         reRendering = isReRender;
-        if (!isReRender) {
-            poseStack.translate(0.0, originHeight(currentRig(), getCurrentEntity()), 0.0);
+        if (!isReRender && frame != null) {
+            // Where the rig's origin stands above the feet, in the world's blocks: the body's scale and the rig's come after.
+            poseStack.translate(0.0, frame.drawn().originHeight(getCurrentEntity().getBbHeight(), getCurrentEntity().getScale()), 0.0);
         }
         super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
     }

@@ -9,7 +9,7 @@ import com.voidreclaimer.api.body.HitBox;
 import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BodyBoxes.Box;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.TestBigBodies;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Direction;
@@ -23,7 +23,7 @@ class BigBoxesTest {
     private static final Vec3 FEET = new Vec3(10, 5, -3);
 
     /** A hull box over the feet and a nose box 4 ahead of it, each 2 wide, 1 tall and 2 long, their bottoms on the feet's level. */
-    private static final Chassis LONG = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(
+    private static final Chassis LONG = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(
             socket("hull", new HitBox(new Vec3(0, 0.5, 0), new Vec3(2, 1, 2))),
             socket("nose", new HitBox(new Vec3(0, 0.5, 4), new Vec3(2, 1, 2)))));
 

@@ -1,6 +1,7 @@
 package com.voidreclaimer.body;
 
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.body.ModuleStats;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -60,5 +61,21 @@ public final class Docking {
             at = at.docked();
         }
         return at;
+    }
+
+    /**
+     * The tier of the core fitted in {@code body} itself, its weakest with several and 0 with none. Not {@code BodyStats.coreTier}, which
+     * is the docked body's while one is docked: what a frame looks like goes by its own core ({@code client/render/body/BodyRigs}), so
+     * docking does not change it.
+     */
+    public static int ownCoreTier(BodyData body) {
+        int tier = 0;
+        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
+            ModuleStats module = entry.getKey().kind() == ModuleKind.CORE ? Parts.module(entry.getValue()) : null;
+            if (module != null) {
+                tier = tier == 0 ? module.tier() : Math.min(tier, module.tier());
+            }
+        }
+        return tier;
     }
 }
