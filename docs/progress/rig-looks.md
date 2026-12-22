@@ -7,6 +7,6 @@
 - The rig file's codec is in three groups, as one group holds 16 fields at most, so later fields have room.
 - The new Drone's two models come with this branch (`drone-gyroscope-rig`), not used yet, and the art list has their rows.
 - Extension point: `docs/design/extension-points.md`, the row under `void_reclaimer:chassis`.
-- Tests: `BodyRigsTest` (looks, passed-over looks, loading by namespace), `BodyLookTest`, `BodyRigSpecTest` (every field back as written, the origin's height), `BodyBoundsTest`, and the frame's own core tier in `DockingGameTests.aDockedDronesCoreRunsTheMech`. FAULTS_HERE
+- Tests: `BodyRigsTest` (looks, passed-over looks, loading by namespace), `BodyLookTest`, `BodyRigSpecTest` (every field back as written, the origin's height), `BodyBoundsTest`, and the frame's own core tier in `DockingGameTests.aDockedDronesCoreRunsTheMech`. Each seen to fail: ten faults in `BodyRigs`, `BodyLook`, `BodyRigSpec` and `BodyBounds`, all caught.
 - Not seen in a client: no rig uses a look or a size yet; `drone-swap`, on top of this, is looked at.
 - Left: the hit box's audit (`BodyBoxFitTest`) refuses a rig with a `scale`, as no body with boxes has one.
