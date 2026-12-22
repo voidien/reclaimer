@@ -54,6 +54,16 @@ class StorageOrderTest {
     }
 
     @Test
+    void anInsertIsToldTheStepItsContainerMet() {
+        List<String> told = new ArrayList<>();
+        StorageOrder.place(List.of(new Box("overflow", 1), new Box("label", 1), new Box("holds", 1)), STEPS, 3, (step, box, left) -> {
+            told.add(step + " " + box.meets);
+            return left - 1;
+        }, left -> left == 0);
+        assertEquals(List.of("0 label", "1 holds", "2 overflow"), told);
+    }
+
+    @Test
     void theNearestOfAStepIsFirst() {
         Box near = new Box("holds", 64);
         Box far = new Box("holds", 64);

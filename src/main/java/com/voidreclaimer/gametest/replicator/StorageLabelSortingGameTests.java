@@ -341,6 +341,7 @@ public final class StorageLabelSortingGameTests {
             Container barrel = put(level, pos.north(), Blocks.BARREL);
             Container chest = put(level, pos.east(), Blocks.CHEST);
             label(level, pos.east().above(), Direction.UP, new ItemStack(Items.IRON_INGOT), false);
+            TestEventListeners.WATCH_SORTED.add(pos);
             fabricator.output().insertItem(0, new ItemStack(Items.GOLD_INGOT, 4), false);
             fabricator.output().insertItem(1, new ItemStack(Items.DIAMOND, 3), false);
             fabricator.output().insertItem(2, new ItemStack(Items.IRON_INGOT, 2), false);
@@ -350,6 +351,8 @@ public final class StorageLabelSortingGameTests {
                 helper.assertTrue(held(barrel, Items.GOLD_INGOT) == 68 && held(barrel, Items.DIAMOND) == 0 && held(chest, Items.IRON_INGOT) == 2 && fabricator.itemsToTake() == 3,
                         "68 gold, 3 diamonds and 2 iron: barrel " + held(barrel, Items.GOLD_INGOT) + " gold and " + held(barrel, Items.DIAMOND) + " diamonds, chest "
                                 + held(chest, Items.IRON_INGOT) + " iron, output " + fabricator.itemsToTake() + " (want the 3 diamonds)");
+                List<String> told = told(pos);
+                helper.assertTrue(told.equals(List.of("EMPTY 4 0, 0, -1", "LABEL 2 1, 0, 0", "HOLDS 64 0, 0, -1")), "a listener was told of the output: " + told);
                 clear(level, pos);
                 helper.succeed();
             });
