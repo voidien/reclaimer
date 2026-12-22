@@ -659,6 +659,7 @@
   "goggles.void_reclaimer.catcher.ready": "Ready to catch a crate",
   "goggles.void_reclaimer.charging_pad.drones": "Charging %s drones within %s blocks",
   "goggles.void_reclaimer.charging_pad.drones_one": "Charging 1 drone within %2$s blocks",
+  "goggles.void_reclaimer.charging_pad.short": "Too little power to charge every drone in reach",
   "goggles.void_reclaimer.clamp.blocked": "Empty: the vessel would overlap the station",
   "goggles.void_reclaimer.clamp.empty": "Empty: power it to dock the vessel at its face",
   "goggles.void_reclaimer.clamp.failed": "Empty: the last try failed",
