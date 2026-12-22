@@ -207,7 +207,14 @@ public final class Wrecks {
             }
         }
         wreck.setItems(left);
-        if (left.isEmpty()) {
+        // Dust that waited in the body comes out as its items do: what there is room for, and the rest stays.
+        float dust = LeftDust.pour(player, wreck);
+        float dustLeft = LeftDust.in(wreck).total();
+        if (left.isEmpty() && dustLeft > 0f) {
+            Links.salvaged(wreck);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.dust_left", stacks(taken), (int) Math.floor(dust),
+                    (int) Math.ceil(dustLeft)), true);
+        } else if (left.isEmpty()) {
             Links.destroyed(wreck);
             wreck.discard();
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", stacks(taken)), true);

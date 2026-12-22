@@ -469,6 +469,35 @@ public final class TestEventListeners {
         }
     }
 
+    /** This player can't climb into another body: the extension test of {@code BodySwapEvent}. */
+    public static final String REFUSE_CLIMB = "vr_test_refuse_climb";
+    /** What each player's climbs have done, oldest first: "climb" and the shell entered, then "climbed", that shell and the body left. */
+    public static final Map<UUID, List<String>> CLIMB_EVENTS = new ConcurrentHashMap<>();
+    /** Run as this entity leaves its level, once: what a crash test ends the game with in the middle of a move. */
+    public static final Map<UUID, Runnable> AS_IT_LEAVES = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onClimb(com.voidreclaimer.api.event.BodySwapEvent.Pre event) {
+        CLIMB_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("climb " + event.getEntered());
+        if (event.getPlayer().getTags().contains(REFUSE_CLIMB)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onClimbed(com.voidreclaimer.api.event.BodySwapEvent.Swapped event) {
+        CLIMB_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                .add("climbed " + event.getEntered() + " " + event.getLeft());
+    }
+
+    @SubscribeEvent
+    static void onLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        Runnable then = event.getLevel().isClientSide() ? null : AS_IT_LEAVES.remove(event.getEntity().getUUID());
+        if (then != null) {
+            then.run();
+        }
+    }
+
     /** This player's body can't dock or undock: the extension test of {@code BodyDockEvent}. */
     public static final String REFUSE_DOCK = "vr_test_refuse_dock";
     /** What each player's docks have done, oldest first: the event's name and the frame's id. */

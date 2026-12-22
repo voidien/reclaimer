@@ -148,7 +148,17 @@ public final class Links {
          * save holds chains (a Drone in a Mech in a Frigate); docking them is not built yet.
          */
         ONE_DOCK,
-        /** An addon said no ({@link ShellLinkEvent.Pre}, {@code BodyDockEvent}). */
+        /** The player climbed out of the main body into this one, which is the main body now ({@link Climbs}). */
+        CLIMBED,
+        /** Something is docked in one of the two bodies, and a frame left behind would lose what its dock keeps for it. */
+        BODY_DOCKED,
+        /** The player sits in or on something: a body can't be left in a seat. */
+        RIDING,
+        /** The body is too far off to climb into ({@code link.dockReach}, box to box), or in another level. */
+        BODY_TOO_FAR,
+        /** The two bodies move too fast against each other to climb ({@code link.dockMostSpeed}). */
+        BODY_MOVING,
+        /** An addon said no ({@link ShellLinkEvent.Pre}, {@code BodyDockEvent}, {@code BodySwapEvent.Pre}). */
         CANCELLED,
         /** Something threw part way, and the move was undone. */
         FAILED;
@@ -445,6 +455,9 @@ public final class Links {
         player.getInventory().clearContent();
         player.setData(ModAttachments.LINK, state(player).withoutDocks());
         player.setData(ModAttachments.TETHER, TetherData.NONE);
+        // The wreck has the dust that waited in the old body, and its name.
+        LeftDust.set(player, com.voidreclaimer.dust.DustData.EMPTY);
+        player.removeData(ModAttachments.BODY_NAME);
         // A new starter body, under the next issue number: parts of the old one put away before this don't fit it (body.IssuedParts).
         com.voidreclaimer.body.IssuedParts.issueStarter(player);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
@@ -579,6 +592,8 @@ public final class Links {
         LinkState.KnownShell known = state.known(shell.getUUID()).orElseGet(() -> seen(shell));
         player.setData(ModAttachments.LINK, state.withoutOutbox(shell.getUUID()).withKnown(known.destroyed()));
         Bodies.store(player, joined);
+        LeftDust.set(player, LeftDust.in(player).plus(half.leftDust()));
+        LeftDust.pour(player, player);
         player.setHealth(Math.min(health, player.getMaxHealth()));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.capacity(), energy.energy() + half.energy().energy()), energy.capacity(), energy.lowPower()), true);
@@ -1700,7 +1715,7 @@ public final class Links {
     }
 
     /** Puts a body on the player. An addon's listener can throw from in there, and a move has to survive that. */
-    private static boolean wear(ServerPlayer player, BodySnapshot body) {
+    static boolean wear(ServerPlayer player, BodySnapshot body) {
         try {
             body.applyTo(player);
             return true;
@@ -1750,7 +1765,7 @@ public final class Links {
      * speed backwards so that it slid along the deck and off (known issue {@code shell-takeover-on-deck}). A ship not loaded here leaves it
      * at rest, as before.
      */
-    private static void movesWithItsShip(BodyHost body, @Nullable HeldOn heldOn) {
+    static void movesWithItsShip(BodyHost body, @Nullable HeldOn heldOn) {
         if (heldOn == null) {
             return;
         }
@@ -1760,7 +1775,7 @@ public final class Links {
         }
     }
 
-    private static void standOnItsShip(ServerPlayer player, @Nullable HeldOn heldOn) {
+    static void standOnItsShip(ServerPlayer player, @Nullable HeldOn heldOn) {
         if (heldOn == null) {
             return;
         }

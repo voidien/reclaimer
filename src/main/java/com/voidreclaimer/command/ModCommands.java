@@ -146,6 +146,13 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Debug: the player climbs into a parked shell of theirs, as a right-click on it does (debug/ClimbDebug). Returns how many lines. */
+    private static int linkClimb(CommandSourceStack source, ServerPlayer player, @javax.annotation.Nullable net.minecraft.world.entity.Entity shell) {
+        java.util.List<String> lines = com.voidreclaimer.debug.ClimbDebug.climb(player, shell);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** Debug: {@link #linkForce} for a shell by its id, wherever it is. The shell's chunks load first, so the report comes later. */
     private static int linkReach(CommandSourceStack source, ServerPlayer player, java.util.UUID shell) {
         com.voidreclaimer.link.Links.requestLink(player, shell, result -> reportLink(source, result));
@@ -2525,6 +2532,11 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("shell", EntityArgument.entity())
                                                 .executes(ctx -> linkForce(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), EntityArgument.getEntity(ctx, "shell"))))))
+                        .then(Commands.literal("climb")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> linkClimb(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), null))
+                                        .then(Commands.argument("shell", EntityArgument.entity())
+                                                .executes(ctx -> linkClimb(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), EntityArgument.getEntity(ctx, "shell"))))))
                         .then(Commands.literal("break-home")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> com.voidreclaimer.debug.HomeBreak.breakHome(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
