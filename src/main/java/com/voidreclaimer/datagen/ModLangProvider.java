@@ -2964,7 +2964,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.dyson_swarm_500.title", "Dyson Swarm: Full Swarm");
         add("log.void_reclaimer.dyson_swarm_500.text", "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can.");
         add("milestone.void_reclaimer.expansion", "Expansion");
-        add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
+        add("milestone.void_reclaimer.expansion.hint", "Build the first base (First Structure), and gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
         add("log.void_reclaimer.expansion.text", "Two hundred measures of one dust, and the cloud keeps giving. This chassis is too small for what I am becoming. "
                 + "A stronger core, heavier thrusters, a frame with room to spare: the next body is already drafted.");

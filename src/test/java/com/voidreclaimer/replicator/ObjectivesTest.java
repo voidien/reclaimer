@@ -200,4 +200,18 @@ class ObjectivesTest {
             assertTrue(Milestones.BUILTIN.get(log).order() < Milestones.BUILTIN.get(Milestones.RESTORATION).order(), log.location() + " before Restoration");
         }
     }
+
+    @Test
+    void expansionIsNoObjectiveBeforeTheFirstBase() {
+        // The owner's answer of 2026-12-22: Expansion waits for First Structure, so the panel names the base and not the 200 dust.
+        List<Milestones.Entry> ordered = Milestones.BUILTIN.entrySet().stream().map(e -> new Milestones.Entry(e.getKey(), e.getValue()))
+                .sorted(java.util.Comparator.comparingInt((Milestones.Entry e) -> e.milestone().order())).toList();
+        Set<ResourceLocation> early = java.util.stream.Stream.of(Milestones.AWAKENING, Milestones.FIRST_DUST, Milestones.DIVERSIFIED)
+                .map(ResourceKey::location).collect(java.util.stream.Collectors.toSet());
+        var before = Objectives.next(ordered, context(DustData.EMPTY, 0, Set.of(), early), NAMES, Objectives.SHOWN).stream().map(Objectives.Objective::key).toList();
+        assertTrue(before.contains(Milestones.FIRST_STRUCTURE) && !before.contains(Milestones.EXPANSION), "before the first base: " + before);
+        early.add(Milestones.FIRST_STRUCTURE.location());
+        var after = Objectives.next(ordered, context(DustData.EMPTY, 0, Set.of(), early), NAMES, Objectives.SHOWN).stream().map(Objectives.Objective::key).toList();
+        assertTrue(after.contains(Milestones.EXPANSION), "after the first base: " + after);
+    }
 }
