@@ -109,6 +109,7 @@ public final class FrameCost {
     public static final String LAUNCH_COMPLEX = "render/LaunchComplexRenderer";
     public static final String MACHINE_ROTOR = "render/MachineRotorRenderer";
     public static final String MONOLITH_GHOST = "render/MonolithGhostRenderer";
+    public static final String STORAGE_LABEL = "render/StorageLabelRenderer";
     public static final String SLIDING_HATCH = "render/SlidingHatchRenderer";
     public static final String SPIRE_TOWER = "render/SpireTowerRenderer";
     public static final String VIDEO_SCREEN = "render/VideoScreenRenderer";
@@ -124,7 +125,6 @@ public final class FrameCost {
     public static final String CARGO_CRATE = "render/CargoCrateRenderer";
     public static final String DEBRIS_ROCK = "render/DebrisRockRenderer";
     public static final String HELPER_DRONE = "render/HelperDroneRenderer";
-    public static final String TEST_STARSHIP = "render/TestStarshipRenderer";
     public static final String HELD_BEFORE_LIVING = "hold/HeldClient before each living";
     public static final String HELD_AFTER_LIVING = "hold/HeldClient after each living";
 
@@ -327,9 +327,9 @@ public final class FrameCost {
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,
             CAMERA_SENSOR_UPLOAD,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
-            AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST,
+            AIRSHIP_PROPELLER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, IRIS_HATCH, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST, STORAGE_LABEL,
             SLIDING_HATCH, SPIRE_TOWER, VIDEO_SCREEN,
-            BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE, TEST_STARSHIP,
+            BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
             CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,
             CAMERA_SWAY_ANGLES, ORBIT_CAMERA_TURN, PILOT_TURN, PACE_FOV, PHOTO_MODE_FOV, HELM_VIEW_FOV, HELM_VIEW_FOG, HELM_VIEW_TICK, HUD_FOV, RUINED_EARTH_FOG_COLOUR, RUINED_EARTH_FOG,

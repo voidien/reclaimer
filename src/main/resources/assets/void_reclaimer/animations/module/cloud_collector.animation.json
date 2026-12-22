@@ -1,0 +1,21 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.cloud_collector.idle": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "cloud_collector_fan": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "4.0": {
+              "vector": [0, 0, -360]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -43,4 +43,13 @@ public final class Mining {
     public static boolean moving(Phase phase) {
         return phase == Phase.TO_ROCK || phase == Phase.TO_DESTINATION;
     }
+
+    /**
+     * Whether a drone in this phase has a load, for a client, which knows the phase and not the load: {@code before} is what it had in the
+     * phase before, which a wait keeps, for it waits for room with its load and for a rock without. A miner
+     * that delivered and then finds no rock left waits as one with no room does, and is taken for it.
+     */
+    public static boolean carrying(Phase phase, boolean before) {
+        return phase == Phase.TO_DESTINATION || phase == Phase.WAITING && before;
+    }
 }
