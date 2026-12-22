@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -81,5 +82,45 @@ public final class MatterExtractorGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * An unformed extractor names the first frame block its casing lacks, as seen with the extractor toward the player: one missing, more
+     * than one, the cube's hidden middle alone, and what the casing is while most of it is not built. Facing east, so right is south.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCasingWithAGapSaysWhereItIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(463_200, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            MatterExtractorBlockEntity extractor = place(level, pos, Direction.EAST);
+            says(helper, extractor, "casing_incomplete");
+            build(level, ExtractorCasing.casing(pos, Direction.EAST));
+            BlockPos topFarRight = pos.offset(2, 1, 1);
+            clear(level, topFarRight);
+            says(helper, extractor, "casing_missing_one", "casing_top", "casing_far", "casing_right");
+            BlockPos bottomNearLeft = pos.offset(0, -1, -1);
+            clear(level, bottomNearLeft);
+            says(helper, extractor, "casing_missing", 2, "casing_bottom", "casing_near", "casing_left");
+            build(level, List.of(topFarRight, bottomNearLeft));
+            clear(level, ExtractorCasing.centre(pos, Direction.EAST));
+            says(helper, extractor, "casing_missing_middle");
+            build(level, List.of(ExtractorCasing.centre(pos, Direction.EAST)));
+            helper.assertTrue(ExtractorAssembly.form(extractor) == ExtractorAssembly.Result.FORMED, "the casing did not form once its gaps were filled");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    private static void clear(ServerLevel level, BlockPos cell) {
+        level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** That the casing's line is {@code key} with {@code args}, a text among them another line's key. */
+    private static void says(GameTestHelper helper, MatterExtractorBlockEntity extractor, String key, Object... args) {
+        String lines = "message.void_reclaimer.matter_extractor.";
+        Object[] with = java.util.Arrays.stream(args).map(arg -> arg instanceof String word ? Component.translatable(lines + word) : arg).toArray();
+        Component line = ExtractorAssembly.casingMessage(extractor);
+        helper.assertTrue(line.equals(Component.translatable(lines + key, with)), "the casing says " + line + ", not " + key);
     }
 }
