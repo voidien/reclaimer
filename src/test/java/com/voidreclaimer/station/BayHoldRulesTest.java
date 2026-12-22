@@ -84,6 +84,8 @@ class BayHoldRulesTest {
         assertEquals(BayHoldRules.Kind.CROWDED, BayHoldRules.judge(List.of(A, B), Set.of(), Set.of(A)).kind(), "a fast one still makes a crowd");
         assertTrue(BayHoldRules.slowEnough(7.0, 7.0), "at the limit it is taken");
         assertFalse(BayHoldRules.slowEnough(7.01, 7.0));
+        assertEquals("7", BayHoldRules.speedWords(7.0));
+        assertEquals("7.5", BayHoldRules.speedWords(7.5));
     }
 
     @Test

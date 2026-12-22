@@ -990,12 +990,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it.");
         add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: break a frame block to free it.");
+        add("message.void_reclaimer.repair_bay.too_fast", "The vessel inside is too fast to hold: slow it to %s b/s or less.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
         add("screen.void_reclaimer.repair_bay.pane.frame", "Frame");
         add("screen.void_reclaimer.repair_bay.pane.vessel", "Vessel");
         add("screen.void_reclaimer.repair_bay.strip.formed", "Ready: none inside");
         add("screen.void_reclaimer.repair_bay.strip.holding", "Holding a vessel still");
+        add("screen.void_reclaimer.repair_bay.strip.too_fast", "Too fast to hold");
         add("screen.void_reclaimer.repair_bay.strip.crowded", "Crowded: holds none");
         add("screen.void_reclaimer.repair_bay.strip.let_go", "Let go");
         add("screen.void_reclaimer.repair_bay.strip.open", "Not formed");
@@ -1024,8 +1026,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: break a frame block");
         add("screen.void_reclaimer.repair_bay.vessel.none", "None inside");
         add("screen.void_reclaimer.repair_bay.vessel.none_how", "Fly one wholly inside to hold it");
+        add("screen.void_reclaimer.repair_bay.vessel.too_fast", "One inside, too fast to hold");
         add("screen.void_reclaimer.repair_bay.vessel.crowded", "%s inside: it holds none");
         add("screen.void_reclaimer.repair_bay.vessel.crowded_how", "It holds one vessel at a time");
+        add("screen.void_reclaimer.repair_bay.vessel.too_fast_how", "Slow it down to be held");
         add("screen.void_reclaimer.repair_bay.vessel.let_go", "Let go: free to fly out");
         add("screen.void_reclaimer.repair_bay.vessel.let_go_how", "Held again once it leaves");
         add("screen.void_reclaimer.repair_bay.vessel.not_formed", "Holds nothing until formed");
