@@ -335,7 +335,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     case NONE, SMOULDERING -> heaterCold;
                 }).build());
         simpleBlockItem(ModBlocks.HEATER.get(), heaterCold);
-        var fabricator = models().cubeBottomTop("fabricator", modLoc("block/fabricator_side"), modLoc("block/fabricator_top"), modLoc("block/fabricator_top"));
+        var fabricator = models().getExistingFile(modLoc("block/fabricator"));
         simpleBlock(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockItem(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockWithItem(ModBlocks.DUST_TANK.get(), cubeAll(ModBlocks.DUST_TANK.get()));

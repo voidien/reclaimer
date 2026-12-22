@@ -294,7 +294,7 @@ public final class ModBlocks {
     /** Crafting in space, from what the body carries, on body energy. */
     public static final DeferredBlock<com.voidreclaimer.fabricator.FabricatorBlock> FABRICATOR = BLOCKS.registerBlock("fabricator",
             com.voidreclaimer.fabricator.FabricatorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
     /** Carries a Fabricator's storage link along, so the containers touching a run of these count as touching it (b1116-storage-cable). */
     public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLinkCableBlock> STORAGE_LINK_CABLE = BLOCKS.registerBlock("storage_link_cable",
             com.voidreclaimer.fabricator.StorageLinkCableBlock::new,

@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 183 | 164 | 0 | 3 | 8 | 0 | 8 |
+| Blocks | 183 | 162 | 0 | 3 | 8 | 0 | 10 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -342,8 +342,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | heater_side_heated | `block/heater_side_heated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing orange |  |
 | heater_side_superheated | `block/heater_side_superheated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing bright cyan |  |
 | heater_top | `block/heater_top.png` | 16x16 | no | placeholder | dark steel plate seen from above with a checkered vent grate in the middle |  |
-| fabricator_side | `block/fabricator_side.png` | 16x16 | no | placeholder | steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets |  |
-| fabricator_top | `block/fabricator_top.png` | 16x16 | no | placeholder | steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle |  |
 | blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | placeholder | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
 | blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | placeholder | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
 | dust_tank | `block/dust_tank.png` | 16x16 | no | placeholder | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
@@ -478,6 +476,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat. Nozzle +Y, back y 0; the bell ends at y 17 | Change the spec in tools/art/models/specs/block, not the picture. |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate. Whole, for the baked model | Change the spec in tools/art/models/specs/block, not the picture. |
+| fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
 | ion_thruster | `block/ion_thruster.png` | 64x64 | no | made in code (model kit) | an ion thruster: an iron drum in three copper coils, four brass clamps down the sides, a flat grid over a cyan disc, a cathode arm beside the mouth. Static | Change the spec in tools/art/models/specs/block, not the picture. |
 | ion_thruster_particle | `block/ion_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of ion_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | mag_clamp | `block/mag_clamp.png` | 64x64 | no | made in code (model kit) | an electromagnet: a horseshoe of dark iron in an andesite cradle, thick copper windings round both legs, a brass yoke, two flat pole shoes with an open gap, a junction box with two cables. Poles +Y, ending at y 16; back y 0 | Change the spec in tools/art/models/specs/block, not the picture. |
