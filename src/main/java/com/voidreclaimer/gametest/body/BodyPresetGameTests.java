@@ -155,6 +155,33 @@ public final class BodyPresetGameTests {
         }
     }
 
+    /** A Diver walks at 0.7 of a player's pace, from its size class's data (diver-walk; the owner, 2026-12-22), with a player's step, and a Mech after it walks as a player again. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDiverWalksAtSevenTenthsOfAPlayersPace(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_210.5, 80, 0.5);
+        try {
+            var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+            var step = player.getAttribute(Attributes.STEP_HEIGHT);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER));
+            double walk = speed.getValue();
+            double steps = step.getValue();
+            player.setSprinting(true);
+            double run = speed.getValue();
+            player.setSprinting(false);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            double mech = speed.getValue();
+            player.setSprinting(true);
+            double mechRun = speed.getValue();
+            String facts = String.format(java.util.Locale.ROOT, "Diver walk %.4f run %.4f step %.2f, Mech walk %.4f run %.4f", walk, run, steps, mech, mechRun);
+            helper.assertTrue(Math.abs(mech - speed.getBaseValue()) < 1e-6 && Math.abs(walk - mech * 0.7) < 1e-6, "walking: " + facts);
+            helper.assertTrue(Math.abs(run - mechRun * 0.7) < 1e-6 && run > walk, "running: " + facts);
+            helper.assertTrue(Math.abs(steps - step.getBaseValue()) < 1e-6, "its step: " + facts);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     /** The five heavy pieces take their sockets, and every piece of a Mech's but its torso fits a Colossus too, which keeps a Colossus repairable with a Mech's parts. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aColossusTakesItsHeavyPiecesAndAMechsLimbs(GameTestHelper helper) {

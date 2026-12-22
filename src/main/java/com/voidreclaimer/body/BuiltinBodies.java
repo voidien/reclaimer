@@ -39,6 +39,8 @@ public final class BuiltinBodies {
      */
     private static final double COLOSSUS_STEP = 1.25;
     private static final double COLOSSUS_PACE = 1.5;
+    /** A Diver walks and runs at 0.7 of a player's speed, a slow and heavy waddle (the owner, 2026-12-22, row n1222y-q-diver-walk-speed). Its rig's gaits are made for it. */
+    private static final double DIVER_PACE = 0.7;
     /**
      * A Drone's Tractor Beam drags vessels up to 50 mass, a Diver's up to 100, a Mech's up to 200; the bigger classes set none and take the
      * Mech's (the owner's answers, row n1207c-more-min-size, asked in chat, and 2026-12-22 for the Diver).
@@ -51,7 +53,7 @@ public final class BuiltinBodies {
             DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
             // 0.41 by 1.22: it goes through a doorway two blocks high and through no gap of one, as crouching (1.5 x scale) leaves it 1.02 tall. At
             // two thirds it would crouch to 1.000 and fit the crawlspaces that are the Drone's alone.
-            DIVER_SIZE, new SizeClass(0.68, 1, 1.2, DIVER_STORAGE).tractorPulling(DIVER_TRACTOR_MOST_MASS).turningWithWeight(false),
+            DIVER_SIZE, new SizeClass(0.68, 1, 1.2, DIVER_STORAGE).pacing(DIVER_PACE).tractorPulling(DIVER_TRACTOR_MOST_MASS).turningWithWeight(false),
             // As tall as a player (the owner, 2026-12-22): a box 0.6 by 1.8, so it walks through a doorway two blocks high.
             MECH_SIZE, new SizeClass(1.0, 2, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             // It walks as the Mech, so it never parks aboard. Too big for the portal: it stays in orbit (the owner, 2026-12-06).

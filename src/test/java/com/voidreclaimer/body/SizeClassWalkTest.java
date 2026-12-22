@@ -73,15 +73,23 @@ class SizeClassWalkTest {
         assertEquals(1.5, both.walkPace());
     }
 
+    /** A pace of its own leaves the step, and everything else, as it was. */
     @Test
-    void theColossusStepsAFullBlockAndWalksHalfAgainAsFastAndNoOtherSizeDoes() {
+    void aPaceAloneKeepsTheStep() {
+        SizeClass base = new SizeClass(0.68, 1, 1.2, 0.75);
+        assertEquals(new SizeClass(base.scale(), base.rank(), base.name(), base.speedFactor(), base.maxSpeed(), base.storageFactor(),
+                base.staysInOrbit(), base.parksAboard(), Optional.empty(), 0.7, Optional.empty()), base.pacing(0.7));
+    }
+
+    @Test
+    void theColossusStridesTheDiverWaddlesAndTheOthersWalkAsAPlayer() {
         SizeClass colossus = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.COLOSSUS_SIZE);
         assertEquals(Optional.of(1.25), colossus.stepHeight());
         assertEquals(1.5, colossus.walkPace());
         BuiltinBodies.SIZE_CLASSES.forEach((key, size) -> {
             if (!key.equals(BuiltinBodies.COLOSSUS_SIZE)) {
                 assertEquals(Optional.empty(), size.stepHeight(), key.location().toString());
-                assertEquals(1.0, size.walkPace(), key.location().toString());
+                assertEquals(key.equals(BuiltinBodies.DIVER_SIZE) ? 0.7 : 1.0, size.walkPace(), key.location().toString());
             }
         });
     }
