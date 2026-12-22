@@ -8,3 +8,4 @@
 
 ## Decisions pending (for the owner)
 - (n1221j-da-portal-moving-parts) A vessel's moving parts are set down at rest when it crosses the Atmospheric Portal, rather than the crossing being refused until the pilot stops them. Default taken: set down.
+- Client look: the new line, put on the action bar by command, fits on one line at 1280 x 720 (2026-12-21). The crossing itself was not watched in a client; the GameTest does it.
