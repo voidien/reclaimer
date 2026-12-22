@@ -174,9 +174,9 @@ public final class Climbs {
         boolean turnsSlowly = Double.isFinite(BodyTurning.degreesPerTick(Bodies.view(shell).stats()));
         Links.arrive(player, level, shell.position(), turnsSlowly ? shell.getYRot() : stood.yaw(), turnsSlowly ? shell.getXRot() : stood.pitch());
         // A dock left on the list with nothing docked (a debug reset) is no one's, as at a dock.
-        player.setData(ModAttachments.LINK, before.withoutDocks().withoutOutbox(entered).withKnown(known.destroyed())
+        player.setData(ModAttachments.LINK, before.withoutDocks().withoutOutbox(entered)
                 .withOutbox(new LinkState.Outbox(left, Links.FIRST_EPOCH, tag, at, false))
-                .withKnown(new LinkState.KnownShell(left, Links.FIRST_EPOCH, at, false, false).withRelays(RangeModule.carries(leaving))));
+                .withClimb(known, new LinkState.KnownShell(left, Links.FIRST_EPOCH, at, false, false).withRelays(RangeModule.carries(leaving))));
         Optional<BodyHost> put = Links.restored(level, at, left, Links.FIRST_EPOCH, leaving, player);
         if (!Links.wear(player, entering)) {
             put.ifPresent(BodyHost::discard);
@@ -201,20 +201,19 @@ public final class Climbs {
 
     /** Tells {@code player} on the action bar what a climb into {@code shell} did: done, with any dust that had no room, or "Can't:" and why. */
     public static void say(ServerPlayer player, Links.Result result, BodyHost shell) {
-        player.displayClientMessage(result == Links.Result.CLIMBED ? done(player) : refused(player, result, shell), true);
+        player.displayClientMessage(result == Links.Result.CLIMBED ? done(player, shell) : refused(player, result, shell), true);
     }
 
-    private static Component done(ServerPlayer player) {
-        float left = lastLeft(player);
+    private static Component done(ServerPlayer player, BodyHost entered) {
+        float left = dustLeft(player, entered);
         return left > 0f ? Component.translatable("message.void_reclaimer.climb.done_dust", (int) Math.ceil(left))
                 : Component.translatable("message.void_reclaimer.climb.done");
     }
 
-    /** The dust in the body {@code player} climbed out of last: the newest on their list. */
-    private static float lastLeft(ServerPlayer player) {
-        var shells = Links.state(player).shells();
-        return !shells.isEmpty() && player.serverLevel().getEntity(shells.get(shells.size() - 1).shell()) instanceof BodyHost host
-                ? LeftDust.in(host).total() : 0f;
+    /** The dust in the body {@code player} left as they climbed into {@code entered}. */
+    private static float dustLeft(ServerPlayer player, BodyHost entered) {
+        return Links.state(player).leftFor(entered.getUUID()).map(player.serverLevel()::getEntity)
+                .map(left -> left instanceof BodyHost host ? LeftDust.in(host).total() : 0f).orElse(0f);
     }
 
     private static Component refused(ServerPlayer player, Links.Result result, BodyHost shell) {

@@ -192,6 +192,52 @@ class LinkStateTest {
         assertTrue(state.known(new UUID(9L, 9L)).isEmpty());
     }
 
+    private static LinkState.KnownShell parked(int id) {
+        return new LinkState.KnownShell(new UUID(77L, id), 1L, PLACE, false, false);
+    }
+
+    /** The numbers the pickers show of the bodies still there, as "id:number". */
+    private static String numbered(LinkState state) {
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < state.shells().size(); i++) {
+            if (!state.shells().get(i).gone()) {
+                all.append(all.isEmpty() ? "" : " ").append(state.shells().get(i).shell().getLeastSignificantBits()).append(':').append(state.numbers().get(i));
+            }
+        }
+        return all.toString();
+    }
+
+    /** Each climb makes a new id for the body left, which takes the number of the one entered; the third body's stays, and none goes up. */
+    @Test
+    void aClimbGivesTheBodyLeftTheNumberOfTheOneEntered() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(2)).withKnown(parked(3));
+        assertEquals("1:1 2:2 3:3", numbered(state));
+        state = state.withClimb(parked(2), parked(4));
+        assertEquals("1:1 4:2 3:3", numbered(state));
+        state = state.withClimb(parked(4), parked(5));
+        assertEquals("1:1 5:2 3:3", numbered(state));
+        assertTrue(state.known(new UUID(77L, 2)).orElseThrow().gone() && state.known(new UUID(77L, 4)).orElseThrow().climbed(), "a row a crash's copy is told by went: " + state.shells());
+        assertEquals("1:1 5:2 3:3", numbered(throughASave(state)));
+        assertEquals("1:1 5:2 3:3 6:4", numbered(state.withKnown(parked(6))), "a new body after the climbs");
+    }
+
+    /** A body that was destroyed keeps its number to itself, so a new one never takes the name of a lost one; so do rows from before the field. */
+    @Test
+    void aDestroyedBodysNumberIsNotUsedAgain() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(1).destroyed()).withKnown(parked(2));
+        assertEquals("2:2", numbered(state));
+        assertFalse(throughASave(state).shells().get(0).climbed());
+    }
+
+    @Test
+    void theBodyLeftIsFoundByTheOneEntered() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(2)).withClimb(parked(1), parked(4));
+        assertEquals(Optional.of(new UUID(77L, 4)), state.leftFor(new UUID(77L, 1)));
+        assertEquals(Optional.empty(), state.leftFor(new UUID(77L, 2)), "one nobody climbed into");
+        // One the list did not have yet, as an old save's: it goes at the end.
+        assertEquals("4:1 2:2 9:3", numbered(state.withClimb(parked(8), parked(9))));
+    }
+
     @Test
     void theShellListStaysThroughEveryOtherChange() {
         LinkState known = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 1L, PLACE, false, false));
