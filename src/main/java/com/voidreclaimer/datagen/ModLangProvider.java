@@ -2045,7 +2045,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
         add("goggles.void_reclaimer.helm.no_pilot", "No pilot: sit in it to fly");
-        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel: build it into one");
+        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel yet: join the hull round it");
+        add("goggles.void_reclaimer.helm.next_step", "By a Station Anchor, or glue and a Physics Assembler");
         add("goggles.void_reclaimer.helm.vessel", "Vessel: %s");
         add("goggles.void_reclaimer.helm.vessel_unnamed", "Vessel: unnamed");
         add("goggles.void_reclaimer.helm.docked", "Docked: %s");
@@ -2460,6 +2461,19 @@ public final class ModLangProvider extends LanguageProvider {
                 + "grinds ore to dust. Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is "
                 + "a Metallic or Silicate source without a trip to a cloud. The Fabricator makes iron from Metallic dust, and from iron and "
                 + "andesite the Create machines, the press first, that make what the Replicator can't.");
+        // first-vessel-words, 2026-12-22: each rule here is tested (FirstVesselPageTest, FirstVesselGameTests).
+        add("codex.void_reclaimer.first_vessel.title", "First vessel");
+        add("codex.void_reclaimer.first_vessel.text", "Blocks become a vessel in six steps.\n"
+                + "1. The hull. Each block has to touch the next by a face or an edge. A corner is not enough.\n"
+                + "2. A Helm in it, facing the way the nose will point.\n"
+                + "3. Thrusters. Each pushes away from its nozzle, so I set one for every way I want to go, and one against it to stop.\n"
+                + "4. A Reaction Wheel Gyroscope. It turns the vessel from wherever it sits.\n"
+                + "5. Power. The Ion Thruster, the RCS Thruster and the Gyroscope run on Forge Energy. A Solar Panel fills a Hull Battery it touches, "
+                + "and Wired Hull Plates carry the charge to all they touch.\n"
+                + "6. The joining. A Station Anchor set in the hull takes every block that touches: I sneak-use it once to see them, and again to join them. "
+                + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
+                + "blocks held by Super Glue or Honey Glue.\n"
+                + "Then I sit at the Helm.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
