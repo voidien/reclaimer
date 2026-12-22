@@ -249,6 +249,102 @@ public class FabricatorModesGameTests {
         });
     }
 
+    /** A barrel north of {@code pos}, looked at before the chest east of it. */
+    private static Container barrelNorth(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.north(), Blocks.BARREL.defaultBlockState(), 3);
+        return (Container) level.getBlockEntity(pos.north());
+    }
+
+    private static void fillFrom(Container container, int slot) {
+        for (; slot < container.getContainerSize(); slot++) {
+            container.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        }
+    }
+
+    private static void takeAway(ServerLevel level, BlockPos pos) {
+        for (BlockPos at : new BlockPos[] {pos.north(), pos.east(), pos}) {
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /** What a Fabricator makes goes to the chest that holds some already, not to a nearer empty barrel; what no container holds goes to the nearest. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theOutputGoesToTheChestThatHoldsIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_608_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            Container barrel = barrelNorth(level, pos);
+            ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.STICK, 1));
+            fabricator.output().insertItem(0, new ItemStack(Items.STICK, 4), false);
+            fabricator.output().insertItem(1, new ItemStack(Items.LADDER, 3), false);
+            fabricator.setOutputTo(OutputTo.STORAGE);
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(held(chest, Items.STICK) == 5 && held(barrel, Items.STICK) == 0,
+                        "the sticks should go to the chest that holds one: chest " + held(chest, Items.STICK) + " (want 5), nearer barrel " + held(barrel, Items.STICK));
+                helper.assertTrue(held(barrel, Items.LADDER) == 3 && fabricator.itemsToTake() == 0,
+                        "ladders no container holds should go to the nearest: barrel " + held(barrel, Items.LADDER) + " (want 3), output " + fabricator.itemsToTake());
+                takeAway(level, pos);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Output the storage has room for only in part goes in as far as it fits, over two containers, and the rest stays in the slots. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void outputThatFindsNoRoomStaysInTheSlots(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_609_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            Container barrel = barrelNorth(level, pos);
+            barrel.setItem(0, new ItemStack(Items.STICK, 59));
+            fillFrom(barrel, 1);
+            ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.STICK, 54));
+            fillFrom(chest, 1);
+            fabricator.output().insertItem(0, new ItemStack(Items.STICK, 40), false);
+            fabricator.setOutputTo(OutputTo.STORAGE);
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(held(barrel, Items.STICK) == 64 && held(chest, Items.STICK) == 64 && fabricator.itemsToTake() == 25,
+                        "40 sticks with room for 15: barrel " + held(barrel, Items.STICK) + " and chest " + held(chest, Items.STICK) + " (want 64 each), output "
+                                + fabricator.itemsToTake() + " (want 25)");
+                takeAway(level, pos);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A cancelled job's planks go back to the chest that still holds some, not to a nearer empty barrel; when the job took the last of them,
+     * so that no container holds any, they still go back into the storage and not to whoever cancels.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCancelledJobsItemsGoBackThoughTheirChestIsNowEmpty(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_618_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            fabricator.setPay(PayFrom.STORAGE);
+            Container barrel = barrelNorth(level, pos);
+            for (int planks : new int[] {3, 2}) {
+                ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, planks));
+                Result queued = com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, STICK, false);
+                int paid = planks - held(chest, Items.OAK_PLANKS);
+                boolean cancelled = fabricator.cancelIntoOutput(0);
+                int inChest = held(chest, Items.OAK_PLANKS), inBarrel = held(barrel, Items.OAK_PLANKS);
+                helper.assertTrue(queued == Result.QUEUED && paid == 2 && cancelled, "the job of " + planks + " planks: " + queued + ", paid " + paid + ", cancelled " + cancelled);
+                helper.assertTrue(inChest + inBarrel == planks && fabricator.itemsToTake() == 0 && (planks == 2 || inBarrel == 0),
+                        "a cancel with " + planks + " planks before it: chest " + inChest + ", nearer barrel " + inBarrel + ", output " + fabricator.itemsToTake());
+            }
+            takeAway(level, pos);
+            helper.succeed();
+        });
+    }
+
     /** The two modes are saved by name with the block, an old save has neither (the defaults), and a name nothing knows reads as the default. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theModesAreSavedWithTheBlock(GameTestHelper helper) {
