@@ -6,4 +6,7 @@
 - Tests: `CCStorageLabelGameTests.aComputerClearsAGhostItCantReadAndNotAFilter`, `StorageLabelSortingGameTests.aLabelThatCantReadItsFilterTakesNothing`, `StorageLabelGameTests.aSneakingWrenchPicksTheLabelUpAndLeavesItsFilterAtRest`, `aContraptionCarriesALabelAndItsFilter` (a real bearing takes a labelled chest up and sets it down turned) and one more step in `aLabelKeepsItsFilterAndOverflowThroughAReload`.
 - Seen to fail: 8 faults (an unread label read as blank or as matching, a ghost on the plate's item or kept after a clear, a clear that leaves a kept filter, the filter tossed or dropped twice, a turn).
 - Not seen in a client: no words or drawing changed.
+- Decisions pending (for the owner), each a default taken alone:
+  - `n1222z-q-label-unread`: a label whose filter can't be read counts as a label that takes nothing, so its container is given only what it holds already.
+  - `n1222z-q-label-unread-cc`: `getFilter()` is nil for such a label, as for a blank one; `setFilter` may put a plain item over a kept filter, which stays saved; `clearFilter()` answers false while one is kept.
 - Left: nothing on the plate tells a player that its filter can't be read; it looks blank and takes nothing (`storage-label-feedback` can say it).
