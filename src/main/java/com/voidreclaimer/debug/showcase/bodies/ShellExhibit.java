@@ -96,7 +96,7 @@ final class ShellExhibit extends BodiesExhibit {
                         "Too big for a portal: it stays in orbit and",
                         "sends a Mech down. Unlocks at Starship.",
                         "Link to it from the Uplink Seat (slot 6).",
-                        "Become one: /void_reclaimer showcase kit colossus"));
+                        "Kit: /void_reclaimer showcase kit colossus"));
     }
 
     private static TestScenes.View view(double x, double y, double z, float pitch) {
