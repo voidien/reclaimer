@@ -52,4 +52,12 @@ public final class Ferry {
     public static boolean moving(Phase phase) {
         return phase == Phase.TO_SOURCE || phase == Phase.TO_DESTINATION;
     }
+
+    /**
+     * Whether a drone in this phase has a load, for a client, which knows the phase and not the load: {@code before} is what it had in the
+     * phase before, which a wait keeps, for it waits for room with its load and for stock without.
+     */
+    public static boolean carrying(Phase phase, boolean before) {
+        return phase == Phase.TO_DESTINATION || phase == Phase.WAITING && before;
+    }
 }

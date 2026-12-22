@@ -65,11 +65,12 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * A helper drone: a small flying worker drawn with the mining probe model. Its jobs, chosen by its links:
+ * A helper drone: a small flying worker with four fans, a claw and a tank. Its jobs, chosen by its links:
  * <ul>
  * <li>the ferry ({@link Ferry}): it carries items from its source inventory to its destination inventory, up to
  * {@code helper.carry} at a time;</li>
@@ -111,8 +112,14 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     /** Its owner, so the owner's client can mark the rocks on course for the pad it watches (the watch drone, PR 4, 2026-11-19). */
     private static final EntityDataAccessor<Optional<UUID>> OWNER_SEEN = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_UUID);
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.idle");
-    private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.thrust");
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.helper_drone.idle");
+    private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.helper_drone.thrust");
+    /** The claw on its way to a load, and round one: it closes and the crate sways in it. */
+    private static final RawAnimation CLAW_OPEN = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helper_drone.claw_open");
+    private static final RawAnimation CLAW_HOLDS = RawAnimation.begin().thenPlay("animation.void_reclaimer.helper_drone.claw_close")
+            .thenLoop("animation.void_reclaimer.helper_drone.carry");
+    /** Ticks a fan pod or the claw takes back to rest once nothing moves it. */
+    private static final double REST_TICKS = 6;
     /** Ticks between two looks at what charges the battery. */
     private static final int CHARGE_LOOK = 20;
     /** How far inside a charger's reach a drone stops, as a share of it. */
@@ -203,6 +210,10 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     private int staleCheckIn;
     /** Whether the last look found this an old copy, which does no work and gives nothing up. Not saved: a load looks again first. */
     private boolean oldCopy;
+    /** On a client: whether the crate is drawn in the claw, and what the claw does (null: shut); worked out when a phase or link comes ({@link #seeLoad}). */
+    private boolean cargoSeen;
+    @Nullable
+    private RawAnimation clawSeen;
 
     public HelperDrone(EntityType<? extends HelperDrone> type, Level level) {
         super(type, level);
@@ -357,7 +368,32 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         if (level().isClientSide && (accessor == LINK_SOURCE || accessor == LINK_DESTINATION || accessor == LINK_MINE || accessor == LINK_COLLECT
                 || accessor == LINK_REPAIR || accessor == LINK_WATCH)) {
             links = syncedLinks();
+            seeLoad();
+        } else if (level().isClientSide && (accessor == PHASE || accessor == MINE_PHASE)) {
+            seeLoad();
         }
+    }
+
+    /**
+     * What a client draws in the claw. The load itself is not synced, so it is read from the phase of a ferry or a miner; one first seen waiting
+     * is drawn empty until it flies on, and a miner whose rock ran out keeps its last crate while it waits. A load of fluid shows as the crate too, for a client can't tell.
+     */
+    private void seeLoad() {
+        boolean mining = links.mining();
+        boolean hauls = !links.watching() && !links.repairing() && !links.collecting()
+                && (mining ? minePhase() != Mining.Phase.IDLE : phase() != Ferry.Phase.IDLE);
+        cargoSeen = hauls && (mining ? Mining.carrying(minePhase(), cargoSeen) : Ferry.carrying(phase(), cargoSeen));
+        clawSeen = !hauls ? null : cargoSeen ? CLAW_HOLDS : CLAW_OPEN;
+    }
+
+    /** On a client: whether it is drawn with a crate in its claw. */
+    public boolean showsCargo() {
+        return cargoSeen;
+    }
+
+    /** Whether it is drawn with its tank: a drone that collects dust fills one. */
+    public boolean showsTank() {
+        return links.collecting();
     }
 
     /** What the drone's mark says, as synced from the server's last tick. */
@@ -1550,6 +1586,13 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4,
                 state -> state.setAndContinue(moving() ? THRUST : IDLE)));
+        controllers.add(new AnimationController<>(this, "claw", 0,
+                state -> clawSeen == null ? PlayState.STOP : state.setAndContinue(clawSeen)));
+    }
+
+    @Override
+    public double getBoneResetTime() {
+        return REST_TICKS;
     }
 
     @Override

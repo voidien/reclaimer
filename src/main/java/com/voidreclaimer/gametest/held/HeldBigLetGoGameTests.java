@@ -6,9 +6,9 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.BodyView;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
@@ -43,25 +43,25 @@ public final class HeldBigLetGoGameTests {
         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
     }
 
-    /** A switched-off Frigate parked on a deck turned 20°, at rest on its lowest box, is let go a real gap clear of the deck. */
+    /** A switched-off freighter parked on a deck turned 20°, at rest on its lowest box, is let go a real gap clear of the deck. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
-    public static void aParkedFrigateLetGoIsLiftedClearByItsOwnBoxes(GameTestHelper helper) {
-        letGo(helper, new BlockPos(616_000, 230, 3_400), BuiltinBodies.SHIP, 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, new Vec3(-6.0, 1.0, -6.0), (facts, numbers) -> {
+    public static void aParkedFreighterLetGoIsLiftedClearByItsOwnBoxes(GameTestHelper helper) {
+        letGo(helper, new BlockPos(616_000, 230, 3_400), TestBodies.FREIGHTER, 20, HeldDecks.CLEAR, new BlockPos(0, 0, -12), 40, new Vec3(-6.0, 1.0, -6.0), (facts, numbers) -> {
             helper.assertTrue(Math.abs(numbers[0]) <= 0.01, "the parked body did not rest on its lowest box: " + facts);
             helper.assertTrue(numbers[2] >= 0.09 && numbers[2] <= 0.12 && numbers[3] <= 0.12, "it was not let go a real gap clear of the deck by its own boxes: " + facts);
         });
     }
 
     /**
-     * A switched-off Titan parked on a deck turned 20°: its neck boxes reach down to its feet, so its world-upright box (a player's, 0.6
+     * A switched-off leviathan parked on a deck turned 20°: its neck boxes reach down to its feet, so its world-upright box (a player's, 0.6
      * wide, whatever its scale), which vanilla's move and Sable's collision go by once it is let go, starts with a corner about 0.1 in the deck. It is lifted until that box
      * is clear too, and its own boxes are then off the deck (the reviewer of `held-big-lift`, 2026-11-28).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
-    public static void aParkedTitanLetGoHasItsUprightBoxClearOfTheDeck(GameTestHelper helper) {
-        letGo(helper, new BlockPos(617_000, 230, 3_800), BuiltinBodies.TITAN, 30, 14, new BlockPos(7, 0, -2), 56, new Vec3(0.0, 1.0, 0.0), (facts, numbers) -> {
+    public static void aParkedLeviathanLetGoHasItsUprightBoxClearOfTheDeck(GameTestHelper helper) {
+        letGo(helper, new BlockPos(617_000, 230, 3_800), TestBodies.LEVIATHAN, 30, 14, new BlockPos(7, 0, -2), 56, new Vec3(0.0, 1.0, 0.0), (facts, numbers) -> {
             helper.assertTrue(Math.abs(numbers[0]) <= 0.01, "the parked body did not rest on its lowest box: " + facts);
-            helper.assertTrue(numbers[4] < -0.05, "the Titan's upright box was not in the deck while parked, so this proves nothing: " + facts);
+            helper.assertTrue(numbers[4] < -0.05, "the leviathan's upright box was not in the deck while parked, so this proves nothing: " + facts);
             helper.assertTrue(numbers[5] >= -1.0E-3 && numbers[2] >= 0.09, "it was let go with a box in the deck: " + facts);
         });
     }
@@ -87,7 +87,7 @@ public final class HeldBigLetGoGameTests {
             helper.runAfterDelay(5, () -> {
                 Vec3 at = deck.world(deck.local(spot.x, spot.y, spot.z));
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
-                Bodies.store(player, Bodies.preset(size, true));
+                Bodies.store(player, TestBodies.of(helper, size, true));
                 player.setYRot(0f);
                 player.setYHeadRot(0f);
                 com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,

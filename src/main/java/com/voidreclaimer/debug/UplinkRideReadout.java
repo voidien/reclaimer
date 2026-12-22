@@ -95,7 +95,7 @@ public final class UplinkRideReadout {
      */
     static String wake(double tilt, boolean onSpot, double off, boolean inPull, @Nullable Boolean inHull, boolean ruleOn, double lift, @Nullable String keptBy) {
         if (Double.isNaN(tilt)) {
-            return "A wake now: the vessel isn't loaded, so the body is left as it wakes.";
+            return "A wake now: the vessel isn't loaded, so the body waits as it wakes and is stood on the deck once the vessel is, if it has not moved.";
         }
         String head = String.format(Locale.ROOT, "A wake now (vessel tilted %.1f degrees): ", tilt < 0.05 ? 0.0 : tilt);
         if (inPull) {

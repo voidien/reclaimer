@@ -314,6 +314,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        // The Mech's (row n1222y-q-small-ion). The owner's 45 Silicate is 46: a motor and a superconductor stand for 46 of it, and a take can't pass the base.
+        replicator(output, "light_ion_drive", ModItems.LIGHT_ION_DRIVE.get(), 1, DustCost.of(60, 46, 40, 35), Take.none().motors(1).superconductors(1), 90, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         // The Heavy Salvage Tool opens with the Mech (rows n1207c-heavy-*); the price is a placeholder, the owner's to set.
         replicator(output, "heavy_salvage_tool", ModItems.HEAVY_SALVAGE_TOOL.get(), 1, DustCost.of(60, 30, 0, 30), Take.none().cells(1).plates(4), 120,
                 ReplicatorCategories.TOOLS, Milestones.EXPANSION);
