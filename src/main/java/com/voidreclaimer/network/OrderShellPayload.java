@@ -42,7 +42,7 @@ public record OrderShellPayload(Optional<BlockPos> seat, UUID shell, ShellOrder 
         boolean seated = payload.seat().filter(seat -> SeatReach.inReach(player, seat)
                 && player.level().getBlockEntity(seat) instanceof UplinkSeatBlockEntity).isPresent();
         if (seated || payload.seat().isEmpty() && BodyUplink.has(player)) {
-            ShellOrders.give(player, payload.shell(), payload.order());
+            ShellOrders.give(player, payload.shell(), payload.order(), seated ? Optional.empty() : BodyUplink.shortRange(player));
         }
     }
 }

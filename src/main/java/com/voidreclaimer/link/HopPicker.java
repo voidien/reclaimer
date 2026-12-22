@@ -26,6 +26,9 @@ public final class HopPicker {
             player.displayClientMessage(failed(Links.Result.NOT_AT_STATION), true);
             return;
         }
+        if (Links.state(player).link().flatMap(LinkState.Link::reach).isPresent()) {
+            BodyUplink.noteLoaded(player);
+        }
         List<ShellRow> rows = Signal.hopRows(player);
         if (rows.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.no_other_shell"), true);

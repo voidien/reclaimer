@@ -65,6 +65,9 @@ public final class ShellReach {
      * read from the seat the link came from; {@link Links#hop} asks it all again when the shell turns up.
      */
     static void requestHop(ServerPlayer player, UUID shell, Consumer<Links.Result> then) {
+        if (Links.state(player).link().flatMap(LinkState.Link::reach).isPresent()) {
+            BodyUplink.noteLoaded(player);
+        }
         LinkState state = Links.state(player);
         Optional<LinkState.Link> link = state.link();
         Optional<LinkState.KnownShell> known = state.known(shell).filter(entry -> !entry.gone() && !entry.wrecked());
@@ -78,7 +81,7 @@ public final class ShellReach {
             then.accept(Links.Result.NOT_A_SHELL);
         } else if (waiting(player)) {
             then.accept(Links.Result.WAITING);
-        } else if (!Signal.read(player.server, link.get().from(), known.get().at()).reachable()) {
+        } else if (!Signal.read(player.server, link.get().from(), link.get().reach(), known.get().at(), Signal.Shielding.NONE).reachable()) {
             then.accept(Links.Result.OUT_OF_RANGE);
         } else {
             add(player, shell, null, known.get().at(), LIMIT_TICKS, then, null, true);
@@ -103,7 +106,7 @@ public final class ShellReach {
             then.accept(Links.Result.NOT_A_SHELL);
         } else if (waiting(player)) {
             then.accept(Links.Result.WAITING);
-        } else if (seat != null && !Signal.read(player.server, Links.place(player), known.get().at()).reachable()) {
+        } else if (seat != null && !BodyUplink.reaches(player, seat, known.get().at())) {
             then.accept(Links.Result.OUT_OF_RANGE);
         } else {
             add(player, shell, seat, known.get().at(), limitTicks, then, order, false);

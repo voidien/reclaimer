@@ -163,6 +163,22 @@ class ComponentPricesTest {
         assertEquals("void_reclaimer:first_structure", runner.get("milestone").getAsString());
     }
 
+    /** The Crew pack is a locker at a tank's price, a mast at a Rotor Arm's, and its lamps and its aerial at a Sensor Dome's each. */
+    @Test
+    void aCrewPackCostsATankAMastAndTwoDomes() throws Exception {
+        JsonObject pack = recipe("replicator/crew_pack");
+        Map<String, Integer> parts = Map.of("diver_tank", 1, "rotor_arm", 1, "sensor_dome", 2);
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            float sum = 0f;
+            for (Map.Entry<String, Integer> part : parts.entrySet()) {
+                JsonObject made = recipe("replicator/" + part.getKey());
+                sum += part.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(sum, dust(pack.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
+        }
+        assertEquals("void_reclaimer:first_structure", pack.get("milestone").getAsString());
+    }
+
     /** At every setting of {@code link.shellPrices} a Diver's shell costs more than a Drone's and less than a Mech's, and takes longer and less long. */
     @Test
     void aDiverShellStandsBetweenADronesAndAMechs() throws Exception {
