@@ -5,8 +5,8 @@
 - Tests moved: `StandInBodyGameTests` and `StandInBodiesTest` compare only the freighter with the body it copies; the skiff's shape is fixed by its files (`tools/stand_in_bodies.py --check`). The lists of presets, shells, rigs and sockets lose their Shuttle rows. `BodyLookFacingTest` asks about the Drone, `FlightPhysicsTest` names an agile body.
 - Tests deleted, each about the Shuttle itself: `shuttlePresetIsComplete`, `shuttleIsSmallerThanTheShipAtTheSameRank`, `theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRestInDust` and its price table `theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRest` (the rule that a kit short of one component is refused, and costs what its sections do, is still tested on the Frigate's kit).
 - `OldBodyWordsTest` now fails on any text that names the Shuttle or the Titan.
-@TESTS@
-- Seen to fail: @FAULTS@
+- Run: `compileJava`, `compileTestJava` and `fastTest` on this branch; `runData` on it changed nothing. Both GameTest suites whole, once, on the top of the stack (`gone-body-starter`, with every branch below in it): main 2,768 passed, aero 371 passed. Not run yet: the restart tests, on any branch of the stack (`gone-body-starter`'s note lists them).
+- Seen to fail: no test of this branch is new; the rules its moved tests hold are faulted in `titan-out` and `ship-out`.
 - Not seen in a client: the creative tab, JEI and the Replicator without the Shuttle's items.
 - Left: nothing of the Shuttle's but its copy in the test pack.
 - Known issues: L225 deleted ("The mouse's feel in a Shuttle, and the third-person view"): it was a look by eye at a body that is gone. L76 reworded, since it named the Shuttle as the parked frame.
