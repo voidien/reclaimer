@@ -1914,7 +1914,7 @@
   "message.void_reclaimer.fabricator.storage.full.tip": "The containers for it are full. Make room in one, or add an empty one with no label.",
   "message.void_reclaimer.fabricator.storage.no_place": "No container takes %s",
   "message.void_reclaimer.fabricator.storage.no_place.tip": "Put a Storage Label for it on a container, or add an empty one with no label.",
-  "message.void_reclaimer.fabricator.storage.no_storage": "No storage to put %s in",
+  "message.void_reclaimer.fabricator.storage.no_storage": "No storage here for %s",
   "message.void_reclaimer.fabricator.storage.no_storage.tip": "Put a chest against this Fabricator, or run a Storage Link Cable to one.",
   "message.void_reclaimer.fabricator.tree.bad_request": "Nothing to make.",
   "message.void_reclaimer.fabricator.tree.cycle": "The saved patterns for %s need it to make it.",

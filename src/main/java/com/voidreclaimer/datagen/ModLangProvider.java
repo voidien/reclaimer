@@ -2011,7 +2011,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
         add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
         // storage-label-feedback, 2026-12-22: why the storage left something over, on the Storage tab, the Fabricator's screen and its goggles.
-        add("message.void_reclaimer.fabricator.storage.no_storage", "No storage to put %s in");
+        add("message.void_reclaimer.fabricator.storage.no_storage", "No storage here for %s");
         add("message.void_reclaimer.fabricator.storage.no_storage.tip", "Put a chest against this Fabricator, or run a Storage Link Cable to one.");
         add("message.void_reclaimer.fabricator.storage.no_place", "No container takes %s");
         add("message.void_reclaimer.fabricator.storage.no_place.tip", "Put a Storage Label for it on a container, or add an empty one with no label.");
