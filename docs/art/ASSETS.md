@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 190 | 167 | 0 | 3 | 8 | 0 | 12 |
+| Blocks | 192 | 165 | 0 | 3 | 8 | 0 | 16 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -305,7 +305,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (190)
+### Blocks (192)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -465,8 +465,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | payload_chamber | `block/payload_chamber.png` | 16x16 | no | placeholder | steel chamber casing with a hatch and copper coil bands |  |
 | quantum_receiver_side | `block/quantum_receiver_side.png` | 16x16 | no | placeholder | brass mount casing with cable ribs |  |
 | quantum_receiver_end | `block/quantum_receiver_end.png` | 16x16 | no | placeholder | receiver mount face with a cyan energy focus |  |
-| solar_tracker_side | `block/solar_tracker_side.png` | 16x16 | no | placeholder | brass mount casing under a solar panel, gold-lit seams | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
-| solar_tracker_end | `block/solar_tracker_end.png` | 16x16 | no | placeholder | top of a solar tracker: dark blue photovoltaic cells in a brass frame | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
 | solar_panel_top | `block/solar_panel_top.png` | 16x16 | no | placeholder | flat solar panel face: dark blue cells in a grey grid with a light frame |  |
 | solar_panel_side | `block/solar_panel_side.png` | 16x16 | no | placeholder | thin grey metal panel frame, half a block high |  |
 | solar_panel_bottom | `block/solar_panel_bottom.png` | 16x16 | no | placeholder | underside of a solar panel: plain grey plate |  |
@@ -483,10 +481,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker | `block/solar_tracker.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_particle | `block/solar_tracker_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2 | `block/solar_tracker_mk2.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_particle | `block/solar_tracker_mk2_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_upright | `block/solar_tracker_mk2_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_upright_particle | `block/solar_tracker_mk2_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_upright | `block/solar_tracker_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_upright_particle | `block/solar_tracker_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine | `block/steam_turbine.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine_particle | `block/steam_turbine_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine_upright | `block/steam_turbine_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

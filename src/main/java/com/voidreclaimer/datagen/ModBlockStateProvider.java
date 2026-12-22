@@ -255,7 +255,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlock(ModBlocks.LAUNCH_PAD.get(), models().getBuilder("launch_pad").texture("particle", modLoc("block/launch_controller_side")));
         machine(ModBlocks.QUANTUM_RECEIVER.get(), "quantum_receiver");
-        machine(ModBlocks.SOLAR_TRACKER.get(), "solar_tracker");
+        kineticModel(ModBlocks.SOLAR_TRACKER.get(), kitWhole("solar_tracker", "yoke"), kitWhole("solar_tracker_upright", "yoke"));
         kineticModel(ModBlocks.SOLAR_TRACKER_MK2.get(), kitWhole("solar_tracker_mk2", "yoke"), kitWhole("solar_tracker_mk2_upright", "yoke"));
         kineticModel(ModBlocks.STEAM_TURBINE.get(), kitWhole("steam_turbine", "fire"), kitWhole("steam_turbine_upright", "fire"));
         // A half-height panel: cells on top, a metal frame round the sides and under it.

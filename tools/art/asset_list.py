@@ -458,8 +458,6 @@ faces = [
     ('payload_chamber', 'steel chamber casing with a hatch and copper coil bands'),
     ('quantum_receiver_side', 'brass mount casing with cable ribs'),
     ('quantum_receiver_end', 'receiver mount face with a cyan energy focus'),
-    ('solar_tracker_side', 'brass mount casing under a solar panel, gold-lit seams'),
-    ('solar_tracker_end', 'top of a solar tracker: dark blue photovoltaic cells in a brass frame'),
     ('solar_panel_top', 'flat solar panel face: dark blue cells in a grey grid with a light frame'),
     ('solar_panel_side', 'thin grey metal panel frame, half a block high'),
     ('solar_panel_bottom', 'underside of a solar panel: plain grey plate'),
@@ -475,8 +473,7 @@ faces = [
 ]
 for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no',
-          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
-          'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
+          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else '')
 # Blocks of the model kit (tools/art/models): a sheet and its break dust a spec, listed by themselves.
 for f in sorted(os.listdir('tools/art/models/specs/block')):
     n = f[:-3]
