@@ -949,12 +949,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
+        add("message.void_reclaimer.ship_portal.left_behind", "The vessel went through the portal without you. This body is too big for it.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.blocked", "Something is inside the frame. Clear it to light the portal.");
         add("message.void_reclaimer.portal.frame.blocked_by", "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.");
-        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
+        add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Go down in a smaller one, or in a ship.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
         add("message.void_reclaimer.ship_portal.holding", "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.");
@@ -3585,7 +3586,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_premium", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside (the Frigate needs about 12 by 6), then light it with a Portal Igniter.");
+        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside, bigger for a vessel, then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout. The readouts are built in; the Display Link is Create's.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         add("replicator.void_reclaimer.description.planetary_grid", "Hold it to see ruined Earth's 16 sectors and which ones are restored, from anywhere.");
