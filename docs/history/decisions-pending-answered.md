@@ -7,6 +7,27 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-21: 16 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1220d-da-fab-made-by) Decided alone, from the owner's Build it (wording): the Fabricator's no-recipe line names the first non-crafting recipe type that makes the item, in words, with its mod's name ("Item Application (Create)"). Undo it: the line back to "bring it, or make it another way".
+- Decided alone, yours to undo (row `n1220d-da-flight-speed-source`): `debug flight`'s speed reads the client's last move (`getKnownMovement`), the server's own speed only for a body held in a ship's frame.
+- (n1220d-da-replicator-search-rank) Decided alone, from the owner's Build it (screen order): the Replicator ranks searched designs as the Fabricator does, exact name first, before unlocked-then-time order. Undo it: its list back to unlocked, then time, under a search.
+- (n1220d-da-why-plain-lines) Decided alone (a debug aid's wording): `milestone why` words the shield, archive, schematic, always and never criteria instead of printing their class names. Undo it: the class names back.
+- (n1220d-da-wreck-name) Decided alone (wording): a wreck (a body host whose role is a wreck) is named "Wreck" wherever the game names the entity (Jade, death messages), not "Remote Shell"; shells and the body's mirror keep "Remote Shell". Undo it: every body host named "Remote Shell" again.
+- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` counts the body's intake and samples where the ticker does; same row as dust-here.
+- (n1221a-da-debug-density) Decided alone (a debug tool): `debug density` reads the density and the rates it gives, in plain words like `debug pace`; yours to undo on the Running page.
+- `n1221f-drone-tank-words` (decided alone): the wording of the four new lines and the tooltip.
+- `n1221f-cc-collect-tank` (question): whether CC's `setCollect` on a Charging Pad should take an optional Dust Tank position (a CC surface change, so the owner's call).
+- `n1221f-dust-fluid-names` (decided alone, new names): the fluid `void_reclaimer:dust` and the component `void_reclaimer:dust_kind` (the same id as the dust kind registry, a different registry).
+- `n1221f-dust-fluid-drain-most` (decided alone, an implementation detail a pipe shows): a pump that asks for any fluid gets the kind the tank holds most, so a mixed tank empties its biggest kind first.
+- `n1221f-replicator-any-store` (decided alone): any dust store block pays, a Matter Extractor's store included, as a Fabricator draws from any; a Dust Tank only would need a new tag.
+- `n1221f-replicator-tank-range-config` (decided alone): the 8 blocks are a config number, `replicator.tankRange`.
+- `n1221f-idea-replicator-ship-tanks` (idea): tanks aboard a ship the body stands on are not looked at yet.
+- `n1221f-station-chunks-cap` (a question, a config number): `station.loadedChunks` 9 by default; today any number above 0 keeps one chunk, so only 0 or not matters until the collect points are held.
+- `n1221f-station-chunks-anchor` (decided alone): the Station Anchor keeps nothing loaded; only the Station Core, as the answer named it.
+
 ## Moved 2026-12-21: 10 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
