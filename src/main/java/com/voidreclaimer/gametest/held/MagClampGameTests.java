@@ -127,7 +127,7 @@ public final class MagClampGameTests {
         });
     }
 
-    /** A held ship removed for good (by a command or an addon, not only unloaded) is let go as lost, and its clamp holds nothing. */
+    /** A held ship removed for good (by a command or an addon, not only unloaded) is let go as lost, and its clamp holds nothing; turned off, it says so no more. */
     @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
     public static void aMagClampLetsAShipRemovedForGoodGoAsLost(GameTestHelper helper) {
         ShipSpeedLimitGameTests.sweepSetup();
@@ -142,7 +142,11 @@ public final class MagClampGameTests {
                 List<MagClampEvent> told = told(ship);
                 helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.LetGo lost && lost.isLost()
                         && lost.getReason() == MagClampEvent.LetGo.Reason.LOST && gone.equals(lost.getHeld()), "told of the loss: " + told);
-                helper.succeed();
+                clamp.setComputerOn(false);
+                helper.runAfterDelay(12, () -> {
+                    helper.assertTrue(clamp.status() == Status.IDLE, "turned off after a loss: " + clamp.status());
+                    helper.succeed();
+                });
             });
         });
     }
