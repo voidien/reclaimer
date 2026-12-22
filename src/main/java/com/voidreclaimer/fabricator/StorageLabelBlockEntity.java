@@ -57,6 +57,16 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
                 return held.is(Tags.Items.TOOLS_WRENCH);
             }
 
+            /** Set or cleared, by a hand or a computer, it is what was asked for: a kept ghost, which was no item, is let go of. A kept filter item stays. */
+            @Override
+            public boolean setFilter(ItemStack stack) {
+                if (!super.setFilter(stack)) {
+                    return false;
+                }
+                keptFilter = keptItems();
+                return true;
+            }
+
             /** Broken or picked up, its filter item is left at rest where it was: Create's own drop is tossed, and in zero-G it would drift off. */
             @Override
             public void destroy() {
@@ -120,10 +130,11 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
 
     /**
      * Shows {@code stack}'s item as a ghost, or nothing for an empty stack, as a computer does. False, changing nothing, while the slot holds a
-     * filter item, which only a hand takes out, and for a filter item, which only a hand puts in.
+     * filter item, which only a hand takes out, and for a filter item, which only a hand puts in; and for an empty stack while the label keeps
+     * a filter item it can't read, as it would not be blank after.
      */
     public boolean setPlain(ItemStack stack) {
-        return !holdsFilterItem() && !isFilterItem(stack) && filtering.setFilter(stack.copyWithCount(1));
+        return !(stack.isEmpty() && !keptItems().isEmpty()) && !holdsFilterItem() && !isFilterItem(stack) && filtering.setFilter(stack.copyWithCount(1));
     }
 
     /** Emptied without a drop: its copy aboard a ship has it all. */
@@ -159,10 +170,15 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
         return id != null && BuiltInRegistries.ITEM.getOptional(id).filter(item -> !(item instanceof FilterItem)).isPresent();
     }
 
-    /** What its own item carries when it breaks: the kept filter items, and an item of a gone mod, which may have been one. */
+    /** The kept filter items, and an item of a gone mod, which may have been one: {@link #keptFilter} without the ghosts. */
+    private List<CompoundTag> keptItems() {
+        return keptFilter.stream().filter(entry -> !unreadGhost(entry)).toList();
+    }
+
+    /** What its own item carries when it breaks. */
     @Override
     public List<KeptList> keptLists() {
-        return List.of(new KeptList(KEPT_FILTER, entry -> entry, () -> keptFilter.stream().filter(entry -> !unreadGhost(entry)).toList(), list -> keptFilter = list));
+        return List.of(new KeptList(KEPT_FILTER, entry -> entry, this::keptItems, list -> keptFilter = list));
     }
 
     @Override

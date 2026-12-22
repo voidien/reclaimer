@@ -53,7 +53,7 @@ public final class StorageLabelPeripheral implements GenericPeripheral {
         return label.setPlain(stack);
     }
 
-    /** Blanks the label; false, changing nothing, while the slot holds a real filter. */
+    /** Blanks the label; false, changing nothing, while the slot holds a real filter or the label keeps one that can't be read. */
     @LuaFunction(mainThread = true)
     public final boolean clearFilter(StorageLabelBlockEntity label) {
         return label.setPlain(ItemStack.EMPTY);
