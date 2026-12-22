@@ -57,6 +57,12 @@ def bbmodel(groups_v5=False, extra_elements=(), textures=1):
     return json.dumps(model)
 
 
+def numbered_sheet(w, h, cells=16):
+    """RD's effects sheet: 4x4 frames of the size asked for, each one flat colour, the red its number; the rest empty."""
+    return rd.png_write([[(n * 10, 0, 0, 255) if (n := y // h * 4 + x // w) < cells else (0, 0, 0, 0) for x in range(w * 4)]
+                         for y in range(h * 4)])
+
+
 class Fake(http.server.BaseHTTPRequestHandler):
     server_version = 'fake-rd'
     state = None
@@ -88,20 +94,27 @@ class Fake(http.server.BaseHTTPRequestHandler):
         if self.path.startswith('/v2/inferences/tasks/'):
             t = s['tasks'][self.path.rsplit('/', 1)[1]]
             t['polls'] += 1
-            if t['polls'] < 2:
-                return self.reply({'status': 'running'})
+            if t['polls'] < 3:
+                return self.reply({'status': 'waiting_for_plan_slot' if t['polls'] < 2 else 'running'})
+            if s.get('fail'):
+                s['charged'] -= 1  # RD refunds a job it fails
+                return self.reply({'status': 'failed', 'error': {'code': 'inference_failed'}})
             b = t['body']
             if b.get('return_spritesheet'):
-                imgs = [checker(b['width'] * 2, b['height'] * 2)]  # 2x2 grid of frames
+                imgs = [s.get('sheet') or numbered_sheet(b['width'], b['height'])]
             else:
                 imgs = [checker(b['width'], b['height']) for _ in range(b['num_images'])]
             return self.reply({'status': 'succeeded', 'result': {
-                'base64_images': [base64.b64encode(i).decode() for i in imgs], 'balance_cost': 0.06 * b['num_images']}})
+                'base64_images': [base64.b64encode(i).decode() for i in imgs], 'balance_cost': 0.06 * b['num_images'],
+                'inference_id': 'inf_1'}})
         if self.path.startswith('/v2/edit/tasks/'):
             t = s['tasks'][self.path.rsplit('/', 1)[1]]
             t['polls'] += 1
-            if t['polls'] < 2:
-                return self.reply({'status': 'running'})
+            if t['polls'] < 3:
+                return self.reply({'status': 'waiting_for_plan_slot' if t['polls'] < 2 else 'running'})
+            if s.get('fail'):
+                s['charged'] -= 1
+                return self.reply({'status': 'failed', 'error': {'code': 'inference_failed'}})
             return self.reply({'status': 'succeeded', 'task_id': self.path.rsplit('/', 1)[1], 'result': {
                 'tool_id': t['tool'], 'balance_cost': 0.001, 'base64_images': [],
                 'output_urls': [self.base() + '/files/fixed.png']}})
@@ -135,13 +148,15 @@ class Fake(http.server.BaseHTTPRequestHandler):
             if b.get('check_cost'):
                 return self.reply({'balance_cost': 0.06 * b['num_images'], 'model': 'check_cost', 'base64_images': []})
             key = self.headers.get('Idempotency-Key')
+            lost = s.get('lose_reply', 0)
+            s['lose_reply'] = max(0, lost - 1)
             if key in s['idem']:
-                return self.reply({'status': 'accepted', 'task_id': s['idem'][key]})
+                return self.reply({'status': 'accepted', 'task_id': s['idem'][key]}, 500 if lost else 200)
             tid = 't%d' % len(s['tasks'])
             s['tasks'][tid] = {'body': b, 'polls': 0}
             s['idem'][key] = tid
             s['charged'] += 1
-            return self.reply({'status': 'accepted', 'task_id': tid})
+            return self.reply({'status': 'accepted', 'task_id': tid}, 500 if lost else 200)
         if self.path == '/v2/styles':
             s['styles'] = s.get('styles', 0) + 1
             return self.reply({'id': 'st%d' % s['styles'], 'prompt_style': 'user__void_reclaimer_%d' % s['styles'],
@@ -522,13 +537,52 @@ class RdGenerateTest(unittest.TestCase):
             rd.main(['--asset', 'quartz_wafer'])
         self.assertEqual(Fake.state['charged'], 1, 'a done asset is not generated again')
         state = rd.load_state()
-        state['assets']['quartz_wafer']['jobs'][0]['status'] = 'failed'  # pretend the client crashed mid-way
+        state['assets']['quartz_wafer']['jobs'][0]['status'] = 'collect_failed'  # RD made it, we could not save it
         rd.save_state(state)
         with mock.patch('builtins.input', return_value='y'):
             rd.main(['--asset', 'quartz_wafer'])
         self.assertEqual(Fake.state['charged'], 1, 'same Idempotency-Key: RD returns the old job, no new charge')
         self.assertEqual(len(rd.load_state()['assets']['quartz_wafer']['jobs']), 1, 'the old job record is reused')
         self.assertFalse(os.path.exists(self.staged('quartz_wafer', 'v5.png')), 'no duplicate variants')
+
+    def test_a_job_rd_failed_is_asked_for_again_under_a_new_key(self):
+        Fake.state['fail'] = True
+        rd.main(['--asset', 'quartz_wafer', '--yes'])
+        Fake.state['fail'] = False
+        rd.main(['--asset', 'quartz_wafer', '--yes'])
+        first, second = (c[3] for c in self.real_inference())
+        self.assertNotEqual(first, second, 'the old key would only bring the failed job back')
+        self.assertEqual(Fake.state['charged'], 1)
+        self.assertTrue(os.path.exists(self.staged('quartz_wafer', 'v4.png')))
+
+    def test_a_lost_reply_is_asked_for_again_and_paid_once(self):
+        Fake.state['lose_reply'] = 3  # the first, and both times the same run asks for it again
+        rd.main(['--asset', 'quartz_wafer', '--again', '--yes'])
+        self.assertFalse(os.path.exists(self.staged('quartz_wafer', 'v1.png')))
+        rd.main(['--resume'])
+        self.assertEqual(Fake.state['charged'], 1)
+        self.assertTrue(os.path.exists(self.staged('quartz_wafer', 'v4.png')))
+        self.assertNotIn('request', rd.load_state()['assets']['quartz_wafer']['jobs'][0], 'not kept once answered')
+
+    def test_a_failed_edit_is_asked_for_again_under_a_new_id(self):
+        self.put_texture('block/ashen_slag.png')
+        Fake.state['fail'] = True
+        fix = ['--fix', 'ashen_slag', '--tool', 'edit', '--prompt', 'dark slag', '--yes']
+        rd.main(fix)
+        Fake.state['fail'] = False
+        rd.main(fix)
+        self.assertEqual(Fake.state['charged'], 1)
+        self.assertTrue(os.path.exists(self.staged('ashen_slag', 'v1.png')))
+
+    def test_offline_prices(self):
+        def cost(style, side=64, variants=1):
+            return rd.offline_price(dict(kind='image', style=style, width=side, height=side, variants=variants))
+        self.assertEqual([cost(s) for s in ('rd_craft__item', 'rd_craft__block', 'rd_core__simple', 'rd_animation__vfx',
+                                            'rd_animation__any_animation', 'rd_advanced_animation__subtle_motion')],
+                         [0.03, 0.05, 0.10, 0.07, 0.25, 0.25])
+        self.assertEqual((cost('rd_pro__scifi', 256), cost('rd_pro__scifi', 384), cost('user__x_1', 384)), (0.18, 0.26, 0.26))
+        with self.assertRaises(SystemExit):
+            cost('rd_new__thing')
 
     def test_animated_icon_becomes_a_vertical_strip(self):
         with mock.patch('builtins.input', return_value='y'):
@@ -539,6 +593,35 @@ class RdGenerateTest(unittest.TestCase):
         self.assertTrue(body['return_spritesheet'])
         px = rd.png_read(self.read(self.staged('nanite_swarm', 'v1.png')))
         self.assertEqual((len(px[0]), len(px)), (16, 64), '4 frames stacked like the .mcmeta expects')
+        self.assertEqual([px[y][0][0] for y in (0, 16, 32, 48)], [0, 40, 80, 120], 'whole frames, spread over all 16')
+
+    def test_a_sheet_that_does_not_fit_is_kept_and_not_cut(self):
+        self.assertEqual([f[0][0][0] for f in rd.frames_from_sheet(rd.png_read(numbered_sheet(24, 24, 9)), 24, 24, 4)],
+                         [0, 20, 40, 60], 'empty cells are no frames')
+        Fake.state['sheet'] = checker(100, 100)
+        rd.main(['--asset', 'nanite_swarm', '--method', 'image', '--yes'])
+        self.assertIn('does not divide', rd.load_state()['assets']['nanite_swarm']['jobs'][0]['error'])
+        self.assertTrue(os.path.exists(self.staged('nanite_swarm', 'raw', 'v1.png')))
+        self.assertFalse(os.path.exists(self.staged('nanite_swarm', 'v1.png')))
+        with self.assertRaisesRegex(ValueError, 'has 3 frames'):
+            rd.frames_from_sheet(rd.png_read(numbered_sheet(24, 24, 3)), 24, 24, 4)
+
+    def test_craft_tier(self):
+        rd.main(['--asset', 'quartz_wafer', '--asset', 'ashen_slag', '--image-tier', 'craft', '--variants', '6', '--yes'])
+        item, tile = sorted((c[2] for c in self.real_inference()), key=lambda b: b['prompt_style'])
+        self.assertEqual((item['prompt_style'], tile['prompt_style']), ('rd_craft__item', 'rd_craft__texture'))
+        self.assertEqual((item['num_images'], tile['num_images']), (4, 4), 'four is the most RD makes at once')
+        self.assertNotIn('tile_x', tile, 'asked to join its edges, the style sent 12 flat pictures of 12')
+        with open(self.staged('quartz_wafer', 'raw', 'reply-t0.json')) as f:
+            self.assertEqual(json.load(f)['inference_id'], 'inf_1', 'the rest of the reply is kept')
+
+    def test_a_restyle_sends_no_transparency(self):
+        self.put_texture('item/drone_hull.png')
+        rd.main(['--asset', 'drone_hull', '--restyle', '--yes'])
+        sent = rd.png_read(base64.b64decode(self.real_inference()[0][2]['input_image']))
+        self.assertEqual({px[3] for row in sent for px in row}, {255})
+        self.assertEqual(sent[0][0], (255, 255, 255, 255), 'clear turns white')
+        self.assertEqual(rd.solid([[(9, 8, 7, 110)]]), [[(9, 8, 7, 255)]], 'glass keeps its colour')
 
     def test_models_and_animations(self):
         with mock.patch('builtins.input', return_value='y'):
