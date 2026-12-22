@@ -272,6 +272,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // The Fabricator's storage link carried along (b1116-storage-cable): with the Fabricator, at First Dust, four cables for a plate and a little
         // silicate. Placeholder price and milestone, the same as the Dust Tank's, one of the Fabricator's own fittings.
         replicator(output, "storage_link_cable", ModItems.STORAGE_LINK_CABLE.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
+        replicator(output, "storage_label", ModItems.STORAGE_LABEL.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
