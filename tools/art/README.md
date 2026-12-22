@@ -109,7 +109,7 @@ python3 tools/art/rd_generate.py --balance
 **Block textures**
 - Style: `rd_plus__mc_texture` at 16x16.
 - Tiling (`tile_x`/`tile_y`) is on when the row says tileable.
-- With `--image-tier craft`, icons use `rd_craft__item` and block faces `rd_craft__texture`, at most 4 a job. In the owner's third trial (2026-12-22) its icons beat every other style; its tiles, asked for without `tile_x`/`tile_y`, had a visible seam in 11 of 12 cases, whatever RD's page says.
+- With `--image-tier craft`, icons use `rd_craft__item` and block faces `rd_craft__texture`, at most 4 a job. In the owner's third trial (2026-12-22) its icons beat every other style; its tiles, had a visible seam in 11 of 12 cases, whatever RD's page says, and with `tile_x`/`tile_y` all 12 came back as one flat colour. So the tool never sends those two for this tier: use another tier for tiles.
 
 **HUD, GUI and sky sprites**
 - Styles: `rd_plus__ui_element` (GUI), `rd_plus__environment` and `rd_plus__default` (sky), `rd_pro__simple` (the energy bar).

@@ -611,7 +611,7 @@ class RdGenerateTest(unittest.TestCase):
         item, tile = sorted((c[2] for c in self.real_inference()), key=lambda b: b['prompt_style'])
         self.assertEqual((item['prompt_style'], tile['prompt_style']), ('rd_craft__item', 'rd_craft__texture'))
         self.assertEqual((item['num_images'], tile['num_images']), (4, 4), 'four is the most RD makes at once')
-        self.assertTrue(tile['tile_x'] and tile['tile_y'], 'RD calls the style seamless; 11 of its first 12 tiles were not')
+        self.assertNotIn('tile_x', tile, 'asked to join its edges, the style sent 12 flat pictures of 12')
         with open(self.staged('quartz_wafer', 'raw', 'reply-t0.json')) as f:
             self.assertEqual(json.load(f)['inference_id'], 'inf_1', 'the rest of the reply is kept')
 
