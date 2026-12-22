@@ -16,6 +16,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code debug discovery list|start ID|end|next}: the discovery clock of the level the command runs in. {@code list} and {@code next} only
@@ -54,9 +55,11 @@ final class DiscoveryCommand {
             lines.add(id + " (" + com.voidreclaimer.registry.ModRegistries.DISCOVERY_TYPES.getKey(entry.settings().type()) + "): " + when);
         }
         for (DiscoveryRun run : clock.runs()) {
-            String known = registry.containsKey(run.entry()) ? "" : ", no pack has it: kept as saved";
-            lines.add("under way: " + run.entry() + ", ends in " + Math.max(0, (run.endTick() - now) / DiscoverySchedule.TICKS_A_SECOND) + " s, at "
-                    + String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", run.spot().x, run.spot().y, run.spot().z) + known);
+            Discovery entry = registry.get(run.entry());
+            // Where it is now, which for a comet or a drifting wreck is not where it was planned.
+            String place = entry == null ? ", no pack has it: kept as saved" : ", now at " + spot(entry.settings().where(level, run, entry));
+            lines.add("under way: " + run.entry() + ", ends in " + Math.max(0, (run.endTick() - now) / DiscoverySchedule.TICKS_A_SECOND) + " s, planned at "
+                    + spot(run.spot()) + place);
         }
         for (Map.Entry<ResourceLocation, Long> row : clock.next().entrySet()) {
             if (!registry.containsKey(row.getKey())) {
@@ -72,6 +75,10 @@ final class DiscoveryCommand {
             lines.add("No discoveries in " + level.dimension().location());
         }
         return lines;
+    }
+
+    private static String spot(Vec3 at) {
+        return String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", at.x, at.y, at.z);
     }
 
     private static int list(CommandSourceStack source) {
