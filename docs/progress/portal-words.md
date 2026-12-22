@@ -3,9 +3,9 @@
 - The Portal Frame's text no longer sizes the gate by the Frigate: "at least 3 wide and 5 high inside, bigger for a vessel". The least return gate (12 by 6) is unchanged; its comment now names the block ship.
 - Old wording: "send a Shuttle down"; "take a Shuttle down"
 - Tests: `PortalWordsTest` (the words, that every smaller built-in body goes down, and that the frame's numbers are `PortalShape`'s), and `bigBodiesStayInOrbitAndAShuttleGoesDown` now reads what the player is told.
-- Seen to fail: FAULTS_RESULT
+- Seen to fail: three faults, all caught: the body told nothing (the GameTest), the old words, and a least ring of another height than the text says (`PortalWordsTest`).
 - Known issues: none.
-- CLIENT_LINE
+- Client look: a Colossus in lit panes at GUI scale 2 and 3: the line fits the 1280 x 720 window on one row at both (the open chat overlaps its first words until it fades). The Portal Frame's tooltip was read as text, not looked at.
 - Left: the showcase's Frigate shell sign still says it sends a Shuttle down; it goes with the Frigate.
 
 ## Decisions pending (for the owner)
