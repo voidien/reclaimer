@@ -48,6 +48,14 @@ class StormInSpaceTest {
     }
 
     @Test
+    void aStormBlowsNeitherInDeepSpaceNorUnderTheClimateShield() {
+        assertTrue(StormInSpace.blows(true, false, false), "a storm on ruined Earth ended before the Climate Shield was up");
+        assertFalse(StormInSpace.blows(true, false, true), "a storm blows on under the Climate Shield");
+        assertFalse(StormInSpace.blows(true, true, false), "a storm blows in deep space");
+        assertFalse(StormInSpace.blows(false, false, false), "a storm blows where the addon has none");
+    }
+
+    @Test
     void theAddonsWindSoundStillAsksWhetherTheLevelHasWeather() throws IOException {
         String sound = classText(ADDON + "client/StormClient$WindSound.class");
         assertTrue(sound.contains(ASKED) && sound.contains(ASKED_AS), "StormClient.WindSound.tick no longer calls Storm.hasWeather(Level): mixin/StormSoundInSpaceMixin hooks nothing");
