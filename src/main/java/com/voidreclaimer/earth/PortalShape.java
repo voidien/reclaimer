@@ -157,6 +157,30 @@ public final class PortalShape {
         return best.problem();
     }
 
+    /**
+     * What keeps the ring around {@code clicked} from lighting when it is whole ({@link Problem#BLOCKED}): the lowest cell inside it that is
+     * not empty. Empty for a ring with another problem, or with nothing inside.
+     */
+    public static Optional<BlockPos> blockerAround(Predicate<BlockPos> frame, Predicate<BlockPos> empty, BlockPos clicked) {
+        Predicate<BlockPos> notFrame = frame.negate();
+        for (Direction face : Direction.values()) {
+            for (Direction.Axis axis : AXES) {
+                Rect rect = check(frame, notFrame, clicked.relative(face), axis, 2 * MAX_SIZE + 1, MIN_WIDTH, MIN_HEIGHT).rect();
+                if (rect == null) {
+                    continue;
+                }
+                for (int up = 0; up < rect.height(); up++) {
+                    for (int across = 0; across < rect.width(); across++) {
+                        if (!empty.test(rect.at(across, up))) {
+                            return Optional.of(rect.at(across, up));
+                        }
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
     private static final Direction.Axis[] AXES = {Direction.Axis.X, Direction.Axis.Z};
 
     /** One search from {@code start}; {@code reach} bounds the walks down and to each side; the least inside is given. */

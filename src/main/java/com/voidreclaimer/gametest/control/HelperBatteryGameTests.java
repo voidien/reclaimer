@@ -149,7 +149,20 @@ public final class HelperBatteryGameTests {
         });
     }
 
-    /** A pad charges a drone in reach, pays for it in Forge Energy, and pays nothing for one that is full or out of reach, or that another pad has. */
+    /** Whether both a pad's goggles and its right-click say it has too little power; one saying it alone fails neither way. */
+    private static boolean saysShort(ChargingPadBlockEntity pad) {
+        String line = "charging_pad.short";
+        boolean goggles = pad.goggleLines().toString().contains(line);
+        if (goggles != pad.readout().toString().contains(line)) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("the goggles say " + pad.goggleLines() + ", a right-click " + pad.readout());
+        }
+        return goggles;
+    }
+
+    /**
+     * A pad charges a drone in reach, pays for it in Forge Energy, and pays nothing for one that is full or out of reach, or that another pad
+     * has. With too little power for a drone that waits it says so, and not when another pad charges that drone.
+     */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aChargingPadChargesADroneAndPaysForIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(92_792, Y, Z);
@@ -168,11 +181,13 @@ public final class HelperBatteryGameTests {
                 int cost = pad.energyPerTick() * 20;
                 helper.runAfterDelay(45, () -> {
                     helper.assertTrue(drone.battery() == 0.5f && pad.dronesCharging() == 0, "a pad with no power charged: " + drone.battery());
+                    helper.assertTrue(saysShort(pad), "a pad with no power and a drone in reach says " + pad.goggleLines() + " and " + pad.readout());
                     pad.energy().receiveEnergy(pad.energyCapacity(), false);
                     int full = pad.storedEnergy();
                     helper.runAfterDelay(70, () -> {
                         helper.assertTrue(drone.battery() > 0.51f, "a drone at a pad: " + drone.battery());
                         helper.assertTrue(pad.dronesCharging() == 1, "the pad charged " + pad.dronesCharging() + " drones, with one out of reach");
+                        helper.assertTrue(!saysShort(pad), "a pad that charges its drone says " + pad.goggleLines() + " and " + pad.readout());
                         int spent = full - pad.storedEnergy();
                         helper.assertTrue(spent > 0 && spent % cost == 0, "the pad spent " + spent);
                         drone.setBattery(1f);
@@ -188,10 +203,18 @@ public final class HelperBatteryGameTests {
                                 helper.runAfterDelay(44, () -> {
                                     int paid = both - pad.storedEnergy() - other.storedEnergy();
                                     helper.assertTrue(paid > 0 && paid <= 3 * cost, "two pads paid " + paid + " for one drone in three looks at most");
+                                    // A new pad, with no power, in reach of the drone the first still charges.
                                     level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 3);
-                                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-                                    clear(level, pos);
-                                    helper.succeed();
+                                    level.setBlock(at.above(), ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+                                    ChargingPadBlockEntity empty = (ChargingPadBlockEntity) level.getBlockEntity(at.above());
+                                    drone.setBattery(0.5f);
+                                    helper.runAfterDelay(65, () -> {
+                                        helper.assertTrue(pad.dronesCharging() == 1 && !saysShort(empty), "an empty pad whose drone another pad charges says " + empty.goggleLines());
+                                        level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 3);
+                                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                                        clear(level, pos);
+                                        helper.succeed();
+                                    });
                                 });
                             });
                         });

@@ -478,6 +478,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.matter_extractor.formed", "Matter Extractor casing formed.");
         add("message.void_reclaimer.matter_extractor.set_down", "Matter Extractor casing set down.");
         add("message.void_reclaimer.matter_extractor.casing_incomplete", "The casing is incomplete: a 3 x 3 x 3 cube of frame blocks in front of the extractor, with the extractor in the middle of its near face.");
+        add("message.void_reclaimer.matter_extractor.casing_missing", "The casing is missing %s frame blocks. With the extractor toward you, the first is in the %s, %s, %s.");
+        add("message.void_reclaimer.matter_extractor.casing_missing_one", "The casing is missing one frame block. With the extractor toward you, it is in the %s, %s, %s.");
+        add("message.void_reclaimer.matter_extractor.casing_missing_middle", "The casing is missing one frame block: the one hidden in the middle of the cube.");
+        add("message.void_reclaimer.matter_extractor.casing_bottom", "bottom layer");
+        add("message.void_reclaimer.matter_extractor.casing_level", "middle layer");
+        add("message.void_reclaimer.matter_extractor.casing_top", "top layer");
+        add("message.void_reclaimer.matter_extractor.casing_near", "near row");
+        add("message.void_reclaimer.matter_extractor.casing_between", "middle row");
+        add("message.void_reclaimer.matter_extractor.casing_far", "far row");
+        add("message.void_reclaimer.matter_extractor.casing_left", "left");
+        add("message.void_reclaimer.matter_extractor.casing_centre", "centre");
+        add("message.void_reclaimer.matter_extractor.casing_right", "right");
         add("message.void_reclaimer.matter_extractor.failed", "The Matter Extractor can't do that here.");
         add("message.void_reclaimer.matter_extractor.reads_formed", "Matter Extractor: formed, %s / %s FE.");
         add("message.void_reclaimer.matter_extractor.reads_not_formed", "Matter Extractor: not formed, %s / %s FE. Sneak-use with an empty hand to form its casing.");
@@ -938,6 +950,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.blocked", "Something is inside the frame. Clear it to light the portal.");
+        add("message.void_reclaimer.portal.frame.blocked_by", "Something is inside the frame: %s, at %s %s %s. Clear it to light the portal.");
         add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
         add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
         add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
@@ -1323,6 +1336,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.disassembled", "Spire tower set down.");
         add("message.void_reclaimer.spire.already_assembled", "The tower is already assembled.");
         add("message.void_reclaimer.spire.frame_incomplete", "The frame is incomplete: a 5 x 5 base of frame blocks with the Spire in the middle of one side, and four corner pillars 9 blocks tall.");
+        add("message.void_reclaimer.spire.frame_missing", "The frame is incomplete: %s frame blocks are missing, the nearest at %s %s %s.");
+        add("message.void_reclaimer.spire.frame_missing_one", "The frame is incomplete: one frame block is missing, at %s %s %s.");
+        add("message.void_reclaimer.spire.blocked_by", "Something is inside the tower's frame: %s, at %s %s %s.");
         add("message.void_reclaimer.spire.blocked", "Something is inside the tower's frame.");
         add("message.void_reclaimer.spire.failed", "The tower could not be assembled.");
         add(ModBlocks.SPIRE_COLUMN.get(), "Spire Column");
@@ -1559,7 +1575,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.held.stuck_vessel", "Held by the vessel: tap %s, then fly off");
         add("message.void_reclaimer.held.stuck_rock.off", "Held by the rock: %s turns the thrusters on");
         add("message.void_reclaimer.held.stuck_vessel.off", "Held by the vessel: %s turns the thrusters on");
-        add("message.void_reclaimer.nanite.mend_dust", "Not enough dust to mend it.");
+        add("message.void_reclaimer.nanite.mend_dust", "Not enough %s dust to mend it.");
         add("message.void_reclaimer.nanite.mend_refused", "It can't be mended now.");
         add("message.void_reclaimer.nanite.refill_wants", "Needs %s in the offhand or pack to put it back.");
         add("message.void_reclaimer.nanite.refill_refused", "It can't be put back here.");
@@ -1990,6 +2006,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.charging_pad.short", "Too little power to charge every drone in reach");
         add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
@@ -3118,6 +3135,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
         add("message.void_reclaimer.relic_scrap.no_room", "No room for its %s dust: spend some, or store it in a Dust Tank.");
         add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
+        add("message.void_reclaimer.relic_scanner.nothing", "The ping found no wreck within %s blocks");
+        add("message.void_reclaimer.relic_scanner.waiting", "Relic Scanner: ready again in %s s");
         add("hud.void_reclaimer.ore_prospector", "%s %s b");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add(ModItems.RANGE_MODULE.get(), "Range Module");

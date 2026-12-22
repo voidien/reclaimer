@@ -1,6 +1,7 @@
 package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -22,8 +23,40 @@ public final class ExtractorAssembly {
     /** Sneak-use: form, or set down when formed, and tell the player what happened. */
     public static Result toggle(MatterExtractorBlockEntity extractor, Player player) {
         Result result = extractor.formed() ? setDown(extractor) : form(extractor);
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.matter_extractor." + result.name().toLowerCase(Locale.ROOT)), true);
+        player.displayClientMessage(result == Result.CASING_INCOMPLETE ? casingMessage(extractor)
+                : Component.translatable("message.void_reclaimer.matter_extractor." + result.name().toLowerCase(Locale.ROOT)), true);
         return result;
+    }
+
+    /**
+     * Why the casing does not form, naming the first cell without a casing block, from the bottom layer up and the near row out: in words, as
+     * seen with the extractor toward the player, since a cell aboard a vessel has no coordinates a player can use. The cube's hidden middle
+     * alone has a line of its own. With more than half of the casing missing, what the casing is.
+     */
+    public static Component casingMessage(MatterExtractorBlockEntity extractor) {
+        String key = "message.void_reclaimer.matter_extractor.casing_";
+        BlockPos pos = extractor.getBlockPos();
+        Direction facing = extractor.facing();
+        List<BlockPos> casing = ExtractorCasing.casing(pos, facing);
+        List<BlockPos> missing = extractor.getLevel() instanceof ServerLevel level
+                ? casing.stream().filter(cell -> !level.getBlockState(cell).is(ModBlocks.MATTER_EXTRACTOR_FRAME)).toList() : List.of();
+        if (missing.isEmpty() || missing.size() * 2 > casing.size()) {
+            return Component.translatable(key + "incomplete");
+        }
+        BlockPos first = missing.get(0);
+        if (missing.size() == 1 && first.equals(ExtractorCasing.centre(pos, facing))) {
+            return Component.translatable(key + "missing_middle");
+        }
+        BlockPos from = first.subtract(pos);
+        Direction right = facing.getClockWise();
+        int across = from.getX() * right.getStepX() + from.getZ() * right.getStepZ();
+        int forward = from.getX() * facing.getStepX() + from.getZ() * facing.getStepZ();
+        Component layer = Component.translatable(key + (from.getY() < 0 ? "bottom" : from.getY() > 0 ? "top" : "level"));
+        Component row = Component.translatable(key + (forward == 0 ? "near" : forward == ExtractorCasing.HALF ? "between" : "far"));
+        Component side = Component.translatable(key + (across < 0 ? "left" : across > 0 ? "right" : "centre"));
+        return missing.size() == 1
+                ? Component.translatable("message.void_reclaimer.matter_extractor.casing_missing_one", layer, row, side)
+                : Component.translatable("message.void_reclaimer.matter_extractor.casing_missing", missing.size(), layer, row, side);
     }
 
     public static Result form(MatterExtractorBlockEntity extractor) {

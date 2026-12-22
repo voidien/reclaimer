@@ -35,6 +35,7 @@ message.void_reclaimer.probe.landed measure  # a time
 message.void_reclaimer.probe.lost measure  # a distance in blocks
 message.void_reclaimer.relay.dark measure  # a distance in blocks
 message.void_reclaimer.relay.online measure  # a distance in blocks
+message.void_reclaimer.relic_scanner.nothing measure  # a distance in blocks
 message.void_reclaimer.sensor_card.linked measure  # a distance in blocks
 message.void_reclaimer.sensor_card.too_far measure  # a distance in blocks
 message.void_reclaimer.station_anchor.status_assembled limit  # a set limit or capacity
