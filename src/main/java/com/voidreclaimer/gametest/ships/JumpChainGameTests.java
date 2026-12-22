@@ -299,7 +299,8 @@ public final class JumpChainGameTests {
 
     /**
      * A rope starts at rest where it lands while its vessels keep their speed, so a fast pair is the hard case: jumped at
-     * {@link #FAST} blocks a second across the rope, the two stay joined, as far apart as they were and nearly as fast.
+     * {@link #FAST} blocks a second across the rope, the two stay joined, go on moving to each other as they did and keep nearly all their
+     * speed. The rope is drawing the two together already, since the push that sets them going finds it at rest too.
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aRopeHoldsThroughAFastVesselsJump(GameTestHelper helper) {
@@ -324,13 +325,15 @@ public final class JumpChainGameTests {
                 StringBuilder seen = new StringBuilder();
                 Runnable look = () -> seen.append(String.format(Locale.ROOT, "[%.2f %.2f z %.0f speeds %.2f %.2f] ", middle(other).x - middle(ship).x,
                         middle(other).distanceTo(middle(ship)), middle(ship).z - SPEEDY.getZ(), HeldDecks.speedOf(ship).z, HeldDecks.speedOf(other).z));
-                Vec3[] before = new Vec3[2];
+                Vec3[] before = new Vec3[3];
                 JumpGoGameTests.waitUntil(helper, 200, () -> {
                     if (Jumps.spooling(id) == null) {
                         return true;
                     }
                     look.run();
-                    before[0] = middle(other).subtract(middle(ship));
+                    Vec3 apart = middle(other).subtract(middle(ship));
+                    before[2] = before[0] == null ? Vec3.ZERO : apart.subtract(before[0]);
+                    before[0] = apart;
                     before[1] = HeldDecks.speedOf(ship);
                     return false;
                 }, () -> {
@@ -343,12 +346,12 @@ public final class JumpChainGameTests {
                         VoidReclaimer.LOGGER.info("JUMPCHAIN fast: {}", seen);
                         boolean chained = hulls(ship).size() == 2;
                         boolean attached = find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().getAttachedStrand() != null;
-                        double off = middle(other).subtract(middle(ship)).distanceTo(before[0]);
+                        double off = middle(other).subtract(middle(ship)).distanceTo(before[0].add(before[2].scale(ticks[0])));
                         double lost = before[1].z - HeldDecks.speedOf(ship).z;
                         remove(space, hulls);
                         helper.assertTrue(chained && attached, "the rope let go: chained " + chained + ", attached " + attached + ", " + seen);
-                        helper.assertTrue(off < 1.0, "the hulls moved to each other by " + off + ": " + seen);
-                        helper.assertTrue(lost < FAST * 0.1, "the vessel lost " + lost + " of its speed: " + seen);
+                        helper.assertTrue(off < 1.0, "the hulls are " + off + " from where their motion to each other before the jump would have them: " + seen);
+                        helper.assertTrue(lost < FAST * 0.05, "the vessel lost " + lost + " of its speed: " + seen);
                         helper.succeed();
                     });
                 });
