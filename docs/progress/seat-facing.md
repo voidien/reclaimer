@@ -4,7 +4,7 @@
 - Aboard a vessel the sitter now stands on the seat where the vessel is, and rides and turns with it. That had never been tried.
 - A seat placed before this faces south, the way its sitter always did. The Ponder scenes' seats face the reader.
 - Tests: `UplinkSeatGameTests.aSeatFacesWhoeverPlacesItAndSoDoesItsSitter` (all four ways, the sitter, a seat turned under it, the wake), `aSeatTurnsWithItsStructureAndAnOldOneFacesSouth` (every rotation and mirror; a state saved with no facing), `aSeatOnAShipThatTurnsTurnsTheBodyLinkedFromIt` (now the sitter too), `CCPeripheralGameTests.theUplinkSeatIsAPeripheral`.
-- Not seen in a client: the present base looks the same from all four sides, so there is nothing to see until the seat's own model joins; its front is north, as the block states here expect.
+- Client look: on this branch joined with the new models (`models-entities`), four seats each facing their own way stood as their facing says; that model's front is north, as the block states here expect. On the present base alone all four sides look the same. A sitter's body was not looked at in a client.
 
 ## Decisions pending (for the owner)
 - (n1222y-q-seat-wake-look) which way you look on waking from a seat. Built: the way the seat faces. Another: the way you looked when you left, as before, with only the sitter turned. Recommended: keep.
