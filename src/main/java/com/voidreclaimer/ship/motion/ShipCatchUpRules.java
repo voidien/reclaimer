@@ -35,7 +35,7 @@ public final class ShipCatchUpRules {
     /**
      * The live facts: the catch-up is switched on (config, n1129j-catchup-switch), the level has the test attractor (its scene stays
      * frozen, 2026-11-08), an Anchor aboard holds the vessel (it stays, as held: n1129k-wake-anchor-short), and it is joined to another
-     * vessel by a clamp or a tow (n1129j-catchup-joined), or it touches another loaded vessel joined to it by nothing, as a ship parked on a
+     * vessel by a clamp, a tow, a rope, a spring or a docking connector (n1129j-catchup-joined, catchup-joined), or it touches another loaded vessel joined to it by nothing, as a ship parked on a
      * station's pad (it stays where it woke: the owner, n1129l-wake-touching, 2026-11-29); and a Helm aboard holds it with its parking hold
      * ({@code helmParked}: nobody seated, no script, no clamp holding it, a thruster aboard able to push; it stays where it woke, as an Anchor's does, n1212c-idea-parked-helm-holds-catchup).
      */

@@ -15,6 +15,7 @@ import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.ShipCrash;
+import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.JumpClear;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.OrbitMath;
@@ -238,7 +239,7 @@ public final class ShipCatchUp {
         OrbitPath.Hole planned = view;
         OrbitPath.Path walked = path;
         ShipCatchUpRules.Flags flags = new ShipCatchUpRules.Flags(Config.SHIP_CATCH_UP_ORBITS.get(), DebugAttractor.of(level) != null,
-                AnchorHold.holdsNow(level, ship), Jumps.joined(level, ship) || com.voidreclaimer.station.BayHolds.heldOrKept(level, ship),
+                AnchorHold.holdsNow(level, ship), joined(level, ship),
                 touching(level, ship),
                 com.voidreclaimer.ship.HelmBlockEntity.parkedAboard(level, ship));
         ShipCatchUpRules.Verdict verdict = ShipCatchUpRules.verdict(one.row(), one.lag(), Config.SHIP_CATCH_UP_MAX_TICKS.get(), flags, path, inReach,
@@ -619,6 +620,20 @@ public final class ShipCatchUp {
      */
     static Vec3 guestKick(Vec3 hullSpeed, Vec3 ownPerTick) {
         return hullSpeed.subtract(ownPerTick.scale(20.0));
+    }
+
+    /**
+     * Whether {@code ship} is joined to anything, so it stays where it woke (the owner, n1129j-catchup-joined): held by, or holding with, a clamp,
+     * a tug or a bay ({@link Jumps#joined}), or tied by one of Simulated's own blocks to another hull or to the world ({@link JoinedHulls}: a
+     * rope, a spring, a swivel bearing, a docking connector). The catch-up moves one hull alone, so it would stretch such a joint over its
+     * whole way (catchup-joined). The dear question comes last: it reads every joint aboard.
+     */
+    private static boolean joined(ServerLevel level, ServerSubLevel ship) {
+        if (Jumps.joined(level, ship) || com.voidreclaimer.station.BayHolds.heldOrKept(level, ship)) {
+            return true;
+        }
+        JoinedHulls chain = JoinedHulls.of(level, ship);
+        return chain.hulls().size() > 1 || chain.tied();
     }
 
     /**
