@@ -889,6 +889,8 @@ public final class BlockWearGameTests {
                 helper.assertTrue(player.getOffhandItem().isEmpty() && inventory.get(5).getCount() == 3,
                         "the refill took " + player.getOffhandItem() + " left in the offhand and " + inventory.get(5) + " in the pack");
                 helper.assertTrue(!com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(stairs), "the filled ghost was kept");
+                int counted = com.voidreclaimer.replicator.Replicator.data(player).blocksPlaced();
+                helper.assertTrue(counted == 1, "one block put back counted as " + counted + " placed");
                 helper.assertTrue(Math.abs(energy - player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 1f) < 1e-3f, "a refill took no block's energy");
                 helper.assertTrue(player.getCooldowns().isOnCooldown(swarmItem), "a refill did not take the use: the Swarm is not cooling down");
 

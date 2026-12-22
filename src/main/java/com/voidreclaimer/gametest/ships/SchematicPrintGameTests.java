@@ -122,6 +122,8 @@ public final class SchematicPrintGameTests {
                     helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the blueprint in reach was not printed");
                     List<BlockPos> first = printed(space, anchor);
                     helper.assertTrue(first.size() == perUse, "one use printed " + first.size() + " cells, not " + perUse);
+                    int counted = com.voidreclaimer.replicator.Replicator.data(player).blocksPlaced();
+                    helper.assertTrue(counted == perUse, perUse + " blocks printed counted as " + counted + " placed");
                     helper.assertTrue(first.stream().allMatch(at -> at.getY() == anchor.getY()), "it did not start at the bottom: " + first);
                     helper.assertTrue(player.getOffhandItem().isEmpty(), "the offhand went first");
                     helper.assertTrue(count(player, Items.IRON_BLOCK) == 31 - perUse, "it paid " + (31 - count(player, Items.IRON_BLOCK)) + " for " + perUse);
