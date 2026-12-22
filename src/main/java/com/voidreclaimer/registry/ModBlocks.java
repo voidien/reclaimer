@@ -139,7 +139,7 @@ public final class ModBlocks {
     /** The RCS Thruster placed: a small Forge Energy jet for fine rotation. Its item is a material, {@code ModMaterials.RCS_THRUSTER}. */
     public static final DeferredBlock<com.voidreclaimer.ship.RcsThrusterBlock> RCS_THRUSTER = BLOCKS.registerBlock("rcs_thruster",
             com.voidreclaimer.ship.RcsThrusterBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
     /** The pilot's chair: sit to fly the ship it is built into. GeckoLib model. */
     public static final DeferredBlock<com.voidreclaimer.ship.HelmBlock> HELM = BLOCKS.registerBlock("helm",

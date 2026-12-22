@@ -288,8 +288,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.GYROSCOPE.get(), models().cubeBottomTop("reaction_wheel_gyroscope", modLoc("block/reaction_wheel_gyroscope_side"),
                 modLoc("block/reaction_wheel_gyroscope_end"), modLoc("block/reaction_wheel_gyroscope_end")));
         // The RCS Thruster's item keeps its flat icon (a material): only the placed block needs a model here.
-        directionalBlock(ModBlocks.RCS_THRUSTER.get(), models().cubeBottomTop("rcs_thruster", modLoc("block/rcs_thruster_side"),
-                modLoc("block/rcs_thruster_back"), modLoc("block/rcs_thruster_nozzle")));
+        directionalBlock(ModBlocks.RCS_THRUSTER.get(), models().getExistingFile(modLoc("block/rcs_thruster")));
         // The Helm is drawn by GeckoLib; the blockstate points at an empty model and the item at a flat icon.
         getVariantBuilder(ModBlocks.HELM.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(models().getBuilder("helm").texture("particle", modLoc("block/helm_particle"))).build());
