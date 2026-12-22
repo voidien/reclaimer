@@ -1,16 +1,14 @@
 {
   "variants": {
     "axis=x": {
-      "model": "void_reclaimer:block/solar_tracker_mk2",
-      "x": 90,
+      "model": "void_reclaimer:block/solar_tracker_mk2_whole",
       "y": 90
     },
     "axis=y": {
-      "model": "void_reclaimer:block/solar_tracker_mk2"
+      "model": "void_reclaimer:block/solar_tracker_mk2_upright_whole"
     },
     "axis=z": {
-      "model": "void_reclaimer:block/solar_tracker_mk2",
-      "x": 90
+      "model": "void_reclaimer:block/solar_tracker_mk2_whole"
     }
   }
 }

@@ -1755,7 +1755,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and a Deployer in it, mine a rock for andesite and iron, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
+                + "The drafts for a hull are complete: a helm, engines, room to stand inside. A thing that size does not drift; it goes where it is pointed.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -2010,6 +2010,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
         add("goggles.void_reclaimer.charging_pad.short", "Too little power to charge every drone in reach");
+        add("goggles.void_reclaimer.charging_pad.body", "Charging the body on it");
+        add("goggles.void_reclaimer.charging_pad.body_short", "No power to charge the body on it");
         add("goggles.void_reclaimer.charging_pad.drones_one", "Charging 1 drone within %2$s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
@@ -2048,7 +2050,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
         add("goggles.void_reclaimer.helm.no_pilot", "No pilot: sit in it to fly");
-        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel: build it into one");
+        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel yet: join the hull round it");
+        add("goggles.void_reclaimer.helm.next_step", "By a Station Anchor, or glue and a Physics Assembler");
+        add("goggles.void_reclaimer.helm.charging", "Charging its pilot");
+        add("goggles.void_reclaimer.helm.no_power", "No power to charge a pilot");
         add("goggles.void_reclaimer.helm.vessel", "Vessel: %s");
         add("goggles.void_reclaimer.helm.vessel_unnamed", "Vessel: unnamed");
         add("goggles.void_reclaimer.helm.docked", "Docked: %s");
@@ -2463,6 +2468,19 @@ public final class ModLangProvider extends LanguageProvider {
                 + "grinds ore to dust. Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is "
                 + "a Metallic or Silicate source without a trip to a cloud. The Fabricator makes iron from Metallic dust, and from iron and "
                 + "andesite the Create machines, the press first, that make what the Replicator can't.");
+        // first-vessel-words, 2026-12-22: each rule here is tested (FirstVesselPageTest, FirstVesselGameTests).
+        add("codex.void_reclaimer.first_vessel.title", "First vessel");
+        add("codex.void_reclaimer.first_vessel.text", "Blocks become a vessel in six steps.\n"
+                + "1. The hull. Each block has to touch the next by a face or an edge. A corner is not enough.\n"
+                + "2. A Helm in it, facing the way the nose will point.\n"
+                + "3. Thrusters. Each pushes away from its nozzle, so I set one for every way I want to go, and one against it to stop.\n"
+                + "4. A Reaction Wheel Gyroscope. It turns the vessel from wherever it sits.\n"
+                + "5. Power. The Ion Thruster, the RCS Thruster and the Gyroscope run on Forge Energy. A Solar Panel fills a Hull Battery it touches, "
+                + "and Wired Hull Plates carry the charge to all they touch.\n"
+                + "6. The joining. A Station Anchor set in the hull takes every block that touches: I sneak-use it once to see them, and again to join them. "
+                + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
+                + "blocks held by Super Glue, which is made with slime, or Honey Glue, which is made with honey.\n"
+                + "Then I sit at the Helm.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
@@ -2596,6 +2614,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.charging_pad.text_4", "It also charges a body: stand on it, or leave a parked body there");
         add("void_reclaimer.ponder.solar_tracker.header", "Turning Shafts by Sunlight");
         add("void_reclaimer.ponder.solar_tracker.text_1", "The Solar Tracker is the first rotation in space: with sunlight above it, it turns at 16 RPM");
         add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
@@ -2925,7 +2944,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
-        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. A frame that size can carry a body to match it: the Titan is drafted, and a core strong enough to drive it.");
+        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. There is power here to fold the distance between two places. The Jump Drive is drafted, and a core strong enough to stand beside it.");
         add("milestone.void_reclaimer.dyson_tier_4", "Complete Shell");
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
@@ -3163,6 +3182,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
+        add(ModItems.LIGHT_ION_DRIVE.get(), "Light Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.no_power", "Tractor Beam: no power.");
@@ -3536,7 +3556,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
-        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
+        add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it. Lit aboard, it keeps a vessel loaded.");
@@ -3571,7 +3591,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -3696,6 +3716,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small vessel, it tugs the vessel toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Frigate, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.light_ion_drive", "A small thruster with very little push and a high top speed, for a Mech or bigger. A body goes as fast as its best thruster, so one Light Ion Drive among stronger engines lifts them all. It needs a Mk III core or better.");
         add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
@@ -3777,7 +3798,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
-        blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces.");
+        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
