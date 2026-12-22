@@ -460,15 +460,18 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
         return original;
     }
 
-    /** The slot's stack into the storage, as far as it has room: what it was when it moved, or nothing when none did. */
+    /** The slot's stack into the storage, as far as it has a place for it: what it was when it moved, or nothing when none did. */
     private ItemStack putIntoStorage(Slot slot) {
         ItemStack original = slot.getItem().copy();
-        ItemStack left = StorageLinks.put(fabricator.getLevel(), pos, slot.getItem());
-        if (left.getCount() == original.getCount()) {
+        StorageLinks.put(fabricator.getLevel(), pos, slot.getItem(), left -> {
+            if (left.getCount() != original.getCount()) {
+                slot.setByPlayer(left.isEmpty() ? ItemStack.EMPTY : left);
+                slot.setChanged();
+            }
+        });
+        if (slot.getItem().getCount() == original.getCount()) {
             return ItemStack.EMPTY;
         }
-        slot.setByPlayer(left.isEmpty() ? ItemStack.EMPTY : left);
-        slot.setChanged();
         refreshView();
         return original;
     }

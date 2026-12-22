@@ -9,6 +9,7 @@ import com.voidreclaimer.compat.cc.StorageLabelPeripheral;
 import com.voidreclaimer.fabricator.StorageLabelBlockEntity;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.registry.ModBlocks;
 import dan200.computercraft.api.lua.LuaException;
 import java.util.Map;
@@ -60,6 +61,38 @@ public final class CCStorageLabelGameTests {
                 helper.fail("refused: " + e.getMessage());
             }
             label.clearContent();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer clears a label whose plain item can't be read, and it is blank then, and stays blank once another item was set and cleared. One
+     * that keeps a filter item it can't read is not cleared, before or after a plain item is set over it: it would not be blank.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aComputerClearsAGhostItCantReadAndNotAFilter(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_705_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            StorageLabelPeripheral lua = new StorageLabelPeripheral();
+            for (String kept : new String[] {"minecraft:iron_ingot", "create:filter"}) {
+                boolean ghost = kept.startsWith("minecraft");
+                for (boolean setFirst : new boolean[] {false, true}) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(pos, ModBlocks.STORAGE_LABEL.get().defaultBlockState(), 3);
+                    StorageLabelBlockEntity label = (StorageLabelBlockEntity) level.getBlockEntity(pos);
+                    var saved = label.saveWithoutMetadata(level.registryAccess());
+                    saved.put("Filter", KeptItemsGameTests.goneComponent(kept));
+                    label.loadWithComponents(saved, level.registryAccess());
+                    helper.assertTrue(label.filterUnread() && lua.getFilter(label) == null, kept + " with a gone mod's data on it was read: " + label.filter());
+                    boolean set = !setFirst || label.setPlain(new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));
+                    boolean cleared = lua.clearFilter(label);
+                    helper.assertTrue(set && cleared == ghost && label.isBlank() == ghost && label.filter().isEmpty() == (ghost || !setFirst),
+                            kept + (setFirst ? ", then gold" : "") + ": set " + set + ", cleared " + cleared + ", blank " + label.isBlank() + ", shows " + label.filter());
+                    label.clearContent();
+                }
+            }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
