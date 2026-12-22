@@ -8,6 +8,9 @@
 - `rd_looks.py` holds what real trials showed works for icons and machine blocks, the prompt check and the check of each take; its settings are in `docs/art/looks.json`. See "What the trials showed" below.
 - `style_guide.py` builds `docs/art/STYLE_GUIDE.md` and the palettes in `docs/art/palettes/` from `docs/art/style.json`.
 
+## The model kit
+`tools/art/models/` makes 3D models in code: a spec a model (`specs/{module,block,entity}/ID.js`), one command for the game's files, the checks and a still (`node tools/art/models/kit/check.js ID`). Node only, nothing to install, no paid service. How to write a spec: `tools/art/models/kit/HOWTO.md`. A model made this way is changed in its spec, never in the exported files: `node tools/art/models/test_models.js` compares the two.
+
 ## Style
 Every job follows the art style guide (`docs/art/STYLE_GUIDE.md`, defined in `docs/art/style.json`). Each row belongs to a category:
 

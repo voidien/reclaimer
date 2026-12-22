@@ -1,7 +1,7 @@
 # Builds docs/art/assets.csv and docs/art/ASSETS.md (tools/art/assets_header.md + generated tables) from one list.
 # Run from anywhere: python3 tools/art/asset_list.py
 # 'art drop 1' status comes from the files changed by the art-drop commit 0df8a88; update the lists below when assets change.
-import csv, os, struct, subprocess, sys
+import csv, os, re, struct, subprocess, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 A = 'src/main/resources/assets/void_reclaimer'
@@ -296,8 +296,6 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('vessel_sensor', 'block/vessel_sensor.png', 'dark violet-grey sensor block with an orange-red ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it.')
-block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
-      tile='no', notes='All six faces use this one texture now.')
 block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('hull_camera', 'block/hull_camera.png', 'small camera lens: a cyan glass lens in a dark steel ring, seen head on',
@@ -318,23 +316,17 @@ block('station_anchor_top', 'block/station_anchor_top.png', 'top of the small br
       notes='Placeholder: the Station Core top with its colours swapped toward brass.')
 block('station_anchor_bottom', 'block/station_anchor_bottom.png', 'bottom of the small brass station core', tile='no',
       notes='Placeholder: the Station Core bottom with its colours swapped toward brass.')
-block('reaction_wheel_gyroscope_side', 'block/reaction_wheel_gyroscope_side.png', 'andesite casing with a brass band round its middle', tile='no')
-block('reaction_wheel_gyroscope_end', 'block/reaction_wheel_gyroscope_end.png', 'andesite casing with a brass wheel and a cyan hub', tile='no')
 block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
 block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass rivets at the corners')
 block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')
 block('bio_engine_back', 'block/bio_engine_back.png', 'brass plate with a shaft hole in the middle', tile='no')
 block('bio_engine_nozzle', 'block/bio_engine_nozzle.png', 'dark nozzle with a green glow in its throat', tile='no')
-block('relay', 'block/relay.png', 'dark andesite casing with a small unlit signal dish in the center', tile='no')
-block('relay_lit', 'block/relay_lit.png', 'the same andesite casing with the signal dish glowing cyan', tile='no')
 block('charging_pad_top', 'block/charging_pad_top.png', 'dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets', tile='no')
 block('charging_pad_side', 'block/charging_pad_side.png', 'dark metal casing, the lower half of the block, with a thin glowing cyan band', tile='no')
 block('heater_side', 'block/heater_side.png', 'steel heater casing with a dark slotted grille and corner rivets, cold', tile='no')
 block('heater_side_heated', 'block/heater_side_heated.png', 'the same steel heater casing, its grille glowing orange', tile='no')
 block('heater_side_superheated', 'block/heater_side_superheated.png', 'the same steel heater casing, its grille glowing bright cyan', tile='no')
 block('heater_top', 'block/heater_top.png', 'dark steel plate seen from above with a checkered vent grate in the middle', tile='no')
-block('fabricator_side', 'block/fabricator_side.png', 'steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets', tile='no')
-block('fabricator_top', 'block/fabricator_top.png', 'steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle', tile='no')
 block('blueprint_printer_side', 'block/blueprint_printer_side.png', 'steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets', tile='no')
 block('blueprint_printer_top', 'block/blueprint_printer_top.png', 'blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines', tile='no')
 block('dust_tank', 'block/dust_tank.png', 'riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it', tile='no')
@@ -407,9 +399,6 @@ block('relic_core', 'block/relic_core.png', 'dark housing with a faintly glowing
 block('monolith_stone', 'block/monolith_stone.png', 'smooth black stone with a faint vertical grain, plain, the body of a tall monolith')
 block('data_monolith', 'block/data_monolith.png', 'smooth black glassy stone with faint carved lines of data running up it', tile='no')
 block('data_monolith_lit', 'block/data_monolith_lit.png', 'the same black stone with its carved lines glowing soft violet', tile='no')
-block('electrolyzer_side', 'block/electrolyzer_side.png', 'machine side: copper tank with glass window showing bubbling water',
-      tile='no', model='Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends (Create draws the turning shaft).')
-block('electrolyzer_end', 'block/electrolyzer_end.png', 'machine end face: andesite casing with a shaft hole in the middle', tile='no')
 block('spinner_side', 'block/spinner_side.png', 'machine side: brass casing with a spinning spool of black thread visible',
       tile='no', model='Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib).')
 block('spinner_end', 'block/spinner_end.png', 'machine end face: brass casing with a shaft hole in the middle', tile='no')
@@ -431,31 +420,11 @@ for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'v
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
-    ('chemical_thruster_side', 'steel thruster casing with copper fuel lines'),
-    ('chemical_thruster_back', 'steel back plate with a fuel pipe inlet and four bolts'),
-    ('chemical_thruster_nozzle', 'dark round thruster bell seen end on, an orange glow in its throat'),
-    ('ion_thruster_side', 'slim andesite thruster casing with a violet coil band'),
-    ('ion_thruster_back', 'andesite back plate with a cable socket'),
-    ('ion_thruster_nozzle', 'narrow ion nozzle seen end on with a violet glow'),
-    ('rcs_thruster_side', 'small grey steel casing crossed by two brass braces, a brass rivet in the middle'),
-    ('rcs_thruster_back', 'small grey steel back plate crossed by two brass braces'),
-    ('rcs_thruster_nozzle', 'small dark square jet nozzle seen end on, set in a grey steel plate with brass corners'),
-    ('cloud_siphon_side', 'brass casing with a small dust gauge window'),
-    ('cloud_siphon_end', 'wide intake grille with a faint cyan glow behind it'),
-    ('docking_clamp_face', 'docking clamp face: square steel collar with four yellow and black clamp jaws'),
-    ('docking_clamp_side', 'steel casing with a yellow and black hazard band'),
-    ('docking_clamp_back', 'plain steel back plate with four bolts'),
     ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted)'),
     ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted)'),
     ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
     ('asteroid_tug_side', 'rust-tinted steel casing with a hazard band'),
     ('asteroid_tug_back', 'rust-tinted steel back plate with four bolts'),
-    ('mag_clamp_face', 'mag clamp face: steel rim round a flat blue-grey electromagnet pad with copper coil ends'),
-    ('mag_clamp_side', 'steel casing with a copper coil band'),
-    ('mag_clamp_back', 'steel back plate with a cable socket and four bolts'),
-    ('holo_projector_top', 'dark plate with a round cyan glowing lens array'),
-    ('holo_projector_side', 'dark steel casing with a thin cyan strip'),
-    ('holo_projector_bottom', 'plain dark steel base plate'),
     ('kinetic_drive_base_side', 'andesite casing with a brass gear housing'),
     ('kinetic_drive_base_end', 'andesite casing with a shaft hole in the middle'),
     ('launch_controller_front', 'control panel with a small screen and a red launch button'),
@@ -463,31 +432,31 @@ faces = [
     ('launch_controller_top', 'steel top plate with vents'),
     ('magnetic_barrel_nozzle', 'end of a magnetic launch barrel: copper rings around a dark bore'),
     ('payload_chamber', 'steel chamber casing with a hatch and copper coil bands'),
-    ('quantum_receiver_side', 'brass mount casing with cable ribs'),
-    ('quantum_receiver_end', 'receiver mount face with a cyan energy focus'),
-    ('solar_tracker_side', 'brass mount casing under a solar panel, gold-lit seams'),
-    ('solar_tracker_end', 'top of a solar tracker: dark blue photovoltaic cells in a brass frame'),
-    ('solar_tracker_mk2_side', 'brighter brass casing under a wide gold-edged solar sail'),
     ('solar_panel_top', 'flat solar panel face: dark blue cells in a grey grid with a light frame'),
     ('solar_panel_side', 'thin grey metal panel frame, half a block high'),
     ('solar_panel_bottom', 'underside of a solar panel: plain grey plate'),
     ('swarm_dish_top', 'top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light'),
     ('swarm_dish_side', 'thin steel dish mount, half a block high, with a faint gold seam'),
     ('swarm_dish_bottom', 'underside of a swarm dish: plain steel plate with a ring of bolts'),
-    ('greenhouse_top', 'top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it'),
-    ('greenhouse_side', 'side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil'),
-    ('greenhouse_bottom', 'underside of a greenhouse: plain grey steel plate with a round blue water inlet'),
-    ('steam_turbine_side', 'copper boiler casing with rivets and a small pressure gauge'),
-    ('steam_turbine_end', 'turbine face: a copper vent ring round the shaft, a faint orange glow'),
-    ('solar_tracker_mk2_end', 'top of a stronger solar tracker: a gold-framed high-output sail of fine cells'),
     ('station_core_side', 'steel station core casing with a glowing cyan band and corner rivets'),
     ('station_core_top', 'top of the station core: a round cyan-lit hub'),
     ('station_core_bottom', 'bottom of the station core: plain steel with a ring of bolts'),
 ]
 for k, d in faces:
-    block(k, 'block/%s.png' % k, d, tile='no',
-          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
-          'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
+    block(k, 'block/%s.png' % k, d, tile='no')
+# Blocks of the model kit: one sheet a model and one plain square for its break dust, both painted by the block's spec.
+for spec in sorted(os.listdir('tools/art/models/specs/block')):
+    k = spec[:-3]
+    if k[0] == '_' or k == 'example':
+        continue
+    about = re.search(r'about: "([^"]*)"', open('tools/art/models/specs/block/' + spec).read())
+    about = about.group(1) if about else 'painted by the model kit with its model'  # a spec shared by two ways up says it in its _ file
+    about, _, moves = about.partition('. ')  # what it looks like, which is a prompt's 250 characters at most; then how its parts move
+    for name, d in ((k, about), (k + '_particle', 'the metal of the break dust of ' + k)):
+        rel = 'block/%s.png' % name
+        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.' + (' ' + moves if moves and name == k else ''),
+            model=A + '/models/block/%s.json' % k)
+        rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
       notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
 for n, d in [(1, 'one short thin dark crack'), (2, 'a branching dark crack across the face'),
@@ -563,6 +532,9 @@ G = 'Body models (GeckoLib)'
 RIG_NOTE = ('RD 3D style rd_lowpoly__blocky -> export .bbmodel -> in Blockbench convert to a GeckoLib model and export '
             '.geo.json. Keep the bone names and pivots listed here (they are the socket contract with the chassis JSON), '
             'keep the texture size, then repaint or regenerate the _accent mask.')
+def in_kit(kind, name):
+    # its source is a spec of the model kit (tools/art/models): change the spec, not the files
+    return os.path.exists('tools/art/models/specs/%s/%s.js' % (kind, name))
 def geo_bones(path):
     import json
     g = json.load(open(path))['minecraft:geometry'][0]
@@ -589,8 +561,9 @@ for sub in ['body', 'first_person', 'section', 'module']:
             prompt = desc.get(name, name) + '; single body part, boxy Minecraft-style model'
             note = RIG_NOTE
         rows.append(dict(group=G, asset=name + ' (' + sub.replace('_', ' ') + ')', file='', size='%sx%s tex' % (tex, tex),
-                         tileable='no', method='RD 3D blocky', phase='now',
-                         status='RD art (promoted)' if 'entity/body/%s.png' % name in promoted else 'art drop 1 (redo optional)',
+                         tileable='no', method='model kit' if in_kit('module', name) else 'RD 3D blocky', phase='now',
+                         status='made in code (model kit)' if in_kit('module', name)
+                         else 'RD art (promoted)' if 'entity/body/%s.png' % name in promoted else 'art drop 1 (redo optional)',
                          model=path, prompt=prompt,
                          notes=note + ' Bones: ' + ', '.join(bones)))
 anims = {}
@@ -614,6 +587,10 @@ for f in sorted(os.listdir(T + 'entity/body')):
     rel = 'entity/body/' + f
     name = f[:-4]
     accent = name.endswith('_accent')
+    if in_kit('module', name[:-7] if accent else name):
+        add(G, name, rel, size_of(rel), 'no', 'model kit', 'painted by the model kit with its model', 'Change the spec in tools/art/models/specs/module, not the picture.')
+        rows[-1]['status'] = 'made in code (model kit)'
+        continue
     add(G, name, rel, size_of(rel), 'no', 'Blockbench (paint mask)' if accent else 'comes with the RD 3D model',
         ('accent mask: white where the player\'s accent color shows, transparent elsewhere' if accent else
          'the texture atlas exported with the RD 3D model of this part'),
@@ -640,16 +617,20 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the helper drone draws it at half size; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
+    'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
+    'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
+    'entity/helper_drone': ('the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank', 'In use (the Helper Drone).'),
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
     'entity/starship': ('Test Starship: a placeholder for checking RD models in game',
                         'Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship").'),
-    'entity/spire_tower': ('tall terraforming spire: heavy base, ribbed column, glowing green emitter top',
-                           'Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall.'),
-    'block/helm': ('ship helm console: brass control panel with levers and a small cyan screen',
-                   'Programmer placeholder: the Helm block, which turns to face the pilot.'),
+    'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
+                           'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
+    'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",
+                   'In use (the Helm block, which turns to face the pilot).'),
 }
 for key, (prompt, note) in whole_models.items():
     sub, name = key.split('/')
@@ -660,6 +641,11 @@ for key, (prompt, note) in whole_models.items():
     anim = A + '/animations/%s.animation.json' % key
     names = [n.split('.')[-1] for n in json.load(open(anim))['animations']] if os.path.exists(anim) else []
     rel = '%s/%s.png' % (sub, name)
+    if in_kit('entity', name):
+        add(G, '%s (%s)' % (name, sub), rel, '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit', prompt,
+            note + ' Change the spec in tools/art/models/specs/entity, not the files. Animations: %s.' % (', '.join(names) or 'none'))
+        rows[-1].update(status='made in code (model kit)', model=path)
+        continue
     rows.append(dict(group=G, asset='%s (%s)' % (name, sub), file=full(rel),
                      size='%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), tileable='no',
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,
@@ -697,9 +683,6 @@ fut = [
      'tall black monolith with faint cyan circuit lines and an output drawer', 'Design not settled in the doc yet.'),
     ('14', 'restoration_hud', 'GUI', 'gui/restoration.png', 'RD image',
      'pixel art planet restoration progress panel, green and blue', '256x256 GUI sprite.'),
-    ('later', 'helper_drone', 'animated entity', 'entity/helper_drone.png', 'RD 3D blocky + animate (GeckoLib)',
-     'small cargo drone with a claw and rotors, Create style',
-     'Drawn now with the Mining Probe model at half size; its own model is optional. Animations: fly, pick up, drop off.'),
 ]
 for phase, asset, kind, rel, method, prompt, notes in fut:
     rows.append(dict(group=G, asset=asset, file=T + rel, size='16x16' if kind.startswith('block') else '-',
@@ -710,7 +693,7 @@ for phase, asset, kind, rel, method, prompt, notes in fut:
 os.makedirs('docs/art', exist_ok=True)
 cols = ['group', 'asset', 'status', 'phase', 'method', 'size', 'tileable', 'file', 'model', 'prompt', 'notes']
 with open('docs/art/assets.csv', 'w', newline='') as f:
-    w = csv.DictWriter(f, fieldnames=cols)
+    w = csv.DictWriter(f, fieldnames=cols, lineterminator='\n')
     w.writeheader()
     for r in rows:
         w.writerow({c: r.get(c, '') for c in cols})
@@ -727,9 +710,9 @@ for g in order:
     rs = [r for r in rows if r['group'] == g]
     out.append('### %s (%d)\n' % (g, len(rs)))
     if g == 'Body skins (GeckoLib)':
-        out.append('All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base '
+        out.append('The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base '
                    'texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent '
-                   'color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.\n')
+                   'color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.\n')
         continue
     if g == 'Future phases':
         out.append('| Phase | Asset | What | Method | Prompt idea | Notes |\n|---|---|---|---|---|---|')
@@ -756,12 +739,12 @@ for g in order:
     out.append('')
 header = open('tools/art/assets_header.md').read()
 counts = ['## Counts (generated)', '',
-          '| Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |', '|---|---|---|---|---|---|---|']
+          '| Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |', '|---|---|---|---|---|---|---|---|']
 for g in order:
     rs = [r['status'] for r in rows if r['group'] == g]
-    counts.append('| %s | %d | %d | %d | %d | %d | %d |' % (
+    counts.append('| %s | %d | %d | %d | %d | %d | %d | %d |' % (
         g, len(rs), rs.count('placeholder'), sum('missing' in st for st in rs), sum(st.startswith('art drop') for st in rs),
-        rs.count('RD art (promoted)'), rs.count('owner art')))
+        rs.count('RD art (promoted)'), rs.count('owner art'), rs.count('made in code (model kit)')))
 open('docs/art/ASSETS.md', 'w').write(header + '\n' + '\n'.join(counts) + '\n\n' + '\n'.join(out) + '\n')
 from collections import Counter
 print(len(rows), Counter(r['status'] for r in rows))
