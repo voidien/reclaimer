@@ -1,0 +1,16 @@
+{
+  "parent": "void_reclaimer:block/solar_tracker_mk2_upright",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/solar_tracker_mk2_upright"
+    },
+    "yoke": {
+      "parent": "void_reclaimer:block/solar_tracker_mk2_upright_yoke"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "yoke"
+  ],
+  "loader": "neoforge:composite"
+}
