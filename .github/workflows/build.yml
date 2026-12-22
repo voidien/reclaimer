@@ -219,6 +219,8 @@ jobs:
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
           - aDockAndAnUndockOutliveACrash
+          - aClimbOutlivesACrash
+          - aClimbCutOffBeforeItsSaveNeverHappened
           - anEscapeOutlivesACrash
           - aMechAndItsColossiOutliveACrash
           - aSalvagedWreckIsNotDoubledByACrash
