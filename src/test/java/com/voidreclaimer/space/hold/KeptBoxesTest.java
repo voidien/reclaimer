@@ -10,7 +10,7 @@ import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.HitBox;
 import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.body.BodyBoxes.Box;
-import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.TestBigBodies;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +28,7 @@ class KeptBoxesTest {
     private static final Vec3 FEET = new Vec3(20_481_032.5, 1.0, 20_487_176.5);
 
     private static Chassis chassis() {
-        return new Chassis(BuiltinBodies.SHIP_SIZE, "hull", List.of(
+        return new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "hull", List.of(
                 socket("hull", new HitBox(new Vec3(0, 0.5, 0), new Vec3(2, 1, 2))),
                 socket("nose", new HitBox(new Vec3(0, 0.5, 4), new Vec3(2, 1, 2))),
                 socket("wing", new HitBox(new Vec3(3, 0.5, 1), new Vec3(2, 0.5, 3)), new HitBox(new Vec3(-3, 0.5, 1), new Vec3(2, 0.5, 3)))));

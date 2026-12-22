@@ -6,6 +6,7 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.api.event.ShellLinkEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.network.PlayerCache;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Aboard;
@@ -14,6 +15,7 @@ import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.ship.motion.ShipKinematics;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.space.hold.SavedHold;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -62,6 +64,13 @@ public final class BodyUplink {
     public static final double PARKED_SPEED = ShipKinematics.HELD_SPEED;
     /** By player. Lives on the server thread. */
     private static final Map<UUID, BodyHost> MIRRORS = new HashMap<>();
+    /**
+     * The bodies woken where they were left on a ship that was not loaded yet, until it is ({@link #standOnceLoaded}): the link each woke
+     * from and the server's tick then. Never saved: a player who logs out meanwhile stays as they woke.
+     */
+    private static final PlayerCache<Woken> WOKEN = PlayerCache.create("woken on an unloaded ship");
+
+    private record Woken(LinkState.Link link, LinkState.Aboard aboard, int tick) {}
 
     private BodyUplink() {}
 
@@ -264,7 +273,7 @@ public final class BodyUplink {
      * stands on clear of, level or not, it only takes the ship's speed at its spot, and the hold rule takes it a tick later, at rest in the
      * frame (known issue {@code held-server-moved-wake}: left at rest in the world, a moving deck's rule took it in at the deck's speed
      * backwards and it slid off). Only where it woke on its spot, as the ride keeps it ({@link #ON_SPOT}), and
-     * carried the last step's travel of a ship that moves; a ship that isn't here, or a spot within a black hole's pull (the link waits
+     * carried the last step's travel of a ship that moves; a ship that isn't loaded yet is waited for ({@link #standOnceLoaded}); a spot within a black hole's pull (the link waits
      * outside it), leaves the body as it woke. Called last in the wake, after the player is saved and the link's end is told: an addon's
      * hold listener can stop only this.
      */
@@ -273,11 +282,57 @@ public final class BodyUplink {
         if (aboard == null || link.seat().filter(player.getUUID()::equals).isEmpty() || !player.level().dimension().equals(link.from().dimension())) {
             return;
         }
-        ServerLevel level = player.serverLevel();
-        SubLevel ship = Holds.ship(level, aboard.ship());
+        SubLevel ship = Holds.ship(player.level(), aboard.ship());
         if (ship == null) {
+            // After a far link the body's chunks, and the ship in them, come in only now that the player is back.
+            WOKEN.put(player.getUUID(), new Woken(link, aboard, player.server.getTickCount()));
             return;
         }
+        stand(player, link, aboard, ship);
+    }
+
+    /**
+     * One tick of a body woken before its ship was loaded ({@link #standAboard}): it is stood on the ship in the tick the ship is there, as
+     * the wake would have stood it, and is left as it woke when that will not come ({@link #afterWake}).
+     */
+    private static void standOnceLoaded(ServerPlayer player) {
+        Woken woken = WOKEN.get(player.getUUID());
+        if (woken == null) {
+            return;
+        }
+        LinkState.Place from = woken.link().from();
+        UUID id = woken.aboard().ship();
+        SubLevel ship = Holds.ship(player.level(), id);
+        boolean elsewhere = !player.isAlive() || Links.state(player).linked() || !player.level().dimension().equals(from.dimension());
+        boolean taken = Holds.isHeld(player) || player.isPassenger() || com.voidreclaimer.api.CarriedEntities.isCarried(player);
+        SavedHold.Step step = afterWake(Holds.gone(player.level(), id), ship != null, elsewhere || taken, player.position(), from.position(),
+                player.server.getTickCount() - woken.tick());
+        if (step == SavedHold.Step.WAIT) {
+            return;
+        }
+        WOKEN.remove(player.getUUID());
+        if (step == SavedHold.Step.RESUME) {
+            try {
+                stand(player, woken.link(), woken.aboard(), ship);
+            } catch (RuntimeException e) {
+                VoidReclaimer.LOGGER.error("A hold listener threw as {} was stood on the ship {} it woke on", player.getUUID(), id, e);
+            }
+        }
+    }
+
+    /**
+     * What a body woken before its ship was loaded does this tick, as a held body whose ship unloaded waits ({@link SavedHold#step}, and
+     * its {@link SavedHold#WAIT_UNLOADED} ticks): {@code RESUME} stands it on the ship. It gives up once it is no longer the body that woke
+     * there: {@code elsewhere} (dead, linked again, in another dimension, or held, seated or carried by something), or more than
+     * {@link #ON_SPOT} from where its link was ({@code from}), where the wake leaves a body alone too. Pure.
+     */
+    static SavedHold.Step afterWake(boolean gone, boolean loaded, boolean elsewhere, Vec3 body, Vec3 from, int waited) {
+        return SavedHold.step(gone, loaded, elsewhere || body.distanceToSqr(from) > ON_SPOT * ON_SPOT, waited);
+    }
+
+    /** The rest of {@link #standAboard}, once {@code ship} is there. */
+    private static void stand(ServerPlayer player, LinkState.Link link, LinkState.Aboard aboard, SubLevel ship) {
+        ServerLevel level = player.serverLevel();
         Vec3 at = ship.logicalPose().transformPosition(aboard.local());
         double trail = trail(level, aboard.ship(), at);
         Vec3 from = link.from().position();
@@ -362,6 +417,7 @@ public final class BodyUplink {
     static void onRide(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             ride(player);
+            standOnceLoaded(player);
         }
     }
 

@@ -23,6 +23,5 @@ The exhibits of this wing ([README](README.md)). `ExhibitsListedTest` fails if a
 | 22 | `relic_transport` | 1 | The `transport` wreck from a fixed seed, by `Relics.build` and `Relics.write`: its lockers with their loot tables, its prize, its core | Relic Scanner, Wreck Finder, Salvage Tool, Cutting Torch |
 | 23 | `dyson` | 2 | The launch complex as the `launch` scene builds it, but idle: Launch Controller, Scaffold ring, assembled pad, creative motor at 0 RPM | 16 satellite payloads, 16 truss modules |
 | 25 | `weather` | 1 | A screen for each kind of weather in this world: where and when it comes, what shelters you, what it does, its id for `weather start` | Storm Scanner, Deflector |
-| 26 | `test_starship` | 1 | The test starship, drifting round its spot | a Test Starship |
 
 Wrecks are written a chunk a tick, as the world writes them, from a seed fixed for each design, so a rebuild is the same wreck. Each design of today has its slot; a design a datapack adds has none. Wreck sizes in `RelicExhibit.DESIGNS` are what each seed builds, and the exhibit's check fails if a wreck outgrows its room or its label's locker count.

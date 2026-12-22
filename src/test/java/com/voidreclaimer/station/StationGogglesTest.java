@@ -55,6 +55,18 @@ class StationGogglesTest {
     }
 
     @Test
+    void aHeartSaysHowManyStacksItKeepsForAMissingModOnlyWhenItKeepsSome() {
+        StationGoggles.State keeps = new StationGoggles.State("", true, true, 4, 2_000, 1.0, 8.0, 3);
+        List<Component> lines = new ArrayList<>();
+        keeps.lines(lines);
+        assertEquals(List.of("assembled", "goggles.void_reclaimer.fabricator.unread"), keys(keeps));
+        assertEquals(3, ((TranslatableContents) lines.get(1).getContents()).getArgs()[0]);
+        assertEquals(List.of("assembled"), keys(new StationGoggles.State("", true, true, 4, 2_000, 1.0, 8.0, 0)));
+        assertEquals(keeps, StationGoggles.State.read(keeps.save()));
+        assertEquals(0, StationGoggles.State.read(new net.minecraft.nbt.CompoundTag()).unread(), "a tag without it keeps none");
+    }
+
+    @Test
     void whatTheClientIsToldReadsBackTheSame() {
         StationGoggles.State state = new StationGoggles.State("Waystone 2", true, 4, 2_000, 1.5, 8.0);
         assertEquals(state, StationGoggles.State.read(state.save()));

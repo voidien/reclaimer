@@ -43,6 +43,18 @@ class SizeClassWalkTest {
     }
 
     @Test
+    void aSizeTurnsWithItsWeightWhenItSaysSoAndByItsRankWhenItDoesNot() {
+        assertFalse(parse("{\"scale\": 1.0, \"rank\": 1}").heavy());
+        assertTrue(parse("{\"scale\": 1.0, \"rank\": 2}").heavy());
+        SizeClass light = parse("{\"scale\": 1.0, \"rank\": 2, \"turns_with_weight\": false}");
+        assertFalse(light.heavy());
+        assertTrue(parse("{\"scale\": 1.0, \"rank\": 0, \"turns_with_weight\": true}").heavy());
+        assertEquals(light, parse(SizeClass.CODEC.encodeStart(JsonOps.INSTANCE, light).getOrThrow().toString()));
+        assertFalse(light.inOrbit().parking().walking(1.0, 1.0).tractorPulling(5.0).heavy(), "a later choice of something else forgot it");
+        assertFalse(SizeClass.CODEC.encodeStart(JsonOps.INSTANCE, new SizeClass(1.0, 2)).getOrThrow().getAsJsonObject().has("turns_with_weight"));
+    }
+
+    @Test
     void aStepOrPaceOutOfRangeIsAnError() {
         assertTrue(SizeClass.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"scale\": 1.0, \"rank\": 0, \"step_height\": 11.0}")).isError());
         assertTrue(SizeClass.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"scale\": 1.0, \"rank\": 0, \"walk_pace\": 0.0}")).isError());

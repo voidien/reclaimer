@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HUD_LINK_MK2.get());
                 output.accept(ModItems.THRUSTER_MK1.get());
                 output.accept(ModItems.ION_DRIVE.get());
+                output.accept(ModItems.LIGHT_ION_DRIVE.get());
                 output.accept(ModItems.RCS_JETS.get());
                 output.accept(ModItems.THRUSTER_MK2.get());
                 output.accept(ModItems.STORAGE_MK1.get());
@@ -220,7 +221,9 @@ public final class ModCreativeTabs {
                 for (var fluid : ModFluids.ALL) {
                     output.accept(fluid.bucket().get());
                 }
-                output.accept(ModItems.TEST_STARSHIP.get());
+                // A bucket of every kind of dust there is, a pack's too.
+                parameters.holders().lookup(com.voidreclaimer.api.VoidReclaimerRegistries.DUST_KIND).ifPresent(kinds ->
+                        kinds.listElementIds().forEach(kind -> output.accept(com.voidreclaimer.dust.DustBucketItem.of(kind.location()))));
             })
             .build());
 

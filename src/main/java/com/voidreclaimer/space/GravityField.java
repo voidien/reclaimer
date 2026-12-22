@@ -135,6 +135,11 @@ public final class GravityField {
         return length > NORMAL ? sum.scale(NORMAL / length) : sum;
     }
 
+    /** Whether a pull is any pull at all, whichever way it goes. */
+    public static boolean pulls(Vec3 pull) {
+        return pull.lengthSqr() > 1.0E-18;
+    }
+
     /**
      * Whether a pull is near enough to world-down that bodies and mobs can stand and walk under it, as on a planet: within
      * {@code maxDegrees} of straight down. Standing is always world-upright on Sable, so any other pull holds them to a surface instead.

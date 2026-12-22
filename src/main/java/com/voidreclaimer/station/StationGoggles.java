@@ -2,6 +2,7 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.registry.KeepsUnread;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -13,7 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * What the goggles say of a station's heart (a Station Core or Station Anchor): the station's name, whether it is assembled and how
- * big it is against the heart's limit, and how much faster the Replicator works near it. A heart holds one of these. On the server
+ * big it is against the heart's limit, how much faster the Replicator works near it, and how many stacks it keeps for a missing mod. A heart holds one of these. On the server
  * the lines are worked out as things are; a client only hears them, in the heart's update tag, sent when they change.
  */
 public final class StationGoggles {
@@ -25,14 +26,19 @@ public final class StationGoggles {
     /**
      * What the goggles show. {@code assembled}: the heart is built into a vessel; {@code itsStation}: that vessel is a station
      * ({@link StationAssembly#isStation}), which an Anchor set on the hull of a Helm's vessel is not. {@code blocks} is the vessel's
-     * count, 0 while the heart sits in the world.
+     * count, 0 while the heart sits in the world. {@code unread}: the stacks it keeps that it can't read ({@link KeepsUnread#count}).
      */
-    record State(String name, boolean assembled, boolean itsStation, int blocks, int max, double speed, double range) {
+    record State(String name, boolean assembled, boolean itsStation, int blocks, int max, double speed, double range, int unread) {
         static final State NONE = new State("", false, 0, 0, 1.0, 0.0);
 
         /** A heart that is aboard a vessel is aboard its station, unless said otherwise. */
         State(String name, boolean assembled, int blocks, int max, double speed, double range) {
             this(name, assembled, assembled, blocks, max, speed, range);
+        }
+
+        /** A heart that keeps nothing unread. */
+        State(String name, boolean assembled, boolean itsStation, int blocks, int max, double speed, double range) {
+            this(name, assembled, itsStation, blocks, max, speed, range, 0);
         }
 
         CompoundTag save() {
@@ -44,13 +50,15 @@ public final class StationGoggles {
             tag.putInt("max", max);
             tag.putDouble("speed", speed);
             tag.putDouble("range", range);
+            tag.putInt("unread", unread);
             return tag;
         }
 
         static State read(CompoundTag tag) {
             boolean assembled = tag.getBoolean("assembled");
             return new State(tag.getString("name"), assembled, tag.contains("its_station") ? tag.getBoolean("its_station") : assembled,
-                    tag.getInt("blocks"), tag.getInt("max"), tag.contains("speed") ? tag.getDouble("speed") : 1.0, tag.getDouble("range"));
+                    tag.getInt("blocks"), tag.getInt("max"), tag.contains("speed") ? tag.getDouble("speed") : 1.0, tag.getDouble("range"),
+                    tag.getInt("unread"));
         }
 
         void lines(List<Component> lines) {
@@ -69,6 +77,10 @@ public final class StationGoggles {
             }
             if (speed > 1.0) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.replicator", times(speed), times(range));
+            }
+            if (unread > 0) {
+                // In the Fabricator's words: so a player sees why items seem gone from its chest.
+                MachineGoggles.say(lines, ChatFormatting.YELLOW, "fabricator.unread", unread);
             }
         }
     }
@@ -114,7 +126,7 @@ public final class StationGoggles {
         ServerSubLevel ship = heart.ship();
         int blocks = blocks(heart);
         return new State(heart.stationName(), ship != null, ship != null && StationAssembly.isStation(ship), blocks, heart.maxBlocks(),
-                heart.replicatorSpeed(), Config.STATION_RANGE.get());
+                heart.replicatorSpeed(), Config.STATION_RANGE.get(), KeepsUnread.count(heart));
     }
 
     /** Once a second on the server: tells the client when what the goggles say has changed. */

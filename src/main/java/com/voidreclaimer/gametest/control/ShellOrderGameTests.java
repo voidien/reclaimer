@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -74,7 +75,7 @@ public final class ShellOrderGameTests {
             // The owner is held at the far end, and the shell's own chunks are all that keep it going in between.
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 900.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
-            BodyHost shell = BodyHost.spawn(space, Vec3.atCenterOf(origin), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), player.getUUID());
+            BodyHost shell = BodyHost.spawn(space, Vec3.atCenterOf(origin), HostRole.SHELL, TestBodies.of(helper, TestBodies.SKIFF), player.getUUID());
             ShellOrders.give(player, shell.getUUID(), ShellOrder.FOLLOW);
             helper.startSequence()
                     .thenWaitUntil(() -> {
@@ -101,7 +102,7 @@ public final class ShellOrderGameTests {
             ServerLevel space = player.serverLevel();
             // The world outlives a failed run, and a shell left here would stop this one.
             space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(origin).inflate(128.0)).forEach(BodyHost::discard);
-            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 96.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), player.getUUID());
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 96.0), HostRole.SHELL, TestBodies.of(helper, TestBodies.FREIGHTER), player.getUUID());
             for (int x = -12; x <= 12; x++) {
                 for (int y = -12; y <= 12; y++) {
                     space.setBlock(origin.offset(x, y, 30), Blocks.STONE.defaultBlockState(), 3);
