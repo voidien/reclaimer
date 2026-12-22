@@ -9,12 +9,14 @@ import com.voidreclaimer.discovery.DiscoveryClock;
 import com.voidreclaimer.discovery.DiscoveryTicker;
 import com.voidreclaimer.discovery.RogueWreckDiscovery;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.relic.RelicScanner;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -79,6 +81,13 @@ public final class RogueWreckGameTests {
                                         && mark.signal().equals(RelicSignal.DISTRESS) && Vec3.atCenterOf(mark.at()).distanceTo(DriftingRocks.where(ship)) < 2),
                                 "the scanner does not mark the rogue wreck at " + DriftingRocks.where(ship) + ": " + marks);
                         first[0] = DriftingRocks.where(ship);
+                        List<String> listed = TestCommands.run(space.getServer().createCommandSourceStack().withLevel(space)
+                                .withPermission(Commands.LEVEL_GAMEMASTERS), "void_reclaimer debug discovery list");
+                        Vec3 at = first[0];
+                        String place = String.format(Locale.ROOT, "now at %.0f %.0f %.0f", at.x, at.y, at.z);
+                        String planned = String.format(Locale.ROOT, "now at %.0f %.0f %.0f", now.spot().x, now.spot().y, now.spot().z);
+                        helper.assertTrue(!place.equals(planned) && listed.stream().anyMatch(line -> line.startsWith("under way: " + ROGUE)
+                                && line.endsWith(", " + place)), "debug discovery list does not end with \"" + place + "\", planned at " + now.spot() + ": " + listed);
                     })
                     .thenIdle(40)
                     .thenExecute(() -> {
