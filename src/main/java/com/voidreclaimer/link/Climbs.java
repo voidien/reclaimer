@@ -11,6 +11,7 @@ import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.motion.ShipHistory;
+import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -146,7 +148,7 @@ public final class Climbs {
         ServerLevel level = player.serverLevel();
         LinkState.Place stood = Links.place(player);
         BodyHeading heading = BodyTurning.of(player);
-        LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), stood.position(), heading.yaw(), heading.pitch()));
+        LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), standsAt(player), heading.yaw(), heading.pitch()));
         Links.HeldOn leftOn = leftOn(player);
         Links.HeldOn enteredOn = Links.HeldOn.of(shell);
 
@@ -196,6 +198,16 @@ public final class Climbs {
         Links.saveNow(player.server);
         Links.tell(new BodySwapEvent.Swapped(player, entered, left));
         return Links.Result.CLIMBED;
+    }
+
+    /**
+     * Where {@code player}'s body stands in the world: for one a ship holds, its feet there by the ship's pose now. Its own place is put
+     * right once a tick, after the ships move, so in between it can be a tick of the deck's travel behind, and the body left would be too.
+     */
+    private static Vec3 standsAt(ServerPlayer player) {
+        Hold hold = Holds.of(player);
+        var ship = hold == null || Holds.isWorld(hold.ship) ? null : Holds.ship(player.level(), hold.ship);
+        return ship == null ? player.position() : ship.logicalPose().transformPosition(hold.feet);
     }
 
     /**

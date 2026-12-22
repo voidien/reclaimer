@@ -539,7 +539,7 @@ public final class ClimbGameTests {
                         TestPlayers.remove(player);
                         helper.assertTrue(stood[0] != null && stood[1] != null && result[0] == Links.Result.CLIMBED && left[0] != null, "no climb on the moving deck: " + facts);
                         helper.assertTrue(went > 3.0, "the deck did not move, so this proves nothing: " + facts);
-                        helper.assertTrue(off[0] == 0 && off[1] == 0 && worst[0] < 0.3 && worst[1] < 0.3, "the two do not stand where the other stood on the deck: " + facts);
+                        helper.assertTrue(off[0] == 0 && off[1] == 0 && worst[0] < 0.1 && worst[1] < (flies ? 0.3 : 0.1), "the two do not stand where the other stood on the deck: " + facts);
                     })
                     .thenSucceed();
         });
