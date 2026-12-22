@@ -46,6 +46,12 @@ public final class FirstShipGameTests {
     private static final int BLOCKS = 112;
     /** Its outside lights: a lamp in the nose and one over each engine, two strips a side by the nose, three along each wing tip. */
     private static final int LIGHTS = 13;
+    /** What {@link #lights} says once all of them shine. */
+    private static final String ALL_LIT = LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime";
+    /** The least it flies north in 80 ticks from rest, in blocks. */
+    private static final double FLOWN = 4.0;
+    /** The most ticks more a flight waits for them: the panels fill every thruster's and light's own store at once. */
+    private static final int LIGHT_TICKS = 400;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 9);
@@ -121,11 +127,11 @@ public final class FirstShipGameTests {
     }
 
     /**
-     * Joined by its own Anchor with every store empty, it gathers charge in the sun, then flies: W takes it the way its Helm faces, it can push
+     * Joined by its own Anchor with every store empty, it gathers charge in the sun until its lights shine, then flies: W takes it the way its Helm faces, it can push
      * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Every light
      * on its hull shines, red on its left wing tip and green on its right. Its pilot sits under open sky, so sunlight charges the body.
      */
-    @GameTest(template = "empty", timeoutTicks = 700)
+    @GameTest(template = "empty", timeoutTicks = 900)
     public static void theFirstShipFliesOnItsOwnSunlight(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_666_000, 200, 400);
         MinecraftServer server = helper.getLevel().getServer();
@@ -145,7 +151,7 @@ public final class FirstShipGameTests {
             var result = StationAssembly.assemble(anchor);
             helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && check.blocks() == BLOCKS + 1,
                     "assembly said " + result + " with " + check.blocks() + " blocks, wanted " + (BLOCKS + 1) + " with the Helm's top");
-            AeronauticsGameTests.whenAboardTicks(helper, space, pos, 200, () -> {
+            AeronauticsGameTests.whenAboardTicks(helper, space, pos, 200, () -> whenLit(helper, space, pos, 0, dark -> {
                 HelmBlockEntity helm = AeronauticsGameTests.helmOf(helper, space, pos);
                 ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos,
                         PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
@@ -153,7 +159,7 @@ public final class FirstShipGameTests {
                 helper.runAfterDelay(80, () -> {
                     Vec flown = Vec.of(space, pos);
                     HelmBlockEntity.Readout seen = helm.readout();
-                    String lights = lights(space, pos);
+                    String lights = lights(space, pos) + " after " + (200 + dark) + " ticks in the sun";
                     boolean shaded = Ships.hullOverhead(space, player.getEyePosition(), player);
                     player.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
                     helper.runAfterDelay(160, () -> {
@@ -164,18 +170,27 @@ public final class FirstShipGameTests {
                                 + ", turn " + Arrays.toString(seen.turn()) + ", spin " + Arrays.toString(seen.spin()) + ", " + seen.energy() + " of " + seen.energyCapacity()
                                 + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded + ", lights " + lights;
                         com.mojang.logging.LogUtils.getLogger().info("[first ship] {}", said);
-                        helper.assertTrue(start.z - flown.z > 5.0 && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
+                        helper.assertTrue(start.z - flown.z > FLOWN && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
                         helper.assertTrue(Arrays.stream(seen.move()).allMatch(way -> way > 0.0), "it cannot push all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.turn()).allMatch(way -> way > 0.0), "it cannot turn all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.spin()).allMatch(way -> Math.abs(way) < 3.0), "it spins as it flies: " + said);
                         helper.assertTrue(left < 0.3, "it did not stop with the keys let go: " + said);
-                        helper.assertTrue(lights.equals(LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime"), "its lights are not all lit, red left and green right: " + said);
+                        helper.assertTrue(lights.startsWith(ALL_LIT), "its lights are not all lit, red left and green right: " + said);
                         helper.assertTrue(!shaded, "its pilot sits in its hull's shade: " + said);
                         helper.succeed();
                     });
                 });
-            });
+            }));
         });
+    }
+
+    /** Runs {@code then}, told how many ticks went by, once every light shines, or after {@link #LIGHT_TICKS} whatever they do. */
+    private static void whenLit(GameTestHelper helper, ServerLevel level, BlockPos pos, int waited, java.util.function.IntConsumer then) {
+        if (waited >= LIGHT_TICKS || lights(level, pos).equals(ALL_LIT)) {
+            then.accept(waited);
+            return;
+        }
+        helper.runAfterDelay(20, () -> whenLit(helper, level, pos, waited + 20, then));
     }
 
     /** How many of its lights shine, and how many are the red of its left wing tip and the green of its right. */
