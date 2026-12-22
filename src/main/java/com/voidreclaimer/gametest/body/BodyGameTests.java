@@ -524,6 +524,10 @@ public final class BodyGameTests {
             helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked below 200 of one kind");
             player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
             Replicator.checkMilestones(player);
+            // The owner's answer of 2026-12-22: the first base comes first, and the dust gathered before it counts once it stands.
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked with no first base");
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.FIRST_STRUCTURE));
+            Replicator.checkMilestones(player);
             helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "not unlocked at 200 of one kind");
             helper.succeed();
         } finally {

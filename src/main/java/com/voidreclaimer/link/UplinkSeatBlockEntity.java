@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Quaterniondc;
 import org.joml.Vector3dc;
 
 /**
@@ -145,16 +145,23 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
         return occupant().map(Links::seatLost).orElse(false);
     }
 
-    /**
-     * The way the main body linked from this seat faces, in the ship's frame, and the link it was taken for (its player and epoch): a ship
-     * that turns turns the body with it ({@link AboardFacing}). Not saved: a seat loaded again takes it afresh from the link's facing, which
-     * a turn has already written there, and a ship asleep with its seat does not turn.
-     */
-    @Nullable
-    private Vector3dc facing;
-    @Nullable
-    private UUID facingOf;
-    private long facingEpoch;
+    /** How far, in blocks, the ship has to carry the sitter before it is moved again. */
+    private static final double CARRIED = 1.0e-3;
+
+    /** The way the seat faces, in its own blocks' frame. */
+    public Direction facing() {
+        return getBlockState().getValue(UplinkSeatBlock.FACING);
+    }
+
+    /** {yaw, pitch} in the world of whoever sits here: the way the seat faces, turned with {@code ship} when it stands aboard one. */
+    private float[] seatedLook(@Nullable ServerSubLevel ship) {
+        float yaw = facing().toYRot();
+        if (ship == null) {
+            return new float[] {yaw, 0f};
+        }
+        Vector3dc look = AboardFacing.look(yaw, 0f);
+        return AboardFacing.world(ship.logicalPose().orientation(), look.x(), look.y(), look.z(), yaw);
+    }
 
     private void keepShip(ServerLevel level, ServerSubLevel ship, boolean check) {
         Optional<ServerPlayer> player = occupant();
@@ -163,20 +170,15 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
             BlockPos spot = Tether.freeSpotNear(level, worldPosition);
             LinkState.Link link = Links.state(player.get()).link().orElse(null);
             if (spot != null && link != null) {
+                // The body sits the way the seat faces, so a ship that turns turns it, and the look it wakes with.
                 LinkState.Place from = link.from();
-                Quaterniondc turn = ship.logicalPose().orientation();
-                if (facing == null || !player.get().getUUID().equals(facingOf) || link.epoch() != facingEpoch) {
-                    facing = AboardFacing.local(turn, from.yaw(), from.pitch());
-                    facingOf = player.get().getUUID();
-                    facingEpoch = link.epoch();
-                }
-                float[] look = AboardFacing.world(turn, facing.x(), facing.y(), facing.z(), from.yaw());
+                float[] look = seatedLook(ship);
                 boolean turned = AboardFacing.turned(look[0], from.yaw()) || Math.abs(look[1] - from.pitch()) > AboardFacing.TURNED;
                 Links.homeCarriedTo(player.get(), level.dimension(), ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(spot)),
                         turned ? look[0] : from.yaw(), turned ? look[1] : from.pitch());
             }
+            carryMirror(ship);
         } else {
-            facing = null;
             if (check) {
                 ShipTickets.release(level, ship, id);
             }
@@ -190,8 +192,50 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
         } else if (mirror == null || mirror.isRemoved()) {
             Links.state(player.get()).link()
                     .flatMap(link -> BodySnapshot.load(link.home(), level.registryAccess()))
-                    .ifPresent(home -> mirror = BodyHost.spawn(level, Vec3.atBottomCenterOf(worldPosition.above()), HostRole.MIRROR, home.body(), player.get().getUUID()));
+                    .ifPresent(home -> {
+                        ServerSubLevel ship = Ships.shipAt(level, worldPosition);
+                        mirror = BodyHost.spawn(level, seatTop(ship), HostRole.MIRROR, home.body(), player.get().getUUID());
+                        face(mirror, seatedLook(ship));
+                    });
+        } else {
+            // A seat turned since, as a ship set down turned puts it: whoever sits in it turns with it.
+            float[] look = seatedLook(Ships.shipAt(level, worldPosition));
+            if (turned(mirror, look)) {
+                face(mirror, look);
+            }
         }
+    }
+
+    /** Where the sitter's feet are in the world: on the seat, aboard {@code ship} where the ship has it. */
+    private Vec3 seatTop(@Nullable ServerSubLevel ship) {
+        Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
+        return ship == null ? top : ship.logicalPose().transformPosition(top);
+    }
+
+    /** The sitter rides the ship the seat is aboard, and turns with it. */
+    private void carryMirror(ServerSubLevel ship) {
+        if (mirror == null || mirror.isRemoved()) {
+            return;
+        }
+        Vec3 at = seatTop(ship);
+        if (mirror.position().distanceToSqr(at) > CARRIED * CARRIED) {
+            mirror.teleportTo(at.x, at.y, at.z);
+        }
+        float[] look = seatedLook(ship);
+        if (turned(mirror, look)) {
+            face(mirror, look);
+        }
+    }
+
+    private static boolean turned(BodyHost mirror, float[] look) {
+        return AboardFacing.turned(look[0], mirror.getYRot()) || Math.abs(look[1] - mirror.getXRot()) > AboardFacing.TURNED;
+    }
+
+    private static void face(BodyHost mirror, float[] look) {
+        mirror.setYRot(look[0]);
+        mirror.setXRot(look[1]);
+        mirror.setYBodyRot(look[0]);
+        mirror.setYHeadRot(look[0]);
     }
 
     private void dropMirror() {
@@ -245,8 +289,18 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable,
             } else if (!stands()) {
                 // Nobody was linked from this seat while the link waited for its shell, or for the end of the tick: nobody was told it went.
                 lost();
+            } else {
+                sit(player);
             }
         });
+    }
+
+    /** The main body just left in this seat sits the way the seat faces, and wakes looking that way (seat-facing). */
+    private void sit(ServerPlayer player) {
+        if (level instanceof ServerLevel server) {
+            float[] look = seatedLook(Ships.shipAt(server, worldPosition));
+            Links.state(player).link().ifPresent(link -> Links.homeCarriedTo(player, link.from().dimension(), link.from().position(), look[0], look[1]));
+        }
     }
 
     /**

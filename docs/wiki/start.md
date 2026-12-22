@@ -6,6 +6,6 @@ You are an AI that has just come online in deep space. There is no ground, no gr
 
 **The Replicator.** Press R to open it. It turns dust into tools, body parts and your first machines, and you start with enough dust for a few. Build the Dust Sensor first: fitted in your body, it points to clouds and shows how strong they are.
 
-**The first milestones.** Gather any dust for First Dust. Make a Backup Core and place 10 blocks around it for First Structure, your first base. Gather a second kind of dust, then 200 of one kind, and bigger frames and better parts open up.
+**The first milestones.** Gather any dust for First Dust. Make a Backup Core and place 10 blocks around it for First Structure, your first base. Gather a second kind of dust, then 200 of one kind, and with the base built too, bigger frames and better parts open up.
 
 A common first mistake: throwing an item at a machine. Nothing falls here, so it just floats beside it.

@@ -853,10 +853,13 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.UplinkSeatPeripheral();
             var seat = place(level, pos, ModBlocks.UPLINK_SEAT.get(), com.voidreclaimer.link.UplinkSeatBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Uplink Seat", "getSeatId", "getRange", "isOccupied", "getOccupant", "isShielded");
+            requireMethods(helper, Lookup.of(level, pos), "Uplink Seat", "getSeatId", "getRange", "isOccupied", "getOccupant", "getFacing", "isShielded");
             helper.assertTrue(lua.getRange(seat) >= com.voidreclaimer.Config.LINK_SEAT_RANGE.get(), "the seat reaches " + lua.getRange(seat));
             helper.assertTrue(seat.id().toString().equals(lua.getSeatId(seat)), "the seat's id");
             helper.assertTrue(!lua.isOccupied(seat) && "".equals(lua.getOccupant(seat)), "a fresh seat reads as taken");
+            helper.assertTrue("south".equals(lua.getFacing(seat)), "a seat with no facing named reads " + lua.getFacing(seat));
+            level.setBlock(pos, seat.getBlockState().setValue(com.voidreclaimer.link.UplinkSeatBlock.FACING, net.minecraft.core.Direction.WEST), 3);
+            helper.assertTrue("west".equals(lua.getFacing(seat)), "a seat turned west reads " + lua.getFacing(seat));
             level.removeBlock(pos, false);
             helper.succeed();
         });

@@ -25,7 +25,7 @@ function gecko(R, geo, texture, accent, anim, t) {
       }
     }
   }
-  return out;
+  out.mats = mats; return out;
 }
 /** Quads of a block's JSON (and of its moving parts), its middle at x = z = 0. */
 function java(R, paths) {

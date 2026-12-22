@@ -50,6 +50,23 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         return VoidReclaimer.id("jei_plugin");
     }
 
+    /** A Dust Bucket of each kind is an entry of its own. */
+    @Override
+    public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(com.voidreclaimer.registry.ModItems.DUST_BUCKET.get(),
+                new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<ItemStack>() {
+                    @Override
+                    public Object getSubtypeData(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) {
+                        return stack.get(com.voidreclaimer.registry.ModDataComponents.DUST_KIND.get());
+                    }
+
+                    @Override
+                    public String getLegacyStringSubtypeInfo(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) {
+                        return String.valueOf(getSubtypeData(stack, context));
+                    }
+                });
+    }
+
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ReplicatorJeiCategory(registration.getJeiHelpers().getGuiHelper()),

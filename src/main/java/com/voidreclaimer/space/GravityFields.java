@@ -72,7 +72,7 @@ public final class GravityFields {
             Loaded loaded = LEVELS.computeIfAbsent(level, key -> new Loaded());
             loaded.generators.add(generator);
             loaded.tick = Long.MIN_VALUE;
-            HeldFalling.fieldsChanged(level);
+            heldChanged(level);
         }
     }
 
@@ -83,7 +83,7 @@ public final class GravityFields {
         if (loaded != null) {
             loaded.generators.remove(generator);
             loaded.tick = Long.MIN_VALUE;
-            HeldFalling.fieldsChanged(level);
+            heldChanged(level);
         }
     }
 
@@ -92,8 +92,14 @@ public final class GravityFields {
         Loaded loaded = level == null ? null : LEVELS.get(level);
         if (loaded != null) {
             loaded.tick = Long.MIN_VALUE;
-            HeldFalling.fieldsChanged(level);
+            heldChanged(level);
         }
+    }
+
+    /** What zero-G holds still in {@code level} (falling blocks, our poured fluids) is looked through again. */
+    private static void heldChanged(Level level) {
+        HeldFalling.fieldsChanged(level);
+        com.voidreclaimer.machine.HeldFluids.fieldsChanged(level);
     }
 
     /** How many generators {@code level} has loaded, lit or not: for the debug readout, beside {@link #fields}. */

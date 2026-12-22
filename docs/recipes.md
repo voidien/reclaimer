@@ -97,7 +97,7 @@ Gather two kinds of dust
 
 ### Expansion
 
-Gather 200 dust of one kind
+Build the first base (First Structure), and gather 200 dust of one kind
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|

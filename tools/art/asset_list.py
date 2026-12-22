@@ -20,6 +20,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
              'entity/titan.png', 'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
 def full(rel):
@@ -280,6 +281,9 @@ fluids = {
 for k, (d, c) in fluids.items():
     item(G, k + '_bucket', 'vanilla-style iron bucket filled with ' + d,
          'Keep the vanilla bucket shape; only the contents change. Fluid tint in code: ' + c + '.')
+
+item(G, 'dust_bucket', 'vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it',
+     'Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind\'s colour. Now NeoForge\'s bucket model.')
 
 # ---------- blocks ----------
 G = 'Blocks'
@@ -619,7 +623,7 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
     'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
@@ -627,6 +631,14 @@ whole_models = {
     'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
+    'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
+                                   "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),
+    'entity/drone_gyroscope_mk2': ("the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper",
+                                   "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
+    'entity/knight_mk1': ('the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
+    'entity/knight_mk2': ('the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
+    'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", 'Not used yet (the Diver has no chassis yet).'),
+    'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", 'Not used yet (the Diver has no chassis yet).'),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
                            'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
     'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",
@@ -645,12 +657,20 @@ for key, (prompt, note) in whole_models.items():
         add(G, '%s (%s)' % (name, sub), rel, '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit', prompt,
             note + ' Change the spec in tools/art/models/specs/entity, not the files. Animations: %s.' % (', '.join(names) or 'none'))
         rows[-1].update(status='made in code (model kit)', model=path)
+        if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+            add(G, '%s (%s), paint layer' % (name, sub), '%s/%s_paint.png' % (sub, name), '%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), 'no', 'model kit',
+                'the painted plates of %s in light greys, to be multiplied by a colour' % name, 'Written with the model: `coat` in its spec says which plates.')
+            rows[-1].update(status='made in code (model kit)', model=path)
         continue
     rows.append(dict(group=G, asset='%s (%s)' % (name, sub), file=full(rel),
                      size='%sx%s tex' % (g.get('texture_width'), g.get('texture_height')), tileable='no',
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,
                      prompt=prompt + '; boxy Minecraft-style model',
                      notes=note + ' Promote with --promote-as %s. Animations: %s.' % (key, ', '.join(names) or 'none')))
+    if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+        rows.append(dict(rows[-1], asset='%s (%s), paint layer' % (name, sub), file=full('%s/%s_paint.png' % (sub, name)), method='model kit',
+                         prompt='the painted plates of %s in light greys, to be multiplied by a colour' % name,
+                         notes='Written with the model: `coat` in its spec says which plates.'))
 
 # ---------- future phases ----------
 G = 'Future phases'

@@ -89,7 +89,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body sections | 51 | 21 | 0 | 30 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
-| Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
+| Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
 | Blocks | 195 | 141 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
-| Entity and block models (GeckoLib) | 12 | 0 | 0 | 0 | 0 | 6 | 6 |
+| Entity and block models (GeckoLib) | 24 | 0 | 0 | 0 | 0 | 6 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (78)
@@ -293,7 +293,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | incomplete_high_output_solar_sail | `item/incomplete_high_output_solar_sail.png` | 16x16 | no | RD art (promoted) | half-built folded gold-and-blue solar sail panel, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
 | incomplete_quantum_receiver | `item/incomplete_quantum_receiver.png` | 16x16 | no | placeholder | half-built receiver dish on a brass mount, panels missing, exposed frame | Create convention: the finished block icon with pieces missing. |
 
-### Fluid buckets (7)
+### Fluid buckets (8)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -304,6 +304,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | coolant_fluid_bucket | `item/coolant_fluid_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with cyan coolant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #78DCE6. |
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
+| dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
 ### Blocks (195)
 
@@ -664,13 +665,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (12)
+### Entity and block models (GeckoLib) (24)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
 | titan (entity) | `entity/titan.png` | 256x307 tex | no | owner art | Titan frame: the whole capital ship as one model; boxy Minecraft-style model | In use (the Titan body); its sections show or hide parts of it. Promote with --promote-as entity/titan. Animations: warp_cruise, bay_open. |
 | shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
-| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: the Drone body wears it; holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
+| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
 | cargo_crate (entity) | `entity/cargo_crate.png` | 128x64 tex | no | made in code (model kit) | the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp | In use (a crate out in the world). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, open. |
 | debris_rock (entity) | `entity/debris_rock.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
 | debris_rock_long (entity) | `entity/debris_rock_long.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
@@ -678,6 +679,18 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
+| drone_gyroscope_mk1 (entity) | `entity/drone_gyroscope_mk1.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm | In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
+| drone_gyroscope_mk1 (entity), paint layer | `entity/drone_gyroscope_mk1_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| drone_gyroscope_mk2 (entity) | `entity/drone_gyroscope_mk2.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper | In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
+| drone_gyroscope_mk2 (entity), paint layer | `entity/drone_gyroscope_mk2_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| knight_mk1 (entity) | `entity/knight_mk1.png` | 128x64 tex | no | made in code (model kit) | the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates | Not used yet: the next body of the Mech, with a rig in `body_rigs`. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing, seated. |
+| knight_mk1 (entity), paint layer | `entity/knight_mk1_paint.png` | 128x64 tex | no | made in code (model kit) | the painted plates of knight_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| knight_mk2 (entity) | `entity/knight_mk2.png` | 128x128 tex | no | made in code (model kit) | the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems | Not used yet: the next body of the Mech, with a rig in `body_rigs`. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing, seated. |
+| knight_mk2 (entity), paint layer | `entity/knight_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of knight_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| diver_mk1 (entity) | `entity/diver_mk1.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk1 (entity), paint layer | `entity/diver_mk1_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| diver_mk2 (entity) | `entity/diver_mk2.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, clean: the same suit in andesite, iron, brass and copper | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk2 (entity), paint layer | `entity/diver_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |
 

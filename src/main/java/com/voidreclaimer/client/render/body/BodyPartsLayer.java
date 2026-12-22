@@ -218,7 +218,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         String part = path(stack);
         Cosmetics cosmetics = frame.cosmetics();
         var access = net.minecraft.client.Minecraft.getInstance().level.registryAccess();
-        ResourceLocation texture = BodyTextures.INSTANCE.painted(part, access, cosmetics.casing(paintSocket));
+        ResourceLocation texture = BodyTextures.INSTANCE.painted(VoidReclaimer.id(part), access, cosmetics.casing(paintSocket));
         if (ghost) {
             RenderType glass = BodyRenderer.ghostType(texture);
             renderer.reRender(model, poseStack, bufferSource, animatable, glass, bufferSource.getBuffer(glass), partialTick, LightTexture.FULL_BRIGHT, overlay, BodyRenderer.ghostColor(GHOST));

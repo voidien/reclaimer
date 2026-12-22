@@ -79,6 +79,7 @@ class BodyBoxFitTest {
     private static double origin(JsonObject rig, double scale) {
         boolean grounded = rig.has("grounded") && rig.get("grounded").getAsBoolean();
         double offset = rig.has("offset_y") ? rig.get("offset_y").getAsDouble() : 0.0;
+        assertTrue(!rig.has("scale"), "this test draws a rig at the body's scale: take the rig's own in before using it here");
         return (grounded ? 0.0 : VANILLA_HEIGHT * scale / 2.0) + offset / 16.0 * scale;
     }
 

@@ -37,8 +37,31 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
-            "colossus", BuiltinBodies.COLOSSUS);
+            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
+            "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
+    /** Both marks of the Diver, which has no chassis yet: these are the sockets its chassis is to have, the suit first. */
+    private static final java.util.List<String> DIVERS = java.util.List.of("diver_mk1", "diver_mk2");
+    private static final java.util.List<String> DIVER_SOCKETS = java.util.List.of(
+            "suit", "helmet", "left_arm", "right_arm", "left_leg", "right_leg", "left_tank", "right_tank", "pack");
+
+    /** Every rig the game has a file for. */
+    private static java.util.List<String> everyRig() {
+        return java.util.stream.Stream.concat(RIGS.keySet().stream(), DIVERS.stream()).toList();
+    }
+
+    /** The Diver's chassis as far as a rig cares: its sockets, and the one that can't come off. */
+    static JsonObject diverChassis() {
+        JsonArray sockets = new JsonArray();
+        for (String id : DIVER_SOCKETS) {
+            JsonObject socket = new JsonObject();
+            socket.addProperty("id", id);
+            sockets.add(socket);
+        }
+        JsonObject chassis = new JsonObject();
+        chassis.add("sockets", sockets);
+        chassis.addProperty("core_socket", "suit");
+        return chassis;
+    }
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
 
@@ -57,7 +80,7 @@ class BodyRigSpecTest {
 
     @Test
     void everySpecParsesAndPointsAtRealFiles() throws IOException {
-        for (String rig : RIGS.keySet()) {
+        for (String rig : everyRig()) {
             BodyRigSpec spec = spec(rig);
             json(file(spec.model()));
             json(file(spec.animations()));
@@ -72,16 +95,23 @@ class BodyRigSpecTest {
             for (Socket socket : BuiltinBodies.CHASSIS.get(entry.getValue()).sockets()) {
                 sockets.add(socket.id());
             }
-            BodyRigSpec spec = spec(entry.getKey());
-            for (String socket : java.util.stream.Stream.concat(spec.sockets().keySet().stream(), spec.socketParts().keySet().stream()).toList()) {
-                assertTrue(sockets.contains(socket), entry.getKey() + ": not a socket: " + socket);
-            }
+            everySocketIsOneOf(entry.getKey(), sockets);
+        }
+        for (String rig : DIVERS) {
+            everySocketIsOneOf(rig, Set.copyOf(DIVER_SOCKETS));
+        }
+    }
+
+    private static void everySocketIsOneOf(String rig, Set<String> sockets) throws IOException {
+        BodyRigSpec spec = spec(rig);
+        for (String socket : java.util.stream.Stream.concat(spec.sockets().keySet().stream(), spec.socketParts().keySet().stream()).toList()) {
+            assertTrue(sockets.contains(socket), rig + ": not a socket: " + socket);
         }
     }
 
     @Test
     void everyBoneAndMountBoneOfASpecExistsInItsModel() throws IOException {
-        for (String rig : RIGS.keySet()) {
+        for (String rig : everyRig()) {
             BodyRigSpec spec = spec(rig);
             Set<String> bones = boneNames(json(file(spec.model())));
             spec.sockets().forEach((socket, names) -> names.forEach(name -> assertTrue(bones.contains(name), rig + ": " + socket + " -> " + name)));
@@ -96,18 +126,36 @@ class BodyRigSpecTest {
             var chassis = BuiltinBodies.CHASSIS.get(entry.getValue());
             Set<String> sockets = new HashSet<>();
             chassis.sockets().forEach(socket -> sockets.add(socket.id()));
-            spec(entry.getKey()).mounts().keySet().forEach(name -> {
-                var matcher = MOUNT_NAME.matcher(name);
-                assertTrue(matcher.matches(), entry.getKey() + ": bad mount name " + name);
-                String socket = matcher.group(1);
-                assertTrue(socket == null || sockets.contains(socket), entry.getKey() + ": mount of an unknown socket: " + name);
-            });
+            everyMountIsOnOneOf(entry.getKey(), sockets);
+        }
+        for (String rig : DIVERS) {
+            everyMountIsOnOneOf(rig, Set.copyOf(DIVER_SOCKETS));
+        }
+    }
+
+    private static void everyMountIsOnOneOf(String rig, Set<String> sockets) throws IOException {
+        spec(rig).mounts().keySet().forEach(name -> {
+            var matcher = MOUNT_NAME.matcher(name);
+            assertTrue(matcher.matches(), rig + ": bad mount name " + name);
+            String socket = matcher.group(1);
+            assertTrue(socket == null || sockets.contains(socket), rig + ": mount of an unknown socket: " + name);
+        });
+    }
+
+    /** What a Diver can wear: two tools, a tank a side with room for storage and a thruster, and the three on its suit and helmet. */
+    @Test
+    void theDiverHasTheMountsItsSocketsOffer() throws IOException {
+        for (String rig : DIVERS) {
+            assertEquals(Set.of("mount_core_1", "mount_cosmetic_1", "helmet__mount_sensor_1", "left_arm__mount_tool_1", "right_arm__mount_tool_1",
+                    "left_tank__mount_storage_1", "left_tank__mount_thruster_1", "right_tank__mount_storage_1", "right_tank__mount_thruster_1"),
+                    spec(rig).mounts().keySet(), rig);
+            assertTrue(spec(rig).hasLayerFor(BodyLook.MODULE_WORK), rig + " works with its mitts as a layer");
         }
     }
 
     @Test
     void everyPoseAnimationExistsInTheAnimationFile() throws IOException {
-        for (String rig : RIGS.keySet()) {
+        for (String rig : everyRig()) {
             BodyRigSpec spec = spec(rig);
             JsonObject animations = json(file(spec.animations())).getAsJsonObject("animations");
             for (String key : spec.poses().keySet()) {
@@ -122,7 +170,7 @@ class BodyRigSpecTest {
 
     @Test
     void everyLayerAnimationExistsAndMovesOnlyBonesOfItsRig() throws IOException {
-        for (String rig : RIGS.keySet()) {
+        for (String rig : everyRig()) {
             BodyRigSpec spec = spec(rig);
             assertTrue(spec.layerList().size() <= BodyRigSpec.MAX_LAYERS, rig + " has more layers than the animatable registers");
             JsonObject animations = json(file(spec.animations())).getAsJsonObject("animations");
@@ -149,7 +197,7 @@ class BodyRigSpecTest {
         }
         known.add(BodyLook.MODULE_WORK);
         known.add(BodyLook.IDLE_LONG);
-        for (String rig : RIGS.keySet()) {
+        for (String rig : everyRig()) {
             for (String key : spec(rig).poses().keySet()) {
                 assertTrue(known.contains(key), rig + ": unknown pose key " + key);
             }
@@ -160,6 +208,8 @@ class BodyRigSpecTest {
     void theMechAndTheTitanStandOnTheirOriginTheOthersAreCentred() throws IOException {
         assertTrue(spec("mech").grounded());
         assertTrue(spec("titan").grounded());
+        assertTrue(spec("knight_mk1").grounded() && spec("knight_mk2").grounded());
+        assertTrue(spec("diver_mk1").grounded() && spec("diver_mk2").grounded());
         assertFalse(spec("drone").grounded());
         assertFalse(spec("shuttle").grounded());
     }
@@ -171,18 +221,17 @@ class BodyRigSpecTest {
         assertEquals(java.util.Set.of("nose", "windshield", "dome", "ridge", "aft", "strut_l", "strut_l2", "strut_r", "strut_r2", "nacelle_l", "nacelle_r"),
                 spec("shuttle").sockets().keySet());
         assertTrue(spec("drone").pitches() && spec("shuttle").pitches());
-        assertEquals("shuttle", BodyLook.rig(BuiltinBodies.SHUTTLE));
     }
 
     @Test
     void theTitanFliesLikeAShipAndTheMechStaysUpright() throws IOException {
         assertTrue(spec("titan").pitches());
         assertFalse(spec("mech").pitches());
+        assertFalse(spec("diver_mk1").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
         assertFalse(spec("colossus").pitches(), "the Colossus stands as the Mech does");
         assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
         assertEquals(180f, spec("titan").yaw());
-        assertEquals("titan", BodyLook.rig(BuiltinBodies.TITAN));
     }
 
     @Test
@@ -197,6 +246,41 @@ class BodyRigSpecTest {
         assertTrue(minimal.lean().isNone(), "no lean unless a rig asks for it");
         assertEquals(0f, minimal.yaw());
         assertNull(minimal.animation("idle"));
+        assertEquals(1f, minimal.scale(), "drawn at the body's scale");
+        assertTrue(minimal.looks().isEmpty(), "one look unless a rig says otherwise");
+        assertTrue(minimal.paint().isEmpty(), "no paint layer unless a rig names one");
+    }
+
+    @Test
+    void everyFieldComesBackAsItWasWritten() throws IOException {
+        for (String rig : RIGS.keySet()) {
+            BodyRigSpec spec = spec(rig);
+            assertEquals(spec, BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, BodyRigSpec.CODEC.encodeStart(JsonOps.INSTANCE, spec).getOrThrow()).getOrThrow(), rig);
+        }
+        BodyRigSpec full = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"model":"a:m","texture":"a:t","animations":"a:n","animation_prefix":"p.","grounded":true,"offset_y":2,"yaw":180,"pitches":true,
+                 "lean":{"pitch":1,"roll":2,"reference_speed":3},"scale":0.5,"paint":"a:p.png","looks":[{"min_core_tier":2,"rig":"clean"},{"min_core_tier":4,"rig":"a:late"}],
+                 "sockets":{"s":["b"]},"socket_parts":{"q":["c"]},"mounts":{"mount_core_1":{"bone":"b"}},"poses":{"idle":"i"},"layers":{"l":{"idle":"i"}}}""")).getOrThrow();
+        assertEquals("a:m a:t a:n p.", full.model() + " " + full.texture() + " " + full.animations() + " " + full.animationPrefix());
+        assertTrue(full.grounded() && full.pitches() && full.yaw() == 180f && full.offsetY() == 2f && full.scale() == 0.5f && full.lean().roll() == 2f);
+        assertEquals(java.util.Optional.of(ResourceLocation.parse("a:p.png")), full.paint());
+        assertEquals(java.util.List.of("b"), full.sockets().get("s"));
+        assertEquals(java.util.List.of("c"), full.socketParts().get("q"));
+        assertEquals(java.util.List.of(new BodyRigSpec.Look(2, com.voidreclaimer.VoidReclaimer.id("clean")),
+                new BodyRigSpec.Look(4, ResourceLocation.fromNamespaceAndPath("a", "late"))), full.looks(), "a bare name is ours");
+        assertTrue(BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"scale\":0}")).error().isPresent(), "a rig of no size");
+    }
+
+    @Test
+    void theOriginGoesUpByTheOffsetAtTheBodysScaleAndTheRigs() throws IOException {
+        BodyRigSpec centred = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"offset_y\":-16,\"scale\":0.5}")).getOrThrow();
+        assertEquals(0.36 - 0.5 * 0.4, centred.originHeight(0.72, 0.4), 1e-6, "a model with its middle 16 px up has it at the box's middle at any scale");
+        BodyRigSpec standing = BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"model\":\"a:b\",\"texture\":\"a:b\",\"animations\":\"a:b\",\"grounded\":true,\"offset_y\":8}")).getOrThrow();
+        assertEquals(0.6, standing.originHeight(2.16, 1.2), 1e-6, "from the feet");
+        assertEquals(0.36 - 19.4 * 0.75 / 16 * 0.4, spec("drone").originHeight(0.72, 0.4), 1e-6, "the Drone's middle at its box's, at three quarters");
     }
 
     @Test
@@ -255,8 +339,11 @@ class BodyRigSpecTest {
             assertEquals("animation.void_reclaimer.mech_suit.menace_walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
             assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
         }
-        for (String rig : RIGS.keySet()) {
-            if (!rig.equals("mech") && !rig.equals("colossus")) {
+        for (String rig : everyRig()) {
+            if (DIVERS.contains(rig) || rig.startsWith("knight_")) {
+                assertEquals("animation.void_reclaimer." + rig + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
+                assertEquals("animation.void_reclaimer." + rig + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
+            } else if (!rig.equals("mech") && !rig.equals("colossus")) {
                 assertNull(spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " has no walk: it falls back to idle");
             }
         }

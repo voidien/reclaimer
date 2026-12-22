@@ -4,28 +4,34 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModCodecs;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * A body rig drawn as one whole model with its own bones and animations (an RD model promoted with
  * {@code --promote-as}), instead of the composed rig with sections plugged into sockets. Read from
- * {@code assets/void_reclaimer/body_rigs/<rig>.json}; a rig without a file is composed.
+ * {@code assets/<namespace>/body_rigs/<path>.json}, under the chassis's own id, so a datapack's or an addon's chassis has its own rig
+ * ({@link BodyRigs}); a rig without a file is composed.
  *
  * @param model           the whole GeckoLib model
  * @param texture         its texture (no casing swatch or accent mask: the art is painted as is)
  * @param animations      its animation file
  * @param animationPrefix put before each name in {@code poses} to get the animation id
  * @param grounded        the model's origin is at its feet (else at its middle)
- * @param offsetY         pixels to move the model up (down when negative), at the body's scale (the probe's middle at the hitbox's)
+ * @param offsetY         pixels to move the model up (down when negative), in the model's own pixels, so {@code scale} counts for them too
+ *                        (the probe's middle at the hitbox's)
  * @param yaw             degrees to turn the model so its front faces where the body looks (180 when the model's front is +Z)
  * @param pitches         the body also nose-dives and climbs with the look pitch (ships); else it only turns
  * @param lean            how far the model leans into its motion (a forward lean, a bank when strafing), so one flying animation
@@ -43,12 +49,28 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
  * @param poses           animation per pose key ({@code idle}, {@code thrust}, {@code brake}, {@code back}, {@code strafe_left},
  *                        {@code strafe_right}, {@code low_power}, {@code module_work}); a missing pose falls back
  *                        ({@link BodyLook#fallbacks})
+ * @param scale           how big the model is drawn beside the body's own scale: everything on it goes along (its mounts and the modules on
+ *                        them, its bounds, its exhaust); the body's hit box does not
+ * @param looks           other rigs this chassis is drawn with from a tier of its own core on ({@link BodyRigs#look}); read only from the
+ *                        chassis's own rig file, never from a look's
+ * @param paint           the paint layer: a texture beside {@code texture}, of the same size and layout, transparent where nothing is painted
+ *                        and neutral grey shades where paint shows. The Body tab's Colour is multiplied into it and laid over the texture
+ *                        ({@link BodyTextures#coloured}); with none, the colour washes over the whole model
  */
 public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix,
                           boolean grounded, float offsetY, float yaw, boolean pitches, Lean lean, Map<String, List<String>> sockets,
                           Map<String, List<String>> socketParts, Map<String, Mount> mounts, Map<String, String> poses,
-                          Map<String, Map<String, String>> layers) {
+                          Map<String, Map<String, String>> layers, float scale, List<Look> looks,
+                          Optional<ResourceLocation> paint) {
     public static final int MAX_LAYERS = 3;
+
+    /** From a core of tier {@code minCoreTier} on, the body is drawn with {@code rig}. */
+    public record Look(int minCoreTier, ResourceLocation rig) {
+        public static final Codec<Look> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("min_core_tier").forGetter(Look::minCoreTier),
+                ModCodecs.ID.fieldOf("rig").forGetter(Look::rig)
+        ).apply(instance, Look::new));
+    }
 
     /**
      * A module position on a rig: the bone it follows, an offset from that bone's pivot in pixels (the same axes as the
@@ -102,22 +124,53 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
         }
     }
 
+    /** The files a rig is drawn from. A group of its own, as the stand and the parts are: one group holds 16 fields at most. */
+    private record Files(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix, List<Look> looks,
+                         Optional<ResourceLocation> paint) {
+        static final MapCodec<Files> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ResourceLocation.CODEC.fieldOf("model").forGetter(Files::model),
+                ResourceLocation.CODEC.fieldOf("texture").forGetter(Files::texture),
+                ResourceLocation.CODEC.fieldOf("animations").forGetter(Files::animations),
+                Codec.STRING.optionalFieldOf("animation_prefix", "").forGetter(Files::animationPrefix),
+                Look.CODEC.listOf().optionalFieldOf("looks", List.of()).forGetter(Files::looks),
+                ResourceLocation.CODEC.optionalFieldOf("paint").forGetter(Files::paint)
+        ).apply(instance, Files::new));
+    }
+
+    /** How the model stands in the body. */
+    private record Stand(boolean grounded, float offsetY, float yaw, boolean pitches, Lean lean, float scale) {
+        static final MapCodec<Stand> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.BOOL.optionalFieldOf("grounded", false).forGetter(Stand::grounded),
+                Codec.FLOAT.optionalFieldOf("offset_y", 0f).forGetter(Stand::offsetY),
+                Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Stand::yaw),
+                Codec.BOOL.optionalFieldOf("pitches", false).forGetter(Stand::pitches),
+                Lean.CODEC.optionalFieldOf("lean", Lean.NONE).forGetter(Stand::lean),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("scale", 1f).forGetter(Stand::scale)
+        ).apply(instance, Stand::new));
+    }
+
     public static final Codec<BodyRigSpec> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("model").forGetter(BodyRigSpec::model),
-            ResourceLocation.CODEC.fieldOf("texture").forGetter(BodyRigSpec::texture),
-            ResourceLocation.CODEC.fieldOf("animations").forGetter(BodyRigSpec::animations),
-            Codec.STRING.optionalFieldOf("animation_prefix", "").forGetter(BodyRigSpec::animationPrefix),
-            Codec.BOOL.optionalFieldOf("grounded", false).forGetter(BodyRigSpec::grounded),
-            Codec.FLOAT.optionalFieldOf("offset_y", 0f).forGetter(BodyRigSpec::offsetY),
-            Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(BodyRigSpec::yaw),
-            Codec.BOOL.optionalFieldOf("pitches", false).forGetter(BodyRigSpec::pitches),
-            Lean.CODEC.optionalFieldOf("lean", Lean.NONE).forGetter(BodyRigSpec::lean),
+            Files.CODEC.forGetter(spec -> new Files(spec.model, spec.texture, spec.animations, spec.animationPrefix, spec.looks, spec.paint)),
+            Stand.CODEC.forGetter(spec -> new Stand(spec.grounded, spec.offsetY, spec.yaw, spec.pitches, spec.lean, spec.scale)),
             Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("sockets", Map.of()).forGetter(BodyRigSpec::sockets),
             Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("socket_parts", Map.of()).forGetter(BodyRigSpec::socketParts),
             Codec.unboundedMap(Codec.STRING, Mount.CODEC).optionalFieldOf("mounts", Map.of()).forGetter(BodyRigSpec::mounts),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("poses", Map.of()).forGetter(BodyRigSpec::poses),
             Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers)
-    ).apply(instance, BodyRigSpec::new));
+    ).apply(instance, (files, stand, sockets, socketParts, mounts, poses, layers) -> new BodyRigSpec(files.model, files.texture, files.animations,
+            files.animationPrefix, stand.grounded, stand.offsetY, stand.yaw, stand.pitches, stand.lean, sockets, socketParts, mounts, poses, layers,
+            stand.scale, files.looks, files.paint)));
+
+    /** This rig without its paint layer. */
+    private BodyRigSpec unpainted() {
+        return new BodyRigSpec(model, texture, animations, animationPrefix, grounded, offsetY, yaw, pitches, lean, sockets, socketParts, mounts, poses,
+                layers, scale, looks, Optional.empty());
+    }
+
+    /** How far above the feet the model's origin stands, in blocks, in a body whose box is {@code boxHeight} tall at the scale {@code bodyScale}. */
+    public double originHeight(double boxHeight, double bodyScale) {
+        return (grounded ? 0.0 : boxHeight / 2.0) + offsetY * scale / 16.0 * bodyScale;
+    }
 
     /**
      * Where a module sits on the rig mount {@code mountName}: the place written for that item, else the mount's own; null when it is not drawn.
@@ -154,24 +207,24 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
         return name == null ? null : animationPrefix + name;
     }
 
-    /** The loaded specs, by rig name. */
+    /** The loaded specs, by rig id: {@code mypack:tripod} for {@code assets/mypack/body_rigs/tripod.json}. */
     public static final class Loader implements ResourceManagerReloadListener {
         public static final Loader INSTANCE = new Loader();
-        private static volatile Map<String, BodyRigSpec> specs = Map.of();
+        private static volatile Map<ResourceLocation, BodyRigSpec> specs = Map.of();
 
         private Loader() {}
 
         @Nullable
-        public static BodyRigSpec get(String rig) {
+        public static BodyRigSpec get(ResourceLocation rig) {
             return specs.get(rig);
         }
 
         @Override
         public void onResourceManagerReload(ResourceManager resources) {
-            Map<String, BodyRigSpec> loaded = new HashMap<>();
+            Map<ResourceLocation, BodyRigSpec> loaded = new HashMap<>();
             resources.listResources("body_rigs", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
                 String path = id.getPath();
-                String rig = path.substring("body_rigs/".length(), path.length() - ".json".length());
+                ResourceLocation rig = id.withPath(path.substring("body_rigs/".length(), path.length() - ".json".length()));
                 try (Reader reader = resource.openAsReader()) {
                     JsonElement json = JsonParser.parseReader(reader);
                     CODEC.parse(JsonOps.INSTANCE, json).resultOrPartial(error -> VoidReclaimer.LOGGER.warn("Bad body rig {}: {}", id, error))
@@ -179,6 +232,15 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
                 } catch (Exception e) {
                     VoidReclaimer.LOGGER.warn("Could not read body rig {}: {}", id, e.toString());
                 }
+            });
+            loaded.forEach((rig, spec) -> spec.looks().stream().filter(look -> !loaded.containsKey(look.rig())).forEach(look ->
+                    VoidReclaimer.LOGGER.warn("Body rig {}: its look from core tier {} names {}, which has no body_rigs file", rig, look.minCoreTier(), look.rig())));
+            loaded.replaceAll((rig, spec) -> {
+                if (spec.paint().isEmpty() || resources.getResource(spec.paint().get()).isPresent()) {
+                    return spec;
+                }
+                VoidReclaimer.LOGGER.warn("Body rig {}: its paint layer {} is not there, so its colour washes over the whole model", rig, spec.paint().get());
+                return spec.unpainted();
             });
             specs = Map.copyOf(loaded);
         }

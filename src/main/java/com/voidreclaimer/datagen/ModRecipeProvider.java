@@ -124,8 +124,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         output.accept(VoidReclaimer.id("replicator/shield_pylon"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.SHIELD_PYLON.get())), DustCost.of(800, 600, 400, 500), 300 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(),
                 List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 8), SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 16))), null);
-        output.accept(VoidReclaimer.id("replicator/shield_cell"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.SHIELD_CELL.get()), new ItemStack(ModItems.SHIELD_CELL.get())), DustCost.of(120, 90, 60, 90), 60 * 20,
-                ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1))), null);
+        // Shield Cells are made in a Fabricator too (the owner, 2026-12-22): the same dust, alloy, milestone and time, and the energy the
+        // Replicator spends in that time (1.5 a second). A pylon wants 64, and a Fabricator pays from linked storage and takes orders.
+        List<ItemStack> cells = List.of(new ItemStack(ModItems.SHIELD_CELL.get()), new ItemStack(ModItems.SHIELD_CELL.get()));
+        DustCost cellDust = DustCost.of(120, 90, 60, 90);
+        List<SizedIngredient> cellAlloy = List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1));
+        output.accept(VoidReclaimer.id("replicator/shield_cell"), new ReplicatorRecipe(cells, cellDust, 60 * 20,
+                ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), cellAlloy), null);
+        output.accept(VoidReclaimer.id("fabricator/shield_cell"), new com.voidreclaimer.fabricator.FabricatingRecipe(cells, cellAlloy, cellDust, 90f, 60 * 20,
+                Optional.of(Milestones.RESTORATION)), null);
         output.accept(VoidReclaimer.id("replicator/pylon_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.PYLON_STONE.get(), 64)), DustCost.of(40, 30, 20, 30), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,

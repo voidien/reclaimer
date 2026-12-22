@@ -56,6 +56,7 @@ class EveryItemHasARecipeOrAReasonTest {
                 "nebulite_propellant_bucket", "oxygen_gas_bucket", "purified_water_bucket"}) {
             all.put(id, bucket);
         }
+        all.put("dust_bucket", "a bucket of dust: filled from a pool of dust, a Dust Tank or a Spout, never crafted");
         String wreck = "a wreck's structure block: found in the relic wrecks (data/void_reclaimer/structure/relic) and salvaged there, never crafted";
         for (String id : new String[] {"relic_array", "relic_cargo_rack", "relic_casing", "relic_crossed_chart", "relic_hull", "relic_locker", "relic_pod_cradle", "relic_seat", "relic_smashed_instruments", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
             all.put(id, wreck);

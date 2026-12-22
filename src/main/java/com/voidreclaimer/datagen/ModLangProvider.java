@@ -1013,8 +1013,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.on_ship", "Not formed: the vessel this bay was built on is gone.");
         add("message.void_reclaimer.repair_bay.holding", "Holding %s still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
-        add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it.");
-        add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: break a frame block to free it.");
+        add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: press Let go on the bay's screen to free it.");
+        add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: press Let go on the bay's screen to free it.");
         add("message.void_reclaimer.repair_bay.too_fast", "The vessel inside is too fast to hold: slow it to %s b/s or less.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
@@ -1048,7 +1048,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.vessel.held", "%s, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_unnamed", "A vessel, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_how", "Thrust to fly out");
-        add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: break a frame block");
+        add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: press Let go");
+        add("screen.void_reclaimer.repair_bay.let_go", "Let go");
         add("screen.void_reclaimer.repair_bay.vessel.none", "None inside");
         add("screen.void_reclaimer.repair_bay.vessel.none_how", "Fly one wholly inside to hold it");
         add("screen.void_reclaimer.repair_bay.vessel.too_fast", "One inside, too fast to hold");
@@ -1562,6 +1563,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
         add(ModBlocks.DUST_POOL.get(), "Dust");
+        add(ModItems.DUST_BUCKET.get(), "Dust Bucket");
+        add("item.void_reclaimer.dust_bucket.of", "Dust Bucket (%s)");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");
@@ -2964,7 +2967,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.dyson_swarm_500.title", "Dyson Swarm: Full Swarm");
         add("log.void_reclaimer.dyson_swarm_500.text", "Five hundred sails, and the star dims behind them. From the old world's sky they must look like a veil. The light I send down there is turning dead ground green. A swarm can be kept; it cannot be finished. A shell can.");
         add("milestone.void_reclaimer.expansion", "Expansion");
-        add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
+        add("milestone.void_reclaimer.expansion.hint", "Build the first base (First Structure), and gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
         add("log.void_reclaimer.expansion.text", "Two hundred measures of one dust, and the cloud keeps giving. This chassis is too small for what I am becoming. "
                 + "A stronger core, heavier thrusters, a frame with room to spare: the next body is already drafted.");

@@ -74,7 +74,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | What a test batch leaves behind after it: chunks, ships, players, portal panes | `VR_LEFT_CHUNKS`, `VR_LEFT_PLAYERS` lines in a GameTest log | Tests and merging |
 | Replay a CI run's shuffled order | `tools/gametest.sh --shuffle SEED main\|aero [filter]` | Tests and merging |
 | Pick a free GameTest spot (an X) no other worktree, branch or builder uses or holds | `python3 tools/gametest_spot.py [COUNT] [--for TEXT]`, `--list`, `--release X` | Tests and merging |
-| Get a big flying body for a GameTest (the test pack's skiff, freighter or leviathan), or write their files again | `TestBodies` (Java), `python3 tools/stand_in_bodies.py [--check]` | Tests and merging |
+| Get a big flying body for a GameTest (the test pack's skiff, freighter or leviathan), or write their files again | TestBodies (Java), `python3 tools/stand_in_bodies.py [--check]` | Tests and merging |
 | Did the crash code throw an error (caught, so the game went on) | `/void_reclaimer debug crasherrors`, `debug crasherrors clear` | In the running game |
 | Which chunks of a vessel's plot exist and are loaded (for a "whole vessel loaded" check) | `/void_reclaimer debug plot chunks`, `debug plot chunks <ship>` | In the running game |
 | Build a Repair Bay round a vessel to check a hold | `/void_reclaimer debug bay hold`, `debug bay hold <margin>` | In the running game |
@@ -656,6 +656,7 @@ Behind it: `xt.py` (raw X events; `type` types any printable ASCII character, Sh
 | `/ponder <id>` | Ponder's own command: opens a scene straight away, such as `/ponder void_reclaimer:heater`, with no item to hover over. Close it with E |
 | `node tools/art/models/kit/check.js ID\|GLOB\|KIND/GLOB...` | Builds a 3D model from its spec in `tools/art/models/specs/{module,block,entity}/`: the game's files (`build/model-kit/out/`), refused when a part floats, flickers or jumps in its loop, and a still drawn from those files (`build/model-kit/stills/`): three sides, game sizes, the texture, frames of each animation. No client, under a second each. How to write a spec: `tools/art/models/kit/HOWTO.md` |
 | `node tools/art/models/kit/sheet.js OUT.png PATTERN... [--cols N] [--cell PX] [--each]` | A contact sheet of built models, `shipped:GLOB` for the game's own modules |
+| `node tools/art/models/kit/frames.js ID OUTDIR [ANIMATION...] [--n 8] [--cell PX] [--views 0,90,-32,148] [--paint RRGGBB] [--bare] [--game] [--by geo/block/helm]` | Contact sheets of a body rig's animations from its built files: a row a view, 8 frames a cycle, on a ground square, with a module on every mount of its `body_rigs` file (`--bare`: none). `--paint` puts its paint layer on in a colour, `--by` stands another model beside it (a chair), `--game` reads the game's own files |
 | `node tools/art/models/kit/truth/truth.js PATTERN...` | Loads built models with GeckoLib and Minecraft themselves and says whether each face is where the still draws it; about five seconds |
 | `node tools/art/models/test_models.js` | The kit's self-test, then whether each game file that has a spec is still what the spec makes (in `tools/verify.sh`) |
 | `python3 tools/ponder_structures.py` | Writes every Ponder scene's structure from the layouts in the script, after changing one |

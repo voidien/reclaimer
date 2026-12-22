@@ -24,9 +24,20 @@ import org.junit.jupiter.params.provider.ValueSource;
  * every bone has an owner, and every section that can come off has something to hide.
  */
 class BodyRigBonesTest {
+    /** The Diver's suit: hips, barrel, the lit core in the helmet's place, and the hatch with its wheel and air line. */
+    private static final Set<String> SUIT = Set.of("body", "chest", "core", "wheel", "line0", "line1", "line2", "line3", "line4", "line5", "line6", "line7");
+    /** What hangs in the gyroscope Drone's frame, and the frame. */
+    private static final Set<String> GYROSCOPE = Set.of("core", "wheel", "inner", "middle", "outer", "yoke");
+    /** The knight's breastplate, and the hip bags its two storage modules sit on. */
+    private static final Set<String> KNIGHT = Set.of("chest", "bag_l", "bag_r");
     /** Bones of the core section, which cannot come off: drawn on purpose. */
     private static final Map<String, Set<String>> ALWAYS_ON = Map.of(
-            "drone", Set.of("probe"),
+            "diver_mk1", SUIT,
+            "diver_mk2", SUIT,
+            "drone", GYROSCOPE,
+            "drone_gyroscope_mk2", GYROSCOPE,
+            "knight_mk1", KNIGHT,
+            "knight_mk2", KNIGHT,
             "mech", Set.of("chest", "spine"),
             "shuttle", Set.of("body"),
             "titan", Set.of());
@@ -34,13 +45,23 @@ class BodyRigBonesTest {
      * Found by this audit and not fixed yet; none today. A fix must take its entry out, and a new bone with no owner fails.
      */
     private static final Map<String, Set<String>> KNOWN_LOOSE_BONES = Map.of(
+            "diver_mk1", Set.of(),
+            "diver_mk2", Set.of(),
             "drone", Set.of(),
+            "drone_gyroscope_mk2", Set.of(),
+            "knight_mk1", Set.of(),
+            "knight_mk2", Set.of(),
             "mech", Set.of(),
             "shuttle", Set.of(),
             "titan", Set.of());
     /** Found by this audit: sections that can come off with nothing changing on the model. The same rule as above. */
     private static final Map<String, Set<String>> KNOWN_EMPTY_SOCKETS = Map.of(
+            "diver_mk1", Set.of(),
+            "diver_mk2", Set.of(),
             "drone", Set.of(),
+            "drone_gyroscope_mk2", Set.of(),
+            "knight_mk1", Set.of(),
+            "knight_mk2", Set.of(),
             "mech", Set.of(),
             "shuttle", Set.of(),
             "titan", Set.of());
@@ -111,15 +132,16 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void everyBoneWithCubesHasAnOwner(String name) throws Exception {
         assertEquals(KNOWN_LOOSE_BONES.get(name), loose(name), name + ": bones no socket hides and nothing marks as always on");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void everySectionThatComesOffChangesTheModel(String name) throws Exception {
-        JsonObject chassis = json("/data/void_reclaimer/void_reclaimer/chassis/" + name + ".json");
+        JsonObject chassis = name.startsWith("diver_") ? BodyRigSpecTest.diverChassis()
+                : json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replaceFirst("knight_mk\\d", "mech") + ".json");
         JsonObject rig = rig(name);
         Set<String> empty = new HashSet<>();
         for (JsonElement element : chassis.getAsJsonArray("sockets")) {
@@ -134,7 +156,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void alwaysOnMeansACoreBoneNoSocketHides(String name) throws Exception {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);
@@ -174,7 +196,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void everyListedBoneIsInTheModel(String name) throws Exception {
         JsonObject rig = rig(name);
         Set<String> names = bones(rig).keySet();

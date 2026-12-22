@@ -202,12 +202,37 @@ class RepairBayScreenTest {
         }
     }
 
+    /** The Let go button (bay-let-go) can be pressed only while a vessel is held, and never by a spectator, whose presses the server drops. */
+    @Test
+    void letGoCanBePressedOnlyWhileAVesselIsHeld() {
+        for (Status status : Status.values()) {
+            boolean held = status == Status.HOLDING || status == Status.WORKING || status == Status.SHORT;
+            assertEquals(held, RepairBayScreen.canLetGo(view(status, null, 1, "Tug"), false), "the button at " + status);
+            assertEquals(false, RepairBayScreen.canLetGo(view(status, null, 1, "Tug"), true), "a spectator's button at " + status);
+        }
+    }
+
+    @Test
+    void theLetGoButtonStandsBesideTheTitleClearOfTheStrip() throws Exception {
+        JsonObject lang = lang();
+        assertTrue(RepairBayScreen.LEFT + HudShortFormsTest.width(lang.get("block.void_reclaimer.repair_bay").getAsString()) + 4 <= RepairBayScreen.LET_GO_X,
+                "the title runs under the button");
+        assertEquals(RepairBayScreen.WIDTH - 6, RepairBayScreen.LET_GO_X + RepairBayScreen.LET_GO_WIDTH, "the button ends where the strip does");
+        assertTrue(RepairBayScreen.LET_GO_Y > 0 && RepairBayScreen.LET_GO_Y + RepairBayScreen.LET_GO_HEIGHT <= RepairBayScreen.STRIP_Y, "the button runs into the strip");
+        String label = lang.get(RepairBayLines.KEY + "let_go").getAsString();
+        assertTrue(HudShortFormsTest.width(label) <= RepairBayScreen.LET_GO_WIDTH - 2 * KitButton.EDGE, "\"" + label + "\" is cut on the button");
+        assertTrue(lang.get(RepairBayLines.KEY + "vessel.held_no_helm").getAsString().contains(label), "the way out names the button as it is labelled");
+    }
+
+    private static JsonObject lang() throws Exception {
+        try (Reader in = new InputStreamReader(RepairBayScreenTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(in).getAsJsonObject();
+        }
+    }
+
     @Test
     void everyLineFitsItsRoomInEnglish() throws Exception {
-        JsonObject lang;
-        try (Reader in = new InputStreamReader(RepairBayScreenTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
-            lang = JsonParser.parseReader(in).getAsJsonObject();
-        }
+        JsonObject lang = lang();
         // The widest each placeholder takes: a gap ten million blocks out (past it, the line is cut and read whole under the mouse), the
         // largest box, the config's largest side and a crowd of 99; a vessel's name is cut to its own room.
         Map<String, Object[]> args = Map.of("frame.gap", new Object[] {"-9999999", "-2032", "-9999999"}, "frame.size", new Object[] {"256", "256", "256"},
