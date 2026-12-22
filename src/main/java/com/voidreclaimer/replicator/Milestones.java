@@ -39,6 +39,9 @@ public final class Milestones {
      * Solar Cell, Micro-Alloy Sheet). Unlocks the Ship sections.
      */
     public static final ResourceKey<Milestone> STARSHIP = key("starship");
+    /** What Starship gives (first-ship-gift): a Create schematic of the first ship. */
+    public static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> STARSHIP_REWARD =
+            ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, VoidReclaimer.id("reward/starship"));
     /** How much of one kind Expansion asks for: the owner's answer of 2026-11-02, "gather 200 of one kind in total". */
     public static final float EXPANSION_DUST = 200f;
 
@@ -232,7 +235,7 @@ public final class Milestones {
         map.put(STARSHIP, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(EXPANSION.location()),
                 new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("coolant_frame_plate"), VoidReclaimer.id("carbon_composite_plate"),
-                        VoidReclaimer.id("high_efficiency_solar_cell"), VoidReclaimer.id("micro_alloy_sheet"))))), 50));
+                        VoidReclaimer.id("high_efficiency_solar_cell"), VoidReclaimer.id("micro_alloy_sheet"))))), 50).withReward(STARSHIP_REWARD));
         map.put(EARTHFALL, new Milestone(new MilestoneCriteria.DimensionVisited(com.voidreclaimer.earth.RuinedEarth.DIMENSION.location()), 60));
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
         map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));

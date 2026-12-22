@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:advancement_reward",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "minecraft:echo_shard", "functions": [{"function": "minecraft:set_count", "count": 3}]}]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create:schematic",
+          "functions": [{"function": "void_reclaimer:pack_schematic", "structure": "void_reclaimer_test:relic/test_box"}]
+        }
+      ]
+    }
+  ]
+}

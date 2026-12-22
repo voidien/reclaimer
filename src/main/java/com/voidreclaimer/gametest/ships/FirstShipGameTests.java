@@ -1,11 +1,16 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity;
 import com.voidreclaimer.fabricator.FabricatingRecipe;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
@@ -28,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -182,6 +188,122 @@ public final class FirstShipGameTests {
                 });
             }));
         });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "first_ship_gift")
+    public static void putThePrinterBack(ServerLevel level) {
+        Config.PRINTER_TICKS.set(Config.PRINTER_TICKS.getDefault());
+    }
+
+    /**
+     * What the Codex says of the schematic Starship gives: placed in open space and used on a Blueprint Printer with power and a chest of the
+     * blocks against it, it prints the whole ship, takes exactly the ship's blocks, needs no file on the disk, and its own Station Anchor
+     * joins it into a vessel that flies.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "first_ship_gift")
+    public static void theSchematicStarshipGivesPrintsAShipThatFlies(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_689_000, 200, 400);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -3; z <= 1; z++) {
+                space.setChunkForced((pos.getX() >> 4) + x, (pos.getZ() >> 4) + z, true);
+            }
+        }
+        helper.runAfterDelay(10, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 8, pos.getZ() + 0.5);
+            player.getInventory().clearContent();
+            com.voidreclaimer.replicator.Replicator.grant(player, Milestones.STARSHIP);
+            ItemStack schematic = player.getInventory().items.stream().filter(stack -> stack.is(com.simibubi.create.AllItems.SCHEMATIC.get())).findFirst()
+                    .orElse(ItemStack.EMPTY).copy();
+            TestPlayers.remove(player);
+            helper.assertTrue(!schematic.isEmpty(), "Starship gave no schematic");
+            BlockPos corner = pos.offset(-5, -1, -5);
+            // As Create's client places it.
+            schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+            schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, corner);
+            SchematicInstances.clearHash(schematic);
+            helper.assertTrue(!java.nio.file.Files.exists(com.voidreclaimer.blueprint.ShipBlueprints.folder(schematic.get(AllDataComponents.SCHEMATIC_OWNER))),
+                    "a schematic file was written for it");
+            var plan = SchematicPrint.plan(space, schematic);
+            helper.assertTrue(plan != null, "the printers can't read it");
+            BlockPos printerAt = pos.offset(8, 0, 0);
+            space.setBlock(printerAt, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3);
+            space.setBlock(printerAt.below(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) space.getBlockEntity(printerAt.below());
+            var needs = new java.util.LinkedHashMap<Item, Integer>();
+            for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(10, 3, 9))) {
+                ItemRequirement.of(plan.getBlockState(p), plan.getBlockEntity(p)).getRequiredItems()
+                        .forEach(one -> needs.merge(one.stack.getItem(), one.stack.getCount(), Integer::sum));
+            }
+            int slot = 0;
+            for (var need : needs.entrySet()) {
+                chest.setItem(slot++, new ItemStack(need.getKey(), need.getValue()));
+            }
+            int asked = needs.values().stream().mapToInt(Integer::intValue).sum();
+            var printer = (BlueprintPrinterBlockEntity) space.getBlockEntity(printerAt);
+            helper.assertTrue(printer.insert(schematic) != null, "the printer did not take it");
+            Config.PRINTER_TICKS.set(1);
+            whenPrinted(helper, printer, 0, ticks -> {
+                String said = printer.status() + " after " + ticks + " ticks, " + printer.printed() + " printed, " + printer.left() + " left, missing " + printer.missing();
+                var wrong = new java.util.ArrayList<String>();
+                for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(10, 3, 9))) {
+                    var want = plan.getBlockState(p);
+                    var got = space.getBlockState(p);
+                    if (want.isAir() ? !got.isAir() && !got.is(ModBlocks.HELM_TOP.get()) : !same(want, got)) {
+                        wrong.add(p.subtract(corner).toShortString() + " is " + got + ", not " + want);
+                    }
+                }
+                boolean empty = chest.isEmpty();
+                printer.clearContent();
+                chest.clearContent();
+                space.setBlock(printerAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(printerAt.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(printer.status() == BlueprintPrinterBlockEntity.Status.EMPTY || said.startsWith("DONE"), "the print is not done: " + said);
+                helper.assertTrue(asked == BLOCKS, "it asks for " + asked + " blocks, not " + BLOCKS);
+                helper.assertTrue(wrong.isEmpty(), "the print differs from the plan: " + wrong + "; " + said);
+                helper.assertTrue(empty, "blocks were left in the chest: " + said);
+                var anchor = (StationAnchorBlockEntity) space.getBlockEntity(corner.offset(ANCHOR));
+                anchor.setStationName("vr_test_" + pos.getX());
+                StationAssembly.Check check = StationAssembly.checkAssembly(anchor);
+                var result = StationAssembly.assemble(anchor);
+                helper.assertTrue(result == StationAssembly.Result.ASSEMBLED && check.blocks() == BLOCKS + 1,
+                        "its Anchor said " + result + " with " + check.blocks() + " blocks, wanted " + (BLOCKS + 1) + " with the Helm's top");
+                AeronauticsGameTests.whenAboardTicks(helper, space, pos, 200, () -> {
+                    ServerPlayer pilot = AeronauticsGameTests.pilot(helper, space, pos,
+                            PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+                    Vec start = Vec.of(space, pos);
+                    helper.runAfterDelay(80, () -> {
+                        Vec flown = Vec.of(space, pos);
+                        AeronauticsGameTests.removeShip(server, space, pos);
+                        TestPlayers.remove(pilot);
+                        helper.assertTrue(start.z - flown.z > FLOWN, "the printed ship did not fly north: from " + start + " to " + flown);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Runs {@code then}, told how many ticks went by, once {@code printer}, kept charged, has nothing left to do, or after 300 ticks. */
+    private static void whenPrinted(GameTestHelper helper, BlueprintPrinterBlockEntity printer, int waited, java.util.function.IntConsumer then) {
+        if (waited >= 300 || printer.status() == BlueprintPrinterBlockEntity.Status.DONE) {
+            then.accept(waited);
+            return;
+        }
+        printer.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        helper.runAfterDelay(5, () -> whenPrinted(helper, printer, waited + 5, then));
+    }
+
+    /** Whether {@code got} is {@code want} as printed: the same block, turned and coloured the same. A light may shine by now. */
+    private static boolean same(net.minecraft.world.level.block.state.BlockState want, net.minecraft.world.level.block.state.BlockState got) {
+        if (want.getBlock() instanceof ShipLightBlock && got.getBlock() instanceof ShipLightBlock) {
+            return want.setValue(ShipLightBlock.LIT, false).equals(got.setValue(ShipLightBlock.LIT, false));
+        }
+        return want.getBlock() == got.getBlock() && want.getValues().entrySet().stream()
+                .filter(value -> value.getKey().getName().equals("facing") || value.getKey().getName().equals("half") || value.getKey().getName().equals("type"))
+                .allMatch(value -> value.getValue().equals(got.getValue(value.getKey())));
     }
 
     /** Runs {@code then}, told how many ticks went by, once every light shines, or after {@link #LIGHT_TICKS} whatever they do. */

@@ -338,6 +338,13 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.discovery.DiscoverySky.STREAM_CODEC)
                     .build());
 
+    /** Per-player: the milestones whose reward was given (replicator/MilestoneRewards), so none is given twice. Saved, kept on death. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.replicator.MilestoneRewards>> MILESTONE_REWARDS = ATTACHMENT_TYPES.register("milestone_rewards",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.replicator.MilestoneRewards.NONE)
+                    .serialize(com.voidreclaimer.replicator.MilestoneRewards.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** Per-player: the kinds of discovery found (a comet, a rogue wreck...), for the milestone criterion {@code discovered}. Saved, kept on death. */
     public static final Supplier<AttachmentType<com.voidreclaimer.discovery.DiscoveryFinds>> DISCOVERY_FINDS = ATTACHMENT_TYPES.register("discovery_finds",
             () -> AttachmentType.builder(() -> com.voidreclaimer.discovery.DiscoveryFinds.NONE)
