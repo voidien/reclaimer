@@ -1990,7 +1990,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
-        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage is full.\nClick to put it into its output slots.");
+        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage has no place for it.\nClick to put it into its output slots.");
 
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
         add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
@@ -2010,6 +2010,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
         add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
+        // storage-label-feedback, 2026-12-22: why the storage left something over, on the Storage tab, the Fabricator's screen and its goggles.
+        add("message.void_reclaimer.fabricator.storage.no_storage", "No storage here for %s");
+        add("message.void_reclaimer.fabricator.storage.no_storage.tip", "Put a chest against this Fabricator, or run a Storage Link Cable to one.");
+        add("message.void_reclaimer.fabricator.storage.no_place", "No container takes %s");
+        add("message.void_reclaimer.fabricator.storage.no_place.tip", "Put a Storage Label for it on a container, or add an empty one with no label.");
+        add("message.void_reclaimer.fabricator.storage.full", "No room left for %s");
+        add("message.void_reclaimer.fabricator.storage.full.tip", "The containers for it are full. Make room in one, or add an empty one with no label.");
+        add("goggles.void_reclaimer.storage_label.on", "On: %s");
+        add("goggles.void_reclaimer.storage_label.no_storage", "No storage behind it");
+        add("goggles.void_reclaimer.storage_label.for", "For: %s");
+        add("goggles.void_reclaimer.storage_label.blank", "Blank: it sorts nothing");
+        add("goggles.void_reclaimer.storage_label.unread", "Its filter can't be read: it takes nothing");
+        add("goggles.void_reclaimer.storage_label.overflow", "Overflow");
+        add("goggles.void_reclaimer.storage_label.overflow_all", "Overflow: takes what has no other place");
+        add("goggles.void_reclaimer.storage_label.overflow_for", "Overflow: takes this when it has no other place");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
@@ -2465,7 +2480,10 @@ public final class ModLangProvider extends LanguageProvider {
                 + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin. "
                 + "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off. "
                 + "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair. "
-                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.");
+                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.\n"
+                + "Once a container wears a Storage Label, all that goes into a Fabricator's storage has its place. What a label shows goes there; a container "
+                + "goes on taking what it already holds; one marked as overflow with a wrench takes the rest, and an empty one with no label takes one new thing. "
+                + "What has no place stays with me or in the Fabricator, and its screen says why: no container takes it, or there is no room left.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
@@ -3556,7 +3574,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
-        add("replicator.void_reclaimer.description.storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow. Four to a batch.");
+        add("replicator.void_reclaimer.description.storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place. Four to a batch.");
         add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
@@ -3834,7 +3852,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("airship_envelope", "Airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
         blockLine("scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm.");
         blockLine("storage_link_cable", "A cable that carries a Fabricator's storage link to more chests.");
-        blockLine("storage_label", "A plate that marks a container with the item or filter it is for. A wrench flips it to overflow.");
+        blockLine("storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place.");
         // The machines a player places by hand that have no Replicator description (the owner's answer of 2026-11-23, row t1122a-block-tooltips-rest).
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");

@@ -176,6 +176,7 @@ fabricator.fePerTick=50
 fabricator.feSpeed=4
 fabricator.patterns=64
 fabricator.queueSize=8
+fabricator.sortStorage=true
 fabricator.stockOrders=16
 fabricator.stockTicks=20
 fabricator.storageLinks=true

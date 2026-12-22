@@ -783,9 +783,7 @@ public final class Fabricator {
             return false;
         }
         FabricatorJob job = fabricator.remove(index);
-        for (ItemStack back : fabricator.giveBack(job)) {
-            player.getInventory().placeItemBackInInventory(back);
-        }
+        fabricator.giveBack(job, player.getInventory()::placeItemBackInInventory);
         // What it took that can't be read (its mod gone) can't go into a body: it waits with the output, as saved, for its mod.
         fabricator.keepUnread(job.unreadPaid());
         if (!job.dust().isFree() && job.owner().isEmpty()) {

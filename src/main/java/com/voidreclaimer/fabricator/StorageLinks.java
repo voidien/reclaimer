@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -327,34 +328,41 @@ public final class StorageLinks {
     }
 
     /**
-     * Puts {@code stack} into the storage touching {@code pos}, as far as it has room: a container that already holds the item first, then
-     * any ({@link StoragePut}). What is left: empty when it all went in.
+     * Puts {@code stack} into the storage touching {@code pos}, as far as it has a place for it: the labels say where, then the containers
+     * that already hold the item ({@link StoragePut}). What is left, empty when it all went in, goes to {@code rest} before anyone is told of
+     * the put ({@link com.voidreclaimer.api.event.StorageSortedEvent}), so that no listener meets an item in the storage and in a hand.
+     * Returns why something was left, if anything was.
      */
+    public static StorageRefusal put(Level level, BlockPos pos, ItemStack stack, Consumer<ItemStack> rest) {
+        StoragePut storage = new StoragePut(level, pos);
+        rest.accept(storage.insert(stack, false));
+        StorageRefusal why = storage.why();
+        storage.tell();
+        return why;
+    }
+
+    /** {@link #put(Level, BlockPos, ItemStack, Consumer)} of a stack nothing else holds. What is left: empty when it all went in. */
     public static ItemStack put(Level level, BlockPos pos, ItemStack stack) {
-        return new StoragePut(level, pos).insert(stack, false);
+        ItemStack[] left = {stack};
+        put(level, pos, stack, rest -> left[0] = rest);
+        return left[0];
     }
 
     /**
      * Puts back what was just taken out of the storage touching {@code pos} and could not be used. In the order {@link #put} goes by, and
-     * then any container with room, whatever that order would leave out: only a storage with no room at all gives some of it back. What is
-     * left of an undone take is dropped, so an undo always comes here and never to {@link #put}, whose order may one day refuse an item.
+     * then any container with room, whatever the labels say: only a storage with no room at all gives some of it back. What is left of an
+     * undone take is dropped, so an undo always comes here and never to {@link #put}, which refuses an item the labels have no place for.
+     * What is left of each stack, if anything, goes to {@code rest}, and as in {@link #put} before anyone is told.
      */
-    public static ItemStack putBack(Level level, BlockPos pos, ItemStack stack) {
-        List<ItemStack> left = putBack(level, pos, List.of(stack));
-        return left.isEmpty() ? ItemStack.EMPTY : left.get(0);
-    }
-
-    /** {@link #putBack(Level, BlockPos, ItemStack)} of several stacks, with one look at the storage. What is left of them, no empty stack among it. */
-    static List<ItemStack> putBack(Level level, BlockPos pos, List<ItemStack> stacks) {
-        List<ItemStack> left = new ArrayList<>();
+    public static void putBack(Level level, BlockPos pos, List<ItemStack> stacks, Consumer<ItemStack> rest) {
         StoragePut storage = new StoragePut(level, pos);
         for (ItemStack stack : stacks) {
-            ItemStack rest = storage.insert(stack, false);
-            if (!rest.isEmpty()) {
-                left.add(rest);
+            ItemStack left = storage.insertBack(stack);
+            if (!left.isEmpty()) {
+                rest.accept(left);
             }
         }
-        return left;
+        storage.tell();
     }
 
     /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */

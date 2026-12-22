@@ -349,6 +349,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue FABRICATOR_STORAGE;
     public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue FABRICATOR_CABLE_BLOCKS;
+    public static final ModConfigSpec.BooleanValue FABRICATOR_SORT_STORAGE;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
@@ -1195,6 +1196,7 @@ public final class Config {
         FABRICATOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a computer's job, or a standing order's, costs for each unit of energy its recipe costs a body (a plain crafting recipe costs one unit; the Fabricator's own recipes say). Taken from the Fabricator's buffer when the job is queued, and what the buffer lacks is drawn from the batteries touching it. 0: such jobs cost no Forge Energy.").defineInRange("fePerEnergy", 100, 0, 1_000_000);
         FABRICATOR_STORAGE = BUILDER.comment("Whether a Fabricator pays a job from the containers touching it (chests, barrels, vaults, a vessel's storage) after what the body carries. Off: only the body pays.").define("storageLinks", true);
         FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
+        FABRICATOR_SORT_STORAGE = BUILDER.comment("Whether what is put into a Fabricator's storage, by a player or by the Fabricator, is sorted: to the containers a Storage Label says are for it, then to those that already hold the item. Off: labels are not read, and it goes into the nearest container with room.").define("sortStorage", true);
         FABRICATOR_CABLE_BLOCKS = BUILDER.comment("Most Storage Link Cables one run carries a Fabricator's storage link along (b1116-storage-cable): the containers touching any cable of the run, counted out from the Fabricator, count as touching it. The cables past this many are left out, nearest kept. A vessel or station's own Fabricator needs none: every container aboard counts.").defineInRange("cableBlocks", 64, 1, 512);
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);

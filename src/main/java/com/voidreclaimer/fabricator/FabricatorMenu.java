@@ -92,6 +92,15 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
     private List<StockOrders.Standing> orders = List.of();
     /** On the client: how many standing orders the server keeps that can't be read, as it last said: they count against the most. */
     private int unreadOrders;
+    /** On the server: what to tell the player of their last put into the Storage tab, or null; and whether the last they were told was that one was refused. */
+    @javax.annotation.Nullable
+    private com.voidreclaimer.network.FabricatorPutRefusedPayload putToTell;
+    private boolean toldRefused;
+    /** On the client: what the last put into the Storage tab left over and why, and for how many more ticks the screen says it. */
+    private StorageRefusal.Left refused = StorageRefusal.Left.NOTHING;
+    private int refusedTicks;
+    /** How long the screen says why a put did not go in: five seconds. */
+    public static final int REFUSED_TICKS = 100;
     /**
      * On the client, opened from afar: the block as the server last told it ({@link com.voidreclaimer.network.FabricatorFarBlockPayload}), a
      * stand-in in no level, since the client has no block there of its own (or another one, in its own dimension); null until told.
@@ -343,6 +352,38 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
         return now;
     }
 
+    /** On the server: {@code stack} was put into the storage, all of it or not ({@code why}): the player is told at the next chance why some was left. */
+    public void tellPut(ItemStack stack, StorageRefusal why) {
+        if (why != StorageRefusal.NONE || toldRefused) {
+            putToTell = new com.voidreclaimer.network.FabricatorPutRefusedPayload(pos, why, why == StorageRefusal.NONE ? ItemStack.EMPTY : stack.copyWithCount(1));
+        }
+        toldRefused = why != StorageRefusal.NONE;
+    }
+
+    /** On the server: what to tell the player now of their last put, or null when there is nothing new to say. */
+    @javax.annotation.Nullable
+    public com.voidreclaimer.network.FabricatorPutRefusedPayload putUpdate() {
+        var now = putToTell;
+        putToTell = null;
+        return now;
+    }
+
+    /** On the client: takes what the server said of the last put. */
+    public void setRefused(StorageRefusal.Left left) {
+        refused = left;
+        refusedTicks = left.says() ? REFUSED_TICKS : 0;
+    }
+
+    /** On the client: what the last put into the Storage tab left over and why, while the screen should say it; else {@link StorageRefusal.Left#NOTHING}. */
+    public StorageRefusal.Left refused() {
+        return refusedTicks > 0 ? refused : StorageRefusal.Left.NOTHING;
+    }
+
+    /** On the client: a tick of the open screen. */
+    public void tickRefused() {
+        refusedTicks = Math.max(0, refusedTicks - 1);
+    }
+
     /** On the server: whether the player has the Storage tab open. */
     public boolean viewing() {
         return viewing;
@@ -410,6 +451,10 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
             if (shown != null) {
                 PacketDistributor.sendToPlayer(viewer, new com.voidreclaimer.network.FabricatorStorageViewPayload(pos, shown));
             }
+            com.voidreclaimer.network.FabricatorPutRefusedPayload putNow = putUpdate();
+            if (putNow != null) {
+                PacketDistributor.sendToPlayer(viewer, putNow);
+            }
             com.voidreclaimer.network.FabricatorPatternsPayload patternsNow = patternsUpdate();
             if (patternsNow != null) {
                 PacketDistributor.sendToPlayer(viewer, patternsNow);
@@ -460,15 +505,19 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
         return original;
     }
 
-    /** The slot's stack into the storage, as far as it has room: what it was when it moved, or nothing when none did. */
+    /** The slot's stack into the storage, as far as it has a place for it: what it was when it moved, or nothing when none did. */
     private ItemStack putIntoStorage(Slot slot) {
         ItemStack original = slot.getItem().copy();
-        ItemStack left = StorageLinks.put(fabricator.getLevel(), pos, slot.getItem());
-        if (left.getCount() == original.getCount()) {
+        StorageRefusal why = StorageLinks.put(fabricator.getLevel(), pos, slot.getItem(), left -> {
+            if (left.getCount() != original.getCount()) {
+                slot.setByPlayer(left.isEmpty() ? ItemStack.EMPTY : left);
+                slot.setChanged();
+            }
+        });
+        tellPut(original, why);
+        if (slot.getItem().getCount() == original.getCount()) {
             return ItemStack.EMPTY;
         }
-        slot.setByPlayer(left.isEmpty() ? ItemStack.EMPTY : left);
-        slot.setChanged();
         refreshView();
         return original;
     }

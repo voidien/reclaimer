@@ -1496,7 +1496,7 @@ public final class CCPeripheralGameTests {
             fabricator.energy().receiveEnergy(300, false);
             helper.assertTrue(lua.getEnergy(fabricator) == 300 && lua.getEnergyCapacity(fabricator) == com.voidreclaimer.Config.FABRICATOR_FE_BUFFER.get() && !lua.isPowered(fabricator),
                     "the Fabricator's energy reads " + lua.getEnergy(fabricator) + "/" + lua.getEnergyCapacity(fabricator) + ", powered " + lua.isPowered(fabricator));
-            helper.assertTrue(lua.getJobs(fabricator).isEmpty() && lua.getOutput(fabricator).isEmpty() && !lua.isWaitingForRoom(fabricator), "a fresh Fabricator reads as busy");
+            helper.assertTrue(lua.getJobs(fabricator).isEmpty() && lua.getOutput(fabricator).isEmpty() && Arrays.asList(lua.isWaitingForRoom(fabricator).getResult()).equals(List.of(false)), "a fresh Fabricator reads as busy");
             helper.assertTrue(lua.getQueueLimit(fabricator) == com.voidreclaimer.Config.FABRICATOR_QUEUE.get(), "the queue limit reads " + lua.getQueueLimit(fabricator));
             var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));

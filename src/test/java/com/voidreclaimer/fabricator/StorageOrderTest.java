@@ -25,7 +25,7 @@ class StorageOrderTest {
 
     /** What is left of {@code count} after the boxes were offered it by {@link #STEPS}. */
     private static int place(int count, Box... boxes) {
-        return StorageOrder.place(List.of(boxes), STEPS, count, (box, left) -> {
+        return StorageOrder.place(List.of(boxes), STEPS, count, (step, box, left) -> {
             int in = Math.min(left, box.room);
             box.room -= in;
             box.got += in;
@@ -54,6 +54,16 @@ class StorageOrderTest {
     }
 
     @Test
+    void anInsertIsToldTheStepItsContainerMet() {
+        List<String> told = new ArrayList<>();
+        StorageOrder.place(List.of(new Box("overflow", 1), new Box("label", 1), new Box("holds", 1)), STEPS, 3, (step, box, left) -> {
+            told.add(step + " " + box.meets);
+            return left - 1;
+        }, left -> left == 0);
+        assertEquals(List.of("0 label", "1 holds", "2 overflow"), told);
+    }
+
+    @Test
     void theNearestOfAStepIsFirst() {
         Box near = new Box("holds", 64);
         Box far = new Box("holds", 64);
@@ -77,13 +87,13 @@ class StorageOrderTest {
             return true;
         }, name -> true);
         List<String> offered = new ArrayList<>();
-        assertEquals(1, StorageOrder.place(List.of("a", "b"), steps, 3, (name, left) -> {
+        assertEquals(1, StorageOrder.place(List.of("a", "b"), steps, 3, (step, name, left) -> {
             offered.add(name);
             return left - 1;
         }, left -> left == 0));
         assertEquals(List.of("a", "b"), offered);
         asked.clear();
-        assertEquals(0, StorageOrder.place(List.of("a", "b"), steps, 1, (name, left) -> left - 1, left -> left == 0));
+        assertEquals(0, StorageOrder.place(List.of("a", "b"), steps, 1, (step, name, left) -> left - 1, left -> left == 0));
         assertEquals(List.of("a"), asked);
     }
 }
