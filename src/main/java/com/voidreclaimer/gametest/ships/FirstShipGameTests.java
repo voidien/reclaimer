@@ -65,7 +65,7 @@ public final class FirstShipGameTests {
         return blocks;
     }
 
-    /** Every block has an item Create prints it with, and every item a recipe that is open by Starship. */
+    /** Every block has an item Create prints it with, every item a recipe that is open by Starship, and nothing beside its Anchor charges it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void everyBlockOfTheFirstShipCanBeMadeByStarship(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_666_000, 200, 8);
@@ -93,6 +93,13 @@ public final class FirstShipGameTests {
                     }
                 }
             }
+            // An Anchor that got charge would hold the ship still under its Helm: nothing that carries Forge Energy may touch it.
+            for (var side : net.minecraft.core.Direction.values()) {
+                BlockPos next = corner.offset(ANCHOR).relative(side);
+                if (space.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, next, side.getOpposite()) != null) {
+                    wrong.add(space.getBlockState(next) + " beside its Anchor would charge it");
+                }
+            }
             AeronauticsGameTests.clearArea(server, space, pos);
             com.mojang.logging.LogUtils.getLogger().info("[first ship] {} blocks: {}", placed, needs);
             helper.assertTrue(wrong.isEmpty(), "the first ship: " + wrong);
@@ -111,8 +118,7 @@ public final class FirstShipGameTests {
 
     /**
      * Joined by its own Anchor with every store empty, it gathers charge in the sun, then flies: W takes it the way its Helm faces, it can push
-     * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Its Anchor gets no charge, so it never holds the
-     * ship back, and its pilot sits under open sky, so sunlight charges the body.
+     * and turn all six ways, it does not spin off its course, and with the keys let go it stops. Its pilot sits under open sky, so sunlight charges the body.
      */
     @GameTest(template = "empty", timeoutTicks = 700)
     public static void theFirstShipFliesOnItsOwnSunlight(GameTestHelper helper) {
@@ -143,8 +149,6 @@ public final class FirstShipGameTests {
                     Vec flown = Vec.of(space, pos);
                     HelmBlockEntity.Readout seen = helm.readout();
                     boolean shaded = Ships.hullOverhead(space, player.getEyePosition(), player);
-                    StationAnchorBlockEntity aboard = StationRigs.anchorOf(space, "vr_test_" + pos.getX());
-                    int anchorHolds = aboard.storedEnergy();
                     player.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
                     helper.runAfterDelay(160, () -> {
                         double left = helm.readout().speed();
@@ -152,14 +156,13 @@ public final class FirstShipGameTests {
                         TestPlayers.remove(player);
                         String said = "from " + start + " to " + flown + ", " + seen.thrusters() + " thrusters, speed " + seen.speed() + ", move " + Arrays.toString(seen.move())
                                 + ", turn " + Arrays.toString(seen.turn()) + ", spin " + Arrays.toString(seen.spin()) + ", " + seen.energy() + " of " + seen.energyCapacity()
-                                + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", anchor " + anchorHolds + " FE, shaded " + shaded;
+                                + " FE, " + seen.acceleration() + " b/s2, speed left " + left + ", shaded " + shaded;
                         com.mojang.logging.LogUtils.getLogger().info("[first ship] {}", said);
                         helper.assertTrue(start.z - flown.z > 5.0 && Math.abs(start.x - flown.x) < 0.5 && Math.abs(start.y - flown.y) < 0.5, "it did not fly straight north: " + said);
                         helper.assertTrue(Arrays.stream(seen.move()).allMatch(way -> way > 0.0), "it cannot push all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.turn()).allMatch(way -> way > 0.0), "it cannot turn all six ways: " + said);
                         helper.assertTrue(Arrays.stream(seen.spin()).allMatch(way -> Math.abs(way) < 3.0), "it spins as it flies: " + said);
                         helper.assertTrue(left < 0.3, "it did not stop with the keys let go: " + said);
-                        helper.assertTrue(anchorHolds == 0, "its Anchor got charge and would hold it: " + said);
                         helper.assertTrue(!shaded, "its pilot sits in its hull's shade: " + said);
                         helper.succeed();
                     });
