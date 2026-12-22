@@ -158,7 +158,11 @@ public final class DustHoseGameTests {
             helper.assertTrue(hose.fill(DustFluid.stack(DustKinds.ICE, 5f), FluidAction.EXECUTE) == 0, "the hose took ice in with its carbon");
             FluidDrainingBehaviour drainer = BlockEntityBehaviour.get(level, KINDS, FluidDrainingBehaviour.TYPE);
             Map<String, Integer> up = new HashMap<>();
-            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!drainer.getDrainableFluid(KINDS.below()).isEmpty(), "the hose has found no pool"))
+            helper.startSequence().thenWaitUntil(() -> {
+                // A drain tried and not made, which is what starts the pulley's own search.
+                drainer.pullNext(KINDS.below(), true);
+                helper.assertTrue(!drainer.getDrainableFluid(KINDS.below()).isEmpty(), "the hose has found no pool");
+            })
                     .thenExecute(() -> {
                         FluidStack asked = hose.drain(DustFluid.stack(DustKinds.CARBON, 4f), FluidAction.EXECUTE);
                         helper.assertTrue(asked.getAmount() == 400 && inHose(hose) == 100, "asked for 400 mB of carbon it gave " + asked.getAmount());
