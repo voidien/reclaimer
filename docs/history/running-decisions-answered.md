@@ -2,6 +2,13 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-22: 4 answers
+
+- `n1222y-q-log-dyson3` New words for the Dyson tier 3 log: **The first draft (recommended)** Being built in the stretch of 2026-12-22.
+- `n1222y-q-log-starship` New words for the Starship log: **The first draft (recommended)** Being built in the stretch of 2026-12-22.
+- `n1222y-q-charge-rates` How fast do the Helm and the Charging Pad charge a body?: **Faster: Helm 3 and Pad 6** Being built in the stretch of 2026-12-22.
+- `n1222y-q-small-ion` Your note: a smaller ion drive for the Mech?: **Build it with these numbers (recommended)** Being built in the stretch of 2026-12-22.
+
 ## Moved 2026-12-22: 91 answers
 
 - `n1221q-da-rd-tool-pictures` The Retro Diffusion tool sends and checks its pictures better: **Keep (recommended)** Kept as built.
