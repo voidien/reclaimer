@@ -65,7 +65,7 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
         this(scale, rank, name, speedFactor, maxSpeed, 1.0, false, false);
     }
 
-    /** The same size, too big for a portal: bodies of this size stay in orbit and send a Shuttle down. */
+    /** The same size, too big for a portal: a body of this size stays in orbit, and goes down only as a smaller one. */
     public SizeClass inOrbit() {
         return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard, stepHeight, walkPace, tractorMostMass);
     }

@@ -477,8 +477,12 @@ public final class PortalGameTests {
         for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.TITAN,
                 com.voidreclaimer.body.BuiltinBodies.COLOSSUS)) {
             com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(key));
+            var told = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
             pane.entityInside(space, pos, player);
             helper.assertTrue(player.portalProcess == null, key.location().getPath() + " started through the portal");
+            helper.assertTrue(told.stream().anyMatch(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said
+                    && said.overlay() && said.content().equals(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.stays_in_orbit"))),
+                    key.location().getPath() + " was not told why it stays: " + told);
         }
         helper.assertFalse(com.voidreclaimer.earth.PortalTravel.staysInOrbit(helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION), player), "a Titan is stuck on Earth");
         for (var key : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.SHUTTLE, com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.DRONE)) {
@@ -488,6 +492,7 @@ public final class PortalGameTests {
             helper.assertTrue(player.portalProcess != null, key.location().getPath() + " was held back");
         }
         player.portalProcess = null;
+        TestPlayers.stopRecording(player);
         TestPlayers.remove(player);
         helper.succeed();
     }
