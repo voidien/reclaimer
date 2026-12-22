@@ -2210,6 +2210,7 @@
   "message.void_reclaimer.ship_portal.crossed_parts_down": "The vessel came through the portal, its moving parts set down at rest.",
   "message.void_reclaimer.ship_portal.docked": "Release what is docked before the vessel can cross.",
   "message.void_reclaimer.ship_portal.holding": "Release what a clamp or a tug is holding, or what holds the vessel, before it can cross.",
+  "message.void_reclaimer.ship_portal.joined": "Let go of what a swivel bearing, rope, spring or docking connector joins to the vessel before it can cross.",
   "message.void_reclaimer.ship_portal.no_way_back": "The portal leads nowhere for a vessel.",
   "message.void_reclaimer.ship_portal.too_big": "The vessel does not fit through the gate.",
   "message.void_reclaimer.ship_portal.unassembled": "The vessel came through the portal in loose blocks. Assemble it again.",
