@@ -145,8 +145,9 @@ public final class StorageLabelSortingGameTests {
     }
 
     /**
-     * A chest whose label shows a plain item, a List, an Attribute or a Package Filter is given what that matches, before a nearer empty
-     * barrel, and never what it does not: that goes to the barrel, and once the barrel holds something, nowhere.
+     * A chest whose label shows a plain item, a List, an Attribute or a Package Filter is given what that matches, and what it does not match
+     * goes to the empty barrel, and once that holds something, nowhere. What does not match comes first: two packages can be one item, whatever
+     * their address, so the chest would be one that holds it.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aLabelledChestTakesOnlyWhatMatches(GameTestHelper helper) {
@@ -174,10 +175,10 @@ public final class StorageLabelSortingGameTests {
                 chest.clearContent();
                 label(level, pos.east().above(), Direction.UP, kind.filter(), false);
                 int match = kind.match().getCount(), miss = kind.miss().getCount();
-                helper.assertTrue(StorageLinks.put(level, pos, kind.match()).isEmpty() && held(chest, kind.match()) == match,
-                        kind.name() + ": what matches should be in the chest: chest " + held(chest, kind.match()) + ", barrel " + held(barrel, kind.match()));
                 helper.assertTrue(StorageLinks.put(level, pos, kind.miss()).isEmpty() && held(barrel, kind.miss()) == miss,
                         kind.name() + ": what does not match should be in the empty barrel: chest " + held(chest, kind.miss()) + ", barrel " + held(barrel, kind.miss()));
+                helper.assertTrue(StorageLinks.put(level, pos, kind.match()).isEmpty() && held(chest, kind.match()) == match,
+                        kind.name() + ": what matches should be in the chest: chest " + held(chest, kind.match()) + ", barrel " + held(barrel, kind.match()));
                 helper.assertTrue(left(level, pos, Items.DIAMOND, 3) == 3, kind.name() + ": a third item went in: chest " + held(chest, Items.DIAMOND) + ", barrel " + held(barrel, Items.DIAMOND));
             }
             clear(level, pos);
@@ -213,7 +214,7 @@ public final class StorageLabelSortingGameTests {
             }
             List<String> told = told(pos);
             helper.assertTrue(told.equals(List.of("LABEL 60 0, 0, 1", "LABEL 4 0, 0, 1", "LABEL 60 -1, 0, 0", "LABEL 4 -1, 0, 0", "HOLDS 60 0, 0, -1", "HOLDS 3 0, 0, -1",
-                    "OVERFLOW 61 0, 1, 0", "OVERFLOW 3 0, 1, 0", "EMPTY 7 0, -1, 0")), "iron went " + told);
+                    "OVERFLOW 61 0, 1, 0", "HOLDS 3 0, 1, 0", "EMPTY 7 0, -1, 0")), "iron went " + told);
             helper.assertTrue(held(empty, Items.IRON_INGOT) == 7, "the barrel holds " + held(empty, Items.IRON_INGOT) + " iron, want 7");
             helper.assertTrue(left(level, pos, Items.DIAMOND, 5) == 5 && told(pos).isEmpty(), "a diamond had a place");
             helper.assertTrue(leftBack(level, pos, new ItemStack(Items.DIAMOND, 5)) == 0 && held(empty, Items.DIAMOND) == 5, "diamonds given back were refused");
