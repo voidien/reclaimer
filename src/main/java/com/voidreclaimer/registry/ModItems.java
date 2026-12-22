@@ -169,6 +169,10 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> RUNNER_PACK = ITEMS.register("runner_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
             .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
             .component(ModDataComponents.RUNNER.get(), new com.voidreclaimer.api.body.RunnerStats(2f))));
+    /** The Crew pack: a short-range Uplink on the Diver's back (the owner's 64 blocks, 2026-12-22). */
+    public static final DeferredItem<SectionItem> CREW_PACK = ITEMS.register("crew_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.UPLINK.get(), new com.voidreclaimer.api.body.UplinkStats(64.0))));
 
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 

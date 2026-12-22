@@ -636,6 +636,15 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
                     .build());
 
+    /**
+     * What the lamp of a short-range Uplink a body wears shows ({@link com.voidreclaimer.link.UplinkLamp}): on a player, and on the body left
+     * behind. Sent to everyone who sees the body, and only when it changes. Not saved: it is worked out again every second.
+     */
+    public static final Supplier<AttachmentType<Integer>> UPLINK_LAMP = ATTACHMENT_TYPES.register("uplink_lamp",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.UplinkLamp.DARK)
+                    .sync((holder, to) -> true, net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+                    .build());
+
     /** While in a shell, the main body's dust storage: the mind's dust stays with it, and the HUD needs this too. Negative when not linked. */
     public static final Supplier<AttachmentType<Float>> HOME_DUST_CAPACITY = ATTACHMENT_TYPES.register("home_dust_capacity",
             () -> AttachmentType.builder(() -> com.voidreclaimer.dust.DustData.NOT_LINKED)

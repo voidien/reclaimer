@@ -2,34 +2,51 @@ package com.voidreclaimer.gametest.api;
 
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.schematics.SchematicInstances;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.blueprint.BlueprintFiles;
 import com.voidreclaimer.blueprint.PackSchematics;
+import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.nanite.GhostPrint;
+import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.network.BlueprintFilePayload;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorData;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * What a milestone gives ({@code replicator/MilestoneRewards}), by the test pack's {@code void_reclaimer_test:rewarded}, whose loot table gives
- * three named echo shards and a Create schematic of the pack's own structure; and what Starship gives.
+ * three echo shards and a Create schematic of the pack's own structure; and what Starship gives.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -100,7 +117,86 @@ public final class MilestoneRewardGameTests {
         }
     }
 
-    /** With a full inventory, in survival and in creative, the reward waits in the Replicator's output, nothing is dropped, and Collect brings it. */
+    /** A command that grants the milestone gives its reward there and then, and a second time nothing more. */
+    @GameTest(template = "empty")
+    public static void theGrantCommandGivesTheReward(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 500.5);
+        try {
+            player.getInventory().clearContent();
+            var source = player.createCommandSourceStack().withPermission(4);
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer milestone grant @s " + REWARDED.location());
+            String first = count(player.getInventory().items, BOX);
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer milestone revoke @s " + REWARDED.location());
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer milestone grant @s " + REWARDED.location());
+            String again = count(player.getInventory().items, BOX);
+            helper.assertTrue(first.equals("3 shards, 1 schematics"), "the command gave " + first);
+            helper.assertTrue(again.equals(first), "granted again it left " + again);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Dead, or with the mind in another body, the player's reward waits in the Replicator, which death leaves alone, and is there afterwards. */
+    @GameTest(template = "empty")
+    public static void aRewardWaitsForThePlayersOwnBody(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 600.5);
+        ServerPlayer linked = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 700.5);
+        try {
+            player.getInventory().clearContent();
+            player.setHealth(0);
+            Replicator.grant(player, REWARDED);
+            String dead = count(player.getInventory().items, BOX);
+            player = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            Replicator.collect(player);
+            String back = count(player.getInventory().items, BOX);
+
+            linked.getInventory().clearContent();
+            var seat = new LinkState.Place(linked.level().dimension(), linked.position(), 0f, 0f);
+            linked.setData(ModAttachments.LINK, new LinkState(Optional.of(new LinkState.Link(new UUID(1_689_500L, 1L), 0L, new CompoundTag(), seat,
+                    Optional.of(new UUID(1_689_500L, 2L)), 0L, false, 0L)), List.of(), List.of(), List.of()));
+            Replicator.grant(linked, REWARDED);
+            String away = count(linked.getInventory().items, BOX);
+            String waits = count(Replicator.data(linked).buffer(), BOX);
+            linked.setData(ModAttachments.LINK, LinkState.NONE);
+
+            helper.assertTrue(dead.equals("0 shards, 0 schematics"), "a dead player's inventory was given " + dead);
+            helper.assertTrue(back.equals("3 shards, 1 schematics"), "after the respawn Collect brought " + back);
+            helper.assertTrue(away.equals("0 shards, 0 schematics") && waits.equals("3 shards, 1 schematics"),
+                    "linked, the body the mind is in was given " + away + " and the Replicator's output " + waits);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+            TestPlayers.remove(linked);
+        }
+    }
+
+    /** A reward whose loot table no pack has, or that asks for a schematic of a structure no pack has, gives nothing and is still owed: a mended pack gives it. */
+    @GameTest(template = "empty")
+    public static void aRewardNoPackCanGiveIsStillOwed(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 800.5);
+        try {
+            player.getInventory().clearContent();
+            for (String owed : List.of("owed_table", "owed_plan")) {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", owed);
+                Replicator.grant(player, ResourceKey.create(VoidReclaimerRegistries.MILESTONE, id));
+                List<ResourceLocation> given = player.getData(ModAttachments.MILESTONE_REWARDS).given();
+                helper.assertTrue(player.getInventory().isEmpty() && Replicator.data(player).buffer().isEmpty(), owed + " gave " + player.getInventory().items);
+                helper.assertTrue(!given.contains(id), owed + " counts as given: " + given);
+            }
+            Replicator.grant(player, REWARDED);
+            helper.assertTrue(player.getData(ModAttachments.MILESTONE_REWARDS).given().equals(List.of(REWARDED.location())), "given is "
+                    + player.getData(ModAttachments.MILESTONE_REWARDS).given());
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * With no room for all of it, in survival and in creative, the rest of the reward waits in the Replicator's output, nothing is dropped or
+     * lost, and Collect brings as much as fits each time.
+     */
     @GameTest(template = "empty")
     public static void aRewardWithNoRoomWaitsInTheReplicator(GameTestHelper helper) {
         for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
@@ -110,16 +206,23 @@ public final class MilestoneRewardGameTests {
                 for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
                     player.getInventory().items.set(slot, new ItemStack(Items.COBBLESTONE, 64));
                 }
+                // One more shard fits here.
+                player.getInventory().items.set(5, new ItemStack(Items.ECHO_SHARD, 63));
                 Replicator.grant(player, REWARDED);
                 String waits = count(Replicator.data(player).buffer(), BOX);
                 int dropped = player.serverLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8)).size();
                 player.getInventory().items.set(3, ItemStack.EMPTY);
+                Replicator.collect(player);
+                String one = count(player.getInventory().items, BOX);
+                String left = count(Replicator.data(player).buffer(), BOX);
                 player.getInventory().items.set(4, ItemStack.EMPTY);
                 Replicator.collect(player);
                 String got = count(player.getInventory().items, BOX);
-                helper.assertTrue(waits.equals("3 shards, 1 schematics"), mode + ": with no room the Replicator's output holds " + waits);
+                helper.assertTrue(waits.equals("2 shards, 1 schematics"), mode + ": with room for one shard the Replicator's output holds " + waits);
                 helper.assertTrue(dropped == 0, mode + ": " + dropped + " items were dropped");
-                helper.assertTrue(got.equals("3 shards, 1 schematics"), mode + ": Collect brought " + got);
+                helper.assertTrue(one.equals("66 shards, 0 schematics") && left.equals("0 shards, 1 schematics"),
+                        mode + ": with one slot free Collect left the inventory " + one + " and the output " + left);
+                helper.assertTrue(got.equals("66 shards, 1 schematics"), mode + ": Collect brought " + got);
             } finally {
                 TestPlayers.remove(player);
             }
@@ -170,5 +273,47 @@ public final class MilestoneRewardGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /** The Codex says the Nanite Swarm prints the plan: set down in space, a use beside it places the first of its blocks from the pack, where the plan has them. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSwarmPrintsFromStarshipsSchematic(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(1_689_400, 200, 900);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, corner, 12, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, corner.getX() - 2.5, corner.getY(), corner.getZ() + 4.5);
+            var box = BlockPos.betweenClosedStream(corner, corner.offset(10, 3, 9)).map(BlockPos::immutable).toList();
+            try {
+                player.getInventory().clearContent();
+                Replicator.grant(player, Milestones.STARSHIP);
+                ItemStack schematic = player.getInventory().items.stream().filter(stack -> stack.is(AllItems.SCHEMATIC.get())).findFirst().orElse(ItemStack.EMPTY).copy();
+                // As Create's client places it.
+                schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+                schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, corner);
+                SchematicInstances.clearHash(schematic);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(9, schematic);
+                var plan = SchematicPrint.plan(space, schematic);
+                helper.assertTrue(plan != null, "the Swarm can't read it");
+                var needs = new LinkedHashMap<Item, Integer>();
+                box.forEach(at -> ItemRequirement.of(plan.getBlockState(at), plan.getBlockEntity(at)).getRequiredItems()
+                        .forEach(one -> needs.merge(one.stack.getItem(), one.stack.getCount(), Integer::sum)));
+                int slot = 10;
+                for (var need : needs.entrySet()) {
+                    player.getInventory().setItem(slot++, new ItemStack(need.getKey(), need.getValue()));
+                }
+                GhostPrint.Result said = GhostPrint.use(player);
+                List<BlockPos> placed = box.stream().filter(at -> !space.getBlockState(at).isAir()).toList();
+                helper.assertTrue(said == GhostPrint.Result.PRINTED && placed.size() == Config.PRINT_CELLS.get(), "a use beside it said " + said + " and placed " + placed);
+                for (BlockPos at : placed) {
+                    helper.assertTrue(space.getBlockState(at).is(plan.getBlockState(at).getBlock()), "at " + at + " it placed " + space.getBlockState(at)
+                            + ", the plan has " + plan.getBlockState(at));
+                }
+                helper.succeed();
+            } finally {
+                box.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+        });
     }
 }

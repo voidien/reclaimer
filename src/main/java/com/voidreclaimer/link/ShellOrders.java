@@ -36,10 +36,18 @@ public final class ShellOrders {
 
     private ShellOrders() {}
 
-    /** Asks for {@code order} from where {@code player} is, under the same signal as a link, or tells them why not. */
+    /** Asks for {@code order} from the seat {@code player} is at, under the same signal as a link, or tells them why not. */
     public static void give(ServerPlayer player, UUID shell, ShellOrder order) {
+        give(player, shell, order, Optional.empty());
+    }
+
+    /** The same through an Uplink the body wears that carries {@code reach} blocks, or a seat's range when empty ({@link BodyUplink#shortRange}). */
+    public static void give(ServerPlayer player, UUID shell, ShellOrder order, Optional<Double> reach) {
+        if (reach.isPresent()) {
+            BodyUplink.noteLoaded(player);
+        }
         Optional<LinkState.KnownShell> known = Links.state(player).known(shell);
-        if (known.isPresent() && !Signal.read(player.server, Links.place(player), known.get().at()).reachable()) {
+        if (known.isPresent() && !Signal.read(player.server, Links.place(player), reach, known.get().at(), Signal.Shielding.NONE).reachable()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", Links.Result.OUT_OF_RANGE.text()), true);
             return;
         }

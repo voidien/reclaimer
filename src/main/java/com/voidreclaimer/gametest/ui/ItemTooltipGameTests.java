@@ -68,6 +68,19 @@ public final class ItemTooltipGameTests {
         helper.succeed();
     }
 
+    /** A Crew pack says how far its links carry, read from the pack itself, so a recipe's or an addon's says its own. */
+    @GameTest(template = "empty")
+    public static void aCrewPackSaysHowFarItsLinksCarry(GameTestHelper helper) {
+        ItemStack stack = new ItemStack(ModItems.CREW_PACK.get());
+        String key = "tooltip.void_reclaimer.uplink.range";
+        String text = lineOf(stack.getTooltipLines(Item.TooltipContext.EMPTY, null, TooltipFlag.NORMAL), key);
+        helper.assertTrue(text != null && text.contains(" 64 blocks"), "the pack says " + text);
+        stack.set(com.voidreclaimer.registry.ModDataComponents.UPLINK.get(), new com.voidreclaimer.api.body.UplinkStats(24.0));
+        text = lineOf(stack.getTooltipLines(Item.TooltipContext.EMPTY, null, TooltipFlag.NORMAL), key);
+        helper.assertTrue(text != null && text.contains(" 24 blocks"), "one of 24 blocks says " + text);
+        helper.succeed();
+    }
+
     /** A plain item the registry makes (the Shield Cell, the Launcher Coil) and the Portal Igniter, a class of its own, show their line. */
     @GameTest(template = "empty")
     public static void aPlainItemAndThePortalIgniterShowWhatTheyAreFor(GameTestHelper helper) {

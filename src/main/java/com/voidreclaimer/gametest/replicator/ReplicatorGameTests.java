@@ -327,6 +327,33 @@ public final class ReplicatorGameTests {
         }
     }
 
+    /** On the death screen a job waits: what it made there would go in the dead body's inventory, which the respawn does not bring. */
+    @GameTest(template = "empty")
+    public static void aDeadPlayersJobWaitsForTheNewBody(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 45_500.5, 80, 0.5);
+        try {
+            Replicator.checkMilestones(player);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.DUST, DustData.of(0, 8, 0, 0));
+            Replicator.queue(player, SCAFFOLD);
+            player.setHealth(0);
+            for (int i = 0; i < SCAFFOLD_TICKS + 1; i++) {
+                net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player);
+            }
+            boolean waits = Replicator.data(player).jobs().size() == 1 && player.getInventory().isEmpty() && Replicator.data(player).buffer().isEmpty();
+            player.setHealth(player.getMaxHealth());
+            for (int i = 0; i < SCAFFOLD_TICKS + 1; i++) {
+                net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player);
+            }
+            int made = player.getInventory().countItem(ModItems.SCAFFOLD.get());
+            helper.assertTrue(waits, "a dead player's job went on");
+            helper.assertTrue(made == 8, "alive again the job made " + made);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void salvageToolDismantlesForDustWithoutDrops(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);

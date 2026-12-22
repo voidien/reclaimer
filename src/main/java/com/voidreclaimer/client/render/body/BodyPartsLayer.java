@@ -69,8 +69,13 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 poseStack.scale(-1f, 1f, 1f);
             }
             BodyRenderer.setMirrored(mirrored);
-            drawPart("section", section, name, BodyRenderer.isGhost(name), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
-            drawInnerModules(name, section, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+            BakedGeoModel own = section.has(com.voidreclaimer.registry.ModDataComponents.UPLINK.get()) ? model("section", section) : null;
+            if (own != null) {
+                drawUplink(own, section, name, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+            } else {
+                drawPart("section", section, name, BodyRenderer.isGhost(name), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+                drawInnerModules(name, section, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+            }
             BodyRenderer.setMirrored(false);
             poseStack.popPose();
         }
@@ -130,6 +135,15 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             moveToPlace(poseStack, bone, entry.getValue());
             sectionModel = sectionModel(path(section), entry.getValue());
             BakedGeoModel model = model("section", section);
+            if (model != null && section.has(com.voidreclaimer.registry.ModDataComponents.UPLINK.get())) {
+                try {
+                    drawUplink(model, section, socket, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+                } finally {
+                    sectionModel = "";
+                }
+                poseStack.popPose();
+                continue;
+            }
             java.util.List<GeoBone> away = model == null ? java.util.List.of() : away(model, section);
             away.forEach(gone -> gone.setHidden(true));
             shape = away.isEmpty() ? "" : "without_" + away.getFirst().getName();
@@ -141,6 +155,37 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 shape = "";
                 sectionModel = "";
                 away.forEach(gone -> gone.setHidden(false));
+            }
+            poseStack.popPose();
+        }
+    }
+
+    /**
+     * A section that is a short-range Uplink, where it is drawn with a model of its own ({@link UplinkPose}): its lamp's shutter in or out, and its aerial turning while a link runs. The aerial is
+     * then a part of its own, turned by its pose, so each part's mesh stays one mesh for {@link BodyGpuParts}.
+     */
+    private void drawUplink(BakedGeoModel model, ItemStack section, String socket, BodyRenderer.Frame frame, PoseStack poseStack, MultiBufferSource bufferSource,
+                            BodyAnimatable animatable, float partialTick, int light, int overlay) {
+        double ticks = net.minecraft.client.Minecraft.getInstance().level.getGameTime() + (double) partialTick;
+        boolean dark = UplinkPose.dark(frame.uplinkLamp(), ticks);
+        GeoBone ring = BoneIndex.bone(model, UplinkPose.RING).orElse(null);
+        boolean turns = ring != null && UplinkPose.turns(frame.uplinkLamp());
+        boolean ghost = BodyRenderer.isGhost(socket);
+        try (UplinkPose.Moved ignored = UplinkPose.still(model, dark, turns)) {
+            shape = (dark ? "dark" : "lit") + (turns ? "_still" : "");
+            drawPart("section", section, socket, ghost, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+        } finally {
+            shape = "";
+        }
+        drawInnerModules(socket, section, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+        if (turns) {
+            poseStack.pushPose();
+            poseStack.mulPose(UplinkPose.turn(ring, UplinkPose.angle(ticks)));
+            try (UplinkPose.Moved ignored = UplinkPose.only(model, ring)) {
+                shape = UplinkPose.RING;
+                drawPart("section", section, socket, ghost, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            } finally {
+                shape = "";
             }
             poseStack.popPose();
         }

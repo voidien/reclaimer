@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-198 rows, with the 16 envelope colours as one and shells at the default price. 112 open in survival today.
+199 rows, with the 16 envelope colours as one and shells at the default price. 113 open in survival today.
 
 ## Replicator
 
@@ -69,6 +69,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 2 / 4 / 0 / 0 |  |  |
 | `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 | 1 |  |
 | `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 0 / 10 | 1 |  |
+| `crew_pack` | Crew Pack | parts | 17 / 5 / 1 / 1 | 45 s | 1 #void_reclaimer:components/circuit | 21 / 13 / 1 / 1 |  |  |
 | `diver_arm` | Diver Arm | parts | 8 / 4 / 1 / 2 | 15 s |  |  | 1 |  |
 | `diver_helmet` | Diver Helmet | parts | 11 / 12 / 4 / 4 | 20 s |  |  | 1 |  |
 | `diver_leg` | Diver Leg | parts | 8 / 4 / 2 / 2 | 15 s |  |  | 1 |  |

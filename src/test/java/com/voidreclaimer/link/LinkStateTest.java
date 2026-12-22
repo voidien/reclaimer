@@ -192,6 +192,52 @@ class LinkStateTest {
         assertTrue(state.known(new UUID(9L, 9L)).isEmpty());
     }
 
+    private static LinkState.KnownShell parked(int id) {
+        return new LinkState.KnownShell(new UUID(77L, id), 1L, PLACE, false, false);
+    }
+
+    /** The numbers the pickers show of the bodies still there, as "id:number". */
+    private static String numbered(LinkState state) {
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < state.shells().size(); i++) {
+            if (!state.shells().get(i).gone()) {
+                all.append(all.isEmpty() ? "" : " ").append(state.shells().get(i).shell().getLeastSignificantBits()).append(':').append(state.numbers().get(i));
+            }
+        }
+        return all.toString();
+    }
+
+    /** Each climb makes a new id for the body left, which takes the number of the one entered; the third body's stays, and none goes up. */
+    @Test
+    void aClimbGivesTheBodyLeftTheNumberOfTheOneEntered() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(2)).withKnown(parked(3));
+        assertEquals("1:1 2:2 3:3", numbered(state));
+        state = state.withClimb(parked(2), parked(4));
+        assertEquals("1:1 4:2 3:3", numbered(state));
+        state = state.withClimb(parked(4), parked(5));
+        assertEquals("1:1 5:2 3:3", numbered(state));
+        assertTrue(state.known(new UUID(77L, 2)).orElseThrow().gone() && state.known(new UUID(77L, 4)).orElseThrow().climbed(), "a row a crash's copy is told by went: " + state.shells());
+        assertEquals("1:1 5:2 3:3", numbered(throughASave(state)));
+        assertEquals("1:1 5:2 3:3 6:4", numbered(state.withKnown(parked(6))), "a new body after the climbs");
+    }
+
+    /** A body that was destroyed keeps its number to itself, so a new one never takes the name of a lost one; so do rows from before the field. */
+    @Test
+    void aDestroyedBodysNumberIsNotUsedAgain() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(1).destroyed()).withKnown(parked(2));
+        assertEquals("2:2", numbered(state));
+        assertFalse(throughASave(state).shells().get(0).climbed());
+    }
+
+    @Test
+    void theBodyLeftIsFoundByTheOneEntered() {
+        LinkState state = LinkState.NONE.withKnown(parked(1)).withKnown(parked(2)).withClimb(parked(1), parked(4));
+        assertEquals(Optional.of(new UUID(77L, 4)), state.leftFor(new UUID(77L, 1)));
+        assertEquals(Optional.empty(), state.leftFor(new UUID(77L, 2)), "one nobody climbed into");
+        // One the list did not have yet, as an old save's: it goes at the end.
+        assertEquals("4:1 2:2 9:3", numbered(state.withClimb(parked(8), parked(9))));
+    }
+
     @Test
     void theShellListStaysThroughEveryOtherChange() {
         LinkState known = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 1L, PLACE, false, false));
@@ -321,6 +367,34 @@ class LinkStateTest {
         assertTrue(old.aboard().isEmpty(), "a link from before the field rides a ship");
         assertEquals(link.withAboard(Optional.empty()), old, "a link from before the field lost something else");
         assertTrue(new LinkState.Link(SHELL, 1L, body(1), PLACE).aboard().isEmpty(), "a new link rides a ship");
+    }
+
+    /** The reach of a short-range Uplink's link, through a save and every change; one from before the field is a seat's (empty). */
+    @Test
+    void aShortReachStaysWithItsLinkThroughASaveAndEveryChange() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L).withReach(Optional.of(64.0));
+        LinkState state = LinkState.NONE.withLink(link);
+        assertEquals(state, throughASave(state));
+        LinkState.Aboard aboard = new LinkState.Aboard(new UUID(3L, 4L), new Vec3(2.5, 1.0, -0.5));
+        LinkState.Link changed = link.carriedTo(new Vec3(1, 2, 3)).withShielded(true).withSeatEnd(5L).withHome(body(3)).withAboard(Optional.of(aboard))
+                .withShell(new UUID(9L, 9L), 2L, body(2), Optional.empty());
+        assertEquals(Optional.of(64.0), changed.reach(), "a carry, a shield change, a seat's loss, a new home, a ship or a hop lost the reach");
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        assertTrue(saved.getCompound("link").contains("reach"), "the field is written");
+        saved.getCompound("link").remove("reach");
+        assertEquals(link.withReach(Optional.empty()), LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().link().orElseThrow());
+    }
+
+    /** A reach that can't be read costs only the reach: the link, which holds the main body, still loads. */
+    @Test
+    void aReachThatCantBeReadLeavesTheLinkWhole() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L).withReach(Optional.of(64.0));
+        for (net.minecraft.nbt.Tag bad : java.util.List.of(net.minecraft.nbt.StringTag.valueOf("far"), net.minecraft.nbt.DoubleTag.valueOf(-1.0))) {
+            CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withLink(link)).getOrThrow();
+            saved.getCompound("link").put("reach", bad);
+            LinkState back = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(LinkState.NONE);
+            assertEquals(Optional.of(link.withReach(Optional.empty())), back.link(), "a reach of " + bad + " lost the link");
+        }
     }
 
     /** A ship and spot that can't be read cost only the ride: the link, which holds the main body, still loads. */

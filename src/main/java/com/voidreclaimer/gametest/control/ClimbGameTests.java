@@ -24,6 +24,8 @@ import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LeftDust;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShellRow;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.ModDimensions;
@@ -159,8 +161,13 @@ public final class ClimbGameTests {
             float yaw = player.getYRot();
             boolean mechTurnsSlowly = Double.isFinite(com.voidreclaimer.body.BodyTurning.degreesPerTick(Bodies.view(mech).stats()));
 
+            // A second body, far off and below the Mech in the list: its number says whether the row a climb leaves is counted.
+            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(UUID.randomUUID(), 0L,
+                    Links.state(player).known(mechId).orElseThrow().at(), false, false)));
+            List<Integer> numbers = new java.util.ArrayList<>(Signal.rows(player).stream().map(ShellRow::number).toList());
             Links.Result in = Climbs.climb(player, mech);
             helper.assertTrue(in == Links.Result.CLIMBED, "it did not climb in: " + in);
+            numbers.addAll(Signal.rows(player).stream().map(ShellRow::number).toList());
             helper.assertTrue(mech.isRemoved(), "the Mech entered still stands in the world");
             BodyHost left = onlyShell(helper, player);
             UUID droneId = left.getUUID();
@@ -191,6 +198,8 @@ public final class ClimbGameTests {
             Links.Result back = Climbs.climb(player, left);
             helper.assertTrue(back == Links.Result.CLIMBED, "it did not climb back: " + back);
             BodyHost again = onlyShell(helper, player);
+            numbers.addAll(Signal.rows(player).stream().map(ShellRow::number).toList());
+            helper.assertTrue(numbers.equals(List.of(1, 2, 1, 2, 1, 2)), "the two parked bodies' numbers before, after and back: " + numbers);
             helper.assertTrue(Bodies.data(player).equals(drone) && Bodies.data(again).equals(mechBody), "the bodies changed on the way back");
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 7 && holds(again, Items.GOLD_INGOT) == 3, "items were lost or made on the way back");
             helper.assertTrue(again.hasCustomName() && again.getCustomName().getString().equals("Big Red"), "the Mech lost its name while it was flown");

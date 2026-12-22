@@ -123,6 +123,9 @@ public final class ModDataComponents {
     /** What makes a section a Runner; a default component, so a recipe or an addon's section can give another. */
     public static final Supplier<DataComponentType<com.voidreclaimer.api.body.RunnerStats>> RUNNER = COMPONENTS.registerComponentType("runner",
             builder -> builder.persistent(com.voidreclaimer.api.body.RunnerStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.RunnerStats.STREAM_CODEC));
+    /** What makes a section a short-range Uplink; a default component, so a recipe or an addon's section can give another range. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.UplinkStats>> UPLINK = COMPONENTS.registerComponentType("uplink",
+            builder -> builder.persistent(com.voidreclaimer.api.body.UplinkStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.UplinkStats.STREAM_CODEC));
     /** A Runner's two filters. */
     public static final Supplier<DataComponentType<com.voidreclaimer.body.runner.RunnerFilters>> RUNNER_FILTERS = COMPONENTS.registerComponentType("runner_filters",
             builder -> builder.persistent(com.voidreclaimer.body.runner.RunnerFilters.CODEC).networkSynchronized(com.voidreclaimer.body.runner.RunnerFilters.STREAM_CODEC));

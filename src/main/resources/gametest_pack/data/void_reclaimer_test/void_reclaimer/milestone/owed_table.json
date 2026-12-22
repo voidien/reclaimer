@@ -1,0 +1,8 @@
+{
+  "criterion": {"type": "void_reclaimer:never"},
+  "order": 901,
+  "title": {"text": "Owed: no table"},
+  "log_title": {"text": "Owed: no table"},
+  "log_text": {"text": "Its loot table is in no pack, on purpose."},
+  "reward": "void_reclaimer_test:reward/no_such_table"
+}

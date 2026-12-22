@@ -721,6 +721,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_blueprint.saved_one", "Saved this vessel's 1 block as blueprint %2$s");
         add("message.void_reclaimer.milestone_reward", "Reached %s. For you: %s");
         add("message.void_reclaimer.milestone_reward.waits", "Reached %s. For you: %s. Your inventory is full, so it waits in the Replicator: press Collect output there");
+        add("message.void_reclaimer.milestone_reward.waits_for_body", "Reached %s. For you: %s. It waits in the Replicator until you are in your own body: press Collect output there");
         add("schematic.void_reclaimer.first_ship", "First Ship");
         add("schematic.void_reclaimer.first_ship.what", "The plan of a small vessel. You make its blocks.");
         add("schematic.void_reclaimer.first_ship.place", "Right-click to place its outline. Hold %s to aim in open space.");
@@ -1846,6 +1847,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is, waiting for a voice it can hear.");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.uplink.no_other_shell", "No other shell to hop to");
+        add("message.void_reclaimer.uplink.worn_out", "The Uplink on this body is worn out. Repair it first");
         add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
         add("message.void_reclaimer.far_screen.not_listed", "That machine is not on my list of far screens or my grid");
         add("message.void_reclaimer.far_screen.not_loaded", "That machine is not there to reach: its vessel or its world is not loaded");
@@ -2249,6 +2251,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.waiting", "a link is on its way already");
         add("link.void_reclaimer.result.waking", "a wake is on its way already");
         add("link.void_reclaimer.result.out_of_range", "the signal does not reach it");
+        add("link.void_reclaimer.result.no_uplink", "this body has no working Uplink now");
         add("link.void_reclaimer.result.not_at_station", "only a link from a seat at a station can hop, so wake first");
         add("link.void_reclaimer.result.same_shell", "you are in that shell already");
         add("link.void_reclaimer.result.docked", "docked: my core runs the frame");
@@ -3303,6 +3306,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DIVER_LEG.get(), "Diver Leg");
         add(ModItems.DIVER_TANK.get(), "Diver Tank");
         add(ModItems.RUNNER_PACK.get(), "Runner");
+        add(ModItems.CREW_PACK.get(), "Crew Pack");
+        add("tooltip.void_reclaimer.uplink.range", "Links to a shell or drone up to %s blocks away");
         runner();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
@@ -3597,6 +3602,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_leg", "A Diver's leg. Fit two, and it flies steadier.");
         add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
+        add("replicator.void_reclaimer.description.crew_pack", "A pack for a Diver's back: press the Uplink key to run a shell or drone within 64 blocks from where the Diver stands. No Relay carries it further. Its lamp is lit while one is in reach.");
         add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");

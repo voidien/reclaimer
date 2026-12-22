@@ -2330,6 +2330,71 @@ public final class StationGameTests {
     }
 
     /**
+     * A ship that crossed the Atmospheric Portal keeps what it was before ({@code FormerShips}), and a link to that old ship is found on it.
+     * Docked and let go, it is a new ship laid elsewhere that still has the ship's own data: the same link is not led to a block of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipDockedSinceItCrossedIsNotTakenForTheShipItWas(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(116_600, 200, 3_000);
+        String name = "vr_test_" + pos.getX(), stationName = "DockCrossed";
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, name);
+                    var clamp = clampOf(space, stationName);
+                    helper.assertTrue(visitor != null && clamp != null, "no visitor or clamp");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    // The ship it was before the crossing, and where that one's blocks lay: 80,000 west of where they lie in it now.
+                    java.util.UUID old = new java.util.UUID(0x7E57L, 0xD0C6L);
+                    BlockPos lay = StationAssembly.blocksOf(space, visitor).get(0);
+                    var laid = new com.voidreclaimer.earth.Relaid(lay.west(80_000), lay, 0);
+                    net.minecraft.nbt.CompoundTag data = visitor.getUserDataTag() == null ? new net.minecraft.nbt.CompoundTag() : visitor.getUserDataTag();
+                    com.voidreclaimer.earth.FormerShips.crossed(data, old, visitor.getUniqueId(), laid);
+                    visitor.setUserDataTag(data);
+                    // A link made on the old ship at the place that would be {@code at} by the list, as if the plot had been used again.
+                    java.util.function.Function<BlockPos, java.util.Optional<com.voidreclaimer.helper.HelperLinks>> found = at -> com.voidreclaimer.earth.FormerShips.follow(space,
+                            com.voidreclaimer.helper.HelperLinks.EMPTY.withDestination(at.west(80_000)).madeIn(space.dimension()).withShips(java.util.Map.of(at.west(80_000), old)));
+                    var before = found.apply(lay).flatMap(com.voidreclaimer.helper.HelperLinks::destination);
+                    helper.runAfterDelay(5, () -> {
+                        var docked = clamp.dock();
+                        helper.runAfterDelay(5, () -> {
+                            var released = clamp.release();
+                            var free = shipNamed(space, name);
+                            var kept = free == null ? null : free.getUserDataTag();
+                            var after = free == null ? null : found.apply(StationAssembly.blocksOf(space, free).get(0));
+                            remove(server, space, pos, stationName);
+                            if (free != null) {
+                                remove(server, space, pos, name);
+                            }
+                            helper.assertTrue(before.equals(java.util.Optional.of(lay)), "before the dock the link is not found on the ship: " + before + ", not " + lay);
+                            helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED
+                                    && released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "docked " + docked + ", let go " + released);
+                            helper.assertTrue(kept != null && kept.contains("void_reclaimer_was"), "the ship let go has not its own data back: " + kept);
+                            helper.assertTrue(after.isEmpty(), "docked and let go, the ship is taken for the one it was before the crossing: " + after);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * {@code debug clamp} on a clamp that answers "no visitor" says how far off the nearest vessel is (idea t1122b-clamp-no-visitor-why): a
      * three-stone bar two cells clear of the clamp's face lies about 2 south of the cell in front of it, and lifted a block and a third it lies
      * about that far above it, the largest offset first.
