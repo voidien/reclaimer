@@ -2224,6 +2224,7 @@
   "message.void_reclaimer.separate.refused": "The body can't do that now.",
   "message.void_reclaimer.separate.undocked": "Undocked. The frame stays parked here.",
   "message.void_reclaimer.shell.not_yours": "This shell belongs to someone else",
+  "message.void_reclaimer.shell.scrap_confirm": "Do that again to scrap this body. Its parts and cargo stay in the wreck.",
   "message.void_reclaimer.shell.scrapped": "Shell scrapped. Its contents stay in the wreck.",
   "message.void_reclaimer.shell.unknown_chassis": "This shell's chassis (%s) has no body to unfold into.",
   "message.void_reclaimer.ship_blueprint.empty": "Nothing aboard to save",

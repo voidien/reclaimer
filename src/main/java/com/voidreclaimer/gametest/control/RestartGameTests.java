@@ -882,6 +882,7 @@ public final class RestartGameTests {
             BodyHost back = (BodyHost) space.getEntity(wreckId);
             player.setShiftKeyDown(true);
             back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
             player.setShiftKeyDown(false);
             helper.assertTrue(back.role() == HostRole.WRECK, "it did not become a wreck");
             for (int save = 0; save < saves; save++) {
@@ -1047,6 +1048,7 @@ public final class RestartGameTests {
         wreckAndCrash(helper, SCRAP_SPOT, SCRAP_PLAYER, (player, shell) -> {
             player.setShiftKeyDown(true);
             shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
             player.setShiftKeyDown(false);
         });
     }
@@ -1201,6 +1203,7 @@ public final class RestartGameTests {
             helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the woken shell is not in the world");
             BodyHost shell = (BodyHost) space.getEntity(id);
             player.setShiftKeyDown(true);
+            shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
             shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
             player.setShiftKeyDown(false);
             helper.assertTrue(shell.role() == HostRole.WRECK, "it did not become a wreck");

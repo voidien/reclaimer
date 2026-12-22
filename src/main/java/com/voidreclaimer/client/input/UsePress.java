@@ -4,7 +4,8 @@ import javax.annotation.Nullable;
 
 /**
  * Whose a press of the use key is, from its first click to its release. Held, the key clicks again every few ticks: a drill swept over a
- * parked body would climb its player into it, and one held after a climb would climb straight back into the body just left, now in view.
+ * parked body would climb its player into it, one held after a climb would climb straight back into the body just left, now in view, and a
+ * sneaking one held would answer its own question whether to scrap the body.
  * So a parked body takes only a press that began on it, and that press then does nothing more. Pure: the client asks and does.
  */
 public final class UsePress {
