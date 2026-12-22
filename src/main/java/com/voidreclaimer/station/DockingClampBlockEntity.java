@@ -555,6 +555,10 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (station == null) {
             return;
         }
+        // A cell a docked bearing or piston emptied is no mined one: its block comes back as it stops, at any time and not only as the vessel leaves.
+        if (MovingParts.anyRunning(server, docked)) {
+            return;
+        }
         if (docked.removeIf(cell -> server.isLoaded(cell) && Ships.shipAt(server, cell) == station && server.getBlockState(cell).isAir())) {
             if (docked.isEmpty()) {
                 dockedName = "";
@@ -638,8 +642,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> held, String dockedName, CompoundTag dockedData) {
         ServerSubLevel station = Ships.shipAt(server, clamp);
         // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in place, they leave with their ship.
-        // The clamp has forgotten their cells by then, which were empty (forgetMinedCells), and a piston sets its blocks down where it had got
-        // to: so whatever the station gained as they stopped is the ship's.
+        // A piston sets its blocks down where it had got to, not where they stood: so whatever the station gained as they stopped is the ship's.
         Set<BlockPos> whole = new java.util.LinkedHashSet<>(held);
         Set<BlockPos> before = station == null ? Set.of() : new java.util.HashSet<>(StationAssembly.blocksOf(server, station));
         if (MovingParts.stopAt(server, held) && station != null) {
