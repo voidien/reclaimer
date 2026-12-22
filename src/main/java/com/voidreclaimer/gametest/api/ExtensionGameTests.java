@@ -407,7 +407,7 @@ public final class ExtensionGameTests {
     }
 
     /**
-     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the six ids the test pack
+     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the seven ids the test pack
      * leaves dangling on purpose and nothing else: every id our own data names exists, so a typo in a recipe's milestone or a
      * chassis's size class fails here and not in a player's game.
      */
@@ -416,6 +416,8 @@ public final class ExtensionGameTests {
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(helper.getLevel().getServer());
         java.util.List<String> meant = java.util.List.of(
                 "Hint void_reclaimer_test:unknown_condition names the hint condition void_reclaimer_test:no_such_condition in \"when\","
+                        + " which does not exist",
+                "Milestone void_reclaimer_test:owed_table names the loot table void_reclaimer_test:reward/no_such_table in \"reward\","
                         + " which does not exist",
                 "Codex entry void_reclaimer_test:test_entry names the codex category void_reclaimer_test:no_such_category in"
                         + " \"category\", which does not exist",
@@ -477,7 +479,7 @@ public final class ExtensionGameTests {
 
     /**
      * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
-     * command itself, it counts the test pack's six dangling ids, says each as the check does, and returns the count.
+     * command itself, it counts the test pack's seven dangling ids, says each as the check does, and returns the count.
      */
     @GameTest(template = "empty")
     public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
@@ -512,12 +514,12 @@ public final class ExtensionGameTests {
             throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
         }
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
-        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("6 ids in the loaded data name nothing (the recipes and"
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("7 ids in the loaded data name nothing (the recipes and"
                 + " loot tables as of the last /reload, the other data as the world loaded):"));
         problems.forEach(problem -> meant.add("  " + problem));
-        helper.assertTrue(problems.size() == 6, "the check found " + problems.size() + " ids, not the test pack's six");
+        helper.assertTrue(problems.size() == 7, "the check found " + problems.size() + " ids, not the test pack's seven");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
-        helper.assertTrue(count == 6, "debug datapack returned " + count + ", not 6");
+        helper.assertTrue(count == 7, "debug datapack returned " + count + ", not 7");
         helper.succeed();
     }
 
