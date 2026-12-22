@@ -314,7 +314,7 @@ public final class ClimateShieldGameTests {
         });
     }
 
-    /** Cells go in through any stone, only cells, and no more than it needs. A ghost takes none. */
+    /** Cells go in through any stone, only cells, and no more than it needs. A ghost takes none. A click with one it can't take says how it stands. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aPylonTakesItsCellsThroughAnyStone(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
@@ -328,10 +328,17 @@ public final class ClimateShieldGameTests {
             ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
             helper.assertTrue(cell.getMaxStackSize() == 1, "cells stack, so no ship is needed");
             helper.assertTrue(slots.insertItem(0, cell, true).isEmpty() && pylon.cells() == 0, "a simulated insert counted");
-            for (int i = 0; i < pylon.cellsNeeded(); i++) {
+            String fed = clicked(helper, earth, pos, stone);
+            helper.assertTrue(fed.isEmpty() && pylon.cells() == 1, "a click with a cell gave it " + pylon.cells() + " and said: " + fed);
+            for (int i = pylon.cells(); i < pylon.cellsNeeded(); i++) {
                 helper.assertTrue(slots.insertItem(0, cell.copy(), false).isEmpty(), "it refused cell " + i);
             }
             helper.assertTrue(pylon.cells() == pylon.cellsNeeded(), "cells " + pylon.cells());
+            for (BlockPos at : List.of(pos, stone)) {
+                String full = clicked(helper, earth, pos, at);
+                helper.assertTrue(full.equals("message.void_reclaimer.pylon.no_shaft") && pylon.cells() == pylon.cellsNeeded(),
+                        "full, a click with a cell at " + at + " said: " + full);
+            }
             helper.assertTrue(slots.insertItem(0, cell.copy(), false).getCount() == 1, "it took one too many");
             helper.assertFalse(pylon.takeCell(cell), "it took one too many by hand");
             var saved = pylon.saveWithoutMetadata(earth.registryAccess());
@@ -340,6 +347,21 @@ public final class ClimateShieldGameTests {
             helper.assertTrue(loaded.cells() == pylon.cells(), "a save lost the cells");
             done.run();
         });
+    }
+
+    /** Right-clicks the block at {@code at} with a Shield Cell in hand, by a player beside {@code pos}: what the action bar then says, by lang key. */
+    private static String clicked(GameTestHelper helper, ServerLevel earth, BlockPos pos, BlockPos at) {
+        ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 6.5, pos.getY(), pos.getZ() + 0.5);
+        try {
+            ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, cell);
+            List<Packet<?>> said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            player.gameMode.useItemOn(player, earth, cell, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                    net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.EAST, at, false));
+            return said.stream().map(packet -> key(((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) packet).content())).collect(Collectors.joining(", "));
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /** A real pump down a tunnel fills a pylon, and a stone offers no fluid handler, since Create's pump would not use one. */
