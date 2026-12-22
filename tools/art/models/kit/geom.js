@@ -57,4 +57,4 @@ function flicker(S, tol = 0.024) {
   }
   return bad;
 }
-module.exports = { mul, turn, put, dir, dot, sub, cross, len, sample, boneMats, solids, corners, SIDES, groups, buried, flicker, I };
+module.exports = { mul, turn, put, dir, dot, sub, cross, len, sample, boneMats, solids, corners, inside, SIDES, groups, buried, flicker, I };

@@ -1,14 +1,14 @@
 // From a built spec to the game's files, in memory: { files: { "path under assets/void_reclaimer/": Buffer }, errors, warnings, info }.
 const png = require("./png.js"), G = require("./geom.js"), { FACES, hash } = require("./kit.js");
 const r4 = v => { const q = Math.round(v * 1e4) / 1e4; return Object.is(q, -0) ? 0 : q; };
-const LIMIT = { module: [[64, 64], [128, 64], [128, 128]], entity: [[64, 64], [128, 64], [128, 128], [256, 128], [256, 256]], block: [[16, 16], [32, 32], [64, 64]] };
+const LIMIT = { module: [[64, 64], [128, 64], [128, 128]], section: [[64, 64], [128, 64], [128, 128]], entity: [[64, 64], [128, 64], [128, 128], [256, 128], [256, 256]], block: [[16, 16], [32, 32], [64, 64]] };
 /** Lays rectangles on a sheet with no overlap (skyline, tallest first). Null when they don't fit. */
-/** corner: the top left square of so many texels stays free: the game paints a body's casing over a module's first 16 by 16 (BodyTextures). */
+/** corner: the top left square of so many texels stays free: the game paints a body's casing over a module's or a section's first 16 by 16 (BodyTextures). */
 function pack(rects, W, H, corner = 0) {
   const sky = new Int32Array(W).fill(corner, 0, corner); for (const r of rects) { let best = null; if (r.w > W) return null; for (let x = 0; x + r.w <= W; x++) { let y = 0; for (let i = x; i < x + r.w; i++) y = Math.max(y, sky[i]); if (y + r.h <= H && (!best || y < best.y)) best = { x, y }; } if (!best) return null; r.x = best.x; r.y = best.y; for (let i = r.x; i < r.x + r.w; i++) sky[i] = r.y + r.h; } return true;
 }
 function build(m) {
-  const errors = [], warnings = [], kind = m.kind, home = m.spec.home || kind, block = kind === "block", at = G.boneMats(m), S = G.solids(m, at);
+  const errors = [], warnings = [], kind = m.kind, home = m.spec.home || kind, block = kind === "block", part = kind === "module" || kind === "section", at = G.boneMats(m), S = G.solids(m, at);
   if (home !== kind && !(kind === "entity" && home === "block")) return { files: null, errors: [`home "${home}": only an entity can live elsewhere, and only in "block"`], warnings };
   // ---- what the game can hold
   const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const s of S) for (const side of ["front", "back"]) for (const p of G.corners(s, side)) p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
@@ -24,16 +24,24 @@ function build(m) {
   const report = (g, when) => { for (const q of g.slice(1)) if (!q.every(s => s.c.opt.free)) errors.push(`floats free${when}: ${q.slice(0, 4).map(s => `${s.c.name} at ${s.mid.map(v => v.toFixed(2))}`).join(", ")}${q.length > 4 ? ` and ${q.length - 4} more` : ""}. Join it with a bracket or a stalk, or give each cube free: "why"`); };
   const rest = G.groups(S); report(rest, "");
   if (kind === "module" && !S.some(s => G.corners(s, "bottom").some(p => p[1] <= 0.05) && Math.abs(s.mid[0]) <= 2.5 && Math.abs(s.mid[2]) <= 2.5)) errors.push(`nothing stands on y = 0 near the middle: the foot of a module is its mount`);
+  if (kind === "section") {
+    if (!S.some(s => G.inside(s, [0, 0, 0], 0.15))) errors.push("nothing at 0 0 0: that is the point where a section is plugged into its body");
+    if (Object.keys(m.anim).length) errors.push("a section holds no animation: the game draws it as it is built. Give what the game moves a bone of its own");
+    // what the game takes off or draws by itself must hang together alone, and leave the rest whole
+    const loose = m.spec.apart || [], under = n => { let b = m.bones.find(q => q.name === n); while (b && !loose.includes(b.name)) b = m.bones.find(q => q.name === b.parent); return b ? b.name : null; };
+    for (const l of loose) if (!m.bones.find(b => b.name === l)) errors.push(`apart: no bone ${l}`); else if (!S.some(s => under(s.c.bone) === l)) errors.push(`apart: nothing on ${l}`);
+    if (loose.length) for (const l of [null, ...loose]) { const own = S.filter(s => under(s.c.bone) === l); if (own.length) report(G.groups(own), l ? ` with ${l} on its own` : ` with ${loose.join(" and ")} away`); }
+  } else if (m.spec.apart) errors.push("apart: only for a section");
   const hid = {}; for (const s of S) for (const f in s.c.faces) if (!s.c.opt.keep && G.buried(S, s, f)) s.c.faces[f].buried = true;
   for (const b of G.flicker(S).slice(0, 12)) errors.push(`flicker: ${b.a} ${b.fa} and ${b.b} ${b.fb} lie in one plane over ${b.area.toFixed(2)} square units. Give one of them grow: 0.05, or move it 0.05`);
   for (const c of m.cubes) if (Object.keys(c.faces).length && Object.values(c.faces).every(f => f.buried)) warnings.push(`${c.name}: wholly inside another cube, never seen: left out`);
   const cubes = m.cubes.filter(c => Object.values(c.faces).some(f => !f.buried));
   // ---- the sheet: faces with the same paint share one patch. Patches are stored as the game lays them, so top and bottom are turned half round.
   const patches = new Map(), texels = cubes.reduce((t, c) => { for (const f in c.faces) { const F = c.faces[f]; if (F.buried) continue; const T = f === "top" || f === "bottom" ? F.t.slice().reverse() : F.t, key = F.w + ":" + T.map(q => q ? q.rgb.join() + (q.a < 255 ? "a" : "") + q.accent + "," + (q.coat || 0) : "-").join(";"); if (!patches.has(key)) { patches.set(key, { w: F.w, h: F.h, T, users: [] }); t += F.w * F.h; } F.patch = patches.get(key); F.patch.users.push(c.name + " " + f); } return t; }, 0);
-  const list = [...patches.values()].sort((a, b) => b.h - a.h || b.w - a.w), sheet = LIMIT[kind].find(([w, h]) => w * h >= texels && pack(list, w, h, kind === "module" ? 16 : 0)), files = {}, info = { cubes: cubes.length, faces: cubes.reduce((n, c) => n + Object.values(c.faces).filter(f => !f.buried).length, 0), size, lo, hi, texels };
+  const list = [...patches.values()].sort((a, b) => b.h - a.h || b.w - a.w), sheet = LIMIT[kind].find(([w, h]) => w * h >= texels && pack(list, w, h, part ? 16 : 0)), files = {}, info = { cubes: cubes.length, faces: cubes.reduce((n, c) => n + Object.values(c.faces).filter(f => !f.buried).length, 0), size, lo, hi, texels };
   if (!sheet) { const top = list.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 4).map(p => `${p.users[0]} ${p.w}x${p.h}`); errors.push(`the paint does not fit: ${texels} texels, ${LIMIT[kind].at(-1).join("x")} is the most. Biggest: ${top.join(", ")}. Fewer or smaller faces, the same paint on like faces, or a lower density`); return { files: null, errors, warnings, info }; }
   const [W, H] = sheet, px = new Uint8Array(W * H * 4), acc = new Uint8Array(W * H * 4), coat = new Uint8Array(W * H * 4); info.sheet = sheet; info.fill = texels / (W * H); for (let i = 3; i < acc.length; i += 4) acc[i] = 255;
-  if (kind === "module") { const cv = new (require("./kit.js").Canvas)(16, 16, m.mats, "andesite", 7, "front"); require("./kit.js").base(cv, 0, false); cv.t.forEach((t, i) => px.set([...[1, 3, 5].map(k => parseInt(require("./kit.js").RAMP[t.r][t.i].substr(k, 2), 16)), 255], (Math.floor(i / 16) * W + i % 16) * 4)); }
+  if (part) { const cv = new (require("./kit.js").Canvas)(16, 16, m.mats, "andesite", 7, "front"); require("./kit.js").base(cv, 0, false); cv.t.forEach((t, i) => px.set([...[1, 3, 5].map(k => parseInt(require("./kit.js").RAMP[t.r][t.i].substr(k, 2), 16)), 255], (Math.floor(i / 16) * W + i % 16) * 4)); }
   let lit = 0, all = 0, hole = false, clear = false;
   for (const p of list) p.T.forEach((t, i) => { const o = ((p.y + Math.floor(i / p.w)) * W + p.x + i % p.w) * 4; all += p.users.length; if (!t) { hole = true; return; } if (t.a < 255) clear = true; if (t.glow) lit += p.users.length; px.set([...t.rgb, t.a], o); acc[o] = acc[o + 1] = acc[o + 2] = t.accent; if (t.coat) coat.set([t.coat, t.coat, t.coat, 255], o); });
   info.glow = lit / all; if (info.glow > 0.22) warnings.push(`${Math.round(info.glow * 100)}% of the faces glow: a light is an accent, keep it under 20%`);
@@ -64,7 +72,7 @@ function build(m) {
       const cs = cubes.filter(c => c.bone === b.name).map(c => { const q = { origin: [r4(c.o[0]), r4(c.o[1]), r4(-c.o[2] - c.size[2])], size: c.size.map(r4) }; if (c.rot) { q.pivot = v3(c.pivot); q.rotation = rot(c.rot); } q.uv = {}; for (const f of FACES) { const F = c.faces[f]; if (F && !F.buried) q.uv[DIR[f]] = { uv: [F.patch.x, F.patch.y], uv_size: [F.w, F.h] }; } return q; }); if (cs.length) o.cubes = cs; return o; });
     const wide = Math.ceil(Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2]) / 8 + 1), tall = Math.ceil(size[1] / 16 + 1);
     files[`geo/${home}/${id}.geo.json`] = json({ format_version: "1.12.0", "minecraft:geometry": [{ description: { identifier: `geometry.void_reclaimer.${home}.${id}`, texture_width: W, texture_height: H, visible_bounds_width: Math.max(wide, 4), visible_bounds_height: Math.max(tall, 3), visible_bounds_offset: [0, r4((lo[1] + hi[1]) / 32), 0] }, bones }] });
-    const dirT = kind === "module" ? "textures/entity/body/" : `textures/${home}/`; files[`${dirT}${id}.png`] = png.encode(W, H, px); if (kind === "module") files[`${dirT}${id}_accent.png`] = png.encode(W, H, acc);
+    const dirT = part ? "textures/entity/body/" : `textures/${home}/`; files[`${dirT}${id}.png`] = png.encode(W, H, px); if (part) files[`${dirT}${id}_accent.png`] = png.encode(W, H, acc);
     if (coated) files[`${dirT}${id}_paint.png`] = png.encode(W, H, coat);
     if (m.spec.rig) { // a body: the file that tells the game how to draw it
       const r = typeof m.spec.rig === "function" ? m.spec.rig(m) : m.spec.rig, res = p => "void_reclaimer:" + p; if (kind !== "entity") errors.push("rig: only an entity is a body");

@@ -32,6 +32,18 @@ t("every way of turning, bones in bones, mirrored", "entity", null, (m, P) => { 
 t("an entity whose files live with the blocks", "entity", null, m => m.c(null, "iron", [0, 4, 0], [6, 5, 4]), { home: "block" });
 t("a module that would live elsewhere", "module", "only an entity can live elsewhere", foot, { home: "block" });
 const plate = opt => m => m.c(null, "iron", [0, 4, 0], [6, 5, 4], opt), files = (build, more = {}) => X.build(K.run({ build, ...more }, "t", "entity")).files, is = (name, ok) => { if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} ${name}`); };
+const slab = m => m.c(null, "iron", [0, 0, -0.5], [4, 4, 1]), bot = (z, more) => m => { slab(m); m.bone("bot", "t", [0, 0, z]); m.c("bot", "brass", [0, 0, z], [2, 2, 2]); if (more) more(m); };
+t("a section with a lit piece that comes off", "section", null, bot(-1.9, m => m.c("bot", "cyan", [0, 0, -3], [1, 1, 0.5])), { apart: ["bot"] });
+t("a section off its joint", "section", "nothing at 0 0 0", m => m.c(null, "iron", [0, 4, 0], [4, 4, 4]));
+t("a section with an animation", "section", "holds no animation", slab, { anim: { idle: { length: 1, bones: {} } } });
+t("a section with a coat", "section", "only an entity has a paint layer", m => m.c(null, "iron", [0, 0, 0], [4, 4, 4], { coat: true }));
+t("a piece that comes off in two halves", "section", "with bot on its own", bot(-1.9, m => m.c("bot", "copper", [0, 1.9, -0.4], [1, 1, 1.2])), { apart: ["bot"] });
+t("a rest that falls in two when the piece is off", "section", "with bot away", bot(-1.9, m => m.c(null, "copper", [0, 0, -3.4], [1, 1, 1.2])), { apart: ["bot"] });
+t("a piece that comes off a piece, in two halves", "section", "with crate on its own", bot(-1.9, m => { m.bone("crate", "bot", [0, 0, -3]); m.c("crate", "tan", [0, 0, -3.4], [1, 1, 1.2]); m.c("crate", "tan", [0, 1.4, -1.9], [1, 1, 1]); }), { apart: ["bot", "crate"] });
+t("a piece that comes off on no bone", "section", "apart: no bone ww", slab, { apart: ["ww"] });
+t("a module with a piece that comes off", "module", "apart: only for a section", foot, { apart: ["t_mount"] });
+{ const F = X.build(K.run({ build: m => m.c(null, "cyan", [0, 0, 0], [4, 4, 4]) }, "t", "section")).files, R = V.reader(F), g = R.json("geo/section/t.geo.json")["minecraft:geometry"][0], acc = R.tex("textures/entity/body/t_accent.png"); let swatch = false, lit = 0; for (const c of g.bones[0].cubes) for (const f of Object.values(c.uv)) if (f.uv[0] < 16 && f.uv[1] < 16) swatch = true; for (let i = 0; i < acc.px.length; i += 4) if (acc.px[i]) lit++;
+  is("a section's files: its geometry under geo/section, its root named after it, the casing's corner free, its light on the mask", g.description.identifier === "geometry.void_reclaimer.section.t" && g.bones[0].name === "t" && !swatch && lit > 0); }
 t("a coat on an entity's plate", "entity", null, plate({ coat: true }));
 t("a coat on a module", "module", "only an entity has a paint layer", m => m.c(null, "iron", [0, 0.5, 0], [3, 1, 3], { coat: true }));
 t("a coat on a light", "entity", "a light takes no coat", m => { plate({})(m); m.c(null, "cyan", [0, 7, 0], [2, 2, 2], { coat: true }); });
