@@ -369,6 +369,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 hideFilledCaps(rigModel, view);
             }
             boolean probed = entity == Minecraft.getInstance().player && !hologram;
+            boolean probedOther = !probed && !hologram && entity instanceof net.minecraft.world.entity.player.Player && BoneProbe.beginOther(entity.getId());
+            org.joml.Vector3f drawnAt = probedOther ? poseStack.last().pose().transformPosition(new org.joml.Vector3f()) : null;
             if (probed) {
                 BoneProbe.begin();
             }
@@ -376,6 +378,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                     BodyLight.atLeast(packedLight, com.voidreclaimer.ClientConfig.BODY_MIN_LIGHT.get()));
             if (probed) {
                 BoneProbe.end();
+            } else if (probedOther) {
+                BoneProbe.endOther(entity.getId(), drawnAt);
             }
         } finally {
             frame = null;

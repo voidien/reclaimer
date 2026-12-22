@@ -89,6 +89,59 @@ public final class BayHoldGameTests {
     }
 
     /**
+     * A deck with no Helm cannot be thrust out, so the bay's screen and its use line say to break a frame block (bay-no-helm-line), and that
+     * lets it go; once a Helm stands on a held deck they say to thrust again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aBaySaysHowToFreeAVesselWithNoHelmAndThatFreesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_600_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                RepairBayBlockEntity bay = RepairBayGameTests.build(space, min(pos), max(pos), min(pos));
+                String[] seen = new String[2];
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            seen[0] = howOut(bay);
+                            space.setBlock(BlockPos.containing(deck.top()), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), 3);
+                        })
+                        .thenIdle(BayHolds.HELM_LOOK + 5)
+                        .thenExecute(() -> {
+                            seen[1] = howOut(bay);
+                            space.removeBlock(max(pos), false);
+                        })
+                        .thenIdle(5)
+                        .thenExecute(() -> {
+                            Status after = bay.status();
+                            boolean stepHolds = BayHolds.isHeld(space, deck.ship().getUniqueId());
+                            deck.remove(space);
+                            RepairBayGameTests.clear(space, min(pos), max(pos));
+                            helper.assertTrue("break a frame block, true".equals(seen[0]), "with no Helm aboard the bay says: " + seen[0]);
+                            helper.assertTrue("thrust, false".equals(seen[1]), "with a Helm aboard the bay says: " + seen[1]);
+                            helper.assertTrue(after == Status.OPEN && !stepHolds, "a frame block broken, the bay reads " + after + ", step holds " + stepHolds);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** The end of {@code bay}'s use line's key with what it names, and whether its screen is told the vessel inside is too fast. */
+    private static String fastWords(RepairBayBlockEntity bay) {
+        var line = (net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents();
+        return line.getKey().substring(line.getKey().lastIndexOf('.') + 1) + " " + java.util.Arrays.toString(line.getArgs())
+                + ", screen " + com.voidreclaimer.station.RepairBayMenu.sent(bay).tooFast();
+    }
+
+    /** The way out {@code bay}'s use line names, and whether its screen is told the vessel has no Helm. */
+    private static String howOut(RepairBayBlockEntity bay) {
+        String key = ((net.minecraft.network.chat.contents.TranslatableContents) bay.statusLine().getContents()).getKey();
+        return (key.endsWith("_no_helm") ? "break a frame block" : "thrust") + ", " + com.voidreclaimer.station.RepairBayMenu.sent(bay).helmless();
+    }
+
+    /**
      * A deck moving at 10 blocks a second through a long bay is not taken (above {@code repairBay.captureSpeed}, 7): it keeps its speed, the
      * bay reads formed and {@code debug bay} names it too fast; slowed to 3 inside, it is taken and held still (bay-capture-speed).
      */
@@ -104,15 +157,18 @@ public final class BayHoldGameTests {
                 ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
                 RepairBayBlockEntity bay = RepairBayGameTests.build(space, min, max, min);
                 Object[] seen = new Object[4];
+                String[] said = new String[2];
                 helper.startSequence()
                         .thenIdle(15)
                         .thenExecute(() -> {
                             seen[0] = bay.status() + ", held " + bay.held() + ", speed " + String.format(Locale.ROOT, "%.2f", deck.speed().length());
                             seen[1] = BaysReadout.lines(space, Vec3.atCenterOf(pos));
+                            said[0] = fastWords(bay);
                             ShipSpeed.set(deck.ship(), new Vec3(3, 0, 0));
                         })
                         .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "slowed to 3 the deck is not taken: " + bay.status()))
                         .thenExecute(() -> {
+                            said[1] = fastWords(bay);
                             // Let go, then sent off at 10: a computer's start() leaves it let go (too_fast), not neither held nor let go.
                             bay.stop();
                             ShipSpeed.set(deck.ship(), new Vec3(10, 0, 0));
@@ -139,6 +195,8 @@ public final class BayHoldGameTests {
                             deck.remove(space);
                             RepairBayGameTests.clear(space, min, max);
                             helper.assertTrue(seen[0].equals("FORMED, held null, speed 10.00"), "at 10 blocks a second the bay and deck read " + seen[0]);
+                            helper.assertTrue("too_fast [7], screen true".equals(said[0]), "with the deck at 10 blocks a second the bay says: " + said[0]);
+                            helper.assertTrue(said[1].endsWith("screen false") && !said[1].startsWith("too_fast"), "with the deck held the bay says: " + said[1]);
                             @SuppressWarnings("unchecked")
                             List<String> lines = (List<String>) seen[1];
                             helper.assertTrue(lines.stream().anyMatch(line -> line.contains("Too fast to take (above 7.0 blocks a second)") && line.contains("at 10.0 blocks a second")),

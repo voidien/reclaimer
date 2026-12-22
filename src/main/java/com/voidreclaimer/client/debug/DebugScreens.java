@@ -165,9 +165,12 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             new State("short_block", "repairs wait for a block with a long name in storage, cut to the pane",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.SHORT, null, 1,
                                             bayWork(37, 112, 0, new RepairWork.Lack(false, VoidReclaimer.id("quantum_receiver"))))),
+                            new State("no_helm", "holding a vessel with no Helm: it cannot thrust out, so it says to break a frame block",
+                                    mc -> repairBay(mc, RepairBayBlockEntity.Status.HOLDING, null, 1, bayWork(0, 0, 0, null), true)),
                             new State("done", "repairs done: the vessel let go, free to fly out",
                                     mc -> repairBay(mc, RepairBayBlockEntity.Status.DONE, null, 1, bayWork(412, 1093, 0, null))),
                             new State("formed", "formed with no vessel inside: how to have one held", mc -> repairBay(mc, RepairBayBlockEntity.Status.FORMED, null, 0, bayWork(0, 0, 0, null))),
+                            new State("too_fast", "a vessel inside moves too fast to be held: slow it down, in amber", mc -> repairBay(mc, RepairBayBlockEntity.Status.FORMED, null, 1, bayWork(0, 0, 0, null))),
                             new State("crowded", "three vessels inside: it holds none, in amber", mc -> repairBay(mc, RepairBayBlockEntity.Status.CROWDED, null, 3, bayWork(0, 0, 0, null))),
                             new State("let_go", "the vessel inside let go by its pilot's thrust", mc -> repairBay(mc, RepairBayBlockEntity.Status.LET_GO, null, 1, bayWork(0, 0, 0, null))),
                             new State("gap", "not formed: a gap ten million blocks out, its place whole in red, and how to close it",
@@ -870,13 +873,18 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
      */
     private static Screen repairBay(Minecraft mc, RepairBayBlockEntity.Status status, @javax.annotation.Nullable BlockPos at, int inside,
             RepairBayView.Work work) {
+        return repairBay(mc, status, at, inside, work, false);
+    }
+
+    private static Screen repairBay(Minecraft mc, RepairBayBlockEntity.Status status, @javax.annotation.Nullable BlockPos at, int inside,
+            RepairBayView.Work work, boolean helmless) {
         boolean formed = switch (status) {
             case FORMED, HOLDING, WORKING, SHORT, DONE, CROWDED, LET_GO, UNLOADED -> true;
             default -> false;
         };
         RepairBayView view = new RepairBayView(status, formed ? 24 : 0, formed ? 12 : 0, formed ? 32 : 0, at, inside, "", 256, work);
         if (view.holding()) {
-            view = new RepairBayView(status, 24, 12, 32, at, inside, REPAIR_BAY_VESSEL, 256, work);
+            view = new RepairBayView(status, 24, 12, 32, at, inside, REPAIR_BAY_VESSEL, 256, work, helmless);
         }
         RepairBayMenu menu = new RepairBayMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         return RepairBayScreen.picture(menu, mc.player.getInventory(), ModBlocks.REPAIR_BAY.get().getName(), view);

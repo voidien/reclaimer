@@ -185,6 +185,7 @@ public final class Wrecks {
         ListTag contents = wreck.items();
         ListTag left = new ListTag();
         int taken = 0;
+        int unread = 0;
         for (int i = 0; i < contents.size(); i++) {
             // Read whole or not at all: a lenient read would hand over a known item stripped of a gone mod's component.
             ItemStack stack = com.voidreclaimer.registry.SavedStacks.readWhole(registries, contents.getCompound(i)).orElse(ItemStack.EMPTY);
@@ -192,6 +193,7 @@ public final class Wrecks {
                 // An item from a mod that has gone stays, in case the mod comes back.
                 if (!contents.getCompound(i).isEmpty()) {
                     left.add(contents.get(i));
+                    unread++;
                 }
                 continue;
             }
@@ -211,9 +213,18 @@ public final class Wrecks {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", stacks(taken)), true);
         } else {
             Links.salvaged(wreck);
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.left", stacks(taken), left.size()), true);
+            player.displayClientMessage(leftLine(taken, left.size() - unread, unread), true);
         }
         Links.saveNow(player.getServer());
+    }
+
+    /** What salvage took and left: {@code noRoom} stacks that did not fit, and {@code unread} that no room would free, as their mod isn't loaded. */
+    private static Component leftLine(int taken, int noRoom, int unread) {
+        if (unread == 0) {
+            return Component.translatable("message.void_reclaimer.wreck.left", stacks(taken), noRoom);
+        }
+        return noRoom == 0 ? Component.translatable("message.void_reclaimer.wreck.left_unread", stacks(taken), unread)
+                : Component.translatable("message.void_reclaimer.wreck.left_both", stacks(taken), noRoom, unread);
     }
 
     /** "1 stack" or "3 stacks", for the salvage line. */

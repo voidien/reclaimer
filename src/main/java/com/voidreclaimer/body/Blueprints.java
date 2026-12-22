@@ -4,12 +4,14 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorData;
 import com.voidreclaimer.replicator.ReplicatorLogic;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import org.jetbrains.annotations.Nullable;
 
 /** Saving a body to a Blueprint, building it from the inventory, and queueing what's missing in the Replicator. */
 public final class Blueprints {
@@ -94,9 +97,10 @@ public final class Blueprints {
     }
 
     /**
-     * Queues the cheapest unlocked Replicator recipe for each missing part, until the queue is full. Returns how many
-     * jobs were queued. A design whose core needs a mod that isn't loaded queues nothing, as no body can be built from it until that mod is
-     * back, and the chat says why (the owner's answer to n1201c-blueprint-gone-core-queue); a gone part elsewhere is only passed over.
+     * Queues the cheapest unlocked Replicator recipe for each missing part the Replicator isn't making already, until the queue is full.
+     * Returns how many jobs were queued, and says so, with why when some part was not. A design whose core needs a mod that isn't loaded
+     * queues nothing, as no body can be built from it until that mod is back, and the chat says why (the owner's answer to
+     * n1201c-blueprint-gone-core-queue); a gone part elsewhere is only passed over.
      */
     public static int queueMissing(ServerPlayer player, Blueprint blueprint) {
         Optional<ResourceLocation> goneCore = blueprint.goneCore();
@@ -107,9 +111,12 @@ public final class Blueprints {
             return 0;
         }
         Map<Item, Integer> missing = missing(player, blueprint);
+        Map<Item, Integer> toMake = lessComing(missing, Replicator.data(player));
+        Map<Item, Integer> noDesign = new LinkedHashMap<>();
+        ReplicatorLogic.QueueResult refused = null;
         int queued = 0;
         List<RecipeHolder<ReplicatorRecipe>> recipes = player.serverLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get());
-        for (Map.Entry<Item, Integer> entry : missing.entrySet()) {
+        for (Map.Entry<Item, Integer> entry : toMake.entrySet()) {
             Optional<RecipeHolder<ReplicatorRecipe>> recipe = recipes.stream()
                     .filter(h -> h.value().makes(entry.getKey()))
                     .filter(h -> Replicator.data(player).isUnlocked(h.value().milestone()))
@@ -118,18 +125,56 @@ public final class Blueprints {
                     // Cheapest per wanted part, so a missing hull queues the hull, not a whole kit.
                     .min(Comparator.comparingDouble(h -> h.value().priceInDustAlone().get().total() / h.value().count(entry.getKey())));
             if (recipe.isEmpty()) {
+                noDesign.put(entry.getKey(), entry.getValue());
                 continue;
             }
             int perJob = recipe.get().value().count(entry.getKey());
             for (int made = 0; made < entry.getValue(); made += perJob) {
-                if (Replicator.queue(player, recipe.get().id(), false) != ReplicatorLogic.QueueResult.QUEUED) {
+                ReplicatorLogic.QueueResult result = Replicator.queue(player, recipe.get().id(), false);
+                if (result != ReplicatorLogic.QueueResult.QUEUED) {
+                    refused = refused == null ? result : refused;
                     break;
                 }
                 queued++;
             }
         }
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.queued", queued).withStyle(ChatFormatting.AQUA), true);
+        // Over the Replicator's own refusal in the same place, so it carries that reason on.
+        player.displayClientMessage(queuedLine(queued, refused, !missing.isEmpty(), !noDesign.isEmpty()).withStyle(ChatFormatting.AQUA), true);
+        if (!noDesign.isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.queue_no_design", list(noDesign)).withStyle(ChatFormatting.GOLD), false);
+        }
         return queued;
+    }
+
+    /** What Queue missing says it did: how many jobs, and why no more when a part was refused; or why there was nothing to queue. */
+    private static MutableComponent queuedLine(int queued, @Nullable ReplicatorLogic.QueueResult refused, boolean anyMissing, boolean anyNoDesign) {
+        String key = "message.void_reclaimer.blueprint.";
+        if (refused != null) {
+            Component why = Component.translatable("message.void_reclaimer.replicator." + refused.name().toLowerCase(Locale.ROOT));
+            return queued == 0 ? Component.translatable(key + "queue_none_why", why)
+                    : Component.translatable(key + (queued == 1 ? "queued_some_one" : "queued_some"), queued, why);
+        }
+        if (queued > 0) {
+            return Component.translatable(key + (queued == 1 ? "queued_one" : "queued"), queued);
+        }
+        return Component.translatable(key + (!anyMissing ? "queue_none_missing" : anyNoDesign ? "queue_none" : "queue_none_coming"));
+    }
+
+    /**
+     * {@code missing} less what the Replicator is making already: the results of the jobs in its queue, and what it has finished and holds
+     * for want of room in the inventory. A second press of Queue missing would else pay for the same parts again.
+     */
+    private static Map<Item, Integer> lessComing(Map<Item, Integer> missing, ReplicatorData data) {
+        List<ItemStack> coming = new ArrayList<>(data.buffer());
+        data.jobs().forEach(job -> coming.addAll(job.results()));
+        Map<Item, Integer> left = new LinkedHashMap<>();
+        missing.forEach((item, count) -> {
+            int more = count - coming.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+            if (more > 0) {
+                left.put(item, more);
+            }
+        });
+        return left;
     }
 
     /** Parts the design needs that neither the body nor the inventory has. A part whose mod has gone is not among them. */

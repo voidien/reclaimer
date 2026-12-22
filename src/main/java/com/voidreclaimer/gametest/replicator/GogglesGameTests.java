@@ -52,6 +52,12 @@ public class GogglesGameTests {
                         helper.assertTrue(tag.getInt("relays") == relay.relaysInLevel() && relay.relaysInLevel() > 0, "the client is not sent the relays in the dimension: " + tag);
                         helper.assertTrue(text(relay.goggleLines()).contains("Relays in this dimension: " + relay.relaysInLevel()), "the relay's goggle lines: " + text(relay.goggleLines()));
                         helper.assertTrue(text(core.goggleLines()).contains("Charges: " + core.charges() + " of 3"), "the core's goggle lines: " + text(core.goggleLines()));
+                        core.setCharges(1);
+                        String some = text(core.goggleLines());
+                        helper.assertTrue(some.contains("Sunlight towards the next") && !some.contains("Full"), "a core with one charge says: " + some);
+                        core.setCharges(com.voidreclaimer.core.CoreCharging.MAX_CHARGES);
+                        String full = text(core.goggleLines());
+                        helper.assertTrue(full.contains("Full: sunlight adds no more charges") && !full.contains("towards the next"), "a full core says: " + full);
                         java.util.List<Component> tooltip = new java.util.ArrayList<>();
                         helper.assertTrue(core.addToGoggleTooltip(tooltip, false) && !tooltip.isEmpty(), "the core's goggle tooltip is empty");
                     })

@@ -44,7 +44,7 @@ import org.joml.Vector3d;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BayHolds {
     /** Ticks between looks for the held vessel's Helms: a Helm built aboard while it is held counts within a second. */
-    static final int HELM_LOOK = 20;
+    public static final int HELM_LOOK = 20;
 
     /**
      * One held vessel: the bay that holds it, its Helms as last found, the ticks in a row its flyer has asked to move, and for a bay aboard
@@ -155,6 +155,13 @@ public final class BayHolds {
         Map<UUID, Holding> held = LEVELS.get(level);
         Holding holding = held == null ? null : held.get(ship);
         return holding == null ? null : holding.bay;
+    }
+
+    /** Whether the vessel {@code ship} is held and has none of our Helms, so no thrust lets it go; as found at the last look, false before it. */
+    public static boolean helmless(Level level, UUID ship) {
+        Map<UUID, Holding> held = LEVELS.get(level);
+        Holding holding = held == null ? null : held.get(ship);
+        return holding != null && holding.helmsFound >= 0 && holding.helms.isEmpty();
     }
 
     /** One physics step for {@code ship} (from {@code ShipLayer}, after the Station Anchor's hold and before the speed limit). */

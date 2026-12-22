@@ -87,27 +87,61 @@ public final class RelicScannerGameTests {
                 var full = player.getData(ModAttachments.ENERGY);
                 float cost = Config.RELIC_SCAN_ENERGY.get().floatValue();
                 player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(full.capacity(), full.capacity(), false));
-                RelicScanner.ping(player);
+                said(helper, player, null, "with no scanner fitted");
                 helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == full.capacity(), "it pinged with no scanner fitted");
 
                 TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.RELIC_SCANNER.get()));
                 helper.assertTrue(RelicScanner.has(player), "the scanner did not fit");
                 player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(cost - 1f, full.capacity(), false));
-                RelicScanner.ping(player);
+                said(helper, player, "no_power", "on too little energy");
                 helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == cost - 1f, "it pinged on too little energy");
                 helper.assertFalse(player.getCooldowns().isOnCooldown(ModItems.RELIC_SCANNER.get()), "a refused ping started the wait");
 
                 player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(full.capacity(), full.capacity(), false));
-                RelicScanner.ping(player);
+                said(helper, player, null, "that marks wrecks");
                 float after = player.getData(ModAttachments.ENERGY).energy();
                 helper.assertTrue(Math.abs(after - (full.capacity() - cost)) < 0.01f, "energy is " + after);
                 helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.RELIC_SCANNER.get()), "no wait after a ping");
-                RelicScanner.ping(player);
+                Object[] wait = said(helper, player, "waiting", "right after another");
+                helper.assertTrue(wait.length == 1 && wait[0].equals(Config.RELIC_SCAN_COOLDOWN.get()), "the wait is " + List.of(wait));
                 helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == after, "a second ping went through");
                 helper.succeed();
             } finally {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /** The test level has no wrecks of its own (deep space and Ruined Earth have): the ping is paid for, so it says that it found none. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPingThatFindsNothingSaysSo(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        try {
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, new ItemStack(ModItems.RELIC_SCANNER.get()));
+            var full = player.getData(ModAttachments.ENERGY);
+            player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(full.capacity(), full.capacity(), false));
+            int range = Config.RELIC_SCAN_RANGE.get();
+            helper.assertTrue(Relics.fieldOf(player.serverLevel()) == null, "the test level has wrecks of its own");
+            List<RelicScanner.Mark> marks = RelicScanner.scan(player.serverLevel(), player.blockPosition(), range);
+            helper.assertTrue(marks.isEmpty(), "a wreck in the test level: " + marks);
+            Object[] args = said(helper, player, "nothing", "with no wreck about");
+            helper.assertTrue(args.length == 1 && args[0].equals(range), "the reach it names is " + List.of(args));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Pings, and checks which line the player is told ({@code key}'s end, or null for none); returns what the line names. */
+    private static Object[] said(GameTestHelper helper, ServerPlayer player, @javax.annotation.Nullable String key, String when) {
+        net.minecraft.network.chat.Component said = RelicScanner.pinged(player);
+        if (key == null) {
+            helper.assertTrue(said == null, "a ping " + when + " says " + said);
+            return new Object[0];
+        }
+        helper.assertTrue(said != null && said.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                && line.getKey().equals("message.void_reclaimer.relic_scanner." + key), "a ping " + when + " says " + said);
+        return ((net.minecraft.network.chat.contents.TranslatableContents) said.getContents()).getArgs();
     }
 }

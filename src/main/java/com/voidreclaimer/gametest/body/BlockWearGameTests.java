@@ -88,9 +88,14 @@ public final class BlockWearGameTests {
                 // Too little dust: nothing mended, nothing taken.
                 level.setBlock(at, failing, 3);
                 player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0.1f, 10f, 0f, 0f));
+                var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
                 helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.NO_DUST
                         && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING
                         && player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) == 0.1f, "short of dust it mended or took");
+                helper.assertTrue(shortOf(said, player, metallic), "short of Metallic dust alone it said " + said);
+                player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10f, 0f, 0f, 0f));
+                com.voidreclaimer.blockwear.SwarmMend.mend(player, at);
+                helper.assertTrue(shortOf(said, player, silicate), "short of Silicate dust alone it said " + said);
 
                 // An addon refuses it: nothing taken. One doubles it: two stages for the price of one.
                 player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10f, 10f, 0f, 0f));
@@ -889,6 +894,8 @@ public final class BlockWearGameTests {
                 helper.assertTrue(player.getOffhandItem().isEmpty() && inventory.get(5).getCount() == 3,
                         "the refill took " + player.getOffhandItem() + " left in the offhand and " + inventory.get(5) + " in the pack");
                 helper.assertTrue(!com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(stairs), "the filled ghost was kept");
+                int counted = com.voidreclaimer.replicator.Replicator.data(player).blocksPlaced();
+                helper.assertTrue(counted == 1, "one block put back counted as " + counted + " placed");
                 helper.assertTrue(Math.abs(energy - player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 1f) < 1e-3f, "a refill took no block's energy");
                 helper.assertTrue(player.getCooldowns().isOnCooldown(swarmItem), "a refill did not take the use: the Swarm is not cooling down");
 
@@ -1145,5 +1152,13 @@ public final class BlockWearGameTests {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** Whether the last line the player was sent says a mend is short of {@code kind}'s dust, and of no other. */
+    private static boolean shortOf(java.util.List<net.minecraft.network.protocol.Packet<?>> said, ServerPlayer player, net.minecraft.resources.ResourceLocation kind) {
+        return !said.isEmpty() && said.get(said.size() - 1) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet
+                && packet.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line
+                && line.getKey().equals("message.void_reclaimer.nanite.mend_dust") && line.getArgs()[0] instanceof net.minecraft.network.chat.Component named
+                && named.getString().equals(com.voidreclaimer.dust.DustKinds.name(player.registryAccess(), kind).getString());
     }
 }

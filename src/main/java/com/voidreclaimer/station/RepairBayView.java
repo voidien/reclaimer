@@ -11,9 +11,16 @@ import net.minecraft.core.BlockPos;
  *
  * @param at the gap's place, or the cell not loaded, when known
  * @param vessel the held vessel's name, "" for none or an unnamed one
+ * @param helmless whether the held vessel has none of our Helms, so it cannot thrust out ({@link BayHolds#helmless})
  */
 public record RepairBayView(RepairBayBlockEntity.Status status, int sizeX, int sizeY, int sizeZ, @Nullable BlockPos at, int inside, String vessel,
-        int maxSide, Work work) {
+        int maxSide, Work work, boolean helmless) {
+    /** A view of a vessel with a Helm, or of none. */
+    public RepairBayView(RepairBayBlockEntity.Status status, int sizeX, int sizeY, int sizeZ, @Nullable BlockPos at, int inside, String vessel,
+            int maxSide, Work work) {
+        this(status, sizeX, sizeY, sizeZ, at, inside, vessel, maxSide, work, false);
+    }
+
     /** A view with no work done and no Forge Energy. */
     public RepairBayView(RepairBayBlockEntity.Status status, int sizeX, int sizeY, int sizeZ, @Nullable BlockPos at, int inside, String vessel,
             int maxSide) {
@@ -34,8 +41,20 @@ public record RepairBayView(RepairBayBlockEntity.Status status, int sizeX, int s
                 || status == RepairBayBlockEntity.Status.SHORT;
     }
 
+    /**
+     * Whether the one vessel inside moves too fast to be taken hold of ({@code repairBay.captureSpeed}): formed, and holding none, with a
+     * vessel inside that is no crowd and was not let go, has no other cause ({@link BayHoldRules#judge}).
+     */
+    public boolean tooFast() {
+        return status == RepairBayBlockEntity.Status.FORMED && inside > 0;
+    }
+
     public RepairBayView withWork(Work work) {
-        return new RepairBayView(status, sizeX, sizeY, sizeZ, at, inside, vessel, maxSide, work);
+        return new RepairBayView(status, sizeX, sizeY, sizeZ, at, inside, vessel, maxSide, work, helmless);
+    }
+
+    public RepairBayView withHelmless(boolean helmless) {
+        return new RepairBayView(status, sizeX, sizeY, sizeZ, at, inside, vessel, maxSide, work, helmless);
     }
 
     /**

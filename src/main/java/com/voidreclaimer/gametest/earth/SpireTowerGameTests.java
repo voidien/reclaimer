@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -132,17 +133,32 @@ public final class SpireTowerGameTests {
             helper.assertTrue(SpireAssembly.assemble(spire) == SpireAssembly.Result.FRAME_INCOMPLETE, "assembled with a gap");
             level.setBlock(top, Blocks.DIRT.defaultBlockState(), 3);
             helper.assertTrue(SpireAssembly.assemble(spire) == SpireAssembly.Result.FRAME_INCOMPLETE, "dirt counted as frame");
-            level.setBlock(top, ModBlocks.SCAFFOLD.get().defaultBlockState(), 3);
+            Vec3 player = Vec3.atBottomCenterOf(pos);
+            says(helper, spire, SpireAssembly.Result.FRAME_INCOMPLETE, player, "frame_missing_one", top.getX(), top.getY(), top.getZ());
+            BlockPos near = SpireTower.cell(pos, FACING, 1, 0, 0);
+            level.setBlock(near, Blocks.AIR.defaultBlockState(), 3);
+            says(helper, spire, SpireAssembly.Result.FRAME_INCOMPLETE, player, "frame_missing", 2, near.getX(), near.getY(), near.getZ());
+            says(helper, spire, SpireAssembly.Result.FRAME_INCOMPLETE, Vec3.atCenterOf(top), "frame_missing", 2, top.getX(), top.getY(), top.getZ());
+            frame(level, pos, Blocks.AIR);
+            says(helper, spire, SpireAssembly.Result.FRAME_INCOMPLETE, player, "frame_incomplete");
+            frame(level, pos, ModBlocks.SCAFFOLD.get());
 
             BlockPos inside = SpireTower.cell(pos, FACING, 1, 2, 7);
             level.setBlock(inside, Blocks.STONE.defaultBlockState(), 3);
             helper.assertTrue(SpireAssembly.assemble(spire) == SpireAssembly.Result.BLOCKED, "assembled over a stone");
             helper.assertTrue(columnBlocks(level, pos) == 0 && !spire.assembled(), "a refused assembly left column blocks");
+            says(helper, spire, SpireAssembly.Result.BLOCKED, player, "blocked_by", Blocks.STONE.getName(), inside.getX(), inside.getY(), inside.getZ());
             level.setBlock(inside, Blocks.AIR.defaultBlockState(), 3);
             helper.assertTrue(SpireAssembly.assemble(spire) == SpireAssembly.Result.ASSEMBLED, "did not assemble once clear");
             SpireAssembly.disassemble(spire);
             helper.succeed();
         });
+    }
+
+    /** That {@code result} is told to a player at {@code from} as {@code key} with {@code args}. */
+    private static void says(GameTestHelper helper, SpireBlockEntity spire, SpireAssembly.Result result, Vec3 from, String key, Object... args) {
+        Component line = SpireAssembly.message(spire, result, from);
+        helper.assertTrue(line.equals(Component.translatable("message.void_reclaimer.spire." + key, args)), "a player at " + from + " is told " + line + ", not " + key);
     }
 
     /** The GameTest datapack adds amethyst to #void_reclaimer:spire_frame: no code names it. */

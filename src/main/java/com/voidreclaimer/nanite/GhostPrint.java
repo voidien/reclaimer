@@ -261,7 +261,7 @@ public final class GhostPrint {
             level.playSound(null, player.blockPosition(), ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
         }
         if (left.size() > placed && stone(player, item) == null) {
-            reply(player, "message.void_reclaimer.nanite.print_empty");
+            reply(player, "message.void_reclaimer.nanite.print_wants", new ItemStack(item).getHoverName());
         } else if (placed == 0 && !left.isEmpty()) {
             Monoliths.blocked(level, origin, ghost.shapeKey()).stream().filter(at -> inReach(eyes, at)).min(Comparator.comparingDouble(at -> at.distToCenterSqr(eyes)))
                     .ifPresentOrElse(at -> reply(player, "message.void_reclaimer.nanite.print_blocked", at.getX(), at.getY(), at.getZ()),

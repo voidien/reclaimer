@@ -2285,10 +2285,17 @@ public final class AeronauticsGameTests {
         return new Vec3(speed.x, speed.y, speed.z);
     }
 
-    /** A tug brings a small ship toward the body, on a ship turned to the side as well, and one tug is a small one. */
+    /** A tug brings a small ship toward the body, on a ship turned to the side as well, and one tug is a small one; with no power it says so. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "tractor")
     public static void aTractorBeamTugsASmallShip(GameTestHelper helper) {
         beamAtAShip(helper, new BlockPos(186_800, 200, 0), new org.joml.Quaterniond().rotateY(Math.PI / 6.0), (player, ship) -> {
+            var energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            player.setData(com.voidreclaimer.registry.ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(0f, energy.capacity(), true));
+            var said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            helper.assertTrue(!com.voidreclaimer.ship.TractorBeam.drag(player), "it tugged with no power");
+            helper.assertTrue(said.size() == 1 && said.get(0) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay()
+                    && line.content().equals(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.tractor_beam.no_power")), "with no power it said " + said);
+            player.setData(com.voidreclaimer.registry.ModAttachments.ENERGY, energy);
             helper.assertTrue(com.voidreclaimer.ship.TractorBeam.drag(player), "it found no ship ahead");
             helper.runAfterDelay(5, () -> {
                 Vec3 speed = beamedSpeed(ship);

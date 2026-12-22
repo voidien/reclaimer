@@ -76,7 +76,7 @@ public final class StationAssembly {
 
     /** {@code n} blocks, as "1 block" or "12 blocks". */
     static Component blocks(int n) {
-        return Component.translatable(n == 1 ? "message.void_reclaimer.station.preview.block" : "message.void_reclaimer.station.preview.blocks", n);
+        return Component.translatable(n == 1 ? "message.void_reclaimer.station.preview.blocks_one" : "message.void_reclaimer.station.preview.blocks", n);
     }
 
     /**

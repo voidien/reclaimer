@@ -47,6 +47,10 @@ class RepairBayMenuTest {
             assertEquals(status, sent(RepairBayMenu.numbers(status, null, null, 0, 256), "").status());
         }
         assertEquals("Kestrel", sent(RepairBayMenu.numbers(RepairBayBlockEntity.Status.HOLDING, null, null, 1, 256), "Kestrel").vessel());
+        int[] numbers = RepairBayMenu.numbers(RepairBayBlockEntity.Status.HOLDING, null, null, 1, 256);
+        assertTrue(!sent(numbers, "").helmless());
+        numbers[RepairBayMenu.HELMLESS] = 1;
+        assertTrue(sent(numbers, "").helmless() && sent(numbers, "").withWork(RepairBayView.Work.NONE).helmless(), "a vessel with no Helm reads back as one");
     }
 
     @Test

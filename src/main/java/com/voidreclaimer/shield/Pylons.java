@@ -68,9 +68,9 @@ public final class Pylons {
         level.setData(ModAttachments.PYLONS, of(level).without(pos));
     }
 
-    /** A right-click with a Shield Cell: whether {@code pylon} took it. */
+    /** A right-click with a Shield Cell: whether it went in. One it has no room for, or a ghost can't take, is a click with an empty hand. */
     public static boolean feed(PylonBlockEntity pylon, ItemStack stack, Player player) {
-        if (!stack.is(ModTags.SHIELD_CELLS)) {
+        if (!stack.is(ModTags.SHIELD_CELLS) || !pylon.wantsCells()) {
             return false;
         }
         if (!pylon.getLevel().isClientSide() && pylon.takeCell(stack) && !player.getAbilities().instabuild) {

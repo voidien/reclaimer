@@ -172,8 +172,12 @@ public class GreenhouseBlockEntity extends BlockEntity implements com.simibubi.c
     public List<Component> goggleLines() {
         List<Component> lines = new java.util.ArrayList<>();
         lines.add(Component.translatable("block.void_reclaimer.greenhouse"));
-        if (sun() <= 0f) {
+        if (!Config.isEnabled("greenhouse")) {
+            lines.add(Component.translatable("goggles.void_reclaimer.thruster.off").withStyle(ChatFormatting.GOLD));
+        } else if (sun() <= 0f) {
             lines.add(Component.translatable("goggles.void_reclaimer.greenhouse.dark").withStyle(ChatFormatting.GOLD));
+        } else if (made <= 0 && oxygen.getFluidAmount() >= capacity()) {
+            lines.add(Component.translatable("goggles.void_reclaimer.greenhouse.oxygen_full").withStyle(ChatFormatting.GOLD));
         } else if (made <= 0 && water.getFluidAmount() < Config.GREENHOUSE_WATER.get()) {
             lines.add(Component.translatable("goggles.void_reclaimer.greenhouse.no_water").withStyle(ChatFormatting.GOLD));
         } else {

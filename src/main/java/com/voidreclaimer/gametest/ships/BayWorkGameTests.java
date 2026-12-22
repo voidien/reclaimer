@@ -142,9 +142,15 @@ public final class BayWorkGameTests {
                 boolean given = dust != null && dust.give(Map.of(DustKinds.METALLIC, 10f, DustKinds.SILICATE, 10f), false);
                 int fed = bay.energy().receiveEnergy(1_000, false);
                 UUID vessel = deck.ship().getUniqueId();
+                String[] working = {"nothing"};
                 helper.startSequence()
-                        .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()
-                                + ", " + BaysReadout.lines(space, Vec3.atCenterOf(pos))))
+                        .thenWaitUntil(() -> {
+                            if (bay.status() == Status.WORKING) {
+                                working[0] = key(bay.statusLine());
+                            }
+                            helper.assertTrue(bay.status() == Status.DONE, "the bay is not done: " + bay.status()
+                                    + ", " + BaysReadout.lines(space, Vec3.atCenterOf(pos)));
+                        })
                         .thenExecute(() -> {
                             BlockState mended = space.getBlockState(crack);
                             BlockState put = space.getBlockState(ghost);
@@ -171,6 +177,8 @@ public final class BayWorkGameTests {
                             helper.assertTrue(said.equals("1 put back, 3 mended"), "the bay counts " + said);
                             helper.assertTrue(screen.equals(said), "the bay's screen counts " + screen);
                             helper.assertTrue(line.equals("message.void_reclaimer.repair_bay.done"), "the bay says " + line);
+                            helper.assertTrue(working[0].equals("message.void_reclaimer.repair_bay.working_no_helm"),
+                                    "working on a deck with no Helm, the bay says " + working[0]);
                         })
                         .thenSucceed();
             });

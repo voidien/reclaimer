@@ -52,10 +52,13 @@ public final class SwarmDishGameTests {
             };
             SpireGameTests.until(helper, 100, () -> first.seesSun() && second.seesSun() && first.generation() == 76, () -> {
                 helper.assertTrue(second.generation() == 76, "the second dish took " + second.generation() + ", not half of 153");
+                helper.assertTrue(first.readout().getString().contains("shared among 2 dishes"), "two dishes in the sun say: " + first.readout().getString());
                 helper.assertTrue(first.storedEnergy() > 0 && first.storedEnergy() <= first.energyCapacity(), "the first dish holds " + first.storedEnergy());
                 level.setBlock(FIRST.above(), Blocks.STONE.defaultBlockState(), 3);
                 SpireGameTests.until(helper, 100, () -> !first.seesSun() && second.generation() == 153, () -> {
                     helper.assertTrue(first.generation() == 0, "a dish in the dark took " + first.generation());
+                    String alone = second.readout().getString();
+                    helper.assertTrue(alone.startsWith("Swarm Dish: taking 153 FE a tick, holding "), "the only dish in the sun says: " + alone);
                     Dyson.set(server, new DysonSphereData(0, 0, 0, 0));
                     SpireGameTests.until(helper, 20, () -> second.generation() == 0, () -> {
                         tidy.run();

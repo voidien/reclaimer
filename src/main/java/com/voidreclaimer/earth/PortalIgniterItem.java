@@ -4,6 +4,7 @@ import com.voidreclaimer.registry.DescribedItem;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -36,7 +37,7 @@ public class PortalIgniterItem extends Item {
         }
         if (!AtmosphericPortals.tryLight(level, context.getClickedPos())) {
             if (context.getPlayer() != null) {
-                context.getPlayer().displayClientMessage(why(AtmosphericPortals.problem(level, context.getClickedPos())), true);
+                context.getPlayer().displayClientMessage(why(level, context.getClickedPos()), true);
             }
             return InteractionResult.FAIL;
         }
@@ -45,7 +46,15 @@ public class PortalIgniterItem extends Item {
         return InteractionResult.CONSUME;
     }
 
-    /** What the igniter says when a frame does not light (UI 6.5b). */
+    /** What the igniter says when the frame {@code clicked} belongs to does not light: for one with something inside, which block and where. */
+    public static Component why(Level level, BlockPos clicked) {
+        PortalShape.Problem problem = AtmosphericPortals.problem(level, clicked);
+        BlockPos at = problem == PortalShape.Problem.BLOCKED ? AtmosphericPortals.blocker(level, clicked).orElse(null) : null;
+        return at == null ? why(problem) : Component.translatable("message.void_reclaimer.portal.frame.blocked_by",
+                level.getBlockState(at).getBlock().getName(), at.getX(), at.getY(), at.getZ());
+    }
+
+    /** What the igniter says of {@code problem} (UI 6.5b). */
     public static Component why(PortalShape.Problem problem) {
         String key = "message.void_reclaimer.portal.frame." + problem.name().toLowerCase(Locale.ROOT);
         return switch (problem) {

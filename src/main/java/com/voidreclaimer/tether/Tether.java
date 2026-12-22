@@ -102,6 +102,22 @@ public final class Tether {
         return Ships.worldCentre(player.level(), anchor.get().pos());
     }
 
+    /**
+     * Why a recall has no anchor to go to ({@link #anchorPoint} is null), as the end of its line's key: none registered, one in another
+     * dimension, or one built into a ship that is unloaded or gone. Null when there is a point to go to.
+     */
+    @Nullable
+    public static String outOfReach(Player player) {
+        Optional<GlobalPos> anchor = data(player).anchor();
+        if (anchor.isEmpty()) {
+            return "no_anchor";
+        }
+        if (anchor.get().dimension() != player.level().dimension()) {
+            return "other_dimension";
+        }
+        return anchorPoint(player) == null ? "ship_away" : null;
+    }
+
     public static boolean isRecalling(Player player) {
         return data(player).recalling() && anchorPoint(player) != null;
     }
@@ -141,8 +157,7 @@ public final class Tether {
         Vec3 anchor = anchorPoint(player);
         if (anchor == null) {
             if (state.holdTicks == 1) {
-                message(player, data.anchor().isEmpty() ? "message.void_reclaimer.tether.no_anchor"
-                        : "message.void_reclaimer.tether.other_dimension", ChatFormatting.GRAY);
+                message(player, "message.void_reclaimer.tether." + outOfReach(player), ChatFormatting.GRAY);
             }
             return;
         }
