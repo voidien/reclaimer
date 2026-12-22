@@ -2277,6 +2277,7 @@
   "message.void_reclaimer.tether.no_anchor": "No tether anchor registered.",
   "message.void_reclaimer.tether.no_power": "Recall offline: not enough power.",
   "message.void_reclaimer.tether.other_dimension": "Tether anchor is out of reach in another dimension.",
+  "message.void_reclaimer.tether.ship_away": "Tether anchor is out of reach: its vessel is too far away, or gone.",
   "message.void_reclaimer.tether.teleported": "Recalled to anchor.",
   "message.void_reclaimer.tether.unclipped": "Tether released. Anchor kept as recall point.",
   "message.void_reclaimer.thrusters_off": "Thrusters: OFF. You walk, jump and drift.",
