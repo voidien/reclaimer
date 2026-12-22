@@ -38,7 +38,7 @@ class PortalWordsTest {
         for (String key : List.of("replicator.void_reclaimer.description.portal_frame", "block.void_reclaimer.portal_frame.tooltip")) {
             String text = lang().get(key).getAsString();
             assertTrue(text.contains("at least " + PortalShape.MIN_WIDTH + " wide and " + PortalShape.MIN_HEIGHT + " high"), text);
-            assertTrue(text.contains("bigger if a ship is to pass through it"), text);
+            assertTrue(text.contains("bigger for a vessel"), text);
             assertFalse(text.contains("Frigate"), text);
         }
     }
