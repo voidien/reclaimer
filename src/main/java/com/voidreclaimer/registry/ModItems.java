@@ -79,7 +79,7 @@ public final class ModItems {
             ModuleStats.thruster(1, 0.3f, Optional.empty(), new ModuleStats.Thruster(0.03f, 0.04f, 10f)));
     /** Plain data: little push, but the best thruster sets a body's top speed, so one of these is worth fitting among stronger ones. */
     public static final DeferredItem<ModuleItem> ION_DRIVE = module("ion_drive",
-            ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
+            ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.COLOSSUS_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
     /** A Mech's own: 22 is 31 blocks a second at a Mech's speed factor of 1.4, for half the Ion Drive's push (the owner's answer, row n1222y-q-small-ion). */
     public static final DeferredItem<ModuleItem> LIGHT_ION_DRIVE = module("light_ion_drive",
             ModuleStats.thruster(3, 0.3f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.01f, 0.01f, 22f)));
@@ -108,7 +108,7 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> HULL_PLATING_MK3 = module("hull_plating_mk3", ModuleStats.utility(4, 6.0f, new ModuleStats.Plating(40f)));
     public static final DeferredItem<ModuleItem> AFTERBURNER = module("afterburner", ModuleStats.utility(2, 0.4f, new ModuleStats.Afterburner(1.5f, 5f, 20f, 16f)));
     /** An Uplink Seat a body carries: what makes it one is the tag {@code void_reclaimer:uplink_modules}. */
-    public static final DeferredItem<ModuleItem> UPLINK_MODULE = module("uplink_module", ModuleStats.simple(ModuleKind.UTILITY, 2, 0.6f).withMinSize(BuiltinBodies.SHIP_SIZE));
+    public static final DeferredItem<ModuleItem> UPLINK_MODULE = module("uplink_module", ModuleStats.simple(ModuleKind.UTILITY, 2, 0.6f).withMinSize(BuiltinBodies.MECH_SIZE));
     public static final DeferredItem<ModuleItem> MAG_BOOTS = module("mag_boots", ModuleStats.utility(1, 0.3f, new ModuleStats.MagBoots(1f)));
     // It touches down under the 5 blocks a second a crash harms from (BodyCrash.hurtsFrom at 62.5 g), so a landing never wears the body.
     public static final DeferredItem<ModuleItem> LANDING_MODULE = module("landing_module", ModuleStats.utility(1, 0.3f, new ModuleStats.Lander(24f, 2f)));
@@ -117,7 +117,7 @@ public final class ModItems {
             new ModuleStats.AirFilter(java.util.List.of(VoidReclaimer.id("toxic_air")), 600)));
     /** A small gyro: it speeds the roll of a body that turns freely (a Drone, a Mech); on a big body only its small turn rate counts. */
     public static final DeferredItem<ModuleItem> COMPACT_GYRO = module("compact_gyro", ModuleStats.utility(1, 0.15f, Optional.empty(), new ModuleStats.Stabiliser(0.05f, 90f)));
-    public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Stabiliser(0.2f)));
+    public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.COLOSSUS_SIZE), new ModuleStats.Stabiliser(0.2f)));
     public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
     public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.<Item>registerItem("ion_shield_upgrade", DescribedItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.<Item>registerItem("filter_cartridge", DescribedItem::new, new Item.Properties().stacksTo(16));
