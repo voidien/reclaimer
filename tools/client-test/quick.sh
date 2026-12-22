@@ -104,14 +104,22 @@ idle() {
 
 # A worktree that never ran the client has no test world and no options (GUI scale 3, which gclick counts on): take them from a
 # checkout that has, so a branch's visuals can be checked in its own worktree before it merges.
+# A checkout with the world and no options gets the options alone: without them the game stops at the first-launch screen and never joins
+# (client-options-seed, 2026-12-21: a look script had copied the world itself, and its run ended after 150 s).
 seed() {
     local world=$1 from
+    while IFS= read -r from; do
+        [ ! -e run/options.txt ] || break
+        if [ "$from" != "$ROOT" ] && [ -f "$from/run/options.txt" ]; then
+            mkdir -p run
+            cp "$from/run/options.txt" run/options.txt && echo "copied options.txt from $from"
+        fi
+    done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
     [ -d "run/saves/$world" ] && return 0
     while IFS= read -r from; do
         if [ "$from" != "$ROOT" ] && [ -d "$from/run/saves/$world" ]; then
             mkdir -p run/saves
             cp -r "$from/run/saves/$world" run/saves/ && rm -f "run/saves/$world/session.lock"
-            [ -e run/options.txt ] || cp "$from/run/options.txt" run/options.txt 2>/dev/null
             echo "copied the world $world from $from"
             return 0
         fi

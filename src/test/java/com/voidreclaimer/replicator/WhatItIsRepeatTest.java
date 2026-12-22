@@ -76,4 +76,40 @@ class WhatItIsRepeatTest {
         String bay = WhatItIs.unrepeated(lang.get(WHAT + "repair_bay").getAsString(), lang.get(DESCRIPTION + "repair_bay").getAsString());
         assertTrue(bay.startsWith("Built in open space or aboard a vessel."), "the Repair Bay's box reads " + bay);
     }
+
+    /**
+     * What is left never opens by saying the line above again in other words ("A cheap building block." over "Eight cheap building blocks."): a
+     * batch says its number at the end ("Eight to a batch."), so the repeated opening can go (batch-lines).
+     */
+    @Test
+    void noBoxSaysItsFirstLineAgainInOtherWords() throws Exception {
+        JsonObject lang = lang();
+        java.util.List<String> again = new java.util.ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : lang.entrySet()) {
+            if (!entry.getKey().startsWith(WHAT) || !lang.has(DESCRIPTION + entry.getKey().substring(WHAT.length()))) {
+                continue;
+            }
+            String what = entry.getValue().getAsString();
+            String left = WhatItIs.unrepeated(what, lang.get(DESCRIPTION + entry.getKey().substring(WHAT.length())).getAsString());
+            String opening = left.split("(?<=[.!?])\\s+", 2)[0];
+            java.util.List<String> words = stems(opening);
+            java.util.Set<String> said = new java.util.HashSet<>(stems(what));
+            long shared = words.stream().filter(said::contains).count();
+            if (words.size() >= FEW && shared >= words.size() * MOST) {
+                again.add(entry.getKey().substring(WHAT.length()) + ": " + opening);
+            }
+        }
+        assertTrue(again.isEmpty(), "boxes that say their first line again:\n" + String.join("\n", again));
+    }
+
+    /** An opening shorter than this is a remark, not a repeat ("Six plates make three."). */
+    private static final int FEW = 4;
+    /** The share of an opening's words the line above has already said, at which it reads as said twice. */
+    private static final double MOST = 0.75;
+
+    /** The words of {@code text} in lower case, a plural counted as its singular. */
+    private static java.util.List<String> stems(String text) {
+        return java.util.Arrays.stream(text.toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9']+")).filter(word -> !word.isEmpty())
+                .map(word -> word.length() > 3 && word.endsWith("s") ? word.substring(0, word.length() - 1) : word).toList();
+    }
 }
