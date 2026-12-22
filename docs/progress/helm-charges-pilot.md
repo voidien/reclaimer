@@ -6,6 +6,9 @@
 - The pilot sees a small "+" on the energy cell that fills next, while it charges. The Helm's goggles say "Charging its pilot", or "No power to charge a pilot".
 - Computers: `getEnergy`, `getEnergyCapacity` and `getPilotCharge` on the Helm.
 - Tests: `BodyChargeTest`, `EnergyBarLayerTest`, `HelmPowerGameTests` (under a hull aboard a vessel, and in the open sun), `CCPeripheralGameTests.theHelmIsAPeripheral`.
+- Seen to fail: five unit faults and five GameTest faults with `tools/fault.py`, all caught.
+- Client look: a Drone at the Helm of a small vessel under a roof, a Hull Battery beside it, went from 51 to 60 energy in three seconds, with the "+" on the cell that fills next.
+- Not seen in a client: the Helm's two goggles lines (the look aimed past the block).
 - Known issues: none.
 
 ## Decisions pending (for the owner)
