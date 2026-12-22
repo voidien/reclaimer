@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The storm of Create: Advanced Electricity does not push a player in deep space or blow gusts there ({@link StormInSpace}): where its
  * client tick asks whether the level has weather, deep space answers no, which is the addon's own path for the Nether and the End. On ruined
- * Earth its push reaches a body flying on its thrusters and no other ({@link StormInSpace#pushes}).
+ * Earth its push reaches a body flying on its thrusters and no other ({@link StormInSpace#pushes}), and once the Climate Shield is up the
+ * answer there is no as well ({@link StormInSpace#blows}).
  */
 @Mixin(value = StormClient.class, remap = false)
 abstract class StormInSpaceMixin {
