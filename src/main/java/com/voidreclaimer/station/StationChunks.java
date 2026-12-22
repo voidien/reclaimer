@@ -66,8 +66,8 @@ public final class StationChunks {
     /** Per level, the station each kept drone is kept by. */
     private static final Map<ResourceKey<Level>, Map<UUID, UUID>> FOLLOWING = new HashMap<>();
 
-    /** A core's choice: its own chunk and the drones it keeps, each as it was last seen. */
-    private record Plan(long coreChunk, Map<UUID, KeptDrones.Drone> drones) {
+    /** A core's choice: its own chunk, the drones it keeps, each as it was last seen, and those of its own that did not fit under the cap. */
+    private record Plan(long coreChunk, Map<UUID, KeptDrones.Drone> drones, List<KeptDrones.Drone> leftOut) {
         LongSet chunks() {
             return KeptDrones.chunks(coreChunk, drones.values());
         }
@@ -110,6 +110,13 @@ public final class StationChunks {
         Map<UUID, Plan> plans = PLANS.get(level.dimension());
         Plan plan = plans == null ? null : plans.get(station);
         return plan == null ? Set.of() : Set.copyOf(plan.drones().keySet());
+    }
+
+    /** The drones that work for {@code station} but did not fit under the cap at its core's last look, for {@code debug tickets}. */
+    public static List<KeptDrones.Drone> leftOut(ServerLevel level, UUID station) {
+        Map<UUID, Plan> plans = PLANS.get(level.dimension());
+        Plan plan = plans == null ? null : plans.get(station);
+        return plan == null ? List.of() : plan.leftOut();
     }
 
     /** Sets the chunks {@code station} keeps loaded to {@code wanted}, forcing the new ones and letting go of the rest. */
@@ -159,10 +166,10 @@ public final class StationChunks {
         Vec3 world = Ships.worldCentre(level, pos);
         long coreChunk = ChunkPos.asLong(SectionPos.blockToSectionCoord(world.x), SectionPos.blockToSectionCoord(world.z));
         UUID coreShip = ship == null ? null : ship.getUniqueId();
-        List<KeptDrones.Drone> kept = KeptDrones.choose(candidates(level, world, coreShip, coreChunk), Config.STATION_LOADED_CHUNKS.get(),
-                keptDrones(level, station));
+        List<KeptDrones.Drone> working = candidates(level, world, coreShip, coreChunk);
+        List<KeptDrones.Drone> kept = KeptDrones.choose(working, Config.STATION_LOADED_CHUNKS.get(), keptDrones(level, station));
         forgetPlan(level.dimension(), station);
-        Plan plan = new Plan(coreChunk, new LinkedHashMap<>());
+        Plan plan = new Plan(coreChunk, new LinkedHashMap<>(), working.stream().filter(drone -> !kept.contains(drone)).toList());
         Map<UUID, UUID> following = FOLLOWING.computeIfAbsent(level.dimension(), key -> new HashMap<>());
         for (KeptDrones.Drone drone : kept) {
             plan.drones().put(drone.id(), drone);

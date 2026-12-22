@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.TicketsReadout;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -14,10 +15,13 @@ import com.voidreclaimer.station.StationChunks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -167,6 +171,8 @@ public final class StationDronesGameTests {
                     LongSet heldA = StationChunks.held(space, a);
                     helper.assertTrue(heldA.equals(LongSet.of(chunk(coreA), chunk(collect), chunk(mine), ferry.chunkPosition().toLong())),
                             "station A holds " + heldA + ": its own chunk (where the tank drone and the miner are), the collect point's, the mine point's and the ferry's");
+                    List<String> all = TicketsReadout.lines(space);
+                    helper.assertTrue(all.contains("    keeps 3 of 3 drones working, cap 9 (station.loadedChunks)"), "debug tickets does not say that A keeps all three: " + all);
                     Config.STATION_LOADED_CHUNKS.set(5);
                     StationChunks.tickCore(space, coreA, a);
                     helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID(), miner.getUUID())), "with a cap of 5 station A keeps "
@@ -177,6 +183,11 @@ public final class StationDronesGameTests {
                     StationChunks.tickCore(space, coreA, a);
                     helper.assertTrue(StationChunks.keptDrones(space, a).equals(Set.of(tank.getUUID())), "with a cap of 3 station A keeps "
                             + StationChunks.keptDrones(space, a) + ", not the nearest, the tank drone, alone");
+                    List<String> some = TicketsReadout.lines(space);
+                    String out = Stream.of(miner.getUUID() + " (needs 2 chunks)", ferry.getUUID() + " (needs 1 chunk)").sorted()
+                            .map(drone -> drone.substring(0, 8) + drone.substring(36)).collect(Collectors.joining(", "));
+                    helper.assertTrue(some.contains("    keeps 1 of 3 drones working, cap 3 (station.loadedChunks); left out: " + out),
+                            "debug tickets does not name the miner and the ferry as left out (" + out + "): " + some);
                     // The miner, left out, drifts nearer than the kept tank drone: the tank drone at work stays kept (station-drones-steady).
                     miner.teleportTo(coreA.getX() + 0.5, coreA.getY() + 1.5, coreA.getZ() + 0.5);
                     StationChunks.tickCore(space, coreA, a);
