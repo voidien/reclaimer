@@ -198,7 +198,7 @@ public final class BodyBoxes {
         VANILLA,
         /** Its vanilla box, with its boxes beside it: a walker whose sockets have boxes (the Colossus's arms). */
         EXTRA,
-        /** Its boxes alone: a big body (the Ship, the Shuttle, the Titan). */
+        /** Its boxes alone: a big body that flies. */
         BOXES
     }
 
@@ -422,7 +422,7 @@ public final class BodyBoxes {
      * A set of blocks asked again and again whether a body is deeper than some depth in any of them, as {@link BoxCollision#nearestClear}
      * asks for each of thousands of spots: the blocks are kept by the cells of the world they reach into, so a box looks only at the blocks in
      * its own cells, and the question ends at the first block it is too deep in. {@code deepest(body, blocks) > margin} asked of
-     * {@link #deepest} reads every block for every box (a Ship among 33,000 stone blocks took 16 seconds to find that no spot was clear).
+     * {@link #deepest} reads every block for every box (a freighter among 33,000 stone blocks took 16 seconds to find that no spot was clear).
      */
     public static final class Blocks {
         private final List<Box> blocks;

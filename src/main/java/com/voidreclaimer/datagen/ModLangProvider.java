@@ -218,12 +218,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.signal_map_off", "Signal map off");
         add("key.void_reclaimer.prospector_ore", "Ore Prospector: Pick Ore");
         add("hud.void_reclaimer.ore_prospector.following", "Ping follows %s");
-        add("key.void_reclaimer.separate", "Separate or Rejoin Body");
-        add("message.void_reclaimer.separate.separated", "Separated. The drive half holds here until it is linked.");
-        add("message.void_reclaimer.separate.rejoined", "Rejoined.");
-        add("message.void_reclaimer.separate.no_half_near", "The other half is too far off to join.");
-        add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
-        add("message.void_reclaimer.separate.no_room", "The whole body won't fit where the other half is parked.");
+        add("key.void_reclaimer.separate", "Dock or Undock Body");
         add("message.void_reclaimer.separate.refused", "The body can't do that now.");
         add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
         add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
@@ -942,10 +937,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.monolith.dark", "Data Monolith dark: %s of %s FE, needs %s FE/t");
         add(ModItems.DRONE_SHELL.get(), "Remote Shell: Drone");
         add(ModItems.MECH_SHELL.get(), "Remote Shell: Mech");
-        add(ModItems.SHIP_SHELL.get(), "Remote Shell: Frigate");
-        add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
         add(ModItems.COLOSSUS_SHELL.get(), "Remote Shell: Colossus");
-        add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
@@ -1556,9 +1548,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
         add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.ship_shell.tooltip", "A folded Frigate shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.shuttle_shell.tooltip", "A folded Shuttle shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.titan_shell.tooltip", "A folded Titan shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
@@ -1749,9 +1738,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
-        add("recipe.void_reclaimer.ship_core_kit", "Frigate Core Kit");
-        add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
-        add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
         add("recipe.void_reclaimer.colossus_core_kit", "Colossus Core Kit");
         add("recipe.void_reclaimer.orbital_computer", "Orbital Computer");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
@@ -2211,12 +2197,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.new_shell", "your main body could not be read, so you went on in a new starter shell");
         add("link.void_reclaimer.result.already_linked", "you are in a shell already, so wake first");
         add("link.void_reclaimer.result.not_linked", "you are not in a shell");
-        add("link.void_reclaimer.result.separated", "the body came apart");
-        add("link.void_reclaimer.result.rejoined", "the halves are one again");
-        add("link.void_reclaimer.result.no_half", "this body does not come apart");
-        add("link.void_reclaimer.result.no_half_near", "the other half is too far off to join");
-        add("link.void_reclaimer.result.parts_in_the_way", "a part fitted while apart is where the other half goes");
-        add("link.void_reclaimer.result.no_room", "the whole body would not fit where the other half is parked");
+        add("link.void_reclaimer.result.no_room", "the two would not fit where the frame is parked");
         add("link.void_reclaimer.result.not_a_shell", "that is not a shell, or it is gone");
         add("link.void_reclaimer.result.cargo_unreadable", "that drone carries something that can't be read (a missing mod?), so it stays a drone");
         add("link.void_reclaimer.result.not_yours", "that shell is not yours");
@@ -3268,47 +3249,14 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MECH_SHIN.get(), "Mech Shin");
         add(ModItems.MECH_SHIN_MK2.get(), "Mech Shin Mk II");
         add(ModItems.MECH_FOOT.get(), "Mech Foot");
-        add(ModItems.SHIP_KEEL.get(), "Frigate Keel");
-        add(ModItems.SHIP_BOW.get(), "Frigate Bow");
-        add(ModItems.SHIP_BRIDGE.get(), "Frigate Bridge");
-        add(ModItems.SHIP_HULL_SEGMENT.get(), "Hull Segment");
-        add(ModItems.SHIP_HULL_SEGMENT_MK2.get(), "Hull Segment Mk II");
-        add(ModItems.SHIP_WING.get(), "Frigate Wing");
-        add(ModItems.SHIP_ENGINE_NACELLE.get(), "Engine Nacelle");
-        add(ModItems.SHIP_ENGINE_NACELLE_MK2.get(), "Engine Nacelle Mk II");
-        add(ModItems.SHIP_HARDPOINT.get(), "Hardpoint");
-        add(ModItems.SHIP_CARGO_BAY.get(), "Cargo Bay");
-        add(ModItems.SHIP_SENSOR_MAST.get(), "Sensor Mast");
-        add(ModItems.SHIP_RCS_CLUSTER.get(), "RCS Cluster");
-        add(ModItems.SHIP_DORSAL_SPINE.get(), "Dorsal Spine");
-        add(ModItems.SHIP_VENTRAL_FIN.get(), "Ventral Fin");
-        add(ModItems.SHUTTLE_HULL.get(), "Shuttle Hull");
-        add(ModItems.SHUTTLE_NOSE.get(), "Shuttle Nose");
-        add(ModItems.SHUTTLE_WINDSHIELD.get(), "Shuttle Windshield");
-        add(ModItems.SHUTTLE_DOME.get(), "Shuttle Dome");
-        add(ModItems.SHUTTLE_RIDGE.get(), "Shuttle Ridge");
-        add(ModItems.SHUTTLE_AFT.get(), "Shuttle Aft Section");
-        add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
-        add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
-        add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
         add(ModItems.COLOSSUS_TORSO.get(), "Colossus Torso");
         add(ModItems.COLOSSUS_PELVIS.get(), "Colossus Pelvis");
         add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
         add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
         add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
         add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
-        add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
-        add(ModItems.TITAN_NECK.get(), "Titan Neck");
-        add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
-        add(ModItems.TITAN_SENSOR_ARRAY.get(), "Titan Sensor Array");
-        add(ModItems.TITAN_DEFLECTOR.get(), "Titan Deflector");
-        add(ModItems.TITAN_BAY_DOOR.get(), "Titan Bay Door");
-        add(ModItems.TITAN_PYLON.get(), "Titan Pylon");
-        add(ModItems.TITAN_NACELLE.get(), "Titan Nacelle");
-        add("item.void_reclaimer.titan_saucer.tooltip", "Core section of a Titan, a body over 60 blocks long. Needs a Core Mk IV.");
         add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
         add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
-        add("item.void_reclaimer.ship_keel.tooltip", "Core section of a Frigate. Needs a Core Mk III.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.budget", "budget +%s");
@@ -3328,30 +3276,13 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("mech_torso", "Mech torso"), java.util.Map.entry("pelvis", "Pelvis"), java.util.Map.entry("head", "Head"),
                 java.util.Map.entry("upper_arm", "Upper arm"), java.util.Map.entry("forearm", "Forearm"), java.util.Map.entry("hand", "Hand"),
                 java.util.Map.entry("thigh", "Thigh"), java.util.Map.entry("shin", "Shin"), java.util.Map.entry("foot", "Foot"),
-                java.util.Map.entry("ship_keel", "Frigate keel"), java.util.Map.entry("bow", "Bow"), java.util.Map.entry("bridge", "Bridge"),
-                java.util.Map.entry("hull_segment", "Hull segment"), java.util.Map.entry("wing", "Wing"),
-                java.util.Map.entry("engine_nacelle", "Engine nacelle"), java.util.Map.entry("hardpoint", "Hardpoint"),
-                java.util.Map.entry("cargo_bay", "Cargo bay"), java.util.Map.entry("sensor_mast", "Sensor mast"),
-                java.util.Map.entry("rcs_cluster", "RCS cluster"), java.util.Map.entry("dorsal_spine", "Dorsal spine"),
-                java.util.Map.entry("ventral_fin", "Ventral fin"),
-                java.util.Map.entry("shuttle_nose", "Shuttle nose"), java.util.Map.entry("shuttle_hull", "Shuttle hull"),
-                java.util.Map.entry("shuttle_aft", "Shuttle aft"), java.util.Map.entry("shuttle_dome", "Shuttle dome"),
-                java.util.Map.entry("shuttle_nacelle", "Shuttle nacelle"), java.util.Map.entry("shuttle_ridge", "Shuttle ridge"),
-                java.util.Map.entry("shuttle_strut", "Shuttle strut"), java.util.Map.entry("shuttle_windshield", "Shuttle windshield"),
                 java.util.Map.entry("colossus_torso", "Colossus torso"), java.util.Map.entry("colossus_pelvis", "Colossus pelvis"),
                 java.util.Map.entry("colossus_head", "Colossus head"), java.util.Map.entry("colossus_hand", "Colossus hand"),
-                java.util.Map.entry("colossus_back_frame", "Colossus back frame"),
-                java.util.Map.entry("titan_saucer", "Titan saucer"), java.util.Map.entry("titan_neck", "Titan neck"),
-                java.util.Map.entry("titan_deflector", "Titan deflector"), java.util.Map.entry("titan_bay_door", "Titan bay door"),
-                java.util.Map.entry("titan_pylon", "Titan pylon"), java.util.Map.entry("titan_nacelle", "Titan nacelle"),
-                java.util.Map.entry("titan_bridge", "Titan bridge"), java.util.Map.entry("titan_sensor_array", "Titan sensor array")).entrySet()) {
+                java.util.Map.entry("colossus_back_frame", "Colossus back frame")).entrySet()) {
             add("socket.void_reclaimer." + type.getKey(), type.getValue());
         }
         add("body.void_reclaimer.chassis.drone", "Drone");
         add("body.void_reclaimer.chassis.mech", "Mech");
-        add("body.void_reclaimer.chassis.ship", "Frigate");
-        add("body.void_reclaimer.chassis.titan", "Titan");
-        add("body.void_reclaimer.chassis.shuttle", "Shuttle");
         add("body.void_reclaimer.chassis.colossus", "Colossus");
         add("body.void_reclaimer.area.all", "All");
         add("body.void_reclaimer.area.core", "Core");
@@ -3366,8 +3297,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.area.control", "Control");
         add("body.void_reclaimer.area.weapons", "Hardpoints");
         add("body.void_reclaimer.area.cargo", "Cargo");
-        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back", "keel", "bow",
-                "bridge", "wing_port", "wing_starboard", "mast_port", "mast_starboard", "rcs_fore", "rcs_aft", "dorsal_spine", "ventral_fin")) {
+        for (String socket : java.util.List.of("hull", "sensor_dome", "tool_claw", "torso", "head", "pelvis", "back")) {
             add("body.void_reclaimer.socket." + socket, readable(socket));
         }
         for (String corner : java.util.List.of("front_left", "front_right", "back_left", "back_right")) {
@@ -3378,20 +3308,9 @@ public final class ModLangProvider extends LanguageProvider {
                 add("body.void_reclaimer.socket." + side + "_" + limb, readable(side) + " " + readable(limb).toLowerCase(java.util.Locale.ROOT));
             }
         }
-        for (int i = 1; i <= 6; i++) {
-            add("body.void_reclaimer.socket.hull_" + i, "Hull segment " + i);
-            add("body.void_reclaimer.socket.hardpoint_" + i, "Hardpoint " + i);
-        }
-        for (int i = 1; i <= 4; i++) {
-            add("body.void_reclaimer.socket.nacelle_" + i, "Engine nacelle " + i);
-            add("body.void_reclaimer.socket.cargo_" + i, "Cargo bay " + i);
-        }
         add("body.void_reclaimer.size.drone", "Drone");
         add("body.void_reclaimer.size.mech", "Mech");
-        add("body.void_reclaimer.size.ship", "Frigate");
-        add("body.void_reclaimer.size.shuttle", "Shuttle");
         add("body.void_reclaimer.size.colossus", "Colossus");
-        add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
         add("body.void_reclaimer.casing.brass", "Brass");
         add("body.void_reclaimer.casing.copper", "Copper");
@@ -3573,22 +3492,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_cheap", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_reduced", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_parts", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_premium", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_cheap", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_reduced", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_parts", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.shuttle_shell_premium", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_cheap", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.titan_shell_premium", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside, bigger for a vessel, then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout. The readouts are built in; the Display Link is Create's.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
@@ -3662,30 +3569,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wafer_mould", "Lies on a Depot under a Spout of Liquid Silicon, which casts a Quartz Wafer. Not used up.");
         add("replicator.void_reclaimer.description.scaffold", "A cheap building block. Place it by hand or build with it using the Nanite Swarm. Eight to a batch.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
-        add("replicator.void_reclaimer.description.ship_bow", "The front of a Frigate. Adds a little hull strength and dust intake.");
-        add("replicator.void_reclaimer.description.ship_bridge", "The Frigate's bridge. It extends your reach and has a sensor mount.");
-        add("replicator.void_reclaimer.description.ship_cargo_bay", "A Frigate cargo bay with a storage mount for more room.");
-        add("replicator.void_reclaimer.description.ship_core_kit", "The three main Frigate pieces: keel, bridge and bow, cheaper as a set.");
-        add("replicator.void_reclaimer.description.ship_dorsal_spine", "A spine along the top of the Frigate. It adds hull strength and a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_engine_nacelle", "A Frigate engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.ship_engine_nacelle_mk2", "A lighter, tougher engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.ship_hardpoint", "A Frigate hardpoint with a tool mount.");
-        add("replicator.void_reclaimer.description.ship_hull_segment", "A hull segment. It adds mass budget and strength to the Frigate.");
-        add("replicator.void_reclaimer.description.ship_hull_segment_mk2", "A better hull segment with more strength and a storage mount.");
-        add("replicator.void_reclaimer.description.ship_keel", "The core of a Frigate body. It holds your power core and storage; every other Frigate piece attaches to it.");
-        add("replicator.void_reclaimer.description.ship_rcs_cluster", "Small thrusters that help the Frigate turn faster.");
-        add("replicator.void_reclaimer.description.ship_sensor_mast", "A mast with a sensor mount that also extends your reach.");
-        add("replicator.void_reclaimer.description.ship_ventral_fin", "A fin under the Frigate. It adds stability and strength, and has a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_wing", "A Frigate wing. It helps the Frigate turn and has a cosmetic mount.");
-        add("replicator.void_reclaimer.description.shuttle_aft", "The rear of a Shuttle, with a storage mount.");
-        add("replicator.void_reclaimer.description.shuttle_core_kit", "The three main Shuttle pieces: hull, windshield and nose, cheaper as a set.");
-        add("replicator.void_reclaimer.description.shuttle_dome", "A dome on the Shuttle with a sensor mount.");
-        add("replicator.void_reclaimer.description.shuttle_hull", "The core of a Shuttle body. It holds your power core and storage; every other Shuttle piece attaches to it.");
-        add("replicator.void_reclaimer.description.shuttle_nacelle", "A Shuttle engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.shuttle_nose", "The nose of a Shuttle.");
-        add("replicator.void_reclaimer.description.shuttle_ridge", "A ridge along the top of the Shuttle, with a cosmetic mount.");
-        add("replicator.void_reclaimer.description.shuttle_strut", "A strut that joins a Shuttle engine pod to the hull.");
-        add("replicator.void_reclaimer.description.shuttle_windshield", "The Shuttle's windshield, with a sensor mount.");
         add("replicator.void_reclaimer.description.silicon_grit", "Turns 8 silicate dust into 4 Silicon Grit, a raw material for the Silicon chain in Create machines.");
         add("replicator.void_reclaimer.description.spinner", "A Create machine that spins High-Purity Graphite into Carbon Thread when a shaft turns it.");
         add("replicator.void_reclaimer.description.storage_mk1", "A storage pod. It adds inventory rows and dust capacity.");
@@ -3737,15 +3620,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.survey_scanner", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");
         add("replicator.void_reclaimer.description.thruster_mk2", "A stronger thruster module with more thrust.");
-        add("replicator.void_reclaimer.description.titan_bay_door", "A Titan bay door with two storage mounts.");
-        add("replicator.void_reclaimer.description.titan_bridge", "The Titan's bridge, with a sensor mount.");
-        add("replicator.void_reclaimer.description.titan_core_kit", "The three main Titan pieces: saucer, neck and bridge, cheaper as a set.");
-        add("replicator.void_reclaimer.description.titan_deflector", "The Titan's front deflector.");
-        add("replicator.void_reclaimer.description.titan_nacelle", "A Titan engine pod with three thruster mounts.");
-        add("replicator.void_reclaimer.description.titan_neck", "The neck that joins the Titan's bridge to its saucer.");
-        add("replicator.void_reclaimer.description.titan_pylon", "A pylon that carries a Titan engine pod.");
-        add("replicator.void_reclaimer.description.titan_saucer", "The core of a Titan body. It holds your power core and storage; every other Titan piece attaches to it.");
-        add("replicator.void_reclaimer.description.titan_sensor_array", "A Titan sensor array with two sensor mounts.");
         add("replicator.void_reclaimer.description.tool_claw", "A claw for the Drone with two tool mounts.");
     }
 

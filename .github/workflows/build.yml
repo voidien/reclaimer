@@ -216,8 +216,6 @@ jobs:
           - aShellsQueuedItemsOutliveACrash
           - aShellLostWithAnUnreadableHome
           - aMainBodyWreckOutlivesACrash
-          - aSeparatedHalfOutlivesACrash
-          - aJoinedHalfStaysGoneAfterACrash
           - aDockAndAnUndockOutliveACrash
           - anEscapeOutlivesACrash
           - aMechAndItsColossiOutliveACrash

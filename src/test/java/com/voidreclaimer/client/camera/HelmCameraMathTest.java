@@ -22,7 +22,7 @@ class HelmCameraMathTest {
 
     @Test
     void aBodyBiggerThanTheShipKeepsItsOwnDistance() {
-        assertEquals(120f, HelmCameraMath.distance(120f, 5.0, 2.0), 1e-4, "a Titan's own distance is further than a small ship's");
+        assertEquals(120f, HelmCameraMath.distance(120f, 5.0, 2.0), 1e-4, "a leviathan's own distance is further than a small ship's");
         assertEquals(4f, HelmCameraMath.distance(4f, 0.0, 2.0), 1e-4, "no ship size: the body's distance");
         assertEquals(4f, HelmCameraMath.distance(4f, Double.NaN, 2.0), 1e-4, "an unknown ship size: the body's distance");
     }

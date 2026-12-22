@@ -1,7 +1,7 @@
 package com.voidreclaimer.registry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -74,16 +74,15 @@ class AliasTargetsTest {
         Map<String, Set<String>> registered = Map.of("ITEMS", items, "BLOCKS", blocks);
 
         List<String> problems = new ArrayList<>();
-        int aliases = 0;
         List<Path> files;
         try (Stream<Path> walk = Files.walk(SOURCES)) {
-            files = walk.filter(path -> path.toString().endsWith(".java")).sorted().toList();
+            // A GameTest's own alias (a stand-in's old name) is no name a save of ours can hold.
+            files = walk.filter(path -> path.toString().endsWith(".java") && !path.startsWith(SOURCES.resolve("gametest"))).sorted().toList();
         }
         for (Path file : files) {
             String source = Files.readString(file);
             Matcher alias = ALIAS.matcher(source);
             while (alias.find()) {
-                aliases++;
                 String where = ROOT.relativize(file) + ": " + alias.group(0).replaceAll("\\s+", " ");
                 String register = alias.group(1);
                 if (!FILES.containsKey(register)) {
@@ -104,7 +103,10 @@ class AliasTargetsTest {
                 }
             }
         }
-        assertFalse(aliases == 0, "found no addAlias at all: the pattern no longer matches the sources");
+        // None is registered now (the frames' went with the old saves, 2026-12-22), so the pattern is held by a written one.
+        Matcher written = ALIAS.matcher("ITEMS.addAlias(VoidReclaimer.id(\"old_name\"), DRONE_HULL.getId());");
+        assertTrue(written.find() && "old_name".equals(written(written.group(2))) && "drone_hull".equals(target("ITEMS", written.group(3))),
+                "the pattern no longer reads an alias");
         assertEquals(List.of(), problems, "registry aliases whose target is gone or whose old id is live");
     }
 

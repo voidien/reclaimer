@@ -38,7 +38,7 @@ public final class HudLinks {
 
     private HudLinks() {}
 
-    /** Whether a working core of {@code entity}'s body carries a HUD Link: either core of a Titan; with a body docked, the docked body's. */
+    /** Whether a working core of {@code entity}'s body carries a HUD Link: any core of a body with more than one; with a body docked, the docked body's. */
     public static boolean fitted(LivingEntity entity) {
         return HudLink.fitted(Bodies.data(entity));
     }
@@ -349,8 +349,8 @@ public final class HudLinks {
     public record Working(Place place, ItemStack link) {}
 
     /**
-     * The HUD Link a working core of {@code body} carries, as {@link HudLink#fitted} counts one (the cores of the innermost docked body, either
-     * core of a Titan), with its place; empty when none does. Pure: the Replicator's screen reads the synced body with it.
+     * The HUD Link a working core of {@code body} carries, as {@link HudLink#fitted} counts one (the cores of the innermost docked body, any
+     * of its cores), with its place; empty when none does. Pure: the Replicator's screen reads the synced body with it.
      */
     public static Optional<Working> working(BodyData body) {
         List<BodyData> bodies = body.bodies();

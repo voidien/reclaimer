@@ -128,7 +128,7 @@ public final class Docks {
         if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
             return new Gate(Links.Result.CORE_TOO_WEAK, whole, null);
         }
-        // A frame parked on a deck gives the two its place there, still parked, as a half does when a body joins up.
+        // A frame parked on a deck gives the two its place there, still parked.
         Hold hold = Holds.of(frame);
         Vec3 spot = null;
         if (hold != null && hold.big()) {

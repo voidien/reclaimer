@@ -98,7 +98,7 @@ class DockingTest {
         Set<Item> works = working(frigate);
         assertEquals(Set.of(Items.DIAMOND_BLOCK, Items.DIAMOND_ORE, Items.DIAMOND_AXE, Items.DIAMOND_SWORD, Items.DIAMOND_HOE,
                 Items.GOLDEN_APPLE, Items.GOLDEN_CARROT, Items.IRON_INGOT, Items.IRON_BARS, Items.IRON_DOOR), works,
-                "not the Frigate's own parts but its core, the Mech's sensor and utility module, and the Drone's core, sensor and utility module");
+                "not the frame's own parts but its core, the Mech's sensor and utility module, and the Drone's core, sensor and utility module");
         assertSame(DRONE, Docking.innermost(frigate));
     }
 

@@ -61,13 +61,13 @@ class BodyRigsTest {
 
     @Test
     void aComposedRigHasNoSpecAndNoLooks() {
-        BodyRigs.Rig ship = BodyRigs.look(VoidReclaimer.id("ship"), 4, SPECS::get);
-        assertNull(ship.spec());
-        assertEquals(VoidReclaimer.id("geo/body/ship.geo.json"), ship.model());
-        assertEquals(VoidReclaimer.id("animations/body/ship.animation.json"), ship.animations());
-        assertEquals(1f, ship.scale());
-        assertTrue(ship.pitches());
-        assertEquals(2.7, ship.originHeight(5.4, 3.0), 1e-6, "its middle");
+        BodyRigs.Rig freighter = BodyRigs.look(VoidReclaimer.id("freighter"), 4, SPECS::get);
+        assertNull(freighter.spec());
+        assertEquals(VoidReclaimer.id("geo/body/freighter.geo.json"), freighter.model());
+        assertEquals(VoidReclaimer.id("animations/body/freighter.animation.json"), freighter.animations());
+        assertEquals(1f, freighter.scale());
+        assertTrue(freighter.pitches());
+        assertEquals(2.7, freighter.originHeight(5.4, 3.0), 1e-6, "its middle");
         BodyRigs.Rig mech = new BodyRigs.Rig(VoidReclaimer.id("mech"), null);
         assertFalse(mech.pitches());
         assertEquals(15.0 / 16.0 * 1.2, mech.originHeight(2.16, 1.2), 1e-6, "its pelvis");

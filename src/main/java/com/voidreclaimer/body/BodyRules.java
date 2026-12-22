@@ -74,11 +74,10 @@ public final class BodyRules {
         if (coreSocket && view.data().docked() != null) {
             return Check.DOCKED;
         }
-        boolean half = view.chassis().halfOf().isPresent();
-        if (half ? !socket.accepts(section.socketType()) : coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
+        if (coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
             return Check.WRONG_SOCKET;
         }
-        if (coreSocket && !half && view.layouts().apply(section.chassis().get()) == null) {
+        if (coreSocket && view.layouts().apply(section.chassis().get()) == null) {
             return Check.UNKNOWN_CHASSIS;
         }
         if (!coreSocket && !hangsOn(view.chassis(), socket, view.data().sections())) {
@@ -283,8 +282,7 @@ public final class BodyRules {
             SectionStats section = Parts.section(stack);
             boolean core = socketId.equals(chassis.coreSocket());
             boolean fits = socket != null && section != null
-                    && (chassis.halfOf().isPresent() ? socket.accepts(section.socketType())
-                            : core ? section.isCore() : !section.isCore() && socket.accepts(section.socketType()));
+                    && (core ? section.isCore() : !section.isCore() && socket.accepts(section.socketType()));
             if (fits) {
                 sections.put(socketId, stack);
             } else {

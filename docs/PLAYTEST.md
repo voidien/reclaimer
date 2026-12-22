@@ -18,7 +18,7 @@ Handy commands (op):
 | Dust (clamped to your storage) | `/void_reclaimer dust set @s void_reclaimer:metallic 200` (also `silicate`, `ice`, `carbon`) |
 | Energy | `/void_reclaimer energy set @s 100` |
 | Unlock a milestone | `/void_reclaimer milestone grant @s void_reclaimer:expansion` (`revoke` undoes it) |
-| Ready-made body | `/void_reclaimer body preset @s drone|mech|ship|shuttle|titan [full]`, `/void_reclaimer body reset @s` |
+| Ready-made body | `/void_reclaimer body preset @s drone|mech|colossus [full]`, `/void_reclaimer body reset @s` |
 | Dyson counters | `/void_reclaimer dyson set satellites 60`, `... trusses 50`, `/void_reclaimer dyson get` |
 | Items | `/give @s void_reclaimer:<item> <n>` |
 | Fly to a place | `/tp @s x y z` |
@@ -91,23 +91,22 @@ The Launch Complex replaced the Mass Driver on 2026-12-09 (`docs/design/plans.md
 - **Skip:** `/void_reclaimer dyson set satellites 60`, `... trusses 50`, `... trusses 2000`.
 
 ## 9. Starship and bigger bodies
-- [ ] **Starship** milestone: hold the four chain items. Unlocks Core Mk III, 14 Ship sections, the Ship Core Kit, and the Shuttle sections.
-- [ ] Ship and Shuttle need a Core Mk III. The Titan (Dyson tier 3) needs Core Mk IV. Note: very expensive parts exceed the base dust cap, so build storage pods first (`dust set` is clamped to your capacity).
-- [ ] Look at each body in third person (use a lit room; the `full` presets show every module): Drone (gyroscope), Mech, Ship, Shuttle, Titan. Camera distance grows with the body.
-- **Skip:** `milestone grant @s void_reclaimer:starship`, then `body preset @s ship|shuttle|titan full`.
+- [ ] **Starship** milestone: hold the four chain items. Unlocks Core Mk III, the five Colossus pieces and the Colossus Core Kit.
+- [ ] A Colossus needs a Core Mk III. Note: very expensive parts exceed the base dust cap, so build storage pods first (`dust set` is clamped to your capacity).
+- [ ] Look at each body in third person (use a lit room; the `full` presets show every module): Drone (gyroscope), Mech, Colossus. Camera distance grows with the body.
+- **Skip:** `milestone grant @s void_reclaimer:starship`, then `body preset @s colossus full`.
 
 ## 9b. Round 2: screens, cameras and the start of the game
 New since the last round. Each box is something to try; tell me what looks wrong or feels off (sizes, speeds and offsets are guesses).
 - [ ] **Start:** in a brand-new world the AI log (Replicator Logs tab, and the toast) tells you to press R and build a Dust Sensor. You begin with 25 metallic, 30 silicate and 5 carbon dust, enough for the Dust Sensor, Thruster Mk I, Scaffold and Rotor Arm. **First Dust** and **Diversified** must *not* be unlocked yet; flying through a cloud unlocks them.
 - [ ] **Hum:** before you have a Dust Sensor, face a cloud within 512 blocks: you hear the tone (no bar). With the sensor the bar and markers appear.
 - [ ] **Dust meter** (top left): icon, bar and number per kind (placeholder icons: diamond, block, cross, disc). It dims after about 10 s without a change; with a screen open it shows the names.
-- [ ] **Health bar:** one bar with `health / max` above it, longer and taller for a bigger body; try `body preset @s titan`.
+- [ ] **Health bar:** one bar with `health / max` above it, longer and taller for a bigger body; try `body preset @s colossus`.
 - [ ] **Replicator (R):** each unlocked recipe shows a description when you hover it and in the box under the list; prices are icon plus amount (hover an icon for held / needed); drag a waiting job in the queue to reorder it (the first one never moves); with JEI, hover a result and press R or U.
 - [ ] **Inventory (E):** opens our screen: the rows your body has unlocked (the others darker), no armor or crafting slots, a 3D preview of your body and the dust reserves. Shift-click moves between the hotbar and the rows. The Replicator, Body and Logs tabs switch screens; R opens the Replicator.
 - [ ] **Death:** `/kill` with a charged Backup Core: the death screen shows a card per choice (name, charge pips, distance) and a placeholder AI line under the score.
 - [ ] **Orbit camera:** third person (F5), press O and move the mouse: the camera swings round the body without turning it; scroll zooms; O again eases it back. O in first person says it works in third person.
 - [ ] **Photo mode (F8):** the HUD hides and the camera is free: drag with the left mouse button to look, WASD and Space/Shift to move (Ctrl fast), scroll for FOV, Q/E to roll, R resets roll, Enter takes a screenshot, Escape or F8 leaves.
-- [ ] **Big ships first person:** `body preset @s ship` (also `shuttle`, `titan`), first person (F5 until it cycles): no hand, and the camera is forward of your eyes. Tell me where the camera should sit.
 - [ ] **Mech:** `body preset @s mech full`: it leans into its motion (forward, back, sideways), keeps the flying animation while cruising, its flames follow its feet, and swinging a tool moves only the right arm.
 
 ## 9c. Round 3: block info, Ponder and the first base (2026-11-04)
@@ -179,4 +178,4 @@ After a multiplayer test, each player runs `/vrclient record bundle` before leav
 
 Whoever collects the zips runs `python3 tools/playtest_report.py *.zip > report.md` in a checkout of the mod's source: one Markdown report of the newest server recording in them, with every player's pull backs, snaps, carried moves, kicks and let-go grace, the marks, each client's frame rate, the bundles' systems side by side, and each bundle's crash reports and log lines naming the mod (`docs/debug-commands.md`, the report's paragraph). A weekend of several sessions: add `--all` for one report per server recording, oldest first, each with the clients that overlap it. A LAN host with the recording on finds two zips of their own (theirs and the server's, made as the world closes): send both; the report reads each recording once.
 
-Known gaps, so you don't report them again: the Mass Driver, machines and the Titan have static models (no spinning), first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).
+Known gaps, so you don't report them again: the Mass Driver, and machines have static models (no spinning), first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).

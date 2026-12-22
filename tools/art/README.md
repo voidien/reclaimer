@@ -234,15 +234,14 @@ python3 tools/art/rd_generate.py --promote rotor_arm_section --bone blade=rotor_
 - **Check it:** `art/rd/<asset>/promoted_preview.png` shows the converted model from the front, right, back, left and top, to compare with RD's `render.png`. The Gradle unit test `GeoModelLoadTest` loads every model in the mod through GeckoLib's own loader (CI runs it), so a model GeckoLib can't read fails the build.
 - **Not converted for body parts:** animations. The body's animations belong to the chassis rigs and use our bone names, so keyframe them in Blockbench. Standalone models (below) do get their animations. Body rigs (`drone (body)`, ...) convert, but RD's groups land in the core section's frame unless you map them with `--bone`.
 
-**Cutting Ship sections out of one whole-ship model:**
+**Cutting parts out of one whole model** (how the Ship's sections were made; it left the game on 2026-12-22):
 ```
-python3 tools/art/rd_generate.py --promote ship_bow_section --source art/rd/starship/model.bbmodel --from-group nose --scale-like body/ship
+python3 tools/art/rd_generate.py --promote <asset> --source art/rd/NAME/model.bbmodel --from-group nose --scale-like body/mech
 ```
 - `--source` is any `.bbmodel`, for example one made in RD's app.
 - `--from-group` takes one RD group and everything inside it. Repeat it to combine groups, e.g. a nacelle plus its flame: `--from-group nacelle_l --from-group fx_thrust_l`.
-- `--scale-like body/ship` sizes the *whole* source model like our Ship rig and uses that one scale for every part, so the sections keep the ship's proportions. `--scale N` sets the factor directly.
-- The section's skeleton is kept as with any promote. The output says which groups exist and which old bones are now empty.
-- Example mapping for the RD "Create style starship": `nose` → `ship_bow_section`, `cockpit` → `ship_bridge_section`, `rear` → `ship_keel_section`, `nacelle_l` + `fx_thrust_l` → `ship_engine_nacelle_section`, `wing_l` → `ship_wing_section`, `fin` → `ship_dorsal_spine_section`, `antenna` → `ship_sensor_mast_section`, `crate` → `ship_cargo_bay_section`, `plate_l` → `ship_hull_segment_section`. Its landing legs and hatch have no section yet.
+- `--scale-like body/mech` sizes the *whole* source model like that rig of ours and uses that one scale for every part, so the parts keep their proportions. `--scale N` sets the factor directly.
+- The part's skeleton is kept as with any promote. The output says which groups exist and which old bones are now empty.
 
 **Standalone models with animations** (entities and blocks such as a drop pod, a helper drone, a docked starship):
 ```
@@ -251,7 +250,7 @@ python3 tools/art/rd_generate.py --promote-as entity/NAME --source art/rd/NAME/m
 - **Written:** `geo/entity/NAME.geo.json`, `textures/entity/NAME.png` and `animations/entity/NAME.animation.json`. Also `entity/` or `block/`.
 - **Bones** keep RD's group names (`nose`, `wing_l`, ...) under a root bone named after the model.
 - **Lost parents are repaired.** RD's Re-rig can leave effect groups (`fx_flame_*`, `fx_tool_*`, `fx_watch_*`) at the model's top level, where no bone moves them (a flame floats where the foot was). The promote puts them back under their effect bone (`fx_boot_l`, `fx_jet_l`, `fx_tool`, `fx_watch`; `bbgeo.PARENT_HINTS`) and prints each move.
-- **Size:** RD's size is kept unless you pass `--fit`, `--scale` or `--scale-like` (e.g. `--scale-like body/ship` makes it as long as the Ship rig).
+- **Size:** RD's size is kept unless you pass `--fit`, `--scale` or `--scale-like` (e.g. `--scale-like body/mech` makes it as long as the Mech rig).
 - **Animations** are converted the way Blockbench's own Bedrock export does it: rotation X/Y and position X negated, positions scaled with the model. Step keys are held until the next key, because GeckoLib reads only a keyframe's `post` value. Loop modes map to GeckoLib's (`loop`, `hold_on_last_frame`, play once).
 - **Checks:** `GeoModelLoadTest` loads every animation through GeckoLib and checks that each moved bone exists in its model. For body animations, that means the rig or any section or module.
 - The entity or block that shows the model is built in its own phase.

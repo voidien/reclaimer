@@ -151,7 +151,7 @@ public final class HeldDecks {
 
     /**
      * As {@link #build(ServerLevel, BlockPos, int, Quaterniond, BiConsumer)}, clearing {@code clear} blocks past the deck's half-width each
-     * way, up and down too, for a deck that turns to swing its corners further (a turned deck under a Titan's own reach): the default four
+     * way, up and down too, for a deck that turns to swing its corners further (a turned deck under a leviathan's own reach): the default four
      * leaves whatever the world holds beyond it for the corners to run into (n1117f-heldecks-clear-height).
      */
     public static Deck build(ServerLevel level, BlockPos pos, int half, int clear, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {

@@ -40,7 +40,6 @@ class AttachmentListsTest {
     private static final Map<String, Allowed> ALLOWED = Map.ofEntries(
             Map.entry("registry/ModAttachments.java", new Allowed(6, "cargo_crates, dust_spills, railgun_flights, probe_flights and"
                     + " debug_attractor: " + TO_MOVE + "; unread_effects holds compounds kept as saved, which fail only if not compounds")),
-            Map.entry("body/BodyData.java", new Allowed(2, "the parts map and each kind's stack list: " + TO_MOVE)),
             Map.entry("body/Cosmetics.java", new Allowed(1, "the section paints: " + TO_MOVE)),
             Map.entry("link/LinkState.java", new Allowed(1, "a dock's frame effects, compounds kept as saved")),
             Map.entry("core/BackupCoreList.java", new Allowed(2, "the cores and the waiting list: " + TO_MOVE)),

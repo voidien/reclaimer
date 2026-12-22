@@ -20,11 +20,11 @@ import java.util.Map;
  * registries; its basic sections' numbers are in {@link #sections}.
  */
 public final class TestBigBodies {
-    /** The Shuttle's stand-in: scale 2, two hull boxes. */
+    /** Scale 2, two hull boxes; a copy of the Shuttle the mod had. */
     public static final TestBigBodies SKIFF = new TestBigBodies("skiff");
-    /** The Frigate's: scale 3, 31 sockets, mirrored pairs, trim. */
+    /** Scale 3, 31 sockets, mirrored pairs, trim; a copy of the Frigate the mod had. */
     public static final TestBigBodies FREIGHTER = new TestBigBodies("freighter");
-    /** The Titan's: scale 8, rank 3, 19 boxes, one core. */
+    /** The leviathan's: scale 8, rank 3, 19 boxes, one core. */
     public static final TestBigBodies LEVIATHAN = new TestBigBodies("leviathan");
 
     public final Chassis chassis;
