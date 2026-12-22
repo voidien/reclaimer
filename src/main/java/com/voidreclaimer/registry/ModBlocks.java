@@ -129,7 +129,7 @@ public final class ModBlocks {
     /** Pushes a block ship on Forge Energy: weak but needs no fuel or shaft; redstone is the throttle. */
     public static final DeferredBlock<com.voidreclaimer.ship.IonThrusterBlock> ION_THRUSTER = BLOCKS.registerBlock("ion_thruster",
             com.voidreclaimer.ship.IonThrusterBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 3));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 3).noOcclusion());
 
     /** The Reaction Wheel Gyroscope placed: it turns a ship for Forge Energy, with no thrust. Its item is a material, {@code ModMaterials.REACTION_WHEEL_GYROSCOPE}. */
     public static final DeferredBlock<com.voidreclaimer.ship.GyroscopeBlock> GYROSCOPE = BLOCKS.registerBlock("reaction_wheel_gyroscope",

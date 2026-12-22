@@ -429,9 +429,6 @@ for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'v
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
-    ('ion_thruster_side', 'slim andesite thruster casing with a violet coil band'),
-    ('ion_thruster_back', 'andesite back plate with a cable socket'),
-    ('ion_thruster_nozzle', 'narrow ion nozzle seen end on with a violet glow'),
     ('rcs_thruster_side', 'small grey steel casing crossed by two brass braces, a brass rivet in the middle'),
     ('rcs_thruster_back', 'small grey steel back plate crossed by two brass braces'),
     ('rcs_thruster_nozzle', 'small dark square jet nozzle seen end on, set in a grey steel plate with brass corners'),
