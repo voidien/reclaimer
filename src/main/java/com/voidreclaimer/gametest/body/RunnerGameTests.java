@@ -18,6 +18,7 @@ import com.voidreclaimer.fabricator.StorageLabelBlock;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.ui.MenuRoundTripGameTests;
 import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.BodyHost;
@@ -33,7 +34,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -558,7 +561,29 @@ public final class RunnerGameTests {
             menu.clicked(RunnerFilters.BRING, 0, ClickType.PICKUP, player);
             ItemStack pack = player.getInventory().items.get(TestPlayers.slotOf(player.getInventory(), ModItems.RUNNER_PACK.get()));
             helper.assertTrue(menu.getCarried().isEmpty() && RunnerFilters.isFilterItem(Runners.filters(pack).bring()), "the old screen gave " + menu.getCarried());
+            // Another pack in its place: the old screen still shows the first one's filter, and must not hand it out again.
+            int free = player.getInventory().getFreeSlot();
+            player.getInventory().items.set(free, new ItemStack(ModItems.RUNNER_PACK.get()));
+            helper.assertTrue(Bodies.installSection(player, RunnerRig.BACK, free) == BodyRules.Check.OK, "another pack did not go on");
+            menu.clicked(RunnerFilters.BRING, 0, ClickType.PICKUP, player);
+            helper.assertTrue(menu.getCarried().isEmpty(), "over another pack the old screen gave " + menu.getCarried());
             TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** What the server writes for its screen, read as the client reads it: the same menu, for the same socket, every byte read. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void itsScreenIsReadBackAsItWasSent(GameTestHelper helper) {
+        RunnerRig.at(helper, new BlockPos(1_717_728, 80, 8), rig -> {
+            var provider = RunnerMenu.provider(RunnerRig.BACK, new ItemStack(ModItems.RUNNER_PACK.get()).getHoverName());
+            RunnerMenu server = (RunnerMenu) provider.createMenu(41, rig.player.getInventory(), rig.player);
+            MenuRoundTripGameTests.roundTrip(helper, rig.level, rig.player, "the Runner", provider, server, false);
+            var sent = new RegistryFriendlyByteBuf(Unpooled.buffer(), rig.level.registryAccess());
+            provider.writeClientSideData(server, sent);
+            String socket = new RunnerMenu(41, rig.player.getInventory(), sent).socket();
+            helper.assertTrue(socket.equals(RunnerRig.BACK), "the client's menu is for the socket " + socket);
+            TestPlayers.remove(rig.player);
             helper.succeed();
         });
     }

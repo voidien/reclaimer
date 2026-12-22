@@ -34,7 +34,7 @@ The bot's hooks are the component `runner_trip` of the pack, in the body's data,
 
 What no test can show: a crash between the two writes of one hand-over, a few milliseconds, leaves the stack in both places rather than in none. No test tells the two write orders apart. When a chunk would not write within 250 ms the player is not written either, so a crash then can double the stack and not lose it.
 
-- Tests: `RunnerGameTests` (16), `RunnerShipGameTests` (1, the Aeronautics suite), `RunnerRestartGameTests` (5 pairs, all crashes), `RunnerShipGameTests.aRunnersPutAboardOutlivesACrash` (a pair, the Aeronautics suite), and the unit tests `RunnerRulesTest`, `RunnerScreenTest`, `SectionLookTest` and `ComponentPricesTest`.
+- Tests: `RunnerGameTests` (17), `RunnerShipGameTests` (1, the Aeronautics suite), `RunnerRestartGameTests` (5 pairs, all crashes), `RunnerShipGameTests.aRunnersPutAboardOutlivesACrash` (a pair, the Aeronautics suite), and the unit tests `RunnerRulesTest`, `RunnerScreenTest`, `SectionLookTest` and `ComponentPricesTest`.
 - Seen to fail: 6 of 6 unit faults caught.
 - Not run yet: the GameTests and their 26 faults; the six crash pairs (`tools/restart-test.sh`) and their 4 faults.
 - Not seen in a client: not run yet: the hatch with and without the pack in both looks, the bot leaving and coming back loaded and empty, first person, walking, its screen and the Body tab.

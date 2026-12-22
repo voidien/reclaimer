@@ -59,6 +59,7 @@ public final class RunnerShipGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() + 0.5, anchor.getY() + 1, anchor.getZ() + 9.0);
             player.getInventory().clearContent();
             int[] ticks = {0};
+            Vec3[] turned = {null};
             helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StationRigs.anchorOf(level, name) != null, "no station")).thenExecuteAfter(5, () -> {
                 BlockPos fabricator = StationRigs.anchorOf(level, name).getBlockPos().south().above();
                 ItemStack pack = new ItemStack(ModItems.RUNNER_PACK.get());
@@ -77,9 +78,14 @@ public final class RunnerShipGameTests {
             }).thenWaitUntil(() -> {
                 player.doTick();
                 RunnerTrip trip = trip(player);
+                if (trip != null && trip.leg() == RunnerTrip.Leg.BACK) {
+                    turned[0] = trip.from();
+                }
                 helper.assertTrue(trip == null && player.getInventory().countItem(Items.TORCH) == 64, "it has " + player.getInventory().countItem(Items.TORCH)
                         + " torches; status " + Runners.status(player) + ", trip " + trip);
             }).thenExecute(() -> {
+                // Where the ship is, not where its blocks are kept.
+                helper.assertTrue(turned[0] != null && turned[0].distanceTo(Vec3.atCenterOf(anchor)) < 16, "it turned back at " + turned[0]);
                 Container barrel = (Container) level.getBlockEntity(StationRigs.anchorOf(level, name).getBlockPos().south(2).above());
                 int stored = barrel.countItem(Items.COBBLESTONE);
                 int kept = player.getInventory().countItem(Items.COBBLESTONE);
