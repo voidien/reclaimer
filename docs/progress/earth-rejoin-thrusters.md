@@ -4,6 +4,8 @@
 - Fixes the known issue `earth-rejoin-falls`; its file is gone.
 - Tests: `EngageHintTest.aBodyThatRejoinsOffTheGroundOverEarthIsEngaged`, `PortalGameTests.aMechBackInMidAirOverEarthIsEngagedAndOneOnTheGroundWalks`. Seen to fail: four faults with `tools/fault.py`, run in the ship before its verify, which stops on one not caught.
 - Client look: a Mech closed out of the game while it fell from 420 over ruined Earth came back at 413 with its thrusters engaged (`debug flight`), sank 7 blocks as they took up the speed it was falling at, and hung at 406 with no key held. One closed out while standing came back on the same block, walking.
+- Looks changed: fabricator, fabricator:full, fabricator:idle, fabricator_far:body_pay
+- Those four are not this branch's: the only client file it touches gains a comment. Each picture now has the White Wool row that `filter-materials` added to the Fabricator's list, and nothing else differs; that merge touched no client file, so its ship did not shoot them.
 - Known issues: none.
 
 ## Decisions pending (for the owner)
