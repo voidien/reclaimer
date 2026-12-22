@@ -1,0 +1,16 @@
+## 2026-12-22: Storage Labels steer where a Fabricator's storage puts things (`storage-label-rule`)
+- Step 6 of the storage sorting plan (the owner's answers of 2026-12-21). What a player puts into a Fabricator's storage and what a Fabricator set to `storage` makes goes to a container with a label that matches it, then to one that already holds the item, then to one with an overflow label, then to an empty container with no label. The nearest is first in each step, and a full one hands the rest on. What finds no place stays in the cursor, the inventory or the output slots.
+- With no label up, or only blank ones, it is as before: the container that holds the item, then any with room.
+- With a vessel docked each side's own containers still come first, and the vessel's labels steer its own hold only: they don't make the station refuse anything, nor another docked vessel.
+- What comes back out of an undo (a cancelled job, a quick take with full pockets, a refused repair) goes by the same order and then into any container with room, the station's own to the last slot before a docked vessel's.
+- A label counts on any block of a container: either half of a double chest, any block of a vault. It is read at each put, so a change by hand, wrench or computer counts at once.
+- For addons: `api.storage.StorageLabel` (a block entity of theirs is a label), `StorageSortedEvent` (what went where, and by which step, told once what is left over is placed) and the switch `fabricator.sortStorage`.
+- An empty container that takes a new item in a push holds that item for the rest of the push, so two new products don't share it.
+- Words: the label's item line and recipe line, the "Out: storage" tooltip, the debug push line, `docs/CC_PERIPHERALS.md` and the computer's own help page.
+- A label over the border of a chunk that is not loaded is not seen, where the plan would have kept the last one read: the container then counts as unlabelled until the chunk loads. The chunks beside a working Fabricator are loaded, so it takes a cable run to the edge of what is.
+- The plan gathered labels aboard in the once-a-second look; they are read beside each container instead, one way for the world and a ship, with no second's delay.
+- Tests: `StorageLabelSortingGameTests` (ten), `StationGameTests.aDockedVesselsLabelDoesNotSteerTheStation`, `whatAnUndoGivesBackStaysOnItsOwnSideOfTheClamp` and `aDockedVesselsLabelDoesNotSteerAnotherVessel`, `StorageOrderTest`.
+- Left: the screen does not yet say why an item did not go in (`storage-label-feedback`, step 7). A Ponder scene. The cost of a look at a very big ship's labels was not measured. Another mod's storage of several blocks that is not a Create multiblock is labelled only on the block it was met at.
+- An addon's label that throws is logged once and counts as matching nothing.
+- Decisions pending (for the owner): the defaults taken are on the Running Decisions page (`n1222z-q-label-*`).
+- Not seen in a client: only words changed (the label's item and recipe lines, a tooltip), and the sorting is the server's.

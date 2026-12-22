@@ -57,7 +57,7 @@ public final class FabricatorInfo {
         }
         String what = !last.storage() ? "no storage linked, moved nothing"
                 : last.moved() > 0 ? "moved " + last.moved() + (last.moved() == 1 ? " item" : " items")
-                : "moved nothing, the storage is full";
+                : "moved nothing: the storage is full, or its labels have no place for it";
         return (level.getGameTime() - last.tick()) + " ticks ago, " + what + mode;
     }
 

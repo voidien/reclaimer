@@ -5,6 +5,7 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.StorageLinks;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.function.IntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -124,10 +125,7 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
                 } else {
                     player.getInventory().add(taken);
                     if (!taken.isEmpty()) {
-                        ItemStack left = StorageLinks.putBack(level, pos, taken);
-                        if (!left.isEmpty()) {
-                            player.getInventory().placeItemBackInInventory(left);
-                        }
+                        StorageLinks.putBack(level, pos, List.of(taken), player.getInventory()::placeItemBackInInventory);
                     }
                 }
                 menu.refreshView();
@@ -139,9 +137,9 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
                 if (!menu.viewing() || carried.isEmpty()) {
                     yield false;
                 }
-                ItemStack left = StorageLinks.put(level, pos, carried);
-                boolean moved = left.getCount() != carried.getCount();
-                menu.setCarried(left);
+                int had = carried.getCount();
+                StorageLinks.put(level, pos, carried, menu::setCarried);
+                boolean moved = menu.getCarried().getCount() != had;
                 menu.refreshView();
                 menu.broadcastChanges();
                 yield moved;

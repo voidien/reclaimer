@@ -164,6 +164,17 @@ public final class TestEventListeners {
         }
     }
 
+    /** The blocks whose sorted puts are kept, by their place, and what was kept, in order, for the tests to read. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> WATCH_SORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.List<com.voidreclaimer.api.event.StorageSortedEvent> SORTED = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onStorageSorted(com.voidreclaimer.api.event.StorageSortedEvent event) {
+        if (WATCH_SORTED.contains(event.getSource())) {
+            SORTED.add(event);
+        }
+    }
+
     @SubscribeEvent
     static void onShipAnchored(com.voidreclaimer.api.event.ShipAnchoredEvent event) {
         ANCHOR_EVENTS.add("anchored " + event.getShip());
