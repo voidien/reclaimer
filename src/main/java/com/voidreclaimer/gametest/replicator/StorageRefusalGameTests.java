@@ -213,14 +213,16 @@ public final class StorageRefusalGameTests {
             fabricator.output().insertItem(2, new ItemStack(Items.GOLD_INGOT, 4), false);
             helper.runAfterDelay(8, () -> {
                 says(helper, fabricator, "no_storage", "Gold Ingot", "moved nothing: no storage linked");
-                container(level, pos.north(), Blocks.BARREL, new ItemStack(Items.STICK), false);
+                // The label's own barrel is full, so the iron goes on to the one that holds iron: that says nothing about the gold.
+                container(level, pos.north(), Blocks.BARREL, new ItemStack(Items.STICK), true);
                 label(level, pos.north(), new ItemStack(Items.IRON_INGOT), false);
+                container(level, pos.east(), Blocks.BARREL, new ItemStack(Items.IRON_INGOT), false);
                 fabricator.output().insertItem(0, new ItemStack(Items.IRON_INGOT, 3), false);
                 helper.runAfterDelay(8, () -> {
                     says(helper, fabricator, "no_place", "Gold Ingot", "left Gold Ingot: no container takes it");
                     fabricator.output().setStackInSlot(2, ItemStack.EMPTY);
                     helper.assertTrue(!fabricator.keptOut().says(), "with the gold taken out by hand it still says " + goggles(fabricator));
-                    container(level, pos.north(), Blocks.BARREL, new ItemStack(Items.IRON_INGOT, 64), true);
+                    container(level, pos.east(), Blocks.BARREL, new ItemStack(Items.IRON_INGOT, 64), true);
                     fabricator.output().insertItem(1, new ItemStack(Items.IRON_INGOT, 2), false);
                     helper.runAfterDelay(8, () -> {
                         says(helper, fabricator, "full", "Iron Ingot", "moved nothing, left Iron Ingot: the containers for it are full");
