@@ -3,6 +3,7 @@
 - One item for every kind, a pack's too; the kind is on the stack (`void_reclaimer:dust_kind`, one no pack knows kept). Its name says it, "Dust Bucket (Metallic)", and the powder in it has the kind's colour.
 - A click empties it into a Dust Tank or a Create Fluid Tank, or fills an iron bucket from one; Create's Spout fills and its Item Drain empties one, as with our other fluid buckets. The Dust Tank joined `#void_reclaimer:filled_by_click`, so any fluid container's click ends at the tank: a water bucket no longer pours beside it. With several kinds in the tank, the "no room" line names the held kind's amount.
 - No recipe: it is filled, and costs the iron bucket. The creative tab and JEI list one of each kind.
+- A pool is no longer outlined or mined as a solid block when you aim at it, as water is not: a click goes through to what is behind.
 - It never pours into another pool, whose dust would be lost. A bucket or a pool with no kind gives nothing. A dispenser takes no pool up: vanilla's keeps only the item, not the kind.
 - **Placeholder art:** the icon is NeoForge's bucket model with dust's own texture in it, tinted; listed in `tools/art/asset_list.py`.
 - Tests: `DustBucketGameTests` (four: by hand across a save, no kind and a dispenser, a Dust Tank and a Fluid Tank by click, a real Spout and Item Drain), `DustBucketDataTest`. SEEN
