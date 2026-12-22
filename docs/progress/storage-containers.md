@@ -4,6 +4,6 @@
 - **Shulker boxes count as storage now, as they were meant to.** `#void_reclaimer:linked_storage` named only `#c:shulker_boxes`, a tag NeoForge has for items and not for blocks, so no shulker box was ever linked, touching or aboard. It names `#minecraft:shulker_boxes` too. The test for a box met twice found this.
 - **Seen in a world made before this:** the number of an item in a double chest aboard drops to its true one, so a standing order that looked stocked may start making more; and a Fabricator pays from, and puts its output into, shulker boxes it left alone before.
 - Tests: `FabricatorLinksGameTests`: `aDoubleChestTouchingWithBothHalvesCountsOnce` and `aDoubleChestAboardCountsOnce` (both seen red on the code before: 80 for 40), `aShulkerBoxTouchingAFabricatorAboardCountsOnce` (red before: the box was not found at all), and `aVaultReachedAtTwoBlocksCountsOnce` (green before too: Create gives every block of a vault one handler; it holds the vault's cells).
-- FAULTS_LINE
+- Seen to fail: five faults with `tools/fault.py` (the pair not looked for, containers told apart by handler alone, the upper half as the place, a vault's length along the wrong axis, shulker boxes out of the tag), each caught.
 - Not seen in a client: no words or drawing changed.
 - Left: a block of another mod that gives different items on different sides counts by the first side it is met at.
