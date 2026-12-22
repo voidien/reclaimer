@@ -3,10 +3,10 @@
 - A body too big for the portal whose vessel crosses without it, at the Helm or on the deck, reads in the chat "The vessel went through the portal without you. This body is too big for it." It got the pane's line, which would now tell it to go down in the ship that just left it. The rule is unchanged (the owner's, 2026-12-06).
 - The Portal Frame's text no longer sizes the gate by the Frigate: "at least 3 wide and 5 high inside, bigger for a vessel". The least return gate (12 by 6) is unchanged; its comment now names the block ship.
 - Old wording: "send a Shuttle down"; "take a Shuttle down"
-- Tests: `PortalWordsTest` (the words, that every smaller built-in body goes down, and that the frame's numbers are `PortalShape`'s), and `bigBodiesStayInOrbitAndAShuttleGoesDown` now reads what the player is told.
-- Seen to fail: three faults, all caught: the body told nothing (the GameTest), the old words, and a least ring of another height than the text says (`PortalWordsTest`).
+- Tests: `PortalWordsTest` (the words, that every smaller built-in body goes down, and that the frame's numbers are `PortalShape`'s), and `bigBodiesStayInOrbitAndAShuttleGoesDown` now reads what the player is told; `aBodyHeldOnAShipIsItsCrewAndThePaneLeavesItToTheShipPassingThrough` reads what the body left behind is told, and that the crew is told nothing by it.
+- Seen to fail: six faults, all caught: the pane's words given to the body left behind, its line on the action bar (both the vessel GameTest), its line sending it down in a ship (`PortalWordsTest`), the body told nothing (the GameTest), the old words, and a least ring of another height than the text says (`PortalWordsTest`).
 - Known issues: none.
-- Client look: a Colossus in lit panes at GUI scale 2 and 3: the line fits the 1280 x 720 window on one row at both (the open chat overlaps its first words until it fades). The Portal Frame's tooltip was read as text, not looked at.
+- Client look: a Colossus in lit panes at GUI scale 2 and 3: the line fits the 1280 x 720 window on one row at both (the open chat overlaps its first words until it fades). The Portal Frame's tooltip was read as text, not looked at. The chat line of a body left behind was not seen in a client.
 - Left: the showcase's Frigate shell sign still says it sends a Shuttle down; it goes with the Frigate.
 
 ## Decisions pending (for the owner)
