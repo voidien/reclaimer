@@ -6,6 +6,9 @@ import com.voidreclaimer.body.runner.RunnerFilters;
 import com.voidreclaimer.body.runner.RunnerStatus;
 import com.voidreclaimer.body.runner.RunnerTrip;
 import com.voidreclaimer.body.runner.Runners;
+import com.voidreclaimer.earth.FormerShips;
+import com.voidreclaimer.earth.Relaid;
+import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
@@ -23,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -94,6 +98,52 @@ public final class RunnerShipGameTests {
                 boolean stays = trip(player) == null && player.getInventory().countItem(Items.COBBLESTONE) == 64;
                 TestPlayers.remove(player);
                 helper.assertTrue(stays && status == RunnerStatus.HOME_NOT_LOADED, "with its ship gone it says " + status + ", stays " + stays);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The ship its home is aboard has been through the Atmospheric Portal since, and is a new ship: the Runner finds its home there, and the pack keeps the new place. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRunnerFindsItsHomeOnAShipThatCrossedThePortal(GameTestHelper helper) {
+        BlockPos anchor = new BlockPos(1_739_000, 200, 0);
+        String name = "Runner " + anchor.getX();
+        TestAreas.inLoadedArea(helper, anchor, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var server = level.getServer();
+            var result = StationRigs.anchorStation(server, level, anchor, name, StationRigs.DECK, (space, deck) ->
+                    space.setBlock(deck.above(), ModBlocks.FABRICATOR.get().defaultBlockState(), 3));
+            helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly said " + result);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() + 0.5, anchor.getY() + 1, anchor.getZ() + 9.0);
+            player.getInventory().clearContent();
+            int[] ticks = {0};
+            // Where the ship it was had the Fabricator: nothing is there now.
+            UUID was = new UUID(0x7E57L, 0xF0A8L);
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StationRigs.anchorOf(level, name) != null, "no station")).thenExecuteAfter(5, () -> {
+                BlockPos fabricator = StationRigs.anchorOf(level, name).getBlockPos().south().above();
+                BlockPos before = fabricator.offset(80_000, 0, 0);
+                var ship = Ships.shipAt(level, fabricator);
+                CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
+                FormerShips.crossed(data, was, ship.getUniqueId(), new Relaid(before.offset(2, 0, 0), fabricator.offset(0, 0, -2), 1));
+                ship.setUserDataTag(data);
+                ItemStack pack = new ItemStack(ModItems.RUNNER_PACK.get());
+                // Linked on the other side, so the links name that dimension.
+                pack.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withDestination(before).madeIn(RuinedEarth.DIMENSION).withShips(Map.of(before, was)));
+                pack.set(ModDataComponents.RUNNER_FILTERS.get(), new RunnerFilters(new ItemStack(Items.TORCH), ItemStack.EMPTY));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.DIVER).withSection("pack", pack));
+            }).thenWaitUntil(() -> {
+                player.doTick();
+                helper.assertTrue(++ticks[0] > 45, "waiting");
+            }).thenExecute(() -> {
+                BlockPos fabricator = StationRigs.anchorOf(level, name).getBlockPos().south().above();
+                HelperLinks links = Runners.links(Bodies.data(player).section("pack"));
+                RunnerStatus status = Runners.status(player);
+                UUID now = Ships.idAt(level, fabricator);
+                StationRigs.remove(server, level, anchor, name);
+                TestPlayers.remove(player);
+                helper.assertTrue(links.equals(HelperLinks.EMPTY.withDestination(fabricator).madeIn(level.dimension()).withShips(Map.of(fabricator, now))),
+                        "its home is " + links + ", the Fabricator is at " + fabricator + " on " + now + "; status " + status);
+                helper.assertTrue(status == RunnerStatus.IDLE, "with nothing to carry at a home it can reach, it says " + status);
                 helper.succeed();
             });
         });

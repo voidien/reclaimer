@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.RunnerStats;
 import com.voidreclaimer.api.event.RunnerTripEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.earth.FormerShips;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.StorageLinks;
@@ -240,6 +241,12 @@ public final class Runners {
         if (filters.isEmpty()) {
             report(player, RunnerStatus.NO_FILTERS);
             return;
+        }
+        // Its home's ship is a new one on each side of the Atmospheric Portal: the pack keeps the new place.
+        HelperLinks moved = FormerShips.follow(player.serverLevel(), links(fitted.pack())).orElse(null);
+        if (moved != null) {
+            change(player, fitted.socket(), pack -> pack.set(ModDataComponents.HELPER_LINKS.get(), moved));
+            fitted = fitted(Bodies.data(player));
         }
         RunnerStatus reach = reach(player, links(fitted.pack()), true);
         if (reach != RunnerStatus.READY) {
