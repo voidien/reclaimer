@@ -66,7 +66,7 @@ def part_facts():
         named = re.search(r'(?:module|tool)\("([a-z0-9_]+)"', statement)
         spec = re.search(r'ModuleStats\.(\w+)\((?:ModuleKind\.(\w+),\s*)?(\d)', statement)
         if named and spec:
-            size = re.search(r'(MECH|SHIP)_SIZE', statement)
+            size = re.search(r'(MECH|COLOSSUS|SHIP)_SIZE', statement)
             facts[named.group(1)] = dict(tier=int(spec.group(3)), kind=(spec.group(2) or spec.group(1)).lower(), body=size.group(1).title() if size else None)
     for found in re.finditer(r'section\("([a-z0-9_]+)",\s*BuiltinBodies\.[A-Z0-9_]+,\s*(\d)', source):
         facts[found.group(1)] = dict(tier=int(found.group(2)), kind='section', body=None)

@@ -39,7 +39,9 @@ public final class BodyRules {
          * The core section or core module of a frame with a body docked in it: the frame's own core waits for the undock, and a core section
          * of another chassis would leave the docked body on a frame that may not take it. Undock first.
          */
-        DOCKED
+        DOCKED,
+        /** The module's {@code min_size} names a size class that is not loaded (a gone pack or addon): how big it needs cannot be told, so it fits no body. */
+        UNKNOWN_SIZE
     }
 
     /** The body after a change, and the items that left it. */
@@ -235,9 +237,9 @@ public final class BodyRules {
             return Check.TIER_TOO_HIGH;
         }
         if (module.minSize().isPresent()) {
-            SizeClass needed = view.sizes().apply(module.minSize().get());
-            if (needed != null && needed.rank() > view.stats().sizeRank()) {
-                return Check.TOO_SMALL;
+            Check size = fitsSize(view.sizes().apply(module.minSize().get()), view.stats().sizeRank());
+            if (size != Check.OK) {
+                return size;
             }
         }
         // Each sensor is a different job, so a second of the same one has nothing to do. Bodies built before this rule keep theirs.
@@ -246,6 +248,17 @@ public final class BodyRules {
             return Check.REPEATED;
         }
         return Check.OK;
+    }
+
+    /**
+     * Whether a body of {@code rank} may carry a module that asks for {@code needed} or bigger: null, a size class nothing loaded has, fits
+     * nobody. It fitted every body once, so a class taken out of the game would have let a Drone carry what only the biggest could.
+     */
+    static Check fitsSize(@javax.annotation.Nullable SizeClass needed, int rank) {
+        if (needed == null) {
+            return Check.UNKNOWN_SIZE;
+        }
+        return needed.rank() > rank ? Check.TOO_SMALL : Check.OK;
     }
 
     /** The core module can only be replaced, never left empty. */
