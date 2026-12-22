@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.TestBigBodies;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BodyPairsTest {
@@ -28,18 +31,20 @@ class BodyPairsTest {
     }
 
     @Test
-    void theShipsPairsIncludeTheHardpointsOnItsHull() {
-        Chassis ship = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP);
-        assertEquals("wing_starboard", partner(ship, "wing_port"));
-        assertEquals("hull_2", partner(ship, "hull_1"));
-        assertEquals("hardpoint_2", partner(ship, "hardpoint_1"));
-        assertEquals("hardpoint_5", partner(ship, "hardpoint_6"));
-        assertNull(BodyPairs.partner(ship, "bow"));
+    void theFreightersPairsIncludeTheHardpointsOnItsHull() {
+        Chassis freighter = TestBigBodies.FREIGHTER.chassis;
+        assertEquals("wing_starboard", partner(freighter, "wing_port"));
+        assertEquals("hull_2", partner(freighter, "hull_1"));
+        assertEquals("hardpoint_2", partner(freighter, "hardpoint_1"));
+        assertEquals("hardpoint_5", partner(freighter, "hardpoint_6"));
+        assertNull(BodyPairs.partner(freighter, "bow"));
     }
 
     @Test
     void everyPairPointsBothWays() {
-        for (Chassis chassis : BuiltinBodies.CHASSIS.values()) {
+        List<Chassis> all = new ArrayList<>(BuiltinBodies.CHASSIS.values());
+        all.addAll(List.of(TestBigBodies.SKIFF.chassis, TestBigBodies.FREIGHTER.chassis, TestBigBodies.LEVIATHAN.chassis));
+        for (Chassis chassis : all) {
             for (Socket socket : chassis.sockets()) {
                 Socket other = BodyPairs.partner(chassis, socket.id());
                 if (other != null) {

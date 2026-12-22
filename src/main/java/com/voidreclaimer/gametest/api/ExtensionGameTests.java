@@ -394,7 +394,7 @@ public final class ExtensionGameTests {
     }
 
     /**
-     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the five ids the test pack
+     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the six ids the test pack
      * leaves dangling on purpose and nothing else: every id our own data names exists, so a typo in a recipe's milestone or a
      * chassis's size class fails here and not in a player's game.
      */
@@ -410,12 +410,40 @@ public final class ExtensionGameTests {
                         + " void_reclaimer_test:black_hole/test_hole_dangling in \"extractor\", which does not exist",
                 "Black hole kind void_reclaimer_test:test_hole_dangling names the dust kind void_reclaimer_test:no_such_dust in"
                         + " \"extractor.dust_per_minute\", which does not exist",
+                "Fabricating recipe void_reclaimer_test:fabricator/lost_size names the size class void_reclaimer_test:no_such_size in"
+                        + " \"min_size\", which does not exist",
                 "rock_dust entry for block minecraft:honeycomb_block names the dust kind void_reclaimer_test:no_such_dust in \"kind\","
                         + " which does not exist");
         if (!java.util.Set.copyOf(problems).equals(java.util.Set.copyOf(meant)) || problems.size() != meant.size()) {
             helper.fail("the ids that name nothing: " + String.join("; ", problems));
         }
         helper.succeed();
+    }
+
+    /**
+     * A module whose {@code min_size} names a size class nothing loaded has fits no body, the smallest and the biggest alike, and says why
+     * (the test pack's {@code fabricator/lost_size}); it fitted every one, a Drone included (module-sizes).
+     */
+    @GameTest(template = "empty")
+    public static void aModuleOfAnUnknownSizeFitsNoBody(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_625_500.5, 80, 0.5);
+        try {
+            var id = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/lost_size");
+            var recipe = player.server.getRecipeManager().byKey(id).orElseThrow().value();
+            ItemStack lost = recipe.getResultItem(player.registryAccess()).copy();
+            helper.assertTrue(com.voidreclaimer.body.Parts.module(lost) != null, "the test pack's item is no module: " + lost);
+            for (var chassis : java.util.List.of(com.voidreclaimer.body.BuiltinBodies.DRONE, com.voidreclaimer.body.BuiltinBodies.MECH,
+                    com.voidreclaimer.body.BuiltinBodies.COLOSSUS)) {
+                Bodies.store(player, Bodies.preset(chassis));
+                var view = Bodies.view(player);
+                BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
+                BodyRules.Check check = BodyRules.canInstallModule(view, mount, lost);
+                helper.assertTrue(check == BodyRules.Check.UNKNOWN_SIZE, chassis.location() + " answered " + check + " to a module of a size nobody has");
+            }
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /**
@@ -436,7 +464,7 @@ public final class ExtensionGameTests {
 
     /**
      * {@code debug datapack} runs the same check again from the chat ({@link com.voidreclaimer.debug.DatapackReadout}): through the
-     * command itself, it counts the test pack's five dangling ids, says each as the check does, and returns the count.
+     * command itself, it counts the test pack's six dangling ids, says each as the check does, and returns the count.
      */
     @GameTest(template = "empty")
     public static void debugDatapackSaysTheIdsTheStartUpCheckFinds(GameTestHelper helper) {
@@ -471,12 +499,12 @@ public final class ExtensionGameTests {
             throw new IllegalStateException("debug datapack did not run: " + e.getMessage());
         }
         java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(server);
-        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("5 ids in the loaded data name nothing (the recipes and"
+        java.util.List<String> meant = new java.util.ArrayList<>(java.util.List.of("6 ids in the loaded data name nothing (the recipes and"
                 + " loot tables as of the last /reload, the other data as the world loaded):"));
         problems.forEach(problem -> meant.add("  " + problem));
-        helper.assertTrue(problems.size() == 5, "the check found " + problems.size() + " ids, not the test pack's five");
+        helper.assertTrue(problems.size() == 6, "the check found " + problems.size() + " ids, not the test pack's six");
         helper.assertTrue(said.equals(meant), "debug datapack said: " + String.join(" | ", said));
-        helper.assertTrue(count == 5, "debug datapack returned " + count + ", not 5");
+        helper.assertTrue(count == 6, "debug datapack returned " + count + ", not 6");
         helper.succeed();
     }
 

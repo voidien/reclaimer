@@ -55,6 +55,8 @@ public final class MachineSetup {
         // Dust as a fluid both ways (the owner's answer of 2026-12-21, row n1221c-dust-fluid-blocks); the tank keeps saving dust.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
                 (entity, side) -> new com.voidreclaimer.dust.DustFluidHandler(entity.dustSource(), com.voidreclaimer.dust.DustTankBlockEntity.capacity(), true));
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new com.voidreclaimer.dust.DustBucketItem.Container(stack),
+                com.voidreclaimer.registry.ModItems.DUST_BUCKET.get());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.VESSEL_SENSOR.get(),
@@ -113,6 +115,8 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GYROSCOPE.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HELM.get(),
+                (entity, side) -> entity.power());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.RELAY.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GRAVITY_GENERATOR.get(),

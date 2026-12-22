@@ -241,13 +241,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.AIRSHIP_PROPELLER.get(), new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "block/andesite_propeller/item")));
         simpleBlockWithItem(ModBlocks.VESSEL_SENSOR.get(), cubeAll(ModBlocks.VESSEL_SENSOR.get()));
-        simpleBlockWithItem(ModBlocks.TETHER_ANCHOR.get(), cubeAll(ModBlocks.TETHER_ANCHOR.get()));
+        simpleBlockWithItem(ModBlocks.TETHER_ANCHOR.get(), models().getExistingFile(modLoc("block/tether_anchor")));
         simpleBlockWithItem(ModBlocks.SKY_SENSOR.get(), cubeAll(ModBlocks.SKY_SENSOR.get()));
         simpleBlockWithItem(ModBlocks.SURVEY_SCANNER.get(), cubeAll(ModBlocks.SURVEY_SCANNER.get()));
         simpleBlockWithItem(ModBlocks.BACKUP_CORE.get(), cubeAll(ModBlocks.BACKUP_CORE.get()));
-        machine(ModBlocks.ELECTROLYZER.get(), "electrolyzer");
+        kineticModel(ModBlocks.ELECTROLYZER.get(), kitWhole("electrolyzer"), null);
         machine(ModBlocks.SPINNER.get(), "spinner");
-        machine(ModBlocks.CLOUD_SIPHON.get(), "cloud_siphon");
+        kineticModel(ModBlocks.CLOUD_SIPHON.get(), kitWhole("cloud_siphon"), null);
         machine(ModBlocks.KINETIC_DRIVE_BASE.get(), "kinetic_drive_base");
         // The launch complex: the controller faces the pad; the pad filler is invisible (a model with no faces).
         var launchController = models().orientable("launch_controller", modLoc("block/launch_controller_side"),
@@ -255,10 +255,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlockItem(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlock(ModBlocks.LAUNCH_PAD.get(), models().getBuilder("launch_pad").texture("particle", modLoc("block/launch_controller_side")));
-        machine(ModBlocks.QUANTUM_RECEIVER.get(), "quantum_receiver");
-        machine(ModBlocks.SOLAR_TRACKER.get(), "solar_tracker");
-        machine(ModBlocks.SOLAR_TRACKER_MK2.get(), "solar_tracker_mk2");
-        machine(ModBlocks.STEAM_TURBINE.get(), "steam_turbine");
+        kineticModel(ModBlocks.QUANTUM_RECEIVER.get(), kitWhole("quantum_receiver", "mount", "dish", "focus"), kitWhole("quantum_receiver_upright", "dish", "focus"));
+        kineticModel(ModBlocks.SOLAR_TRACKER.get(), kitWhole("solar_tracker", "yoke"), kitWhole("solar_tracker_upright", "yoke"));
+        kineticModel(ModBlocks.SOLAR_TRACKER_MK2.get(), kitWhole("solar_tracker_mk2", "yoke"), kitWhole("solar_tracker_mk2_upright", "yoke"));
+        kineticModel(ModBlocks.STEAM_TURBINE.get(), kitWhole("steam_turbine", "fire"), kitWhole("steam_turbine_upright", "fire"));
         // A half-height panel: cells on top, a metal frame round the sides and under it.
         var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
         simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
@@ -267,8 +267,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
         simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
         simpleBlockItem(ModBlocks.SWARM_DISH.get(), dish);
-        // A glass dome over a planted bed (placeholder faces, docs/art/ASSETS.md).
-        var greenhouse = models().cubeBottomTop("greenhouse", modLoc("block/greenhouse_side"), modLoc("block/greenhouse_bottom"), modLoc("block/greenhouse_top"));
+        // A glass dome over a planted bed; the model names its own translucent render type.
+        var greenhouse = models().getExistingFile(modLoc("block/greenhouse"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);
         simpleBlockItem(ModBlocks.GREENHOUSE.get(), greenhouse);
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));
@@ -279,20 +279,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.TERRAFORMING_SPIRE.get(), spire);
         simpleBlockItem(ModBlocks.TERRAFORMING_SPIRE.get(), spire);
         simpleBlock(ModBlocks.SPIRE_COLUMN.get(), models().getBuilder("spire_column").texture("particle", modLoc("block/terraforming_spire")));
-        var thruster = models().cubeBottomTop("chemical_thruster", modLoc("block/chemical_thruster_side"),
-                modLoc("block/chemical_thruster_back"), modLoc("block/chemical_thruster_nozzle"));
+        var thruster = models().getExistingFile(modLoc("block/chemical_thruster"));
         directionalBlock(ModBlocks.CHEMICAL_THRUSTER.get(), thruster);
         simpleBlockItem(ModBlocks.CHEMICAL_THRUSTER.get(), thruster);
-        var ion = models().cubeBottomTop("ion_thruster", modLoc("block/ion_thruster_side"),
-                modLoc("block/ion_thruster_back"), modLoc("block/ion_thruster_nozzle"));
+        var ion = models().getExistingFile(modLoc("block/ion_thruster"));
         directionalBlock(ModBlocks.ION_THRUSTER.get(), ion);
         simpleBlockItem(ModBlocks.ION_THRUSTER.get(), ion);
         // Like the RCS Thruster, the Gyroscope's item keeps its flat icon: only the placed block needs a model.
-        simpleBlock(ModBlocks.GYROSCOPE.get(), models().cubeBottomTop("reaction_wheel_gyroscope", modLoc("block/reaction_wheel_gyroscope_side"),
-                modLoc("block/reaction_wheel_gyroscope_end"), modLoc("block/reaction_wheel_gyroscope_end")));
+        simpleBlock(ModBlocks.GYROSCOPE.get(), kitWhole("reaction_wheel_gyroscope", "wheel", "ring"));
         // The RCS Thruster's item keeps its flat icon (a material): only the placed block needs a model here.
-        directionalBlock(ModBlocks.RCS_THRUSTER.get(), models().cubeBottomTop("rcs_thruster", modLoc("block/rcs_thruster_side"),
-                modLoc("block/rcs_thruster_back"), modLoc("block/rcs_thruster_nozzle")));
+        directionalBlock(ModBlocks.RCS_THRUSTER.get(), models().getExistingFile(modLoc("block/rcs_thruster")));
         // The Helm is drawn by GeckoLib; the blockstate points at an empty model and the item at a flat icon.
         getVariantBuilder(ModBlocks.HELM.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(models().getBuilder("helm").texture("particle", modLoc("block/helm_particle"))).build());
@@ -304,12 +300,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var stationAnchor = models().cubeBottomTop("station_anchor", modLoc("block/station_anchor_side"), modLoc("block/station_anchor_bottom"), modLoc("block/station_anchor_top"));
         horizontalBlock(ModBlocks.STATION_ANCHOR.get(), stationAnchor);
         simpleBlockItem(ModBlocks.STATION_ANCHOR.get(), stationAnchor);
-        var clamp = models().cubeBottomTop("docking_clamp", modLoc("block/docking_clamp_side"), modLoc("block/docking_clamp_back"), modLoc("block/docking_clamp_face"));
+        var clamp = kitWhole("docking_clamp", "jaw_n", "jaw_e", "jaw_s", "jaw_w");
         directionalBlock(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockItem(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockWithItem(ModBlocks.REPAIR_BAY.get(), cubeAll(ModBlocks.REPAIR_BAY.get()));
         simpleBlockWithItem(ModBlocks.REPAIR_BAY_FRAME.get(), cubeAll(ModBlocks.REPAIR_BAY_FRAME.get()));
-        var magClamp = models().cubeBottomTop("mag_clamp", modLoc("block/mag_clamp_side"), modLoc("block/mag_clamp_back"), modLoc("block/mag_clamp_face"));
+        var magClamp = models().getExistingFile(modLoc("block/mag_clamp"));
         directionalBlock(ModBlocks.MAG_CLAMP.get(), magClamp);
         simpleBlockItem(ModBlocks.MAG_CLAMP.get(), magClamp);
         var tug = models().cubeBottomTop("asteroid_tug", modLoc("block/asteroid_tug_side"), modLoc("block/asteroid_tug_back"), modLoc("block/asteroid_tug_face"));
@@ -324,8 +320,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.ARTIFICIAL_MASS.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
         simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
-        var uplinkSeat = models().cubeBottomTop("uplink_seat", modLoc("block/station_core_side"), modLoc("block/station_core_bottom"), modLoc("block/station_core_top"));
         // Its front is the model's north side.
+        var uplinkSeat = kitWhole("uplink_seat");
         horizontalBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockWithItem(ModBlocks.CHARGING_PAD.get(), models().slab("charging_pad", modLoc("block/charging_pad_side"), modLoc("block/charging_pad_side"), modLoc("block/charging_pad_top")));
@@ -340,13 +336,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     case NONE, SMOULDERING -> heaterCold;
                 }).build());
         simpleBlockItem(ModBlocks.HEATER.get(), heaterCold);
-        var fabricator = models().cubeBottomTop("fabricator", modLoc("block/fabricator_side"), modLoc("block/fabricator_top"), modLoc("block/fabricator_top"));
+        var fabricator = models().getExistingFile(modLoc("block/fabricator"));
         simpleBlock(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockItem(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockWithItem(ModBlocks.DUST_TANK.get(), cubeAll(ModBlocks.DUST_TANK.get()));
         simpleBlockWithItem(ModBlocks.BLUEPRINT_PRINTER.get(), models().cubeColumn("blueprint_printer", modLoc("block/blueprint_printer_side"), modLoc("block/blueprint_printer_top")));
-        var relay = models().cubeAll("relay", modLoc("block/relay"));
-        var relayLit = models().cubeAll("relay_lit", modLoc("block/relay_lit"));
+        var relay = models().getExistingFile(modLoc("block/relay"));
+        var relayLit = models().getExistingFile(modLoc("block/relay_lit"));
         getVariantBuilder(ModBlocks.RELAY.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.link.RelayBlock.LIT) ? relayLit : relay).build());
         simpleBlockItem(ModBlocks.RELAY.get(), relay);
@@ -381,7 +377,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.DATA_MONOLITH.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? monolithLit : monolith).build());
         simpleBlockItem(ModBlocks.DATA_MONOLITH.get(), monolith);
-        var holo = models().cubeBottomTop("holo_projector", modLoc("block/holo_projector_side"), modLoc("block/holo_projector_bottom"), modLoc("block/holo_projector_top"));
+        var holo = models().getExistingFile(modLoc("block/holo_projector"));
         horizontalBlock(ModBlocks.HOLO_PROJECTOR.get(), holo);
         simpleBlockItem(ModBlocks.HOLO_PROJECTOR.get(), holo);
         portal();
@@ -720,5 +716,37 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .partialState().with(com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
                 .modelForState().modelFile(model).rotationX(90).addModel();
         simpleBlockItem(block, model);
+    }
+
+    /**
+     * A block of the model kit that comes as several files: its body and the parts a renderer may turn one day ({@code ID_part.json}), baked as one
+     * model, {@code ID_whole}. Nothing turns them yet. The body's picture in a slot and its break dust are the whole's too.
+     */
+    private net.neoforged.neoforge.client.model.generators.ModelFile kitWhole(String name, String... parts) {
+        var body = models().getExistingFile(modLoc("block/" + name));
+        if (parts.length == 0) {
+            return body;
+        }
+        var whole = models().getBuilder(name + "_whole").parent(body)
+                .customLoader(net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder::begin)
+                .child("body", models().nested().parent(body));
+        for (String part : parts) {
+            whole.child(part, models().nested().parent(models().getExistingFile(modLoc("block/" + name + "_" + part))));
+        }
+        return whole.end();
+    }
+
+    /**
+     * A kinetic machine of the model kit. {@code lying} is drawn with its shaft north to south and its top up; {@code upright} is its twin for a
+     * shaft that stands, or null for a machine that has none and is tipped over instead. The item is the lying one.
+     */
+    private void kineticModel(net.minecraft.world.level.block.Block block, net.neoforged.neoforge.client.model.generators.ModelFile lying,
+            @org.jetbrains.annotations.Nullable net.neoforged.neoforge.client.model.generators.ModelFile upright) {
+        getVariantBuilder(block).forAllStates(state -> switch (state.getValue(com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS)) {
+            case X -> ConfiguredModel.builder().modelFile(lying).rotationY(90).build();
+            case Y -> upright == null ? ConfiguredModel.builder().modelFile(lying).rotationX(90).build() : ConfiguredModel.builder().modelFile(upright).build();
+            case Z -> ConfiguredModel.builder().modelFile(lying).build();
+        });
+        simpleBlockItem(block, lying);
     }
 }

@@ -56,6 +56,7 @@ class EveryItemHasARecipeOrAReasonTest {
                 "nebulite_propellant_bucket", "oxygen_gas_bucket", "purified_water_bucket"}) {
             all.put(id, bucket);
         }
+        all.put("dust_bucket", "a bucket of dust: filled from a pool of dust, a Dust Tank or a Spout, never crafted");
         String wreck = "a wreck's structure block: found in the relic wrecks (data/void_reclaimer/structure/relic) and salvaged there, never crafted";
         for (String id : new String[] {"relic_array", "relic_cargo_rack", "relic_casing", "relic_crossed_chart", "relic_hull", "relic_locker", "relic_pod_cradle", "relic_seat", "relic_smashed_instruments", "wreck_emergency_light", "wreck_nav_light", "wreck_sparks"}) {
             all.put(id, wreck);
@@ -74,7 +75,6 @@ class EveryItemHasARecipeOrAReasonTest {
         all.put("dense_core", "the heart of some asteroids, generated with them (asteroid/DenseCoreBlock) and mined with a drill, never crafted");
         all.put("carbon_thread", "the Spinner's output (SpinnerBlockEntity): a machine makes it from graphite, with no recipe file");
         all.put("quartz_wafer", "cast by a Spout over a Depot holding a Wafer Mould (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
-        all.put("test_starship", "a placeholder hull for checking art in the game, spawned by the starship debug command; not gameplay (docs/design/body.md)");
         return all;
     }
 

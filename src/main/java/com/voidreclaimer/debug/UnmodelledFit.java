@@ -28,12 +28,24 @@ import net.minecraft.world.item.ItemStack;
  * A module draws from {@code assets/void_reclaimer/geo/module/<path>.geo.json}; the server has no client resources, so the file is
  * looked for on the mod's own classpath, which holds it in a dev run and in the jar alike. {@code next} remembers, for each player
  * object, the last one it fitted and what that mount held before, and puts that back before fitting the next; nothing is saved.
+ * {@code body fit <player> modules list|next|all} (fit-modules) does the same with every module of ours, to look at the models we have.
  */
 public final class UnmodelledFit {
     private UnmodelledFit() {}
 
-    /** What {@code next} fitted last: its place in the list, its mount, the module it fitted there and what the mount held before. */
-    private record Step(int at, BodyData.Mount mount, ItemStack fitted, ItemStack before) {}
+    /** The modules a command goes through, in order, and what its lines call them. */
+    public record Picks(String words, List<ResourceLocation> ids) {
+        public static Picks unmodelled() {
+            return new Picks("modules with no model", UnmodelledFit.unmodelled());
+        }
+
+        public static Picks every() {
+            return new Picks("modules", UnmodelledFit.modules());
+        }
+    }
+
+    /** What {@code next} fitted last: the picks it was stepping through, its place in them, its mount, the module and what the mount held before. */
+    private record Step(Picks picks, int at, BodyData.Mount mount, ItemStack fitted, ItemStack before) {}
 
     private static final Map<ServerPlayer, Step> LAST = new WeakHashMap<>();
 
@@ -47,15 +59,24 @@ public final class UnmodelledFit {
         return ids.stream().filter(id -> id.getNamespace().equals(VoidReclaimer.MOD_ID) && !hasModel.test(id)).toList();
     }
 
+    /** Every registered module of ours, in registry order. */
+    public static List<ResourceLocation> modules() {
+        return unmodelled(registered(), id -> false);
+    }
+
     /** Every registered module of ours with no model, in registry order. */
     public static List<ResourceLocation> unmodelled() {
+        return unmodelled(registered(), UnmodelledFit::hasModel);
+    }
+
+    private static List<ResourceLocation> registered() {
         List<ResourceLocation> modules = new ArrayList<>();
         for (var item : BuiltInRegistries.ITEM) {
             if (Parts.module(new ItemStack(item)) != null) {
                 modules.add(BuiltInRegistries.ITEM.getKey(item));
             }
         }
-        return unmodelled(modules, UnmodelledFit::hasModel);
+        return modules;
     }
 
     /** A mount as the chat names it: {@code sensor 0 on core}. */
@@ -97,12 +118,12 @@ public final class UnmodelledFit {
         Bodies.store(player, HudLinks.keepOnSwap(body, new BodyRules.Change(body.withModule(mount, stack), List.of(body.module(mount))), mount).body());
     }
 
-    /** {@code list}: each unmodelled module and where it would go on this body, or why it would not. */
-    public static List<String> list(ServerPlayer player) {
-        List<ResourceLocation> ids = unmodelled();
+    /** {@code list}: each of the picks and where it would go on this body, or why it would not. */
+    public static List<String> list(ServerPlayer player, Picks picks) {
+        List<ResourceLocation> ids = picks.ids();
         BodyView view = Bodies.view(player);
         List<String> lines = new ArrayList<>();
-        lines.add(ids.size() + " modules with no model:");
+        lines.add(ids.size() + " " + picks.words() + ":");
         for (ResourceLocation id : ids) {
             Place place = place(view, stack(id), Set.of());
             lines.add("  " + id.getPath() + ": " + (place.mount() != null ? "fits " + name(place.mount()) : place.why()));
@@ -112,14 +133,15 @@ public final class UnmodelledFit {
 
     /**
      * {@code next}: puts back what the mount held before the last one {@code next} fitted (when that one is still there), then fits the
-     * next unmodelled module that fits this body. After the last it says so and starts again from the first.
+     * next of the picks that fits this body. After the last it says so and starts again from the first, as it does for other picks than
+     * the last call's.
      */
-    public static List<String> next(ServerPlayer player) {
+    public static List<String> next(ServerPlayer player, Picks picks) {
         List<String> lines = new ArrayList<>();
         Step last = LAST.remove(player);
         int from = 0;
         if (last != null) {
-            from = last.at() + 1;
+            from = last.picks().equals(picks) ? last.at() + 1 : 0;
             BodyData body = Bodies.data(player);
             if (ItemStack.isSameItemSameComponents(body.module(last.mount()), last.fitted())) {
                 Bodies.store(player, body.withModule(last.mount(), last.before()));
@@ -127,7 +149,7 @@ public final class UnmodelledFit {
                         + (last.before().isEmpty() ? "" : ", put back " + BuiltInRegistries.ITEM.getKey(last.before().getItem()).getPath()));
             }
         }
-        List<ResourceLocation> ids = unmodelled();
+        List<ResourceLocation> ids = picks.ids();
         int skipped = 0;
         for (int at = from; at < ids.size(); at++) {
             ItemStack stack = stack(ids.get(at));
@@ -139,19 +161,19 @@ public final class UnmodelledFit {
             }
             ItemStack before = view.data().module(place.mount());
             fit(player, place.mount(), stack);
-            LAST.put(player, new Step(at, place.mount(), stack, before));
+            LAST.put(player, new Step(picks, at, place.mount(), stack, before));
             lines.add("Fitted " + ids.get(at).getPath() + " on " + name(place.mount()) + " (" + (at + 1) + " of " + ids.size()
                     + (skipped > 0 ? ", " + skipped + " skipped: they do not fit this body" : "") + ")");
             return lines;
         }
-        lines.add("Done: no more of the " + ids.size() + " modules with no model fit this body; next starts again from the first");
+        lines.add("Done: no more of the " + ids.size() + " " + picks.words() + " fit this body; next starts again from the first");
         return lines;
     }
 
-    /** {@code all}: fits every unmodelled module that finds a free mount, each on its own, and names those that did not fit and why. */
-    public static List<String> all(ServerPlayer player) {
+    /** {@code all}: fits every one of the picks that finds a free mount, each on its own, and names those that did not fit and why. */
+    public static List<String> all(ServerPlayer player, Picks picks) {
         LAST.remove(player);
-        List<ResourceLocation> ids = unmodelled();
+        List<ResourceLocation> ids = picks.ids();
         Set<BodyData.Mount> taken = new HashSet<>();
         List<String> fitted = new ArrayList<>();
         List<String> refused = new ArrayList<>();
@@ -167,7 +189,7 @@ public final class UnmodelledFit {
             fitted.add(id.getPath() + " on " + name(place.mount()));
         }
         List<String> lines = new ArrayList<>();
-        lines.add("Fitted " + fitted.size() + " of " + ids.size() + " modules with no model: " + String.join(", ", fitted));
+        lines.add("Fitted " + fitted.size() + " of " + ids.size() + " " + picks.words() + ": " + String.join(", ", fitted));
         if (!refused.isEmpty()) {
             lines.add("Not fitted: " + String.join(", ", refused));
         }

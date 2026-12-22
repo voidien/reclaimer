@@ -15,7 +15,6 @@ public final class SpaceWing {
         all.addAll(RelicExhibit.ALL);
         all.add(DysonExhibit.INSTANCE);
         all.add(WeatherExhibit.INSTANCE);
-        all.add(StarshipExhibit.INSTANCE);
         return List.copyOf(all);
     }
 }
