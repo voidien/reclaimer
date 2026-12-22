@@ -3,3 +3,6 @@
 - `tools/ship.sh`, when the look check finds changed looks, says where the new and old pictures are and asks for them to be looked at before `SHIP_LOOKS=accept`: `look-arena-drone-still` took a wrong picture into the baseline because it came out the same twice (`held-idle-stuck`).
 - Test: `tools/test_quick_seed.py` (3), seen to fail on the old script.
 - Not seen in a client: a script change; its next use is the next client start in a fresh worktree.
+
+## Decisions pending (for the owner)
+- (n1221j-da-client-options-seed) Decided alone: the test client copies missing options, and the ship script asks for changed pictures to be looked at before they are accepted.
