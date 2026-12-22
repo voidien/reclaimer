@@ -486,6 +486,15 @@ for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no',
           notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
           'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
+# Blocks of the model kit (tools/art/models): a sheet and its break dust a spec, listed by themselves.
+for f in sorted(os.listdir('tools/art/models/specs/block')):
+    n = f[:-3]
+    if n.startswith('_') or n == 'example':
+        continue
+    for k, what in [(n, 'painted by the model kit with its model'), (n + '_particle', "the model's break dust, painted by the model kit")]:
+        add(G, k, 'block/%s.png' % k, size_of('block/%s.png' % k), 'no', 'model kit', what,
+            'Change the spec in tools/art/models/specs/block, not the picture.', model='models/block/%s.json' % n)
+        rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
       notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
 for n, d in [(1, 'one short thin dark crack'), (2, 'a branching dark crack across the face'),

@@ -689,4 +689,36 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .modelForState().modelFile(model).rotationX(90).addModel();
         simpleBlockItem(block, model);
     }
+
+    /**
+     * A block of the model kit that comes as several files: its body and the parts a renderer may turn one day ({@code ID_part.json}), baked as one
+     * model, {@code ID_whole}. Nothing turns them yet. The body's picture in a slot and its break dust are the whole's too.
+     */
+    private net.neoforged.neoforge.client.model.generators.ModelFile kitWhole(String name, String... parts) {
+        var body = models().getExistingFile(modLoc("block/" + name));
+        if (parts.length == 0) {
+            return body;
+        }
+        var whole = models().getBuilder(name + "_whole").parent(body)
+                .customLoader(net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder::begin)
+                .child("body", models().nested().parent(body));
+        for (String part : parts) {
+            whole.child(part, models().nested().parent(models().getExistingFile(modLoc("block/" + name + "_" + part))));
+        }
+        return whole.end();
+    }
+
+    /**
+     * A kinetic machine of the model kit. {@code lying} is drawn with its shaft north to south and its top up; {@code upright} is its twin for a
+     * shaft that stands, or null for a machine that has none and is tipped over instead. The item is the lying one.
+     */
+    private void kineticModel(net.minecraft.world.level.block.Block block, net.neoforged.neoforge.client.model.generators.ModelFile lying,
+            @org.jetbrains.annotations.Nullable net.neoforged.neoforge.client.model.generators.ModelFile upright) {
+        getVariantBuilder(block).forAllStates(state -> switch (state.getValue(com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS)) {
+            case X -> ConfiguredModel.builder().modelFile(lying).rotationY(90).build();
+            case Y -> upright == null ? ConfiguredModel.builder().modelFile(lying).rotationX(90).build() : ConfiguredModel.builder().modelFile(upright).build();
+            case Z -> ConfiguredModel.builder().modelFile(lying).build();
+        });
+        simpleBlockItem(block, lying);
+    }
 }
