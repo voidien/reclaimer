@@ -90,14 +90,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 | 0 |
-| Blocks | 196 | 161 | 0 | 3 | 6 | 0 | 26 |
+| Blocks | 193 | 139 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| Body models (GeckoLib) | 84 | 0 | 0 | 49 | 5 | 0 | 30 |
+| Body models (GeckoLib) | 92 | 0 | 0 | 49 | 5 | 0 | 38 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
-| Body skins (GeckoLib) | 168 | 23 | 0 | 80 | 5 | 0 | 60 |
-| Missing module models | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
+| Body skins (GeckoLib) | 184 | 23 | 0 | 80 | 5 | 0 | 76 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 | 0 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 | 0 |
 
@@ -305,7 +304,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (196)
+### Blocks (193)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -316,7 +315,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | scaffold | `block/scaffold.png` | 16x16 | yes | art drop 1 (redo optional) | light andesite metal scaffold grid with open gaps |  |
 | backup_core | `block/backup_core.png` | 16x16 | no | art drop 1 (redo optional) | brass machine casing with a glowing cyan core window in the center | All six faces use this one texture now (cube_all). |
 | vessel_sensor | `block/vessel_sensor.png` | 16x16 | no | placeholder | dark violet-grey sensor block with an orange-red ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it. |
-| tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
 | sky_sensor | `block/sky_sensor.png` | 16x16 | no | placeholder | blue-grey steel sensor block with a cyan glass lens ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it. |
 | hull_camera | `block/hull_camera.png` | 16x16 | no | placeholder | small camera lens: a cyan glass lens in a dark steel ring, seen head on | Placeholder: the Sky Sensor texture copied; the model shows its middle 6 x 6 as the lens, hull plating round it. |
 | video_screen | `block/video_screen.png` | 16x16 | yes | placeholder | dark blue-black glass screen face with faint scanlines, no border | Placeholder: plain dark scanlines, no border, so joined screens look like one face; the other faces are hull plating. |
@@ -332,16 +330,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
 | bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | placeholder | brass plate with a shaft hole in the middle |  |
 | bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
-| relay | `block/relay.png` | 16x16 | no | placeholder | dark andesite casing with a small unlit signal dish in the center |  |
-| relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
 | charging_pad_top | `block/charging_pad_top.png` | 16x16 | no | placeholder | dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets |  |
 | charging_pad_side | `block/charging_pad_side.png` | 16x16 | no | placeholder | dark metal casing, the lower half of the block, with a thin glowing cyan band |  |
 | heater_side | `block/heater_side.png` | 16x16 | no | placeholder | steel heater casing with a dark slotted grille and corner rivets, cold |  |
 | heater_side_heated | `block/heater_side_heated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing orange |  |
 | heater_side_superheated | `block/heater_side_superheated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing bright cyan |  |
 | heater_top | `block/heater_top.png` | 16x16 | no | placeholder | dark steel plate seen from above with a checkered vent grate in the middle |  |
-| fabricator_side | `block/fabricator_side.png` | 16x16 | no | placeholder | steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets |  |
-| fabricator_top | `block/fabricator_top.png` | 16x16 | no | placeholder | steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle |  |
 | blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | placeholder | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
 | blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | placeholder | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
 | dust_tank | `block/dust_tank.png` | 16x16 | no | placeholder | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
@@ -432,26 +426,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | placeholder | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
 | dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
-| chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
-| chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |
-| chemical_thruster_nozzle | `block/chemical_thruster_nozzle.png` | 16x16 | no | placeholder | dark round thruster bell seen end on, an orange glow in its throat |  |
-| ion_thruster_side | `block/ion_thruster_side.png` | 16x16 | no | placeholder | slim andesite thruster casing with a violet coil band |  |
-| ion_thruster_back | `block/ion_thruster_back.png` | 16x16 | no | placeholder | andesite back plate with a cable socket |  |
-| ion_thruster_nozzle | `block/ion_thruster_nozzle.png` | 16x16 | no | placeholder | narrow ion nozzle seen end on with a violet glow |  |
-| rcs_thruster_side | `block/rcs_thruster_side.png` | 16x16 | no | placeholder | small grey steel casing crossed by two brass braces, a brass rivet in the middle |  |
-| rcs_thruster_back | `block/rcs_thruster_back.png` | 16x16 | no | placeholder | small grey steel back plate crossed by two brass braces |  |
-| rcs_thruster_nozzle | `block/rcs_thruster_nozzle.png` | 16x16 | no | placeholder | small dark square jet nozzle seen end on, set in a grey steel plate with brass corners |  |
 | repair_bay | `block/repair_bay.png` | 16x16 | no | placeholder | repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted) |  |
 | repair_bay_frame | `block/repair_bay_frame.png` | 16x16 | no | placeholder | repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted) |  |
 | asteroid_tug_face | `block/asteroid_tug_face.png` | 16x16 | no | placeholder | asteroid tug face: rust-tinted steel collar with heavy grapple jaws |  |
 | asteroid_tug_side | `block/asteroid_tug_side.png` | 16x16 | no | placeholder | rust-tinted steel casing with a hazard band |  |
 | asteroid_tug_back | `block/asteroid_tug_back.png` | 16x16 | no | placeholder | rust-tinted steel back plate with four bolts |  |
-| mag_clamp_face | `block/mag_clamp_face.png` | 16x16 | no | placeholder | mag clamp face: steel rim round a flat blue-grey electromagnet pad with copper coil ends |  |
-| mag_clamp_side | `block/mag_clamp_side.png` | 16x16 | no | placeholder | steel casing with a copper coil band |  |
-| mag_clamp_back | `block/mag_clamp_back.png` | 16x16 | no | placeholder | steel back plate with a cable socket and four bolts |  |
-| holo_projector_top | `block/holo_projector_top.png` | 16x16 | no | placeholder | dark plate with a round cyan glowing lens array |  |
-| holo_projector_side | `block/holo_projector_side.png` | 16x16 | no | placeholder | dark steel casing with a thin cyan strip |  |
-| holo_projector_bottom | `block/holo_projector_bottom.png` | 16x16 | no | placeholder | plain dark steel base plate |  |
 | kinetic_drive_base_side | `block/kinetic_drive_base_side.png` | 16x16 | no | placeholder | andesite casing with a brass gear housing |  |
 | kinetic_drive_base_end | `block/kinetic_drive_base_end.png` | 16x16 | no | placeholder | andesite casing with a shaft hole in the middle |  |
 | launch_controller_front | `block/launch_controller_front.png` | 16x16 | no | placeholder | control panel with a small screen and a red launch button |  |
@@ -465,38 +444,55 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | swarm_dish_top | `block/swarm_dish_top.png` | 16x16 | no | placeholder | top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light |  |
 | swarm_dish_side | `block/swarm_dish_side.png` | 16x16 | no | placeholder | thin steel dish mount, half a block high, with a faint gold seam |  |
 | swarm_dish_bottom | `block/swarm_dish_bottom.png` | 16x16 | no | placeholder | underside of a swarm dish: plain steel plate with a ring of bolts |  |
-| greenhouse_top | `block/greenhouse_top.png` | 16x16 | no | placeholder | top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it |  |
-| greenhouse_side | `block/greenhouse_side.png` | 16x16 | no | placeholder | side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil |  |
-| greenhouse_bottom | `block/greenhouse_bottom.png` | 16x16 | no | placeholder | underside of a greenhouse: plain grey steel plate with a round blue water inlet |  |
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets |  |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub |  |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts |  |
-| cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| cloud_siphon_particle | `block/cloud_siphon_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| electrolyzer | `block/electrolyzer.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat. Nozzle +Y, back y 0; the bell ends at y 17 | Change the spec in tools/art/models/specs/block, not the picture. |
+| chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below. Shaft along Z through a copper bearing at both ends | Change the spec in tools/art/models/specs/block, not the picture. |
+| cloud_siphon_particle | `block/cloud_siphon_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cloud_siphon | Change the spec in tools/art/models/specs/block, not the picture. |
+| docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | a docking port: an octagonal collar round a dark well, four brass jaws at the quarters on iron knuckles with copper pistons behind. Parts jaw_n jaw_e jaw_s jaw_w, open at rest; each closes by turning about 14 degrees inward about its knuckle (y 6, 6 out from the middle) | Change the spec in tools/art/models/specs/block, not the picture. |
+| docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of docking_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
+| electrolyzer | `block/electrolyzer.png` | 64x64 | no | made in code (model kit) | two gas bells side by side on a copper water trough: brass cap for oxygen, iron cap for hydrogen, a brass busbar across. Shaft along Z through a brass bearing in a bolted cap at both ends; the bells and the divider hide the turning cross, which sweeps 6.2 round the middle | Change the spec in tools/art/models/specs/block, not the picture. |
+| electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
+| fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate. Whole, for the baked model | Change the spec in tools/art/models/specs/block, not the picture. |
+| fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| greenhouse | `block/greenhouse.png` | 64x64 | no | made in code (model kit) | a greenhouse: an andesite tray on brass feet with a copper water pipe round it, rows of plain green plants in dark soil, a faceted glass dome on brass ribs, a vent cap. Static, translucent | Change the spec in tools/art/models/specs/block, not the picture. |
+| greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
+| holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front. Static | Change the spec in tools/art/models/specs/block, not the picture. |
+| holo_projector_particle | `block/holo_projector_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of holo_projector | Change the spec in tools/art/models/specs/block, not the picture. |
+| ion_thruster | `block/ion_thruster.png` | 64x64 | no | made in code (model kit) | an ion thruster: an iron drum in three copper coils, four brass clamps down the sides, a flat grid over a cyan disc, a cathode arm beside the mouth. Static | Change the spec in tools/art/models/specs/block, not the picture. |
+| ion_thruster_particle | `block/ion_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of ion_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| mag_clamp | `block/mag_clamp.png` | 64x64 | no | made in code (model kit) | an electromagnet: a horseshoe of dark iron in an andesite cradle, thick copper windings round both legs, a brass yoke, two flat pole shoes with an open gap, a junction box with two cables. Poles +Y, ending at y 16; back y 0 | Change the spec in tools/art/models/specs/block, not the picture. |
+| mag_clamp_particle | `block/mag_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of mag_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver | `block/quantum_receiver.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| quantum_receiver_particle | `block/quantum_receiver_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| quantum_receiver_upright | `block/quantum_receiver_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| quantum_receiver_upright_particle | `block/quantum_receiver_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| quantum_receiver_particle | `block/quantum_receiver_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of quantum_receiver | Change the spec in tools/art/models/specs/block, not the picture. |
+| quantum_receiver_upright | `block/quantum_receiver_upright.png` | 64x64 | no | made in code (model kit) | the grand dish aimed straight up: a generator drum with copper windings round the upright shaft, four brass posts, a wide shallow dish with a brass rim, and a feed mast in its middle with one cyan focus, stayed by four struts. Part dish turns about y through 0,18,0; part focus moves with it (its light may follow the power) | Change the spec in tools/art/models/specs/block, not the picture. |
+| quantum_receiver_upright_particle | `block/quantum_receiver_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of quantum_receiver_upright | Change the spec in tools/art/models/specs/block, not the picture. |
+| rcs_thruster | `block/rcs_thruster.png` | 32x32 | no | made in code (model kit) | a small jet cluster: a thin mount, a low iron valve block, four copper nozzles splayed round a brass cap with a cyan pip, two feed lines. Jets +Y, plate y 0; 14 x 14, 10 high | Change the spec in tools/art/models/specs/block, not the picture. |
+| rcs_thruster_particle | `block/rcs_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of rcs_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | a reaction wheel: a square andesite cage with brass corners, a heavy copper-rimmed iron wheel on an upright spindle, a leaning brass gimbal. Parts wheel (spins about y through 0,8,0) and ring (rocks about x through 0,8,0; its rest lean is in the file, so turn it 0 to -45) | Change the spec in tools/art/models/specs/block, not the picture. |
+| reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of reaction_wheel_gyroscope | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay | `block/relay.png` | 32x32 | no | made in code (model kit) | a signal mast, dark (lit=false): a squat base with power sockets, a lattice mast, two copper dishes a quarter turn apart, two whips, a beacon. Reaches y 20.5, look only | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_particle | `block/relay_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the signal mast with its beacon and dish hearts lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |
+| relay_lit_particle | `block/relay_lit_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay_lit | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker | `block/solar_tracker.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| solar_tracker_particle | `block/solar_tracker_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_particle | `block/solar_tracker_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2 | `block/solar_tracker_mk2.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| solar_tracker_mk2_particle | `block/solar_tracker_mk2_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_mk2_particle | `block/solar_tracker_mk2_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker_mk2 | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2_upright | `block/solar_tracker_mk2_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| solar_tracker_mk2_upright_particle | `block/solar_tracker_mk2_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| solar_tracker_upright | `block/solar_tracker_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| solar_tracker_upright_particle | `block/solar_tracker_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_mk2_upright_particle | `block/solar_tracker_mk2_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker_mk2_upright | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_upright | `block/solar_tracker_upright.png` | 64x64 | no | made in code (model kit) | the sun-catcher: two wide dark petals in brass frames, leaning on a fork over a drum round the upright shaft, the cyan eye in the middle between them. Part yoke (petals, axle, eye): a renderer may lean it a few degrees about z through 0,21.4,0 | Change the spec in tools/art/models/specs/block, not the picture. |
+| solar_tracker_upright_particle | `block/solar_tracker_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker_upright | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine | `block/steam_turbine.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| steam_turbine_particle | `block/steam_turbine_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| steam_turbine_particle | `block/steam_turbine_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of steam_turbine | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine_upright | `block/steam_turbine_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| steam_turbine_upright_particle | `block/steam_turbine_upright_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
-| uplink_seat | `block/uplink_seat.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| uplink_seat_particle | `block/uplink_seat_particle.png` | 16x16 | no | made in code (model kit) | the model's break dust, painted by the model kit | Change the spec in tools/art/models/specs/block, not the picture. |
+| steam_turbine_upright_particle | `block/steam_turbine_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of steam_turbine_upright | Change the spec in tools/art/models/specs/block, not the picture. |
+| tether_anchor | `block/tether_anchor.png` | 32x32 | no | made in code (model kit) | a mooring post: an octagonal bolted foot, an iron bollard, a copper cable reel, a big brass clip ring on top with its gate standing open and a cyan light in the hinge | Change the spec in tools/art/models/specs/block, not the picture. |
+| tether_anchor_particle | `block/tether_anchor_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tether_anchor | Change the spec in tools/art/models/specs/block, not the picture. |
+| uplink_seat | `block/uplink_seat.png` | 64x64 | no | made in code (model kit) | a link seat: a stout pedestal, a padded seat pan with a foot plate before it, a tall padded back, two arm rests, and over the pan a level head halo with copper windings and three thin cyan contacts, held from the back. The front is open. Static | Change the spec in tools/art/models/specs/block, not the picture. |
+| uplink_seat_particle | `block/uplink_seat_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of uplink_seat | Change the spec in tools/art/models/specs/block, not the picture. |
 | helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
 | wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | placeholder | one short thin dark crack, on a transparent background | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
 | wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | placeholder | a branching dark crack across the face, on a transparent background | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
@@ -542,7 +538,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | pixel art distant pale star on transparent background, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (84)
+### Body models (GeckoLib) (92)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -597,12 +593,17 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | deflector (module) | `geo/module/deflector.geo.json` | 64x64 tex | made in code (model kit) | small dished steel emitter with a cyan ring and a faint shield glow; single body part, boxy Minecraft-style model | deflector, deflector_mount, deflector_dish |
 | dust_compressor_mk1 (module) | `geo/module/dust_compressor_mk1.geo.json` | 64x64 tex | made in code (model kit) | squat andesite pressure canister with one brass band, dust compressed inside; single body part, boxy Minecraft-style model | dust_compressor_mk1, dust_compressor_mk1_mount, dust_compressor_mk1_press |
 | dust_compressor_mk2 (module) | `geo/module/dust_compressor_mk2.geo.json` | 64x64 tex | made in code (model kit) | heavier steel pressure canister with two bright bands and a small gauge; single body part, boxy Minecraft-style model | dust_compressor_mk2, dust_compressor_mk2_mount, dust_compressor_mk2_press |
+| dust_compressor_mk3 (module) | `geo/module/dust_compressor_mk3.geo.json` | 64x64 tex | made in code (model kit) | dense dark pressure canister with three glowing cyan bands; single body part, boxy Minecraft-style model | dust_compressor_mk3, dust_compressor_mk3_mount, dust_compressor_mk3_press |
 | dust_sensor (module) | `geo/module/dust_sensor.geo.json` | 64x64 tex | art drop 1 (redo optional) | handheld brass sensor with a round cyan glass lens and small antenna; single body part, boxy Minecraft-style model | dust_sensor, dust_sensor_mount |
 | gravimeter (module) | `geo/module/gravimeter.geo.json` | 64x64 tex | made in code (model kit) | squat brass-trimmed steel mast with a crossbar on top, a heavy pendulum weight feeling for mass; single body part, boxy Minecraft-style model | gravimeter, gravimeter_mount, gravimeter_bob |
 | gyro_stabiliser (module) | `geo/module/gyro_stabiliser.geo.json` | 64x64 tex | made in code (model kit) | squat brass gimbal ring with a spinning steel flywheel in its middle; single body part, boxy Minecraft-style model | gyro_stabiliser, gyro_stabiliser_mount, gyro_stabiliser_ring, gyro_stabiliser_wheel |
 | heavy_salvage_tool (module) | `geo/module/heavy_salvage_tool.geo.json` | 64x64 tex | made in code (model kit) | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head; single body part, boxy Minecraft-style model | heavy_salvage_tool, heavy_salvage_tool_mount, heavy_salvage_tool_head |
 | hull_plating_mk1 (module) | `geo/module/hull_plating_mk1.geo.json` | 64x64 tex | made in code (model kit) | single riveted andesite armour plate with a brass edge; single body part, boxy Minecraft-style model | hull_plating_mk1, hull_plating_mk1_mount |
 | hull_plating_mk2 (module) | `geo/module/hull_plating_mk2.geo.json` | 64x64 tex | made in code (model kit) | two overlapping riveted steel armour plates; single body part, boxy Minecraft-style model | hull_plating_mk2, hull_plating_mk2_mount |
+| hull_plating_mk3 (module) | `geo/module/hull_plating_mk3.geo.json` | 64x64 tex | made in code (model kit) | thick dark layered armour plate with cyan seams; single body part, boxy Minecraft-style model | hull_plating_mk3, hull_plating_mk3_mount |
+| ion_drive (module) | `geo/module/ion_drive.geo.json` | 64x64 tex | made in code (model kit) | slim andesite drive with a violet glow at a narrow nozzle; single body part, boxy Minecraft-style model | ion_drive, ion_drive_mount |
+| ion_shielding (module) | `geo/module/ion_shielding.geo.json` | 64x64 tex | made in code (model kit) | thin brass cage around a glowing cyan coil, with a copper earth strap; single body part, boxy Minecraft-style model | ion_shielding, ion_shielding_mount |
+| landing_module (module) | `geo/module/landing_module.geo.json` | 64x64 tex | made in code (model kit) | stubby andesite landing strut with a brass foot and a small downward vent; single body part, boxy Minecraft-style model | landing_module, landing_module_mount, landing_module_leg |
 | mag_boots (module) | `geo/module/mag_boots.geo.json` | 64x64 tex | made in code (model kit) | one heavy grey robot boot with a violet electromagnet pad on its sole and a brass ankle band; single body part, boxy Minecraft-style model | mag_boots, mag_boots_mount |
 | matter_harvester (module) | `geo/module/matter_harvester.geo.json` | 128x128 tex | art drop 1 (redo optional) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill; single body part, boxy Minecraft-style model | matter_harvester, matter_harvester_mount, matter_harvester_cog |
 | mechanical_drill (module) | `geo/module/mechanical_drill.geo.json` | 64x64 tex | art drop 1 (redo optional) | industrial drill module: andesite casing, brass collar, spiral steel drill bit; single body part, boxy Minecraft-style model | mechanical_drill, mechanical_drill_mount |
@@ -612,7 +613,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ore_prospector (module) | `geo/module/ore_prospector.geo.json` | 64x64 tex | made in code (model kit) | stubby brass probe with a dark grip and a pale teal crystal set in its tip; single body part, boxy Minecraft-style model | ore_prospector, ore_prospector_mount, ore_prospector_probe, ore_prospector_crystal |
 | range_module (module) | `geo/module/range_module.geo.json` | 64x64 tex | made in code (model kit) | short brass mast with a cyan antenna tip and two thin rings round it, giving off faint waves; single body part, boxy Minecraft-style model | range_module, range_module_mount, range_module_ring_low, range_module_ring_high |
 | rcs_jets (module) | `geo/module/rcs_jets.geo.json` | 64x64 tex | made in code (model kit) | small square brass block with four tiny nozzles pointing out of its corners; single body part, boxy Minecraft-style model | rcs_jets, rcs_jets_mount |
+| relic_scanner (module) | `geo/module/relic_scanner.geo.json` | 64x64 tex | made in code (model kit) | a long dark antenna with a dish and one amber lamp; single body part, boxy Minecraft-style model | relic_scanner, relic_scanner_mount, relic_scanner_boom |
 | repair_arm (module) | `geo/module/repair_arm.geo.json` | 64x64 tex | made in code (model kit) | jointed brass arm ending in a small welding tip with a cyan spark; single body part, boxy Minecraft-style model | repair_arm, repair_arm_mount, repair_arm_turn, repair_arm_upper, repair_arm_fore, repair_arm_tip |
+| runaway_thruster (module) | `geo/module/runaway_thruster.geo.json` | 64x64 tex | made in code (model kit) | a scorched oversized thruster bell, cracked, with a faint orange glow inside; single body part, boxy Minecraft-style model | runaway_thruster, runaway_thruster_mount |
 | running_lights (module) | `geo/module/running_lights.geo.json` | 16x16 tex | art drop 1 (redo optional) | short brass strip set with three small round lamps, the middle one lit; single body part, boxy Minecraft-style model | running_lights |
 | salvage_tool (module) | `geo/module/salvage_tool.geo.json` | 64x64 tex | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge; single body part, boxy Minecraft-style model | salvage_tool, salvage_tool_mount, salvage_tool_arm |
 | seed_vault (module) | `geo/module/seed_vault.geo.json` | 64x64 tex | made in code (model kit) | a sealed frosted steel canister with a small green seedling stamped on it; single body part, boxy Minecraft-style model | seed_vault, seed_vault_mount, seed_vault_wheel |
@@ -624,6 +627,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | storage_mk1 (module) | `geo/module/storage_mk1.geo.json` | 128x128 tex | art drop 1 (redo optional) | small andesite storage pod with a hatch and brass latches; single body part, boxy Minecraft-style model | storage_mk1, storage_mk1_mount |
 | storage_mk2 (module) | `geo/module/storage_mk2.geo.json` | 128x128 tex | art drop 1 (redo optional) | larger brass storage pod with two hatches and copper bands; single body part, boxy Minecraft-style model | storage_mk2, storage_mk2_mount, storage_mk2_pod |
 | storm_scanner (module) | `geo/module/storm_scanner.geo.json` | 64x64 tex | made in code (model kit) | small brass dish on a stubby mast with a cyan lightning-shaped needle; single body part, boxy Minecraft-style model | storm_scanner, storm_scanner_mount, storm_scanner_dish, storm_scanner_needle |
+| swarm_uplink (module) | `geo/module/swarm_uplink.geo.json` | 64x64 tex | made in code (model kit) | small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it; single body part, boxy Minecraft-style model | swarm_uplink, swarm_uplink_mount, swarm_uplink_dish, swarm_uplink_ring |
 | thruster_mk1 (module) | `geo/module/thruster_mk1.geo.json` | 64x64 tex | art drop 1 (redo optional) | small copper rocket thruster nozzle with an andesite mount; single body part, boxy Minecraft-style model | thruster_mk1, thruster_mk1_mount, thruster_nozzle |
 | thruster_mk2 (module) | `geo/module/thruster_mk2.geo.json` | 64x64 tex | art drop 1 (redo optional) | larger brass rocket thruster with a flared nozzle and a faint blue exhaust glow; single body part, boxy Minecraft-style model | thruster_mk2, thruster_mk2_mount, thruster_nozzle, nozzle_flap_top, nozzle_flap_bottom |
 | toxic_air_filter (module) | `geo/module/toxic_air_filter.geo.json` | 64x64 tex | made in code (model kit) | small brass respirator housing with a slotted grille and a green-tinted glass eye; single body part, boxy Minecraft-style model | toxic_air_filter, toxic_air_filter_mount |
@@ -652,22 +656,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.ship.low_power` | `animations/body/ship.animation.json` | ship: drooping, cogs winding down |
 | `animation.void_reclaimer.ship.module_work` | `animations/body/ship.animation.json` | ship: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (168)
+### Body skins (GeckoLib) (184)
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
-
-### Missing module models (8)
-
-| Model | File | Texture | Status | Prompt | Bones to keep |
-|---|---|---|---|---|---|
-| relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| swarm_uplink | `geo/module/swarm_uplink.geo.json` | 64x64 tex | missing | small brass dish antenna on a steel stalk, turned up toward a sun with a ring of tiny cyan sails round it; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| ion_drive | `geo/module/ion_drive.geo.json` | 64x64 tex | missing | slim andesite drive with a violet glow at a narrow nozzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| runaway_thruster | `geo/module/runaway_thruster.geo.json` | 64x64 tex | missing | a scorched oversized thruster bell, cracked, with a faint orange glow inside; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| dust_compressor_mk3 | `geo/module/dust_compressor_mk3.geo.json` | 64x64 tex | missing | dense dark pressure canister with three glowing cyan bands; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| hull_plating_mk3 | `geo/module/hull_plating_mk3.geo.json` | 64x64 tex | missing | thick dark layered armour plate with cyan seams; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
-| ion_shielding | `geo/module/ion_shielding.geo.json` | 64x64 tex | missing | thin brass cage around a glowing cyan coil, with a copper earth strap; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 
 ### Entity and block models (GeckoLib) (9)
 

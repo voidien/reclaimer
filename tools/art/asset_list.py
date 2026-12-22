@@ -1,7 +1,7 @@
 # Builds docs/art/assets.csv and docs/art/ASSETS.md (tools/art/assets_header.md + generated tables) from one list.
 # Run from anywhere: python3 tools/art/asset_list.py
 # 'art drop 1' status comes from the files changed by the art-drop commit 0df8a88; update the lists below when assets change.
-import csv, os, struct, subprocess, sys
+import csv, os, re, struct, subprocess, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 A = 'src/main/resources/assets/void_reclaimer'
@@ -296,8 +296,6 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('vessel_sensor', 'block/vessel_sensor.png', 'dark violet-grey sensor block with an orange-red ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it.')
-block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
-      tile='no', notes='All six faces use this one texture now.')
 block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',
       tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('hull_camera', 'block/hull_camera.png', 'small camera lens: a cyan glass lens in a dark steel ring, seen head on',
@@ -323,16 +321,12 @@ block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass ri
 block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')
 block('bio_engine_back', 'block/bio_engine_back.png', 'brass plate with a shaft hole in the middle', tile='no')
 block('bio_engine_nozzle', 'block/bio_engine_nozzle.png', 'dark nozzle with a green glow in its throat', tile='no')
-block('relay', 'block/relay.png', 'dark andesite casing with a small unlit signal dish in the center', tile='no')
-block('relay_lit', 'block/relay_lit.png', 'the same andesite casing with the signal dish glowing cyan', tile='no')
 block('charging_pad_top', 'block/charging_pad_top.png', 'dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets', tile='no')
 block('charging_pad_side', 'block/charging_pad_side.png', 'dark metal casing, the lower half of the block, with a thin glowing cyan band', tile='no')
 block('heater_side', 'block/heater_side.png', 'steel heater casing with a dark slotted grille and corner rivets, cold', tile='no')
 block('heater_side_heated', 'block/heater_side_heated.png', 'the same steel heater casing, its grille glowing orange', tile='no')
 block('heater_side_superheated', 'block/heater_side_superheated.png', 'the same steel heater casing, its grille glowing bright cyan', tile='no')
 block('heater_top', 'block/heater_top.png', 'dark steel plate seen from above with a checkered vent grate in the middle', tile='no')
-block('fabricator_side', 'block/fabricator_side.png', 'steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets', tile='no')
-block('fabricator_top', 'block/fabricator_top.png', 'steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle', tile='no')
 block('blueprint_printer_side', 'block/blueprint_printer_side.png', 'steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets', tile='no')
 block('blueprint_printer_top', 'block/blueprint_printer_top.png', 'blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines', tile='no')
 block('dust_tank', 'block/dust_tank.png', 'riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it', tile='no')
@@ -424,26 +418,11 @@ for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'v
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
-    ('chemical_thruster_side', 'steel thruster casing with copper fuel lines'),
-    ('chemical_thruster_back', 'steel back plate with a fuel pipe inlet and four bolts'),
-    ('chemical_thruster_nozzle', 'dark round thruster bell seen end on, an orange glow in its throat'),
-    ('ion_thruster_side', 'slim andesite thruster casing with a violet coil band'),
-    ('ion_thruster_back', 'andesite back plate with a cable socket'),
-    ('ion_thruster_nozzle', 'narrow ion nozzle seen end on with a violet glow'),
-    ('rcs_thruster_side', 'small grey steel casing crossed by two brass braces, a brass rivet in the middle'),
-    ('rcs_thruster_back', 'small grey steel back plate crossed by two brass braces'),
-    ('rcs_thruster_nozzle', 'small dark square jet nozzle seen end on, set in a grey steel plate with brass corners'),
     ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted)'),
     ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted)'),
     ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
     ('asteroid_tug_side', 'rust-tinted steel casing with a hazard band'),
     ('asteroid_tug_back', 'rust-tinted steel back plate with four bolts'),
-    ('mag_clamp_face', 'mag clamp face: steel rim round a flat blue-grey electromagnet pad with copper coil ends'),
-    ('mag_clamp_side', 'steel casing with a copper coil band'),
-    ('mag_clamp_back', 'steel back plate with a cable socket and four bolts'),
-    ('holo_projector_top', 'dark plate with a round cyan glowing lens array'),
-    ('holo_projector_side', 'dark steel casing with a thin cyan strip'),
-    ('holo_projector_bottom', 'plain dark steel base plate'),
     ('kinetic_drive_base_side', 'andesite casing with a brass gear housing'),
     ('kinetic_drive_base_end', 'andesite casing with a shaft hole in the middle'),
     ('launch_controller_front', 'control panel with a small screen and a red launch button'),
@@ -457,23 +436,23 @@ faces = [
     ('swarm_dish_top', 'top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light'),
     ('swarm_dish_side', 'thin steel dish mount, half a block high, with a faint gold seam'),
     ('swarm_dish_bottom', 'underside of a swarm dish: plain steel plate with a ring of bolts'),
-    ('greenhouse_top', 'top of a greenhouse: pale glass panes in a grey steel cross frame, green leaves seen through it'),
-    ('greenhouse_side', 'side of a greenhouse: pale glass in a grey steel frame over a planted bed, green leaves above a strip of dark soil'),
-    ('greenhouse_bottom', 'underside of a greenhouse: plain grey steel plate with a round blue water inlet'),
     ('station_core_side', 'steel station core casing with a glowing cyan band and corner rivets'),
     ('station_core_top', 'top of the station core: a round cyan-lit hub'),
     ('station_core_bottom', 'bottom of the station core: plain steel with a ring of bolts'),
 ]
 for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no')
-# Blocks of the model kit (tools/art/models): a sheet and its break dust a spec, listed by themselves.
-for f in sorted(os.listdir('tools/art/models/specs/block')):
-    n = f[:-3]
-    if n.startswith('_') or n == 'example':
+# Blocks of the model kit: one sheet a model and one plain square for its break dust, both painted by the block's spec.
+for spec in sorted(os.listdir('tools/art/models/specs/block')):
+    k = spec[:-3]
+    if k[0] == '_' or k == 'example':
         continue
-    for k, what in [(n, 'painted by the model kit with its model'), (n + '_particle', "the model's break dust, painted by the model kit")]:
-        add(G, k, 'block/%s.png' % k, size_of('block/%s.png' % k), 'no', 'model kit', what,
-            'Change the spec in tools/art/models/specs/block, not the picture.', model='models/block/%s.json' % n)
+    about = re.search(r'about: "([^"]*)"', open('tools/art/models/specs/block/' + spec).read())
+    about = about.group(1) if about else 'painted by the model kit with its model'  # a spec shared by two ways up says it in its _ file
+    for name, d in ((k, about), (k + '_particle', 'the metal of the break dust of ' + k)):
+        rel = 'block/%s.png' % name
+        add(G, name, rel, size_of(rel), 'no', 'model kit', d, 'Change the spec in tools/art/models/specs/block, not the picture.',
+            model=A + '/models/block/%s.json' % k)
         rows[-1]['status'] = 'made in code (model kit)'
 block('helm_particle', 'block/helm_particle.png', 'dark mossy green-grey speckled metal, plain', tile='no',
       notes='Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm).')
