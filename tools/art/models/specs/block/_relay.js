@@ -6,7 +6,7 @@ module.exports = lit => (m, P) => {
   // foot: a low drum with a power socket on each side, four short struts up to the boom
   m.drum(null, "andesite", [0, 0.98, 0], 4.1, 1.7, "y", { name: "foot", plain: true });
   for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    c("socket", "brass", [4.2 * x, 1.4, 4.2 * z], [x ? 1 : 3, 2.6, x ? 3 : 1], { sides: P.pixels(1, 1, ["o"], { o: "iron:0" }) });
+    c("socket", "brass", [4.2 * x, 1.47, 4.2 * z], [x ? 1 : 3, 2.6, x ? 3 : 1], { sides: P.pixels(1, 1, ["o"], { o: "iron:0" }) });
     c("strut", "andesite", [1.9 * x, 3.7, 1.9 * z], [x ? 0.6 : 0.8, 5, x ? 0.8 : 0.6], all("andesite:4"), [-22.5 * z, 0, 22.5 * x]);
   }
   c("step", "iron", [0, 2.4, 0], [3, 1.4, 3]);
