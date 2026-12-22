@@ -1,0 +1,297 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/reaction_wheel_gyroscope",
+    "particle": "void_reclaimer:block/reaction_wheel_gyroscope_particle"
+  },
+  "elements": [
+    {
+      "name": "gimbal z",
+      "from": [4, 7.15, 0.4],
+      "to": [12, 8.85, 1.8],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11.5, 14, 15.5, 14.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.5, 14.5, 15.5, 15],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal x",
+      "from": [0.4, 7.15, 4],
+      "to": [1.8, 8.85, 12],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 0, 13, 4],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13, 0, 13.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal corner",
+      "from": [1.5, 7.25, 1.5],
+      "to": [4.1, 8.75, 4.1],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9, 12, 10.5, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.5, 12, 12, 13.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal corner",
+      "from": [1.5, 7.25, 11.9],
+      "to": [4.1, 8.75, 14.5],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9, 12, 10.5, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.5, 12, 12, 13.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal z",
+      "from": [4, 7.15, 14.2],
+      "to": [12, 8.85, 15.6],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11.5, 14, 15.5, 14.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.5, 14.5, 15.5, 15],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal x",
+      "from": [14.2, 7.15, 4],
+      "to": [15.6, 8.85, 12],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 13, 15, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 12, 16, 13],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 0, 13, 4],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13, 0, 13.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal corner",
+      "from": [11.9, 7.25, 1.5],
+      "to": [14.5, 8.75, 4.1],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9, 12, 10.5, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.5, 12, 12, 13.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "gimbal corner",
+      "from": [11.9, 7.25, 11.9],
+      "to": [14.5, 8.75, 14.5],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 13, 13.5, 14],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9, 12, 10.5, 13.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.5, 12, 12, 13.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

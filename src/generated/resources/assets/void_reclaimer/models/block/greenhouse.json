@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "bottom": "void_reclaimer:block/greenhouse_bottom",
-    "side": "void_reclaimer:block/greenhouse_side",
-    "top": "void_reclaimer:block/greenhouse_top"
-  }
-}
