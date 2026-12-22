@@ -2168,6 +2168,7 @@
   "message.void_reclaimer.relay.online": "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks",
   "message.void_reclaimer.relay.shielded": ". Ion shielded",
   "message.void_reclaimer.relic_scanner.no_power": "Not enough power for a long-range ping",
+  "message.void_reclaimer.relic_scrap.no_room": "No room for its %s dust: spend some, or store it in a Dust Tank.",
   "message.void_reclaimer.repair_arm.no_power": "Repair Arm: no power.",
   "message.void_reclaimer.repair_arm.nothing": "Repair Arm: nothing worn here.",
   "message.void_reclaimer.repair_bay.copy": "Copy kept: %s blocks.",
