@@ -2050,9 +2050,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
         add("goggles.void_reclaimer.helm.no_pilot", "No pilot: sit in it to fly");
+        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel yet: join the hull round it");
+        add("goggles.void_reclaimer.helm.next_step", "By a Station Anchor, or glue and a Physics Assembler");
         add("goggles.void_reclaimer.helm.charging", "Charging its pilot");
         add("goggles.void_reclaimer.helm.no_power", "No power to charge a pilot");
-        add("goggles.void_reclaimer.helm.not_on_vessel", "Not on a vessel: build it into one");
         add("goggles.void_reclaimer.helm.vessel", "Vessel: %s");
         add("goggles.void_reclaimer.helm.vessel_unnamed", "Vessel: unnamed");
         add("goggles.void_reclaimer.helm.docked", "Docked: %s");
@@ -2467,6 +2468,19 @@ public final class ModLangProvider extends LanguageProvider {
                 + "grinds ore to dust. Plain rock ground by the Mining Laser or the Drill gives dust of its own kind, so a rock near the base is "
                 + "a Metallic or Silicate source without a trip to a cloud. The Fabricator makes iron from Metallic dust, and from iron and "
                 + "andesite the Create machines, the press first, that make what the Replicator can't.");
+        // first-vessel-words, 2026-12-22: each rule here is tested (FirstVesselPageTest, FirstVesselGameTests).
+        add("codex.void_reclaimer.first_vessel.title", "First vessel");
+        add("codex.void_reclaimer.first_vessel.text", "Blocks become a vessel in six steps.\n"
+                + "1. The hull. Each block has to touch the next by a face or an edge. A corner is not enough.\n"
+                + "2. A Helm in it, facing the way the nose will point.\n"
+                + "3. Thrusters. Each pushes away from its nozzle, so I set one for every way I want to go, and one against it to stop.\n"
+                + "4. A Reaction Wheel Gyroscope. It turns the vessel from wherever it sits.\n"
+                + "5. Power. The Ion Thruster, the RCS Thruster and the Gyroscope run on Forge Energy. A Solar Panel fills a Hull Battery it touches, "
+                + "and Wired Hull Plates carry the charge to all they touch.\n"
+                + "6. The joining. A Station Anchor set in the hull takes every block that touches: I sneak-use it once to see them, and again to join them. "
+                + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
+                + "blocks held by Super Glue, which is made with slime, or Honey Glue, which is made with honey.\n"
+                + "Then I sit at the Helm.");
         add("codex.void_reclaimer.helm.title", "Helm");
         add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
                 + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
@@ -3577,7 +3591,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -3784,7 +3798,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
-        blockLine("helm", "The pilot's chair of a vessel. Build it in and sit down to steer. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
+        blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");

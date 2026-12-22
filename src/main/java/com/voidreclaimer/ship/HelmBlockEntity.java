@@ -267,6 +267,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             if (!onShip) {
                 say(lines, net.minecraft.ChatFormatting.GOLD, "helm.not_on_vessel");
+                // What makes blocks a vessel is another block's work, which nothing else about a Helm says (first-vessel-words).
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.next_step");
                 return;
             }
             if (vessel.isBlank()) {
