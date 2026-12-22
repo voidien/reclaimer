@@ -8,6 +8,8 @@
 - Known issues: none.
 - Not seen in a client: the three descriptions and the new refusal are words in boxes that already wrap.
 - Left: the Uplink Module still opens at Starship, though a Mech can carry it from Expansion on (row n1222y-q-uplink-milestone).
+- Left: the Progression Map page's template (`tools/progression_page.html`, "Body size") still says the Ion Drive, Uplink Module and Gyro Stabiliser need a Ship or bigger.
+- Left: the hint of `scene orbit aboard wake` when no Uplink fits (`debug/OrbitWake`) still says "try body preset @s ship"; a Mech is enough now, and that preset goes with the Frigate.
 
 ## Decisions pending (for the owner)
 - (n1222y-q-uplink-milestone) The Uplink Module fits a Mech but its recipe still opens at Starship. Default taken: the milestone is unchanged; the other choice is Expansion, beside the Uplink Seat.
